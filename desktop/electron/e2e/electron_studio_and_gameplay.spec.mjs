@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   launchBirthseedElectron,
+  openElectronLaunchStudio,
   dismissInterruptIfOpen,
   assertCleanDialogScrollbars,
 } from './helpers/electron_harness.mjs';
@@ -10,13 +11,10 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
     const ctx = await launchBirthseedElectron();
     const { page, pageErrors } = ctx;
     try {
-      await dismissInterruptIfOpen(page);
-      await page.keyboard.press('F5');
-      await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 8_000 });
+      await openElectronLaunchStudio(page, 'random_birth', false);
       await assertCleanDialogScrollbars(page, 'Launch Studio');
 
       // Check Random Birth and Scenarios tabs too
-      await page.locator('[data-launch-tab="random_birth"]').click();
       await expect(page.locator('#launch-regions-list .launch-region-card').first()).toBeVisible({ timeout: 8_000 });
       await page.locator('#launch-regions-list .launch-region-card').first().click();
 
@@ -24,8 +22,16 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await expect(page.locator('#launch-scenarios-list .launch-scenario-card').first()).toBeVisible({ timeout: 8_000 });
       await page.locator('#launch-scenarios-list .launch-scenario-card').first().click();
 
-      // Custom Sandbox Studio
+      // Custom Sandbox Studio — expand all advanced accordions
       await page.locator('[data-launch-tab="custom_birth"]').click();
+      const advList = page.locator('#launch-pane-custom_birth .studio-adv-details');
+      const advCount = await advList.count();
+      for (let i = 0; i < advCount; i++) {
+        const det = advList.nth(i);
+        if (!(await det.evaluate((el) => el.open))) {
+          await det.locator('summary').click();
+        }
+      }
       await page.locator('#launch-city-search').fill('Zurich');
       await page.waitForTimeout(250);
       await page.locator('#launch-cities-body button').first().click();
@@ -43,17 +49,16 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await expect(page.locator('#studio-pointbuy-pill')).toContainText('/');
       await page.locator('#btn-studio-attrs-reset').click();
 
-      // Preset save, reload & delete
+      // Preset save, reload & delete (no silent skip)
       await page.locator('#studio-preset-name').fill('ElectronTestPreset');
       await page.locator('#btn-studio-preset-save').click();
-      await page.waitForTimeout(300);
       const presetOpt = page.locator('#studio-preset-select option', { hasText: 'ElectronTestPreset' });
+      await expect(presetOpt.first()).toBeAttached({ timeout: 5_000 });
       const presetVal = await presetOpt.first().getAttribute('value');
-      if (presetVal) {
-        await page.locator('#studio-preset-select').selectOption(presetVal);
-        await page.locator('#btn-studio-preset-delete').click();
-        await page.waitForTimeout(250);
-      }
+      expect(presetVal, 'Saved studio preset must produce an option value').toBeTruthy();
+      await page.locator('#studio-preset-select').selectOption(presetVal);
+      await page.locator('#btn-studio-preset-delete').click();
+      await page.waitForTimeout(250);
 
       // Reroll seed & launch adult Age 25
       await page.locator('#btn-launch-reroll').click();
@@ -145,31 +150,41 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await page.keyboard.press('Escape');
       await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
-      // Step until a decision interrupt opens -> verify Minimize -> Inspect Money tab -> Reopen -> Resolve!
-      await page.locator('#btn-step-boundary').click();
+      // Step until a decision interrupt opens -> verify Minimize -> Inspect tabs -> Reopen -> Resolve (no silent skip!)
       let opened = false;
-      for (let i = 0; i < 6; i++) {
-        await page.waitForTimeout(450);
+      for (let i = 0; i < 10; i++) {
+        await page.locator('#btn-step-boundary').click();
+        await page.waitForTimeout(350);
         if (await page.locator('#dlg-interrupt').isVisible()) {
           opened = true;
           break;
         }
         await page.locator('#btn-step-12').click();
-      }
-      if (opened) {
-        const choices = await page.locator('#intr-choices .intr-choice-btn').allInnerTexts();
-        for (const c of choices) {
-          expect(c).not.toMatch(/[+-]\d+\s*(stress|стресс|health|здоров)/i);
+        await page.waitForTimeout(300);
+        if (await page.locator('#dlg-interrupt').isVisible()) {
+          opened = true;
+          break;
         }
-        await page.locator('#btn-intr-minimize').click();
-        await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 5_000 });
-        await expect(page.locator('#minimized-decision-banner')).toBeVisible({ timeout: 5_000 });
+      }
+      expect(opened, 'Electron stepping must trigger a Decision Interrupt modal (no silent skip)').toBe(true);
+      const choices = await page.locator('#intr-choices .intr-choice-btn').allInnerTexts();
+      expect(choices.length).toBeGreaterThanOrEqual(1);
+      for (const c of choices) {
+        expect(c).not.toMatch(/[+-]\d+\s*(stress|стресс|health|здоров)/i);
+      }
+      await page.locator('#btn-intr-minimize').click();
+      await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#minimized-decision-banner')).toBeVisible({ timeout: 5_000 });
+      if (await page.locator('#tab-money').isVisible()) {
         await page.locator('#tab-money').click();
         await expect(page.locator('#panel-money')).toBeVisible();
-        await page.locator('#btn-reopen-interrupt').click();
-        await expect(page.locator('#dlg-interrupt')).toBeVisible({ timeout: 5_000 });
-        await dismissInterruptIfOpen(page);
+      } else {
+        await page.locator('#tab-life').click();
+        await expect(page.locator('#panel-life')).toBeVisible();
       }
+      await page.locator('#btn-reopen-interrupt').click();
+      await expect(page.locator('#dlg-interrupt')).toBeVisible({ timeout: 5_000 });
+      await dismissInterruptIfOpen(page);
 
       // Autopilot auto-starts Play & advances ticks through interrupts cleanly, then stops Play BEFORE turning Autopilot off
       for (let i = 0; i < 6; i++) {

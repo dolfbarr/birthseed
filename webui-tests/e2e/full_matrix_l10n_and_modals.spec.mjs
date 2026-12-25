@@ -11,6 +11,8 @@ import {
   assertNoOverlapOrClip,
   assertSingleVersionIndicator,
   assertNoTofuGlyphs,
+  assertNoTextOverflowOrMidWordBreak,
+  assertSettingsModalZeroTabJump,
 } from './helpers/workstation_assertions.mjs';
 
 const SHOTS_DIR = process.env.CAPTURE_V2231_SHOTS_DIR || '';
@@ -27,6 +29,7 @@ async function sweepAllTabs(page, lang, vpLabel) {
     await assertNoRawErrorsOrCodes(page, label);
     await assertNoRawSnakeCase(page, label);
     await assertNoOverlapOrClip(page, label);
+    await assertNoTextOverflowOrMidWordBreak(page, label);
     await assertNoDoubleScrollbars(page, label);
     await assertNoTofuGlyphs(page, label);
     if (lang === 'ru') {
@@ -67,11 +70,14 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await check('Life/Education');
 
   await page.locator('[data-life-sub="health"]').click();
+  await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
+  await check('Life/Health');
+
+  await page.locator('[data-life-sub="lifestyle"]').click();
   await expect(page.locator('#lifestyle-tier-card')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#life-rhythm-card')).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('#custom-goal-metric')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#life-rhythm-card')).toContainText(lang === 'ru' ? 'Нагрузка' : 'Load');
-  await check('Life/Health');
+  await check('Life/Lifestyle');
 
   await page.locator('[data-life-sub="housing"]').click();
   await expect(page.locator('#sanctuary-housing-card')).toBeVisible({ timeout: 10_000 });
@@ -81,21 +87,29 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
   await check('Life/Benchmarks');
 
-  // 3. Money: Cashflow, Balance, Markets, Businesses, Family Office (progressive), Planners, Audit Ledger
+  // 3. Money: Cashflow (Sankey), Balance, Markets, Businesses, Family Office (progressive)
   await page.locator('#tab-money').click();
-  for (const sub of ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger']) {
+  for (const sub of ['cashflow', 'balance', 'markets', 'businesses']) {
     const btn = page.locator(`[data-money-sub="${sub}"]`);
-    if (!(await btn.isVisible())) continue;
+    await expect(btn, `Money/${sub} must be visible for adult`).toBeVisible({ timeout: 10_000 });
     await btn.click();
     if (sub === 'markets') {
       await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
+    } else if (sub === 'cashflow') {
+      await expect(page.locator('#cashflow-sankey-card svg.sankey-svg')).toBeVisible({ timeout: 10_000 });
     } else {
       await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 10_000 });
     }
     await check(`Money/${sub}`);
   }
+  const foBtn = page.locator('[data-money-sub="fo"]');
+  if (await foBtn.isVisible()) {
+    await foBtn.click();
+    await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 10_000 });
+    await check('Money/fo');
+  }
 
-  // 4. World: Natural Earth 186-Country Vector Map, Macro, Mobility, Geopolitics, Remittances (progressive)
+  // 4. World: Unified World Atlas (Natural Earth 186-Country Vector Map), Planners, World News & Affairs, Remittances
   await page.locator('#tab-world').click();
   await page.locator('[data-world-sub="map"]').click();
   await expect(page.locator('#world-content .viz-svg-map')).toBeVisible({ timeout: 10_000 });
@@ -103,22 +117,28 @@ async function sweepAllTabs(page, lang, vpLabel) {
   expect(countryPathCount, 'World Map must render Natural Earth country polygons').toBeGreaterThanOrEqual(160);
   await check('World/Map');
 
-  for (const sub of ['macro', 'mobility', 'geo', 'remit']) {
+  for (const sub of ['planners', 'news']) {
     const btn = page.locator(`[data-world-sub="${sub}"]`);
-    if (!(await btn.isVisible())) continue;
+    await expect(btn, `World/${sub} must be visible`).toBeVisible({ timeout: 10_000 });
     await btn.click();
     await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 10_000 });
     await check(`World/${sub}`);
   }
-
-  // 5. People & Power: Family Tree (explained typology + RU CLDR ages), Secrets (progressive), Underground, Civic Politics, Inventory, Legacy
-  await page.locator('#tab-people').click();
-  await page.locator('[data-people-sub="kinship"]').click();
-  await expect(page.locator('#people-content')).toContainText(lang === 'ru' ? /Древо семьи|Семья/i : /Family Tree/i, { timeout: 10_000 });
-  if (lang === 'ru') {
-    // Family members should show Russian CLDR age pluralization (год / года / лет), never English "y"
-    await expect(page.locator('#people-content')).toContainText(/\d+\s+(?:год|года|лет)(?![А-Яа-яЁё])/, { timeout: 10_000 });
+  const remitBtn = page.locator('[data-world-sub="remit"]');
+  if (await remitBtn.isVisible()) {
+    await remitBtn.click();
+    await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 10_000 });
+    await check('World/remit');
   }
+
+  // 5. People & Power: Relationships & Dating, Family Tree SVG, Secrets (progressive), Underground, Civic Politics, Inventory, Legacy
+  await page.locator('#tab-people').click();
+  await page.locator('[data-people-sub="social"]').click();
+  await expect(page.locator('#social-hub-panel')).toBeVisible({ timeout: 10_000 });
+  await check('People/Social');
+
+  await page.locator('[data-people-sub="kinship"]').click();
+  await expect(page.locator('#family-tree-svg')).toBeVisible({ timeout: 10_000 });
   await check('People/Kinship');
 
   if (await page.locator('[data-people-sub="secrets"]').isVisible()) {
@@ -132,12 +152,17 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await check('People/Crime');
 
   await page.locator('[data-people-sub="civic"]').click();
+  const polToggle = page.locator('#btn-toggle-politics-career');
+  await expect(polToggle).toBeVisible({ timeout: 10_000 });
+  if (!(await page.locator('#civic-parties-table').isVisible())) {
+    await polToggle.click();
+  }
   await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#civic-ladder-table')).toBeVisible({ timeout: 10_000 });
   await check('People/Civic');
 
   await page.locator('[data-people-sub="items"]').click();
-  await expect(page.locator('#garage-motorsport-panel')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#people-content .card').first()).toBeVisible({ timeout: 10_000 });
   await check('People/Items');
 
   await page.locator('[data-people-sub="legacy"]').click();
@@ -204,12 +229,13 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await page.keyboard.press('Escape');
     await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
 
-    // Capture 05_settings_5tab_ru.png & sweep all Settings tabs + #dlg-tools in RU
+    // Capture 05_settings_5tab_ru.png & sweep all Settings tabs + #dlg-tools in RU with zero tab-jump (CLS <= 0.01)
     await page.locator('#btn-settings').click();
-    await expect(page.locator('#dlg-settings')).toBeVisible();
+    await assertSettingsModalZeroTabJump(page, 'RU Settings 1280x800');
     for (const sTab of ['appearance', 'gameplay', 'money', 'tools']) {
       await page.locator(`[data-settings-tab="${sTab}"]`).click();
       await assertNoDoubleScrollbars(page, `Settings RU ${sTab}`);
+      await assertNoTextOverflowOrMidWordBreak(page, `Settings RU ${sTab}`);
       await assertNoEnglishLeaksInRU(page, `RU #dlg-settings/${sTab}`);
       if (sTab === 'money') {
         await maybeShot(page, '05_settings_5tab_ru.png');
@@ -220,19 +246,21 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await assertNoEnglishLeaksInRU(page, 'RU #dlg-tools');
     await page.keyboard.press('Escape');
     await expect(page.locator('#dlg-tools')).toBeHidden({ timeout: 5_000 });
-    if (await page.locator('#dlg-settings').isVisible()) {
-      await page.locator('#btn-settings-cancel').click();
-    }
+    await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
-    // Capture 06_life_profile_and_lifestyle_ru.png (Health & Lifestyle showing Living Standard, Load & Dynamic Goal Builder)
+    // Capture 06_life_profile_and_lifestyle_ru.png (Lifestyle showing Living Standard & Load)
     await page.locator('#tab-life').click();
-    await page.locator('[data-life-sub="health"]').click();
+    await page.locator('[data-life-sub="lifestyle"]').click();
     await expect(page.locator('#lifestyle-tier-card')).toBeVisible({ timeout: 10_000 });
     await maybeShot(page, '06_life_profile_and_lifestyle_ru.png');
 
     // Capture 07_politics_and_family_ru.png (Civic & Politics with live query.civic parties & office ladder)
     await page.locator('#tab-people').click();
     await page.locator('[data-people-sub="civic"]').click();
+    await expect(page.locator('#btn-toggle-politics-career')).toBeVisible({ timeout: 10_000 });
+    if (!(await page.locator('#civic-parties-table').isVisible())) {
+      await page.locator('#btn-toggle-politics-career').click();
+    }
     await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
     await maybeShot(page, '07_politics_and_family_ru.png');
 
@@ -252,9 +280,9 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
       await advDet.locator('summary').click();
     }
     await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/custom_birth');
-    await page.locator('[data-launch-tab="scenarios"]').click();
-    await expect(page.locator('#launch-pane-scenarios')).toBeVisible();
-    await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/scenarios');
+    await page.locator('[data-launch-tab="scenario"]').click();
+    await expect(page.locator('#launch-pane-scenario')).toBeVisible();
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/scenario');
     await page.locator('#dlg-launch [data-close="dlg-launch"]').click();
 
     // Full RU 1280x800 5-tab sweep

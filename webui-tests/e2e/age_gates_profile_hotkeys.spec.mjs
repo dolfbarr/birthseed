@@ -6,6 +6,7 @@ import {
   assertNoDoubleScrollbars,
   assertNoRawErrorsOrCodes,
   assertNoTofuGlyphs,
+  assertSettingsModalZeroTabJump,
 } from './helpers/workstation_assertions.mjs';
 
 test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Settings', () => {
@@ -45,15 +46,11 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     expect(langPillCount, 'Infant should have only 1-4 native/acquired language pills, not 27 A1 languages').toBeGreaterThanOrEqual(1);
     expect(langPillCount, 'Infant must NEVER display 27 A1 languages').toBeLessThanOrEqual(4);
 
-    // 3. Health & Lifestyle: <18 Living Standard and Life Vows are cleanly locked
-    await page.locator('[data-life-sub="health"]').click();
-    await expect(page.locator('#lifestyle-tier-card')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#lifestyle-tier-card')).toContainText('Unlocks at 18+');
-    const adoptBtns = page.locator('#agency-wishes-vows-card [data-take-vow]');
-    const adoptCount = await adoptBtns.count();
-    if (adoptCount > 0) {
-      await expect(adoptBtns.first()).toBeDisabled();
-    }
+    // 3. Lifestyle (split from Health in Phase 5A): Age 0 hides adult Living Standard (#lifestyle-tier-card) and adult Life Vows
+    await page.locator('[data-life-sub="lifestyle"]').click();
+    await expect(page.locator('#life-rhythm-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#lifestyle-tier-card')).toHaveCount(0);
+    await expect(page.locator('#agency-wishes-vows-card [data-take-vow]')).toHaveCount(0);
 
     // 4. Underground (<18) is hidden via UIVisibilityDTO progressive disclosure (UP-15)
     await page.locator('#tab-people').click();
@@ -118,18 +115,11 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     expect(branchSplit.otherCount, 'Previous life must appear under Other Saved Lives').toBeGreaterThanOrEqual(1);
     await page.locator('#dlg-timelines [data-close="dlg-timelines"]').click();
 
-    // 4. 5-Tab #dlg-settings: ~760px width, ZERO double scrollbars, 3 Price Basis radio cards, working Font Scale
+    // 4. Fixed 780x620 #dlg-settings: ZERO tab-jump (CLS <= 0.01), ZERO double scrollbars, 3 Price Basis radio cards, working Font Scale
     await page.locator('#btn-settings').click();
     await expect(page.locator('#dlg-settings')).toBeVisible();
-    const dlgWidth = await page.evaluate(() => Math.round(document.getElementById('dlg-settings').getBoundingClientRect().width));
-    expect(dlgWidth, 'Settings modal width should be ~760px').toBeGreaterThanOrEqual(700);
-    expect(dlgWidth, 'Settings modal width should be <= 780px').toBeLessThanOrEqual(780);
-
     await expect(page.locator('[data-settings-tab="audio"]')).toBeHidden();
-    for (const tab of ['appearance', 'money', 'gameplay', 'tools']) {
-      await page.locator(`[data-settings-tab="${tab}"]`).click();
-      await assertNoDoubleScrollbars(page, `Settings tab ${tab}`);
-    }
+    await assertSettingsModalZeroTabJump(page, 'Age gates Settings');
 
     // Price Basis radio cards in Money tab
     await page.locator('[data-settings-tab="money"]').click();

@@ -9,7 +9,7 @@ export const desktopDir = join(__dirname, '..', '..');
 
 let covSeq = 0;
 
-export async function launchBirthseedElectron({ dataDir, extraEnv = {} } = {}) {
+export async function launchBirthseedElectron({ dataDir, extraEnv = {}, keepMainMenu = false } = {}) {
   const ownsDir = !dataDir;
   const dir = dataDir || mkdtempSync(join(tmpdir(), 'birthseed-electron-e2e-'));
   const mainCovDir = process.env.ELECTRON_MAIN_COV_DIR;
@@ -30,7 +30,17 @@ export async function launchBirthseedElectron({ dataDir, extraEnv = {} } = {}) {
   });
   const page = await app.firstWindow();
   const pageErrors = [];
+  const consoleErrors = [];
   page.on('pageerror', (err) => pageErrors.push(String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      // Allow intentional network-block / CSP security probe errors (e.g. fetch('https://example.com/') & unauth /rpc 401)
+      if (!/ERR_BLOCKED_BY_CLIENT|Failed to load resource: net::ERR_FAILED|status of 401|https:\/\/example\.com\//i.test(txt)) {
+        consoleErrors.push(txt);
+      }
+    }
+  });
 
   const covDir = process.env.JS_COVERAGE_DIR;
   let covStarted = false;
@@ -43,6 +53,17 @@ export async function launchBirthseedElectron({ dataDir, extraEnv = {} } = {}) {
   await page.waitForSelector('#hud-identity', { timeout: 25_000 });
   await expect(page.locator('#dossier-name')).not.toHaveText('--', { timeout: 20_000 });
   await expect(page.locator('#hud-identity')).not.toHaveText('Loading…', { timeout: 20_000 });
+
+  // UP-05: Electron launches into the Editorial Main Menu Overlay; dismiss cleanly unless test inspects it
+  if (!keepMainMenu) {
+    const overlay = page.locator('#main-menu-overlay');
+    // Wait briefly for bootstrap's openMainMenu() to settle
+    await page.waitForTimeout(250);
+    if (await overlay.isVisible()) {
+      await page.locator('#btn-menu-continue').click();
+      await expect(overlay).toBeHidden({ timeout: 5_000 });
+    }
+  }
 
   async function close(label = 'electron') {
     if (covStarted) {
@@ -59,9 +80,11 @@ export async function launchBirthseedElectron({ dataDir, extraEnv = {} } = {}) {
     if (ownsDir) {
       rmSync(dir, { recursive: true, force: true });
     }
+    expect(pageErrors, `${label}: uncaught Electron renderer pageerror(s)`).toEqual([]);
+    expect(consoleErrors, `${label}: Electron renderer console.error(s)`).toEqual([]);
   }
 
-  return { app, page, dataDir: dir, pageErrors, close };
+  return { app, page, dataDir: dir, pageErrors, consoleErrors, close };
 }
 
 export async function dismissInterruptIfOpen(page) {
@@ -81,11 +104,26 @@ export async function dismissInterruptIfOpen(page) {
   }
 }
 
-export async function startCustomAdultLife(page, { age = '25', cash = '', seed = '22312500' } = {}) {
+export async function openElectronLaunchStudio(page, tab = 'custom_birth', expandAdvanced = true) {
   await dismissInterruptIfOpen(page);
-  await page.keyboard.press('F5');
+  await page.locator('#btn-main-menu').click();
+  await expect(page.locator('#main-menu-overlay')).toBeVisible({ timeout: 5_000 });
+  await page.locator('#btn-menu-new-life').click();
   await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 8_000 });
-  await page.locator('[data-launch-tab="custom_birth"]').click();
+  if (tab) {
+    await page.locator(`[data-launch-tab="${tab}"]`).click();
+    await expect(page.locator(`#launch-pane-${tab}`)).toBeVisible({ timeout: 5_000 });
+  }
+  if (tab === 'custom_birth' && expandAdvanced) {
+    const adv = page.locator('#launch-pane-custom_birth .studio-adv-details').first();
+    if (!(await adv.evaluate((el) => el.open))) {
+      await adv.locator('summary').click();
+    }
+  }
+}
+
+export async function startCustomAdultLife(page, { age = '25', cash = '', seed = '22312500' } = {}) {
+  await openElectronLaunchStudio(page, 'custom_birth', true);
   await expect(page.locator('#launch-cities-body tr').first()).toBeVisible({ timeout: 12_000 });
   await page.locator('#launch-age-input').fill(String(age));
   if (cash !== '') {

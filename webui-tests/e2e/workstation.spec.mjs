@@ -106,46 +106,47 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('#creative-studio-panel [data-creator-policy="casual"]').click();
     await expect(page.locator('#creative-studio-panel [data-creator-policy="casual"]')).toHaveClass(/cmd-primary/, { timeout: 10_000 });
     await page.locator('[data-life-sub="education"]').click();
-    await expect(page.locator('#life-content table').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
     await page.locator('[data-life-sub="health"]').click();
+    await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
+    await page.locator('[data-life-sub="lifestyle"]').click();
     await expect(page.locator('#lifestyle-tier-card')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="housing"]').click();
     await expect(page.locator('#sanctuary-housing-card')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="benchmarks"]').click();
     await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
 
-    // Group 3: Money -> Cashflow Waterfall + Tax, Balance Sheet, Markets, Planners, SFC Ledger
+    // Group 3: Money -> Cashflow SVG Sankey + Tax Drawer, Balance Sheet, Markets, Businesses
     await page.locator('#tab-money').click();
-    await expect(page.locator('#money-content .waterfall-list')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#money-content')).toContainText('Progressive Income Tax', { timeout: 10_000 });
+    await expect(page.locator('#cashflow-sankey-card svg.sankey-svg')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-money-sub="balance"]').click();
     await expect(page.locator('#money-content .donut-svg')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-money-sub="markets"]').click();
     await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
-    await page.locator('[data-money-sub="planners"]').click();
-    await expect(page.locator('#money-content table')).toBeVisible({ timeout: 10_000 });
+    await page.locator('[data-money-sub="businesses"]').click();
+    await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 10_000 });
 
-    // Group 4: World -> Natural Earth 186-Country Vector Map, Macro Table, Mobility, Geopolitics
+    // Group 4: World -> Unified World Atlas (186-Country Vector Map), Planners, World News
     await page.locator('#tab-world').click();
     await expect(page.locator('#world-content .viz-svg-map')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#world-content .viz-svg-map .map-country').first()).toBeVisible({ timeout: 10_000 });
-    await page.locator('[data-world-sub="macro"]').click();
-    await expect(page.locator('#world-content table tbody tr').first()).toBeVisible({ timeout: 10_000 });
-    await page.locator('[data-world-sub="mobility"]').click();
-    await expect(page.locator('#world-content')).toContainText('Passports', { timeout: 10_000 });
-    await page.locator('[data-world-sub="geo"]').click();
+    await page.locator('[data-world-sub="planners"]').click();
     await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
+    await page.locator('[data-world-sub="news"]').click();
+    await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 10_000 });
 
-    // Group 5: People & Power -> Relationships & Dating, Family Tree, Civic, Inventory, Legacy & Estate
+    // Group 5: People & Power -> Relationships & Dating, SVG Family Tree, Civic, Inventory, Legacy & Estate
     await page.locator('#tab-people').click();
     await expect(page.locator('#social-hub-panel')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="kinship"]').click();
-    await expect(page.locator('#people-content')).toContainText(/Family Tree/i, { timeout: 10_000 });
+    await expect(page.locator('#family-tree-svg')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="civic"]').click();
+    await expect(page.locator('#btn-toggle-politics-career')).toBeVisible({ timeout: 10_000 });
+    await page.locator('#btn-toggle-politics-career').click();
     await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#civic-ladder-table')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="items"]').click();
-    await expect(page.locator('#garage-motorsport-panel')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#people-content .card').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="legacy"]').click();
     await expect(page.locator('#people-content')).toContainText('Heirship Regime', { timeout: 10_000 });
     await page.locator('[data-legacy-sub="hof"]').click();

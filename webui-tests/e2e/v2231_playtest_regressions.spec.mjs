@@ -144,9 +144,12 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await waitForWorkstationReady(page);
     await dismissInterruptIfOpen(page);
 
-    // 2. Education Studio with Deferred Student Loan succeeds at $0 cash!
+    // 2. Education Studio modal (#dlg-education-enroll) with Deferred Student Loan succeeds at $0 cash!
     await page.locator('#tab-life').click();
     await page.locator('[data-life-sub="education"]').click();
+    await expect(page.locator('#btn-open-edu-enroll')).toBeVisible({ timeout: 10_000 });
+    await page.locator('#btn-open-edu-enroll').click();
+    await expect(page.locator('#dlg-education-enroll')).toBeVisible({ timeout: 5_000 });
     await expect(page.locator('#education-enrollment-studio')).toBeVisible({ timeout: 10_000 });
     const paySelect = page.locator('#edu-payment-select');
     await expect(paySelect).toBeVisible();
@@ -155,7 +158,8 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await paySelect.selectOption('loan');
     await page.locator('#btn-edu-enroll-submit').click();
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
-    await expect(page.locator('#education-academic-status')).toContainText(/Enrolled|Обучается/, { timeout: 8_000 });
+    await expect(page.locator('#dlg-education-enroll')).toBeHidden({ timeout: 8_000 });
+    await expect(page.locator('#education-overview-card')).toContainText(/Enrolled|Обучается/, { timeout: 8_000 });
 
     // 3. Live Bug #2: Career -> Toggle Job Search activates cleanly
     await page.locator('[data-life-sub="career"]').click();
@@ -165,31 +169,40 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
     await expect(page.locator('#life-content')).toContainText(/Job Search Active|Поиск работы активен/, { timeout: 10_000 });
 
-    // 4. Housing Lease Switcher + Human-Readable Property & Mortgage Studio (zero raw City: 164 inputs)
+    // 4. Housing Lease Switcher + Display-First Property & Mortgage Studio Modal (#dlg-property-buy)
     await page.locator('[data-life-sub="housing"]').click();
     await expect(page.locator('#housing-lease-switcher')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#btn-open-property-buy')).toBeVisible({ timeout: 10_000 });
+    await page.locator('#btn-open-property-buy').click();
+    await expect(page.locator('#dlg-property-buy')).toBeVisible({ timeout: 5_000 });
     await expect(page.locator('#property-mortgage-studio')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#pq-city-select')).toBeVisible();
     await expect(page.locator('#property-mortgage-studio')).toContainText(/20%|30%|50%|All-Cash/i);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-property-buy')).toBeHidden({ timeout: 5_000 });
 
-    // 5. Money -> Cashflow Waterfall has zero '---' placeholders & YTD adapts cleanly
+    // 5. Money -> Cashflow Sankey has zero '---' placeholders & YTD adapts cleanly
     await page.locator('#tab-money').click();
-    await expect(page.locator('#money-content .waterfall-list')).toBeVisible({ timeout: 10_000 });
-    const wfValues = await page.locator('#money-content .waterfall-list .wf-val').allInnerTexts();
-    expect(wfValues.length).toBeGreaterThanOrEqual(4);
-    for (const v of wfValues) {
-      expect(v.trim(), 'Waterfall value must never be --- or --').not.toMatch(/^-{2,}$/);
+    await expect(page.locator('#cashflow-sankey-card svg.sankey-svg')).toBeVisible({ timeout: 10_000 });
+    const kpiVals = await page.locator('#money-content .kpi-val, #money-content .sankey-num').allTextContents();
+    expect(kpiVals.length).toBeGreaterThanOrEqual(4);
+    for (const v of kpiVals) {
+      expect(String(v || '').trim(), 'Cashflow value must never be --- or --').not.toMatch(/^-{2,}$/);
     }
     await page.locator('[data-cf-period="ytd"]').click();
-    await expect(page.locator('#money-content')).toContainText(/YTD Income|Доход с начала года/i, { timeout: 5_000 });
+    await expect(page.locator('[data-cf-period="ytd"]')).toHaveClass(/seg-active/, { timeout: 5_000 });
+    await expect(page.locator('#money-content')).toContainText(/Earned \(YTD\)|Доходы \(С начала года\)|YTD/i, { timeout: 5_000 });
 
-    // 6. World Map 8/4 Split + Relocate button opens Visas & Travel (no unknown relocate_city error!)
+    // 6. Unified World Atlas 8/4 Split + Inspector select foreign country & relocate (zero errors!)
     await page.locator('#tab-world').click();
     await expect(page.locator('.world-atlas-grid .viz-svg-map')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.world-atlas-inspector')).toBeVisible({ timeout: 10_000 });
+    if (!(await page.locator('.world-atlas-inspector [data-relocate-iso]').isVisible())) {
+      await page.locator('#world-content .viz-svg-map .map-country[data-map-iso="DEU"], #world-content .viz-svg-map .map-country[data-map-iso="JPN"]').first().click();
+    }
+    await expect(page.locator('.world-atlas-inspector [data-relocate-iso]')).toBeVisible({ timeout: 8_000 });
     await page.locator('.world-atlas-inspector [data-relocate-iso]').click();
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
-    await expect(page.locator('[data-world-sub="mobility"]')).toHaveClass(/active/, { timeout: 8_000 });
 
     // 7. Live Bug #1: People & Power -> Legacy -> Set Will succeeds cleanly
     await page.locator('#tab-people').click();
@@ -254,32 +267,42 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await page.keyboard.press('Escape');
     await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
-    // Advance until an interrupt opens, then verify zero stat spoilers + Minimize -> Inspect tabs -> Reopen!
-    await page.locator('#btn-step-boundary').click();
+    // Advance until an interrupt opens, then verify zero stat spoilers + Minimize -> Inspect tabs -> Reopen (no silent skip!)
     let opened = false;
-    for (let i = 0; i < 6; i++) {
-      await page.waitForTimeout(450);
+    for (let i = 0; i < 10; i++) {
+      await page.locator('#btn-step-boundary').click();
+      await page.waitForTimeout(350);
       if (await page.locator('#dlg-interrupt').isVisible()) {
         opened = true;
         break;
       }
       await page.locator('#btn-step-12').click();
-    }
-    if (opened) {
-      const choiceTexts = await page.locator('#intr-choices .intr-choice-btn').allInnerTexts();
-      for (const ct of choiceTexts) {
-        expect(ct, 'Event choices must hide stat/stress spoilers').not.toMatch(/[+-]\d+\s*(stress|стресс|health|здоров)/i);
+      await page.waitForTimeout(300);
+      if (await page.locator('#dlg-interrupt').isVisible()) {
+        opened = true;
+        break;
       }
-      await page.locator('#btn-intr-minimize').click();
-      await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 5_000 });
-      await expect(page.locator('#minimized-decision-banner')).toBeVisible({ timeout: 5_000 });
-      // User can inspect Money tab while decision is parked!
+    }
+    expect(opened, 'Stepping through life must trigger a Decision Interrupt modal (no silent skip)').toBe(true);
+    const choiceTexts = await page.locator('#intr-choices .intr-choice-btn').allInnerTexts();
+    expect(choiceTexts.length).toBeGreaterThanOrEqual(1);
+    for (const ct of choiceTexts) {
+      expect(ct, 'Event choices must hide stat/stress spoilers').not.toMatch(/[+-]\d+\s*(stress|стресс|health|здоров)/i);
+    }
+    await page.locator('#btn-intr-minimize').click();
+    await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#minimized-decision-banner')).toBeVisible({ timeout: 5_000 });
+    // User can inspect Money tab while decision is parked!
+    if (await page.locator('#tab-money').isVisible()) {
       await page.locator('#tab-money').click();
       await expect(page.locator('#panel-money')).toBeVisible();
-      await page.locator('#btn-reopen-interrupt').click();
-      await expect(page.locator('#dlg-interrupt')).toBeVisible({ timeout: 5_000 });
-      await dismissInterruptIfOpen(page);
+    } else {
+      await page.locator('#tab-life').click();
+      await expect(page.locator('#panel-life')).toBeVisible();
     }
+    await page.locator('#btn-reopen-interrupt').click();
+    await expect(page.locator('#dlg-interrupt')).toBeVisible({ timeout: 5_000 });
+    await dismissInterruptIfOpen(page);
 
     await assertSingleVersionIndicator(page, 'v2.23.1 Stitch gate');
     await assertNoRawErrorsOrCodes(page, 'v2.23.1 Stitch gate');
@@ -327,21 +350,21 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, '03_life_profile_light_en.png') });
 
-    // 4. Life -> Education Studio (with Student Loan financing)
+    // 4. Life -> Education (open Enrollment modal)
     await page.locator('[data-life-sub="education"]').click();
-    await expect(page.locator('#education-enrollment-studio')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#btn-open-edu-enroll')).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(outDir, '04_life_education_light_en.png') });
 
-    // 5. Life -> Housing Lease & Property/Mortgage Studio
+    // 5. Life -> Housing Lease & Sanctuary
     await page.locator('[data-life-sub="housing"]').click();
-    await expect(page.locator('#property-mortgage-studio')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#housing-lease-switcher')).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(outDir, '05_life_housing_light_en.png') });
 
-    // 6. Money -> Cashflow & Taxes (Waterfall + 4 KPIs)
+    // 6. Money -> Cashflow & Taxes (SVG Sankey + 4 KPIs)
     await page.locator('#tab-money').click();
-    await expect(page.locator('#money-content .waterfall-list')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#cashflow-sankey-card svg.sankey-svg')).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(outDir, '06_money_cashflow_light_en.png') });
 

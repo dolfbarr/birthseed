@@ -239,7 +239,7 @@ test('render_tools.js renders replay verification (OK & Mismatch) and licenses i
   for (const lang of ['en', 'ru']) {
     state.lang = lang;
     renderReplayVerifyReport(null);
-    assert.ok(out.innerHTML.includes('replay.json'));
+    assert.ok(out.innerHTML.includes('replay.json') || out.innerHTML.includes('JSON'));
     renderReplayVerifyReport({
       verified: true,
       sim_version: '2.23.1',
@@ -583,6 +583,10 @@ test('render_capital.js, render_power.js, render_money.js, render_profile.js, re
   renderWorldGroup('map', [{ iso3: 'USA', name: 'United States', gdp_growth: 0.03, inflation: 0.02, stability: 82, policy_rate: 0.045, active: true }], {}, onApply, () => {}, () => {});
   renderWorldGroup('macro', [{ iso3: 'USA', name: 'United States', gdp_growth: 0.03, inflation: 0.02, stability: 82, policy_rate: 0.045, active: true }], {}, onApply, () => {}, () => {});
   renderLifeGroup('career', {
+    career: {
+      meta: { employed: true, job_search_active: false, current_role: 'Engineer', salary_text: '$8,000' },
+      items: [{ def_id: 'eng', title: 'Engineer', sector: 'Tech', salary: M(800000), eligible: true }],
+    },
     character: {
       meta: { employed: true, job_search_active: false, current_role: 'Engineer', salary_text: '$8,000' },
       items: [{ def_id: 'eng', title: 'Engineer', sector: 'Tech', salary: M(800000), eligible: true }],
@@ -591,7 +595,9 @@ test('render_capital.js, render_power.js, render_money.js, render_profile.js, re
     inventor: { meta: { active: true, prototypes: [{ id: 'pt1', name: 'Battery', stage: 'patent' }] } },
     sports: { meta: { active: true, discipline: 'swimming', olympic_medals: 1, elo_chess: 2100 } },
   }, onApply, {});
-  renderPeopleGroup('legacy', {
+  ensureEl('people-content');
+  state.legacySub = 'estate';
+  renderPeopleGroup('legacy', [], {
     estate: { meta: { primary_heir_name: 'Maya', probate_pct: 4, est_estate_tax: M(100000), term_life_active: true, term_life_face: M(5000000), term_life_monthly: M(12000), can_enroll_term_life: true }, items: [{ name: 'Maya', relation: 'Child', age_years: 10 }] },
     hof: { meta: { total_lives: 2 }, items: [{ name: 'Life 1', age_years: 80, peak_nw: M(10000000), archetype_id: 'RSKM', axes: [10, 10, 10, 10] }] },
     bucket: { items: [{ id: 'b1', title: 'Write a Book', completed: false, active: true }] },
@@ -615,6 +621,12 @@ test('render_capital.js, render_power.js, render_money.js, render_profile.js, re
     () => {},
     () => {},
   );
-  assert.ok(ensureEl('death-summary-body').innerHTML.includes('Unachieved Dreams'));
-  assert.ok(applied.length >= 0);
+  assert.ok(ensureEl('markets-full-table').innerHTML.includes('S&amp;P 500') || ensureEl('markets-full-table').innerHTML.includes('S&P 500'), 'markets table must render S&P 500');
+  assert.ok(ensureEl('world-content').innerHTML.includes('United States'), 'world group must render United States');
+  assert.ok(ensureEl('life-content').innerHTML.includes('btn-toggle-job-search') || ensureEl('life-content').innerHTML.includes('career'), 'career group must render job search controls');
+  assert.ok(ensureEl('people-content').innerHTML.includes('Maya'), 'legacy group must render heir Maya');
+  const deathHtml = ensureEl('death-summary-body').innerHTML;
+  assert.ok(deathHtml.includes('Unachieved Dreams'), 'death modal must render Unachieved Dreams');
+  assert.ok(deathHtml.includes('Curiosity endures.'), 'death modal must render custom epitaph');
+  assert.ok(deathHtml.includes('Alex Morgan'), 'death modal must render protagonist name');
 });

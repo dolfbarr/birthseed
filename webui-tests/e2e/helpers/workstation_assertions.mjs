@@ -181,7 +181,11 @@ export async function assertNoEnglishLeaksInRU(page, label) {
     };
 
     const collectLeaks = (raw, source) => {
-      const cleaned = String(raw || '').replace(urlRe, ' ');
+      let cleaned = String(raw || '').replace(urlRe, ' ');
+      // Allow official exchange index ticker suffixes inside Cyrillic instrument names, e.g. "(BIST)", "(FTSE)", "(MOEX)"
+      if (/[А-Яа-яЁё]/.test(cleaned)) {
+        cleaned = cleaned.replace(/\([A-Z]{2,8}[0-9]{0,4}\)/g, ' ');
+      }
       const found = [];
       for (const tok of cleaned.match(tokenRe) || []) {
         if (!isAllowedToken(tok)) {
@@ -203,7 +207,7 @@ export async function assertNoEnglishLeaksInRU(page, label) {
       while ((node = walker.nextNode())) {
         const parent = node.parentElement;
         if (!parent) continue;
-        if (parent.closest('script, style, code, pre, datalist, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
+        if (parent.closest('script, style, code, pre, datalist, [data-ticker="1"], #set-lang, #studio-name-preview-ru, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
         const st = getComputedStyle(parent);
         if (st.display === 'none' || st.visibility === 'hidden') continue;
         const txt = (node.nodeValue || '').trim();
@@ -318,7 +322,7 @@ export async function assertNoOverlapOrClip(page, label) {
 
 export async function assertSingleVersionIndicator(page, label) {
   const report = await page.evaluate(() => {
-    const verRe = /\bv2\.\d+\.\d+\b/g;
+    const verRe = /\bv\d+\.\d+\.\d+\b/g;
     const footerVer = (document.getElementById('footer-version')?.textContent || '').trim();
     const titlebar = (document.getElementById('desktop-titlebar')?.innerText || '').match(verRe) || [];
     const topbar = (document.querySelector('header.topbar')?.innerText || '').match(verRe) || [];
@@ -335,4 +339,103 @@ export async function assertNoTofuGlyphs(page, label) {
   const bodyText = await page.evaluate(() => document.body.innerText || '');
   const found = FORBIDDEN_TOFU_CHARS.filter((ch) => bodyText.includes(ch));
   expect(found, `${label}: Linux zero-coverage currency glyph or tofu found`).toEqual([]);
+}
+
+/**
+ * UP-21 / AUD-20: Detects clipped horizontal text overflow and accidental mid-word/letter-by-letter
+ * vertical wrapping on buttons, pills, tabs, badges, and modal headings (critical in Russian locale).
+ */
+export async function assertNoTextOverflowOrMidWordBreak(page, label) {
+  const issues = await page.evaluate(() => {
+    const bad = [];
+    const selectors = [
+      'header.topbar button',
+      '#primary-tablist .center-tab',
+      '.sub-nav .sub-pill',
+      '.sub-nav-inline .filter-pill',
+      '.focus-pill',
+      'aside .pill',
+      'dialog[open] .modal-header strong',
+      'dialog[open] .settings-tab',
+      'dialog[open] .cmd-btn',
+    ];
+    const seen = new Set();
+    for (const sel of selectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (el.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) continue;
+        const txt = (el.innerText || '').trim();
+        if (!txt) continue;
+
+        // 1. Mid-word break-all check
+        if (st.wordBreak === 'break-all') {
+          bad.push(`word-break:break-all on ${el.id || sel} ("${txt.slice(0, 32)}")`);
+        }
+        // 2. Horizontal text clip on non-ellipsized, non-scrollable controls
+        const allowsClip = st.textOverflow === 'ellipsis' || st.overflowX === 'auto' || st.overflowX === 'scroll';
+        if (!allowsClip && el.scrollWidth > el.clientWidth + 3) {
+          bad.push(`overflowX(${el.scrollWidth}>${el.clientWidth}) on ${el.id || sel} ("${txt.slice(0, 32)}")`);
+        }
+        // 3. Letter-by-letter vertical squeeze (narrow box < 38px with tall multi-line text > 48px)
+        if (rect.width < 38 && rect.height > 48 && txt.length >= 4) {
+          bad.push(`vertical-squeeze(${Math.round(rect.width)}x${Math.round(rect.height)}) on ${el.id || sel} ("${txt.slice(0, 24)}")`);
+        }
+      }
+    }
+    return bad.slice(0, 15);
+  });
+  expect(issues, `${label}: text overflow or mid-word break violations`).toEqual([]);
+}
+
+/**
+ * UP-10 / UP-70: Verifies #dlg-settings maintains fixed 780x620 geometry (clamped to viewport)
+ * with zero layout shift (bounding-box delta <= 1px, CLS <= 0.01) across every visible settings tab.
+ */
+export async function assertSettingsModalZeroTabJump(page, label) {
+  const dlg = page.locator('#dlg-settings');
+  await expect(dlg).toBeVisible({ timeout: 5_000 });
+  const visibleTabs = [];
+  for (const tab of ['appearance', 'money', 'gameplay', 'tools']) {
+    const btn = page.locator(`[data-settings-tab="${tab}"]`);
+    if (await btn.isVisible()) visibleTabs.push(tab);
+  }
+  expect(visibleTabs.length, `${label}: expected >= 4 visible Settings tabs`).toBeGreaterThanOrEqual(4);
+
+  const boxes = [];
+  for (const tab of visibleTabs) {
+    await page.locator(`[data-settings-tab="${tab}"]`).click();
+    await page.waitForTimeout(50);
+    await assertNoDoubleScrollbars(page, `${label} Settings/${tab}`);
+    const box = await dlg.boundingBox();
+    expect(box, `${label}: #dlg-settings must have boundingBox on tab ${tab}`).not.toBeNull();
+    boxes.push({ tab, ...box });
+  }
+
+  const vp = page.viewportSize() || { width: 1280, height: 800 };
+  const expectedW = Math.min(780, vp.width * 0.94);
+  const expectedH = Math.min(620, vp.height * 0.84);
+  const base = boxes[0];
+  expect(Math.abs(base.width - expectedW), `${label}: Settings width ${base.width} vs expected ${expectedW}`).toBeLessThanOrEqual(4);
+  expect(Math.abs(base.height - expectedH), `${label}: Settings height ${base.height} vs expected ${expectedH}`).toBeLessThanOrEqual(4);
+
+  let maxShiftFraction = 0;
+  for (const b of boxes.slice(1)) {
+    const dx = Math.abs(b.x - base.x);
+    const dy = Math.abs(b.y - base.y);
+    const dw = Math.abs(b.width - base.width);
+    const dh = Math.abs(b.height - base.height);
+    expect(dw, `${label}: Settings width jumped on tab ${b.tab} (${b.width} vs ${base.width})`).toBeLessThanOrEqual(1);
+    expect(dh, `${label}: Settings height jumped on tab ${b.tab} (${b.height} vs ${base.height})`).toBeLessThanOrEqual(1);
+    expect(dx, `${label}: Settings X jumped on tab ${b.tab}`).toBeLessThanOrEqual(1);
+    expect(dy, `${label}: Settings Y jumped on tab ${b.tab}`).toBeLessThanOrEqual(1);
+    const dist = Math.max(dx, dy, dw, dh);
+    const cls = (b.width * b.height) / (vp.width * vp.height) * (dist / Math.max(vp.width, vp.height));
+    if (cls > maxShiftFraction) maxShiftFraction = cls;
+  }
+  expect(maxShiftFraction, `${label}: Settings tab-switch CLS must be <= 0.01`).toBeLessThanOrEqual(0.01);
 }

@@ -189,6 +189,10 @@ function main() {
     }
   }
 
+  let webuiLines = 0;
+  let webuiCovered = 0;
+  let electronLines = 0;
+  let electronCovered = 0;
   let totalLines = 0;
   let totalCovered = 0;
   console.log(`Merged ${jsonCount} V8 coverage artifact(s)`);
@@ -200,17 +204,38 @@ function main() {
     const cov = t.covered.size;
     totalLines += total;
     totalCovered += cov;
+    if (rel.startsWith('desktop/electron/')) {
+      electronLines += total;
+      electronCovered += cov;
+    } else {
+      webuiLines += total;
+      webuiCovered += cov;
+    }
     const pct = total > 0 ? (cov / total) * 100 : 100;
     const status = pct >= minPct ? 'OK' : 'LOW';
     console.log(`${rel.padEnd(46)} ${pct.toFixed(1).padStart(6)}%  ${`${cov}/${total}`.padStart(11)}  ${status}`);
   }
   console.log('-'.repeat(76));
+  const webuiPct = webuiLines > 0 ? (webuiCovered / webuiLines) * 100 : 0;
+  const electronPct = electronLines > 0 ? (electronCovered / electronLines) * 100 : 100;
   const totalPct = totalLines > 0 ? (totalCovered / totalLines) * 100 : 0;
-  const pass = totalPct >= minPct;
-  console.log(`TOTAL JS LINE COVERAGE: ${totalPct.toFixed(2)}% (${totalCovered}/${totalLines})  MIN: ${minPct.toFixed(1)}%  [${pass ? 'PASS' : 'FAIL'}]`);
+  const webuiPass = webuiPct >= minPct;
+  const electronPass = !includeElectron || (electronLines > 0 && electronPct >= minPct);
+  const pass = webuiPass && electronPass;
 
+  console.log(`WEBUI JS LINE COVERAGE:    ${webuiPct.toFixed(2)}% (${webuiCovered}/${webuiLines})  MIN: ${minPct.toFixed(1)}%  [${webuiPass ? 'PASS' : 'FAIL'}]`);
+  if (includeElectron) {
+    console.log(`ELECTRON JS LINE COVERAGE: ${electronPct.toFixed(2)}% (${electronCovered}/${electronLines})  MIN: ${minPct.toFixed(1)}%  [${electronPass ? 'PASS' : 'FAIL'}]`);
+  }
+  console.log(`COMBINED JS LINE COVERAGE: ${totalPct.toFixed(2)}% (${totalCovered}/${totalLines})  MIN: ${minPct.toFixed(1)}%  [${pass ? 'PASS' : 'FAIL'}]`);
+
+  if (!webuiPass) {
+    console.error(`\nERROR: WebUI JS line coverage ${webuiPct.toFixed(2)}% is below required floor ${minPct.toFixed(1)}%`);
+  }
+  if (includeElectron && !electronPass) {
+    console.error(`\nERROR: Electron JS line coverage ${electronPct.toFixed(2)}% is below required floor ${minPct.toFixed(1)}% (independent per-package gate — no aggregate hiding)`);
+  }
   if (!pass) {
-    console.error(`\nERROR: JS line coverage ${totalPct.toFixed(2)}% is below required floor ${minPct.toFixed(1)}%`);
     process.exit(1);
   }
 }

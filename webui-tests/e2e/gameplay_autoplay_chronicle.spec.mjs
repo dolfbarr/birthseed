@@ -56,21 +56,20 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
       await page.waitForTimeout(200);
     }
 
-    if (sawInterrupt) {
-      // Must appear as focused #dlg-interrupt modal (NOT inline inside Chronicle)
-      await expect(page.locator('#dlg-interrupt')).toBeVisible();
-      await expect(page.locator('#intr-autoresume-pill')).toBeVisible();
-      await assertNoDoubleScrollbars(page, 'Interrupt modal');
+    expect(sawInterrupt, 'Auto-Play at age 22 must trigger a Decision Interrupt modal within 20s (no silent skip)').toBe(true);
+    // Must appear as focused #dlg-interrupt modal (NOT inline inside Chronicle)
+    await expect(page.locator('#dlg-interrupt')).toBeVisible();
+    await expect(page.locator('#intr-autoresume-pill')).toBeVisible();
+    await assertNoDoubleScrollbars(page, 'Interrupt modal');
 
-      const monthAtInterrupt = await getCurrentMonth(page);
-      // Resolve via keyboard shortcut `1`
-      await page.keyboard.press('1');
-      await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 10_000 });
+    const monthAtInterrupt = await getCurrentMonth(page);
+    // Resolve via keyboard shortcut `1`
+    await page.keyboard.press('1');
+    await expect(page.locator('#dlg-interrupt')).toBeHidden({ timeout: 10_000 });
 
-      // Auto-Play MUST automatically resume afterward without clicking Play again!
-      await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
-      await expect.poll(() => getCurrentMonth(page), { timeout: 12_000 }).toBeGreaterThan(monthAtInterrupt);
-    }
+    // Auto-Play MUST automatically resume afterward without clicking Play again!
+    await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
+    await expect.poll(() => getCurrentMonth(page), { timeout: 12_000 }).toBeGreaterThan(monthAtInterrupt);
 
     // Pause manual Play before testing Autopilot auto-start (clear any interrupt that fired on resume).
     await dismissInterruptIfOpen(page);

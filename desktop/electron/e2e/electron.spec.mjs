@@ -15,8 +15,8 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
     const ctx = await launchBirthseedElectron();
     const { page, app, pageErrors } = ctx;
     try {
-      // Frameless titlebar & zero legacy clutter
-      await expect(page.locator('#desktop-titlebar')).toBeVisible();
+      // Unified 48px Topbar native window controls (UP-03 / UP-04 — zero legacy 32px #desktop-titlebar)
+      await expect(page.locator('#topbar-win-controls')).toBeVisible();
       await expect(page.locator('#desktop-folder-btn')).toBeVisible();
       await expect(page.locator('#ws-status')).toHaveCount(0);
       await expect(page.locator('#btn-hud-hp')).toHaveCount(0);
@@ -26,7 +26,7 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
 
       // Single version indicator strictly in #footer-version
       await expect(page.locator('#footer-version')).toHaveText(`Birthseed v${pkg.version}`, { timeout: 10_000 });
-      expect((await page.locator('#desktop-titlebar').textContent()) || '').not.toMatch(/v\d+\.\d+\.\d+/);
+      expect((await page.locator('header.topbar').textContent()) || '').not.toMatch(/v\d+\.\d+\.\d+/);
       expect((await page.locator('aside.pane-left').textContent()) || '').not.toMatch(/v\d+\.\d+\.\d+/);
 
       // OS nativeTheme sync & desktop bridge contract
@@ -94,7 +94,7 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
         await s1.page.waitForTimeout(350);
         await dismissInterruptIfOpen(s1.page);
         await s1.page.locator('#btn-save').click();
-        await expect(s1.page.locator('#toast-bar .toast-ok').last()).toContainText(/Saved|Сохранено/, { timeout: 10_000 });
+        await expect(s1.page.locator('#lbl-save')).toHaveText(/Saved|Сохранено/, { timeout: 10_000 });
         savedName = ((await s1.page.locator('#dossier-name').textContent()) || '').trim();
         savedDate = ((await s1.page.locator('#hud-date-chip').textContent()) || '').trim();
         expect(savedName.length).toBeGreaterThan(2);
@@ -124,17 +124,17 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
     try {
       await dismissInterruptIfOpen(page);
 
-      // Focus a sidebar button, press Space -> advances +1m cleanly without triggering focused button!
+      // Focus a sidebar button, press '.' -> advances +1m cleanly without triggering focused button!
       await page.locator('#btn-view-cashflow').focus();
       const seq0 = (await page.locator('#footer-seq').textContent()) || '';
-      await page.keyboard.press('Space');
+      await page.keyboard.press('Period');
       await expect(page.locator('#footer-seq')).not.toHaveText(seq0, { timeout: 10_000 });
       await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true');
       await dismissInterruptIfOpen(page);
 
-      // Play advances, Space pauses Play
+      // Space toggles Auto-Play ON, advances ticks, Space pauses Play cleanly (UP-08)
       const seqBeforePlay = (await page.locator('#footer-seq').textContent()) || '';
-      await page.click('#btn-play');
+      await page.keyboard.press('Space');
       await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
       await expect(page.locator('#footer-seq')).not.toHaveText(seqBeforePlay, { timeout: 12_000 });
       await page.keyboard.press('Space');
@@ -155,8 +155,13 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
       await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
 
-      // Global hotkeys in Russian locale: ?, B, F5, F6 (#dlg-actions retired in v2.23.2)
-      await expect(page.locator('#btn-actions')).toHaveCount(0);
+      // Global hotkeys in Russian locale: Ctrl+K, ?, B, F5 (Quick Save), F9 (Save/Load), F6 (Timelines)
+      await expect(page.locator('#btn-actions')).toBeVisible();
+      await page.keyboard.press('Control+KeyK');
+      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
       await page.keyboard.press('Shift+Slash');
       await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 5_000 });
       await page.keyboard.press('Escape');
@@ -168,9 +173,12 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
       await expect(page.locator('#story-sub-book')).toBeVisible({ timeout: 5_000 });
 
       await page.keyboard.press('F5');
-      await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#lbl-save')).toHaveText(/Saved|Сохранено/, { timeout: 5_000 });
+
+      await page.keyboard.press('F9');
+      await expect(page.locator('#dlg-save-load')).toBeVisible({ timeout: 5_000 });
       await page.keyboard.press('Escape');
-      await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
 
       await page.keyboard.press('F6');
       await expect(page.locator('#dlg-timelines')).toBeVisible({ timeout: 5_000 });
