@@ -838,6 +838,8 @@ strings:
     text: "Separate from Spouse"
   modern.cmd.set_business_levers:
     text: "Set Business Levers"
+  modern.cmd.inject_business_capital:
+    text: "Inject Business Capital"
   modern.cmd.set_cadence:
     text: "Set Turn Cadence"
   modern.cmd.set_child_care:

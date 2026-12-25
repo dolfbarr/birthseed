@@ -17,6 +17,7 @@ import (
 const (
 	CmdStartBusiness          = "start_business"
 	CmdSetBusinessLevers      = "set_business_levers"
+	CmdInjectBusinessCapital  = "inject_business_capital"
 	CmdTakeBusinessDebt       = "take_business_debt"
 	CmdExitBusiness           = "exit_business"
 	CmdTogglePropertyRental   = "toggle_property_rental"
@@ -27,6 +28,7 @@ const (
 func (e *Engine) registerBusinessCommands() {
 	e.RegisterCommand(CmdStartBusiness, &startBusinessHandler{eng: e})
 	e.RegisterCommand(CmdSetBusinessLevers, &setBusinessLeversHandler{eng: e})
+	e.RegisterCommand(CmdInjectBusinessCapital, &injectBusinessCapitalHandler{eng: e})
 	e.RegisterCommand(CmdTakeBusinessDebt, &takeBusinessDebtHandler{eng: e})
 	e.RegisterCommand(CmdExitBusiness, &exitBusinessHandler{eng: e})
 	e.RegisterCommand(CmdTogglePropertyRental, &togglePropertyRentalHandler{eng: e})

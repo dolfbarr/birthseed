@@ -169,7 +169,9 @@ type BuildInput struct {
 }
 
 // StatDelta summarizes one highlight metric or marker in a chapter.
+// Kind distinguishes chapter telemetry ("stat_delta") from starred narrative beats ("milestone").
 type StatDelta struct {
+	Kind  string `json:"kind,omitempty"`
 	Label string `json:"label"`
 	Value string `json:"value"`
 }

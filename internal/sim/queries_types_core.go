@@ -129,14 +129,20 @@ type OpportunityRow struct {
 	Choices       []OpportunityChoiceRow
 }
 
-// ChronicleRow is one localized chronicle feed line with sentiment Tone ("good", "bad", or "").
+// ChronicleRow is one localized chronicle feed line with unified classification metadata (UP-56).
 type ChronicleRow struct {
-	Tick     kernel.Tick
-	Date     string
-	Category string
-	Tone     string
-	Text     string
-	Cause    string
+	Tick       kernel.Tick
+	Date       string
+	Category   string
+	Tone       string
+	Text       string
+	Cause      string
+	Scope      string          `json:"scope,omitempty"`
+	Sentiment  string          `json:"sentiment,omitempty"`
+	Importance string          `json:"importance,omitempty"`
+	Domain     string          `json:"domain,omitempty"`
+	WorldNews  bool            `json:"world_news,omitempty"`
+	CountryID  kernel.EntityID `json:"country_id,omitempty"`
 }
 
 // PetRow projects one active companion animal for Desk & Drawer views.
@@ -716,6 +722,7 @@ type CatalogItemRow struct {
 	RecertFeePct         int
 	RecertFeeText        string
 	ValidInCurrentISO    bool
+	Relevant             bool
 	NonResellable        bool
 	SubscriptionActive   bool
 	CanAutoFinance       bool

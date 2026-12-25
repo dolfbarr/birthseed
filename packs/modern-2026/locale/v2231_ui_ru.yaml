@@ -838,6 +838,8 @@ strings:
     text: "Разъехаться с супругом"
   modern.cmd.set_business_levers:
     text: "Настроить рычаги бизнеса"
+  modern.cmd.inject_business_capital:
+    text: "Внести капитал в бизнес"
   modern.cmd.set_cadence:
     text: "Задать шаг времени"
   modern.cmd.set_child_care:

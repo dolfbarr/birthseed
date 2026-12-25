@@ -730,6 +730,7 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 		AutopilotPausedNote: apPausedNote,
 		PendingInterrupts:   len(e.State.PendingInterrupts),
 		NewChronicle:        chron,
+		NewChronicleEntries: e.WireChronicleEntries(lang, adv.NewChronicle),
 		NetWorthUSD:         wire.NewMoneyDTO(e.NetWorthUSD(e.State.ActiveActorID), kernel.ReserveCurrency, e.currencySymbol(kernel.ReserveCurrency)),
 		Health:              hp,
 		Stress:              stress,

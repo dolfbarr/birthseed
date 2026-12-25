@@ -275,14 +275,20 @@ type MoodletChipDTO struct {
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.
 type ChronicleEntryWireDTO struct {
-	Seq      uint64      `json:"seq"`
-	Tick     kernel.Tick `json:"tick"`
-	Date     string      `json:"date"`
-	ActorID  EntityIDStr `json:"actor_id,omitempty"`
-	Category string      `json:"category"`
-	Key      string      `json:"key"`
-	Text     string      `json:"text"`
-	Cause    string      `json:"cause,omitempty"`
+	Seq        uint64      `json:"seq"`
+	Tick       kernel.Tick `json:"tick"`
+	Date       string      `json:"date"`
+	ActorID    EntityIDStr `json:"actor_id,omitempty"`
+	Category   string      `json:"category"`
+	Key        string      `json:"key"`
+	Text       string      `json:"text"`
+	Cause      string      `json:"cause,omitempty"`
+	Scope      string      `json:"scope,omitempty"`
+	Sentiment  string      `json:"sentiment,omitempty"`
+	Importance string      `json:"importance,omitempty"`
+	Domain     string      `json:"domain,omitempty"`
+	WorldNews  bool        `json:"world_news,omitempty"`
+	CountryID  EntityIDStr `json:"country_id,omitempty"`
 }
 
 // ChroniclePageDTO is returned by query.chronicle.
@@ -425,25 +431,92 @@ type WorldCountryRowDTO struct {
 	CitiesCount  int               `json:"cities_count"`
 }
 
-// SocialContactDTO summarizes one family/social contact for query.social.
+// CompatFactorDTO represents one scored compatibility dimension between the protagonist and an NPC (UP-37).
+type CompatFactorDTO struct {
+	Key       string  `json:"key"`
+	Label     string  `json:"label"`
+	Delta     float64 `json:"delta"`
+	DeltaText string  `json:"delta_text"`
+}
+
+// ContactActionDTO represents one contextually available social action on an NPC (UP-39).
+type ContactActionDTO struct {
+	CommandType string `json:"command_type"`
+	Label       string `json:"label"`
+	Detail      string `json:"detail,omitempty"`
+}
+
+// SocialContactDTO summarizes one family/social contact for query.social and WorkstationBundle.
 type SocialContactDTO struct {
-	EntityID              EntityIDStr `json:"entity_id"`
-	FullName              string      `json:"full_name"`
-	Relation              string      `json:"relation"`
-	RelationLabel         string      `json:"relation_label,omitempty"`
-	AgeYears              int         `json:"age_years"`
-	Alive                 bool        `json:"alive"`
-	Affinity              float64     `json:"affinity"`
-	Trust                 float64     `json:"trust"`
-	CityName              string      `json:"city_name,omitempty"`
-	DeathCause            string      `json:"death_cause,omitempty"`
-	IsHeirTarget          bool        `json:"is_heir_target,omitempty"`
-	TypologyFogTier       int         `json:"typology_fog_tier,omitempty"`
-	TypologyBadge         string      `json:"typology_badge,omitempty"`
-	TypologyColorHex      string      `json:"typology_color_hex,omitempty"`
-	TypologyArchetype     string      `json:"typology_archetype,omitempty"`
-	TypologyArchetypeName string      `json:"typology_archetype_name,omitempty"`
-	TypologyAxes          []int8      `json:"typology_axes,omitempty"`
+	EntityID              EntityIDStr        `json:"entity_id"`
+	FullName              string             `json:"full_name"`
+	Relation              string             `json:"relation"`
+	RelationLabel         string             `json:"relation_label,omitempty"`
+	Category              string             `json:"category,omitempty"`
+	CategoryText          string             `json:"category_text,omitempty"`
+	Stage                 string             `json:"stage,omitempty"`
+	StageText             string             `json:"stage_text,omitempty"`
+	Origin                string             `json:"origin,omitempty"`
+	OriginText            string             `json:"origin_text,omitempty"`
+	Nationality           string             `json:"nationality,omitempty"`
+	Gender                string             `json:"gender,omitempty"`
+	GenderText            string             `json:"gender_text,omitempty"`
+	Orientation           string             `json:"orientation,omitempty"`
+	OrientationText       string             `json:"orientation_text,omitempty"`
+	AgeYears              int                `json:"age_years"`
+	Alive                 bool               `json:"alive"`
+	Affinity              float64            `json:"affinity"`
+	Trust                 float64            `json:"trust"`
+	Romance               float64            `json:"romance,omitempty"`
+	Strain                float64            `json:"strain,omitempty"`
+	Compatibility         float64            `json:"compatibility,omitempty"`
+	CompatUncertainty     float64            `json:"compat_uncertainty,omitempty"`
+	CompatTier            string             `json:"compat_tier,omitempty"`
+	CompatTierText        string             `json:"compat_tier_text,omitempty"`
+	CompatFactors         []CompatFactorDTO  `json:"compat_factors,omitempty"`
+	IsRomanticEligible    bool               `json:"is_romantic_eligible,omitempty"`
+	IsSameCity            bool               `json:"is_same_city,omitempty"`
+	IsLDR                 bool               `json:"is_ldr,omitempty"`
+	StatedIntent          string             `json:"stated_intent,omitempty"`
+	StatedIntentText      string             `json:"stated_intent_text,omitempty"`
+	MonthsInStage         int                `json:"months_in_stage,omitempty"`
+	MonthsInRomance       int                `json:"months_in_romance,omitempty"`
+	CanMarryDirect        bool               `json:"can_marry_direct,omitempty"`
+	HasPrenup             bool               `json:"has_prenup,omitempty"`
+	InCounseling          bool               `json:"in_counseling,omitempty"`
+	HasActiveDispute      bool               `json:"has_active_dispute,omitempty"`
+	DisputeTopic          string             `json:"dispute_topic,omitempty"`
+	DisputeTopicText      string             `json:"dispute_topic_text,omitempty"`
+	RelMode               string             `json:"rel_mode,omitempty"`
+	RelModeText           string             `json:"rel_mode_text,omitempty"`
+	Circle                string             `json:"circle,omitempty"`
+	PinLevel              string             `json:"pin_level,omitempty"`
+	PinLevelText          string             `json:"pin_level_text,omitempty"`
+	ReachTier             string             `json:"reach_tier,omitempty"`
+	ReachTierText         string             `json:"reach_tier_text,omitempty"`
+	Influence             float64            `json:"influence,omitempty"`
+	FavorBalance          float64            `json:"favor_balance,omitempty"`
+	RivalryScore          float64            `json:"rivalry_score,omitempty"`
+	Occupation            string             `json:"occupation,omitempty"`
+	SchoolStatus          string             `json:"school_status,omitempty"`
+	Traits                []string           `json:"traits,omitempty"`
+	TraitsText            []string           `json:"traits_text,omitempty"`
+	FinancesText          string             `json:"finances_text,omitempty"`
+	HeritageInline        string             `json:"heritage_inline,omitempty"`
+	BeliefSummary         string             `json:"belief_summary,omitempty"`
+	HostLawChip           string             `json:"host_law_chip,omitempty"`
+	CoParentName          string             `json:"co_parent_name,omitempty"`
+	CityName              string             `json:"city_name,omitempty"`
+	DeathCause            string             `json:"death_cause,omitempty"`
+	DeathYear             int                `json:"death_year,omitempty"`
+	IsHeirTarget          bool               `json:"is_heir_target,omitempty"`
+	TypologyFogTier       int                `json:"typology_fog_tier,omitempty"`
+	TypologyBadge         string             `json:"typology_badge,omitempty"`
+	TypologyColorHex      string             `json:"typology_color_hex,omitempty"`
+	TypologyArchetype     string             `json:"typology_archetype,omitempty"`
+	TypologyArchetypeName string             `json:"typology_archetype_name,omitempty"`
+	TypologyAxes          []int8             `json:"typology_axes,omitempty"`
+	AvailableActions      []ContactActionDTO `json:"available_actions,omitempty"`
 }
 
 // LedgerRowDTO summarizes one currency balance for query.ledger.
@@ -465,21 +538,58 @@ type ScenarioRowDTO struct {
 	Medal      string `json:"medal,omitempty"`
 }
 
+// UIVisibilityDTO is the single-source progressive disclosure contract shared by Desktop and TUI (UP-15, UP-46).
+type UIVisibilityDTO struct {
+	UnlockedPanels     []string `json:"unlocked_panels"`
+	SeenPanels         []string `json:"seen_panels"`
+	NewUnlocks         []string `json:"new_unlocks"`
+	IsAdult            bool     `json:"is_adult"`
+	ShowFinanceSidebar bool     `json:"show_finance_sidebar"`
+	ShowElderCare      bool     `json:"show_elder_care"`
+	ShowParenting      bool     `json:"show_parenting"`
+	ShowDating         bool     `json:"show_dating"`
+	ShowUniversity     bool     `json:"show_university"`
+	ShowHomestead      bool     `json:"show_homestead"`
+	ShowJointBudget    bool     `json:"show_joint_budget"`
+	ShowSecrets        bool     `json:"show_secrets"`
+	ShowTotalDebt      bool     `json:"show_total_debt"`
+	SecretsCount       int      `json:"secrets_count"`
+}
+
+// ActiveProcessDTO represents one real persisted multi-month WorldState process (UP-68).
+type ActiveProcessDTO struct {
+	ID              string         `json:"id"`
+	Kind            string         `json:"kind"`
+	Domain          string         `json:"domain"`
+	Title           string         `json:"title"`
+	Subtitle        string         `json:"subtitle,omitempty"`
+	MonthsElapsed   int            `json:"months_elapsed"`
+	MonthsTotal     int            `json:"months_total"`
+	MonthsRemaining int            `json:"months_remaining"`
+	ETADate         string         `json:"eta_date,omitempty"`
+	Cancellable     bool           `json:"cancellable,omitempty"`
+	CancelCmd       string         `json:"cancel_cmd,omitempty"`
+	CancelPayload   map[string]any `json:"cancel_payload,omitempty"`
+	RouteTab        string         `json:"route_tab"`
+}
+
 // WorkstationBundle is the composite multi-pane snapshot returned by query.workstation_bundle
 // and sim.resync so desktop/web clients paint all panes in a single round-trip.
 type WorkstationBundle struct {
-	Overview      OverviewDTO             `json:"overview"`
-	VitalStatus   VitalStatusDTO          `json:"vital_status"`
-	Portfolio     PortfolioDTO            `json:"portfolio"`
-	Chronicle     []ChronicleEntryWireDTO `json:"chronicle,omitempty"`
-	Interrupts    []InterruptDTO          `json:"interrupts,omitempty"`
-	Opportunities []OpportunityDTO        `json:"opportunities,omitempty"`
-	Markets       []MarketRowDTO          `json:"markets,omitempty"`
-	Countries     []WorldCountryRowDTO    `json:"countries,omitempty"`
-	Contacts      []SocialContactDTO      `json:"contacts,omitempty"`
-	Balances      []LedgerRowDTO          `json:"balances,omitempty"`
-	Timelines     []TimelineMetaDTO       `json:"timelines,omitempty"`
-	Scenarios     []ScenarioRowDTO        `json:"scenarios,omitempty"`
+	Overview        OverviewDTO             `json:"overview"`
+	VitalStatus     VitalStatusDTO          `json:"vital_status"`
+	Portfolio       PortfolioDTO            `json:"portfolio"`
+	Chronicle       []ChronicleEntryWireDTO `json:"chronicle,omitempty"`
+	Interrupts      []InterruptDTO          `json:"interrupts,omitempty"`
+	Opportunities   []OpportunityDTO        `json:"opportunities,omitempty"`
+	Markets         []MarketRowDTO          `json:"markets,omitempty"`
+	Countries       []WorldCountryRowDTO    `json:"countries,omitempty"`
+	Contacts        []SocialContactDTO      `json:"contacts,omitempty"`
+	Balances        []LedgerRowDTO          `json:"balances,omitempty"`
+	Timelines       []TimelineMetaDTO       `json:"timelines,omitempty"`
+	Scenarios       []ScenarioRowDTO        `json:"scenarios,omitempty"`
+	UIVisibility    *UIVisibilityDTO        `json:"ui_visibility,omitempty"`
+	ActiveProcesses []ActiveProcessDTO      `json:"active_processes,omitempty"`
 }
 
 // GenericViewDTO wraps structured read-only domain views serialized with transport-safe values.

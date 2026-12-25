@@ -71,11 +71,32 @@ func TestV211SimApplyArchivesChronicleDuringWorldNewsCompaction(t *testing.T) {
 		t.Fatalf("expected world-news compaction to keep len(Chronicle) <= %d, got %d", beforeLen, len(ws.Chronicle))
 	}
 
-	// Query persisted chronicle page and confirm the compacted entry with Seq == beforeSeq+1 was archived.
-	qParams, _ := json.Marshal(map[string]any{"limit": 10})
-	qResp := srv.Dispatch(ctx, wire.RPCRequest{
+	// Default personal_feed must exclude world-news entries (UP-55).
+	pParams, _ := json.Marshal(map[string]any{"limit": 10})
+	pResp := srv.Dispatch(ctx, wire.RPCRequest{
 		JSONRPC: "2.0",
 		ID:      json.RawMessage(`2`),
+		Method:  "query.chronicle",
+		Params:  pParams,
+	})
+	if pResp.Error != nil {
+		t.Fatalf("query.chronicle personal_feed error: %+v", pResp.Error)
+	}
+	pPage, ok := pResp.Result.(wire.ChroniclePageDTO)
+	if !ok {
+		t.Fatalf("expected ChroniclePageDTO, got %T", pResp.Result)
+	}
+	for _, entry := range pPage.Entries {
+		if entry.Seq == beforeSeq+1 || entry.WorldNews {
+			t.Fatalf("default personal_feed must exclude world-news entry seq=%d: %+v", entry.Seq, entry)
+		}
+	}
+
+	// Query persisted chronicle page with opt-in include_world_news=true and confirm the compacted entry with Seq == beforeSeq+1 was archived.
+	qParams, _ := json.Marshal(map[string]any{"limit": 10, "include_world_news": true})
+	qResp := srv.Dispatch(ctx, wire.RPCRequest{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`3`),
 		Method:  "query.chronicle",
 		Params:  qParams,
 	})

@@ -401,6 +401,8 @@ strings:
     text: "Founded a new venture: {{.Business}}."
   modern.chron.business_levers:
     text: "Adjusted strategy and staffing for {{.Business}}."
+  modern.chron.business_capital_injected:
+    text: "Injected {{.Amount}} of personal capital into {{.Firm}}."
   modern.chron.business_debt:
     text: "Took a business credit line for {{.Business}}."
   modern.chron.business_exit:
@@ -9284,6 +9286,130 @@ strings:
     text: "Requires: {{.Label}}."
   modern.err.unavailable:
     text: "Action currently unavailable."
+  modern.err.invalid_input:
+    text: "Invalid or incomplete parameters for this action."
+  modern.err.cooldown_months:
+    text: "Action is on cooldown ({{.Months}}m remaining)."
+  modern.err.in_progress:
+    text: "This action is already in progress."
+  modern.err.already_completed:
+    text: "This action has already been completed."
+  modern.err.server.invalid_params:
+    text: "Invalid request parameters."
+  modern.err.server.persistence_failed:
+    text: "Could not save or load timeline data."
+  modern.err.server.internal:
+    text: "An unexpected internal error occurred."
+  modern.err.cmd.unknown_transition_step:
+    text: "Select a valid identity transition step."
+  modern.err.cmd.civic_party_not_found_or_banned:
+    text: "Political party was not found or is banned."
+  modern.err.cmd.civic_party_founding_banned:
+    text: "Founding new political parties is banned under this regime."
+  modern.err.cmd.civic_party_limit_reached:
+    text: "Maximum number of political parties reached."
+  modern.err.cmd.civic_already_voted_cycle:
+    text: "You have already voted in this election cycle."
+  modern.err.cmd.civic_no_public_ballot:
+    text: "No open public ballot is available under this regime."
+  modern.err.cmd.civic_not_party_leader:
+    text: "Only a party leader can perform this action."
+  modern.err.cmd.civic_bill_already_active:
+    text: "A legislative bill is already active on the docket."
+  modern.err.cmd.civic_no_active_draft_bill:
+    text: "No active draft bill is currently open."
+  modern.err.cmd.civic_primary_required:
+    text: "Party primary nomination is required first."
+  modern.err.cmd.civic_post_office_locked:
+    text: "Post-office legacy actions unlock after leaving senior office."
+  modern.err.cmd.civic_found_party_standing:
+    text: "Higher public standing is required to found a party."
+  modern.err.cmd.civic_legislation_rung:
+    text: "A legislative seat is required to draft legislation."
+  modern.err.cmd.civic_exec_sign_veto:
+    text: "Only the head of government can sign or veto bills."
+  modern.err.cmd.civic_budget_requires_role:
+    text: "Executive or finance portfolio authority is required to set the budget."
+  modern.err.cmd.biz_not_owned:
+    text: "You do not own this business."
+  modern.err.cmd.biz_inactive:
+    text: "This business is no longer active."
+  modern.err.cmd.mobility_incompatible:
+    text: "Physical field role is incompatible with current mobility condition."
+  ui.cmd.inject_business_capital:
+    text: "Inject Business Capital"
+  modern.proc.interview:
+    text: "Job Interview"
+  modern.proc.exam_retake:
+    text: "National Exam Retake Prep"
+  modern.proc.semester_exchange:
+    text: "Semester Exchange"
+  modern.proc.apprenticeship:
+    text: "Trade Apprenticeship"
+  modern.proc.clinical_training:
+    text: "Clinical Residency"
+  modern.proc.legal_training:
+    text: "Legal Traineeship"
+  modern.proc.license_adaptation:
+    text: "License Bridging"
+  modern.proc.visa_asylum:
+    text: "Asylum Application"
+  modern.proc.relative_sponsorship:
+    text: "Family Sponsorship"
+  modern.proc.us_priority_queue:
+    text: "US Visa Priority Queue"
+  modern.proc.property_renovation:
+    text: "Property Renovation"
+  modern.proc.land_development:
+    text: "Land Development"
+  modern.proc.firm_rd:
+    text: "Corporate R&D"
+  modern.proc.self_build:
+    text: "Self-Build Home"
+  modern.proc.stage:
+    text: "Stage"
+  modern.proc.prototype:
+    text: "R&D Prototype"
+  modern.proc.creative_project:
+    text: "Creative Production"
+  modern.proc.covert_op:
+    text: "Covert Operation"
+  modern.proc.ivf:
+    text: "IVF Cycle"
+  modern.proc.surrogacy:
+    text: "Surrogacy"
+  modern.proc.adoption:
+    text: "Adoption Process"
+  modern.proc.pregnancy:
+    text: "Pregnancy"
+  modern.proc.parental_leave:
+    text: "Parental Leave"
+  modern.proc.medical_leave:
+    text: "Medical Leave"
+  modern.proc.sabbatical:
+    text: "Sabbatical"
+  modern.proc.conscription:
+    text: "Military Service"
+  modern.proc.campaign:
+    text: "Electoral Campaign"
+  modern.proc.memoir:
+    text: "Political Memoir"
+  modern.proc.prison:
+    text: "Incarceration"
+  modern.proc.gap_year:
+    text: "Gap Year"
+  modern.preview.role.deceased:
+    text: "Deceased"
+  modern.preview.role.retired:
+    text: "Retired"
+  modern.preview.role.youth:
+    text: "Youth / Student"
+  modern.preview.role.student:
+    text: "Student"
+  modern.ftree.tier.great_grandparents:
+    text: "Great-Grandparents (Tier -3)"
+  modern.ftree.tier.great_grandchildren:
+    text: "Great-Grandchildren (Tier +3)"
   modern.err.unavailable_detail:
     text: "{{.Detail}}"
   modern.err.cash.generic:

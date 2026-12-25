@@ -522,6 +522,7 @@ func lifeBookToDTO(book chronicle.LifeBook) wire.LifeBookDTO {
 		highlights := make([]wire.LifeBookStatDeltaDTO, 0, len(ch.Highlights))
 		for _, h := range ch.Highlights {
 			highlights = append(highlights, wire.LifeBookStatDeltaDTO{
+				Kind:  h.Kind,
 				Label: h.Label,
 				Value: h.Value,
 			})

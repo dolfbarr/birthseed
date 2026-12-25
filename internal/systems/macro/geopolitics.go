@@ -92,7 +92,7 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 							},
 						})
 						unfreezeCrossBorderAssetsForPair(ctx, fromID, toID, capPoolID)
-						ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.sanctions_lifted", map[string]kernel.ParamValue{
+						ctx.RecordWorldChronicle("world", kernel.NewTextRef("modern.chron.sanctions_lifted", map[string]kernel.ParamValue{
 							"From": kernel.EntityParam(fromID),
 							"To":   kernel.EntityParam(toID),
 						}), nil)
@@ -148,7 +148,7 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 						freezeCrossBorderAssetsForPair(ctx, fromID, toID, countries)
 					}
 					adjustHistoricalScar(ws, fromID, toID, -0.08)
-					ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.sanctions_imposed", map[string]kernel.ParamValue{
+					ctx.RecordWorldChronicle("world", kernel.NewTextRef("modern.chron.sanctions_imposed", map[string]kernel.ParamValue{
 						"From": kernel.EntityParam(fromID),
 						"To":   kernel.EntityParam(toID),
 					}), nil)
@@ -231,7 +231,7 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 					Symmetric: true,
 					CreatedAt: ws.Clock.Tick,
 				})
-				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.trade_pact_signed", map[string]kernel.ParamValue{
+				ctx.RecordWorldChronicle("world", kernel.NewTextRef("modern.chron.trade_pact_signed", map[string]kernel.ParamValue{
 					"From": kernel.EntityParam(cA),
 					"To":   kernel.EntityParam(cB),
 				}), nil)

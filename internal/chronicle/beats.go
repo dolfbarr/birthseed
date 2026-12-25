@@ -293,6 +293,8 @@ func classifyBeat(entry kernel.ChronicleEntry, age int) classifiedBeat {
 	if entry.Text.Key == "" || entry.Category == "autopilot" || kernel.IsWorldNewsEntry(entry) {
 		return classifiedBeat{entry: entry, tier: Tier0Noise, age: age}
 	}
+	cls := ClassifyChronicleEntry(entry)
+	tone := cls.LegacyTone()
 	if rule, ok := beatRules[entry.Text.Key]; ok {
 		return classifiedBeat{
 			entry:    entry,
@@ -300,13 +302,12 @@ func classifyBeat(entry kernel.ChronicleEntry, age int) classifiedBeat {
 			slug:     rule.slug,
 			aggGroup: rule.aggGroup,
 			arch:     rule.arch,
-			tone:     rule.tone,
+			tone:     tone,
 			age:      age,
 		}
 	}
 	slug := strings.TrimPrefix(entry.Text.Key, "modern.chron.")
 	arch := inferArchetypeByCategory(entry.Category, age)
-	tone := inferToneByCategoryAndSlug(entry.Category, slug)
 	return classifiedBeat{
 		entry: entry,
 		tier:  Tier2Milestone,
@@ -340,22 +341,5 @@ func inferArchetypeByCategory(cat string, age int) ChapterArchetype {
 			return ArchAutumnWisdom
 		}
 		return ArchEarlyCareer
-	}
-}
-
-func inferToneByCategoryAndSlug(cat, slug string) string {
-	switch {
-	case strings.Contains(slug, "arrest"), strings.Contains(slug, "failed"),
-		strings.Contains(slug, "botched"), strings.Contains(slug, "impeached"),
-		strings.Contains(slug, "convicted"), strings.Contains(slug, "evicted"):
-		return "bad"
-	case strings.Contains(slug, "won"), strings.Contains(slug, "passed"),
-		strings.Contains(slug, "granted"), strings.Contains(slug, "promoted"),
-		strings.Contains(slug, "acquired"):
-		return "good"
-	case cat == "health":
-		return "bad"
-	default:
-		return ""
 	}
 }

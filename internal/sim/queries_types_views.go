@@ -551,6 +551,10 @@ type BusinessRow struct {
 	CityName               string
 	Currency               kernel.ResourceID
 	Symbol                 string
+	Cash                   kernel.Amount
+	OnboardingCostPerHire  kernel.Amount
+	MaxHeadcount           int
+	MaxHireStep            int
 	Headcount              int
 	HasGM                  bool
 	PricingLever           float64

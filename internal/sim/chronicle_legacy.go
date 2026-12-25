@@ -48,7 +48,11 @@ func LegacyClassifyWorldNewsEntry(entry kernel.ChronicleEntry) bool {
 		"modern.chron.macro_shock_started",
 		"modern.chron.macro_shock_ended",
 		"modern.chron.sovereign_haircut",
-		"modern.chron.world_disaster":
+		"modern.chron.world_disaster",
+		"modern.chron.v2200_coalition_collapsed",
+		"modern.chron.sanctions_imposed",
+		"modern.chron.sanctions_lifted",
+		"modern.chron.trade_pact_signed":
 		return true
 	}
 	if strings.HasPrefix(entry.Text.Key, "modern.chron.civic_") {

@@ -401,6 +401,8 @@ strings:
     text: "Открыто собственное дело: {{.Business}}."
   modern.chron.business_levers:
     text: "Изменены стратегия и штат компании: {{.Business}}."
+  modern.chron.business_capital_injected:
+    text: "Внесено {{.Amount}} личного капитала в оборот компании {{.Firm}}."
   modern.chron.business_debt:
     text: "Открыта кредитная линия для бизнеса: {{.Business}}."
   modern.chron.business_exit:
@@ -9286,6 +9288,130 @@ strings:
     text: "Требуется: {{.Label}}."
   modern.err.unavailable:
     text: "Действие сейчас недоступно."
+  modern.err.invalid_input:
+    text: "Некорректные или неполные параметры действия."
+  modern.err.cooldown_months:
+    text: "Действие на перезарядке (осталось {{.Months}} мес.)."
+  modern.err.in_progress:
+    text: "Это действие уже выполняется."
+  modern.err.already_completed:
+    text: "Это действие уже выполнено."
+  modern.err.server.invalid_params:
+    text: "Некорректные параметры запроса."
+  modern.err.server.persistence_failed:
+    text: "Не удалось сохранить или загрузить данные линии времени."
+  modern.err.server.internal:
+    text: "Произошла внутренняя ошибка сервера."
+  modern.err.cmd.unknown_transition_step:
+    text: "Выберите корректный шаг смены идентичности."
+  modern.err.cmd.civic_party_not_found_or_banned:
+    text: "Политическая партия не найдена или запрещена."
+  modern.err.cmd.civic_party_founding_banned:
+    text: "Создание новых партий запрещено при текущем режиме."
+  modern.err.cmd.civic_party_limit_reached:
+    text: "Достигнут лимит политических партий."
+  modern.err.cmd.civic_already_voted_cycle:
+    text: "Вы уже проголосовали в этом избирательном цикле."
+  modern.err.cmd.civic_no_public_ballot:
+    text: "При текущем режиме открытое голосование недоступно."
+  modern.err.cmd.civic_not_party_leader:
+    text: "Это действие доступно только лидеру партии."
+  modern.err.cmd.civic_bill_already_active:
+    text: "На рассмотрении уже находится законопроект."
+  modern.err.cmd.civic_no_active_draft_bill:
+    text: "Сейчас нет активного законопроекта."
+  modern.err.cmd.civic_primary_required:
+    text: "Сначала необходимо выиграть внутрипартийные праймериз."
+  modern.err.cmd.civic_post_office_locked:
+    text: "Действия экс-лидера открываются после завершения срока на высшем посту."
+  modern.err.cmd.civic_found_party_standing:
+    text: "Для создания партии требуется более высокая репутация."
+  modern.err.cmd.civic_legislation_rung:
+    text: "Для внесения законопроектов нужен мандат законодателя."
+  modern.err.cmd.civic_exec_sign_veto:
+    text: "Подписывать или ветировать законы может только глава государства."
+  modern.err.cmd.civic_budget_requires_role:
+    text: "Для формирования бюджета нужны полномочия главы государства или министра финансов."
+  modern.err.cmd.biz_not_owned:
+    text: "Вы не владеете этим бизнесом."
+  modern.err.cmd.biz_inactive:
+    text: "Этот бизнес больше не активен."
+  modern.err.cmd.mobility_incompatible:
+    text: "Полевая работа с физической нагрузкой недоступна при ограничениях подвижности."
+  ui.cmd.inject_business_capital:
+    text: "Внести капитал в бизнес"
+  modern.proc.interview:
+    text: "Собеседование"
+  modern.proc.exam_retake:
+    text: "Подготовка к пересдаче экзамена"
+  modern.proc.semester_exchange:
+    text: "Учебный обмен"
+  modern.proc.apprenticeship:
+    text: "Профстажировка"
+  modern.proc.clinical_training:
+    text: "Клиническая ординатура"
+  modern.proc.legal_training:
+    text: "Юридическая стажировка"
+  modern.proc.license_adaptation:
+    text: "Подтверждение лицензии"
+  modern.proc.visa_asylum:
+    text: "Заявление на убежище"
+  modern.proc.relative_sponsorship:
+    text: "Семейное спонсорство"
+  modern.proc.us_priority_queue:
+    text: "Очередь на визу США"
+  modern.proc.property_renovation:
+    text: "Ремонт недвижимости"
+  modern.proc.land_development:
+    text: "Застройка участка"
+  modern.proc.firm_rd:
+    text: "Корпоративный НИОКР"
+  modern.proc.self_build:
+    text: "Самостоятельная стройка"
+  modern.proc.stage:
+    text: "Этап"
+  modern.proc.prototype:
+    text: "Прототип"
+  modern.proc.creative_project:
+    text: "Творческий проект"
+  modern.proc.covert_op:
+    text: "Скрытая операция"
+  modern.proc.ivf:
+    text: "Цикл ЭКО"
+  modern.proc.surrogacy:
+    text: "Суррогатное материнство"
+  modern.proc.adoption:
+    text: "Усыновление"
+  modern.proc.pregnancy:
+    text: "Беременность"
+  modern.proc.parental_leave:
+    text: "Отпуск по уходу за ребёнком"
+  modern.proc.medical_leave:
+    text: "Больничный отпуск"
+  modern.proc.sabbatical:
+    text: "Творческий отпуск"
+  modern.proc.conscription:
+    text: "Военная служба"
+  modern.proc.campaign:
+    text: "Избирательная кампания"
+  modern.proc.memoir:
+    text: "Политические мемуары"
+  modern.proc.prison:
+    text: "Заключение"
+  modern.proc.gap_year:
+    text: "Академический год"
+  modern.preview.role.deceased:
+    text: "Завершено"
+  modern.preview.role.retired:
+    text: "На пенсии"
+  modern.preview.role.youth:
+    text: "Детство / Учёба"
+  modern.preview.role.student:
+    text: "Студент"
+  modern.ftree.tier.great_grandparents:
+    text: "Прабабушки и прадедушки (Пок. -3)"
+  modern.ftree.tier.great_grandchildren:
+    text: "Правнуки и правнучки (Пок. +3)"
   modern.err.unavailable_detail:
     text: "Действие сейчас недоступно: {{.Detail}}"
   modern.err.cash.generic:

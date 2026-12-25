@@ -147,17 +147,17 @@ func matchesDeskChronicleCategory(entry kernel.ChronicleEntry, cat string) bool 
 	case "everything":
 		return true
 	case "career":
-		return entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech" || entry.Category == "creative")
 	case "finance":
-		return entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot" || entry.Category == "housing" || entry.Category == "wealth")
 	case "family":
-		return entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby" || entry.Category == "culture")
 	case "health":
-		return entry.Category == "health"
+		return !kernel.IsWorldNewsEntry(entry) && entry.Category == "health"
 	case "world":
 		return kernel.IsWorldNewsEntry(entry)
 	default:
-		return entry.Category == cat
+		return !kernel.IsWorldNewsEntry(entry) && entry.Category == cat
 	}
 }
 

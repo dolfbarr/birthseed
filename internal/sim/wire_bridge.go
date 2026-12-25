@@ -967,17 +967,85 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 	sv := e.QuerySocial(lang)
 	appendRows := func(dst []wire.SocialContactDTO, rows []SocialContactRow, alive bool) []wire.SocialContactDTO {
 		for _, r := range rows {
+			factors := make([]wire.CompatFactorDTO, 0, len(r.CompatFactors))
+			for _, f := range r.CompatFactors {
+				factors = append(factors, wire.CompatFactorDTO{
+					Key:       f.Key,
+					Label:     f.Label,
+					Delta:     f.Delta,
+					DeltaText: f.DeltaText,
+				})
+			}
+			actions := make([]wire.ContactActionDTO, 0, len(r.AvailableActions))
+			for _, a := range r.AvailableActions {
+				actions = append(actions, wire.ContactActionDTO{
+					CommandType: a.CommandType,
+					Label:       a.Title,
+					Detail:      a.BadgeText,
+				})
+			}
 			dst = append(dst, wire.SocialContactDTO{
 				EntityID:              wire.NewEntityIDStr(r.PersonID),
 				FullName:              r.Name,
 				Relation:              r.Relation,
 				RelationLabel:         r.RelationText,
+				Category:              r.Category,
+				CategoryText:          r.CategoryText,
+				Stage:                 r.Stage,
+				StageText:             r.StageText,
+				Origin:                r.Origin,
+				OriginText:            r.OriginText,
+				Nationality:           r.Nationality,
+				Gender:                r.Gender,
+				GenderText:            r.GenderText,
+				Orientation:           r.Orientation,
+				OrientationText:       r.OrientationText,
 				AgeYears:              r.AgeYears,
 				Alive:                 alive,
 				Affinity:              r.Strength,
 				Trust:                 r.Strength,
+				Romance:               r.Romance,
+				Strain:                r.Strain,
+				Compatibility:         r.Compatibility,
+				CompatUncertainty:     r.CompatUncertainty,
+				CompatTier:            r.CompatTier,
+				CompatTierText:        r.CompatTierText,
+				CompatFactors:         factors,
+				IsRomanticEligible:    r.IsRomanticEligible,
+				IsSameCity:            r.IsSameCity,
+				IsLDR:                 r.IsLDR,
+				StatedIntent:          r.StatedIntent,
+				StatedIntentText:      r.StatedIntentText,
+				MonthsInStage:         r.MonthsInStage,
+				MonthsInRomance:       r.MonthsInRomance,
+				CanMarryDirect:        r.CanMarryDirect,
+				HasPrenup:             r.HasPrenup,
+				InCounseling:          r.InCounseling,
+				HasActiveDispute:      r.HasActiveDispute,
+				DisputeTopic:          r.DisputeTopic,
+				DisputeTopicText:      r.DisputeTopicText,
+				RelMode:               r.RelMode,
+				RelModeText:           r.RelModeText,
+				Circle:                r.Circle,
+				PinLevel:              r.PinLevel,
+				PinLevelText:          r.PinLevelText,
+				ReachTier:             r.ReachTierKey,
+				ReachTierText:         r.ReachTierText,
+				Influence:             r.Influence,
+				FavorBalance:          r.FavorBalance,
+				RivalryScore:          r.RivalryScore,
+				Occupation:            r.OccupationText,
+				SchoolStatus:          r.SchoolStatusText,
+				Traits:                r.Traits,
+				TraitsText:            r.TraitsText,
+				FinancesText:          r.FinancesText,
+				HeritageInline:        r.HeritageInline,
+				BeliefSummary:         r.BeliefSummary,
+				HostLawChip:           r.HostLawChip,
+				CoParentName:          r.CoParentName,
 				CityName:              r.CityName,
 				DeathCause:            r.DeathCauseText,
+				DeathYear:             r.DeathYear,
 				IsHeirTarget:          r.Relation == "child" && alive,
 				TypologyFogTier:       r.TypologyFogTier,
 				TypologyBadge:         r.TypologyBadge,
@@ -985,6 +1053,7 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 				TypologyArchetype:     r.TypologyArchetype,
 				TypologyArchetypeName: r.TypologyArchetypeName,
 				TypologyAxes:          r.TypologyAxes,
+				AvailableActions:      actions,
 			})
 		}
 		return dst
@@ -1155,18 +1224,28 @@ func (e *Engine) WireChronicleEntries(lang string, entries []kernel.ChronicleEnt
 	if e == nil || e.State == nil {
 		return nil
 	}
+	newsCtx := e.buildActorNewsContext()
 	out := make([]wire.ChronicleEntryWireDTO, 0, len(entries))
 	for _, c := range entries {
+		cls := e.ClassifyChronicleEntryForActor(c, newsCtx)
 		row := wire.ChronicleEntryWireDTO{
-			Seq:      c.Seq,
-			Tick:     c.Tick,
-			Date:     e.State.Clock.FormatLang(c.Tick, lang),
-			Category: c.Category,
-			Key:      c.Text.Key,
-			Text:     e.RenderTextRef(lang, c.Text),
+			Seq:        c.Seq,
+			Tick:       c.Tick,
+			Date:       e.State.Clock.FormatLang(c.Tick, lang),
+			Category:   c.Category,
+			Key:        c.Text.Key,
+			Text:       e.RenderTextRef(lang, c.Text),
+			Scope:      cls.Scope,
+			Sentiment:  cls.Sentiment,
+			Importance: cls.Importance,
+			Domain:     cls.Domain,
+			WorldNews:  cls.WorldNews,
 		}
 		if c.ActorID != 0 {
 			row.ActorID = wire.NewEntityIDStr(c.ActorID)
+		}
+		if cls.CountryID != 0 {
+			row.CountryID = wire.NewEntityIDStr(cls.CountryID)
 		}
 		if c.Cause != nil {
 			row.Cause = e.RenderTextRef(lang, *c.Cause)
@@ -1180,6 +1259,8 @@ func (e *Engine) WireChronicleEntries(lang string, entries []kernel.ChronicleEnt
 type WorkstationBundleOptions struct {
 	IncludeCountries bool
 	MarketsLimit     int
+	ContentFilter    string
+	SeenPanels       []string
 }
 
 // WireWorkstationBundle composes the full multi-pane desktop snapshot in a single call.
@@ -1196,7 +1277,17 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 	if e == nil || e.State == nil {
 		return wire.WorkstationBundle{Timelines: timelines}
 	}
-	recent := e.State.Chronicle
+	personal := make([]kernel.ChronicleEntry, 0, 40)
+	for _, c := range e.State.Chronicle {
+		if kernel.IsWorldNewsEntry(c) {
+			continue
+		}
+		if e.State.ActiveActorID != 0 && c.ActorID != 0 && c.ActorID != e.State.ActiveActorID {
+			continue
+		}
+		personal = append(personal, c)
+	}
+	recent := personal
 	if len(recent) > 40 {
 		recent = recent[len(recent)-40:]
 	}
@@ -1209,19 +1300,22 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 	if opts.IncludeCountries {
 		countries = e.WireWorldCountries(lang)
 	}
+	vis := e.QueryUIVisibilityWithSeen(opts.ContentFilter, opts.SeenPanels)
 	return wire.WorkstationBundle{
-		Overview:      e.WireOverview(lang, timelineID),
-		VitalStatus:   e.WireVitalStatus(lang),
-		Portfolio:     e.wirePortfolioFromEquities(lang, allEquities),
-		Chronicle:     e.WireChronicleEntries(lang, recent),
-		Interrupts:    e.WireInterrupts(lang),
-		Opportunities: e.WireOpportunities(lang),
-		Markets:       e.wireMarketsFromEquities(mktSlice),
-		Countries:     countries,
-		Contacts:      e.WireSocialContacts(lang),
-		Balances:      e.WireLedgerBalances(),
-		Timelines:     timelines,
-		Scenarios:     e.WireScenarios(lang),
+		Overview:        e.WireOverview(lang, timelineID),
+		VitalStatus:     e.WireVitalStatus(lang),
+		Portfolio:       e.wirePortfolioFromEquities(lang, allEquities),
+		Chronicle:       e.WireChronicleEntries(lang, recent),
+		Interrupts:      e.WireInterrupts(lang),
+		Opportunities:   e.WireOpportunities(lang),
+		Markets:         e.wireMarketsFromEquities(mktSlice),
+		Countries:       countries,
+		Contacts:        e.WireSocialContacts(lang),
+		Balances:        e.WireLedgerBalances(),
+		Timelines:       timelines,
+		Scenarios:       e.WireScenarios(lang),
+		UIVisibility:    &vis,
+		ActiveProcesses: e.QueryActiveProcesses(lang),
 	}
 }
 
@@ -1663,47 +1757,54 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["count"] = len(b)
 		for _, row := range b {
 			out.Items = append(out.Items, map[string]any{
-				"entity_id":           wire.NewEntityIDStr(row.BusinessID),
-				"name":                row.Name,
-				"sector":              row.SectorID,
-				"archetype":           row.Archetype,
-				"archetype_text":      row.ArchetypeText,
-				"city":                row.CityName,
-				"headcount":           row.Headcount,
-				"has_gm":              row.HasGM,
-				"valuation":           e.WireMoney(row.EstimatedEquityValue, row.Currency),
-				"owner_equity":        e.WireMoney(row.EstimatedOwnerEquity, row.Currency),
-				"revenue":             e.WireMoney(row.MonthlyRevenue, row.Currency),
-				"payroll":             e.WireMoney(row.MonthlyPayroll, row.Currency),
-				"debt":                e.WireMoney(row.DebtPrincipal, row.Currency),
-				"trailing_ebitda":     e.WireMoney(row.TrailingEBITDA, row.Currency),
-				"founder_equity_bps":  row.FounderEquityBps,
-				"funding_stage":       row.FundingStageText,
-				"rd_alloc_bps":        row.RDAllocBps,
-				"rd_programs_count":   row.RDProgramsCount,
-				"debt_tranches_count": row.DebtTranchesCount,
-				"dividend_payout_bps": row.DividendPayoutBps,
-				"executive_role":      row.ExecutiveRole,
-				"can_ipo":             row.CanIPO,
-				"can_raise_round":     row.CanRaiseRound,
-				"ticker":              row.Ticker,
-				"frozen":              row.FrozenByCountryID != 0,
-				"is_hospitality":      row.IsHospitality,
-				"venue_count":         row.VenueCount,
-				"can_expand_venue":    row.CanExpandVenue,
-				"expand_venue_cost":   e.WireMoney(row.ExpandVenueCost, row.Currency),
-				"menu_tier":           row.MenuTier,
-				"menu_tier_text":      row.MenuTierText,
-				"origin_cuisine_iso3": row.OriginCuisineISO3,
-				"kitchen_foh_ratio":   row.KitchenFOHRatio,
-				"hygiene_budget_tier": row.HygieneBudgetTier,
-				"hygiene_score":       math.Round(row.HygieneScore*10) / 10,
-				"star_rating":         row.StarRating,
-				"reputation_score":    math.Round(row.ReputationScore*10) / 10,
-				"review_trend":        math.Round(row.ReviewTrend*10) / 10,
-				"is_casino":           row.IsCasino,
-				"casino_compliance":   math.Round(row.CasinoCompliance*10) / 10,
-				"casino_suspended":    row.CasinoSuspended,
+				"entity_id":                wire.NewEntityIDStr(row.BusinessID),
+				"name":                     row.Name,
+				"sector":                   row.SectorID,
+				"archetype":                row.Archetype,
+				"archetype_text":           row.ArchetypeText,
+				"city":                     row.CityName,
+				"headcount":                row.Headcount,
+				"has_gm":                   row.HasGM,
+				"cash":                     e.WireMoney(row.Cash, row.Currency),
+				"onboarding_cost_per_hire": e.WireMoney(row.OnboardingCostPerHire, row.Currency),
+				"max_headcount":            row.MaxHeadcount,
+				"max_hire_step":            row.MaxHireStep,
+				"pricing_lever":            row.PricingLever,
+				"marketing_lever":          row.MarketingLever,
+				"reinvest_lever":           row.ReinvestLever,
+				"valuation":                e.WireMoney(row.EstimatedEquityValue, row.Currency),
+				"owner_equity":             e.WireMoney(row.EstimatedOwnerEquity, row.Currency),
+				"revenue":                  e.WireMoney(row.MonthlyRevenue, row.Currency),
+				"payroll":                  e.WireMoney(row.MonthlyPayroll, row.Currency),
+				"debt":                     e.WireMoney(row.DebtPrincipal, row.Currency),
+				"trailing_ebitda":          e.WireMoney(row.TrailingEBITDA, row.Currency),
+				"founder_equity_bps":       row.FounderEquityBps,
+				"funding_stage":            row.FundingStageText,
+				"rd_alloc_bps":             row.RDAllocBps,
+				"rd_programs_count":        row.RDProgramsCount,
+				"debt_tranches_count":      row.DebtTranchesCount,
+				"dividend_payout_bps":      row.DividendPayoutBps,
+				"executive_role":           row.ExecutiveRole,
+				"can_ipo":                  row.CanIPO,
+				"can_raise_round":          row.CanRaiseRound,
+				"ticker":                   row.Ticker,
+				"frozen":                   row.FrozenByCountryID != 0,
+				"is_hospitality":           row.IsHospitality,
+				"venue_count":              row.VenueCount,
+				"can_expand_venue":         row.CanExpandVenue,
+				"expand_venue_cost":        e.WireMoney(row.ExpandVenueCost, row.Currency),
+				"menu_tier":                row.MenuTier,
+				"menu_tier_text":           row.MenuTierText,
+				"origin_cuisine_iso3":      row.OriginCuisineISO3,
+				"kitchen_foh_ratio":        row.KitchenFOHRatio,
+				"hygiene_budget_tier":      row.HygieneBudgetTier,
+				"hygiene_score":            math.Round(row.HygieneScore*10) / 10,
+				"star_rating":              row.StarRating,
+				"reputation_score":         math.Round(row.ReputationScore*10) / 10,
+				"review_trend":             math.Round(row.ReviewTrend*10) / 10,
+				"is_casino":                row.IsCasino,
+				"casino_compliance":        math.Round(row.CasinoCompliance*10) / 10,
+				"casino_suspended":         row.CasinoSuspended,
 			})
 		}
 	case "query.education":

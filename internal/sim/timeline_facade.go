@@ -234,6 +234,46 @@ func (a *TimelineArchive) QueryChroniclePage(
 	return a.store.QueryChroniclePage(ctx, timelineID, actorID, beforeSeq, limit)
 }
 
+// QueryChroniclePageScoped returns cursor-paginated chronicle entries filtered by scope
+// ("personal_feed", "world", or "all").
+func (a *TimelineArchive) QueryChroniclePageScoped(
+	ctx context.Context,
+	timelineID string,
+	actorID *kernel.EntityID,
+	beforeSeq uint64,
+	limit int,
+	scope string,
+) ([]kernel.ChronicleEntry, bool, error) {
+	if a == nil || a.store == nil {
+		return nil, false, ErrTimelineArchiveNil
+	}
+	return a.store.QueryChroniclePageScoped(ctx, timelineID, actorID, beforeSeq, limit, scope)
+}
+
+// GetSeenPanels returns sorted UI panel keys previously seen for (timelineID, actorEntityID).
+func (a *TimelineArchive) GetSeenPanels(ctx context.Context, timelineID string, actorEntityID kernel.EntityID) ([]string, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	return a.store.GetSeenPanels(ctx, timelineID, actorEntityID)
+}
+
+// MarkPanelsSeen marks UI panel keys as seen for (timelineID, actorEntityID) without affecting replay state.
+func (a *TimelineArchive) MarkPanelsSeen(ctx context.Context, timelineID string, actorEntityID kernel.EntityID, panelKeys []string, tick kernel.Tick) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.MarkPanelsSeen(ctx, timelineID, actorEntityID, panelKeys, tick)
+}
+
+// SeedSeenPanels idempotently seeds initial unlocked UI panel keys for a new timeline or heir actor.
+func (a *TimelineArchive) SeedSeenPanels(ctx context.Context, timelineID string, actorEntityID kernel.EntityID, panelKeys []string, tick kernel.Tick) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.SeedSeenPanels(ctx, timelineID, actorEntityID, panelKeys, tick)
+}
+
 // LoadCommandsAfter loads every command strictly after afterSeq along timelineID's lineage.
 func (a *TimelineArchive) LoadCommandsAfter(ctx context.Context, timelineID string, afterSeq uint64, expectedPackSimHash string) ([]kernel.CommandEnvelope, error) {
 	if a == nil || a.store == nil {

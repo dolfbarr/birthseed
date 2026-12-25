@@ -20,7 +20,7 @@ func (s *Server) handleLaunchCatalogLocked(params json.RawMessage) (any, *wire.R
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	lang := s.effectiveLangLocked(req.Lang)
@@ -33,7 +33,7 @@ func (s *Server) handlePacksListLocked(params json.RawMessage) (any, *wire.RPCEr
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	dirs := s.cfg.PackConfig.PackDirs
@@ -61,7 +61,7 @@ func (s *Server) handlePacksValidateLocked(params json.RawMessage) (any, *wire.R
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	cfg := s.cfg.PackConfig
@@ -85,7 +85,7 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	nextCfg := s.cfg.PackConfig
@@ -96,12 +96,12 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 		nextCfg.PackIDs = slices.Clone(req.PackIDs)
 	}
 	if _, err := sim.LoadBundleFromPackConfig(nextCfg); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInvalidInput, err), nil
 	}
 	launchOpts := sim.DefaultLaunchOptions()
 	eng, err := sim.NewPlayableEngineFromPackConfig(nextCfg, s.cfg.Seed, s.cfg.Cadence, launchOpts)
 	if err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInternalError, err), nil
 	}
 	s.applyPrefsToEngineLocked(eng)
 
@@ -111,7 +111,7 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	s.activeLaunchOpts = launchOpts
 	s.activeTimelineID = fmt.Sprintf("pack-%d", time.Now().UTC().UnixNano())
 	if err := s.persistInitialTimelineLocked(ctx, s.activeTimelineID, "Pack Reload", launchOpts); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodePersistenceFailed, err), nil
 	}
 	return s.handleSimResyncLocked(ctx, nil)
 }
@@ -122,7 +122,7 @@ func (s *Server) handleReplayExportLocked(ctx context.Context, params json.RawMe
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	tlID := strings.TrimSpace(req.TimelineID)
@@ -132,7 +132,7 @@ func (s *Server) handleReplayExportLocked(ctx context.Context, params json.RawMe
 	if s.archive != nil {
 		bundle, err := sim.ExportReplayFromTimeline(ctx, s.archive, tlID, s.cfg.PackConfig)
 		if err != nil {
-			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+			return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 		}
 		if tlID == s.activeTimelineID {
 			bundle.Launch = s.activeLaunchOpts
@@ -149,7 +149,7 @@ func (s *Server) handleReplayExportLocked(ctx context.Context, params json.RawMe
 	}
 	bundle, err := sim.BuildReplayBundle(s.engine, s.engine.State.Seed, s.engine.State.Clock.Cadence, launch, "", nil)
 	if err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInternalError, err), nil
 	}
 	return map[string]any{
 		"timeline_id": tlID,
@@ -163,7 +163,7 @@ func (s *Server) handleReplayVerifyLocked(params json.RawMessage) (any, *wire.RP
 		Bundle sim.ReplayBundle `json:"bundle"`
 	}
 	if err := json.Unmarshal(params, &req); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "invalid replay bundle JSON: " + err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 	}
 	if req.Bundle.FormatVersion == 0 {
 		// Support passing raw ReplayBundle directly without outer {"bundle": ...} wrapper.
