@@ -262,9 +262,9 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
   const gap = 8;
   const xL = 152;
   const nodeW = 12;
-  const xC = 368;
+  const xC = 356;
   const hubW = 14;
-  const xR = 600;
+  const xR = 572;
 
   const layoutColumn = (nodes, totalVal) => {
     const totalGaps = Math.max(0, nodes.length - 1) * gap;

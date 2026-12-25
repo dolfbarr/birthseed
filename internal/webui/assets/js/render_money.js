@@ -358,6 +358,10 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
   if (isHeir) trajWindows.push(['inheritance', ru ? 'С наследства' : 'Since Inheritance']);
 
   const bankingTier = (state.domainViews && state.domainViews.cashflow && state.domainViews.cashflow.meta && state.domainViews.cashflow.meta.banking_tier) || 'formal_bank';
+  const bankingTierLabel = (state.domainViews && state.domainViews.cashflow && state.domainViews.cashflow.meta && state.domainViews.cashflow.meta.banking_tier_label)
+    || (bankingTier === 'unbanked'
+      ? (ru ? 'Без банка' : 'Unbanked')
+      : (bankingTier === 'mobile_money' ? (ru ? 'Мобильный кошелёк' : 'Mobile Money') : (ru ? 'Банковский счёт' : 'Formal Bank')));
 
   const loanRows = loans.map((ln) => `
     <tr>
@@ -447,7 +451,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
     <div class="card" id="retail-banking-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(t('money.retail_banking'))}</strong>
-        <span class="pill ${bankingTier === 'unbanked' ? 'warn' : 'pos'}">${esc(humanizeEnum(bankingTier))}</span>
+        <span class="pill ${bankingTier === 'unbanked' ? 'warn' : 'pos'}">${esc(bankingTierLabel)}</span>
       </div>
       <div class="action-row">
         ${bankingTier === 'unbanked' ? `<button class="cmd-btn" data-bank-cmd="open_mobile_wallet" type="button">${esc(ru ? 'Открыть мобильный кошелёк' : 'Open Mobile Wallet')}</button>` : ''}

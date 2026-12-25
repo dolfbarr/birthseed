@@ -4196,7 +4196,7 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			Category: ActionCatSystem,
 			Order:    80,
 			Kind:     ActionKindIntent,
-			Title:    pick("Cycle Visual Style (Unicode / ASCII / Nerd)", "Сменить стиль иконок (Unicode / ASCII / Nerd)"),
+			Title:    pick("Cycle Visual Style (Unicode / ASCII / Nerd)", "Сменить стиль иконок (стандарт / ASCII / значки)"),
 			Subtitle: pick("Session toggle (save permanently in [F2])", "Для текущей сессии (сохранение в [F2])"),
 			Keywords: "icons visual style ascii unicode nerd borders стиль иконки графика",
 			Shortcut: "[V]",

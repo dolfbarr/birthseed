@@ -189,7 +189,10 @@ func SummarizeChallengeLocalized(lang string, spec ChallengeSpec, render func(ke
 		title = fmt.Sprintf("%s %s", tr("ui.challenge.weekly_prefix", "Weekly Challenge"), spec.WeekCode)
 	}
 	if spec.ScenarioID != "" {
-		scenName := tr("modern.scenario."+spec.ScenarioID+".name", spec.ScenarioID)
+		scenName := tr("modern.scenario."+spec.ScenarioID+".title", "")
+		if scenName == "" {
+			scenName = tr("modern.scenario."+spec.ScenarioID+".name", spec.ScenarioID)
+		}
 		title += " · " + scenName
 	} else if spec.BirthRegion != "" {
 		regName := tr("ui.launch.region."+spec.BirthRegion, "")

@@ -357,6 +357,8 @@ export function applyFontScale(pct) {
 
 export function resolveEffectiveTheme(pref = state.theme) {
   if (pref && pref !== 'auto' && THEMES.includes(pref)) return pref;
+  if (state.electronNativeTheme === 'dark') return 'obsidian';
+  if (state.electronNativeTheme === 'light') return 'light';
   const prefersLight = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
   return prefersLight ? 'light' : 'obsidian';
 }

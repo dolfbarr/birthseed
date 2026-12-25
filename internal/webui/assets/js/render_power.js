@@ -24,7 +24,7 @@ function itemCategoryBucket(cat) {
 }
 
 export function renderPowerPanel(sub, data, onApply, extra = {}) {
-  const wrap = $('power-content');
+  const wrap = $('power-content') || $('people-content');
   if (!wrap) return;
   const ru = state.lang === 'ru';
   document.querySelectorAll('[data-power-sub]').forEach((b) => {
@@ -371,7 +371,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       <div id="politics-career-drawer" class="${careerOpen ? '' : 'hidden'}">
         <div class="card divider-top">
           <div class="section-header-row">
-            <strong class="card-title">${esc(ru ? 'Политическая карьера · Партии и должности R1–R5' : 'Political Career · Parties & Office Ladder R1–R5')}</strong>
+            <strong class="card-title">${esc(ru ? 'Политическая карьера · Партии и должности (уровни 1–5)' : 'Political Career · Parties & Office Ladder R1–R5')}</strong>
             <div class="action-row">
               ${m.can_found_party ? `<button class="cmd-btn" data-pow-cmd="found_political_party" type="button">${esc(ru ? 'Основать партию' : 'Found Political Party')}</button>` : ''}
               ${m.is_party_leader ? `<button class="cmd-btn" data-pow-cmd="recruit_party_candidate" type="button">${esc(ru ? 'Привлечь кандидата' : 'Recruit Candidate')}</button>` : ''}
@@ -384,7 +384,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
               <tbody>${partyRows || `<tr><td colspan="6" class="muted">${esc(ru ? 'Нет активных партий.' : 'No active parties.')}</td></tr>`}</tbody>
             </table>
           </div>
-          <div class="section-title divider-top">${esc(ru ? 'Конституционная лестница должностей · R1–R5' : 'Constitutional Office Ladder · R1–R5')}</div>
+          <div class="section-title divider-top">${esc(ru ? 'Конституционная лестница должностей · уровни 1–5' : 'Constitutional Office Ladder · R1–R5')}</div>
           <div class="data-table-wrap">
             <table class="data-table" id="civic-ladder-table">
               <thead><tr><th>${esc(ru ? 'Ранг' : 'Role')}</th><th>${esc(ru ? 'Должность' : 'Office')}</th><th class="num">${esc(ru ? 'Оклад' : 'Stipend')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
@@ -455,6 +455,19 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         </div>`;
     }
 
+    const locItemCat = (cat) => {
+      if (!ru) return humanizeEnum(cat);
+      const map = {
+        vehicle: 'Транспорт', vehicles: 'Транспорт', transport: 'Транспорт',
+        tech: 'Техника', electronics: 'Техника', gear: 'Техника',
+        home: 'Дом', household: 'Дом', furniture: 'Дом',
+        youth: 'Досуг и юность', hobby: 'Хобби', leisure: 'Досуг', sport: 'Спорт',
+        luxury: 'Люкс', collectible: 'Коллекция', art: 'Искусство', watch: 'Часы', jewelry: 'Украшения',
+        education: 'Образование', health: 'Здоровье', music: 'Музыка', instrument: 'Инструмент',
+      };
+      return map[String(cat || '').toLowerCase()] || humanizeEnum(cat);
+    };
+
     const ownedCardsHTML = owned.length ? `
       <div class="card">
         <div class="section-title">${esc(ru ? 'Личное имущество и семейные реликвии' : 'Owned Personal Items & Heirlooms')}</div>
@@ -463,7 +476,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
             <div class="sub-card acq-card ${r.is_heirloom ? 'selected-card' : ''}">
               <div class="kv-row">
                 <strong>${icon(itemCategoryIcon(r.category), 'ico-xs')} ${esc(r.name)}</strong>
-                ${r.is_heirloom ? `<span class="pill pill-accent">${esc(ru ? 'Реликвия' : 'Heirloom')}</span>` : `<span class="pill">${esc(humanizeEnum(r.category))}</span>`}
+                ${r.is_heirloom ? `<span class="pill pill-accent">${esc(ru ? 'Реликвия' : 'Heirloom')}</span>` : `<span class="pill">${esc(r.category_label || locItemCat(r.category))}</span>`}
               </div>
               <div class="muted small-note">${esc(ru ? 'Перепродажа' : 'Resale')}: <strong class="pos">${esc(formatMoney(r.resale))}</strong>${r.upkeep ? ` · ${esc(r.upkeep)}` : ''}</div>
               <div class="action-row">
@@ -501,7 +514,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
             <div class="sub-card acq-card ${r.owned ? 'selected-card' : ''}">
               <div class="kv-row">
                 <strong>${icon(itemCategoryIcon(r.category), 'ico-xs')} ${esc(r.name)}</strong>
-                <span class="pill">${esc(humanizeEnum(r.category))}</span>
+                <span class="pill">${esc(r.category_label || locItemCat(r.category))}</span>
               </div>
               <div class="kv-row">
                 <span class="num bold">${esc(formatMoney(r.price))}</span>

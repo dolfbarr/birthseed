@@ -9,7 +9,7 @@ export function renderReplayVerifyReport(rep) {
   if (!out) return;
   const ru = state.lang === 'ru';
   if (!rep) {
-    out.innerHTML = `<p class="muted small-note">${esc(ru ? 'Выберите или вставьте файл replay.json для побитовой проверки StateSHA256.' : 'Select or paste a deterministic replay.json bundle to verify bit-exact StateSHA256 parity.')}</p>`;
+    out.innerHTML = `<p class="muted small-note">${esc(ru ? 'Выберите или вставьте файл повтора (JSON) для побитовой проверки контрольной суммы.' : 'Select or paste a deterministic replay.json bundle to verify bit-exact StateSHA256 parity.')}</p>`;
     return;
   }
   const ok = Boolean(rep.verified);
@@ -27,7 +27,7 @@ export function renderReplayVerifyReport(rep) {
       <div class="kv-row"><span>${esc(ru ? 'Выполнено команд' : 'Commands Played')}</span><span class="bold num">${esc(String(rep.commands_played ?? 0))}</span></div>
       <div class="kv-row"><span>${esc(ru ? 'Финальный месяц и возраст' : 'Final Month & Age')}</span><span class="bold num">${esc(String(act.final_tick ?? exp.final_tick ?? 0))} · ${esc(formatAge(act.final_age ?? exp.final_age ?? 0, state.lang))}</span></div>
       <div class="kv-row"><span>${esc(ru ? 'Баланс двойной записи' : 'Ledger Conservation')}</span><span class="${ok ? 'pos' : 'neg'} bold">${esc(ok ? (ru ? 'СБАЛАНСИРОВАН' : 'BALANCED') : (ru ? 'ОШИБКА' : 'CHECK FAILED'))}</span></div>
-      <div class="kv-row"><span>StateSHA256</span><span class="${shaMatch ? 'pos' : 'neg'} bold num">${esc(shaMatch ? (ru ? 'СОВПАДАЕТ' : 'MATCH') : (ru ? 'РАСХОЖДЕНИЕ' : 'DIFF'))}${shaShort ? ` · ${esc(shaShort)}…` : ''}</span></div>
+      <div class="kv-row"><span>${esc(ru ? 'Контрольная сумма' : 'StateSHA256')}</span><span class="${shaMatch ? 'pos' : 'neg'} bold num">${esc(shaMatch ? (ru ? 'СОВПАДАЕТ' : 'MATCH') : (ru ? 'РАСХОЖДЕНИЕ' : 'DIFF'))}${shaShort ? ` · ${esc(shaShort)}…` : ''}</span></div>
       <div class="kv-row"><span>${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</span><span class="bold num">$${Number((act.net_worth_usd ?? exp.net_worth_usd ?? 0) / 100).toLocaleString()}</span></div>
     </div>`;
 }

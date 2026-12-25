@@ -264,11 +264,29 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
   // 4. Right Column: Weekly Challenge Card (clean short summary + Copy Code button instead of 160-char raw dump)
   const wkSum = $('launch-weekly-summary');
   if (wkSum && weekly) {
-    const wkTag = weekly.week_id ? `${weekly.week_id} · ` : '';
+    const wkTag = weekly.week_id ? `<code>${esc(weekly.week_id)}</code> · ` : '';
     const shortCode = weekly.code && weekly.code.length > 22 ? `${weekly.code.slice(0, 18)}…` : (weekly.code || '');
-    wkSum.textContent = `${wkTag}${weekly.title || (ru ? 'Испытание недели' : 'Weekly Challenge')}${shortCode ? ` · ${shortCode}` : ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
-    wkSum.title = weekly.code || '';
+    const rawTitle = String(weekly.title || '');
+    const cleanTitle = /^[a-z0-9_]+$/.test(rawTitle)
+      ? (ru ? 'Испытание недели' : rawTitle.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+      : (rawTitle || (ru ? 'Испытание недели' : 'Weekly Challenge'));
+    const formattedTitle = esc(cleanTitle).replace(/\b(\d{4}W\d{2})\b/g, '<code>$1</code>');
+    wkSum.innerHTML = `${wkTag}${formattedTitle}${shortCode ? ` · <code>${esc(shortCode)}</code>` : ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
+    wkSum.title = ru ? 'Код испытания недели' : (weekly.code || '');
   }
+
+  const locTlName = (name) => {
+    const s = String(name || '');
+    if (ru) {
+      return s
+        .replace(/^Studio\s*·\s*/, 'Конструктор · ')
+        .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
+        .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
+        .replace(/^Random\s*·\s*/, 'Случайная · ')
+        .replace(/^Main$/, 'Основная');
+    }
+    return s;
+  };
 
   // 5. Right Column: Continue Saved Life
   const tlWrap = $('launch-saved-list');
@@ -277,7 +295,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     tlWrap.innerHTML = list.slice(0, 6).map((tl) => `
       <div class="kv-row">
         <div>
-          <div class="bold">${esc(tl.name || tl.id)}</div>
+          <div class="bold">${esc(locTlName(tl.name || tl.id))}</div>
           <div class="muted small-note">${esc(formatMonths(tl.head_tick || 0, state.lang))} · ${ru ? 'сид' : 'seed'} ${esc(String(tl.seed || ''))}${tl.is_ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}</div>
         </div>
         <button type="button" class="cmd-btn" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
@@ -303,10 +321,19 @@ export function renderPackManagerCard(packsInfo, handlers) {
   const activeSet = new Set(packsInfo.active_order || []);
   const packs = Array.isArray(packsInfo.packs) ? packsInfo.packs : [];
   if (metaEl) {
-    metaEl.textContent = ru
-      ? `${activeSet.size} акт. · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`
-      : `${activeSet.size} active · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`;
+    const hashShort = (packsInfo.sim_pack_hash || '').slice(0, 8);
+    metaEl.innerHTML = ru
+      ? `${activeSet.size} акт.${hashShort ? ` · <code>${esc(hashShort)}</code>` : ''}`
+      : `${activeSet.size} active${hashShort ? ` · <code>${esc(hashShort)}</code>` : ''}`;
   }
+  const locKind = (k) => {
+    const low = String(k || 'pack').toLowerCase();
+    if (!ru) return low;
+    if (low === 'scenario') return 'сценарий';
+    if (low === 'mod') return 'мод';
+    if (low === 'locale') return 'язык';
+    return 'пакет';
+  };
   wrap.innerHTML = packs.map((p) => {
     const isActive = activeSet.has(p.id);
     const isCore = Boolean(p.builtin);
@@ -314,7 +341,7 @@ export function renderPackManagerCard(packsInfo, handlers) {
       <div class="kv-row pack-row">
         <div>
           <span class="bold">${esc(p.id)}</span>
-          <span class="meta-inline">${esc(p.kind || 'pack')} v${esc(p.version || '1.0')}</span>
+          <span class="meta-inline">${esc(locKind(p.kind))} v${esc(p.version || '1.0')}</span>
         </div>
         <div class="footer-btn-group">
           <span class="pill ${isActive ? 'pos' : ''}">${esc(isCore ? (ru ? 'Базовый' : 'Core') : (isActive ? (ru ? 'Вкл.' : 'Enabled') : (ru ? 'Выкл.' : 'Disabled')))}</span>

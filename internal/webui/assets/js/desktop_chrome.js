@@ -56,9 +56,18 @@ export function mountDesktopChrome() {
     updateDesktopChromeLang(state.lang);
   }
 
-  // Sync Electron OS nativeTheme Dark/Light updates when theme === 'auto'
+  // Sync Electron OS nativeTheme Dark/Light immediately and on OS updates when theme === 'auto'
+  if (typeof api.getNativeTheme === 'function') {
+    Promise.resolve(api.getNativeTheme()).then((t) => {
+      if (t === 'dark' || t === 'light') {
+        state.electronNativeTheme = t;
+        if (state.theme === 'auto') setTheme('auto');
+      }
+    }).catch(() => {});
+  }
   if (typeof api.onNativeThemeChanged === 'function') {
-    api.onNativeThemeChanged(() => {
+    api.onNativeThemeChanged((t) => {
+      if (t === 'dark' || t === 'light') state.electronNativeTheme = t;
       if (state.theme === 'auto') setTheme('auto');
     });
   }

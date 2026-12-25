@@ -372,7 +372,12 @@ export function renderStoryGroup(timelines, worldNews) {
             <div class="chron-meta-line">
               <span class="chron-date">${esc(cleanDate)}</span>
               <span class="chron-sep">·</span>
-              <span class="chron-cat-lbl">${esc(humanizeEnum(n.domain || n.category || 'world'))}</span>
+              <span class="chron-cat-lbl">${esc(t(`story.filter_${n.domain || n.category || 'world'}`, ru ? ({
+                world: 'Мир', macro: 'Макро', economy: 'Экономика', geopolitics: 'Геополитика',
+                policy: 'Политика', climate: 'Климат', tech: 'Технологии', market: 'Рынки',
+                markets: 'Рынки', health: 'Здоровье', society: 'Общество', finance: 'Финансы',
+                career: 'Карьера', family: 'Семья', education: 'Образование', civic: 'Общество',
+              }[String(n.domain || n.category || 'world').toLowerCase()] || humanizeEnum(n.domain || n.category || 'world')) : humanizeEnum(n.domain || n.category || 'world')))}</span>
               ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
             </div>
             <div class="chron-headline">${esc(n.text)}</div>
@@ -501,6 +506,16 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
       if (curSort === 'held_desc') return Number(b.held_shares || 0) - Number(a.held_shares || 0);
       return String(a.ticker || a.sector_id || '').localeCompare(String(b.ticker || b.sector_id || ''));
     });
+    const secRu = {
+      tech: 'Технологии', energy: 'Энергетика', finance: 'Финансы', real_estate: 'Недвижимость',
+      consumer: 'Потребительский сектор', defense: 'Оборона', healthcare: 'Здравоохранение', legal: 'Юриспруденция',
+      etf_world: 'Глобальный ETF мира', etf_us500: 'ETF США 500', etf_eu: 'ETF Европы', etf_apac: 'ETF Азии и Тихоокеанья',
+      etf_em: 'ETF развивающихся рынков', etf_domestic: 'Национальные индексные ETF',
+      etf_balanced_6040: 'Сбалансированный фонд 60/40', etf_target_date_2050: 'Фонд целевой даты 2050',
+      reit_domestic: 'Внутренние фонды REIT', reit_global: 'Глобальный фонд REIT',
+      gold: 'Физическое золото', commodities: 'Сырьевые товары', crypto_majors: 'Крупные криптовалюты',
+    };
+    const locSector = (s) => (ru ? (secRu[String(s || '').toLowerCase()] || humanizeEnum(s)) : humanizeEnum(s));
     const rows = viewMkts.slice(0, 60).map((m) => {
       const origIdx = allMkts.indexOf(m);
       const ch = Number(m.change_1m_pct || 0);
@@ -508,7 +523,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
       const trendPts = ch >= 0 ? '2,14 14,11 26,12 38,5 50,3' : '2,4 14,7 26,6 38,12 50,14';
       const sparkSVG = `<svg class="mkt-mini-spark" viewBox="0 0 52 18" width="52" height="18" aria-hidden="true"><polyline fill="none" stroke="${ch >= 0 ? 'var(--positive)' : 'var(--negative)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}"/></svg>`;
       return `<tr>
-        <td class="bold">${esc(m.ticker || humanizeEnum(m.sector_id))}</td>
+        <td class="bold"${m.ticker ? ' data-ticker="1"' : ''}>${esc(m.ticker || locSector(m.sector_id))}</td>
         <td>${esc(m.name)}</td>
         <td><span class="pill">${esc(m.country_iso3)}</span></td>
         <td class="num">${esc(formatMoney(m.price))}</td>
@@ -526,7 +541,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
           <div class="form-row">
             <select id="markets-sector-filter" class="compact-select" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
               <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
-              ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(humanizeEnum(s))}</option>`).join('')}
+              ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(locSector(s))}</option>`).join('')}
             </select>
             <select id="markets-sort-sel" class="compact-select" aria-label="${esc(ru ? 'Сортировка рынков' : 'Sort Markets')}">
               <option value="ticker" ${curSort === 'ticker' ? 'selected' : ''}>${esc(ru ? 'По тикеру' : 'Sort: Ticker')}</option>
@@ -880,9 +895,9 @@ function buildCareerRoadmapHTML(ru) {
     { id: 'medicine', title: ru ? 'Медицина и хирургия' : 'Medicine & Surgery', degree: ru ? 'Медицина (MD / MBBS)' : 'Medical Degree (MD / MBBS)', cred: ru ? 'Медицинская лицензия' : 'Medical Board License', tip: ru ? 'Высокий интеллект, профильная школа, экзамен и ординатура.' : 'High intellect, science track, medical school, and board exam.' },
     { id: 'law', title: ru ? 'Юриспруденция и адвокатура' : 'Law & Judiciary', degree: ru ? 'Право (LLB / JD)' : 'Law Degree (LLB / JD)', cred: ru ? 'Экзамен на статус адвоката' : 'Bar Admission Exam', tip: ru ? 'Сильная риторика, диплом юриста и сдача адвокатского экзамена.' : 'Strong charisma/intellect, law faculty, and bar exam qualification.' },
     { id: 'aviation', title: ru ? 'Коммерческая авиация' : 'Commercial Aviation', degree: ru ? 'Авиация / Технический' : 'STEM / Aviation Track', cred: ru ? 'Лицензия пилота (CPL/ATPL)' : 'Commercial Pilot License (ATPL)', tip: ru ? 'Отличное здоровье, лётная сертификация и налёт часов.' : 'Clean medical exam, flight certification, and commercial hours.' },
-    { id: 'engineering', title: ru ? 'Инженерия и архитектура' : 'Engineering & Architecture', degree: ru ? 'Инженерия / Архитектура' : 'Engineering / Architecture BSc/MSc', cred: ru ? 'Лицензия инженера (PE / Architect)' : 'PE / Chartered Architect License', tip: ru ? 'Математика, диплом бакалавра/магистра и профессиональная аттестация.' : 'STEM faculty degree plus chartered engineering or architecture exam.' },
+    { id: 'engineering', title: ru ? 'Инженерия и архитектура' : 'Engineering & Architecture', degree: ru ? 'Инженерия / Архитектура' : 'Engineering / Architecture BSc/MSc', cred: ru ? 'Лицензия инженера или архитектора' : 'PE / Chartered Architect License', tip: ru ? 'Математика, диплом бакалавра/магистра и профессиональная аттестация.' : 'STEM faculty degree plus chartered engineering or architecture exam.' },
     { id: 'finance', title: ru ? 'Инвестбанкинг и финансы' : 'Investment Banking & Finance', degree: ru ? 'Экономика / Финансы / MBA' : 'Economics / Finance / MBA', cred: ru ? 'Сертификат CFA / CPA' : 'CFA / CPA Charter', tip: ru ? 'Финансовый факультет, аттестат CFA/CPA и карьера в секторе.' : 'Finance major, CFA/CPA credential, and corporate networking.' },
-    { id: 'academia', title: ru ? 'Наука и профессура' : 'Research & Tenure Track', degree: ru ? 'Магистратура → PhD' : 'Master → PhD Doctorate', cred: ru ? 'Научные статьи и патенты' : 'Peer-Reviewed Papers & Patents', tip: ru ? 'Высокий h-index через публикации и международные гранты.' : 'Build h-index via published papers, patents, and fellowships.' },
+    { id: 'academia', title: ru ? 'Наука и профессура' : 'Research & Tenure Track', degree: ru ? 'Магистратура → PhD' : 'Master → PhD Doctorate', cred: ru ? 'Научные статьи и патенты' : 'Peer-Reviewed Papers & Patents', tip: ru ? 'Высокий индекс Хирша через публикации и международные гранты.' : 'Build h-index via published papers, patents, and fellowships.' },
   ];
   const nontrad = [
     { id: 'writer', title: ru ? 'Писатель и сценарист' : 'Author & Screenwriter', path: ru ? 'Творческая студия → Книги / Сценарии' : 'Creative Studio → Books & Scripts', tip: ru ? 'Запускайте проекты в Творческой студии и накапливайте роялти.' : 'Produce manuscripts in Creative Studio to build lifetime royalties.' },
@@ -890,7 +905,7 @@ function buildCareerRoadmapHTML(ru) {
     { id: 'director', title: ru ? 'Кинорежиссёр' : 'Film Director', path: ru ? 'Медиа-студия → Инди и кино' : 'Media Studio → Indie & Feature Films', tip: ru ? 'Начните с короткометражек и масштабируйте бюджеты фильмов.' : 'Start with indie productions and scale into theatrical features.' },
     { id: 'creator', title: ru ? 'Медиа-креатор и айдол' : 'Creator & Idol', path: ru ? 'Канал / Прослушивание в агентство' : 'Creator Channel / Idol Agency', tip: ru ? 'Настройте политику канала или пройдите прослушивание айдола.' : 'Set channel policy for subscriber growth or audition for an agency.' },
     { id: 'athlete', title: ru ? 'Профессиональный спорт' : 'Pro Athlete & Olympian', path: ru ? 'Драфт лиги / Олимпиада' : 'Pro Draft / Olympic Games', tip: ru ? 'Ранняя физическая подготовка, бои/сезоны и переход в тренеры.' : 'High physique, schedule seasons/bouts, then transition to coaching.' },
-    { id: 'entrepreneur', title: ru ? 'Предприниматель и политик' : 'Founder & Statesperson', path: ru ? 'Бизнес → IPO / Выборы R1–R5' : 'Venture → IPO / Civic Ladder R1–R5', tip: ru ? 'Откройте компанию в разделе Деньги или начните кампанию в Политике.' : 'Launch a venture under Money or enter public office under Politics.' },
+    { id: 'entrepreneur', title: ru ? 'Предприниматель и политик' : 'Founder & Statesperson', path: ru ? 'Бизнес → IPO / Выборы' : 'Venture → IPO / Civic Ladder R1–R5', tip: ru ? 'Откройте компанию в разделе Деньги или начните кампанию в Политике.' : 'Launch a venture under Money or enter public office under Politics.' },
   ];
   const list = tab === 'regulated' ? regulated : nontrad;
   return `
@@ -1343,7 +1358,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <div class="action-row divider-top">
           ${age >= 14 && age <= 18 ? `<button class="cmd-btn" data-edu-act="secondary_track" type="button">${esc(ru ? 'Профиль школы (STEM)' : 'Select Secondary Track')}</button>` : ''}
           ${age >= 16 ? `<button class="cmd-btn" data-edu-act="night_school" type="button">${esc(ru ? 'Вечерняя школа' : 'Enroll Night School')}</button>
-          <button class="cmd-btn" data-edu-act="apprenticeship" type="button">${esc(ru ? 'Стажировка (HVAC/CNC/IT)' : 'Trade Apprenticeship')}</button>
+          <button class="cmd-btn" data-edu-act="apprenticeship" type="button">${esc(ru ? 'Стажировка (ЧПУ / IT)' : 'Trade Apprenticeship')}</button>
           <button class="cmd-btn" data-edu-act="publish_paper" type="button">${esc(ru ? 'Опубликовать статью' : 'Publish Paper')}</button>
           <button class="cmd-btn" data-edu-act="file_patent" type="button">${esc(ru ? 'Подать патент' : 'File Patent')}</button>
           <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">${esc(ru ? 'Год пересдачи' : 'Exam Retake Year')}</button>
@@ -1671,7 +1686,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           ${age >= 18
             ? `<div class="action-row">
                 <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
-                <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Спин-офф Deep-Tech' : 'Spinout Deep-Tech')}</button>
+                <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech')}</button>
               </div>`
             : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
@@ -1703,8 +1718,8 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           <span class="muted small-note">${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(b.reputation_score || 0)}</span>
         </div>
         <div class="action-row">
-          ${['casual', 'bistro', 'fine_dining'].map((tier) => `<button class="cmd-btn${b.menu_tier === tier ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-menu="${tier}" type="button">${esc(humanizeEnum(tier))}</button>`).join('')}
-          ${['minimal', 'standard', 'strict'].map((hyg) => `<button class="cmd-btn${b.hygiene_budget_tier === hyg ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-hyg="${hyg}" type="button">${esc(ru ? 'Гигиена' : 'Hygiene')}: ${esc(humanizeEnum(hyg))}</button>`).join('')}
+          ${[['casual', ru ? 'Демократичное' : 'Casual'], ['bistro', ru ? 'Бистро' : 'Bistro'], ['fine_dining', ru ? 'Высокая кухня' : 'Fine Dining']].map(([tier, lbl]) => `<button class="cmd-btn${b.menu_tier === tier ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-menu="${tier}" type="button">${esc(lbl)}</button>`).join('')}
+          ${[['minimal', ru ? 'Минимум' : 'Minimal'], ['standard', ru ? 'Стандарт' : 'Standard'], ['strict', ru ? 'Строгий' : 'Strict']].map(([hyg, lbl]) => `<button class="cmd-btn${b.hygiene_budget_tier === hyg ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-hyg="${hyg}" type="button">${esc(ru ? 'Гигиена' : 'Hygiene')}: ${esc(lbl)}</button>`).join('')}
         </div>` : ''}
         ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand New Location')}</button></div>` : ''}
       </div>`;
@@ -1712,7 +1727,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     el.innerHTML = `
       <div class="action-row">
         <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
-        <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Спин-офф Deep-Tech' : 'Spinout Deep-Tech')}</button>
+        <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech')}</button>
         <button class="cmd-btn" data-biz-global="set_tax_retainer" type="button">${esc(ru ? 'Налоговый консультант' : 'Toggle Tax Retainer')}</button>
         <button class="cmd-btn" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
@@ -2031,7 +2046,12 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
           <div class="chron-meta-line">
             <span class="chron-date">${esc(cleanDate)}</span>
             <span class="chron-sep">·</span>
-            <span class="chron-cat-lbl">${esc(humanizeEnum(n.domain || n.category || 'world'))}</span>
+            <span class="chron-cat-lbl">${esc(t(`story.filter_${n.domain || n.category || 'world'}`, ru ? ({
+              world: 'Мир', macro: 'Макро', economy: 'Экономика', geopolitics: 'Геополитика',
+              policy: 'Политика', climate: 'Климат', tech: 'Технологии', market: 'Рынки',
+              markets: 'Рынки', health: 'Здоровье', society: 'Общество', finance: 'Финансы',
+              career: 'Карьера', family: 'Семья', education: 'Образование', civic: 'Общество',
+            }[String(n.domain || n.category || 'world').toLowerCase()] || humanizeEnum(n.domain || n.category || 'world')) : humanizeEnum(n.domain || n.category || 'world')))}</span>
             ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
           </div>
           <div class="chron-headline">${esc(n.text)}</div>
@@ -2331,11 +2351,18 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
           </div>
           <div class="trophy-grid">${gItems.map((g) => {
             const pct = g.completed ? 100 : (Number(g.progress_pct) || (g.selected ? 35 : 0));
+            const catRu = {
+              wealth: 'Богатство', finance: 'Финансы', career: 'Карьера', education: 'Образование',
+              family: 'Семья', social: 'Общество', health: 'Здоровье', travel: 'Путешествия',
+              legacy: 'Наследие', culture: 'Культура', civic: 'Общество', business: 'Бизнес',
+              personal: 'Личное', mastery: 'Мастерство', lifestyle: 'Образ жизни',
+            };
+            const catLbl = g.category_label || (ru ? (catRu[String(g.category || '').toLowerCase()] || humanizeEnum(g.category)) : humanizeEnum(g.category));
             return `<div class="trophy-card ach-ring-card ${g.completed ? 'unlocked' : ''}">
               ${buildProgressRingSVG(pct, g.completed)}
               <div class="ach-ring-copy">
                 <div class="bold">${esc(g.title)}</div>
-                <div class="muted small-note">${esc(humanizeEnum(g.category))} · ${esc(g.progress || '')}</div>
+                <div class="muted small-note">${esc(catLbl)} · ${esc(g.progress || '')}</div>
                 ${!g.completed ? `<button class="cmd-btn ${g.selected ? 'cmd-primary' : ''}" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Отслеживается' : 'Tracking') : esc(ru ? 'Взять цель' : 'Track Goal')}</button>` : `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>`}
               </div>
             </div>`;

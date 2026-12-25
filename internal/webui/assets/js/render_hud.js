@@ -163,7 +163,12 @@ export function renderHUDAndDossier(ov, pf) {
   if (badgeEl) {
     const tls = (state.bundle && state.bundle.timelines) || [];
     const curTl = tls.find((tl) => tl.id === state.timelineId);
-    const tlLabel = (curTl && curTl.name) || (state.timelineId === 'main' ? (ru ? 'Основная' : 'Main') : state.timelineId);
+    let tlLabel = (curTl && curTl.name) || (state.timelineId === 'main' ? (ru ? 'Основная' : 'Main') : state.timelineId);
+    if (ru) {
+      tlLabel = String(tlLabel).replace(/^Studio\s*·\s*/, 'Конструктор · ').replace(/^Custom Birth Studio$/, 'Конструктор жизни').replace(/^Main$/, 'Основная');
+    } else {
+      tlLabel = String(tlLabel).replace(/^Конструктор\s*·\s*/, 'Studio · ').replace(/^Конструктор жизни$/, 'Custom Birth Studio').replace(/^Основная$/, 'Main');
+    }
     badgeEl.textContent = tlLabel;
     badgeEl.title = tlLabel;
     badgeEl.classList.add('pill-trunc');
@@ -359,7 +364,7 @@ export function renderVitals(vs, onApply, onOpenInspector) {
       ? `<span class="vitals-eq-tick" style="left:${eqTarget}%" title="${esc(ru ? `Равновесный стресс: ${eqTarget}` : `Equilibrium Target: ${eqTarget}`)}"></span>`
       : '';
     return `
-      <div class="vital-row vital-row-clickable" data-vitals-open="${esc(tabKey)}" role="button" tabindex="0">
+      <div class="vital-row vital-row-clickable" data-vitals-open="${esc(tabKey)}">
         <div class="kv-row"><span class="vital-lbl">${esc(barLbl)}${isBw ? ` ${infoTip('tip.bw')}` : ''}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
         <div class="bar-track bar-track-cap"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
         ${subline}

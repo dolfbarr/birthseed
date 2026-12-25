@@ -1029,6 +1029,10 @@ strings:
     text: "Био-возраст"
   ui.bench.social_capital:
     text: "Социальный капитал"
+  ui.bench.bio_age_short:
+    text: "биовозраст"
+  ui.bench.age_unit_short:
+    text: "г."
   ui.vitals.resilience_header:
     text: "Устойчивость и привыкание к отдыху"
   ui.vitals.resilience_label:

@@ -124,6 +124,12 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 	bioPct := kernel.Clamp(50.0+longevityEdge*8.0, 1, 99)
 
 	peers := len(peerNW)
+	lblGlobal := e.RenderCatalogKey(lang, "ui.bench.global_short", nil)
+	lblCohort := e.RenderCatalogKey(lang, "ui.bench.cohort_short", nil)
+	lblBioAge := e.RenderCatalogKey(lang, "ui.bench.bio_age_short", nil)
+	ageUnit := e.RenderCatalogKey(lang, "ui.bench.age_unit_short", nil)
+	bioValFmt := "%.1f" + ageUnit + " (%+.1f" + ageUnit + ")"
+
 	out.Rows = []CharacterBenchmarkRow{
 		{
 			MetricID:     "net_worth",
@@ -133,7 +139,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   nwCountryPct,
 			GlobalPct:    nwGlobalPct,
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f Global", nwCountryPct, cc.ISO3, nwGlobalPct),
+			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", nwCountryPct, cc.ISO3, nwGlobalPct, lblGlobal),
 		},
 		{
 			MetricID:     "income",
@@ -143,7 +149,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   incCountryPct,
 			GlobalPct:    incGlobalPct,
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f Global", incCountryPct, cc.ISO3, incGlobalPct),
+			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", incCountryPct, cc.ISO3, incGlobalPct, lblGlobal),
 		},
 		{
 			MetricID:     "health",
@@ -153,7 +159,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   hpCountryPct,
 			GlobalPct:    kernel.Clamp(50.0+(actorHP-68.0)*1.3, 1, 99),
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f Cohort", pctOfSlice(actorHP, peerHP, hpCountryPct)),
+			SummaryLabel: fmt.Sprintf("P%.0f %s", pctOfSlice(actorHP, peerHP, hpCountryPct), lblCohort),
 		},
 		{
 			MetricID:     "education",
@@ -163,17 +169,17 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   eduCountryPct,
 			GlobalPct:    kernel.Clamp(50.0+(actorEdu-35.0)*1.1, 1, 99),
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f Cohort", pctOfSlice(actorEdu, peerEdu, eduCountryPct)),
+			SummaryLabel: fmt.Sprintf("P%.0f %s", pctOfSlice(actorEdu, peerEdu, eduCountryPct), lblCohort),
 		},
 		{
 			MetricID:     "longevity",
 			Label:        e.RenderCatalogKey(lang, "ui.bench.longevity", nil),
-			ValueText:    fmt.Sprintf("%.1fy (%+.1fy)", bioAge, bioDelta),
+			ValueText:    fmt.Sprintf(bioValFmt, bioAge, bioDelta),
 			CohortPct:    bioPct,
 			CountryPct:   bioPct,
 			GlobalPct:    kernel.Clamp(bioPct+(cc.LifeExpectancy-73.0)*1.2, 1, 99),
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f Bio-Age", bioPct),
+			SummaryLabel: fmt.Sprintf("P%.0f %s", bioPct, lblBioAge),
 		},
 		{
 			MetricID:     "social_capital",
@@ -183,7 +189,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   socCountryPct,
 			GlobalPct:    socCountryPct,
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f Cohort", pctOfSlice(actorSoc, peerSoc, socCountryPct)),
+			SummaryLabel: fmt.Sprintf("P%.0f %s", pctOfSlice(actorSoc, peerSoc, socCountryPct), lblCohort),
 		},
 	}
 	return out

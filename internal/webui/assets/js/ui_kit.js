@@ -70,14 +70,16 @@ export function infoPopover({
   what = '',
   formula = '',
   improve = '',
-  ariaLabel = 'More info',
+  ariaLabel = '',
 } = {}) {
+  const ru = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru';
+  const resolvedAria = ariaLabel || label || (ru ? 'Подробнее' : 'More info');
   const parts = [];
   if (what) parts.push(what);
   if (formula) parts.push(formula);
   if (improve) parts.push(improve);
   const fallbackTitle = parts.join(' — ') || label;
-  return `<button class="tip-btn" type="button" aria-label="${esc(ariaLabel)}" title="${esc(fallbackTitle)}" data-tip-title="${esc(label)}" data-tip-what="${esc(what)}" data-tip-formula="${esc(formula)}" data-tip-improve="${esc(improve)}">${svgIcon('i-info', 'ico-xs')}</button>`;
+  return `<button class="tip-btn" type="button" aria-label="${esc(resolvedAria)}" title="${esc(fallbackTitle)}" data-tip-title="${esc(label)}" data-tip-what="${esc(what)}" data-tip-formula="${esc(formula)}" data-tip-improve="${esc(improve)}">${svgIcon('i-info', 'ico-xs')}</button>`;
 }
 
 export function card({
@@ -139,12 +141,14 @@ export function modalShell({
 } = {}) {
   const tid = titleId || `${id}-title`;
   const dlgCls = sizeClass ? `modal-dialog ${esc(sizeClass)}` : 'modal-dialog';
+  const ru = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru';
+  const closeLbl = ru ? 'Закрыть' : 'Close';
   return `
     <dialog id="${esc(id)}" class="${dlgCls}" aria-labelledby="${esc(tid)}">
       <div class="modal-frame">
         <div class="modal-head">
           <strong id="${esc(tid)}" class="modal-title-text">${esc(title)}</strong>
-          <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="Close">${svgIcon('i-x', 'ico')}</button>
+          <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(closeLbl)}">${svgIcon('i-x', 'ico')}</button>
         </div>
         <div class="modal-body">${bodyHtml}</div>
         ${footerHtml ? `<div class="modal-foot">${footerHtml}</div>` : ''}

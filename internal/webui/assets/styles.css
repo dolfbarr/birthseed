@@ -1250,7 +1250,7 @@ table.data-table .cmd-btn {
 /* Docked Pill Subtabs & Filter Pills (UP-10: single-row 40px non-wrapping scroll strip) */
 .sub-nav {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   min-height: 40px;
@@ -1814,6 +1814,7 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   transition: background-color 120ms ease;
 }
 .vital-row-clickable:hover { background: var(--surface-2); }
+.driver-line .num { white-space: nowrap; flex-shrink: 0; }
 
 /* Innate Strengths Bars with Vertical Genetic Cap Tick */
 .stat-bar-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
@@ -2719,7 +2720,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 
 /* 5B Cashflow Sankey, Tax Drawer & Balance Donut (UP-18 / UP-24 / UP-80 / UP-81) */
 .sankey-wrap { width: 100%; overflow-x: auto; padding: 6px 0; }
-.sankey-svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.sankey-svg { display: block; width: 100%; height: auto; min-width: 0; }
 .sankey-node-lbl { font-size: 11px; font-weight: 600; fill: var(--text); }
 .sankey-node-val { font-size: 10px; font-family: var(--font-mono); fill: var(--muted); }
 .sankey-col-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; fill: var(--muted-2); }

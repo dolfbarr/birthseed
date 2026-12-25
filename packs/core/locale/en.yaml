@@ -1025,6 +1025,10 @@ strings:
     text: "Bio-Age Longevity"
   ui.bench.social_capital:
     text: "Social Capital"
+  ui.bench.bio_age_short:
+    text: "Bio-Age"
+  ui.bench.age_unit_short:
+    text: "y"
   ui.vitals.resilience_header:
     text: "Resilience & Relief Habituation"
   ui.vitals.resilience_label:

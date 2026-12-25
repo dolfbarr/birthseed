@@ -780,7 +780,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
   const passionColHTML = age >= 18 ? `
     <div class="card-grid-2" id="passion-collections-card">
       <div class="card">
-        <div class="section-title">${esc(ru ? 'Проекты дела жизни · Magnum Opus' : 'Magnum Opus Passion Projects')}</div>
+        <div class="section-title">${esc(ru ? 'Проекты дела жизни' : 'Magnum Opus Passion Projects')}</div>
         ${passions.map((p) => `
           <div class="sub-card">
             <div class="kv-row"><strong>${esc(p.title || p.name)}</strong><span class="pill ${p.completed ? 'pos' : 'pill-accent'}">${p.completed ? esc(ru ? 'Реликвия' : 'Heirloom') : `${p.progress_months}/${p.target_months} ${esc(ru ? 'мес.' : 'm')}`}</span></div>
@@ -1098,7 +1098,7 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
                 <select id="contraception-stance-sel" class="select-input">
                   <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
                   <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
-                  <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (LARC)' : 'Long-Acting (LARC)')}</option>
+                  <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
                 </select>
               </label>
               <button id="btn-contraception-save" class="cmd-btn" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
@@ -1874,11 +1874,13 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
 
   // Redesigned 4-Card Social Circle Priority Selector (UP-77)
   const circleCards = [
-    { key: 'family', name: ru ? 'Семья' : 'Family', bw: '+6% BW', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
-    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: '+8% BW', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
-    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: '+14% BW', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
-    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: '+10% BW', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
+    { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% нагр.' : '+6% BW', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
+    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% нагр.' : '+8% BW', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
+    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% нагр.' : '+14% BW', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
+    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% нагр.' : '+10% BW', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
   ];
+  const prioRu = { off: 'Выкл.', low: 'Низкий', norm: 'Обычный', normal: 'Обычный', high: 'Высокий' };
+  const locPrio = (p) => (ru ? (prioRu[String(p || 'norm').toLowerCase()] || humanizeEnum(p)) : humanizeEnum(p));
 
   wrap.innerHTML = `
     ${spotlightHTML}
@@ -1920,7 +1922,7 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
           const isHigh = (circlePriorities[cc.key] || 'norm') === 'high';
           return `
           <button class="priority-select-card ${isHigh ? 'is-selected' : ''}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
-            <div class="kv-row"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="pill pos">${icon('check', 'ico-xs')}</span>` : `<span class="pill">${esc(humanizeEnum(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
+            <div class="kv-row"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="pill pos">${icon('check', 'ico-xs')}</span>` : `<span class="pill">${esc(locPrio(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
             <div class="small-note num muted">${esc(cc.bw)}</div>
             <div class="small-note pos">${esc(cc.decay)}</div>
             <div class="small-note muted">${esc(cc.net)}</div>

@@ -812,7 +812,7 @@ function wireEvents() {
   if ($('btn-replay-verify')) {
     $('btn-replay-verify').addEventListener('click', () => {
       const raw = (($('replay-json-input') && $('replay-json-input').value) || '').trim();
-      if (!raw) { showToast(state.lang === 'ru' ? 'Вставьте или загрузите replay.json' : 'Paste or load a replay.json file first.', true); return; }
+      if (!raw) { showToast(state.lang === 'ru' ? 'Вставьте или загрузите файл повтора (JSON).' : 'Paste or load a replay.json file first.', true); return; }
       verifyReplayJSON(raw);
     });
   }
@@ -899,16 +899,16 @@ function wireEvents() {
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tutorialCtrl.next(); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
-    if (state.mainMenuOpen && e.key === 'Escape') {
+    const openDlg = document.querySelector('dialog[open]');
+    if (!openDlg && state.mainMenuOpen && e.key === 'Escape') {
       e.preventDefault();
       closeMainMenu();
       return;
     }
-    const openDlg = document.querySelector('dialog[open]');
     if ((e.code === 'KeyK' || e.key.toLowerCase() === 'k') && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       if (openDlg && openDlg.id === 'dlg-actions') openDlg.close();
-      else if (!openDlg) openActionInHub();
+      else if (!openDlg && !state.mainMenuOpen) openActionInHub();
       return;
     }
     if ((e.code === 'KeyS' || e.key.toLowerCase() === 's') && (e.ctrlKey || e.metaKey)) {

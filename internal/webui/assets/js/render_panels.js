@@ -177,8 +177,12 @@ export function renderScenarioOptions(scenarios) {
   if (!sel || !Array.isArray(scenarios) || !scenarios.length) return;
   const ru = state.lang === 'ru';
   const prev = sel.value;
+  const diffRu = { easy: 'Лёгкий', normal: 'Обычный', medium: 'Средний', hard: 'Сложный', extreme: 'Экстрим' };
   sel.innerHTML = `<option value="">${esc(ru ? 'Свободная песочница' : 'Free Sandbox Birth')}</option>`
-    + scenarios.map((sc) => `<option value="${esc(sc.id)}">${esc(sc.title)} · ${esc(humanizeEnum(sc.difficulty))}</option>`).join('');
+    + scenarios.map((sc) => {
+      const diffLbl = ru ? (diffRu[String(sc.difficulty || '').toLowerCase()] || humanizeEnum(sc.difficulty)) : humanizeEnum(sc.difficulty);
+      return `<option value="${esc(sc.id)}">${esc(sc.title)} · ${esc(diffLbl)}</option>`;
+    }).join('');
   if (scenarios.some((s) => s.id === prev)) sel.value = prev;
 }
 
@@ -667,19 +671,33 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
     body.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
     return;
   }
+  const locTlName = (s) => {
+    const raw = String(s || '');
+    if (!ru) return raw;
+    return raw
+      .replace(/^Studio\s*·\s*/, 'Конструктор · ')
+      .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
+      .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
+      .replace(/^Random\s*·\s*/, 'Случайная · ')
+      .replace(/^Main$/, 'Основная');
+  };
   body.innerHTML = `<div class="save-card-grid">${list.map((tl) => {
     const isActive = tl.id === activeId;
-    const charName = tl.character_name || tl.name || tl.id;
+    const tlNameLoc = locTlName(tl.name);
+    const charName = tl.character_name || tlNameLoc || tl.id;
     const loc = [tl.city, tl.country].filter(Boolean).join(', ');
     const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
-    const kindLbl = tl.save_kind ? humanizeEnum(tl.save_kind) : (ru ? 'Сохранение' : 'Save');
+    const kindRu = { manual: 'Вручную', auto: 'Авто', autosave: 'Авто', branch: 'Ветка', checkpoint: 'Точка' };
+    const kindLbl = tl.save_kind
+      ? (ru ? (kindRu[String(tl.save_kind).toLowerCase()] || humanizeEnum(tl.save_kind)) : humanizeEnum(tl.save_kind))
+      : (ru ? 'Сохранение' : 'Save');
     return `
       <div class="save-card ${isActive ? 'active' : ''}">
         <div class="section-header-row">
           <strong class="pill-trunc" title="${esc(charName)}">${esc(charName)}</strong>
           ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
         </div>
-        <div class="muted small-note">${esc(loc || (tl.name && tl.name !== charName ? tl.name : '—'))}</div>
+        <div class="muted small-note">${esc(loc || (tlNameLoc && tlNameLoc !== charName ? tlNameLoc : '—'))}</div>
         <div class="kv-row small-note">
           <span class="num">${esc(dateBit)}</span>
           <span class="num pos bold">${esc(tl.net_worth_display || '')}</span>
