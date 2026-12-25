@@ -315,6 +315,7 @@ func (e *Engine) applyQuickStartPreset(
 	}
 
 	pc.QuickStartPreset = norm
+	pc.LastMilestoneAge = pc.AgeYears
 	pc.LastBirthdayMilestoneAge = pc.AgeYears
 	tpy := max(ws.Clock.Calendar.TicksPerYear, 12)
 	pc.BirthTick = ws.Clock.Tick - kernel.Tick(pc.AgeYears*int(tpy))

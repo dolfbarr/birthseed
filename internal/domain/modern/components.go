@@ -518,6 +518,7 @@ type FirmComponent struct {
 	PublicMarketID                kernel.EntityID `json:"public_market_id,omitempty"`
 	Ticker                        string          `json:"ticker,omitempty"`
 	IPOLockupUntil                kernel.Tick     `json:"ipo_lockup_until,omitempty"`
+	LastTakePrivateTick           kernel.Tick     `json:"last_take_private_tick,omitempty"`
 
 	// v1.4.0 Post-IPO governance, capital allocation, R&D tracks, debt tranches, and sanctions freeze (omitempty for snapshot compat).
 	ExecutiveRole            string            `json:"executive_role,omitempty"` // founder_ceo | exec_chair | non_exec_chair | ousted
@@ -1032,6 +1033,7 @@ type PersonComponent struct {
 	CharityDonationCount     int                       `json:"charity_donation_count,omitempty"`
 	YTDCharitableGivingLocal kernel.Amount             `json:"ytd_charitable_giving_local,omitempty"`
 	YTDCharityResetYear      int                       `json:"ytd_charity_reset_year,omitempty"`
+	LastCharityBenefitTick   kernel.Tick               `json:"last_charity_benefit_tick,omitempty"`
 	LastChildTrustTick       kernel.Tick               `json:"last_child_trust_tick,omitempty"`
 	Foundation               *PrivateFoundationAccount `json:"foundation,omitempty"`
 	AngelInvestments         []AngelInvestment         `json:"angel_investments,omitempty"`

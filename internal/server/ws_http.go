@@ -57,15 +57,19 @@ func (s *Server) SetIdleExit(grace time.Duration, onIdle func()) {
 	s.onIdleExit = onIdle
 }
 
-func (s *Server) trackWSConnect() {
+func (s *Server) tryAcquireWSClient() bool {
 	s.idleMu.Lock()
 	defer s.idleMu.Unlock()
+	if s.activeWS >= MaxWSClients {
+		return false
+	}
 	s.activeWS++
 	s.hadWS = true
 	if s.idleTimer != nil {
 		s.idleTimer.Stop()
 		s.idleTimer = nil
 	}
+	return true
 }
 
 func (s *Server) trackWSDisconnect() {
@@ -199,20 +203,24 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	if !s.tryAcquireWSClient() {
+		http.Error(w, "too many websocket clients", http.StatusServiceUnavailable)
+		return
+	}
 	subproto := ""
 	if headerContainsToken(r.Header.Get("Sec-WebSocket-Protocol"), "birthseed-v1") {
 		subproto = "birthseed-v1"
 	}
 	ws, err := upgradeWebSocket(w, r, subproto, MaxRPCFrameBytes)
 	if err != nil {
+		s.trackWSDisconnect()
 		return
 	}
 	defer func() { _ = ws.Close() }()
+	defer s.trackWSDisconnect()
 
 	subID, subCh := s.Subscribe()
 	defer s.Unsubscribe(subID)
-	s.trackWSConnect()
-	defer s.trackWSDisconnect()
 
 	done := make(chan struct{})
 	defer close(done)
@@ -282,11 +290,36 @@ func (s *Server) isOriginAllowed(r *http.Request) bool {
 		}
 	}
 	u, err := url.Parse(origin)
-	if err != nil {
+	if err != nil || u.User != nil {
 		return false
 	}
-	host := u.Hostname()
-	return isLoopbackHost(host)
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return false
+	}
+	if !isLoopbackHost(u.Hostname()) {
+		return false
+	}
+	originPort := u.Port()
+	if originPort == "" {
+		if u.Scheme == "https" {
+			originPort = "443"
+		} else {
+			originPort = "80"
+		}
+	}
+	reqHost := strings.TrimSpace(r.Host)
+	if reqHost == "" {
+		return false
+	}
+	_, reqPort, splitErr := net.SplitHostPort(reqHost)
+	if splitErr != nil {
+		if r.TLS != nil {
+			reqPort = "443"
+		} else {
+			reqPort = "80"
+		}
+	}
+	return originPort == reqPort
 }
 
 func (s *Server) writeCORSHeaders(w http.ResponseWriter, r *http.Request) {

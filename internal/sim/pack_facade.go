@@ -65,16 +65,16 @@ func LoadBundleFromPackConfig(cfg PackLoadConfig) (*packs.LoadedBundle, error) {
 		return nil, err
 	}
 	if bundle.WorldDataSQLitePath != "" {
-		if err := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath); err != nil {
+		if err := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath, bundle.WorldDataSQLiteSHA256); err != nil {
 			return nil, err
 		}
 	}
 	return bundle, nil
 }
 
-func validateWorldDataSQLiteFile(path string) error {
+func validateWorldDataSQLiteFile(path, expectedSHA256 string) error {
 	ctx := context.Background()
-	st, err := storage.OpenWorldDataStore(ctx, path)
+	st, err := storage.OpenWorldDataStoreVerified(ctx, path, expectedSHA256)
 	if err != nil {
 		return fmt.Errorf("worlddata sqlite %q invalid: %w", path, err)
 	}
@@ -151,7 +151,7 @@ func RunPackCheck(cfg PackLoadConfig, opts PackCheckOptions) (PackCheckReport, e
 		})
 	}
 	if bundle.WorldDataSQLitePath != "" {
-		if wdErr := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath); wdErr != nil {
+		if wdErr := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath, bundle.WorldDataSQLiteSHA256); wdErr != nil {
 			diags = append(diags, PackCheckDiagnostic{
 				Severity: "error",
 				Code:     "WORLDDATA_SQLITE_INVALID",

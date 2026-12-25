@@ -332,15 +332,25 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		if modern.ComputeSBLOCLTV(lc.RemainingPrincipal, eligibleLocal) <= modern.SBLOCMarginCallLTV {
+		// E-P0-7: Aggregate ALL active SBLOC debt across ALL currencies in USD before margin-call LTV check.
+		var totalSBLOCDebtUSD kernel.Amount
+		for _, otherID := range modern.SortedLoanIDsForActor(ws, borrowerID) {
+			if oEnt := ws.Entities.Get(otherID); oEnt != nil && oEnt.Alive {
+				if olc, okO, _ := kernel.GetComponent[modern.LoanComponent](oEnt, ctx.Components, modern.CompLoan); okO && olc.LoanKind == modern.LoanKindSBLOC && olc.RemainingPrincipal > 0 {
+					totalSBLOCDebtUSD += modern.ConvertCurrencyFX(ws, olc.RemainingPrincipal, olc.Currency, kernel.ReserveCurrency)
+				}
+			}
+		}
+		totalSBLOCDebtLocal := modern.ConvertCurrencyFX(ws, totalSBLOCDebtUSD, kernel.ReserveCurrency, lc.Currency)
+		if modern.ComputeSBLOCLTV(totalSBLOCDebtLocal, eligibleLocal) <= modern.SBLOCMarginCallLTV {
 			if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
 				return err
 			}
 			continue
 		}
 
-		// Target sale S satisfies (D - S)/(C - S) <= 0.50 => S >= 2*D - C (capped at D).
-		needLocal := 2*lc.RemainingPrincipal - eligibleLocal + 100
+		// Target sale S satisfies (D_total - S)/(C - S) <= 0.50 => S >= 2*D_total - C (capped at this loan's RemainingPrincipal).
+		needLocal := 2*totalSBLOCDebtLocal - eligibleLocal + 100
 		if needLocal > lc.RemainingPrincipal || eligibleLocal <= 0 {
 			needLocal = lc.RemainingPrincipal
 		}
@@ -349,6 +359,8 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 		}
 		remainingToRaise := needLocal
 		var actualRaisedLoanCcy kernel.Amount
+		bEnt := ws.Entities.Get(borrowerID)
+		bPC, hasBPC, _ := kernel.GetComponent[modern.PersonComponent](bEnt, ctx.Components, modern.CompPerson)
 
 		for _, eqID := range eqIDs {
 			if remainingToRaise <= 0 {
@@ -382,9 +394,22 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 					continue
 				}
 				fullValLoanCcy := modern.ConvertCurrencyFX(ws, fullVal, mc.Currency, lc.Currency)
+				acqTick := edge.Meta["acquired_tick"]
+				if acqTick <= 0 {
+					acqTick = float64(edge.CreatedAt)
+				}
+				heldMo := max(int(ws.Clock.Tick)-int(math.Round(acqTick)), 0)
 				if fullValLoanCcy <= remainingToRaise {
 					if trErr := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, borrowerID, mc.Currency, fullVal, "sbloc:margin_liquidation", true); trErr != nil {
 						return trErr
+					}
+					basis := kernel.Amount(math.Round(edge.Meta["cost_basis"]))
+					if hasBPC {
+						if fullVal > basis {
+							withholdCapitalGainsTax(ctx, ws, borrowerID, bPC, mc.CountryID, mc.Currency, fullVal-basis, fullVal, heldMo, "tax:sbloc_liquidation_cgt")
+						}
+						modern.BookCapitalGainOrLoss(&bPC.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, mc.Currency, eqID, fullVal, basis)
+						_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompPerson, bPC)
 					}
 					ws.Graph.Remove(edgeID)
 					remainingToRaise -= fullValLoanCcy
@@ -401,9 +426,17 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 						sellMillis = millis
 					}
 					saleVal, vErr := kernel.MulDiv(mc.Price, sellMillis, 1000)
+					basisPortion := kernel.Amount(math.Round(edge.Meta["cost_basis"] * (float64(sellMillis) / float64(millis))))
 					if vErr == nil && saleVal > 0 {
 						if trErr := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, borrowerID, mc.Currency, saleVal, "sbloc:margin_liquidation", true); trErr != nil {
 							return trErr
+						}
+						if hasBPC {
+							if saleVal > basisPortion {
+								withholdCapitalGainsTax(ctx, ws, borrowerID, bPC, mc.CountryID, mc.Currency, saleVal-basisPortion, saleVal, heldMo, "tax:sbloc_liquidation_cgt")
+							}
+							modern.BookCapitalGainOrLoss(&bPC.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, mc.Currency, eqID, saleVal, basisPortion)
+							_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompPerson, bPC)
 						}
 						actualRaisedLoanCcy += modern.ConvertCurrencyFX(ws, saleVal, mc.Currency, lc.Currency)
 					}
@@ -412,6 +445,7 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 						ws.Graph.Remove(edgeID)
 					} else {
 						edge.Meta["qty_millis"] = float64(remMillis)
+						edge.Meta["cost_basis"] = math.Max(0, edge.Meta["cost_basis"]-float64(basisPortion))
 						delete(edge.Meta, "qty")
 					}
 					remainingToRaise = 0

@@ -132,22 +132,22 @@ func TestV220AssetClassERPAndRemoteGeoLocalization(t *testing.T) {
 	if modern.AssetClassAnnualERP(modern.AssetClassIndexETF) <= modern.AssetClassAnnualERP(modern.AssetClassGold) {
 		t.Fatal("expected IndexETF ERP > Gold ERP")
 	}
-	if modern.AssetClassAnnualERP(modern.AssetClassCrypto) <= modern.AssetClassAnnualERP(modern.AssetClassIndexETF) {
-		t.Fatal("expected Crypto ERP > IndexETF ERP")
+	if cryptoERP := modern.AssetClassAnnualERP(modern.AssetClassCrypto); cryptoERP < 0.03 || cryptoERP > 0.06 {
+		t.Fatalf("expected calibrated realistic Crypto ERP in [0.03, 0.06], got %.4f", cryptoERP)
 	}
 	if modern.AssetClassAnnualERP(modern.AssetClassSectorEquity) <= 0 || modern.AssetClassAnnualERP(modern.AssetClassCommodity) <= 0 {
 		t.Fatal("expected positive ERP for sector equity and commodities")
 	}
 
-	// Remote geo localization clamps cleanly between 0.45 and 0.90; on-site tier stays 1.0.
+	// Remote geo localization clamps cleanly between 0.15 and 0.90 via geometric wage blend; on-site stays 1.0.
 	if loc := modern.RemoteGeoLocalizationMult("onsite", 300, 5000); loc != 1.0 {
 		t.Fatalf("expected onsite remote mult 1.0, got %.3f", loc)
 	}
 	low := modern.RemoteGeoLocalizationMult(modern.RemoteGlobal, 300, 5000)
 	mid := modern.RemoteGeoLocalizationMult(modern.RemoteGlobal, 2500, 5000)
 	high := modern.RemoteGeoLocalizationMult(modern.RemoteGlobal, 6000, 5000)
-	if low < 0.45 || low > 0.55 {
-		t.Fatalf("expected low remote localization near 0.48, got %.3f", low)
+	if low < 0.15 || low > 0.25 {
+		t.Fatalf("expected low remote localization near 0.16, got %.3f", low)
 	}
 	if !(low < mid && mid < high) || high > 0.9001 {
 		t.Fatalf("expected monotonic remote localization <= 0.90: low=%.3f mid=%.3f high=%.3f", low, mid, high)

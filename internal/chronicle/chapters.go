@@ -482,7 +482,22 @@ func dominantArchetype(units []narrativeUnit) ChapterArchetype {
 		}
 	}
 	if bestScore <= 0 {
-		return ArchEarlyCareer
+		// AUD-12: Age-aware fallback chapter archetype instead of unconditional ArchEarlyCareer.
+		avgAge := units[len(units)/2].age
+		switch {
+		case avgAge < 13:
+			return ArchChildhood
+		case avgAge < 22:
+			return ArchYouthEducation
+		case avgAge < 32:
+			return ArchEarlyCareer
+		case avgAge < 50:
+			return ArchCareerAscent
+		case avgAge < 65:
+			return ArchLoveFamily
+		default:
+			return ArchAutumnWisdom
+		}
 	}
 	return best
 }

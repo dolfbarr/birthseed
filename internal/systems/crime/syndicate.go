@@ -206,7 +206,7 @@ func tickSyndicateProfile(
 	activeSettled := 0
 	var totalGrossLocal kernel.Amount
 	if syn.Rank > modern.SyndRankNone && !inCustody && !syn.InWitnessProtection && hasGeo && cc.HouseholdPoolID != 0 {
-		wageLocal := city.MedianFormalWage
+		wageLocal := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		if wageLocal <= 0 {
 			wageLocal = kernel.Amount(math.Round(350_000 * fx))
 		}
@@ -324,7 +324,7 @@ func tickSyndicateProfile(
 	// Crew kickbacks, loyalty decay & informant flips.
 	rankSpec := modern.GetSyndicateRankSpec(syn.Rank)
 	if syn.Rank > modern.SyndRankNone && !inCustody && !syn.InWitnessProtection && len(syn.Crew) > 0 && hasGeo {
-		wageLocal := city.MedianFormalWage
+		wageLocal := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		if wageLocal <= 0 {
 			wageLocal = kernel.Amount(math.Round(350_000 * fx))
 		}

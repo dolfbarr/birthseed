@@ -40,6 +40,33 @@ func (m *multiStringFlag) Set(val string) error {
 	return nil
 }
 
+// reorderFlagsFirst moves known CLI flags ahead of positional arguments so Go's stdlib
+// flag.FlagSet accepts flags in any position (e.g. `packcheck examples/packs/mod-starter --json`).
+func reorderFlagsFirst(args []string, valueFlags map[string]bool) []string {
+	var flags, positional []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			positional = append(positional, args[i+1:]...)
+			break
+		}
+		if strings.HasPrefix(a, "-") && a != "-" {
+			flags = append(flags, a)
+			name := strings.TrimLeft(a, "-")
+			if eq := strings.IndexByte(name, '='); eq >= 0 {
+				continue
+			}
+			if valueFlags[name] && i+1 < len(args) {
+				i++
+				flags = append(flags, args[i])
+			}
+			continue
+		}
+		positional = append(positional, a)
+	}
+	return append(flags, positional...)
+}
+
 func runPackcheckCLI(args []string, out io.Writer) int {
 	fs := flag.NewFlagSet("birthseed packcheck", flag.ContinueOnError)
 	fs.SetOutput(out)
@@ -51,7 +78,8 @@ func runPackcheckCLI(args []string, out io.Writer) int {
 	allowBuiltin := fs.Bool("allow-builtin-override", false, "allow disk packs to shadow embedded core/modern-2026 IDs")
 	jsonOut := fs.Bool("json", false, "emit machine-readable JSON validation report")
 
-	if err := fs.Parse(args); err != nil {
+	normalizedArgs := reorderFlagsFirst(args, map[string]bool{"base": true, "packs": true})
+	if err := fs.Parse(normalizedArgs); err != nil {
 		return 2
 	}
 	packDirs := fs.Args()
@@ -235,10 +263,14 @@ func runServeCLI(
 	out io.Writer,
 ) int {
 	normMode := strings.ToLower(strings.TrimSpace(mode))
+	errOut := out
+	if normMode == "stdio" {
+		errOut = os.Stderr
+	}
 	switch normMode {
 	case "stdio", "ws", "http", "web":
 	default:
-		_, _ = fmt.Fprintf(out, "error: invalid --serve mode %q (expected stdio, ws, http, or web)\n", mode)
+		_, _ = fmt.Fprintf(errOut, "error: invalid --serve mode %q (expected stdio, ws, http, or web)\n", mode)
 		return 2
 	}
 	if strings.TrimSpace(listenAddr) == "" {
@@ -338,14 +370,14 @@ func runServeCLI(
 
 	srv, err := server.New(runCtx, cfg)
 	if err != nil {
-		_, _ = fmt.Fprintf(out, "server init error: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "server init error: %v\n", err)
 		return 1
 	}
 	defer func() { _ = srv.Close() }()
 
 	if normMode == "stdio" {
 		if err := srv.ServeStdio(runCtx, os.Stdin, out); err != nil {
-			_, _ = fmt.Fprintf(os.Stderr, "stdio server error: %v\n", err)
+			_, _ = fmt.Fprintf(errOut, "stdio server error: %v\n", err)
 			return 1
 		}
 		return 0

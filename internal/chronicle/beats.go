@@ -271,6 +271,26 @@ var beatRules = map[string]beatRule{
 	"modern.chron.elder_reciprocal_care":     {tier: Tier2Milestone, slug: "elder_reciprocal_care", aggGroup: "elder", arch: ArchAutumnWisdom, tone: "good"},
 	"modern.chron.pet_inherited":             {tier: Tier2Milestone, slug: "pet_inherited", aggGroup: "legacy", arch: ArchLoveFamily, tone: "good"},
 	"modern.chron.pet_estate_rehomed":        {tier: Tier2Milestone, slug: "pet_estate_rehomed", aggGroup: "legacy", arch: ArchAutumnWisdom},
+	// v2.0–v2.23 key milestone beats (AUD-12)
+	"modern.chron.ipo_launched":            {tier: Tier3TurningPoint, slug: "ipo_launched", aggGroup: "business", arch: ArchVentureWealth, tone: "good"},
+	"modern.chron.take_private_lbo":        {tier: Tier3TurningPoint, slug: "take_private_lbo", aggGroup: "business", arch: ArchVentureWealth},
+	"modern.chron.fo_founded":              {tier: Tier3TurningPoint, slug: "fo_founded", aggGroup: "finance", arch: ArchVentureWealth, tone: "good"},
+	"modern.chron.party_founded":           {tier: Tier3TurningPoint, slug: "party_founded", aggGroup: "politics", arch: ArchCivicPower, tone: "good"},
+	"modern.chron.legislation_passed":      {tier: Tier2Milestone, slug: "legislation_passed", aggGroup: "politics", arch: ArchCivicPower, tone: "good"},
+	"modern.chron.idol_debut":              {tier: Tier3TurningPoint, slug: "idol_debut", aggGroup: "career", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.symphony_audition_won":   {tier: Tier3TurningPoint, slug: "symphony_audition_won", aggGroup: "career", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.sports_contract_signed":  {tier: Tier3TurningPoint, slug: "sports_contract_signed", aggGroup: "career", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.olympic_medal":           {tier: Tier3TurningPoint, slug: "olympic_medal", aggGroup: "career", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.cohort_peers_checkin":    {tier: Tier1Routine, slug: "cohort_peers_checkin", aggGroup: "social", arch: ArchLoveFamily},
+	"modern.chron.childhood_activity_set":  {tier: Tier1Routine, slug: "childhood_activity_set", aggGroup: "study", arch: ArchChildhood, tone: "good"},
+	"modern.chron.retirement_pursuit_set":  {tier: Tier2Milestone, slug: "retirement_pursuit_set", aggGroup: "legacy", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.v2230_whim_fulfilled":    {tier: Tier1Routine, slug: "v2230_whim_fulfilled", aggGroup: "lifestyle", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.v2230_vow_taken":         {tier: Tier2Milestone, slug: "v2230_vow_taken", aggGroup: "lifestyle", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.v2230_vow_sustained":     {tier: Tier2Milestone, slug: "v2230_vow_sustained", aggGroup: "lifestyle", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.v2230_homestead_harvest": {tier: Tier2Milestone, slug: "v2230_homestead_harvest", aggGroup: "lifestyle", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.v2230_passion_completed": {tier: Tier3TurningPoint, slug: "v2230_passion_completed", aggGroup: "legacy", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.moneylender_borrowed":    {tier: Tier2Milestone, slug: "moneylender_borrowed", aggGroup: "finance", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.self_build_completed":    {tier: Tier3TurningPoint, slug: "self_build_completed", aggGroup: "housing", arch: ArchLoveFamily, tone: "good"},
 }
 
 type classifiedBeat struct {

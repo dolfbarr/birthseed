@@ -5,7 +5,7 @@ storylets:
     title_key: "modern.story.v2200_party_convention_speech.title"
     body_key: "modern.story.v2200_party_convention_speech.body"
     category: "politics"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 22
     max_age: 80
@@ -30,7 +30,7 @@ storylets:
     title_key: "modern.story.v2200_grassroots_petition_drive.title"
     body_key: "modern.story.v2200_grassroots_petition_drive.body"
     category: "politics"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 18
     max_age: 85
@@ -55,7 +55,8 @@ storylets:
     title_key: "modern.story.v2200_coalition_budget_deadlock.title"
     body_key: "modern.story.v2200_coalition_budget_deadlock.body"
     category: "politics"
-    critical: false
+    critical: true
+    require_civic_office: true
     cooldown_ticks: 48
     min_age: 24
     max_age: 85
@@ -80,7 +81,7 @@ storylets:
     title_key: "modern.story.v2200_constitutional_court_ruling.title"
     body_key: "modern.story.v2200_constitutional_court_ruling.body"
     category: "politics"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 21
     max_age: 90
@@ -105,7 +106,8 @@ storylets:
     title_key: "modern.story.v2200_foreign_summit_protocol.title"
     body_key: "modern.story.v2200_foreign_summit_protocol.body"
     category: "politics"
-    critical: false
+    critical: true
+    require_civic_office: true
     cooldown_ticks: 60
     min_age: 25
     max_age: 90
@@ -131,7 +133,7 @@ storylets:
     title_key: "modern.story.v2200_civic_election_observer.title"
     body_key: "modern.story.v2200_civic_election_observer.body"
     category: "politics"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 18
     max_age: 85

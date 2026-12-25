@@ -422,7 +422,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				effBio := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr)
 				cutHazard := modern.AthleticRosterCutHazard(false, effBio, career.Performance, 0)
 				cutRNG := kernel.SplitRNG(ws.Seed, "athlete_cut_v2190", pid, ws.Clock.Tick)
-				if pc.AgeYears >= 44 || (pc.AgeYears >= 28 && cutRNG.Float64() < cutHazard) {
+				if pc.AgeYears >= 28 && cutRNG.Float64() < cutHazard {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
 					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
@@ -477,7 +477,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				effBioE := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtrE)
 				cutHazardE := modern.AthleticRosterCutHazard(true, effBioE, career.Performance, 0)
 				cutRNGE := kernel.SplitRNG(ws.Seed, "esports_cut_v2190", pid, ws.Clock.Tick)
-				if pc.AgeYears >= 36 || (pc.AgeYears >= 23 && cutRNGE.Float64() < cutHazardE) {
+				if pc.AgeYears >= 23 && cutRNGE.Float64() < cutHazardE {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
 					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
@@ -1177,11 +1177,19 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 
 	switch focus {
 	case kernel.FocusGrindCareer:
+		if pc.AgeYears < 6 {
+			// AUD-13: Early childhood "Play" focus nurtures health & lowers stress rather than acting as a stress trap.
+			curEdu := ent.BaseStats[statEducation]
+			gain := modern.ApplySoftCapGain(curEdu, 0.08*(1.0+agg.StudyRateBonus), eduMult, eduCap)
+			ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.5, 0, 100)
+			return
+		}
 		if pc.AgeYears < 18 {
 			curEdu := ent.BaseStats[statEducation]
-			gain := modern.ApplySoftCapGain(curEdu, 0.10*(1.0+agg.StudyRateBonus), eduMult, eduCap)
+			gain := modern.ApplySoftCapGain(curEdu, 0.14*(1.0+agg.StudyRateBonus), eduMult, eduCap)
 			ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
-			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.9, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.4, 0, 100)
 			return
 		}
 		if hasCareer && career.EmployerID != 0 {
@@ -1233,9 +1241,28 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 			gain = modern.ApplySoftCapGain(curRep, baseNet, socMult, socCap)
 		}
 		ent.BaseStats[statReputation] = kernel.Clamp(curRep+gain, -100, 100)
-		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+		if pc.AgeYears < 18 {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.15, 0, 100)
+		} else {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+		}
 	case kernel.FocusScoutDeals:
-		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.8, 0, 100)
+		if pc.AgeYears < 6 {
+			// AUD-13: Early childhood "Explore" nurtures curiosity & eases stress.
+			curEdu := ent.BaseStats[statEducation]
+			gain := modern.ApplySoftCapGain(curEdu, 0.12, eduMult, eduCap)
+			ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.6, 0, 100)
+		} else if pc.AgeYears < 18 {
+			// AUD-13: Youth "Hobbies" builds curiosity & social capital while relieving stress.
+			curEdu := ent.BaseStats[statEducation]
+			gain := modern.ApplySoftCapGain(curEdu, 0.10, eduMult, eduCap)
+			ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
+			ent.BaseStats["core:stat:social_capital"] = kernel.Clamp(ent.BaseStats["core:stat:social_capital"]+0.25, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.4, 0, 100)
+		} else {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.8, 0, 100)
+		}
 	case kernel.FocusRecover:
 		if hasCareer && career.EmployerID != 0 && career.Performance > 35 {
 			career.Performance = math.Max(35, career.Performance-1.5)

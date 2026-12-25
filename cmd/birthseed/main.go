@@ -225,6 +225,11 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if *webFlag && effectiveServe == "" {
 		effectiveServe = "web"
 	}
+	// AUD-15: --serve stdio reserves stdout strictly for JSON-RPC framing; diagnostics go to stderr.
+	diagOut := out
+	if strings.EqualFold(effectiveServe, "stdio") {
+		diagOut = os.Stderr
+	}
 	isHeadless := *simBatch > 0 || *headlessTicks > 0 || effectiveServe != ""
 	isBatchOrHeadlessSim := *simBatch > 0 || *headlessTicks > 0
 	cfg := config.Default()
@@ -259,7 +264,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		case config.LoadOK, config.LoadMissing:
 		}
 		if configWarning != "" && isHeadless {
-			_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
+			_, _ = fmt.Fprintf(diagOut, "warning: %s\n", configWarning)
 		}
 	}
 
@@ -398,7 +403,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		lOpts.QuickStartPreset = cfg.DefaultQuickStart
 		lOpts.BirthEra = strings.TrimSpace(*birthEraFlag)
 		lOpts.Ironman = cfg.DefaultIronman
-		return runHeadlessWithOptions(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, lOpts, *evolveToYear, out)
+		return runHeadlessWithOptions(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, lOpts, *evolveToYear, packCfg, out)
 	}
 
 	effectiveSeed := *seed
@@ -578,20 +583,32 @@ func runHeadlessWithOptions(
 	lang, exportBioPath, exportBioFmt string,
 	launchOpts sim.LaunchOptions,
 	evolveToYear int,
+	packCfg sim.PackLoadConfig,
 	out io.Writer,
 ) int {
 	var (
 		eng *sim.Engine
 		err error
 	)
+	hasCustomPacks := len(packCfg.PackDirs) > 0 || len(packCfg.PackIDs) > 0
 	needPlayable := exportBioPath != "" || launchOpts.ScenarioID != "" || launchOpts.QuickStartPreset != "" || launchOpts.BirthEra != "" || launchOpts.Ironman || evolveToYear > 0
 	if evolveToYear > 2026 {
-		eng, err = sim.NewModernEngine(seed, cadence)
+		if hasCustomPacks {
+			eng, err = sim.NewEngineFromPackConfig(packCfg, seed, cadence)
+		} else {
+			eng, err = sim.NewModernEngine(seed, cadence)
+		}
 		if err == nil {
 			err = eng.EvolveWorldToYear(evolveToYear)
 		}
 		if err == nil {
 			_, err = eng.SpawnNewLifeInEvolvedWorld(launchOpts)
+		}
+	} else if hasCustomPacks {
+		if needPlayable {
+			eng, err = sim.NewPlayableEngineFromPackConfig(packCfg, seed, cadence, launchOpts)
+		} else {
+			eng, err = sim.NewEngineFromPackConfig(packCfg, seed, cadence)
 		}
 	} else if needPlayable {
 		eng, err = sim.NewPlayableModernEngine(seed, cadence, launchOpts)

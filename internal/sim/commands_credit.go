@@ -448,16 +448,22 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 
 	var existingID kernel.EntityID
 	var currentDrawn kernel.Amount
+	var totalAllCcyDrawnUSD kernel.Amount
 	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
 		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindCreditLine && lc.Currency == cc.Currency {
-				existingID = lid
-				currentDrawn = lc.RemainingPrincipal
-				break
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindCreditLine {
+				if lc.RemainingPrincipal > 0 {
+					totalAllCcyDrawnUSD += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+				}
+				if lc.Currency == cc.Currency && existingID == 0 {
+					existingID = lid
+					currentDrawn = lc.RemainingPrincipal
+				}
 			}
 		}
 	}
-	if currentDrawn+p.Amount > limit {
+	totalAllCcyDrawnLocal := modern.ConvertCurrencyFX(state, totalAllCcyDrawnUSD, kernel.ReserveCurrency, cc.Currency)
+	if totalAllCcyDrawnLocal+p.Amount > limit {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusPrereq, PrereqTextEN: "Credit limit", PrereqTextRU: "Кредитный лимит",
 			Detail: "requested draw exceeds available revolving credit limit",

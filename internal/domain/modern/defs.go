@@ -75,7 +75,7 @@ func AssetClassAnnualERP(assetClass string) float64 {
 	case AssetClassCommodity:
 		return 0.015
 	case AssetClassCrypto:
-		return 0.095
+		return 0.045
 	default:
 		return 0.048
 	}

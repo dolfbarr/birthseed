@@ -72,6 +72,23 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				pc.RenovationCostBasis = v
 			}
 		}
+		if pc.Development != nil {
+			if pc.Development.HardBudget > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.HardBudget, 1, p.Factor); mErr == nil {
+					pc.Development.HardBudget = maxAmount(v, 1)
+				}
+			}
+			if pc.Development.SpentSoFar > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.SpentSoFar, 1, p.Factor); mErr == nil {
+					pc.Development.SpentSoFar = v
+				}
+			}
+			if pc.Development.MonthlyDraw > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.MonthlyDraw, 1, p.Factor); mErr == nil {
+					pc.Development.MonthlyDraw = v
+				}
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, pc); err != nil {
 			return err
 		}

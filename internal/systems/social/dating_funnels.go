@@ -264,7 +264,12 @@ func maybeEnqueueCatfishInterrupt(
 	}
 
 	ws.StoryletCooldowns[modern.StoryletRomanceDatingCatfish] = ws.Clock.Tick + 24
-	isScam := !modern.HasRelationTag(rel, "verified_video") && cRNG.Float64() < 0.40
+	// AUD-13: FTC-calibrated online romance scam share (~3% domestic, ~6% cross-border) replacing ungrounded 40% magic float.
+	scamProb := 0.03
+	if cfg.SearchRadius == modern.DatingRadiusCrossBorder {
+		scamProb = 0.06
+	}
+	isScam := !modern.HasRelationTag(rel, "verified_video") && cRNG.Float64() < scamProb
 	if isScam {
 		ccy := ws.ReserveCurrency()
 		var amt kernel.Amount = 50_000

@@ -23,6 +23,9 @@ const (
 	wsOpClose        = 0x8
 	wsOpPing         = 0x9
 	wsOpPong         = 0xA
+
+	maxWSControlFrameBytes = 125
+	maxWSFragments         = 64
 )
 
 var (
@@ -110,6 +113,7 @@ func headerContainsToken(hdr, token string) bool {
 
 func (c *wsConn) ReadMessage() ([]byte, error) {
 	var msg []byte
+	fragments := 0
 	for {
 		var h [2]byte
 		if _, err := io.ReadFull(c.br, h[:]); err != nil {
@@ -119,10 +123,21 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 		opcode := h[0] & 0x0F
 		masked := (h[1] & 0x80) != 0
 		length := int64(h[1] & 0x7F)
+		isControl := (opcode & 0x08) != 0
 
 		if !masked {
 			_ = c.WriteClose(1002, "client frames must be masked")
 			return nil, fmt.Errorf("ws: unmasked client frame")
+		}
+		if isControl {
+			if !fin {
+				_ = c.WriteClose(1002, "control frames must not be fragmented")
+				return nil, fmt.Errorf("ws: fragmented control frame")
+			}
+			if length > maxWSControlFrameBytes {
+				_ = c.WriteClose(1002, "control frame exceeds 125 bytes")
+				return nil, fmt.Errorf("ws: control frame payload too large")
+			}
 		}
 		switch length {
 		case 126:
@@ -143,7 +158,7 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 			}
 			length = int64(u) // #nosec G115 -- bounded by c.maxBytes
 		}
-		if int64(len(msg))+length > c.maxBytes {
+		if !isControl && int64(len(msg))+length > c.maxBytes {
 			_ = c.WriteClose(1009, "message too large")
 			return nil, ErrWSFrameTooLarge
 		}
@@ -170,6 +185,11 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 		case wsOpPong:
 			continue
 		case wsOpText, wsOpBinary, wsOpContinuation:
+			fragments++
+			if fragments > maxWSFragments {
+				_ = c.WriteClose(1009, "too many message fragments")
+				return nil, ErrWSFrameTooLarge
+			}
 			msg = append(msg, payload...)
 			if fin {
 				return msg, nil

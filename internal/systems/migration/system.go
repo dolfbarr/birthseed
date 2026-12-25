@@ -368,6 +368,7 @@ func (s *System) updateTaxResidency(
 		nextTaxCountry = s.tieBreakTaxResidencyOECD(ws, ctx.Components, ent.ID, *pc, countryByID)
 	}
 
+	exitTaxBlocked := false
 	if nextTaxCountry != 0 && pc.TaxResidencyCountryID != 0 && nextTaxCountry != pc.TaxResidencyCountryID {
 		if oldCC, hasOld := countryByID[pc.TaxResidencyCountryID]; hasOld && oldCC.ExitTaxThreshold > 0 && oldCC.TreasuryID != 0 {
 			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
@@ -383,18 +384,49 @@ func (s *System) updateTaxResidency(
 					if !hasResCity || depth <= 0 {
 						depth = 1_000_000_000
 					}
-					if ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, oldCC.TreasuryID, oldCC.Currency, resCC.Currency, taxLocal, depth, "migration:exit_tax") == nil {
+					if payErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, oldCC.TreasuryID, oldCC.Currency, resCC.Currency, taxLocal, depth, "migration:exit_tax"); payErr == nil {
 						if ent.ID == ws.ActiveActorID {
 							ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.exit_tax", map[string]kernel.ParamValue{
 								"Country": kernel.EntityParam(pc.TaxResidencyCountryID),
 							}), nil)
 						}
+					} else {
+						// E-P0-9: Do NOT silently evade exit tax; block tax residency flip & record an enforceable tax lien if absent.
+						exitTaxBlocked = true
+						hasExitLien := false
+						if ws.Contracts != nil {
+							for _, c := range ws.Contracts.OutflowsForPayer(ent.ID) {
+								if c.Active && c.Kind == "tax" && c.Payee == oldCC.TreasuryID && c.ArrearsAmount > 0 {
+									hasExitLien = true
+									break
+								}
+							}
+						}
+						if !hasExitLien && ws.Contracts != nil {
+							installment := max(taxLocal/24, 100)
+							ws.Contracts.Add(kernel.Contract{
+								Kind:          "tax",
+								Direction:     kernel.DirectionOutflow,
+								Priority:      kernel.PriorityTax,
+								Payer:         ent.ID,
+								Payee:         oldCC.TreasuryID,
+								Resource:      oldCC.Currency,
+								Amount:        installment,
+								ArrearsAmount: taxLocal,
+								OnDefault:     kernel.DefaultAccrueArrears,
+								Source:        kernel.NewTextRef("modern.chron.exit_tax", map[string]kernel.ParamValue{"Country": kernel.EntityParam(pc.TaxResidencyCountryID)}),
+								CreatedAt:     ws.Clock.Tick,
+								ExpiresAt:     ws.Clock.Tick + 60,
+								Active:        true,
+							})
+						}
+						pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+15.0, 0, 100)
 					}
 				}
 			}
 		}
 	}
-	if nextTaxCountry != 0 {
+	if nextTaxCountry != 0 && !exitTaxBlocked {
 		pc.TaxResidencyCountryID = nextTaxCountry
 	}
 	// v0.14.2 Decision A1: Auto-apply optimal legal special expat / non-dom / DNV-exempt tax regime upon arrival.

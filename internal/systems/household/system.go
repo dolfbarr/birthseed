@@ -829,30 +829,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// v1.4.0 5-year Affidavit of Support billing for arrived sponsored relatives with low cash.
-		if len(pc.SponsoredRelatives) > 0 && hasGeo {
-			scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
-			floorCash := scaledW / 2
-			for _, srec := range pc.SponsoredRelatives {
-				if srec.Status != modern.SponsorshipStatusArrived || ws.Clock.Tick > srec.SponsorshipUntilTick {
-					continue
-				}
-				rEnt := ws.Entities.Get(srec.RelativeID)
-				if rEnt == nil || !rEnt.Alive {
-					continue
-				}
-				if ws.Ledger.Balance(srec.RelativeID, country.Currency) < floorCash && floorCash > 0 {
-					need := floorCash - ws.Ledger.Balance(srec.RelativeID, country.Currency)
-					if need > floorCash {
-						need = floorCash
-					}
-					if need > 0 {
-						_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, srec.RelativeID, country.Currency, country.Currency, need, city.MonthlyDepthUSD, "migration:affidavit_support")
-					}
-				}
-			}
-		}
-
 		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%12 == 0 || pc.Typology == ([4]int8{})) {
 			pc.Typology = modern.ComputeLiveTypology(ws, ctx.Components, ent.ID)
 		}
@@ -1245,9 +1221,9 @@ func (s *System) computeStressContext(
 			used += circY
 			bwBrk.SocialCirclesBW += circY
 		}
-		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
-			used += 15
-			bwBrk.FocusBW += 15
+		if pid == ws.ActiveActorID && pc.AgeYears >= 6 && (ws.Focus == kernel.FocusGrindCareer || ws.Focus == kernel.FocusUpskill || ws.Focus == kernel.FocusNetwork) {
+			used += 8
+			bwBrk.FocusBW += 8
 		}
 	} else {
 		if hasLivingPartnerForCircles(ws, pid) {
@@ -2422,9 +2398,14 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	ins := modern.ComputeInsolvencyMetrics(ws, ctx.Components, ent.ID, scaledWage, cc.Currency)
+	cashCoverage := ins.MonthlyDebtServiceLocal + ins.MonthlyUpkeepLocal
+	if cashCoverage <= 0 {
+		cashCoverage = max(scaledWage/4, 1)
+	}
+	cashInsufficient := ins.LiquidLocal < cashCoverage
 	overloaded := false
-	if ins.LiquidUSD <= 0 && ins.MonthlyDebtServiceLocal > 0 {
-		if ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100 {
+	if cashInsufficient && (ins.TotalArrearsLocal > 0 || ins.MonthlyDebtServiceLocal > 0) {
+		if ins.TotalArrearsLocal > 0 || ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100 {
 			overloaded = true
 		}
 	}
@@ -2433,10 +2414,10 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	} else {
 		pc.DebtDistressStreak = 0
 	}
-	if ws.Clock.Tick < pc.BankruptUntilTick || ins.LiquidUSD > 0 {
+	if ws.Clock.Tick < pc.BankruptUntilTick || !cashInsufficient {
 		return
 	}
-	if !ins.MeetsInvoluntary && pc.DebtDistressStreak < 3 {
+	if !ins.MeetsInvoluntary && (pc.DebtDistressStreak < 3 || (ins.TotalArrearsLocal <= 0 && ins.MonthlyDebtServiceLocal <= 0)) {
 		return
 	}
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, *pc); err != nil {
@@ -3546,10 +3527,18 @@ func parentHasFaculty(ws *kernel.WorldState, comps *kernel.ComponentRegistry, ch
 }
 
 func expireTermLifeIfAgedOut(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
-	if ent == nil || !ent.Alive || pc == nil || pc.AgeYears < modern.TermLifeExpireAge {
+	if ent == nil || !ent.Alive || pc == nil {
 		return
 	}
 	ws := ctx.State
+	soc, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
+	expAge := modern.TermLifeExpireAge
+	if hasSoc && soc.TermLifeExpiresAge > 0 {
+		expAge = soc.TermLifeExpiresAge
+	}
+	if pc.AgeYears < expAge {
+		return
+	}
 	contractDeactivated := false
 	for _, c := range ws.Contracts.OutflowsForPayer(ent.ID) {
 		if c.Kind == "term_life" {
@@ -3560,7 +3549,6 @@ func expireTermLifeIfAgedOut(ctx *kernel.TickContext, ent *kernel.Entity, pc *mo
 	if contractDeactivated {
 		ws.Contracts.RebuildIndexes()
 	}
-	soc, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
 	profileHadTerm := hasSoc && (soc.TermLifeTier != "" || soc.TermLifeFaceLocal > 0)
 	if profileHadTerm {
 		soc.TermLifeTier = ""

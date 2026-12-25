@@ -5,7 +5,7 @@ storylets:
     title_key: "modern.story.v2210_restorative_pastime_circle.title"
     body_key: "modern.story.v2210_restorative_pastime_circle.body"
     category: "hobby"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 16
     max_age: 92
@@ -31,7 +31,8 @@ storylets:
     title_key: "modern.story.v2210_idol_public_scrutiny.title"
     body_key: "modern.story.v2210_idol_public_scrutiny.body"
     category: "career"
-    critical: false
+    critical: true
+    required_tags: ["has_idol_or_celeb"]
     cooldown_ticks: 48
     min_age: 16
     max_age: 35
@@ -57,7 +58,8 @@ storylets:
     title_key: "modern.story.v2210_symphony_blind_audition.title"
     body_key: "modern.story.v2210_symphony_blind_audition.body"
     category: "career"
-    critical: false
+    critical: true
+    required_tags: ["has_music_or_symphony"]
     cooldown_ticks: 48
     min_age: 18
     max_age: 70
@@ -82,7 +84,8 @@ storylets:
     title_key: "modern.story.v2210_pro_trade_rumor.title"
     body_key: "modern.story.v2210_pro_trade_rumor.body"
     category: "career"
-    critical: false
+    critical: true
+    required_tags: ["has_pro_sports"]
     cooldown_ticks: 48
     min_age: 19
     max_age: 40
@@ -107,7 +110,8 @@ storylets:
     title_key: "modern.story.v2210_olympic_trials_village.title"
     body_key: "modern.story.v2210_olympic_trials_village.body"
     category: "hobby"
-    critical: false
+    critical: true
+    required_tags: ["has_sports_interest"]
     cooldown_ticks: 48
     min_age: 16
     max_age: 44
@@ -129,7 +133,7 @@ storylets:
     title_key: "modern.story.v2210_hometown_derby_night.title"
     body_key: "modern.story.v2210_hometown_derby_night.body"
     category: "hobby"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 12
     max_age: 90

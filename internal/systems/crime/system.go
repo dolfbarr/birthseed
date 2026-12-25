@@ -137,7 +137,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if city.LocalPolicingBonusUntil > ws.Clock.Tick {
 					mult *= 0.90
 				}
-				baseWageLocal := city.MedianFormalWage
+				baseWageLocal := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 				if baseWageLocal <= 0 {
 					baseWageLocal = kernel.Amount(math.Round(350_000 * fx))
 				}

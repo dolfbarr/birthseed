@@ -19,6 +19,17 @@ import (
 // MaxRPCFrameBytes caps single incoming HTTP/WS/Stdio JSON-RPC payloads at 4 MiB.
 const MaxRPCFrameBytes = 4 << 20
 
+// DoS protection bounds for RPC handlers (AUD-15).
+const (
+	MaxAdvanceTicksRPC      = 120
+	MaxStepBoundaryTicksRPC = 240
+	MaxQueryLimitRPC        = 500
+	MaxWSClients            = 32
+	MaxReplayVerifyCommands = 10_000
+	MaxReplayVerifyTicks    = 2_400
+	keyframeIntervalTicks   = 12
+)
+
 // Config configures a headless Birthseed JSON-RPC 2.0 server.
 type Config struct {
 	DataDir        string
@@ -48,6 +59,7 @@ type Server struct {
 	activeTimelineID string
 	activeLaunchOpts sim.LaunchOptions
 	headSeq          uint64
+	lastKeyframeTick kernel.Tick
 	prefs            wire.SessionPrefsDTO
 	memPresets       []wire.CharacterPresetDTO
 	previewCache     map[string]sim.TimelinePreviewMeta
@@ -205,6 +217,7 @@ func (s *Server) persistInitialTimelineLocked(ctx context.Context, id, name stri
 	if err := sim.PersistInitialTimeline(ctx, s.archive, s.engine, id, name, s.headSeq, opts); err != nil {
 		return err
 	}
+	s.lastKeyframeTick = s.engine.State.Clock.Tick
 	s.seedUISeenPanelsLocked(ctx, id)
 	return nil
 }
@@ -240,6 +253,7 @@ func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) erro
 	s.engine = fresh
 	s.activeTimelineID = timelineID
 	s.headSeq = meta.HeadSeq
+	s.lastKeyframeTick = fresh.State.Clock.Tick
 	return nil
 }
 
@@ -412,6 +426,9 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		if req.Limit <= 0 {
 			req.Limit = 100
 		}
+		if req.Limit > MaxQueryLimitRPC {
+			req.Limit = MaxQueryLimitRPC
+		}
 		return s.engine.WireMarkets(s.effectiveLangLocked(req.Lang), req.Offset, req.Limit), nil, nil
 	case "query.world_map":
 		return s.engine.WireWorldCountries(s.langFromParamsLocked(params)), nil, nil
@@ -479,6 +496,9 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 				return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 			}
 		}
+		if req.Limit > MaxQueryLimitRPC {
+			req.Limit = MaxQueryLimitRPC
+		}
 		return s.engine.QueryMyGrain(ctx, s.archive, s.effectiveLangLocked(req.Lang), req.Offset, req.Limit), nil, nil
 	case "query.life_album":
 		return s.engine.QueryLifeAlbumWithArchive(ctx, s.archive, s.langFromParamsLocked(params)), nil, nil
@@ -506,7 +526,7 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 			opts.IncludeCountries = *req.IncludeCountries
 		}
 		if req.MarketsLimit != nil && *req.MarketsLimit >= 0 {
-			opts.MarketsLimit = *req.MarketsLimit
+			opts.MarketsLimit = min(*req.MarketsLimit, MaxQueryLimitRPC)
 		}
 		timelines := s.listTimelinesWireLocked(ctx)
 		return s.engine.WireWorkstationBundleWithOptions(s.effectiveLangLocked(req.Lang), s.activeTimelineID, timelines, opts), nil, nil
@@ -1132,6 +1152,7 @@ func (s *Server) handleTimelineSaveLocked(ctx context.Context) (any, *wire.RPCEr
 		if err := s.archive.SaveKeyframeSync(ctx, s.activeTimelineID, s.engine.State.Clock.Tick, s.headSeq, snap); err != nil {
 			return nil, s.rpcError(wire.CodePersistenceFailed, err), nil
 		}
+		s.lastKeyframeTick = s.engine.State.Clock.Tick
 		persisted = true
 	}
 	return map[string]any{
@@ -1310,14 +1331,18 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 	if ticks <= 0 {
 		ticks = 1
 	}
+	if ticks > MaxAdvanceTicksRPC {
+		ticks = MaxAdvanceTicksRPC
+	}
 
 	fromSeq := s.headSeq
 	adv, err := s.engine.Advance(ticks)
 	if err != nil {
 		return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 	}
+	var autoEnvs []kernel.CommandEnvelope
 	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
-		s.engine.RunMonthlyAutoInvest(s.prefs.Lang, sim.AutoInvestConfig{
+		autoEnvs = s.engine.RunMonthlyAutoInvestEnvelopes(s.prefs.Lang, sim.AutoInvestConfig{
 			Mode:          s.prefs.AutoInvestMode,
 			Basis:         s.prefs.AutoInvestBasis,
 			Pct:           s.prefs.AutoInvestPct,
@@ -1327,6 +1352,7 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 
 	lang := s.prefs.Lang
 	nextSeq := s.headSeq + 1
+	finalSeq := nextSeq + uint64(len(autoEnvs))
 	hud := s.engine.QueryHUD(lang, tlID)
 	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
 	for _, c := range adv.NewChronicle {
@@ -1341,7 +1367,7 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 		TimelineID:          tlID,
 		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
 		FromSeq:             fromSeq,
-		ToSeq:               nextSeq,
+		ToSeq:               finalSeq,
 		Tick:                s.engine.State.Clock.Tick,
 		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
 		TicksExecuted:       adv.TicksExecuted,
@@ -1368,18 +1394,25 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 	if s.archive != nil {
 		deltaRaw, _ := json.Marshal(delta)
 		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
-		env := kernel.CommandEnvelope{
+		cmds := make([]kernel.CommandEnvelope, 0, 1+len(autoEnvs))
+		cmds = append(cmds, kernel.CommandEnvelope{
 			TimelineID: tlID,
 			SeqNo:      nextSeq,
 			Tick:       s.engine.State.Clock.Tick,
 			Type:       "advance",
 			Payload:    advPayload,
+		})
+		for i, ae := range autoEnvs {
+			ae.TimelineID = tlID
+			ae.SeqNo = nextSeq + 1 + uint64(i)
+			ae.Tick = s.engine.State.Clock.Tick
+			cmds = append(cmds, ae)
 		}
 		batch := sim.TurnBatch{
 			HeadTick:     s.engine.State.Clock.Tick,
-			HeadSeq:      nextSeq,
+			HeadSeq:      finalSeq,
 			HeadChronSeq: s.engine.State.ChronSeqCounter,
-			Commands:     []kernel.CommandEnvelope{env},
+			Commands:     cmds,
 			CommandMeta: map[uint64]sim.CommandLogMeta{
 				nextSeq: {
 					IdempotencyKey: strings.TrimSpace(req.IdempotencyKey),
@@ -1398,13 +1431,14 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 		if s.engine.State.MaxChronicle == 0 {
 			s.engine.PruneArchivedPersonalChronicle(200)
 		}
-		if s.engine.State.Clock.Tick%12 == 0 {
+		if s.engine.State.Clock.Tick-s.lastKeyframeTick >= keyframeIntervalTicks {
 			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
-				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, nextSeq, snap)
+				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, finalSeq, snap)
+				s.lastKeyframeTick = s.engine.State.Clock.Tick
 			}
 		}
 	}
-	s.headSeq = nextSeq
+	s.headSeq = finalSeq
 	notif := &wire.RPCNotification{
 		JSONRPC: "2.0",
 		Method:  "sim.tick_delta",
@@ -1425,16 +1459,30 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 	if req.MaxTicks <= 0 {
 		req.MaxTicks = 24
 	}
+	if req.MaxTicks > MaxStepBoundaryTicksRPC {
+		req.MaxTicks = MaxStepBoundaryTicksRPC
+	}
 	tlID := s.activeTimelineID
 	fromSeq := s.headSeq
 	adv, err := s.engine.StepUntilBoundary(req.MaxTicks)
 	if err != nil {
 		return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 	}
+	var autoEnvs []kernel.CommandEnvelope
+	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
+		autoEnvs = s.engine.RunMonthlyAutoInvestEnvelopes(s.prefs.Lang, sim.AutoInvestConfig{
+			Mode:          s.prefs.AutoInvestMode,
+			Basis:         s.prefs.AutoInvestBasis,
+			Pct:           s.prefs.AutoInvestPct,
+			ReserveMonths: s.prefs.AutoInvestReserveMonths,
+		})
+	}
 	lang := s.prefs.Lang
 	nextSeq := s.headSeq
+	finalSeq := s.headSeq
 	if adv.TicksExecuted > 0 {
 		nextSeq = s.headSeq + 1
+		finalSeq = nextSeq + uint64(len(autoEnvs))
 	}
 	hud := s.engine.QueryHUD(lang, tlID)
 	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
@@ -1451,7 +1499,7 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		TimelineID:          tlID,
 		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
 		FromSeq:             fromSeq,
-		ToSeq:               nextSeq,
+		ToSeq:               finalSeq,
 		Tick:                s.engine.State.Clock.Tick,
 		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
 		TicksExecuted:       adv.TicksExecuted,
@@ -1476,26 +1524,47 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 	if s.archive != nil && adv.TicksExecuted > 0 {
 		deltaRaw, _ := json.Marshal(delta)
 		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
-		env := kernel.CommandEnvelope{
+		cmds := make([]kernel.CommandEnvelope, 0, 1+len(autoEnvs))
+		cmds = append(cmds, kernel.CommandEnvelope{
 			TimelineID: tlID,
 			SeqNo:      nextSeq,
 			Tick:       s.engine.State.Clock.Tick,
 			Type:       "advance",
 			Payload:    advPayload,
+		})
+		for i, ae := range autoEnvs {
+			ae.TimelineID = tlID
+			ae.SeqNo = nextSeq + 1 + uint64(i)
+			ae.Tick = s.engine.State.Clock.Tick
+			cmds = append(cmds, ae)
 		}
 		batch := sim.TurnBatch{
 			HeadTick:     s.engine.State.Clock.Tick,
-			HeadSeq:      nextSeq,
+			HeadSeq:      finalSeq,
 			HeadChronSeq: s.engine.State.ChronSeqCounter,
-			Commands:     []kernel.CommandEnvelope{env},
+			Commands:     cmds,
 			CommandMeta:  map[uint64]sim.CommandLogMeta{nextSeq: {ResultJSON: deltaRaw}},
 			NewChronicle: adv.NewChronicle,
 			Telemetry:    s.engine.CollectMonthlyTelemetry(),
 		}
-		_ = s.archive.RecordTurn(ctx, tlID, batch)
+		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
+			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
+				return nil, s.rpcError(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr)), nil
+			}
+			return nil, s.rpcError(wire.CodePersistenceFailed, pErr), nil
+		}
+		if s.engine.State.MaxChronicle == 0 {
+			s.engine.PruneArchivedPersonalChronicle(200)
+		}
+		if s.engine.State.Clock.Tick-s.lastKeyframeTick >= keyframeIntervalTicks {
+			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
+				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, finalSeq, snap)
+				s.lastKeyframeTick = s.engine.State.Clock.Tick
+			}
+		}
 	}
 	if adv.TicksExecuted > 0 {
-		s.headSeq = nextSeq
+		s.headSeq = finalSeq
 	}
 	notif := &wire.RPCNotification{
 		JSONRPC: "2.0",
@@ -1578,6 +1647,9 @@ func (s *Server) handleQueryChronicleLocked(ctx context.Context, params json.Raw
 	}
 	if req.Limit <= 0 {
 		req.Limit = 50
+	}
+	if req.Limit > MaxQueryLimitRPC {
+		req.Limit = MaxQueryLimitRPC
 	}
 	scope := "personal_feed"
 	switch strings.ToLower(strings.TrimSpace(req.Scope)) {
@@ -1741,6 +1813,9 @@ func (s *Server) handleQueryHallOfFameLocked(ctx context.Context, params json.Ra
 	}
 	if s.archive == nil {
 		return []wire.HallOfFameRowDTO{}, nil, nil
+	}
+	if req.Limit > MaxQueryLimitRPC {
+		req.Limit = MaxQueryLimitRPC
 	}
 	recs, err := s.archive.QueryHallOfFame(ctx, sim.HallOfFameFilter{
 		FilterMode: req.FilterMode,

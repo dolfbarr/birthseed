@@ -415,8 +415,23 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if !isCrisisOrHealthStorylet(st) {
 				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + sc.NarrativeGapTicks
 			}
-			choices := make([]kernel.InterruptChoice, 0, len(st.Choices))
-			for _, ch := range st.Choices {
+			// Ensure Choices[0] is always a free/safe option (CostUSD <= 0) when one exists so
+			// broke characters and deterministic bots never softlock on paid first choices (AUD-13).
+			orderedChoices := st.Choices
+			if len(orderedChoices) > 1 && orderedChoices[0].CostUSD > 0 {
+				for idx := 1; idx < len(orderedChoices); idx++ {
+					if orderedChoices[idx].CostUSD <= 0 {
+						reordered := make([]modern.StoryletChoiceDef, 0, len(orderedChoices))
+						reordered = append(reordered, orderedChoices[idx])
+						reordered = append(reordered, orderedChoices[:idx]...)
+						reordered = append(reordered, orderedChoices[idx+1:]...)
+						orderedChoices = reordered
+						break
+					}
+				}
+			}
+			choices := make([]kernel.InterruptChoice, 0, len(orderedChoices))
+			for _, ch := range orderedChoices {
 				choices = append(choices, kernel.InterruptChoice{
 					ID:    ch.ID,
 					Label: kernel.NewTextRef(ch.LabelKey, nil),
@@ -682,6 +697,29 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 			evalTags["has_passion_project"] = true
 			break
 		}
+	}
+	// AUD-13: Geographic climate & career/activity precondition tags for contextual storylets.
+	if cityPtr != nil {
+		absLat := math.Abs(cityPtr.Latitude)
+		if absLat >= 30.0 {
+			evalTags["climate_temperate_cold"] = true
+		}
+		if absLat < 34.0 {
+			evalTags["climate_arid_belt"] = true
+		}
+	}
+	if pc.IdolCareer != nil || actor.BaseStats[statReputation] >= 60.0 {
+		evalTags["has_idol_or_celeb"] = true
+	}
+	if pc.Symphony != nil || activeHobbies["music"] >= 35.0 || trackID == "music" || trackID == "performing_arts" {
+		evalTags["has_music_or_symphony"] = true
+	}
+	if modern.IsProAthleteCareer(careerDefID) {
+		evalTags["has_pro_sports"] = true
+		evalTags["has_sports_interest"] = true
+	}
+	if activeHobbies["fitness"] >= 40.0 || activeHobbies["martial_arts"] >= 40.0 {
+		evalTags["has_sports_interest"] = true
 	}
 	return storyletEvalCtx{
 		age:                      pc.AgeYears,

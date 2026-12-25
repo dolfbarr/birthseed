@@ -5,7 +5,8 @@ storylets:
     title_key: "modern.story.v217_schoolyard_bullying.title"
     body_key: "modern.story.v217_schoolyard_bullying.body"
     category: "life"
-    critical: false
+    critical: true
+    require_enrolled_school: true
     cooldown_ticks: 36
     min_age: 6
     max_age: 14
@@ -41,7 +42,7 @@ storylets:
     title_key: "modern.story.v217_cyberbullying_groupchat.title"
     body_key: "modern.story.v217_cyberbullying_groupchat.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 11
     max_age: 17
@@ -76,7 +77,8 @@ storylets:
     title_key: "modern.story.v217_futoko_school_refusal.title"
     body_key: "modern.story.v217_futoko_school_refusal.body"
     category: "health"
-    critical: false
+    critical: true
+    require_enrolled_school: true
     cooldown_ticks: 48
     min_age: 10
     max_age: 17
@@ -103,7 +105,7 @@ storylets:
     title_key: "modern.story.v217_teen_first_crush.title"
     body_key: "modern.story.v217_teen_first_crush.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 13
     max_age: 17
@@ -128,7 +130,7 @@ storylets:
     title_key: "modern.story.v217_adolescent_dating.title"
     body_key: "modern.story.v217_adolescent_dating.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 14
     max_age: 17
@@ -149,7 +151,7 @@ storylets:
     title_key: "modern.story.v217_sibling_rivalry_alliance.title"
     body_key: "modern.story.v217_sibling_rivalry_alliance.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 5
     max_age: 17
@@ -170,7 +172,7 @@ storylets:
     title_key: "modern.story.v217_childhood_learn_bike_swim.title"
     body_key: "modern.story.v217_childhood_learn_bike_swim.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 72
     min_age: 5
     max_age: 10
@@ -191,7 +193,7 @@ storylets:
     title_key: "modern.story.v217_childhood_glasses_braces.title"
     body_key: "modern.story.v217_childhood_glasses_braces.body"
     category: "health"
-    critical: false
+    critical: true
     cooldown_ticks: 84
     min_age: 9
     max_age: 14
@@ -212,7 +214,7 @@ storylets:
     title_key: "modern.story.v217_childhood_summer_camp.title"
     body_key: "modern.story.v217_childhood_summer_camp.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 8
     max_age: 15
@@ -233,7 +235,7 @@ storylets:
     title_key: "modern.story.v217_teen_learners_permit.title"
     body_key: "modern.story.v217_teen_learners_permit.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 15
     max_age: 17
@@ -255,7 +257,8 @@ storylets:
     title_key: "modern.story.v217_club_tournament_spotlight.title"
     body_key: "modern.story.v217_club_tournament_spotlight.body"
     category: "life"
-    critical: false
+    critical: true
+    require_enrolled_school: true
     cooldown_ticks: 36
     min_age: 14
     max_age: 17
@@ -277,7 +280,7 @@ storylets:
     title_key: "modern.story.v217_thesis_defense_milestone.title"
     body_key: "modern.story.v217_thesis_defense_milestone.body"
     category: "career"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 21
     max_age: 75

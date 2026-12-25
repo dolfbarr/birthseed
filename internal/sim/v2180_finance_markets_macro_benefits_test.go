@@ -180,10 +180,15 @@ func TestV2180SelfBuildShelterCommuteCoOwnFoundationAndHistoricalEras(t *testing
 		t.Fatalf("set_commute_mode: %v", err)
 	}
 
-	// 3. Co-own property with a trusted friend.
+	// 3. Co-own property with a funded trusted friend (E-P0-10 requires funded co-owner).
 	friend := eng.State.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
 	_ = kernel.SetComponent(friend, eng.Components, modern.CompPerson, modern.PersonComponent{FullNameEN: "Sam CoOwner", AgeYears: 26})
 	eng.State.Graph.Add(kernel.Relation{From: actor.ID, To: friend.ID, Kind: kernel.RelFriend, Strength: 65, Symmetric: true})
+	if cEnt := eng.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); okCC {
+			_ = eng.State.Ledger.Transfer(eng.State.Clock.Tick, cc.HouseholdPoolID, friend.ID, cc.Currency, 20_000_000, "test:fund_co_owner", true)
+		}
+	}
 	coRaw, _ := sim.MarshalPayload(sim.CoOwnPropertyPayload{PropertyID: pc.SelfBuild.PropertyID, CoOwnerID: friend.ID, ShareBps: 3000})
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdCoOwnProperty, Payload: coRaw}); err != nil {
 		t.Fatalf("co_own_property: %v", err)

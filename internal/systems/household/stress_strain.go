@@ -113,14 +113,21 @@ func ApplyV0102StressTick(
 	stress = kernel.Clamp(stress, out.NonSuppressibleFloor, 100)
 	health = kernel.Clamp(health, 0, 100)
 
-	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
+	// Sustained high stress & Chronic Burnout accelerate monthly health wear down to a 25 HP non-lethal floor (AUD-11).
+	// Stress/burnout drives productivity collapse, Allostatic Load, and acute medical flares rather than instant age-25 HP=0 death.
+	applyStressOnlyHPWear := func(wear float64) {
+		if health <= 25.0 || wear <= 0 {
+			return
+		}
+		health = math.Max(25.0, health-wear*healthWearMult)
+	}
 	switch {
 	case stress >= 95:
-		wear := 2.6
+		wear := 2.2
 		if pc.ChronicBurnout {
-			wear += 1.0
+			wear += 0.8
 		}
-		health = kernel.Clamp(health-wear*healthWearMult, 0, 100)
+		applyStressOnlyHPWear(wear)
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       "stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10),
 			EntityID: ent.ID,
@@ -132,15 +139,15 @@ func ApplyV0102StressTick(
 			return err
 		}
 	case stress >= 85:
-		wear := 1.8
+		wear := 1.4
 		if pc.ChronicBurnout {
-			wear += 0.8
+			wear += 0.6
 		}
-		health = kernel.Clamp(health-wear*healthWearMult, 0, 100)
+		applyStressOnlyHPWear(wear)
 	case pc.ChronicBurnout:
-		health = kernel.Clamp(health-1.2*healthWearMult, 0, 100)
+		applyStressOnlyHPWear(0.9)
 	case stress >= 70:
-		health = kernel.Clamp(health-0.6*healthWearMult, 0, 100)
+		applyStressOnlyHPWear(0.5)
 	}
 	if stress < 95 && ws.Modifiers.HasTarget(ent.ID, statEfficiency) {
 		ws.Modifiers.RemoveByID("stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))
@@ -150,7 +157,7 @@ func ApplyV0102StressTick(
 	ent.BaseStats[statHealth] = kernel.Clamp(health, 0, 100)
 
 	effStress := ws.Modifiers.EvalEntity(ent.ID, statStress, ent.BaseStats[statStress], 0, 100, true)
-	if pc.ChronicBurnout && effStress < 40.0 && (pc.StrainLevel == 0 || pc.BandwidthUsed <= pc.BandwidthCap-10) {
+	if pc.ChronicBurnout && effStress < 55.0 && (pc.StrainLevel == 0 || pc.BandwidthUsed <= pc.BandwidthCap) {
 		pc.ChronicBurnout = false
 		ws.Modifiers.RemoveByID("burnout_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))
 		if ent.ID == ws.ActiveActorID {

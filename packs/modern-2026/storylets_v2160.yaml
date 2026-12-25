@@ -4,7 +4,7 @@ storylets:
     title_key: "modern.story.v216_twin_classroom_mixup.title"
     body_key: "modern.story.v216_twin_classroom_mixup.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 7
     max_age: 13
@@ -27,7 +27,7 @@ storylets:
     title_key: "modern.story.v216_twin_shared_birthday.title"
     body_key: "modern.story.v216_twin_shared_birthday.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 10
     max_age: 17
@@ -49,7 +49,7 @@ storylets:
     title_key: "modern.story.v216_twin_rivalry_or_alliance.title"
     body_key: "modern.story.v216_twin_rivalry_or_alliance.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 14
     max_age: 20
@@ -72,7 +72,7 @@ storylets:
     title_key: "modern.story.v216_twin_paths_diverge.title"
     body_key: "modern.story.v216_twin_paths_diverge.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 72
     min_age: 19
     max_age: 32
@@ -94,7 +94,7 @@ storylets:
     title_key: "modern.story.v216_twin_midlife_mirror.title"
     body_key: "modern.story.v216_twin_midlife_mirror.body"
     category: "family"
-    critical: false
+    critical: true
     cooldown_ticks: 96
     min_age: 35
     max_age: 65

@@ -61,11 +61,13 @@ func (h *setChildhoodActivityHandler) Plan(state *kernel.WorldState, payload jso
 			Detail: "age_out_of_range",
 		}
 	}
+	actRef := kernel.NewTextRef("modern.child_act."+act, nil)
 	return ActionPlan{
 		CommandType: CmdSetChildhoodActivity,
 		GuaranteedDeltas: []PlanDelta{{
-			Label: kernel.NewTextRef("modern.delta.childhood_activity", nil),
-			After: act,
+			Label:    kernel.NewTextRef("modern.delta.childhood_activity", nil),
+			After:    act,
+			AfterRef: &actRef,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setChildhoodActivityPlan{
@@ -93,7 +95,7 @@ func (h *setChildhoodActivityHandler) Execute(ctx *kernel.TickContext, plan Acti
 		return err
 	}
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.childhood_activity_set", map[string]kernel.ParamValue{
-		"Activity": kernel.StrParam(pl.Activity),
+		"Activity": kernel.RefParam(kernel.NewTextRef("modern.child_act."+pl.Activity, nil)),
 	}), nil)
 	return nil
 }
@@ -209,11 +211,13 @@ func (h *setRetirementPursuitHandler) Plan(state *kernel.WorldState, payload jso
 			Detail: "not_retired",
 		}
 	}
+	pursRef := kernel.NewTextRef("modern.ret_pursuit."+pursuit, nil)
 	return ActionPlan{
 		CommandType: CmdSetRetirementPursuit,
 		GuaranteedDeltas: []PlanDelta{{
-			Label: kernel.NewTextRef("modern.delta.retirement_pursuit", nil),
-			After: pursuit,
+			Label:    kernel.NewTextRef("modern.delta.retirement_pursuit", nil),
+			After:    pursuit,
+			AfterRef: &pursRef,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setRetirementPursuitPlan{
@@ -241,7 +245,7 @@ func (h *setRetirementPursuitHandler) Execute(ctx *kernel.TickContext, plan Acti
 		return err
 	}
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.retirement_pursuit_set", map[string]kernel.ParamValue{
-		"Pursuit": kernel.StrParam(pl.Pursuit),
+		"Pursuit": kernel.RefParam(kernel.NewTextRef("modern.ret_pursuit."+pl.Pursuit, nil)),
 	}), nil)
 	return nil
 }

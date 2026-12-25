@@ -931,6 +931,14 @@ func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.R
 			Detail:       "investor_lockup",
 		}
 	}
+	if fc.LastTakePrivateTick > 0 && state.Clock.Tick < fc.LastTakePrivateTick+36 {
+		left := int(fc.LastTakePrivateTick + 36 - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			Detail:         "re_ipo_cooldown",
+		}
+	}
 	bizCash := state.Ledger.Balance(p.BusinessID, fc.Currency)
 	evLocal := business.ComputeEquityValue(fc, bizCash)
 	evUSD := modern.ConvertCurrencyFX(state, evLocal, fc.Currency, kernel.ReserveCurrency)

@@ -5,7 +5,7 @@ storylets:
     title_key: "modern.story.v2180_moneylender_debt_trap.title"
     body_key: "modern.story.v2180_moneylender_debt_trap.body"
     category: "finance"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 80
@@ -32,7 +32,7 @@ storylets:
     title_key: "modern.story.v2180_urban_gentrification_surge.title"
     body_key: "modern.story.v2180_urban_gentrification_surge.body"
     category: "housing"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 20
     max_age: 75
@@ -60,7 +60,7 @@ storylets:
     body_key: "modern.story.v2180_moveout_comedy.body"
     category: "life"
     one_shot: true
-    critical: false
+    critical: true
     cooldown_ticks: 120
     min_age: 18
     max_age: 29
@@ -88,7 +88,7 @@ storylets:
     title_key: "modern.story.v2180_roommate_friction.title"
     body_key: "modern.story.v2180_roommate_friction.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 35
@@ -116,7 +116,7 @@ storylets:
     title_key: "modern.story.v2180_transit_strike.title"
     body_key: "modern.story.v2180_transit_strike.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 68

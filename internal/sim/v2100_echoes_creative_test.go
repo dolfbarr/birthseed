@@ -277,6 +277,13 @@ func TestV2100CreativeStudioLifecycleParetoRoyaltiesBuyoutAndSFC(t *testing.T) {
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCreatorChannelPolicy, Payload: pausePayload}); err != nil {
 		t.Fatalf("pause creator channel: %v", err)
 	}
+	for len(eng.State.PendingInterrupts) > 0 {
+		intr := eng.State.PendingInterrupts[0]
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r}); err != nil {
+			t.Fatalf("resolve interrupt: %v", err)
+		}
+	}
 	if _, err := eng.StepOneTick(); err != nil {
 		t.Fatalf("StepOneTick paused: %v", err)
 	}

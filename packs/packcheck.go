@@ -719,8 +719,8 @@ func checkCareersAndStorylets(b *LoadedBundle, reqLangs []string) []string {
 			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))
 			continue
 		}
-		if st.Critical && len(st.Choices) != 3 {
-			errs = append(errs, fmt.Sprintf("critical storylet %q must define exactly 3 choices (got %d)", st.ID, len(st.Choices)))
+		if st.Critical && (len(st.Choices) < 2 || len(st.Choices) > 5) {
+			errs = append(errs, fmt.Sprintf("critical storylet %q must define 2-5 choices (got %d)", st.ID, len(st.Choices)))
 		}
 		hasSafeChoice := false
 		for _, ch := range st.Choices {

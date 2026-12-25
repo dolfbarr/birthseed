@@ -1027,6 +1027,7 @@ storylets:
     cooldown_ticks: 48
     min_age: 16
     require_regions: ["mena"]
+    required_tags: ["climate_arid_belt"]
     weight: 0.15
     choices:
       - id: "stargaze_dunes"

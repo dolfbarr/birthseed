@@ -244,14 +244,14 @@ func TestV0133CustodyDivorceWillsTermLifeMinorHeirAndBusinessHandover(t *testing
 		t.Fatalf("expected minor guardianship trust to disburse into child cash at age 18")
 	}
 
-	// Verify age > 60 blocked from enrolling in new Term Life + Russian/EN error l10n.
-	cpc.BirthTick = ws.Clock.Tick - 62*12
-	cpc.AgeYears = 62
+	// Verify age > TermLifeMaxEntryAge (75) blocked from enrolling in new Term Life + Russian/EN error l10n.
+	cpc.BirthTick = ws.Clock.Tick - 76*12
+	cpc.AgeYears = 76
 	_ = kernel.SetComponent(childEnt, eng.Components, modern.CompPerson, cpc)
 	rawOldTL, _ := sim.MarshalPayload(sim.ManageTermLifePayload{Action: "enroll", Tier: modern.TermLifeTier2x})
 	prevOldTL := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdManageTermLife, Payload: rawOldTL})
-	if prevOldTL.Valid || !strings.Contains(prevOldTL.ErrorText, "18-60") {
-		t.Fatalf("expected age 62 Term Life enrollment blocked with localized error, got %+v", prevOldTL)
+	if prevOldTL.Valid || !strings.Contains(prevOldTL.ErrorText, "18-75") {
+		t.Fatalf("expected age 76 Term Life enrollment blocked with localized error, got %+v", prevOldTL)
 	}
 
 	// Exercise ActionHub + QueryEstateOverview RU + complete_succession interrupt branch cleanly.

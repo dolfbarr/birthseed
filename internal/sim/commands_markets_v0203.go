@@ -206,6 +206,13 @@ func (h *redeemCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || dep.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: invalid fixed deposit component", ErrInvalidCommand)
 	}
+	if dep.FrozenByCountryID != 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.sanctions_deposit_frozen",
+			Detail:    "sanctions_asset_frozen",
+		}
+	}
 	payerID := h.eng.CapPoolID
 	if cEnt := state.Entities.Get(dep.CountryID); cEnt != nil {
 		if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); hasCC && cc.TreasuryID != 0 {

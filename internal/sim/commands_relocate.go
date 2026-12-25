@@ -284,10 +284,28 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TargetHHPool, p.TargetCurrency, p.FromCurrency, p.SchoolTransferFee, depth, "education:school_transfer")
 	}
 	if p.ExitTaxFromLocal > 0 && p.FromTreasuryID != 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.FromTreasuryID, p.FromCurrency, p.FromCurrency, p.ExitTaxFromLocal, depth, "relocate:exit_tax"); err == nil {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.FromTreasuryID, p.FromCurrency, p.TargetCurrency, p.ExitTaxFromLocal, depth, "relocate:exit_tax"); err == nil {
 			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.exit_tax", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(p.FromCountryID),
 			}), nil)
+		} else {
+			// E-P0-9: Record enforceable non-dischargeable tax lien if exit tax cannot be settled immediately.
+			installment := max(p.ExitTaxFromLocal/24, 100)
+			ws.Contracts.Add(kernel.Contract{
+				Kind:          "tax",
+				Direction:     kernel.DirectionOutflow,
+				Priority:      kernel.PriorityTax,
+				Payer:         p.ActorID,
+				Payee:         p.FromTreasuryID,
+				Resource:      p.FromCurrency,
+				Amount:        installment,
+				ArrearsAmount: p.ExitTaxFromLocal,
+				OnDefault:     kernel.DefaultAccrueArrears,
+				Source:        kernel.NewTextRef("modern.chron.exit_tax", map[string]kernel.ParamValue{"Country": kernel.EntityParam(p.FromCountryID)}),
+				CreatedAt:     ws.Clock.Tick,
+				ExpiresAt:     ws.Clock.Tick + 60,
+				Active:        true,
+			})
 		}
 	}
 

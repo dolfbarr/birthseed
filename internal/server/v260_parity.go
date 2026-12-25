@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -11,6 +12,61 @@ import (
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
 )
+
+func validateRequestedPackDirs(configured, requested []string) ([]string, error) {
+	if len(requested) == 0 {
+		return []string{}, nil
+	}
+	if len(configured) == 0 {
+		return nil, fmt.Errorf("custom pack directories are not allowed by server configuration")
+	}
+	allowedRoots := make([]string, 0, len(configured))
+	for _, root := range configured {
+		root = strings.TrimSpace(root)
+		if root == "" {
+			continue
+		}
+		absRoot, err := filepath.Abs(root)
+		if err != nil {
+			continue
+		}
+		if evalRoot, err := filepath.EvalSymlinks(absRoot); err == nil {
+			absRoot = evalRoot
+		}
+		allowedRoots = append(allowedRoots, filepath.Clean(absRoot))
+	}
+	if len(allowedRoots) == 0 {
+		return nil, fmt.Errorf("no valid configured pack roots available")
+	}
+	out := make([]string, 0, len(requested))
+	for _, rawDir := range requested {
+		dir := strings.TrimSpace(rawDir)
+		if dir == "" {
+			continue
+		}
+		absDir, err := filepath.Abs(dir)
+		if err != nil {
+			return nil, fmt.Errorf("invalid pack directory %q", rawDir)
+		}
+		if evalDir, err := filepath.EvalSymlinks(absDir); err == nil {
+			absDir = evalDir
+		}
+		absDir = filepath.Clean(absDir)
+		permitted := false
+		for _, root := range allowedRoots {
+			rel, rErr := filepath.Rel(root, absDir)
+			if rErr == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel) {
+				permitted = true
+				break
+			}
+		}
+		if !permitted {
+			return nil, fmt.Errorf("pack directory %q is outside configured pack roots", rawDir)
+		}
+		out = append(out, absDir)
+	}
+	return out, nil
+}
 
 func (s *Server) handleLaunchCatalogLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
 	var req struct {
@@ -22,6 +78,9 @@ func (s *Server) handleLaunchCatalogLocked(params json.RawMessage) (any, *wire.R
 		if err := json.Unmarshal(params, &req); err != nil {
 			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
+	}
+	if req.Limit > MaxQueryLimitRPC {
+		req.Limit = MaxQueryLimitRPC
 	}
 	lang := s.effectiveLangLocked(req.Lang)
 	return s.engine.WireLaunchCatalog(lang, req.Query, req.Limit), nil, nil
@@ -38,7 +97,11 @@ func (s *Server) handlePacksListLocked(params json.RawMessage) (any, *wire.RPCEr
 	}
 	dirs := s.cfg.PackConfig.PackDirs
 	if len(req.Dirs) > 0 {
-		dirs = req.Dirs
+		validated, err := validateRequestedPackDirs(s.cfg.PackConfig.PackDirs, req.Dirs)
+		if err != nil {
+			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
+		}
+		dirs = validated
 	}
 	discovered := sim.DiscoverPacks(dirs)
 	return map[string]any{
@@ -66,7 +129,11 @@ func (s *Server) handlePacksValidateLocked(params json.RawMessage) (any, *wire.R
 	}
 	cfg := s.cfg.PackConfig
 	if req.PackDirs != nil {
-		cfg.PackDirs = req.PackDirs
+		validated, err := validateRequestedPackDirs(s.cfg.PackConfig.PackDirs, req.PackDirs)
+		if err != nil {
+			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
+		}
+		cfg.PackDirs = validated
 	}
 	if req.PackIDs != nil {
 		cfg.PackIDs = req.PackIDs
@@ -90,7 +157,11 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	}
 	nextCfg := s.cfg.PackConfig
 	if req.PackDirs != nil {
-		nextCfg.PackDirs = slices.Clone(req.PackDirs)
+		validated, err := validateRequestedPackDirs(s.cfg.PackConfig.PackDirs, req.PackDirs)
+		if err != nil {
+			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
+		}
+		nextCfg.PackDirs = validated
 	}
 	if req.PackIDs != nil {
 		nextCfg.PackIDs = slices.Clone(req.PackIDs)
@@ -108,6 +179,7 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	s.cfg.PackConfig = nextCfg
 	s.engine = eng
 	s.headSeq = 0
+	s.lastKeyframeTick = eng.State.Clock.Tick
 	s.activeLaunchOpts = launchOpts
 	s.activeTimelineID = fmt.Sprintf("pack-%d", time.Now().UTC().UnixNano())
 	if err := s.persistInitialTimelineLocked(ctx, s.activeTimelineID, "Pack Reload", launchOpts); err != nil {
@@ -170,6 +242,25 @@ func (s *Server) handleReplayVerifyLocked(params json.RawMessage) (any, *wire.RP
 		var rawBundle sim.ReplayBundle
 		if err := json.Unmarshal(params, &rawBundle); err == nil && rawBundle.FormatVersion != 0 {
 			req.Bundle = rawBundle
+		}
+	}
+	if len(req.Bundle.Commands) > MaxReplayVerifyCommands {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "replay command count exceeds maximum allowed bound"}, nil
+	}
+	var totalTicks int64
+	for _, cmd := range req.Bundle.Commands {
+		if cmd.TicksAdvance > 0 {
+			totalTicks += cmd.TicksAdvance
+		} else if cmd.Envelope.Type == "advance" && len(cmd.Envelope.Payload) > 0 {
+			var ap struct {
+				Ticks int64 `json:"ticks"`
+			}
+			if json.Unmarshal(cmd.Envelope.Payload, &ap) == nil && ap.Ticks > 0 {
+				totalTicks += ap.Ticks
+			}
+		}
+		if totalTicks > MaxReplayVerifyTicks {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "replay total ticks exceed maximum allowed bound"}, nil
 		}
 	}
 	rep, _ := sim.VerifyReplay(req.Bundle, s.cfg.PackConfig)

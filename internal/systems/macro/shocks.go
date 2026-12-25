@@ -146,15 +146,18 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 
 			haircutHazard := 0.0
 			if stab < 45.0 && cpi > 0.22 {
-				haircutHazard = 0.08
+				// AUD-13: IMF Laeven-Valencia calibrated annual acute twin-crisis sovereign default hazard via AnnualToTickHazard.
+				annualDefault := 0.45
 				if globalCreditCrisis {
-					haircutHazard = 0.14
+					annualDefault = 0.65
 				}
+				haircutHazard = modern.AnnualToTickHazard(annualDefault, 12)
 			} else if fiscalStress >= 1.15 && (!isRes || debtToGDP > 2.80) {
-				haircutHazard = kernel.Clamp((fiscalStress-1.10)*0.04, 0.01, 0.15)
+				annualDefault := kernel.Clamp((fiscalStress-1.10)*0.18, 0.02, 0.25)
 				if globalCreditCrisis {
-					haircutHazard = math.Min(0.18, haircutHazard*1.35)
+					annualDefault = math.Min(0.32, annualDefault*1.35)
 				}
+				haircutHazard = modern.AnnualToTickHazard(annualDefault, 12)
 			}
 			if haircutHazard > 0 && !hasHaircut && rngCty.Float64() < haircutHazard {
 				haircutFrac := 0.20 + rngCty.Float64()*0.25
@@ -319,6 +322,14 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 				cutAmt = bond.Principal - 1
 			}
 			bond.Principal -= cutAmt
+		}
+		if bond.OriginalPrincipal > 0 {
+			if origCut, oErr := kernel.MulDiv(bond.OriginalPrincipal, cutBps, 10_000); oErr == nil && origCut > 0 {
+				if origCut >= bond.OriginalPrincipal {
+					origCut = bond.OriginalPrincipal - 1
+				}
+				bond.OriginalPrincipal -= origCut
+			}
 		}
 		morUntil := ws.Clock.Tick + kernel.Tick(moratoriumMonths)
 		if morUntil > bond.MoratoriumUntilTick {

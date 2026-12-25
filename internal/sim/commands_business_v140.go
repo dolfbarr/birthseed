@@ -1123,13 +1123,38 @@ func (h *takePrivateLBOHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 		}
 	}
 	if pl.DebtPrincipal > 0 {
+		monthlyBps := int64(math.Round((pl.AnnualRate / 12.0) * 100_000))
+		monthlyInterest, _ := kernel.MulDiv(pl.DebtPrincipal, monthlyBps, 100_000)
+		if monthlyInterest < 100 {
+			monthlyInterest = 100
+		}
+		var contractID kernel.ContractID
+		if pl.PoolID != 0 {
+			cid := ws.Contracts.Add(kernel.Contract{
+				Kind:      "corp_interest",
+				Direction: kernel.DirectionOutflow,
+				Priority:  kernel.PrioritySecuredDebt,
+				Payer:     pl.BusinessID,
+				Payee:     pl.PoolID,
+				Resource:  pl.Currency,
+				Amount:    monthlyInterest,
+				OnDefault: kernel.DefaultAccrueArrears,
+				CreatedAt: ws.Clock.Tick,
+				ExpiresAt: ws.Clock.Tick + 60,
+				Active:    true,
+			})
+			contractID = cid.ID
+		}
 		fc.DebtTranches = append(fc.DebtTranches, modern.CorpDebtTranche{
-			ID:           fmt.Sprintf("lbo_%d_%d", pl.BusinessID, ws.Clock.Tick),
-			Kind:         modern.CorpDebtLBOFacility,
-			Principal:    pl.DebtPrincipal,
-			AnnualRate:   pl.AnnualRate,
-			MaturityTick: ws.Clock.Tick + 60,
-			IssuedTick:   ws.Clock.Tick,
+			ID:                fmt.Sprintf("lbo_%d_%d", pl.BusinessID, ws.Clock.Tick),
+			Kind:              modern.CorpDebtLBOFacility,
+			Principal:         pl.DebtPrincipal,
+			OriginalPrincipal: pl.DebtPrincipal,
+			AnnualRate:        pl.AnnualRate,
+			ContractID:        contractID,
+			LenderID:          pl.PoolID,
+			MaturityTick:      ws.Clock.Tick + 60,
+			IssuedTick:        ws.Clock.Tick,
 		})
 		modern.SyncFirmDebtPrincipal(&fc)
 	}
@@ -1173,6 +1198,8 @@ func (h *takePrivateLBOHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	fc.FundingStage = modern.FundingStageBootstrapped
 	fc.ExecutiveRole = modern.ExecRoleFounderCEO
 	fc.BoardPressure = 0
+	fc.LastTakePrivateTick = ws.Clock.Tick
+	fc.PositiveEBITDAStreak = 0
 	if err := kernel.SetComponent(bizEnt, h.eng.Components, modern.CompFirm, fc); err != nil {
 		return err
 	}

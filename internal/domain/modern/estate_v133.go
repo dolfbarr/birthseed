@@ -33,8 +33,8 @@ const (
 	TermLifeTier5x          = "5x"
 	TermLifeTier10x         = "10x"
 	TermLifeMinAge          = 18
-	TermLifeMaxEntryAge     = 60
-	TermLifeExpireAge       = 65
+	TermLifeMaxEntryAge     = 75
+	TermLifeExpireAge       = 80
 	TermLifeShopFallbackKey = "term_life_policy"
 
 	StoryletFamilyBereavementEstate = "family_bereavement_estate"

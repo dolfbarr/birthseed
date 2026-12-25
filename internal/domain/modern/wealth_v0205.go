@@ -74,6 +74,7 @@ type PrivateFoundationAccount struct {
 	ChairPersonID         kernel.EntityID         `json:"chair_person_id,omitempty"`
 	GrantsDirectedCount   int                     `json:"grants_directed_count,omitempty"`
 	LastDirectedGrantTick kernel.Tick             `json:"last_directed_grant_tick,omitempty"`
+	LastTopUpBonusTick    kernel.Tick             `json:"last_top_up_bonus_tick,omitempty"`
 	GrantHistory          []FoundationGrantRecord `json:"grant_history,omitempty"`
 }
 

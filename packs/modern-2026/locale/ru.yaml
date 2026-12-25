@@ -4500,7 +4500,7 @@ strings:
   modern.err.will_age_18:
     text: "Оформление завещания доступно с 18 лет."
   modern.err.term_life_age_window:
-    text: "Оформление срочного полиса открыто в возрасте 18-60 лет."
+    text: "Оформление срочного полиса открыто в возрасте 18-75 лет."
   modern.err.term_life_not_active:
     text: "Нет активного полиса срочного страхования для отмены."
   modern.err.biz_heir_ineligible:
@@ -10922,3 +10922,23 @@ strings:
     text: "Набор для рисования и музыки"
   modern.item.youth_handheld_console:
     text: "Портативная игровая консоль"
+  modern.prereq.sanctions_deposit_frozen:
+    text: "Депозит заморожен санкциями"
+  modern.prereq.sanctions_asset_frozen:
+    text: "Актив заморожен санкциями"
+  modern.prereq.post_bankruptcy_lock:
+    text: "Ограничение банкротства"
+  modern.prereq.credit_score_350:
+    text: "Кредитный рейтинг 350+"
+  modern.prereq.moneylender_arrears:
+    text: "Просрочка по займу"
+  modern.prereq.moneylender_max_one:
+    text: "Максимум 1 активный займ"
+  modern.prereq.dti_cap_85:
+    text: "Лимит долговой нагрузки (85%)"
+  modern.prereq.co_owner_cash:
+    text: "Совладельцу не хватает средств на выкуп доли"
+  modern.prereq.sbloc_collateral:
+    text: "Залог портфеля"
+  modern.prereq.fo_gp_skin_in_game:
+    text: "Требуется минимальная доля управляющего при наличии внешних инвесторов"

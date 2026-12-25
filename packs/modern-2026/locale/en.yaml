@@ -4498,7 +4498,7 @@ strings:
   modern.err.will_age_18:
     text: "Registering a formal will requires age 18 or older."
   modern.err.term_life_age_window:
-    text: "New Term Life policies open only between ages 18 and 60."
+    text: "New Term Life policies open only between ages 18 and 75."
   modern.err.term_life_not_active:
     text: "No active Term Life policy contract to cancel."
   modern.err.biz_heir_ineligible:
@@ -10920,3 +10920,23 @@ strings:
     text: "Sketchpad & Practice Pack"
   modern.item.youth_handheld_console:
     text: "Pocket Handheld Console"
+  modern.prereq.sanctions_deposit_frozen:
+    text: "Deposit frozen by sanctions"
+  modern.prereq.sanctions_asset_frozen:
+    text: "Asset frozen by sanctions"
+  modern.prereq.post_bankruptcy_lock:
+    text: "Post-bankruptcy lock"
+  modern.prereq.credit_score_350:
+    text: "Credit score 350+"
+  modern.prereq.moneylender_arrears:
+    text: "Existing moneylender arrears"
+  modern.prereq.moneylender_max_one:
+    text: "Max 1 active moneylender loan"
+  modern.prereq.dti_cap_85:
+    text: "DTI cap (85%)"
+  modern.prereq.co_owner_cash:
+    text: "Co-owner needs cash for equity buy-in"
+  modern.prereq.sbloc_collateral:
+    text: "SBLOC collateral"
+  modern.prereq.fo_gp_skin_in_game:
+    text: "GP skin-in-the-game minimum required while external LPs are invested"

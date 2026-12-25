@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 )
 
@@ -18,16 +19,22 @@ type AutoInvestConfig struct {
 // RunMonthlyAutoInvest executes one monthly auto-invest allocation matching TUI runMonthlyAutoInvest.
 // Returns the number of executed orders (0, 1, or 2).
 func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
+	return len(e.RunMonthlyAutoInvestEnvelopes(lang, cfg))
+}
+
+// RunMonthlyAutoInvestEnvelopes executes one monthly auto-invest allocation and returns the
+// exact CommandEnvelopes applied so event-sourced servers can persist them in command_log (AUD-14).
+func (e *Engine) RunMonthlyAutoInvestEnvelopes(lang string, cfg AutoInvestConfig) []kernel.CommandEnvelope {
 	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
-		return 0
+		return nil
 	}
 	mode := strings.ToLower(strings.TrimSpace(cfg.Mode))
 	if mode == "" || mode == "off" {
-		return 0
+		return nil
 	}
 	hud := e.QueryHUD(lang, "")
 	if !hud.Alive || hud.AutopilotEnabled || hud.AgeYears < 18 {
-		return 0
+		return nil
 	}
 	localFX := e.State.Ledger.FXRates[hud.CashCurrency]
 	if localFX <= 0 {
@@ -47,7 +54,7 @@ func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
 		reserve = minReserve
 	}
 	if hud.CashLocal <= reserve {
-		return 0
+		return nil
 	}
 	headroom := hud.CashLocal - reserve
 	var budgetLocal kernel.Amount
@@ -56,7 +63,7 @@ func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
 	} else {
 		netCF := e.QueryCashflow(lang).NetMonthlySurplus
 		if netCF <= 0 {
-			return 0
+			return nil
 		}
 		budgetLocal = (netCF * kernel.Amount(pct)) / 100
 		if budgetLocal > headroom {
@@ -68,9 +75,10 @@ func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
 		minOrder = 1
 	}
 	if budgetLocal < minOrder {
-		return 0
+		return nil
 	}
 
+	var applied []kernel.CommandEnvelope
 	buyBucket := func(bucket string, amtLocal kernel.Amount) bool {
 		if amtLocal < minOrder {
 			return false
@@ -81,8 +89,12 @@ func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
 				return false
 			}
 			raw, _ := MarshalPayload(BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: amtLocal, TenorMonths: 24})
-			_, applyErr := e.Apply(kernel.CommandEnvelope{Type: CmdBuyBond, Payload: raw})
-			return applyErr == nil
+			env := kernel.CommandEnvelope{Type: CmdBuyBond, Payload: raw}
+			if _, applyErr := e.Apply(env); applyErr != nil {
+				return false
+			}
+			applied = append(applied, env)
+			return true
 		}
 		mv := e.QueryMarkets(lang, 0, 0)
 		mkts := mv.Equities
@@ -108,38 +120,35 @@ func (e *Engine) RunMonthlyAutoInvest(lang string, cfg AutoInvestConfig) int {
 		if chosen == nil || chosen.Price <= 0 {
 			return false
 		}
-		millis, err := kernel.MulDiv(amtLocal, 1000, int64(chosen.Price))
+		amtInMktCcy := modern.ConvertCurrencyFX(e.State, amtLocal, hud.CashCurrency, chosen.Currency)
+		if amtInMktCcy <= 0 {
+			return false
+		}
+		millis, err := kernel.MulDiv(amtInMktCcy, 1000, int64(chosen.Price))
 		if err != nil || millis < 10 {
 			return false
 		}
 		raw, _ := MarshalPayload(BuyAssetPayload{MarketID: chosen.MarketID, Millis: int64(millis)})
-		_, applyErr := e.Apply(kernel.CommandEnvelope{Type: CmdBuyAsset, Payload: raw})
-		return applyErr == nil
+		env := kernel.CommandEnvelope{Type: CmdBuyAsset, Payload: raw}
+		if _, applyErr := e.Apply(env); applyErr != nil {
+			return false
+		}
+		applied = append(applied, env)
+		return true
 	}
 
-	orders := 0
 	switch mode {
 	case "bonds":
-		if buyBucket("bonds", budgetLocal) {
-			orders++
-		}
+		buyBucket("bonds", budgetLocal)
 	case "index":
-		if buyBucket("index", budgetLocal) {
-			orders++
-		}
+		buyBucket("index", budgetLocal)
 	case "tech":
-		if buyBucket("tech", budgetLocal) {
-			orders++
-		}
+		buyBucket("tech", budgetLocal)
 	case "balanced_50_50":
 		bondAmt := budgetLocal / 2
 		idxAmt := budgetLocal - bondAmt
-		if buyBucket("bonds", bondAmt) {
-			orders++
-		}
-		if buyBucket("index", idxAmt) {
-			orders++
-		}
+		buyBucket("bonds", bondAmt)
+		buyBucket("index", idxAmt)
 	}
-	return orders
+	return applied
 }

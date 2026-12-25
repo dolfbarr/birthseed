@@ -1407,15 +1407,21 @@ func TestEsportsSenescencePromoGatesAndMilitaryVeteran(t *testing.T) {
 	if err := sys.Tick(ctx); err != nil {
 		t.Fatalf("tick 2 age 27: %v", err)
 	}
-	// Smooth bio-age/performance roster-cut hazard replaces the hard age-29 cliff; advancing age/ticks cuts gracefully.
+	// Smooth bio-age/performance roster-cut hazard replaces hard age cliffs; advancing age/ticks cuts organically.
 	pcStar.AgeYears = 36
 	_ = kernel.SetComponent(star, reg, modern.CompPerson, pcStar)
 	carStar, _, _ = kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
 	carStar.Rung = 4
 	_ = kernel.SetComponent(star, reg, modern.CompCareer, carStar)
-	ws.Clock.Tick = 3
-	if err := sys.Tick(ctx); err != nil {
-		t.Fatalf("tick 3 age 36 cut: %v", err)
+	for tk := kernel.Tick(3); tk <= 36; tk++ {
+		ws.Clock.Tick = tk
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d age 36 cut: %v", tk, err)
+		}
+		carCheck, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+		if carCheck.EmployerID == 0 {
+			break
+		}
 	}
 	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
 	if carAfter.EmployerID != 0 {
