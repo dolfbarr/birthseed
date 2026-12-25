@@ -150,6 +150,8 @@ strings:
     text: "Sanctuary Calm"
   modern.v2230.moodlet.magnum_opus_pride:
     text: "Magnum Opus Pride"
+  modern.v2230.moodlet.youth_pocket_joy:
+    text: "Pocket Money Treat"
 
   # Signature Personal Rituals (O2)
   modern.v2230.ritual.dawn_5k_run.name:

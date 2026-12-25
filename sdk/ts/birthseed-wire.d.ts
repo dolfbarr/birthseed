@@ -405,6 +405,7 @@ export interface OverviewDTO {
   romantic_orientation?: string;
   pronoun_policy?: string;
   childhood_activity?: string;
+  youth_allowance_policy?: string;
   retirement_pursuit?: string;
   alive: boolean;
   tick: Tick;
@@ -602,6 +603,7 @@ export interface SessionPrefsDTO {
   autopilot_default?: boolean | null;
   autopilot_preset?: string;
   autopilot_milestone_mode?: string;
+  autopilot_milestones?: AutopilotMilestonesDTO | null;
   pronoun_policy?: string;
 }
 
@@ -727,6 +729,9 @@ export interface VitalBarDTO {
   id: string;
   label: LocalizedText;
   value: number;
+  base_value?: number;
+  net_monthly?: number;
+  target_value?: number;
   max: number;
   status: string;
   contributors?: VitalContributorDTO[];
@@ -735,6 +740,8 @@ export interface VitalBarDTO {
 export interface VitalContributorDTO {
   label: LocalizedText;
   category: string;
+  unit?: string;
+  group?: string;
   delta: number;
   direction: string;
   mitigation?: string;
@@ -748,11 +755,42 @@ export interface VitalStatusDTO {
   life_stage: string;
   bio_age?: number;
   bio_age_offset?: number;
+  bio_age_delta?: number;
+  habit_bio_age_years?: number;
+  chronic_bio_age_years?: number;
+  physique_wear_mult?: number;
+  health_regime_text?: string;
+  has_home_medical_monitor?: boolean;
+  health_net_monthly?: number;
+  stress_net_monthly?: number;
   stress_equilibrium?: number;
+  work_life_ambient?: number;
+  non_suppressible_floor?: number;
+  recovery_floor?: number;
+  is_recovery_mode?: boolean;
+  passive_atten_pct?: number;
+  main_relief_per_month?: number;
+  stress_gain_mult?: number;
+  stress_recover_mult?: number;
+  crisis_adaptation?: number;
+  strain_level?: number;
+  chronic_burnout?: boolean;
+  overload_stress_monthly?: number;
+  efficiency_mult?: number;
   next_stress_threshold?: number;
   coping_summary?: LocalizedText;
+  coping_traits?: string[];
   bars: VitalBarDTO[];
   conditions?: string[];
+  floor_drivers?: VitalContributorDTO[];
+  stress_monthly_drivers?: VitalContributorDTO[];
+  buffer_sources?: VitalContributorDTO[];
+  efficiency_drivers?: VitalContributorDTO[];
+  health_modifiers?: VitalModDTO[];
+  stress_modifiers?: VitalModDTO[];
+  active_traumas?: VitalTraumaDTO[];
+  active_afterglows?: VitalAfterglowDTO[];
+  recent_shocks?: VitalShockDTO[];
   resilience_score?: number;
   relief_habituation?: VitalContributorDTO[];
   remediations?: VitalRemediationDTO[];

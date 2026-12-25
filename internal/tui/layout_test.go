@@ -1044,7 +1044,8 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m.Update(keyRune('b')) // buy catalog item preview (item 0 used_laptop is already owned)
+	m.Update(tea.KeyMsg{Type: tea.KeyDown}) // skip owned used_laptop (item 0 is youth_handheld_console, item 1 is used_laptop)
+	m.Update(keyRune('b'))                  // buy catalog item preview
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdBuyItem {
 		t.Fatalf("expected buy_item preview on Items tab, got %+v", m.ActivePreview)
 	}

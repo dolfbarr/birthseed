@@ -7603,7 +7603,7 @@ strings:
   modern.vital.driver.bw_civic_ops:
     text: "Civic, Syndicate, Secrets & Ops"
   modern.vital.driver.bw_biz_property:
-    text: "Businesses & Self-Managed Properties"
+    text: "Self-Managed Properties"
   modern.vital.driver.bw_remote_save:
     text: "Remote Work Setup Savings"
   modern.vital.driver.bw_admin:
@@ -10674,3 +10674,123 @@ strings:
     text: "Select a preset [F6] before deleting"
   ui.v2232.preset_deleted:
     text: "Deleted preset: %s"
+  ui.cmd.set_youth_allowance_policy:
+    text: "Set Pocket Money Policy"
+  modern.action.youth_allowance_policy:
+    text: "Pocket Money Save/Spend Policy (Ages 6–17)"
+  modern.delta.youth_allowance_policy:
+    text: "Pocket Money Policy"
+  modern.chron.youth_allowance_policy_set:
+    text: "Updated monthly pocket money policy to {{.Policy}}."
+  modern.youth_allowance_policy.save:
+    text: "Save (10% spend)"
+  modern.youth_allowance_policy.balanced:
+    text: "Balanced (50% spend)"
+  modern.youth_allowance_policy.fun_friends:
+    text: "Fun & Friends (85% spend)"
+  modern.youth_allowance_policy.books_hobbies:
+    text: "Books & Hobbies (75% spend)"
+  ui.cashflow.youth_pocket_spend:
+    text: "Youth Pocket Money Spend"
+  ui.cashflow.group_living_housing:
+    text: "Living & Housing"
+  ui.cashflow.church_tax:
+    text: "Church Tax"
+  ui.cashflow.childcare_upkeep:
+    text: "Children & Childcare"
+  ui.cashflow.commute_cost:
+    text: "Daily Commute"
+  ui.cashflow.therapy_meds:
+    text: "Therapy, Meds & Care"
+  ui.cashflow.pet_upkeep:
+    text: "Pets Care & Upkeep"
+  ui.cashflow.hobby_upkeep:
+    text: "Hobbies & Clubs"
+  ui.cashflow.ritual_upkeep:
+    text: "Personal Rituals"
+  ui.cashflow.social_circles:
+    text: "Social Circles & Community"
+  ui.cashflow.elder_care:
+    text: "Elder Care"
+  modern.vital.driver.bw_youth_base:
+    text: "Childhood & School Load"
+  modern.vital.driver.bw_floor_clamp:
+    text: "Load Floor Adjustment"
+  modern.vital.driver.hp_moodlets:
+    text: "Emotional Weather & Moodlets"
+  modern.vital.driver.hp_routine:
+    text: "Weekly Life Rhythm"
+  modern.vital.driver.hp_rituals:
+    text: "Daily Personal Rituals"
+  modern.vital.driver.hp_child_pursuit:
+    text: "Childhood Sports Activity"
+  modern.vital.driver.hp_retire_pursuit:
+    text: "Active Retirement Wellness"
+  modern.vital.driver.hp_military_academy:
+    text: "Military Academy Conditioning"
+  modern.vital.driver.hp_cardiac_rehab:
+    text: "Cardiac Rehabilitation"
+  modern.vital.driver.hp_pretrial_detention:
+    text: "Pretrial Detention Strain"
+  modern.vital.driver.mh_ambient:
+    text: "Mental Health Conditions"
+  modern.vital.driver.medical_leave_relief:
+    text: "Protected Medical Leave"
+  modern.vital.driver.parental_leave_relief:
+    text: "Parental Leave Relief"
+  modern.vital.driver.property_stress:
+    text: "Property Renovations & Retreats"
+  modern.vital.driver.relationship_stress:
+    text: "Relationship Dynamics"
+  modern.vital.driver.rival_stress:
+    text: "Active Rivals & Friction"
+  modern.vital.driver.identity_stress:
+    text: "Identity & Social Pressure"
+  modern.vital.driver.hobby_competition:
+    text: "Competitive Hobby Pressure"
+  modern.vital.driver.elder_care_stress:
+    text: "Elder Care Strain"
+  modern.vital.driver.moodlet_stress:
+    text: "Situational Moodlets"
+  modern.vital.driver.stress_ou_recovery:
+    text: "Rest & Recovery Drift"
+  modern.vital.driver.stress_ou_drift:
+    text: "Baseline Equilibrium Drift"
+  modern.vital.driver.stress_floor_clamp:
+    text: "Stress Floor Constraint"
+  modern.vital.driver.stress_social_network:
+    text: "Supportive Network Relief"
+  modern.vital.driver.stress_child_pursuit:
+    text: "After-School Activity"
+  modern.vital.driver.stress_retire_pursuit:
+    text: "Retirement Pursuit"
+  modern.vital.driver.stress_commute:
+    text: "Daily Commute Strain"
+  modern.vital.driver.stress_habits:
+    text: "Habits & Cravings"
+  modern.vital.driver.stress_pretrial_detention:
+    text: "Pretrial Detention Stress"
+  modern.vital.driver.buf_partner:
+    text: "Supportive Partner"
+  modern.vital.driver.buf_social:
+    text: "Close Friends & Kin"
+  modern.vital.driver.buf_hobby:
+    text: "Hobbies & Rituals"
+  modern.vital.driver.buf_pet:
+    text: "Companion Pet"
+  modern.vital.driver.buf_housing:
+    text: "Owned Home & Sanctuary"
+  modern.vital.driver.buf_therapy:
+    text: "Psychotherapy Buffer"
+  modern.vital.driver.buf_trait:
+    text: "Resilient / Disciplined Traits"
+  modern.vital.driver.buf_congregation:
+    text: "Community Congregation"
+  modern.item.youth_skateboard_scooter:
+    text: "Kick Scooter / Skateboard"
+  modern.item.youth_book_club_shelf:
+    text: "Paperback & Study Shelf"
+  modern.item.youth_sketch_music_pack:
+    text: "Sketchpad & Practice Pack"
+  modern.item.youth_handheld_console:
+    text: "Pocket Handheld Console"

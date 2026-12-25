@@ -829,6 +829,86 @@ items:
       hobby_domains: ["gardening", "hiking_outdoors"]
       ambient_stress_offset: -0.8
 
+  # --- Youth Pocket-Money Store Items (UP-16) ---
+  - id: "youth_skateboard_scooter"
+    name_key: "modern.item.youth_skateboard_scooter"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "youth_wheels"
+    pricing_model: "regional_indexed"
+    base_price: 9000
+    upkeep_per_month: 200
+    depreciation_per_month: 0.016
+    liquidity: 0.45
+    required_min_age: 6
+    blocks_mobility_impaired: true
+    granted_tags: ["youth_gear"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.06
+      hobby_speed_bonus: 0.08
+      hobby_domains: ["sports"]
+      ambient_stress_offset: -0.5
+
+  - id: "youth_book_club_shelf"
+    name_key: "modern.item.youth_book_club_shelf"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "youth_books"
+    pricing_model: "regional_indexed"
+    base_price: 7500
+    upkeep_per_month: 300
+    depreciation_per_month: 0.008
+    liquidity: 0.40
+    required_min_age: 6
+    granted_tags: ["youth_gear"]
+    granted_modifiers: []
+    effects:
+      study_rate_bonus: 0.04
+      hobby_speed_bonus: 0.08
+      hobby_domains: ["writing", "chess"]
+
+  - id: "youth_sketch_music_pack"
+    name_key: "modern.item.youth_sketch_music_pack"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "youth_craft"
+    pricing_model: "regional_indexed"
+    base_price: 8500
+    upkeep_per_month: 250
+    depreciation_per_month: 0.012
+    liquidity: 0.40
+    required_min_age: 6
+    granted_tags: ["youth_gear"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.10
+      hobby_domains: ["music", "design", "writing"]
+      ambient_stress_offset: -0.5
+
+  - id: "youth_handheld_console"
+    name_key: "modern.item.youth_handheld_console"
+    category: "gear"
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "youth_console"
+    pricing_model: "global_hardware"
+    base_price: 18000
+    upkeep_per_month: 500
+    depreciation_per_month: 0.022
+    liquidity: 0.55
+    required_min_age: 8
+    granted_tags: ["youth_gear"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.08
+      hobby_domains: ["esports", "coding"]
+      friend_decay_discount: 0.10
+      ambient_stress_offset: -0.8
+
   # --- Aisle 6: ultra_luxury ---
   - id: "tourbillon_watch"
     name_key: "modern.item.tourbillon_watch"

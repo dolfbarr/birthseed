@@ -54,6 +54,8 @@ type CharacterView struct {
 	LifeStage                  string
 	LifeStageText              string
 	ChildhoodActivityText      string
+	YouthAllowancePolicy       string
+	YouthAllowancePolicyText   string
 	RetirementPursuitText      string
 	AgeYears                   int
 	TraitsText                 []string

@@ -16,40 +16,83 @@ type CashflowLine struct {
 	Category    string        `json:"category"` // active_inflow, passive_inflow, tax, living, debt
 }
 
-// CashflowBreakdownView projects full monthly cashflow & passive financial-independence KPIs (v0.15.0).
+// CashflowHorizonSummary holds consistently scaled headline KPIs and itemized flows for one reporting horizon (UP-22, UP-23).
+type CashflowHorizonSummary struct {
+	Horizon          string         `json:"horizon"`
+	Months           int            `json:"months"`
+	GrossInflow      kernel.Amount  `json:"gross_inflow"`
+	PassiveInflow    kernel.Amount  `json:"passive_inflow"`
+	TotalOutflow     kernel.Amount  `json:"total_outflow"`
+	TotalTax         kernel.Amount  `json:"total_tax"`
+	TotalHousing     kernel.Amount  `json:"total_housing"`
+	TotalLiving      kernel.Amount  `json:"total_living"`
+	TotalDebtService kernel.Amount  `json:"total_debt_service"`
+	NetSurplus       kernel.Amount  `json:"net_surplus"`
+	SavingsRatePct   float64        `json:"savings_rate_pct"`
+	ActiveIncome     []CashflowLine `json:"active_income,omitempty"`
+	PassiveIncome    []CashflowLine `json:"passive_income,omitempty"`
+	TaxAndStatutory  []CashflowLine `json:"tax_and_statutory,omitempty"`
+	HousingLines     []CashflowLine `json:"housing_lines,omitempty"`
+	LivingLines      []CashflowLine `json:"living_lines,omitempty"`
+	HousingAndLiving []CashflowLine `json:"housing_and_living,omitempty"`
+	DebtService      []CashflowLine `json:"debt_service,omitempty"`
+}
+
+// CashflowBreakdownView projects full monthly cashflow & passive financial-independence KPIs (v0.15.0 + UP-17/22/23/80/81).
 type CashflowBreakdownView struct {
-	Currency                   kernel.ResourceID `json:"currency"`
-	Symbol                     string            `json:"symbol"`
-	ActiveIncome               []CashflowLine    `json:"active_income"`
-	PassiveIncome              []CashflowLine    `json:"passive_income"`
-	TotalGrossInflow           kernel.Amount     `json:"total_gross_inflow"`
-	TotalPassiveInflow         kernel.Amount     `json:"total_passive_inflow"`
-	TaxAndStatutory            []CashflowLine    `json:"tax_and_statutory"`
-	HousingAndLiving           []CashflowLine    `json:"housing_and_living"`
-	DebtService                []CashflowLine    `json:"debt_service"`
-	TotalOutflow               kernel.Amount     `json:"total_outflow"`
-	TotalDebtService           kernel.Amount     `json:"total_debt_service"`
-	NetMonthlySurplus          kernel.Amount     `json:"net_monthly_surplus"`
-	AnnualGrossInflow          kernel.Amount     `json:"annual_gross_inflow"`
-	AnnualOutflow              kernel.Amount     `json:"annual_outflow"`
-	AnnualNetSurplus           kernel.Amount     `json:"annual_net_surplus"`
-	YTDRealizedInflow          kernel.Amount     `json:"ytd_realized_inflow"`
-	YTDRealizedOutflow         kernel.Amount     `json:"ytd_realized_outflow"`
-	SavingsRatePct             float64           `json:"savings_rate_pct"`
-	PassiveCoveragePct         float64           `json:"passive_coverage_pct"`
-	DTIPct                     float64           `json:"dti_pct"`
-	CashRunwayMonths           int               `json:"cash_runway_months"`
-	BankingTier                string            `json:"banking_tier,omitempty"`
-	PaymentRailTag             string            `json:"payment_rail_tag,omitempty"`
-	PriceBasis                 string            `json:"price_basis,omitempty"`
-	HYSAInterestMonthly        kernel.Amount     `json:"hysa_interest_monthly,omitempty"`
-	ActiveChildBenefitKey      string            `json:"active_child_benefit_key,omitempty"`
-	ActiveDisabilityBenefitKey string            `json:"active_disability_benefit_key,omitempty"`
+	Currency                   kernel.ResourceID                 `json:"currency"`
+	Symbol                     string                            `json:"symbol"`
+	ActiveIncome               []CashflowLine                    `json:"active_income"`
+	PassiveIncome              []CashflowLine                    `json:"passive_income"`
+	TotalGrossInflow           kernel.Amount                     `json:"total_gross_inflow"`
+	TotalPassiveInflow         kernel.Amount                     `json:"total_passive_inflow"`
+	TaxAndStatutory            []CashflowLine                    `json:"tax_and_statutory"`
+	HousingLines               []CashflowLine                    `json:"housing_lines,omitempty"`
+	LivingLines                []CashflowLine                    `json:"living_lines,omitempty"`
+	HousingAndLiving           []CashflowLine                    `json:"housing_and_living"`
+	HousingAndLivingLabel      string                            `json:"housing_and_living_label,omitempty"`
+	TotalTax                   kernel.Amount                     `json:"total_tax,omitempty"`
+	TotalHousing               kernel.Amount                     `json:"total_housing,omitempty"`
+	TotalLiving                kernel.Amount                     `json:"total_living,omitempty"`
+	DebtService                []CashflowLine                    `json:"debt_service"`
+	TotalOutflow               kernel.Amount                     `json:"total_outflow"`
+	TotalDebtService           kernel.Amount                     `json:"total_debt_service"`
+	TotalDebtLocal             kernel.Amount                     `json:"total_debt_local,omitempty"`
+	TotalDebtMinor             int64                             `json:"total_debt_minor,omitempty"`
+	HasDebt                    bool                              `json:"has_debt"`
+	NetMonthlySurplus          kernel.Amount                     `json:"net_monthly_surplus"`
+	AnnualGrossInflow          kernel.Amount                     `json:"annual_gross_inflow"`
+	AnnualOutflow              kernel.Amount                     `json:"annual_outflow"`
+	AnnualNetSurplus           kernel.Amount                     `json:"annual_net_surplus"`
+	YTDRealizedInflow          kernel.Amount                     `json:"ytd_realized_inflow"`
+	YTDRealizedOutflow         kernel.Amount                     `json:"ytd_realized_outflow"`
+	SavingsRatePct             float64                           `json:"savings_rate_pct"`
+	PassiveCoveragePct         float64                           `json:"passive_coverage_pct"`
+	DTIPct                     float64                           `json:"dti_pct"`
+	CashRunwayMonths           int                               `json:"cash_runway_months"`
+	BankingTier                string                            `json:"banking_tier,omitempty"`
+	PaymentRailTag             string                            `json:"payment_rail_tag,omitempty"`
+	PriceBasis                 string                            `json:"price_basis,omitempty"`
+	HYSAInterestMonthly        kernel.Amount                     `json:"hysa_interest_monthly,omitempty"`
+	ActiveChildBenefitKey      string                            `json:"active_child_benefit_key,omitempty"`
+	ActiveDisabilityBenefitKey string                            `json:"active_disability_benefit_key,omitempty"`
+	Horizon                    string                            `json:"horizon,omitempty"`
+	HorizonMonths              int                               `json:"horizon_months,omitempty"`
+	IsHeir                     bool                              `json:"is_heir,omitempty"`
+	BirthTick                  kernel.Tick                       `json:"birth_tick,omitempty"`
+	InheritedTick              kernel.Tick                       `json:"inherited_tick,omitempty"`
+	Horizons                   map[string]CashflowHorizonSummary `json:"horizons,omitempty"`
 }
 
 // QueryCashflow aggregates all active monthly inflows, passive asset/business streams, statutory taxes,
 // housing/living/item carry, and scheduled debt service normalized into the actor's residence currency.
 func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
+	return e.QueryCashflowForHorizon(lang, modern.HorizonMonth)
+}
+
+// QueryCashflowForHorizon aggregates cashflow and consistently scales headline KPIs + itemized lines for horizon
+// ("month" | "ytd" | "year" | "5y" | "birth" | "inheritance").
+func (e *Engine) QueryCashflowForHorizon(lang, horizon string) CashflowBreakdownView {
 	ru := lang == "ru"
 	pick := func(en, r string) string {
 		if ru {
@@ -77,12 +120,49 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	v.PriceBasis = e.DisplayPriceBasis()
 	v.ActiveChildBenefitKey = pc.ActiveChildBenefitKey
 	v.ActiveDisabilityBenefitKey = pc.ActiveDisabilityBenefitKey
+	v.HousingAndLivingLabel = e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.group_living_housing", nil))
+	v.Horizon = modern.NormalizeCashflowHorizon(horizon)
+	v.HorizonMonths = 1
+	v.BirthTick = pc.BirthTick
+	v.InheritedTick = pc.InheritedTick
+	v.IsHeir = pc.InheritedTick > 0 || pc.DynastyGeneration >= 2
 
-	// 1. Active Income & Payroll Tax
-	var grossSalary, incomeTax kernel.Amount
+	addTax := func(key, label string, amt kernel.Amount) {
+		if amt <= 0 {
+			return
+		}
+		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+			Key: key, Label: label, AmountLocal: amt, Category: "tax",
+		})
+		v.TotalTax += amt
+		v.TotalOutflow += amt
+	}
+	addHousing := func(key, label string, amt kernel.Amount) {
+		if amt <= 0 {
+			return
+		}
+		ln := CashflowLine{Key: key, Label: label, AmountLocal: amt, Category: "housing"}
+		v.HousingLines = append(v.HousingLines, ln)
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{Key: key, Label: label, AmountLocal: amt, Category: "living"})
+		v.TotalHousing += amt
+		v.TotalOutflow += amt
+	}
+	addLiving := func(key, label string, amt kernel.Amount) {
+		if amt <= 0 {
+			return
+		}
+		ln := CashflowLine{Key: key, Label: label, AmountLocal: amt, Category: "living"}
+		v.LivingLines = append(v.LivingLines, ln)
+		v.HousingAndLiving = append(v.HousingAndLiving, ln)
+		v.TotalLiving += amt
+		v.TotalOutflow += amt
+	}
+
+	// 1. Active Income & Progressive Payroll Tax (+ Church Tax)
+	var grossSalary, incomeTax, churchTax kernel.Amount
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
 		grossSal := modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, cc.Currency)
-		grossSalary, incomeTax = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
+		grossSalary, incomeTax, churchTax = e.monthlyIncomeAndTaxBreakdownLocal(ws, actor.ID, pc, car, cc)
 		if grossSal > 0 {
 			v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
 				Key:         "salary",
@@ -93,34 +173,19 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			v.TotalGrossInflow += grossSal
 		}
 		if incomeTax > 0 {
-			v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
-				Key:         "income_tax",
-				Label:       pick("Income & Payroll Tax", "Подоходный налог и взносы"),
-				AmountLocal: incomeTax,
-				Category:    "tax",
-			})
-			v.TotalOutflow += incomeTax
+			addTax("income_tax", pick("Income & Payroll Tax", "Подоходный налог и взносы"), incomeTax)
+		}
+		if churchTax > 0 {
+			addTax("church_tax", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.church_tax", nil)), churchTax)
 		}
 		if pensionContrib := e.monthlyPayrollPensionLocal(ws, pc, car, cc); pensionContrib > 0 {
-			v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
-				Key:         "pension_contrib",
-				Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.pension_contrib", nil)),
-				AmountLocal: pensionContrib,
-				Category:    "tax",
-			})
-			v.TotalOutflow += pensionContrib
+			addTax("pension_contrib", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.pension_contrib", nil)), pensionContrib)
 		}
 		if ws.Clock.Tick < pc.BankruptUntilTick {
-			netSal := grossSalary - incomeTax
+			netSal := grossSalary - incomeTax - churchTax
 			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 			if garnish := modern.ComputeCountryWageGarnishment(cc.ISO3, modern.GarnishKindBankruptcy, netSal, scaledWage); garnish > 0 {
-				v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
-					Key:         "bankruptcy_garnishment",
-					Label:       pick("Bankruptcy Wage Garnishment", "Удержание по банкротству"),
-					AmountLocal: garnish,
-					Category:    "tax",
-				})
-				v.TotalOutflow += garnish
+				addTax("bankruptcy_garnishment", pick("Bankruptcy Wage Garnishment", "Удержание по банкротству"), garnish)
 			}
 		}
 	}
@@ -236,77 +301,54 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			}
 		}
 	}
-	// Youth pocket money (12-17) & enrolled university student living allowance (18-24) from living parents
-	// (mirrors household/wealth_family.go ProcessYouthAndStudentAllowances so teens/students never see ghost cash).
+	// Youth pocket money (6-17, age-banded + pocket spend) & enrolled university student living allowance (18-24, capToBudget)
+	// mirrors household/wealth_family.go ProcessYouthAndStudentAllowances 1:1.
+	var youthPocketSpend kernel.Amount
 	if scaledWageAllow := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]); scaledWageAllow > 0 {
-		hasQualifyingParent := func(minStrength float64, minBal kernel.Amount) bool {
-			found := false
-			ws.Graph.ForEachOutgoing(actor.ID, kernel.RelParent, func(edge *kernel.Relation) bool {
-				pEnt := ws.Entities.Get(edge.To)
-				if pEnt == nil || !pEnt.Alive || edge.Strength < minStrength {
-					return true
-				}
-				if ws.Ledger.Balance(pEnt.ID, cc.Currency) >= minBal {
-					found = true
-					return false
-				}
-				return true
-			})
-			return found
-		}
-		if pc.AgeYears >= 12 && pc.AgeYears <= 17 {
-			var frac float64
-			switch pc.FamilyWealthClass {
-			case modern.FamilyClassWorkingClass:
-				frac = 0.005
-			case modern.FamilyClassMiddleClass:
-				frac = 0.015
-			case modern.FamilyClassAffluent:
-				frac = 0.035
-			case modern.FamilyClassUltraWealthy:
-				frac = 0.060
-			}
-			if frac > 0 {
-				if target, errA := kernel.MulDiv(scaledWageAllow, int64(math.Round(frac*10_000)), 10_000); errA == nil && target >= 50 && hasQualifyingParent(40.0, scaledWageAllow*2) {
-					v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
-						Key:         "youth_allowance",
-						Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.youth_allowance", nil)),
-						AmountLocal: target,
-						Category:    "active_inflow",
-					})
-					v.TotalGrossInflow += target
-				}
+		if pc.AgeYears >= 6 && pc.AgeYears <= 17 {
+			target := modern.ComputeYouthAllowanceTarget(scaledWageAllow, pc.FamilyWealthClass, pc.AgeYears)
+			if avail := household.EstimateParentAllowanceAvailable(ws, e.Components, actor.ID, cc.Currency, 40.0, scaledWageAllow*2, target, false); avail > 0 {
+				v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+					Key:         "youth_allowance",
+					Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.youth_allowance", nil)),
+					AmountLocal: avail,
+					Category:    "active_inflow",
+				})
+				v.TotalGrossInflow += avail
+				youthPocketSpend = modern.ComputeYouthPocketSpend(avail, pc.YouthAllowancePolicy)
 			}
 		} else if pc.AgeYears >= 18 && pc.AgeYears <= 24 && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && !pc.StudentAllowancePaused {
-			var tierForCost string
-			var share float64
-			switch pc.FamilyWealthClass {
-			case modern.FamilyClassWorkingClass:
-				tierForCost, share = modern.LifestyleFrugal, 0.25
-			case modern.FamilyClassMiddleClass:
-				tierForCost, share = modern.LifestyleFrugal, 0.45
-			case modern.FamilyClassAffluent:
-				tierForCost, share = modern.LifestyleModest, 0.85
-			case modern.FamilyClassUltraWealthy:
-				tierForCost, share = modern.LifestyleComfortable, 1.15
-			}
-			if share > 0 {
-				probePC := pc
-				probePC.LifestyleTier = tierForCost
-				_, _, baseLiving := household.EstimateMonthlyLivingCost(ws, city, cc, probePC, false)
-				if target, errA := kernel.MulDiv(baseLiving, int64(math.Round(share*10_000)), 10_000); errA == nil && target >= 100 {
-					resMin := scaledWageAllow * 3
-					if pc.FamilyWealthClass == modern.FamilyClassWorkingClass {
-						resMin = scaledWageAllow * 6
-					}
-					if hasQualifyingParent(50.0, resMin+target) {
-						v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
-							Key:         "student_allowance",
-							Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.student_allowance", nil)),
-							AmountLocal: target,
-							Category:    "active_inflow",
-						})
-						v.TotalGrossInflow += target
+			if grossSalary < (scaledWageAllow*70)/100 {
+				var tierForCost string
+				var share float64
+				switch pc.FamilyWealthClass {
+				case modern.FamilyClassWorkingClass:
+					tierForCost, share = modern.LifestyleFrugal, 0.25
+				case modern.FamilyClassMiddleClass:
+					tierForCost, share = modern.LifestyleFrugal, 0.45
+				case modern.FamilyClassAffluent:
+					tierForCost, share = modern.LifestyleModest, 0.85
+				case modern.FamilyClassUltraWealthy:
+					tierForCost, share = modern.LifestyleComfortable, 1.15
+				}
+				if share > 0 {
+					probePC := pc
+					probePC.LifestyleTier = tierForCost
+					_, _, baseLiving := household.EstimateMonthlyLivingCost(ws, city, cc, probePC, false)
+					if target, errA := kernel.MulDiv(baseLiving, int64(math.Round(share*10_000)), 10_000); errA == nil && target >= 100 {
+						resMin := scaledWageAllow * 3
+						if pc.FamilyWealthClass == modern.FamilyClassWorkingClass {
+							resMin = scaledWageAllow * 6
+						}
+						if avail := household.EstimateParentAllowanceAvailable(ws, e.Components, actor.ID, cc.Currency, 50.0, resMin+target, target, true); avail > 0 {
+							v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+								Key:         "student_allowance",
+								Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.student_allowance", nil)),
+								AmountLocal: avail,
+								Category:    "active_inflow",
+							})
+							v.TotalGrossInflow += avail
+						}
 					}
 				}
 			}
@@ -368,6 +410,8 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 				continue
 			}
 			cTaxRate := cc.IncomeTaxRate
+			cISO3 := cc.ISO3
+			cRegion := cc.Region
 			rentIdx := 1.0
 			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
 				if pCi, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasC {
@@ -377,11 +421,13 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 					if pCt := ws.Entities.Get(pCi.CountryID); pCt != nil {
 						if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](pCt, e.Components, modern.CompCountry); hasCC {
 							cTaxRate = pCC.IncomeTaxRate
+							cISO3 = pCC.ISO3
+							cRegion = pCC.Region
 						}
 					}
 				}
 			}
-			pt, ins := modern.ComputeMonthlyPropertyCarry(prop.CurrentValue, cTaxRate, prop.PropertyClass)
+			pt, ins := modern.ComputeMonthlyPropertyCarryForCountry(prop.CurrentValue, cISO3, cRegion, cTaxRate, prop.PropertyClass)
 			propTaxSum += modern.ConvertCurrencyFX(ws, pt, prop.Currency, cc.Currency)
 			propInsSum += modern.ConvertCurrencyFX(ws, ins, prop.Currency, cc.Currency)
 
@@ -517,13 +563,10 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	addPassive("state_pension", "State Pension & Annuity", "Госпенсия и аннуитет", statePensionIn)
 
 	if propTaxSum > 0 {
-		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
-			Key: "property_tax", Label: pick("Property Taxes", "Налог на недвижимость"), AmountLocal: propTaxSum, Category: "tax",
-		})
-		v.TotalOutflow += propTaxSum
+		addTax("property_tax", pick("Property Taxes", "Налог на недвижимость"), propTaxSum)
 	}
 
-	// 3. Housing & Living Outflows
+	// 3. Housing vs Living Outflows (UP-17, UP-80: separate Rent/Housing from Food & Daily Living + all live monthly outflows)
 	ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
 	sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 	agg := e.itemAggregateEffects(ws, actor.ID)
@@ -540,22 +583,16 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		housingLineAmt = leaseContractRent
 	}
 	if housingLineAmt > 0 {
-		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-			Key: "housing_rent", Label: pick("Primary Housing & Rent", "Основное жильё и аренда"), AmountLocal: housingLineAmt, Category: "living",
-		})
-		v.TotalOutflow += housingLineAmt
+		addHousing("housing_rent", pick("Primary Housing & Rent", "Основное жильё и аренда"), housingLineAmt)
 	}
 	if livingEst > 0 {
-		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-			Key: "food_living", Label: pick("Living, Utilities & Lifestyle", "Питание, быт и образ жизни"), AmountLocal: livingEst, Category: "living",
-		})
-		v.TotalOutflow += livingEst
+		addLiving("food_living", pick("Living, Utilities & Lifestyle", "Питание, быт и образ жизни"), livingEst)
+	}
+	if youthPocketSpend > 0 {
+		addLiving("youth_pocket_spend", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.youth_pocket_spend", nil)), youthPocketSpend)
 	}
 	if propInsSum > 0 {
-		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-			Key: "property_ins", Label: pick("Building & Hazard Insurance", "Страхование недвижимости"), AmountLocal: propInsSum, Category: "living",
-		})
-		v.TotalOutflow += propInsSum
+		addHousing("property_ins", pick("Building & Hazard Insurance", "Страхование недвижимости"), propInsSum)
 	}
 
 	nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
@@ -563,12 +600,220 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	if car, hasC, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasC {
 		carPtr = &car
 	}
+	scaledWageCF := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	if pc.AgeYears >= 18 && scaledWageCF > 0 {
+		// 3a. Childcare & child upkeep (mirrors payMonthlyUpkeep).
+		var minorAges, nonCustAges []int
+		ws.Graph.ForEachOutgoing(actor.ID, kernel.RelChild, func(edge *kernel.Relation) bool {
+			cEnt := ws.Entities.Get(edge.To)
+			if cEnt == nil || !cEnt.Alive {
+				return true
+			}
+			if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, e.Components, modern.CompPerson); okC && cpc.AgeYears < 18 {
+				ageMo := cpc.AgeYears*12 + int(ws.Clock.Tick%12)
+				if modern.RelationCustody(edge) == modern.CustodyPrimaryOther {
+					nonCustAges = append(nonCustAges, ageMo)
+				} else {
+					minorAges = append(minorAges, ageMo)
+				}
+			}
+			return true
+		})
+		if len(minorAges) > 0 || len(nonCustAges) > 0 {
+			childCost := modern.ComputeChildUpkeepMonthlyWithLifestyle(scaledWageCF, minorAges, cc.ISO3, pc.ChildCareTier, pc.LifestyleTier, city.CostOfLivingMult) +
+				modern.ComputeChildUpkeepMonthlyWithLifestyle(scaledWageCF, nonCustAges, cc.ISO3, pc.ChildCareTier, pc.LifestyleTier, city.CostOfLivingMult)/2
+			addLiving("childcare_upkeep", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.childcare_upkeep", nil)), childCost)
+		}
+
+		// 3b. Daily commute (employed non-retired adults only; deduped when owning a vehicle).
+		if pc.CommuteMode != "" && grossSalary > 0 && !pc.Retired {
+			cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+			costFrac := cEff.CostWageFrac
+			if pc.CommuteMode == modern.CommuteCar && agg.HasVehicle {
+				costFrac *= 0.40
+			}
+			commuteAmt := kernel.Amount(math.Round(float64(scaledWageCF) * costFrac))
+			addLiving("commute_cost", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.commute_cost", nil)), commuteAmt)
+		}
+
+		// 3c. Therapy, psych meds, HRT, gambling therapy, and special-needs child care.
+		var careMedCost kernel.Amount
+		if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH && hc != nil {
+			prof := modern.HealthProfileFor(cc)
+			oopFrac := prof.OOPShare
+			if agg.MedicalCostDiscount > 0 {
+				oopFrac *= (1.0 - clampFloat(agg.MedicalCostDiscount, 0, 0.85))
+			}
+			if hc.TherapyActive {
+				careMedCost += modern.ComputeHealthServiceCostLocal(ws, e.Components, &city, &cc, 14_000, oopFrac)
+			}
+			if hc.PsychMedActive {
+				careMedCost += modern.ComputeHealthServiceCostLocal(ws, e.Components, &city, &cc, 6_000, oopFrac)
+			}
+			if hc.Gambling != nil && hc.Gambling.InTherapy && !hc.TherapyActive {
+				careMedCost += modern.ComputeHealthServiceCostLocal(ws, e.Components, &city, &cc, 14_000, oopFrac)
+			}
+			// 3d. Pets upkeep.
+			var petCost kernel.Amount
+			for _, pet := range hc.Pets {
+				if spec := modern.PetSpeciesSpec(pet.Species); spec.UpkeepUSD > 0 {
+					petCost += modern.ScaleUSD2026LocalPPP(ws, e.Components, &city, &cc, spec.UpkeepUSD)
+				}
+			}
+			addLiving("pet_upkeep", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.pet_upkeep", nil)), petCost)
+		}
+		if pc.HRTActive {
+			prof := modern.HealthProfileFor(cc)
+			oopFrac := prof.OOPShare
+			if agg.MedicalCostDiscount > 0 {
+				oopFrac *= (1.0 - clampFloat(agg.MedicalCostDiscount, 0, 0.85))
+			}
+			careMedCost += modern.ComputeHealthServiceCostLocal(ws, e.Components, &city, &cc, 6_500, oopFrac)
+		}
+		snOOP := modern.AssistiveDeviceOOPMultiplier(cc.HealthcareRegime, pc.BankingTier != "unbanked")
+		ws.Graph.ForEachOutgoing(actor.ID, kernel.RelChild, func(edge *kernel.Relation) bool {
+			if cEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); cEnt != nil && cEnt.Alive {
+				if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, e.Components, modern.CompPerson); okC && cpc.ChildDev != nil && cpc.ChildDev.SpecialNeedsCarePlan != "" {
+					if baseUSD := modern.SpecialNeedsCareMonthlyUSD(cpc.ChildDev.SpecialNeedsCarePlan); baseUSD > 0 {
+						careMedCost += modern.ComputeHealthServiceCostLocal(ws, e.Components, &city, &cc, baseUSD, snOOP)
+					}
+				}
+			}
+			return true
+		})
+		addLiving("therapy_meds", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.therapy_meds", nil)), careMedCost)
+
+		// 3e. Active hobbies upkeep (robotics + club/gear upkeep).
+		if hob := e.actorHobbies(ws, actor); hob != nil {
+			var hobbyCost kernel.Amount
+			for _, r := range hob.Hobbies {
+				if !r.Active || r.InjuryPaused {
+					continue
+				}
+				if r.Discipline == modern.HobbyRobotics {
+					if fee, errH := kernel.MulDiv(scaledWageCF, 4, 100); errH == nil && fee > 0 {
+						hobbyCost += fee
+					}
+				} else if !pc.HasAnyEnrolledDegree() {
+					if bps := modern.HobbyMonthlyUpkeepBps(r.Discipline); bps > 0 {
+						if fee, errH := kernel.MulDiv(scaledWageCF, bps, 10_000); errH == nil && fee > 0 {
+							hobbyCost += fee
+						}
+					}
+				}
+			}
+			addLiving("hobby_upkeep", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.hobby_upkeep", nil)), hobbyCost)
+		}
+
+		// 3f. Social circles, congregation & expanded relationship upkeep.
+		var socialCost kernel.Amount
+		if soc, okS, _ := kernel.BorrowComponent[modern.SocialProfileComponent](actor, e.Components, modern.CompSocial); okS {
+			hasPartner := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
+			prios := modern.NormalizeCirclePriorities(soc.CirclePriorities, hasPartner)
+			highCount := 0
+			for _, c := range modern.AllCircles {
+				if prios[c] == modern.PrioHigh {
+					highCount++
+				}
+			}
+			_, _, vipCount := modern.ComputeSocialCirclesBW(*soc, pc.AgeYears, hasPartner)
+			if highCount > 0 || vipCount > 0 {
+				pct := int64(3)
+				if highCount > 1 {
+					pct += int64(highCount - 1)
+				}
+				if vipCount >= 2 {
+					pct++
+				}
+				if pct > 6 {
+					pct = 6
+				}
+				if fee, errS := kernel.MulDiv(scaledWageCF, pct, 100); errS == nil && fee > 0 {
+					socialCost += fee
+				}
+			}
+		}
+		if modern.ReligiosityLevel(pc.Religiosity) == modern.ReligiosityDevout &&
+			pc.ReligionID != "" && pc.ReligionID != string(modern.ReligionUnaffiliated) &&
+			pc.LifestyleTier != modern.LifestyleFrugal && pc.UnemployedMonths == 0 {
+			if fee, errC := kernel.MulDiv(scaledWageCF, 150, 10_000); errC == nil && fee > 0 {
+				socialCost += fee
+			}
+		}
+		if modern.HasActiveAffairEdge(ws, actor.ID) {
+			if fee, errA := kernel.MulDiv(scaledWageCF, 6, 100); errA == nil && fee > 0 {
+				socialCost += fee
+			}
+		}
+		if committed := modern.CountCommittedPartners(ws, actor.ID); committed > 1 {
+			if fee, errP := kernel.MulDiv(scaledWageCF, int64(committed-1)*4, 100); errP == nil && fee > 0 {
+				socialCost += fee
+			}
+		}
+		if pc.ContraceptionStance == modern.ContraceptionBarrierPill {
+			if fee, errB := kernel.MulDiv(scaledWageCF, 1, 100); errB == nil && fee > 0 {
+				hp := modern.HealthProfileForISO(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, cc.LifeExpectancy)
+				switch hp.Regime {
+				case modern.HealthRegimeUTF:
+					fee = 0
+				case modern.HealthRegimeUSI:
+					fee = kernel.Amount(math.Round(float64(fee) * 0.5))
+				}
+				socialCost += fee
+			}
+		}
+		addLiving("social_circles", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.social_circles", nil)), socialCost)
+
+		// 3g. Elder care (parents + self 65+).
+		var elderCost kernel.Amount
+		ws.Graph.ForEachOutgoing(actor.ID, kernel.RelParent, func(edge *kernel.Relation) bool {
+			if modern.IsEstrangedEdge(edge) {
+				return true
+			}
+			pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID))
+			if pEnt == nil || !pEnt.Alive {
+				return true
+			}
+			mode := modern.GetParentCareMode(pc, pEnt.ID)
+			if mode == modern.ParentCareNone {
+				return true
+			}
+			var phc *modern.HealthComponent
+			if hcP, okP, _ := kernel.BorrowComponent[modern.HealthComponent](pEnt, e.Components, modern.CompHealth); okP {
+				phc = hcP
+			}
+			var ea *modern.ElderAutonomyState
+			if phc != nil {
+				ea = phc.ElderAutonomy
+			}
+			elderCost += modern.ParentCareMonthlyCostForNeed(mode, ea, scaledWageCF)
+			return true
+		})
+		if pc.AgeYears >= 65 {
+			var ea *modern.ElderAutonomyState
+			if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH && hc != nil {
+				ea = hc.ElderAutonomy
+			}
+			selfMode := modern.NormalizeSelfElderCareMode(pc.SelfElderCareMode)
+			elderCost += modern.SelfElderCareMonthlyCostLocal(selfMode, ea, scaledWageCF)
+		}
+		addLiving("elder_care", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.elder_care", nil)), elderCost)
+	}
+
+	// 3h. Personal Rituals (PPP/CPI scaled, any eligible age).
+	if len(pc.Rituals) > 0 && e.Bundle != nil {
+		var ritualCost kernel.Amount
+		for _, rid := range pc.Rituals {
+			if rdef, okR := e.Bundle.Rituals[rid]; okR && rdef.MonthlyCostUSD > 0 {
+				ritualCost += modern.ScaleUSD2026LocalPPP(ws, e.Components, &city, &cc, rdef.MonthlyCostUSD)
+			}
+		}
+		addLiving("ritual_upkeep", e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.ritual_upkeep", nil)), ritualCost)
+	}
+
 	itemUpkeep := modern.EstimateMonthlyItemUpkeep(ws, e.Components, e.Bundle, actor.ID, &city, &cc, carPtr, nwUSD)
 	if itemUpkeep > 0 {
-		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-			Key: "item_upkeep", Label: pick("Subscriptions & Gear Upkeep", "Подписки и обслуживание вещей"), AmountLocal: itemUpkeep, Category: "living",
-		})
-		v.TotalOutflow += itemUpkeep
+		addLiving("item_upkeep", pick("Subscriptions & Gear Upkeep", "Подписки и обслуживание вещей"), itemUpkeep)
 	}
 	if pc.UnionActive && pc.AgeYears >= 18 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
@@ -577,10 +822,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			empSalLocal = modern.ConvertCurrencyFX(ws, carPtr.MonthlySalary, carPtr.Currency, cc.Currency)
 		}
 		if dues := modern.ComputeUnionMonthlyDues(empSalLocal, scaledWage); dues > 0 {
-			v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-				Key: "union_dues", Label: pick("Trade Union Dues", "Профсоюзный взнос"), AmountLocal: dues, Category: "living",
-			})
-			v.TotalOutflow += dues
+			addLiving("union_dues", pick("Trade Union Dues", "Профсоюзный взнос"), dues)
 		}
 	}
 	if bizPremisesSavings > 0 {
@@ -610,10 +852,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			taxOutContractAmt += amt
 		case "rent":
 			if pc.PrimaryLeaseContractID != c.ID {
-				v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
-					Key: "other_rent", Label: pick("Secondary Lease", "Прочая аренда"), AmountLocal: amt, Category: "living",
-				})
-				v.TotalOutflow += amt
+				addHousing("other_rent", pick("Secondary Lease", "Прочая аренда"), amt)
 			}
 		default:
 			if c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt {
@@ -622,10 +861,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		}
 	}
 	if taxOutContractAmt > 0 {
-		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
-			Key: "other_tax", Label: pick("Statutory Tax Contracts", "Налоговые обязательства"), AmountLocal: taxOutContractAmt, Category: "tax",
-		})
-		v.TotalOutflow += taxOutContractAmt
+		addTax("other_tax", pick("Statutory Tax Contracts", "Налоговые обязательства"), taxOutContractAmt)
 	}
 	addDebt := func(key, en, r string, amt kernel.Amount) {
 		if amt <= 0 {
@@ -640,7 +876,13 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	addDebt("credit_line", "Credit Line Min Payment", "Кредитная линия (мин. платёж)", clAmt)
 	addDebt("other_debt", "Student & Unsecured Debt", "Образовательный и прочие кредиты", otherDebtAmt)
 
-	// 5. KPIs & Annual (x12) + YTD realized rollups (v2.18.0 H2)
+	// UP-81: Total debt exposure & HasDebt flag so UI hides $0 debt cleanly.
+	totalDebtRes := modern.EstimateTotalDebtReserve(ws, e.Components, actor.ID)
+	v.TotalDebtLocal = modern.ConvertCurrencyFX(ws, totalDebtRes, ws.ReserveCurrency(), cc.Currency)
+	v.TotalDebtMinor = int64(v.TotalDebtLocal)
+	v.HasDebt = v.TotalDebtLocal > 0 || v.TotalDebtService > 0
+
+	// 5. KPIs & Standardized Horizons (1M / YTD / 1Y / 5Y / Since Birth / Since Inheritance, UP-22 & UP-23)
 	v.NetMonthlySurplus = v.TotalGrossInflow - v.TotalOutflow
 	v.AnnualGrossInflow = v.TotalGrossInflow * 12
 	v.AnnualOutflow = v.TotalOutflow * 12
@@ -675,7 +917,153 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		burn := -v.NetMonthlySurplus
 		v.CashRunwayMonths = int(liqLocal / burn)
 	}
+
+	// Build all canonical horizons scaling BOTH headline KPIs AND itemized category groups consistently.
+	livedMonths := max(1, int(ws.Clock.Tick-pc.BirthTick)+1)
+	if pc.BirthTick < 0 && livedMonths < pc.AgeYears*12 {
+		livedMonths = max(1, pc.AgeYears*12)
+	}
+	resCcy := ws.ReserveCurrency()
+	lifeInLocal := modern.ConvertCurrencyFX(ws, pc.LifetimeInflowUSD, resCcy, cc.Currency)
+	lifeOutLocal := modern.ConvertCurrencyFX(ws, pc.LifetimeOutflowUSD, resCcy, cc.Currency)
+	postInhInLocal := modern.ConvertCurrencyFX(ws, pc.PostInheritInflowUSD, resCcy, cc.Currency)
+	postInhOutLocal := modern.ConvertCurrencyFX(ws, pc.PostInheritOutflowUSD, resCcy, cc.Currency)
+
+	fiveYMonths := min(60, livedMonths)
+	v.Horizons = map[string]CashflowHorizonSummary{
+		modern.HorizonMonth: buildCashflowHorizonSummary(v, modern.HorizonMonth, 1, v.TotalGrossInflow, v.TotalOutflow),
+		modern.HorizonYTD:   buildCashflowHorizonSummary(v, modern.HorizonYTD, int(monthsInYear), v.YTDRealizedInflow, v.YTDRealizedOutflow),
+		modern.HorizonYear:  buildCashflowHorizonSummary(v, modern.HorizonYear, 12, v.AnnualGrossInflow, v.AnnualOutflow),
+		modern.Horizon5Y:    buildCashflowHorizonSummary(v, modern.Horizon5Y, fiveYMonths, v.TotalGrossInflow*kernel.Amount(fiveYMonths), v.TotalOutflow*kernel.Amount(fiveYMonths)),
+		modern.HorizonBirth: buildCashflowHorizonSummary(v, modern.HorizonBirth, livedMonths,
+			preferRealizedOrScaled(lifeInLocal, v.TotalGrossInflow, livedMonths),
+			preferRealizedOrScaled(lifeOutLocal, v.TotalOutflow, livedMonths)),
+	}
+	if v.IsHeir {
+		inhMonths := max(1, int(ws.Clock.Tick-pc.InheritedTick)+1)
+		v.Horizons[modern.HorizonInheritance] = buildCashflowHorizonSummary(v, modern.HorizonInheritance, inhMonths,
+			preferRealizedOrScaled(postInhInLocal, v.TotalGrossInflow, inhMonths),
+			preferRealizedOrScaled(postInhOutLocal, v.TotalOutflow, inhMonths))
+	}
+
+	// If caller requested a non-month horizon, apply its consistently scaled KPIs & itemized lines onto top-level fields.
+	if v.Horizon != modern.HorizonMonth {
+		sel, okSel := v.Horizons[v.Horizon]
+		if !okSel {
+			sel = v.Horizons[modern.HorizonMonth]
+			v.Horizon = modern.HorizonMonth
+		}
+		v.HorizonMonths = sel.Months
+		v.ActiveIncome = sel.ActiveIncome
+		v.PassiveIncome = sel.PassiveIncome
+		v.TaxAndStatutory = sel.TaxAndStatutory
+		v.HousingLines = sel.HousingLines
+		v.LivingLines = sel.LivingLines
+		v.HousingAndLiving = sel.HousingAndLiving
+		v.DebtService = sel.DebtService
+		v.TotalGrossInflow = sel.GrossInflow
+		v.TotalPassiveInflow = sel.PassiveInflow
+		v.TotalOutflow = sel.TotalOutflow
+		v.TotalTax = sel.TotalTax
+		v.TotalHousing = sel.TotalHousing
+		v.TotalLiving = sel.TotalLiving
+		v.TotalDebtService = sel.TotalDebtService
+		v.NetMonthlySurplus = sel.NetSurplus
+		v.SavingsRatePct = sel.SavingsRatePct
+	}
 	return v
+}
+
+func preferRealizedOrScaled(realized, monthly kernel.Amount, months int) kernel.Amount {
+	if realized > 0 {
+		return realized
+	}
+	return monthly * kernel.Amount(max(1, months))
+}
+
+func scaleCashflowLines(lines []CashflowLine, baseTotal, targetTotal kernel.Amount, months int) []CashflowLine {
+	if len(lines) == 0 {
+		return nil
+	}
+	out := make([]CashflowLine, len(lines))
+	for i, ln := range lines {
+		cp := ln
+		if ln.Category == "info" {
+			cp.AmountLocal = ln.AmountLocal * kernel.Amount(max(1, months))
+		} else if baseTotal > 0 && targetTotal >= 0 {
+			if scaled, err := kernel.MulDiv(ln.AmountLocal, int64(targetTotal), int64(baseTotal)); err == nil {
+				cp.AmountLocal = scaled
+			} else {
+				cp.AmountLocal = ln.AmountLocal * kernel.Amount(max(1, months))
+			}
+		} else {
+			cp.AmountLocal = ln.AmountLocal * kernel.Amount(max(1, months))
+		}
+		out[i] = cp
+	}
+	return out
+}
+
+func sumCashflowLines(lines []CashflowLine) kernel.Amount {
+	var sum kernel.Amount
+	for _, ln := range lines {
+		if ln.Category != "info" {
+			sum += ln.AmountLocal
+		}
+	}
+	return sum
+}
+
+func buildCashflowHorizonSummary(base CashflowBreakdownView, horizon string, months int, targetIn, targetOut kernel.Amount) CashflowHorizonSummary {
+	if months < 1 {
+		months = 1
+	}
+	act := scaleCashflowLines(base.ActiveIncome, base.TotalGrossInflow, targetIn, months)
+	pas := scaleCashflowLines(base.PassiveIncome, base.TotalGrossInflow, targetIn, months)
+	tax := scaleCashflowLines(base.TaxAndStatutory, base.TotalOutflow, targetOut, months)
+	hou := scaleCashflowLines(base.HousingLines, base.TotalOutflow, targetOut, months)
+	liv := scaleCashflowLines(base.LivingLines, base.TotalOutflow, targetOut, months)
+	hl := scaleCashflowLines(base.HousingAndLiving, base.TotalOutflow, targetOut, months)
+	dbt := scaleCashflowLines(base.DebtService, base.TotalOutflow, targetOut, months)
+
+	gross := targetIn
+	if s := sumCashflowLines(act) + sumCashflowLines(pas); s > 0 && base.TotalGrossInflow > 0 {
+		gross = s
+	}
+	passive := sumCashflowLines(pas)
+	totalTax := sumCashflowLines(tax)
+	totalHousing := sumCashflowLines(hou)
+	totalLiving := sumCashflowLines(liv)
+	totalDebt := sumCashflowLines(dbt)
+	outflow := targetOut
+	if s := totalTax + totalHousing + totalLiving + totalDebt; s > 0 && base.TotalOutflow > 0 {
+		outflow = s
+	}
+	net := gross - outflow
+	savPct := 0.0
+	if netInc := gross - totalTax; netInc > 0 {
+		savPct = (float64(net) / float64(netInc)) * 100.0
+	}
+	return CashflowHorizonSummary{
+		Horizon:          horizon,
+		Months:           months,
+		GrossInflow:      gross,
+		PassiveInflow:    passive,
+		TotalOutflow:     outflow,
+		TotalTax:         totalTax,
+		TotalHousing:     totalHousing,
+		TotalLiving:      totalLiving,
+		TotalDebtService: totalDebt,
+		NetSurplus:       net,
+		SavingsRatePct:   savPct,
+		ActiveIncome:     act,
+		PassiveIncome:    pas,
+		TaxAndStatutory:  tax,
+		HousingLines:     hou,
+		LivingLines:      liv,
+		HousingAndLiving: hl,
+		DebtService:      dbt,
+	}
 }
 
 func (e *Engine) estimatePropertyNetRentLocal(ws *kernel.WorldState, prop modern.PropertyComponent, rentIdx float64, targetCcy kernel.ResourceID) kernel.Amount {

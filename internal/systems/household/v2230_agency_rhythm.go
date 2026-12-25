@@ -182,7 +182,7 @@ func (s *System) tickV2230AgencyRhythmSanctuary(
 			}
 			if spikeBps > 0 {
 				scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-				baseLiving := modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
+				baseLiving := modern.ComputeBaseLivingCostForCountry(scaledWage, city.CostOfLivingMult, cc.GDPPerCapitaUSD, pc.LifestyleTier)
 				// Utility slice ~12% of base living, scaled by seasonal spikeBps (0..18% -> ~0..2.2% of base living).
 				if utilSlice, errU := kernel.MulDiv(baseLiving, 1200, 10_000); errU == nil && utilSlice > 0 {
 					if extraUtil, errE := kernel.MulDiv(utilSlice, spikeBps, 10_000); errE == nil && extraUtil > 0 {
@@ -343,7 +343,7 @@ func (s *System) tickV2230AgencyRhythmSanctuary(
 				continue
 			}
 			if def.MonthlyCostUSD > 0 {
-				localCost := modern.ConvertCurrencyFX(ws, def.MonthlyCostUSD, ws.ReserveCurrency(), cc.Currency)
+				localCost := modern.ScaleUSD2026LocalPPP(ws, ctx.Components, &city, &cc, def.MonthlyCostUSD)
 				if localCost > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) >= localCost {
 					_ = ws.Ledger.Transfer(tick, ent.ID, cc.HouseholdPoolID, cc.Currency, localCost, "ritual:upkeep:"+rid, false)
 				}

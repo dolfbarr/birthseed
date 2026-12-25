@@ -233,6 +233,7 @@ type changeHousingPlan struct {
 	EarlyBreakFee       kernel.Amount
 	NewMonthlyRent      kernel.Amount
 	NewDeposit          kernel.Amount
+	SharedSplitApplied  bool
 	NetCashDue          kernel.Amount // >0 Actor->HHPool, <0 HHPool->Actor refund
 	RentIndex           float64
 	PrimaryPropertyID   kernel.EntityID
@@ -318,9 +319,24 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	shortStay := modern.IsShortStayNomadRent(pc, state.Clock.Tick)
 	newRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, mode, tier, false, false)
-	if shortStay && (mode == modern.HousingRent || mode == modern.HousingRoommates) && newRent > 0 {
-		if adj, errAdj := kernel.MulDiv(newRent, 118, 100); errAdj == nil && adj > 0 {
-			newRent = adj
+	if (mode == modern.HousingRent || mode == modern.HousingRoommates) && newRent > 0 {
+		if pc.CommuteZone != "" {
+			cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+			if cEff.RentMult > 0 && math.Abs(cEff.RentMult-1.0) > 0.001 {
+				newRent = kernel.Amount(math.Round(float64(newRent) * cEff.RentMult))
+			}
+		}
+		if shortStay {
+			if adj, errAdj := kernel.MulDiv(newRent, 118, 100); errAdj == nil && adj > 0 {
+				newRent = adj
+			}
+		}
+	}
+	sharedSplit := false
+	if mode == modern.HousingRent && newRent > 50 && modern.HasSharedHousingPartner(state, h.eng.Components, actor.ID, pc.ResidenceCityID) {
+		if splitRent, errS := kernel.MulDiv(newRent, 6500, 10_000); errS == nil {
+			newRent = max(splitRent, 50)
+			sharedSplit = true
 		}
 	}
 	var newDeposit kernel.Amount
@@ -397,6 +413,7 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			EarlyBreakFee:       earlyBreakFee,
 			NewMonthlyRent:      newRent,
 			NewDeposit:          newDeposit,
+			SharedSplitApplied:  sharedSplit,
 			NetCashDue:          netCashDue,
 			RentIndex:           city.RentIndex,
 			PrimaryPropertyID:   primaryPropID,
@@ -461,11 +478,13 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			Active:     true,
 		})
 		pc.PrimaryLeaseContractID = lease.ID
+		pc.LeaseSharedSplitApplied = p.SharedSplitApplied
 		pc.LeaseDepositHeld = p.NewDeposit
 		pc.LeaseLockUntilTick = ws.Clock.Tick + 12
 		pc.LeaseSignedRentIndex = p.RentIndex
 	} else {
 		pc.PrimaryLeaseContractID = 0
+		pc.LeaseSharedSplitApplied = false
 		pc.LeaseDepositHeld = 0
 		pc.LeaseLockUntilTick = 0
 	}

@@ -150,6 +150,8 @@ strings:
     text: "Покой убежища"
   modern.v2230.moodlet.magnum_opus_pride:
     text: "Гордость за дело жизни"
+  modern.v2230.moodlet.youth_pocket_joy:
+    text: "Радость карманных денег"
 
   # Личные ритуалы (O2)
   modern.v2230.ritual.dawn_5k_run.name:

@@ -16,23 +16,30 @@ func (e *Engine) monthlyIncomeAndTaxLocal(
 	car modern.CareerComponent,
 	residenceCC modern.CountryComponent,
 ) (incomeLocal, taxLocal kernel.Amount) {
-	incomeLocal = modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, residenceCC.Currency)
-	taxRate := residenceCC.IncomeTaxRate
-	if pc.TaxResidencyCountryID != 0 && ws != nil {
-		if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
-			if taxCC, ok, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, e.Components, modern.CompCountry); ok {
-				taxRate = taxCC.IncomeTaxRate
-			}
-		}
-	}
-	if taxRate < 0 {
-		taxRate = 0
-	} else if taxRate > 0.65 {
-		taxRate = 0.65
-	}
-	taxBps := int64(math.Round(taxRate * 10_000))
-	taxLocal, _ = kernel.MulDiv(incomeLocal, taxBps, 10_000)
+	incomeLocal, taxLocal, _ = e.monthlyIncomeAndTaxBreakdownLocal(ws, ws.ActiveActorID, pc, car, residenceCC)
 	return incomeLocal, taxLocal
+}
+
+func (e *Engine) monthlyIncomeAndTaxBreakdownLocal(
+	ws *kernel.WorldState,
+	actorID kernel.EntityID,
+	pc modern.PersonComponent,
+	car modern.CareerComponent,
+	residenceCC modern.CountryComponent,
+) (incomeLocal, taxLocal, churchTaxLocal kernel.Amount) {
+	incomeLocal = modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, residenceCC.Currency)
+	if ws == nil || incomeLocal <= 0 {
+		return incomeLocal, 0, 0
+	}
+	taxPC := pc
+	if taxPC.TaxResidencyCountryID == 0 {
+		taxPC.TaxResidencyCountryID = pc.ResidenceCountryID
+	}
+	bd := modern.EstimateIncomeTaxBreakdown(ws, e.Components, actorID, taxPC, car.Currency, car.MonthlySalary, true, car.EmployerCountryID)
+	pitCcy := bd.HostPITLocal + bd.USResidualLocal
+	taxLocal = modern.ConvertCurrencyFX(ws, pitCcy, car.Currency, residenceCC.Currency)
+	churchTaxLocal = modern.ConvertCurrencyFX(ws, bd.ChurchTaxLocal, car.Currency, residenceCC.Currency)
+	return incomeLocal, taxLocal, churchTaxLocal
 }
 
 func (e *Engine) monthlyPayrollPensionLocal(

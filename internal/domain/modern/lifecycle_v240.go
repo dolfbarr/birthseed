@@ -1,6 +1,7 @@
 package modern
 
 import (
+	"math"
 	"slices"
 
 	"birthseed/internal/kernel"
@@ -15,6 +16,179 @@ const (
 	ChildActCoding    = "coding"
 	ChildActVolunteer = "volunteer"
 )
+
+// Youth pocket money standing policies (ages 6-17, UP-16).
+const (
+	YouthAllowanceSave         = "save"          // 10% spend, 90% save
+	YouthAllowanceBalanced     = "balanced"      // 50% spend, 50% save (default)
+	YouthAllowanceFunFriends   = "fun_friends"   // 85% spend on social warmth & mood
+	YouthAllowanceBooksHobbies = "books_hobbies" // 75% spend on books, study & hobbies
+)
+
+// ValidYouthAllowancePolicies returns the canonical list of youth pocket money policy IDs.
+func ValidYouthAllowancePolicies() []string {
+	return []string{YouthAllowanceSave, YouthAllowanceBalanced, YouthAllowanceFunFriends, YouthAllowanceBooksHobbies}
+}
+
+// IsValidYouthAllowancePolicy reports whether id is a valid youth pocket money policy.
+func IsValidYouthAllowancePolicy(id string) bool {
+	return slices.Contains(ValidYouthAllowancePolicies(), id)
+}
+
+// NormalizeYouthAllowancePolicy defaults empty/unrecognized policies to YouthAllowanceBalanced.
+func NormalizeYouthAllowancePolicy(id string) string {
+	if IsValidYouthAllowancePolicy(id) {
+		return id
+	}
+	return YouthAllowanceBalanced
+}
+
+// YouthAllowanceAgeBandMult returns the age-banded multiplier for pocket money (6-11: 0.35x, 12-14: 0.75x, 15-17: 1.15x).
+func YouthAllowanceAgeBandMult(ageYears int) float64 {
+	switch {
+	case ageYears >= 6 && ageYears <= 11:
+		return 0.35
+	case ageYears >= 12 && ageYears <= 14:
+		return 0.75
+	case ageYears >= 15 && ageYears <= 17:
+		return 1.15
+	default:
+		return 0
+	}
+}
+
+// YouthAllowanceSpendFraction returns the monthly fraction of pocket money spent under policy.
+func YouthAllowanceSpendFraction(policy string) float64 {
+	switch NormalizeYouthAllowancePolicy(policy) {
+	case YouthAllowanceSave:
+		return 0.10
+	case YouthAllowanceFunFriends:
+		return 0.85
+	case YouthAllowanceBooksHobbies:
+		return 0.75
+	default: // balanced
+		return 0.50
+	}
+}
+
+// ComputeYouthAllowanceTarget computes age-banded monthly pocket money target for ages 6-17.
+func ComputeYouthAllowanceTarget(scaledWage kernel.Amount, wealthClass string, ageYears int) kernel.Amount {
+	bandMult := YouthAllowanceAgeBandMult(ageYears)
+	if scaledWage <= 0 || bandMult <= 0 {
+		return 0
+	}
+	var baseFrac float64
+	switch wealthClass {
+	case FamilyClassWorkingClass:
+		baseFrac = 0.005
+	case FamilyClassMiddleClass:
+		baseFrac = 0.015
+	case FamilyClassAffluent:
+		baseFrac = 0.035
+	case FamilyClassUltraWealthy:
+		baseFrac = 0.060
+	default:
+		return 0
+	}
+	bps := int64(math.Round(baseFrac * bandMult * 100_000))
+	if bps <= 0 {
+		return 0
+	}
+	target, err := kernel.MulDiv(scaledWage, bps, 100_000)
+	if err != nil || target < 50 {
+		return 0
+	}
+	return target
+}
+
+// ComputeYouthPocketSpend computes the planned monthly pocket spend amount for a given allowance and policy.
+func ComputeYouthPocketSpend(allowanceLocal kernel.Amount, policy string) kernel.Amount {
+	if allowanceLocal <= 0 {
+		return 0
+	}
+	frac := YouthAllowanceSpendFraction(policy)
+	bps := int64(math.Round(frac * 10_000))
+	spend, err := kernel.MulDiv(allowanceLocal, bps, 10_000)
+	if err != nil || spend < 0 {
+		return 0
+	}
+	if spend > allowanceLocal {
+		return allowanceLocal
+	}
+	return spend
+}
+
+// Canonical financial reporting horizons (UP-22, UP-23).
+const (
+	HorizonMonth       = "month"       // 1M run-rate
+	HorizonYTD         = "ytd"         // Year-to-date
+	HorizonYear        = "year"        // 1Y (12 months)
+	Horizon5Y          = "5y"          // 5 Years (60 months)
+	HorizonBirth       = "birth"       // Since Birth
+	HorizonInheritance = "inheritance" // Since Inheritance (heirs)
+)
+
+// NormalizeCashflowHorizon maps user/wire horizon aliases onto a canonical horizon ID.
+func NormalizeCashflowHorizon(h string) string {
+	switch h {
+	case HorizonYTD:
+		return HorizonYTD
+	case HorizonYear, "annual", "1y":
+		return HorizonYear
+	case Horizon5Y, "5_years":
+		return Horizon5Y
+	case HorizonBirth, "lifetime", "all":
+		return HorizonBirth
+	case HorizonInheritance, "since_inheritance":
+		return HorizonInheritance
+	default:
+		return HorizonMonth
+	}
+}
+
+// FilterJournalByHorizon filters JournalHistory strictly by actual tick window (fixing 3-month vs 1-month cadence slicing, UP-23).
+func FilterJournalByHorizon(pts []JournalPoint, currentTick, birthTick, inheritedTick kernel.Tick, horizon string) []JournalPoint {
+	if len(pts) == 0 {
+		return nil
+	}
+	var cutoff kernel.Tick
+	switch horizon {
+	case "1y", HorizonYear:
+		if currentTick > 12 {
+			cutoff = currentTick - 12
+		}
+	case "2y", "24m":
+		if currentTick > 24 {
+			cutoff = currentTick - 24
+		}
+	case Horizon5Y, "5_years":
+		if currentTick > 60 {
+			cutoff = currentTick - 60
+		}
+	case HorizonBirth, "lifetime":
+		cutoff = birthTick
+	case HorizonInheritance, "since_inheritance":
+		if inheritedTick > 0 {
+			cutoff = inheritedTick
+		} else {
+			cutoff = birthTick
+		}
+	default: // "all" or empty: return all points
+		out := make([]JournalPoint, len(pts))
+		copy(out, pts)
+		return out
+	}
+	out := make([]JournalPoint, 0, len(pts))
+	for _, pt := range pts {
+		if pt.Tick >= cutoff {
+			out = append(out, pt)
+		}
+	}
+	if len(out) == 0 {
+		out = append(out, pts[len(pts)-1])
+	}
+	return out
+}
 
 // Active retirement pursuit IDs (retired or age 65+, v2.4.0 G3).
 const (

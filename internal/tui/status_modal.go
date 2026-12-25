@@ -597,10 +597,10 @@ func (m *Model) renderHealthPillar(w int, vs sim.VitalStatusBreakdownView) []str
 	out = append(out, RenderWrappedKV(pickLang(ru, "Health:", "Здоровье:"),
 		fmt.Sprintf("%.1f (%s %.1f) · %+.2f%s", vs.HealthEffective, pickLang(ru, "base", "база"), vs.HealthBase, vs.HealthNetMonthly, perMo),
 		w, m.Theme.Label, m.Theme.Value)...)
-	bioExpr := fmt.Sprintf("%.1f = %d + %+.1f (bio) + %+.1f (habits) + %+.1f (chronics)",
+	bioExpr := fmt.Sprintf("%.1f = %d - %.1f (bio) + %+.1f (habits) + %+.1f (chronics)",
 		vs.EffectiveBioAge, vs.AgeYears, vs.BioAgeOffsetYears, vs.HabitBioAgeYears, vs.ChronicBioAgeYears)
 	if ru {
-		bioExpr = fmt.Sprintf("%.1f = %d + %+.1f (био) + %+.1f (прив.) + %+.1f (хрон.)",
+		bioExpr = fmt.Sprintf("%.1f = %d - %.1f (био) + %+.1f (прив.) + %+.1f (хрон.)",
 			vs.EffectiveBioAge, vs.AgeYears, vs.BioAgeOffsetYears, vs.HabitBioAgeYears, vs.ChronicBioAgeYears)
 	}
 	out = append(out, RenderWrappedKV(pickLang(ru, "Bio-Age:", "Биовозраст:"), bioExpr, w, m.Theme.Label, m.Theme.Badge)...)

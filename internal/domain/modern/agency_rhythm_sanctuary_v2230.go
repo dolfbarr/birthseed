@@ -95,6 +95,7 @@ const (
 	MoodletVowGuilt            = "vow_guilt"
 	MoodletSanctuaryCalm       = "sanctuary_calm"
 	MoodletMagnumOpusPride     = "magnum_opus_pride"
+	MoodletYouthPocketJoy      = "youth_pocket_joy"
 )
 
 // Canonical Magnum Opus Passion Project kinds.

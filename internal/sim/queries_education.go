@@ -1032,7 +1032,7 @@ func (*Engine) formatDynamicCareerInterruptEffects(lang, storyletID, choiceID st
 		case "accept_offer":
 			return pick("Sign immediately at offered salary · Ends Job Search", "Подписать контракт сразу · Завершит поиск работы")
 		case "negotiate_comp":
-			return pick("Roll for +12% pay & +2 Rep (small rescind risk)", "Шанс на +12% оклада и +2 Реп. (риск отзыва)")
+			return pick("Ask +12% pay & +2 Rep (real rescind risk when unemployed or weak market)", "Запросить +12% и +2 Реп. (риск отзыва оффера при безработице)")
 		case "decline_offer":
 			return pick("+1 Reputation · Keep searching", "+1 Репутация · Продолжить поиск")
 		}

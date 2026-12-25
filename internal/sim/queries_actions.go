@@ -3240,6 +3240,15 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 			Command:  hubCmd(CmdSetChildhoodActivity, SetChildhoodActivityPayload{Activity: modern.ChildActOlympiad}),
 		},
 		ActionSpec{
+			ID:       "biz:youth_allowance_policy",
+			Category: ActionCatBusinessMoney,
+			Order:    13,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.youth_allowance_policy", nil)),
+			Keywords: "youth pocket money allowance save spend friends books hobbies",
+			Command:  hubCmd(CmdSetYouthAllowancePolicy, SetYouthAllowancePolicyPayload{Policy: modern.YouthAllowanceBalanced}),
+		},
+		ActionSpec{
 			ID:       "wellness:retirement_pursuit",
 			Category: ActionCatWellness,
 			Order:    92,

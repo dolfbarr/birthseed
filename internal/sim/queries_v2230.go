@@ -238,7 +238,7 @@ func (e *Engine) QueryAgencyRhythm(lang string) AgencyRhythmView {
 	if e.Bundle != nil {
 		liquid := ws.Ledger.Balance(actor.ID, cc.Currency)
 		for _, r := range e.Bundle.RitualList() {
-			costLoc := e.ScaleUSD2026ToLocal(r.MonthlyCostUSD, cc.Currency)
+			costLoc := modern.ScaleUSD2026LocalPPP(ws, e.Components, &city, &cc, r.MonthlyCostUSD)
 			isActive := slices.Contains(pc.Rituals, r.ID)
 			avail := true
 			lockReason := ""

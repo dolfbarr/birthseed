@@ -7605,7 +7605,7 @@ strings:
   modern.vital.driver.bw_civic_ops:
     text: "Политика, синдикат, тайны и учёба"
   modern.vital.driver.bw_biz_property:
-    text: "Бизнес и управление недвижимостью"
+    text: "Управление недвижимостью"
   modern.vital.driver.bw_remote_save:
     text: "Экономия удалённого рабочего места"
   modern.vital.driver.bw_admin:
@@ -10676,3 +10676,123 @@ strings:
     text: "Сначала выберите пресет перед удалением"
   ui.v2232.preset_deleted:
     text: "Удалён пресет: %s"
+  ui.cmd.set_youth_allowance_policy:
+    text: "Настроить карманные деньги"
+  modern.action.youth_allowance_policy:
+    text: "Правило карманных денег (6–17 лет)"
+  modern.delta.youth_allowance_policy:
+    text: "Правило карманных денег"
+  modern.chron.youth_allowance_policy_set:
+    text: "Изменено правило карманных денег: {{.Policy}}."
+  modern.youth_allowance_policy.save:
+    text: "Копить (траты 10%)"
+  modern.youth_allowance_policy.balanced:
+    text: "Сбалансированно (траты 50%)"
+  modern.youth_allowance_policy.fun_friends:
+    text: "Друзья и досуг (траты 85%)"
+  modern.youth_allowance_policy.books_hobbies:
+    text: "Книги и хобби (траты 75%)"
+  ui.cashflow.youth_pocket_spend:
+    text: "Карманные траты"
+  ui.cashflow.group_living_housing:
+    text: "Быт и жильё"
+  ui.cashflow.church_tax:
+    text: "Церковный налог"
+  ui.cashflow.childcare_upkeep:
+    text: "Дети и уход"
+  ui.cashflow.commute_cost:
+    text: "Дорога на работу"
+  ui.cashflow.therapy_meds:
+    text: "Терапия, лекарства и уход"
+  ui.cashflow.pet_upkeep:
+    text: "Содержание питомцев"
+  ui.cashflow.hobby_upkeep:
+    text: "Хобби и клубы"
+  ui.cashflow.ritual_upkeep:
+    text: "Личные ритуалы"
+  ui.cashflow.social_circles:
+    text: "Социальные круги и община"
+  ui.cashflow.elder_care:
+    text: "Уход за пожилыми"
+  modern.vital.driver.bw_youth_base:
+    text: "Детство и школьная нагрузка"
+  modern.vital.driver.bw_floor_clamp:
+    text: "Ограничение минимальной нагрузки"
+  modern.vital.driver.hp_moodlets:
+    text: "Эмоциональный фон"
+  modern.vital.driver.hp_routine:
+    text: "Ритм недели"
+  modern.vital.driver.hp_rituals:
+    text: "Личные ритуалы"
+  modern.vital.driver.hp_child_pursuit:
+    text: "Детский спорт"
+  modern.vital.driver.hp_retire_pursuit:
+    text: "Оздоровление на пенсии"
+  modern.vital.driver.hp_military_academy:
+    text: "Подготовка в военной академии"
+  modern.vital.driver.hp_cardiac_rehab:
+    text: "Кардиореабилитация"
+  modern.vital.driver.hp_pretrial_detention:
+    text: "Содержание под стражей"
+  modern.vital.driver.mh_ambient:
+    text: "Психоэмоциональное состояние"
+  modern.vital.driver.medical_leave_relief:
+    text: "Больничный отпуск"
+  modern.vital.driver.parental_leave_relief:
+    text: "Отпуск по уходу за ребёнком"
+  modern.vital.driver.property_stress:
+    text: "Ремонт и отдых на даче"
+  modern.vital.driver.relationship_stress:
+    text: "Напряжение в отношениях"
+  modern.vital.driver.rival_stress:
+    text: "Конфликты и соперники"
+  modern.vital.driver.identity_stress:
+    text: "Социальное давление"
+  modern.vital.driver.hobby_competition:
+    text: "Соревновательная нагрузка хобби"
+  modern.vital.driver.elder_care_stress:
+    text: "Нагрузка ухода за пожилыми"
+  modern.vital.driver.moodlet_stress:
+    text: "Ситуативные переживания"
+  modern.vital.driver.stress_ou_recovery:
+    text: "Восстановление в режиме отдыха"
+  modern.vital.driver.stress_ou_drift:
+    text: "Дрейф к базовому стрессу"
+  modern.vital.driver.stress_floor_clamp:
+    text: "Минимальный порог стресса"
+  modern.vital.driver.stress_social_network:
+    text: "Поддержка близких и друзей"
+  modern.vital.driver.stress_child_pursuit:
+    text: "Внешкольный кружок"
+  modern.vital.driver.stress_retire_pursuit:
+    text: "Занятие на пенсии"
+  modern.vital.driver.stress_commute:
+    text: "Напряжение дороги"
+  modern.vital.driver.stress_habits:
+    text: "Привычки и тяга"
+  modern.vital.driver.stress_pretrial_detention:
+    text: "Стресс в СИЗО"
+  modern.vital.driver.buf_partner:
+    text: "Поддержка партнёра"
+  modern.vital.driver.buf_social:
+    text: "Близкие друзья и семья"
+  modern.vital.driver.buf_hobby:
+    text: "Хобби и ритуалы"
+  modern.vital.driver.buf_pet:
+    text: "Питомец"
+  modern.vital.driver.buf_housing:
+    text: "Свой дом и уют"
+  modern.vital.driver.buf_therapy:
+    text: "Психотерапия"
+  modern.vital.driver.buf_trait:
+    text: "Черты стойкости"
+  modern.vital.driver.buf_congregation:
+    text: "Поддержка общины"
+  modern.item.youth_skateboard_scooter:
+    text: "Самокат / скейтборд"
+  modern.item.youth_book_club_shelf:
+    text: "Полка книг и учебников"
+  modern.item.youth_sketch_music_pack:
+    text: "Набор для рисования и музыки"
+  modern.item.youth_handheld_console:
+    text: "Портативная игровая консоль"

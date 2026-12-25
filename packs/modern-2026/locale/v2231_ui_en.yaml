@@ -848,6 +848,8 @@ strings:
     text: "Set Child School Plan"
   modern.cmd.set_childhood_activity:
     text: "Set Childhood Activity"
+  modern.cmd.set_youth_allowance_policy:
+    text: "Set Pocket Money Policy"
   modern.cmd.set_commute_mode:
     text: "Set Commute Mode"
   modern.cmd.set_contact_pin:

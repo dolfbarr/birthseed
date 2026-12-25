@@ -2801,6 +2801,7 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		BucketTotal:      fromBucketTotal,
 	})
 	heirPC.DynastyGeneration = nextGen
+	heirPC.InheritedTick = ws.Clock.Tick
 	heirPC.DynastyFounderID = founderID
 	heirPC.DynastyFoundedTick = foundedTick
 	heirPC.DynastySurnameEN = surEN

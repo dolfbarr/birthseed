@@ -13,12 +13,14 @@ import (
 )
 
 const (
-	CmdSetChildhoodActivity = "modern:cmd:set_childhood_activity"
-	CmdSetRetirementPursuit = "modern:cmd:set_retirement_pursuit"
+	CmdSetChildhoodActivity    = "modern:cmd:set_childhood_activity"
+	CmdSetYouthAllowancePolicy = "modern:cmd:set_youth_allowance_policy"
+	CmdSetRetirementPursuit    = "modern:cmd:set_retirement_pursuit"
 )
 
 func (e *Engine) registerLifecycleV240Commands() {
 	e.RegisterCommand(CmdSetChildhoodActivity, &setChildhoodActivityHandler{eng: e})
+	e.RegisterCommand(CmdSetYouthAllowancePolicy, &setYouthAllowancePolicyHandler{eng: e})
 	e.RegisterCommand(CmdSetRetirementPursuit, &setRetirementPursuitHandler{eng: e})
 }
 
@@ -92,6 +94,81 @@ func (h *setChildhoodActivityHandler) Execute(ctx *kernel.TickContext, plan Acti
 	}
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.childhood_activity_set", map[string]kernel.ParamValue{
 		"Activity": kernel.StrParam(pl.Activity),
+	}), nil)
+	return nil
+}
+
+// --- 1b. CmdSetYouthAllowancePolicy (Ages 6-17, UP-16) ---
+
+type SetYouthAllowancePolicyPayload struct {
+	Policy string `json:"policy"` // save | balanced | fun_friends | books_hobbies
+}
+
+type setYouthAllowancePolicyPlan struct {
+	ActorID kernel.EntityID
+	Policy  string
+}
+
+type setYouthAllowancePolicyHandler struct{ eng *Engine }
+
+func (h *setYouthAllowancePolicyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetYouthAllowancePolicyPayload
+	if len(payload) > 0 {
+		if err := json.Unmarshal(payload, &p); err != nil {
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+		}
+	}
+	pol := strings.ToLower(strings.TrimSpace(p.Policy))
+	if !modern.IsValidYouthAllowancePolicy(pol) {
+		return ActionPlan{}, fmt.Errorf("%w: invalid youth allowance policy %q", ErrInvalidCommand, p.Policy)
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 6 || pc.AgeYears >= 18 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 6,
+			MaxAge: 17,
+			Code:   "modern.err.cmd.age_6_17",
+			Detail: "age_out_of_range",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdSetYouthAllowancePolicy,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.youth_allowance_policy", nil),
+			Before: modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy),
+			After:  pol,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: setYouthAllowancePolicyPlan{
+			ActorID: actor.ID,
+			Policy:  pol,
+		},
+	}, nil
+}
+
+func (h *setYouthAllowancePolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	pl, ok := plan.InternalData.(setYouthAllowancePolicyPlan)
+	if !ok {
+		return ErrInvalidCommand
+	}
+	actor := ctx.State.Entities.Get(pl.ActorID)
+	if actor == nil || !actor.Alive {
+		return ErrInvalidCommand
+	}
+	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	if !okPC {
+		return ErrInvalidCommand
+	}
+	pc.YouthAllowancePolicy = pl.Policy
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.youth_allowance_policy_set", map[string]kernel.ParamValue{
+		"Policy": kernel.RefParam(kernel.NewTextRef("modern.youth_allowance_policy."+pl.Policy, nil)),
 	}), nil)
 	return nil
 }

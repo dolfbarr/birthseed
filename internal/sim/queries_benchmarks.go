@@ -49,7 +49,12 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 	actorHP := actor.BaseStats["core:stat:health"]
 	actorEdu := actor.BaseStats["core:stat:education"]
 	actorSoc := actor.BaseStats["core:stat:social_capital"]
-	bioAge := float64(pc.AgeYears) + pc.BioAgeOffsetYears
+	var hcPtr *modern.HealthComponent
+	if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH {
+		hcPtr = hc
+	}
+	bioAge := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr)
+	bioDelta := bioAge - float64(pc.AgeYears)      // negative = biologically younger than chronological age
 	longevityEdge := float64(pc.AgeYears) - bioAge // positive = biologically younger than chronological age
 
 	// Collect living peer NPCs in deterministic EntityID order.
@@ -163,7 +168,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 		{
 			MetricID:     "longevity",
 			Label:        e.RenderCatalogKey(lang, "ui.bench.longevity", nil),
-			ValueText:    fmt.Sprintf("%.1fy (%+.1fy)", bioAge, pc.BioAgeOffsetYears),
+			ValueText:    fmt.Sprintf("%.1fy (%+.1fy)", bioAge, bioDelta),
 			CohortPct:    bioPct,
 			CountryPct:   bioPct,
 			GlobalPct:    kernel.Clamp(bioPct+(cc.LifeExpectancy-73.0)*1.2, 1, 99),

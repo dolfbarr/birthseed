@@ -42,6 +42,8 @@ type OpportunityDTO struct {
 type VitalContributorDTO struct {
 	Label      LocalizedText `json:"label"`
 	Category   string        `json:"category"`
+	Unit       string        `json:"unit,omitempty"`
+	Group      string        `json:"group,omitempty"`
 	Delta      float64       `json:"delta"`
 	Direction  string        `json:"direction"` // "positive" | "negative" | "neutral"
 	Mitigation string        `json:"mitigation,omitempty"`
@@ -52,6 +54,9 @@ type VitalBarDTO struct {
 	ID           string                `json:"id"`
 	Label        LocalizedText         `json:"label"`
 	Value        float64               `json:"value"`
+	BaseValue    float64               `json:"base_value,omitempty"`
+	NetMonthly   float64               `json:"net_monthly,omitempty"`
+	TargetValue  float64               `json:"target_value,omitempty"`
 	Max          float64               `json:"max"`
 	Status       string                `json:"status"` // "healthy" | "caution" | "critical"
 	Contributors []VitalContributorDTO `json:"contributors,omitempty"`
@@ -65,26 +70,91 @@ type VitalRemediationDTO struct {
 	CommandType string `json:"command_type"`
 	PayloadJSON string `json:"payload_json,omitempty"`
 	Available   bool   `json:"available"`
+	Urgent      bool   `json:"urgent,omitempty"`
 	Reason      string `json:"reason,omitempty"`
+}
+
+// VitalTraumaDTO projects an active decaying psychological trauma for desktop Vital Inspector parity with TUI [W].
+type VitalTraumaDTO struct {
+	Label           string  `json:"label"`
+	RemainingLoad   float64 `json:"remaining_load"`
+	RemainingMonths int     `json:"remaining_months"`
+	BWPenalty       int     `json:"bw_penalty,omitempty"`
+}
+
+// VitalAfterglowDTO projects an active positive hedonic afterglow for desktop Vital Inspector parity.
+type VitalAfterglowDTO struct {
+	Label           string  `json:"label"`
+	Delta           float64 `json:"delta"`
+	RemainingMonths int     `json:"remaining_months"`
+}
+
+// VitalShockDTO projects a recent health/stress Chronicle shock for desktop Vital Inspector parity.
+type VitalShockDTO struct {
+	Tick     kernel.Tick `json:"tick"`
+	Date     string      `json:"date"`
+	Category string      `json:"category"`
+	Tone     string      `json:"tone"`
+	Text     string      `json:"text"`
+	Cause    string      `json:"cause,omitempty"`
+}
+
+// VitalModDTO projects a live ModifierStack entry affecting a vital or efficiency stat.
+type VitalModDTO struct {
+	SourceText  string  `json:"source_text"`
+	Op          string  `json:"op"`
+	Value       float64 `json:"value"`
+	ExpiresText string  `json:"expires_text,omitempty"`
 }
 
 // VitalStatusDTO is returned by query.vital_status.
 type VitalStatusDTO struct {
-	Tick                kernel.Tick           `json:"tick"`
-	Date                string                `json:"date"`
-	AgeYears            int                   `json:"age_years"`
-	Alive               bool                  `json:"alive"`
-	LifeStage           string                `json:"life_stage"`
-	BioAge              float64               `json:"bio_age,omitempty"`
-	BioAgeOffset        float64               `json:"bio_age_offset,omitempty"`
-	StressEquilibrium   float64               `json:"stress_equilibrium,omitempty"`
-	NextStressThreshold float64               `json:"next_stress_threshold,omitempty"`
-	CopingSummary       LocalizedText         `json:"coping_summary,omitempty"`
-	Bars                []VitalBarDTO         `json:"bars"`
-	Conditions          []string              `json:"conditions,omitempty"`
-	ResilienceScore     float64               `json:"resilience_score,omitempty"`
-	ReliefHabituation   []VitalContributorDTO `json:"relief_habituation,omitempty"`
-	Remediations        []VitalRemediationDTO `json:"remediations,omitempty"`
+	Tick                  kernel.Tick           `json:"tick"`
+	Date                  string                `json:"date"`
+	AgeYears              int                   `json:"age_years"`
+	Alive                 bool                  `json:"alive"`
+	LifeStage             string                `json:"life_stage"`
+	BioAge                float64               `json:"bio_age,omitempty"`
+	BioAgeOffset          float64               `json:"bio_age_offset,omitempty"`
+	BioAgeDelta           float64               `json:"bio_age_delta,omitempty"`
+	HabitBioAgeYears      float64               `json:"habit_bio_age_years,omitempty"`
+	ChronicBioAgeYears    float64               `json:"chronic_bio_age_years,omitempty"`
+	PhysiqueWearMult      float64               `json:"physique_wear_mult,omitempty"`
+	HealthRegimeText      string                `json:"health_regime_text,omitempty"`
+	HasHomeMedicalMonitor bool                  `json:"has_home_medical_monitor,omitempty"`
+	HealthNetMonthly      float64               `json:"health_net_monthly,omitempty"`
+	StressNetMonthly      float64               `json:"stress_net_monthly,omitempty"`
+	StressEquilibrium     float64               `json:"stress_equilibrium,omitempty"`
+	WorkLifeAmbient       float64               `json:"work_life_ambient,omitempty"`
+	NonSuppressibleFloor  float64               `json:"non_suppressible_floor,omitempty"`
+	RecoveryFloor         float64               `json:"recovery_floor,omitempty"`
+	IsRecoveryMode        bool                  `json:"is_recovery_mode,omitempty"`
+	PassiveAttenPct       float64               `json:"passive_atten_pct,omitempty"`
+	MainReliefPerMonth    float64               `json:"main_relief_per_month,omitempty"`
+	StressGainMult        float64               `json:"stress_gain_mult,omitempty"`
+	StressRecoverMult     float64               `json:"stress_recover_mult,omitempty"`
+	CrisisAdaptation      float64               `json:"crisis_adaptation,omitempty"`
+	StrainLevel           int                   `json:"strain_level,omitempty"`
+	ChronicBurnout        bool                  `json:"chronic_burnout,omitempty"`
+	OverloadStressMonthly float64               `json:"overload_stress_monthly,omitempty"`
+	EfficiencyMult        float64               `json:"efficiency_mult,omitempty"`
+	NextStressThreshold   float64               `json:"next_stress_threshold,omitempty"`
+	CopingSummary         LocalizedText         `json:"coping_summary,omitempty"`
+	CopingTraits          []string              `json:"coping_traits,omitempty"`
+	Bars                  []VitalBarDTO         `json:"bars"`
+	Conditions            []string              `json:"conditions,omitempty"`
+	FloorDrivers          []VitalContributorDTO `json:"floor_drivers,omitempty"`
+	StressMonthlyDrivers  []VitalContributorDTO `json:"stress_monthly_drivers,omitempty"`
+	BufferSources         []VitalContributorDTO `json:"buffer_sources,omitempty"`
+	EfficiencyDrivers     []VitalContributorDTO `json:"efficiency_drivers,omitempty"`
+	HealthModifiers       []VitalModDTO         `json:"health_modifiers,omitempty"`
+	StressModifiers       []VitalModDTO         `json:"stress_modifiers,omitempty"`
+	ActiveTraumas         []VitalTraumaDTO      `json:"active_traumas,omitempty"`
+	ActiveAfterglows      []VitalAfterglowDTO   `json:"active_afterglows,omitempty"`
+	RecentShocks          []VitalShockDTO       `json:"recent_shocks,omitempty"`
+	ResilienceScore       float64               `json:"resilience_score,omitempty"`
+	ReliefHabituation     []VitalContributorDTO `json:"relief_habituation,omitempty"`
+	Remediations          []VitalRemediationDTO `json:"remediations,omitempty"`
 }
 
 // OverviewDTO is the transport-safe primary character dossier and HUD snapshot.
@@ -99,6 +169,7 @@ type OverviewDTO struct {
 	RomanticOrientation        string            `json:"romantic_orientation,omitempty"`
 	PronounPolicy              string            `json:"pronoun_policy,omitempty"`
 	ChildhoodActivity          string            `json:"childhood_activity,omitempty"`
+	YouthAllowancePolicy       string            `json:"youth_allowance_policy,omitempty"`
 	RetirementPursuit          string            `json:"retirement_pursuit,omitempty"`
 	Alive                      bool              `json:"alive"`
 	Tick                       kernel.Tick       `json:"tick"`

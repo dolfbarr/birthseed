@@ -223,27 +223,24 @@ func ProcessYouthAndStudentAllowances(
 		return 0
 	}
 
-	// Age 12..17 youth pocket money.
-	if pc.AgeYears >= 12 && pc.AgeYears <= 17 {
-		var frac float64
-		switch pc.FamilyWealthClass {
-		case modern.FamilyClassWorkingClass:
-			frac = 0.005
-		case modern.FamilyClassMiddleClass:
-			frac = 0.015
-		case modern.FamilyClassAffluent:
-			frac = 0.035
-		case modern.FamilyClassUltraWealthy:
-			frac = 0.060
-		default:
-			return 0
-		}
-		target, err := kernel.MulDiv(scaledWage, int64(math.Round(frac*10_000)), 10_000)
-		if err != nil || target < 50 {
+	// Age 6..17 age-banded youth pocket money + standing save/spend policy (UP-16).
+	if pc.AgeYears >= 6 && pc.AgeYears <= 17 {
+		target := modern.ComputeYouthAllowanceTarget(scaledWage, pc.FamilyWealthClass, pc.AgeYears)
+		if target <= 0 {
 			return 0
 		}
 		parents := collectQualifyingParents(ws, ctx.Components, ent.ID, cc.Currency, 40.0, scaledWage*2)
-		return transferFromParents(ws, parents, ent.ID, cc.Currency, target, "family:youth_allowance", false)
+		paid := transferFromParents(ws, parents, ent.ID, cc.Currency, target, "family:youth_allowance", false)
+		if paid > 0 && cc.HouseholdPoolID != 0 {
+			policy := modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy)
+			spendAmt := modern.ComputeYouthPocketSpend(paid, policy)
+			if spendAmt > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) >= spendAmt {
+				if errT := ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, spendAmt, "youth:pocket_spend", false); errT == nil {
+					applyYouthPocketPolicyEffects(ctx, ent, pc, policy)
+				}
+			}
+		}
+		return paid
 	}
 
 	// Age 18..24 enrolled university student living allowance.
@@ -297,6 +294,124 @@ func ProcessYouthAndStudentAllowances(
 		return paid
 	}
 	return 0
+}
+
+// EstimateParentAllowanceAvailable mirrors transferFromParents without mutating the ledger,
+// returning the amount parents can fund (either target or 0) including capToBudget (UP-17).
+func EstimateParentAllowanceAvailable(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	childID kernel.EntityID,
+	ccy kernel.ResourceID,
+	minStrength float64,
+	reserve kernel.Amount,
+	target kernel.Amount,
+	capToBudget bool,
+) kernel.Amount {
+	if ws == nil || comps == nil || target <= 0 {
+		return 0
+	}
+	parents := collectQualifyingParents(ws, comps, childID, ccy, minStrength, reserve)
+	if len(parents) == 0 {
+		return 0
+	}
+	var totalCap kernel.Amount
+	for _, p := range parents {
+		c := p.excess
+		if capToBudget {
+			maxMonthly := (p.salary*30)/100 + (p.bal*2)/100
+			if maxMonthly < c {
+				c = maxMonthly
+			}
+		}
+		if c > 0 {
+			totalCap += c
+		}
+	}
+	if totalCap < target {
+		return 0
+	}
+	return target
+}
+
+func applyYouthPocketPolicyEffects(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	policy string,
+) {
+	ws := ctx.State
+	tick := ws.Clock.Tick
+	bumpFriends := func(maxCount int, delta float64) {
+		var friendEdgeIDs []kernel.RelationID
+		for _, rk := range []string{kernel.RelFriend, kernel.RelSibling} {
+			for _, edge := range ws.Graph.Outgoing(ent.ID, rk) {
+				other := ws.Entities.Get(edge.OtherEnd(ent.ID))
+				if other != nil && other.Alive {
+					friendEdgeIDs = append(friendEdgeIDs, edge.ID)
+				}
+			}
+		}
+		slices.Sort(friendEdgeIDs)
+		for i := 0; i < len(friendEdgeIDs) && i < maxCount; i++ {
+			if edge := ws.Graph.Get(friendEdgeIDs[i]); edge != nil {
+				edge.Strength = kernel.Clamp(edge.Strength+delta, 0, 100)
+			}
+		}
+	}
+	switch modern.NormalizeYouthAllowancePolicy(policy) {
+	case modern.YouthAllowanceSave:
+		pc.Moodlets = modern.UpsertMoodlet(pc.Moodlets, modern.Moodlet{
+			Kind:        modern.MoodletYouthPocketJoy,
+			Valence:     1,
+			StressNudge: -0.2,
+			CreatedTick: tick,
+			ExpiresTick: tick + 2,
+		}, tick)
+	case modern.YouthAllowanceFunFriends:
+		bumpFriends(3, 0.7)
+		ent.BaseStats["core:stat:social_capital"] = kernel.Clamp(ent.BaseStats["core:stat:social_capital"]+0.15, 0, 100)
+		pc.Moodlets = modern.UpsertMoodlet(pc.Moodlets, modern.Moodlet{
+			Kind:        modern.MoodletYouthPocketJoy,
+			Valence:     1,
+			StressNudge: -1.0,
+			CreatedTick: tick,
+			ExpiresTick: tick + 2,
+		}, tick)
+	case modern.YouthAllowanceBooksHobbies:
+		eduGain := modern.ApplySoftCapGain(
+			ent.BaseStats[statEducation],
+			0.25,
+			modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+			modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+		)
+		ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+eduGain, 0, 100)
+		if hob, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH && len(hob.Hobbies) > 0 {
+			for i := range hob.Hobbies {
+				if hob.Hobbies[i].Active && !hob.Hobbies[i].InjuryPaused {
+					hob.Hobbies[i].Skill = kernel.Clamp(hob.Hobbies[i].Skill+0.35, 0, 100)
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
+					break
+				}
+			}
+		}
+		pc.Moodlets = modern.UpsertMoodlet(pc.Moodlets, modern.Moodlet{
+			Kind:        modern.MoodletYouthPocketJoy,
+			Valence:     1,
+			StressNudge: -0.4,
+			CreatedTick: tick,
+			ExpiresTick: tick + 2,
+		}, tick)
+	default: // balanced
+		bumpFriends(2, 0.3)
+		pc.Moodlets = modern.UpsertMoodlet(pc.Moodlets, modern.Moodlet{
+			Kind:        modern.MoodletYouthPocketJoy,
+			Valence:     1,
+			StressNudge: -0.6,
+			CreatedTick: tick,
+			ExpiresTick: tick + 2,
+		}, tick)
+	}
 }
 
 func transferFromParents(

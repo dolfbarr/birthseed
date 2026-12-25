@@ -712,17 +712,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					CheckUniCrossroads(ctx, ent, &pc, city, country)
 				}
 			}
+			// UP-16: tickChildhoodAndRetirementPursuits must run for ages 6-17 AND retired/65+, not gated behind >=18!
+			s.tickChildhoodAndRetirementPursuits(ctx, ent, &pc, city, country)
 			if pc.AgeYears >= 18 {
 				s.tickWelfare(ctx, ent, &pc, city, country)
-				s.tickChildhoodAndRetirementPursuits(ctx, ent, &pc, city, country)
 				s.tickPensionsAndRetirement(ctx, ent, &pc, city, country)
 				s.tickActiveICLLoans(ctx, ent, &pc, country)
 				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, mr, hasMR, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg, hasOwnedItems, upkeepPre)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
 				s.tickPeakNetWorthCrashShock(ctx, ent, &pc)
-			} else if ent.ID == ws.ActiveActorID {
-				s.routeOrphanMinorGuardian(ctx, ent, &pc)
+			} else {
+				// UP-16: youth-owned gear/subscriptions bill monthly upkeep properly when < 18 (with safe lapse/auto-cancel).
+				if hasOwnedItems && country.HouseholdPoolID != 0 {
+					s.payMonthlyItemUpkeep(ctx, ent, &pc, city, country, false)
+				}
+				if ent.ID == ws.ActiveActorID {
+					s.routeOrphanMinorGuardian(ctx, ent, &pc)
+				}
 			}
 		}
 
@@ -734,15 +741,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if ent.ID == ws.ActiveActorID && ent.Alive {
 			s.tickBucketListProgress(ctx, ent, &pc)
 		}
-		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0) {
-			cashUSD := kernel.Amount(0)
-			if hasGeo {
-				if fx := ws.Ledger.FXRates[country.Currency]; fx > 0 {
-					cashUSD = kernel.Amount(math.Round(float64(ws.Ledger.Balance(ent.ID, country.Currency)) / fx))
-				}
-			}
-			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
-			var debtUSD kernel.Amount
+		if ent.ID == ws.ActiveActorID {
 			var incomeUSD, expensesUSD, passiveUSD kernel.Amount
 			resCcy := ws.ReserveCurrency()
 			for _, c := range ws.Contracts.ActiveOutflows() {
@@ -760,43 +759,73 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if hasGeo {
+				if carCur, okCarCur, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCarCur && carCur.EmployerID != 0 && carCur.MonthlySalary > 0 {
+					incomeUSD += modern.ConvertCurrencyFX(ws, carCur.MonthlySalary, carCur.Currency, resCcy)
+				}
 				expensesUSD += modern.ConvertCurrencyFX(ws, upkeepPre.BaseUpkeep, country.Currency, resCcy)
 			}
-			for _, lid := range modern.SortedLoanIDsForActor(ws, ent.ID) {
-				if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-					if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
-						debtUSD += modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, resCcy)
+			curYear := ws.Clock.Year(ws.Clock.Tick)
+			if pc.YTDResetYear != curYear {
+				pc.YTDResetYear = curYear
+				pc.YTDInflowLocal = 0
+				pc.YTDOutflowLocal = 0
+			}
+			if hasGeo && country.Currency != "" {
+				pc.YTDInflowLocal += modern.ConvertCurrencyFX(ws, incomeUSD, resCcy, country.Currency)
+				pc.YTDOutflowLocal += modern.ConvertCurrencyFX(ws, expensesUSD, resCcy, country.Currency)
+			}
+			pc.LifetimeInflowUSD += incomeUSD
+			pc.LifetimeOutflowUSD += expensesUSD
+			if pc.InheritedTick > 0 && ws.Clock.Tick >= pc.InheritedTick {
+				pc.PostInheritInflowUSD += incomeUSD
+				pc.PostInheritOutflowUSD += expensesUSD
+			}
+
+			if ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0 {
+				cashUSD := kernel.Amount(0)
+				if hasGeo {
+					if fx := ws.Ledger.FXRates[country.Currency]; fx > 0 {
+						cashUSD = kernel.Amount(math.Round(float64(ws.Ledger.Balance(ent.ID, country.Currency)) / fx))
 					}
 				}
-			}
-			for _, icl := range pc.ActiveICLLoans {
-				if icl.RemainingPrincipal > 0 {
-					debtUSD += modern.ConvertCurrencyFX(ws, icl.RemainingPrincipal, icl.Currency, resCcy)
+				nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
+				var debtUSD kernel.Amount
+				for _, lid := range modern.SortedLoanIDsForActor(ws, ent.ID) {
+					if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+						if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
+							debtUSD += modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, resCcy)
+						}
+					}
 				}
-			}
-			jp := modern.JournalPoint{
-				Tick:             ws.Clock.Tick,
-				AgeYears:         pc.AgeYears,
-				Health:           ent.BaseStats[statHealth],
-				Stress:           ent.BaseStats[statStress],
-				Education:        ent.BaseStats["core:stat:education"],
-				CashUSD:          cashUSD,
-				NetWorthUSD:      nwUSD,
-				Reputation:       ent.BaseStats["core:stat:reputation"],
-				SocialCapital:    ent.BaseStats["core:stat:social_capital"],
-				DebtUSD:          debtUSD,
-				IncomeUSD:        incomeUSD,
-				ExpensesUSD:      expensesUSD,
-				PassiveIncomeUSD: passiveUSD,
-				BandwidthUsed:    pc.BandwidthUsed,
-				BioAge:           float64(pc.AgeYears) + pc.BioAgeOffsetYears,
-			}
-			if len(pc.JournalHistory) < 400 {
-				pc.JournalHistory = append(pc.JournalHistory, jp)
-			} else {
-				copy(pc.JournalHistory, pc.JournalHistory[len(pc.JournalHistory)-399:])
-				pc.JournalHistory[399] = jp
-				pc.JournalHistory = pc.JournalHistory[:400]
+				for _, icl := range pc.ActiveICLLoans {
+					if icl.RemainingPrincipal > 0 {
+						debtUSD += modern.ConvertCurrencyFX(ws, icl.RemainingPrincipal, icl.Currency, resCcy)
+					}
+				}
+				jp := modern.JournalPoint{
+					Tick:             ws.Clock.Tick,
+					AgeYears:         pc.AgeYears,
+					Health:           ent.BaseStats[statHealth],
+					Stress:           ent.BaseStats[statStress],
+					Education:        ent.BaseStats["core:stat:education"],
+					CashUSD:          cashUSD,
+					NetWorthUSD:      nwUSD,
+					Reputation:       ent.BaseStats["core:stat:reputation"],
+					SocialCapital:    ent.BaseStats["core:stat:social_capital"],
+					DebtUSD:          debtUSD,
+					IncomeUSD:        incomeUSD,
+					ExpensesUSD:      expensesUSD,
+					PassiveIncomeUSD: passiveUSD,
+					BandwidthUsed:    pc.BandwidthUsed,
+					BioAge:           modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr),
+				}
+				if len(pc.JournalHistory) < 400 {
+					pc.JournalHistory = append(pc.JournalHistory, jp)
+				} else {
+					copy(pc.JournalHistory, pc.JournalHistory[len(pc.JournalHistory)-399:])
+					pc.JournalHistory[399] = jp
+					pc.JournalHistory = pc.JournalHistory[:400]
+				}
 			}
 		}
 
@@ -844,8 +873,24 @@ type stressUpkeepPrecomp struct {
 	HasLivingCost bool
 }
 
-// BWBreakdown itemizes all 8 non-core bandwidth buckets computed inside computeStressContext (v2.3.0 S5).
+// BWBreakdown itemizes ALL bandwidth buckets computed inside computeStressContext for both <18 and >=18 (UP-31),
+// guaranteeing sum(BWBreakdown) + OngoingStressLoad.BW == BandwidthUsed with remBW == 0 always.
 type BWBreakdown struct {
+	YouthBaseBW        int
+	JobBW              int
+	DegreeBW           int
+	SideHustleBW       int
+	LifestyleBW        int
+	HobbiesBW          int
+	CreativeBW         int
+	InventorBW         int
+	SportsBW           int
+	IdolBW             int
+	SymphonyBW         int
+	InjuriesBW         int
+	MentalHealthBW     int
+	CommuteSaveBW      int
+	DomesticSaveBW     int
 	FocusBW            int
 	SocialCirclesBW    int
 	RelationshipsBW    int
@@ -855,12 +900,30 @@ type BWBreakdown struct {
 	BusinessPropertyBW int
 	RemoteItemSaveBW   int
 	AdminBW            int
+	EmergencyHousingBW int
+	CongregationBW     int
+	FloorClampBW       int
+}
+
+// HealthAmbientParts decomposes opaque HealthAmbientStressOffset into explicit named drivers (UP-31).
+type HealthAmbientParts struct {
+	MentalHealth        float64
+	MedicalLeave        float64
+	ParentalLeave       float64
+	PropertyAndVacation float64
+	Relationships       float64
+	Rivals              float64
+	IdentitySocial      float64
+	HobbyCompetition    float64
+	ElderCare           float64
+	NegativeMoodlets    float64
 }
 
 // StressInspectionContext holds the read-only deterministic household stress, bandwidth, and upkeep snapshot.
 type StressInspectionContext struct {
 	BandwidthUsed      int
 	BWBreakdown        BWBreakdown
+	HealthAmbientParts HealthAmbientParts
 	HasPrimary         bool
 	SpouseOwnsPrimary  bool
 	MinorChildAgesMo   []int
@@ -888,6 +951,22 @@ func InspectStressContext(
 	cc modern.CountryComponent,
 	hasGeo bool,
 ) StressInspectionContext {
+	return InspectStressContextWithRituals(ws, comps, cat, nil, ent, pc, hcPtr, city, cc, hasGeo)
+}
+
+// InspectStressContextWithRituals evaluates household stress/BW with catalog rituals wired (UP-31).
+func InspectStressContextWithRituals(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	cat kernel.WorldCatalog,
+	rituals []modern.RitualDef,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	hcPtr *modern.HealthComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	hasGeo bool,
+) StressInspectionContext {
 	if ws == nil || comps == nil || ent == nil || pc == nil {
 		return StressInspectionContext{}
 	}
@@ -896,10 +975,15 @@ func InspectStressContext(
 		Components: comps,
 		Catalog:    cat,
 	}
-	used, bwBrk, hasPrimary, spouseOwnsPrimary, minorAges, nonCustAges, stressIn, buf, agg, hasItems, pre := (&System{}).computeStressContext(roCtx, ent, pc, hcPtr, city, cc, hasGeo, true)
+	sys := New()
+	if len(rituals) > 0 {
+		sys.WithRituals(rituals)
+	}
+	used, bwBrk, ambParts, hasPrimary, spouseOwnsPrimary, minorAges, nonCustAges, stressIn, buf, agg, hasItems, pre := sys.computeStressContext(roCtx, ent, pc, hcPtr, city, cc, hasGeo, true)
 	return StressInspectionContext{
 		BandwidthUsed:      used,
 		BWBreakdown:        bwBrk,
+		HealthAmbientParts: ambParts,
 		HasPrimary:         hasPrimary,
 		SpouseOwnsPrimary:  spouseOwnsPrimary,
 		MinorChildAgesMo:   minorAges,
@@ -935,7 +1019,7 @@ func (s *System) buildStressContext(
 	hasOwnedItems bool,
 	pre stressUpkeepPrecomp,
 ) {
-	used, _, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre = s.computeStressContext(ctx, ent, pc, hcPtr, city, cc, hasGeo, false)
+	used, _, _, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre = s.computeStressContext(ctx, ent, pc, hcPtr, city, cc, hasGeo, false)
 	return
 }
 
@@ -951,6 +1035,7 @@ func (s *System) computeStressContext(
 ) (
 	used int,
 	bwBrk BWBreakdown,
+	ambParts HealthAmbientParts,
 	hasPrimary bool,
 	spouseOwnsPrimary bool,
 	minorChildAgesMo []int,
@@ -1091,11 +1176,12 @@ func (s *System) computeStressContext(
 		careerRung = car.Rung
 		careerBranch = car.Branch
 		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause {
-			if car.BandwidthCost > 0 {
-				used += car.BandwidthCost
-			} else {
-				used += 45
+			jobBW := car.BandwidthCost
+			if jobBW <= 0 {
+				jobBW = 45
 			}
+			used += jobBW
+			bwBrk.JobBW += jobBW
 		}
 	}
 	agg = modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, pc, carPtr)
@@ -1103,10 +1189,17 @@ func (s *System) computeStressContext(
 
 	activeDegreesBW := pc.EffectiveEnrolledDegrees()
 	isStudent := len(activeDegreesBW) > 0
+	unempMonths := pc.UnemployedMonths
 	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 && !onServicePause {
-		pc.UnemployedMonths++
-	} else {
+		if !readOnly {
+			pc.UnemployedMonths++
+			unempMonths = pc.UnemployedMonths
+		}
+	} else if !readOnly {
 		pc.UnemployedMonths = 0
+		unempMonths = 0
+	} else {
+		unempMonths = 0
 	}
 
 	var sideHustleBW int
@@ -1120,25 +1213,41 @@ func (s *System) computeStressContext(
 	langBW := modern.LanguageCoursesBandwidth(len(pc.EffectiveLanguageCourses()))
 
 	if pc.AgeYears < 18 {
-		used = 10
+		// Reset adult-only pre-accumulators when <18 so BWBreakdown matches `used` 1:1.
+		bwBrk = BWBreakdown{}
+		youthBase := 10
 		if pc.AgeYears >= 6 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
-			used = 25
+			youthBase = 25
 		}
-		used += sideHustleBW
-		used += langBW
+		used = youthBase
+		bwBrk.YouthBaseBW = youthBase
+		if sideHustleBW > 0 {
+			used += sideHustleBW
+			bwBrk.SideHustleBW += sideHustleBW
+		}
+		if langBW > 0 {
+			used += langBW
+			bwBrk.CivicOpsBW += langBW
+		}
 		if pc.NomadBurnoutActive {
 			used += 6
+			bwBrk.CivicOpsBW += 6
 		}
 		if onServicePause {
 			used += 85
+			bwBrk.CivicOpsBW += 85
 		} else if pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription) {
 			used += 8
+			bwBrk.CivicOpsBW += 8
 		}
 		if socYouth, hasSocYouth, _ := kernel.BorrowComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocYouth {
-			used += s.v130SocialCirclesAndApprenticeBW(ws, pid, pc, socYouth, hasSocYouth)
+			circY := s.v130SocialCirclesAndApprenticeBW(ws, pid, pc, socYouth, hasSocYouth)
+			used += circY
+			bwBrk.SocialCirclesBW += circY
 		}
 		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
 			used += 15
+			bwBrk.FocusBW += 15
 		}
 	} else {
 		if hasLivingPartnerForCircles(ws, pid) {
@@ -1151,10 +1260,13 @@ func (s *System) computeStressContext(
 		if isStudent && !onServicePause {
 			for _, deg := range activeDegreesBW {
 				if spec, ok := modern.DegreeSpecFor(deg.Tier); ok {
-					used += modern.StudyModeBandwidthCost(spec.BandwidthCost, deg.StudyMode)
+					dBW := modern.StudyModeBandwidthCost(spec.BandwidthCost, deg.StudyMode)
+					used += dBW
+					bwBrk.DegreeBW += dBW
 				}
 				if deg.MinorMajorID != "" {
 					used += 4
+					bwBrk.DegreeBW += 4
 				}
 			}
 		}
@@ -1166,7 +1278,10 @@ func (s *System) computeStressContext(
 			used += modern.MilitaryAcademyBWCost
 			bwBrk.CivicOpsBW += modern.MilitaryAcademyBWCost
 		}
-		used += sideHustleBW
+		if sideHustleBW > 0 {
+			used += sideHustleBW
+			bwBrk.SideHustleBW += sideHustleBW
+		}
 		if langBW > 0 {
 			used += langBW
 			bwBrk.CivicOpsBW += langBW
@@ -1191,18 +1306,21 @@ func (s *System) computeStressContext(
 				bwBrk.CivicOpsBW += 8
 			}
 		}
+		var lifeBW int
 		switch pc.LifestyleTier {
 		case modern.LifestyleFrugal:
-			used += 8
+			lifeBW = 8
 		case modern.LifestyleComfortable:
-			used += 6
+			lifeBW = 6
 		case modern.LifestyleLuxury:
-			used += 12
+			lifeBW = 12
 		case modern.LifestyleUltra:
-			used += 15
+			lifeBW = 15
 		default:
-			used += 5
+			lifeBW = 5
 		}
+		used += lifeBW
+		bwBrk.LifestyleBW += lifeBW
 		if pid == ws.ActiveActorID {
 			var focusBW int
 			if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
@@ -1231,6 +1349,7 @@ func (s *System) computeStressContext(
 		}
 		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
+			bwBrk.CommuteSaveBW -= agg.CommuteBWSave
 		}
 		if ((employed && !onServicePause && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || (isStudent && !onServicePause)) && agg.RemoteBWSave > 0 {
 			used -= agg.RemoteBWSave
@@ -1238,13 +1357,17 @@ func (s *System) computeStressContext(
 		}
 		if !onServicePause && pc.AgeYears >= 18 && agg.DomesticBWSave > 0 {
 			used -= agg.DomesticBWSave
+			bwBrk.DomesticSaveBW -= agg.DomesticBWSave
 		}
 		if hcPtr != nil {
 			if hcPtr.TherapyActive {
 				used += 4
 				bwBrk.CivicOpsBW += 4
 			}
-			used += modern.MentalHealthBandwidthPenalty(hcPtr)
+			if mhBW := modern.MentalHealthBandwidthPenalty(hcPtr); mhBW > 0 {
+				used += mhBW
+				bwBrk.MentalHealthBW += mhBW
+			}
 			if len(hcPtr.Pets) > 0 {
 				petBW := modern.TotalPetsBandwidth(hcPtr)
 				used += petBW
@@ -1252,6 +1375,7 @@ func (s *System) computeStressContext(
 			}
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				used += hcPtr.Injury.BandwidthPen
+				bwBrk.InjuriesBW += hcPtr.Injury.BandwidthPen
 			}
 			if hcPtr.RehabInpatient && hcPtr.RehabUntilTick > ws.Clock.Tick {
 				used += 40
@@ -1269,22 +1393,32 @@ func (s *System) computeStressContext(
 			}
 		}
 		if hasHobAct {
-			used += modern.ActiveHobbiesBandwidth(hobAct)
+			if hBW := modern.ActiveHobbiesBandwidth(hobAct); hBW > 0 {
+				used += hBW
+				bwBrk.HobbiesBW += hBW
+			}
 		}
 		if csAct, hasCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](ent, ctx.Components, modern.CompCreative); hasCS && csAct != nil {
-			used += modern.ActiveCreativeBandwidth(*csAct)
+			if cBW := modern.ActiveCreativeBandwidth(*csAct); cBW > 0 {
+				used += cBW
+				bwBrk.CreativeBW += cBW
+			}
 		}
 		if invBW := modern.ActiveInventorBandwidth(pc.Prototypes); invBW > 0 {
 			used += invBW
+			bwBrk.InventorBW += invBW
 		}
 		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
 			used += spBW
+			bwBrk.SportsBW += spBW
 		}
 		if idBW := modern.ActiveIdolBandwidth(pc.IdolCareer); idBW > 0 {
 			used += idBW
+			bwBrk.IdolBW += idBW
 		}
 		if symBW := modern.ActiveSymphonyBandwidth(pc.Symphony); symBW > 0 {
 			used += symBW
+			bwBrk.SymphonyBW += symBW
 		}
 		socAct, hasSocAct, _ := kernel.BorrowComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
 		if hasSocAct && socAct.DatingProfile.Active {
@@ -1346,6 +1480,7 @@ func (s *System) computeStressContext(
 			bwBrk.CivicOpsBW += civBW
 		}
 		if used < 0 {
+			bwBrk.FloorClampBW = -used
 			used = 0
 		}
 	}
@@ -1547,22 +1682,29 @@ func (s *System) computeStressContext(
 		enrolledForStress = pc.EnrolledDegree
 	}
 
-	healthAmbOffset := modern.MentalHealthAmbientStressOffset(hcPtr)
+	ambParts.MentalHealth = modern.MentalHealthAmbientStressOffset(hcPtr)
+	healthAmbOffset := ambParts.MentalHealth
 	if onMedicalLeave {
+		ambParts.MedicalLeave = -4.0
 		healthAmbOffset -= 4.0
 	}
 	if onParentalLeave {
+		ambParts.ParentalLeave = -3.0
 		healthAmbOffset -= 3.0
 	}
 	if vacationRelief > 5.0 {
 		vacationRelief = 5.0
 	}
 	reStressOffset -= vacationRelief
+	ambParts.PropertyAndVacation = reStressOffset
 	healthAmbOffset += reStressOffset
 	relStress, hasAffair := s.v122ExpandedRelationshipStress(ws, pc, pid, &cc, hasGeo)
+	ambParts.Relationships = relStress
 	healthAmbOffset += relStress
-	healthAmbOffset += s.v130RivalStress(ws, pid)
-	healthAmbOffset += s.v131IdentitySocialStress(ws, ctx, pid, pc, &cc, hasGeo)
+	ambParts.Rivals = s.v130RivalStress(ws, pid)
+	healthAmbOffset += ambParts.Rivals
+	ambParts.IdentitySocial = s.v131IdentitySocialStress(ws, ctx, pid, pc, &cc, hasGeo)
+	healthAmbOffset += ambParts.IdentitySocial
 
 	stressIn = modern.OngoingStressInput{
 		AgeYears:                   pc.AgeYears,
@@ -1574,7 +1716,7 @@ func (s *System) computeStressContext(
 		CareerRung:                 careerRung,
 		CareerBranch:               careerBranch,
 		JobSearchActive:            pc.JobSearchActive,
-		UnemployedMonths:           pc.UnemployedMonths,
+		UnemployedMonths:           unempMonths,
 		LiquidRunwayMonths:         runway,
 		SelfManagedBizCount:        len(selfHeadcounts),
 		SelfManagedHeadcounts:      selfHeadcounts,
@@ -1628,9 +1770,11 @@ func (s *System) computeStressContext(
 		hAtten, hMain, compPress := modern.HobbyPassiveStressContribution(hobAct, ent.BaseStats[statStress])
 		hobbyAtten = hAtten
 		mainSum += hMain
+		ambParts.HobbyCompetition = compPress
 		stressIn.HealthAmbientStressOffset += compPress
 	}
-	stressIn.HealthAmbientStressOffset += s.v130ElderCareStressDelta(ws, ctx.Components, ent.ID, *pc)
+	ambParts.ElderCare = s.v130ElderCareStressDelta(ws, ctx.Components, ent.ID, *pc)
+	stressIn.HealthAmbientStressOffset += ambParts.ElderCare
 	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
 		therapyAtten = 0.12
 		mainSum += 0.30
@@ -1646,6 +1790,7 @@ func (s *System) computeStressContext(
 		if moodStress < 0 {
 			mainSum += math.Min(0.35, -moodStress*0.10)
 		} else if moodStress > 0 {
+			ambParts.NegativeMoodlets = moodStress
 			stressIn.HealthAmbientStressOffset += moodStress
 		}
 	}
@@ -1688,13 +1833,15 @@ func (s *System) computeStressContext(
 	used += out.BusinessBW + out.ConcurrentSwitchBW + out.ChildBW + out.TraumaBWPenalty
 	if pc.HousingMode == modern.HousingEmergency && pc.AgeYears >= 18 {
 		used += 6
+		bwBrk.EmergencyHousingBW += 6
 	}
 	if congBW, congMain, congAtten := congregationBufferIfFit(pc, used); congBW > 0 {
 		used += congBW
+		bwBrk.CongregationBW += congBW
 		buf.CongregationAtten = congAtten
 		buf.MainEffectSum += congMain
 	}
-	return used, bwBrk, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre
+	return used, bwBrk, ambParts, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre
 }
 
 func (*System) personGeo(ctx *kernel.TickContext, cityID, countryID kernel.EntityID) (modern.CityComponent, modern.CountryComponent, bool) {
@@ -1721,12 +1868,29 @@ func EstimateMonthlyLivingCost(
 	pc modern.PersonComponent,
 	ownsPrimary bool,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
-	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
+	if pc.AgeYears < 18 {
 		return 0, 0, 0
+	}
+	if pc.HousingMode == modern.HousingEmergency {
+		// UP-17: Emergency housing has $0 rent, but still incurs minimal subsistence living cost
+		// (0.35x Frugal) so homelessness does not enable free $0/mo cash hoarding.
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		frugalBase := modern.ComputeBaseLivingCostForCountry(scaledWage, city.CostOfLivingMult, cc.GDPPerCapitaUSD, modern.LifestyleFrugal)
+		livingLocal, _ = kernel.MulDiv(frugalBase, 35, 100)
+		if livingLocal < 50 && scaledWage > 0 {
+			livingLocal = 50
+		}
+		return 0, livingLocal, livingLocal
 	}
 	if pc.HousingMode != "" {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		livingLocal = modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
+		livingLocal = modern.ComputeBaseLivingCostForCountry(scaledWage, city.CostOfLivingMult, cc.GDPPerCapitaUSD, pc.LifestyleTier)
+		if pc.HousingMode == modern.HousingParents {
+			// UP-17: Adult living with parents pays 0.40x personal living share (parents cover household base).
+			if adjP, errP := kernel.MulDiv(livingLocal, 40, 100); errP == nil {
+				livingLocal = adjP
+			}
+		}
 		if altSpec, okAlt := modern.LookupAlternativeDwellingSpec(pc.HousingMode); okAlt && altSpec.LivingCostMult > 0 && altSpec.LivingCostMult != 1.0 {
 			livingLocal = kernel.Amount(math.Round(float64(livingLocal) * altSpec.LivingCostMult))
 		}
@@ -1745,9 +1909,18 @@ func EstimateMonthlyLivingCost(
 		}
 		if !ownsPrimary && pc.HousingMode != modern.HousingOwnedPrimary {
 			rentLocal = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
-			if (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && modern.IsShortStayNomadRent(pc, ws.Clock.Tick) && rentLocal > 0 {
-				if adj, errAdj := kernel.MulDiv(rentLocal, 118, 100); errAdj == nil && adj > 0 {
-					rentLocal = adj
+			if (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && rentLocal > 0 {
+				// UP-17: Wire CommuteEffects.RentMult (0.84 suburb / 1.10 downtown) into residential rent.
+				if pc.CommuteZone != "" {
+					cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+					if cEff.RentMult > 0 && math.Abs(cEff.RentMult-1.0) > 0.001 {
+						rentLocal = kernel.Amount(math.Round(float64(rentLocal) * cEff.RentMult))
+					}
+				}
+				if modern.IsShortStayNomadRent(pc, ws.Clock.Tick) {
+					if adj, errAdj := kernel.MulDiv(rentLocal, 118, 100); errAdj == nil && adj > 0 {
+						rentLocal = adj
+					}
 				}
 			}
 		}
@@ -1803,8 +1976,11 @@ func EstimateMonthlyLivingCostWithItems(
 	agg modern.ItemAggregateEffects,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
 	rentLocal, livingLocal, _ = EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
-	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
+	if pc.AgeYears < 18 {
 		return 0, 0, 0
+	}
+	if pc.HousingMode == modern.HousingEmergency {
+		return 0, livingLocal, livingLocal
 	}
 	if agg.FoodLivingDiscount > 0 {
 		discBps := int64(math.Round(kernel.Clamp(agg.FoodLivingDiscount, 0, 0.25) * 10_000))
@@ -1877,8 +2053,11 @@ func EstimateMonthlyLivingCostWithHousehold(
 	agg modern.ItemAggregateEffects,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
 	rentLocal, livingLocal, _ = EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsPrimary, agg)
-	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
+	if pc.AgeYears < 18 {
 		return 0, 0, 0
+	}
+	if pc.HousingMode == modern.HousingEmergency {
+		return 0, livingLocal, livingLocal
 	}
 	if !ownsPrimary && sharedHousing && rentLocal > 50 {
 		if splitRent, err := kernel.MulDiv(rentLocal, 6500, 10_000); err == nil {
@@ -1970,10 +2149,15 @@ func (s *System) payMonthlyUpkeep(
 			upkeep += add
 		}
 	}
-	// Daily Commute Mode cost & zone/overburden rent adjustment for employed adults.
-	if pc.CommuteMode != "" && scaledWageUpkeep > 0 && pc.AgeYears >= 18 {
+	// Daily Commute Mode cost & stress adjustment for employed, non-retired adults only (UP-17).
+	if pc.CommuteMode != "" && scaledWageUpkeep > 0 && pc.AgeYears >= 18 && monthlySalaryLocal > 0 && !pc.Retired {
 		cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, transitStrike)
-		commuteCost := kernel.Amount(math.Round(float64(scaledWageUpkeep) * cEff.CostWageFrac))
+		costFrac := cEff.CostWageFrac
+		if pc.CommuteMode == modern.CommuteCar && agg.HasVehicle {
+			// Owned vehicle already bills maintenance/insurance in item upkeep; charge marginal fuel/parking (40%) only.
+			costFrac *= 0.40
+		}
+		commuteCost := kernel.Amount(math.Round(float64(scaledWageUpkeep) * costFrac))
 		if commuteCost > 0 {
 			upkeep += commuteCost
 		}
@@ -2081,6 +2265,25 @@ func (s *System) payMonthlyUpkeep(
 
 	if !hasOwnedItems {
 		return
+	}
+	s.payMonthlyItemUpkeep(ctx, ent, pc, city, cc, true)
+}
+
+func (s *System) payMonthlyItemUpkeep(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	runGarage bool,
+) {
+	ws := ctx.State
+	if cc.HouseholdPoolID == 0 {
+		return
+	}
+	depth := city.MonthlyDepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
 	}
 	var carPtr *modern.CareerComponent
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
@@ -2207,7 +2410,9 @@ func (s *System) payMonthlyUpkeep(
 	if touchedItems && ctx.Catalog != nil {
 		modern.RebuildActorItemTags(ws, ctx.Components, ctx.Catalog, ent)
 	}
-	tickGarageMonthly(ctx, ent, cc, depth)
+	if runGarage {
+		tickGarageMonthly(ctx, ent, cc, depth)
+	}
 }
 
 func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) {

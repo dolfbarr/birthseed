@@ -563,6 +563,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"modern:cmd:set_retirement_pursuit": {
 		{Name: "pursuit", Type: "string", Required: true},
 	},
+	"modern:cmd:set_youth_allowance_policy": {
+		{Name: "policy", Type: "string", Required: true},
+	},
 	"modern:cmd:sponsor_relative_visa": {
 		{Name: "relative_id", Type: "entity_id", Required: true},
 	},

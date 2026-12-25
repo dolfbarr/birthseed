@@ -485,13 +485,26 @@ func OffshorePrivateBankYieldRateFromHost(hostPolicyRate, hostBondYield float64,
 	return clampApt(rate, 0.005, 0.095)
 }
 
-// ComputeBaseLivingCost computes non-shelter consumption cost (BaseLiving * LifestyleMult).
-func ComputeBaseLivingCost(scaledMedianWage kernel.Amount, colMult float64, lifestyleTier string) kernel.Amount {
+// EngelBaseLivingShare computes the empirical non-shelter living share of median formal wage
+// obeying Engel's Law (higher food/essentials share in low-GDP economies, lower in high-GDP).
+func EngelBaseLivingShare(gdpPerCapitaUSD float64) float64 {
+	if gdpPerCapitaUSD <= 0 {
+		return 0.23
+	}
+	logRatio := clampApt(math.Log10(math.Max(gdpPerCapitaUSD, 1000.0)/1000.0), 0.0, 2.0)
+	return clampApt(0.41-0.12*logRatio, 0.19, 0.42)
+}
+
+// ComputeBaseLivingCostForCountry computes non-shelter consumption cost using Engel's Law
+// and dampened local CoL elasticity (avoiding double-counting global price level on top of MedianFormalWage).
+func ComputeBaseLivingCostForCountry(scaledMedianWage kernel.Amount, colMult, gdpPerCapitaUSD float64, lifestyleTier string) kernel.Amount {
 	if scaledMedianWage <= 0 {
 		return 0
 	}
-	col := clampApt(colMult, 0.55, 2.20)
-	base := float64(scaledMedianWage) * 0.24 * col
+	col := clampApt(colMult, 0.50, 2.20)
+	colElast := clampApt(1.0+0.18*(col-1.0), 0.90, 1.20)
+	share := EngelBaseLivingShare(gdpPerCapitaUSD)
+	base := float64(scaledMedianWage) * share * colElast
 	amt := kernel.Amount(math.Round(base * LifestyleLivingMult(lifestyleTier)))
 	if amt < 0 {
 		return 0
@@ -499,13 +512,31 @@ func ComputeBaseLivingCost(scaledMedianWage kernel.Amount, colMult float64, life
 	return amt
 }
 
-// ComputeBase1BRRent computes the benchmark monthly 1BR market rent for a city.
+// ComputeBaseLivingCost computes non-shelter consumption cost (BaseLiving * LifestyleMult)
+// using dampened local CoL elasticity so global price level is not double-counted.
+func ComputeBaseLivingCost(scaledMedianWage kernel.Amount, colMult float64, lifestyleTier string) kernel.Amount {
+	if scaledMedianWage <= 0 {
+		return 0
+	}
+	col := clampApt(colMult, 0.50, 2.20)
+	colElast := clampApt(1.0+0.18*(col-1.0), 0.90, 1.20)
+	base := float64(scaledMedianWage) * 0.23 * colElast
+	amt := kernel.Amount(math.Round(base * LifestyleLivingMult(lifestyleTier)))
+	if amt < 0 {
+		return 0
+	}
+	return amt
+}
+
+// ComputeBase1BRRent computes the benchmark monthly 1BR market rent for a city
+// using dampened local rent elasticity so high-income cities aren't double-counted.
 func ComputeBase1BRRent(scaledMedianWage kernel.Amount, rentIndex float64) kernel.Amount {
 	if scaledMedianWage <= 0 {
 		return 0
 	}
 	ri := clampApt(rentIndex, 0.50, 2.50)
-	amt := kernel.Amount(math.Round(float64(scaledMedianWage) * 0.30 * ri))
+	rentElast := clampApt(math.Pow(ri, 0.38), 0.78, 1.35)
+	amt := kernel.Amount(math.Round(float64(scaledMedianWage) * 0.29 * rentElast))
 	if amt < 100 {
 		amt = 100
 	}
@@ -752,6 +783,70 @@ func ComputePropertyRenovationCost(currentValue kernel.Amount, currentLevel int)
 	}
 	amt, _ := kernel.MulDiv(currentValue, bps, 100)
 	return amt
+}
+
+// CountryAnnualPropertyTaxRate returns the empirical effective annual residential property tax rate
+// localized by ISO3 / region (OECD Revenue Statistics / Tax Foundation), avoiding US-rate overcharges in EU/Asia.
+func CountryAnnualPropertyTaxRate(iso3, region string) float64 {
+	switch iso3 {
+	case "USA":
+		return 0.0110 // ~1.10%/yr US effective residential rate
+	case "CAN":
+		return 0.0095
+	case "GBR", "JPN", "KOR", "ISR":
+		return 0.0055
+	case "DEU", "AUT":
+		return 0.0020 // German Grundsteuer ~0.15-0.25%/yr (fixes 10x Berlin overcharge)
+	case "CHE", "SGP", "HKG", "ARE", "SAU", "QAT", "KWT", "BHR", "OMN":
+		return 0.0015
+	case "FRA", "ESP", "ITA", "NLD", "BEL", "SWE", "NOR", "DNK", "FIN", "POL", "CZE", "PRT", "IRL", "GRC":
+		return 0.0035
+	case "IND", "NGA", "BRA", "MEX", "TUR", "RUS", "CHN", "IDN", "VNM", "THA", "PHL", "EGY", "PAK", "BGD":
+		return 0.0025
+	}
+	switch region {
+	case "north_america":
+		return 0.0095
+	case "europe", "western_europe", "northern_europe", "southern_europe", "eastern_europe":
+		return 0.0030
+	case "mena", "middle_east":
+		return 0.0015
+	case "south_asia", "sub_saharan_africa", "southeast_asia", "latin_america":
+		return 0.0025
+	default:
+		return 0.0045
+	}
+}
+
+// ComputeMonthlyPropertyCarryForCountry returns localized monthly PropertyTax + BuildingInsurance outflow.
+func ComputeMonthlyPropertyCarryForCountry(currentValue kernel.Amount, iso3, region string, taxRate float64, propClass string) (propTax, insCost kernel.Amount) {
+	if currentValue <= 0 {
+		return 0, 0
+	}
+	if iso3 == "" && region == "" {
+		return ComputeMonthlyPropertyCarry(currentValue, taxRate, propClass)
+	}
+	annRate := CountryAnnualPropertyTaxRate(iso3, region)
+	var insBps int64 = 4
+	switch {
+	case IsLandAgriPropertyClass(propClass):
+		annRate *= 0.45
+		insBps = 1
+	case IsMultifamilyPropertyClass(propClass):
+		annRate *= 1.15
+		insBps = 5
+	case IsCommercialPropertyClass(propClass):
+		annRate *= 1.35
+		insBps = 4
+	}
+	monthlyRate := annRate / 12.0
+	taxBps100k := int64(math.Round(monthlyRate * 100_000.0))
+	if taxBps100k < 1 {
+		taxBps100k = 1
+	}
+	propTax, _ = kernel.MulDiv(currentValue, taxBps100k, 100_000)
+	insCost, _ = kernel.MulDiv(currentValue, insBps, 10_000)
+	return propTax, insCost
 }
 
 // ComputeMonthlyPropertyCarry returns monthly PropertyTax + BuildingInsurance outflow for a property.

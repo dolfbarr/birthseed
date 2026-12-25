@@ -102,6 +102,11 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				if pc.ChildhoodActivity != "" {
 					out.Meta["childhood_activity_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
 				}
+				if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+					yap := modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy)
+					out.Meta["youth_allowance_policy_id"] = yap
+					out.Meta["youth_allowance_policy_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.youth_allowance_policy."+yap, nil))
+				}
 				out.Meta["retirement_pursuit_id"] = pc.RetirementPursuit
 				if pc.RetirementPursuit != "" {
 					out.Meta["retirement_pursuit_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
@@ -1076,10 +1081,27 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		if e.State != nil && e.State.ActiveActorID != 0 {
 			if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 				if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
-					out.Meta["count"] = len(pc.JournalHistory)
+					horizon := "all"
+					if len(params) > 0 {
+						var hp struct {
+							Horizon string `json:"horizon"`
+						}
+						if json.Unmarshal(params, &hp) == nil && hp.Horizon != "" {
+							horizon = hp.Horizon
+						}
+					}
+					pts := modern.FilterJournalByHorizon(pc.JournalHistory, e.State.Clock.Tick, pc.BirthTick, pc.InheritedTick, horizon)
+					out.Meta["count"] = len(pts)
+					out.Meta["total_count"] = len(pc.JournalHistory)
+					out.Meta["horizon"] = horizon
+					out.Meta["current_tick"] = e.State.Clock.Tick
+					out.Meta["birth_tick"] = pc.BirthTick
+					out.Meta["inherited_tick"] = pc.InheritedTick
+					out.Meta["is_heir"] = pc.InheritedTick > 0 || pc.DynastyGeneration >= 2
+					out.Meta["sample_cadence_months"] = 3
 					out.Meta["player_notes"] = pc.PlayerNotes
 					out.Meta["starred_chronicle_seqs"] = pc.StarredChronicleSeqs
-					for _, jp := range pc.JournalHistory {
+					for _, jp := range pts {
 						out.Items = append(out.Items, map[string]any{
 							"tick":               jp.Tick,
 							"date":               e.FormatTickDate(jp.Tick, lang),

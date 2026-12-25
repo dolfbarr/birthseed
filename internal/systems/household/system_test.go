@@ -1050,7 +1050,7 @@ func TestHouseholdDecoupledLivingLeaseDedupCREBandwidthOvercrowdingAndAge18Housi
 		t.Fatalf("household tick: %v", err)
 	}
 
-	_, expectLiving, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, modern.CityComponent{MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, tenantPC, false, false, modern.ItemAggregateEffects{})
+	_, expectLiving, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, modern.CityComponent{MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0, GDPPerCapitaUSD: 80_000}, tenantPC, false, false, modern.ItemAggregateEffects{})
 	spent := 5_000_000 - ws.Ledger.Balance(tenant.ID, "usd")
 	if spent != expectLiving {
 		t.Fatalf("expected active rent contract to prevent double-charging rent in household upkeep: spent=%d living=%d", spent, expectLiving)

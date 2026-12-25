@@ -848,6 +848,8 @@ strings:
     text: "Выбрать школу для ребёнка"
   modern.cmd.set_childhood_activity:
     text: "Выбрать кружок детства"
+  modern.cmd.set_youth_allowance_policy:
+    text: "Настроить карманные деньги"
   modern.cmd.set_commute_mode:
     text: "Выбрать способ дороги"
   modern.cmd.set_contact_pin:

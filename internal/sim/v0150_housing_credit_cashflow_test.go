@@ -590,6 +590,9 @@ func TestV0150EdgeCasesBlockedErrorsRunwayAndCREClasses(t *testing.T) {
 
 	// Verify Cashflow deficit runway branch (<0 surplus -> finite CashRunwayMonths).
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{})
+	pcDef, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcDef.LifestyleTier = modern.LifestyleUltra
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcDef)
 	cfDef := eng.QueryCashflow("en")
 	if cfDef.NetMonthlySurplus >= 0 || cfDef.CashRunwayMonths < 0 {
 		t.Fatalf("expected unemployed owner deficit & finite CashRunwayMonths, got %+v", cfDef)
