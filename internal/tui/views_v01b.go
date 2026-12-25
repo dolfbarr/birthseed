@@ -56,8 +56,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
 	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
-	leversBtn := pickLang(ru, "[S: Levers]", "[S: Рычаги]")
-	capBtn := pickLang(ru, "[C: Inject $]", "[C: Капитал]")
+	leversBtn := m.tr("ui.tui.biz.levers_btn")
+	capBtn := m.tr("ui.tui.biz.cap_btn")
 	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
 	premBtn := pickLang(ru, "[P: Premises]", "[P: Помещение]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
@@ -67,8 +67,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		sep = " "
 		startBtn = pickLang(ru, "[Enter:Start]", "[Enter:Старт]")
 		mgrStartBtn = pickLang(ru, "[M:+Mgr]", "[M:+Дир]")
-		leversBtn = pickLang(ru, "[S:Lev]", "[S:Рыч]")
-		capBtn = pickLang(ru, "[C:Cap]", "[C:Кап]")
+		leversBtn = m.tr("ui.tui.biz.levers_btn_c")
+		capBtn = m.tr("ui.tui.biz.cap_btn_c")
 		gmBtn = pickLang(ru, "[G:Mgr]", "[G:Дир]")
 		premBtn = pickLang(ru, "[P:Prem]", "[P:Пом]")
 		loanBtn = pickLang(ru, "[T:Debt]", "[T:Кред]")
@@ -190,8 +190,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				cardBody := []string{
 					fmt.Sprintf("%s · %s %s · %s %s",
 						bz.ArchetypeText,
-						pickLang(ru, "Eq:", "Оценка:"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency),
-						pickLang(ru, "Cash:", "Касса:"), m.formatMoney(bz.Cash, bz.Currency)),
+						m.tr("ui.tui.biz.eq_lbl"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency),
+						m.tr("ui.tui.biz.cash_lbl"), m.formatMoney(bz.Cash, bz.Currency)),
 					fmt.Sprintf("%s · %s %.0f%% · %s: %d",
 						bz.FundingStageText,
 						pickLang(ru, "You", "Доля"), float64(bz.FounderEquityBps)/100.0,
@@ -201,14 +201,14 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						pickLang(ru, "Share", "Рынок"), bz.MarketShare*100),
 					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %.0f%% · %s %s",
 						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
-						pickLang(ru, "Mkt", "Марк."), bz.MarketingLever*100,
-						pickLang(ru, "Reinv", "Реинв."), bz.ReinvestLever*100,
+						m.tr("ui.tui.biz.mkt_lbl"), bz.MarketingLever*100,
+						m.tr("ui.tui.biz.reinv_lbl"), bz.ReinvestLever*100,
 						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
 				}
 				if bz.OnboardingCostPerHire > 0 {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s: +%d",
-						pickLang(ru, "Hire Cost", "Найм"), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
-						pickLang(ru, "Max Step", "Макс. шаг"), maxInt(bz.MaxHireStep, 1)))
+						m.tr("ui.tui.biz.hire_cost_lbl"), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
+						m.tr("ui.tui.biz.max_step_lbl"), maxInt(bz.MaxHireStep, 1)))
 				}
 				if bz.HasBoardSeat {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %.0f/100",
@@ -634,7 +634,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		}
 		pinLbl := pickLang(ru, "[N: Pin]", "[N: Пин]")
 		if compact {
-			pinLbl = "[N:Pin]"
+			pinLbl = pickLang(ru, "[N:Pin]", "[N:Пин]")
 		}
 		canPin := selPerson != nil && selPerson.Alive && !selPerson.IsPeer
 		pinStyle := m.Theme.Badge
@@ -651,11 +651,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		)
 		visSoc := m.queryUIVisibility()
 		if visSoc.ShowParenting {
-			parLbl := pickLang(ru, "[C: Kids]", "[C: Дети]")
+			parLbl := m.tr("ui.tui.social.kids_btn")
 			btns = append(btns, socialBtn{parLbl, "c", m.Theme.Badge, true})
 		}
 		if visSoc.ShowElderCare {
-			eldLbl := pickLang(ru, "[F: Elders]", "[F: Родит.]")
+			eldLbl := m.tr("ui.tui.social.elders_btn")
 			btns = append(btns, socialBtn{eldLbl, "f", m.Theme.Badge, true})
 		}
 		if len(soc.ActiveDisputes) > 0 {

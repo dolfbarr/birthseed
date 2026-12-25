@@ -306,7 +306,7 @@ func (h *foundPoliticalPartyHandler) Plan(state *kernel.WorldState, payload json
 	rep := actor.BaseStats["core:stat:reputation"]
 	hasPriorOffice := pc.CivicOffice != nil && (pc.CivicOffice.Rung >= 1 || pc.CivicOffice.PeakRung >= 1)
 	if rep < 45 && !hasPriorOffice {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rep 45+ / Office", Detail: "civic_found_party_requires_standing"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_standing", PrereqTextEN: "Rep 45+ / Office", Detail: "civic_found_party_requires_standing"}
 	}
 	for _, existing := range cc.Parties {
 		if existing.FoundedByActor {
@@ -686,7 +686,7 @@ func (h *draftLegislationHandler) Plan(state *kernel.WorldState, payload json.Ra
 	}
 	co := pc.CivicOffice
 	if co == nil || co.Rung < 3 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rung 3+", Detail: "civic_legislation_requires_rung_3"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_rung_3", PrereqTextEN: "Rung 3+", Detail: "civic_legislation_requires_rung_3"}
 	}
 	if cc.ActiveBill != nil && (cc.ActiveBill.Stage == modern.BillStageCommitteeDraft || cc.ActiveBill.Stage == modern.BillStageFloorAmendment || cc.ActiveBill.Stage == modern.BillStageExecutiveDesk || cc.ActiveBill.Stage == modern.BillStageVetoed) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "civic_bill_already_active"}
@@ -717,10 +717,11 @@ func (h *draftLegislationHandler) Plan(state *kernel.WorldState, payload json.Ra
 		CommandType: CmdDraftLegislation,
 		GuaranteedDeltas: []PlanDelta{
 			{
-				Label:  kernel.NewTextRef("modern.delta.civic_bill", nil),
-				Before: "-",
-				After:  fmt.Sprintf("%.1f%%", float64(support)/100.0),
-				Delta:  "Committee Draft",
+				Label:    kernel.NewTextRef("modern.delta.civic_bill", nil),
+				Before:   "-",
+				After:    fmt.Sprintf("%.1f%%", float64(support)/100.0),
+				Delta:    "Committee Draft",
+				DeltaRef: textRefPtr("modern.civic.bill_stage.committee_draft", nil),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{Deterministic: true, FinalOdds: 1.0},
@@ -953,7 +954,7 @@ func (h *vetoLegislationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	switch act {
 	case modern.VetoActionSign, modern.VetoActionVeto:
 		if !modern.IsHeadOfGovernment(co, prof.CivicTrack) {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Head of Gov", Detail: "civic_sign_veto_requires_head_of_gov"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_head_of_gov", PrereqTextEN: "Head of Gov", Detail: "civic_sign_veto_requires_head_of_gov"}
 		}
 		if bill.Stage != modern.BillStageExecutiveDesk {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_bill_not_on_executive_desk"}
@@ -1161,7 +1162,7 @@ func (h *setNationalBudgetHandler) Plan(state *kernel.WorldState, payload json.R
 		co.OfficeRole == modern.OfficeRoleVP ||
 		(co.OfficeRole == modern.OfficeRoleCabinet && co.CabinetPortfolio == modern.CabinetFinance))
 	if !canBudget {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Head of Gov / Finance Min", Detail: "civic_budget_requires_exec_or_finance"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_exec_or_finance", PrereqTextEN: "Head of Gov / Finance Min", Detail: "civic_budget_requires_exec_or_finance"}
 	}
 	if cc.NationalBudget != nil && cc.NationalBudget.LastEnactedTick > 0 && state.Clock.Tick < cc.NationalBudget.LastEnactedTick+12 {
 		rem := int((cc.NationalBudget.LastEnactedTick + 12) - state.Clock.Tick)
@@ -1293,7 +1294,7 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
 	if !actorHasCitizenshipIn(pc, pc.ResidenceCountryID, cc.ISO3) {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Citizenship", Detail: "civic_requires_citizenship"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.citizenship", PrereqTextEN: "Citizenship", Detail: "civic_requires_citizenship"}
 	}
 	prof := modern.EffectiveCountryCivic(cc)
 	if prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy {
@@ -1404,7 +1405,7 @@ func (h *publishPoliticalMemoirHandler) Plan(state *kernel.WorldState, payload j
 	}
 	co := pc.CivicOffice
 	if co == nil || co.PostOffice == nil || !co.PostOffice.Eligible {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Former Leader", Detail: "civic_post_office_not_unlocked"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.former_leader", PrereqTextEN: "Former Leader", Detail: "civic_post_office_not_unlocked"}
 	}
 	if co.PostOffice.MemoirPublished {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_memoir_already_published"}
@@ -1957,7 +1958,7 @@ func checkCivicRoleEligibility(pc modern.PersonComponent, syn modern.SyndicatePr
 		return &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_witsec_barred"}
 	}
 	if !actorHasCitizenshipIn(pc, countryID, cc.ISO3) {
-		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Citizenship", Detail: "civic_requires_citizenship"}
+		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.citizenship", PrereqTextEN: "Citizenship", Detail: "civic_requires_citizenship"}
 	}
 	minAge := modern.CivicRoleMinAge(role, effRung)
 	if pc.AgeYears < minAge {
@@ -1965,7 +1966,7 @@ func checkCivicRoleEligibility(pc modern.PersonComponent, syn modern.SyndicatePr
 	}
 	_, fel := modern.CountActiveConvictions(pc.CriminalRecord)
 	if fel > 0 {
-		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Clean Record", Detail: "civic_felony_barred"}
+		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.clean_record", PrereqTextEN: "Clean Record", Detail: "civic_felony_barred"}
 	}
 	return nil
 }

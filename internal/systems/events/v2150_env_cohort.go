@@ -25,11 +25,17 @@ func tickV2150EnvironmentalAndCohortEvents(ctx *kernel.TickContext, actor *kerne
 			changed = true
 			peers := modern.GenerateCohortPeers(ws.Seed, actor.ID, milestoneAge, "en")
 			if len(peers) >= 3 {
+				peerParam := func(p modern.CohortPeerSummary) kernel.ParamValue {
+					return kernel.RefParam(kernel.NewTextRef("modern.cohort_peer.entry", map[string]kernel.ParamValue{
+						"Name":    kernel.RefParam(kernel.NewTextRef(p.NameKey, nil)),
+						"Country": kernel.RefParam(kernel.NewTextRef(p.CountryKey, nil)),
+					}))
+				}
 				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.cohort_peers_checkin", map[string]kernel.ParamValue{
 					"Age":   kernel.IntParam(int64(milestoneAge)),
-					"Peer1": kernel.StrParam(peers[0].Name + " (" + peers[0].CountryISO3 + ")"),
-					"Peer2": kernel.StrParam(peers[1].Name + " (" + peers[1].CountryISO3 + ")"),
-					"Peer3": kernel.StrParam(peers[2].Name + " (" + peers[2].CountryISO3 + ")"),
+					"Peer1": peerParam(peers[0]),
+					"Peer2": peerParam(peers[1]),
+					"Peer3": peerParam(peers[2]),
 				}), nil)
 			}
 			break

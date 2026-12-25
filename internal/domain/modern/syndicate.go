@@ -659,6 +659,25 @@ func BuildTurfConflictInterrupt(now kernel.Tick, bribeFeeText string, enforceOdd
 
 // BuildInformantSuspicionInterrupt builds the 3-choice suspected crew informant interrupt ($0 safe fallback #1).
 func BuildInformantSuspicionInterrupt(now kernel.Tick, memberName string) kernel.PendingInterrupt {
+	return BuildInformantSuspicionInterruptParam(now, kernel.StrParam(memberName))
+}
+
+// BuildInformantSuspicionInterruptEntity builds the informant suspicion interrupt with a localized NPC target.
+func BuildInformantSuspicionInterruptEntity(now kernel.Tick, entityID kernel.EntityID, nameEN, nameRU string) kernel.PendingInterrupt {
+	if entityID != 0 {
+		return BuildInformantSuspicionInterruptParam(now, kernel.EntityParam(entityID))
+	}
+	if nameRU != "" && nameRU != nameEN {
+		return BuildInformantSuspicionInterruptParam(now, kernel.RefParam(kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(nameEN),
+			"ru": kernel.StrParam(nameRU),
+		})))
+	}
+	return BuildInformantSuspicionInterruptParam(now, kernel.StrParam(nameEN))
+}
+
+// BuildInformantSuspicionInterruptParam builds the informant suspicion interrupt with an explicit Target param.
+func BuildInformantSuspicionInterruptParam(now kernel.Tick, target kernel.ParamValue) kernel.PendingInterrupt {
 	return kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d", StoryletSyndicateInformant, now),
 		StoryletID: StoryletSyndicateInformant,
@@ -666,7 +685,7 @@ func BuildInformantSuspicionInterrupt(now kernel.Tick, memberName string) kernel
 		PhaseOrder: int(kernel.PhasePlayer),
 		Title:      kernel.NewTextRef("modern.story.informant_suspicion.title", nil),
 		Body: kernel.NewTextRef("modern.story.informant_suspicion.body", map[string]kernel.ParamValue{
-			"Target": kernel.StrParam(memberName),
+			"Target": target,
 		}),
 		Choices: []kernel.InterruptChoice{
 			{ID: "cut_ties", Label: kernel.NewTextRef("modern.story.informant_suspicion.cut_ties", nil)},

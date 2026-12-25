@@ -329,11 +329,11 @@ func normalizeTUIBirthRegion(reg string) string {
 	return n
 }
 
-// canonicalDomainLabel maps the 9 canonical UP-56 chronicle domains (and legacy categories) to clean EN/RU labels.
-func canonicalDomainLabel(domain, fallbackCat string, ru bool) string {
+// canonicalDomainKey resolves a canonical UP-56 chronicle domain key into its pack locale key.
+func canonicalDomainKey(domain, fallbackCat string) string {
 	rawCat := strings.ToLower(strings.TrimSpace(fallbackCat))
 	if rawCat == "autopilot" {
-		return pickLang(ru, "Autopilot", "Автопилот")
+		return "ui.tui.domain.autopilot"
 	}
 	key := strings.ToLower(strings.TrimSpace(domain))
 	if key == "" {
@@ -341,26 +341,43 @@ func canonicalDomainLabel(domain, fallbackCat string, ru bool) string {
 	}
 	switch key {
 	case "life", "event", "autopilot", "culture", "hobby":
-		return pickLang(ru, "Life", "Жизнь")
+		return "ui.tui.domain.life"
 	case "career", "business", "creative":
-		return pickLang(ru, "Career", "Карьера")
+		return "ui.tui.domain.career"
 	case "education", "study":
-		return pickLang(ru, "Education", "Образование")
+		return "ui.tui.domain.education"
 	case "finance", "market", "economy", "item", "housing", "wealth":
-		return pickLang(ru, "Finance", "Финансы")
+		return "ui.tui.domain.finance"
 	case "health":
-		return pickLang(ru, "Health", "Здоровье")
+		return "ui.tui.domain.health"
 	case "family", "social":
-		return pickLang(ru, "Family", "Семья")
+		return "ui.tui.domain.family"
 	case "legal", "crime", "justice":
-		return pickLang(ru, "Legal", "Право")
+		return "ui.tui.domain.legal"
 	case "civic", "politics":
-		return pickLang(ru, "Civic", "Общество")
+		return "ui.tui.domain.civic"
 	case "world", "tech", "macro", "migration":
-		return pickLang(ru, "World", "Мир")
+		return "ui.tui.domain.world"
 	default:
-		return pickLang(ru, "Life", "Жизнь")
+		return "ui.tui.domain.life"
 	}
+}
+
+func (m *Model) canonicalDomainLabelTr(domain, fallbackCat string) string {
+	return m.tr(canonicalDomainKey(domain, fallbackCat))
+}
+
+// canonicalDomainLabel maps the 9 canonical UP-56 chronicle domains (and legacy categories) to clean EN/RU labels.
+func canonicalDomainLabel(domain, fallbackCat string, ru bool) string {
+	lang := "en"
+	if ru {
+		lang = "ru"
+	}
+	key := canonicalDomainKey(domain, fallbackCat)
+	if lbl := sim.LookupPackLocaleText(lang, key); lbl != "" {
+		return lbl
+	}
+	return "Life"
 }
 
 // chronicleCellStyle maps the 12-cell Sentiment × Importance matrix (UP-56) to TUI rail, icon, and text styles.
@@ -467,36 +484,29 @@ func chronicleCellStyle(row sim.ChronicleRow, theme Theme, icons IconSet) (rail 
 
 // activeRegimeBannerText builds a clear, localized status banner for Conscription or Incarceration (UP-53).
 func (m *Model) activeRegimeBannerText(hud sim.HUDView, ch sim.CharacterView) (text string, isCritical bool) {
-	ru := m.Lang == "ru"
 	if hud.LegalStatus == sim.LegalStatusIncarcerated || ch.Incarcerated {
 		rem := 0
 		if hud.IncarceratedUntilTick > hud.Tick {
 			rem = int(hud.IncarceratedUntilTick - hud.Tick)
 		}
 		if rem > 0 {
-			return pickLang(ru,
-				"INCARCERATED ("+sim.FormatHumanDuration(rem, m.Lang)+" left) — Civilian jobs, travel & investments are paused. Press [K] for Legal & Prison options.",
-				"В ЗАКЛЮЧЕНИИ (осталось "+sim.FormatHumanDuration(rem, m.Lang)+") — Гражданская работа, поездки и инвестиции приостановлены. Нажмите [K] для суда и тюремных действий."), true
+			return m.trParams("ui.tui.regime.incarcerated_rem", map[string]kernel.ParamValue{
+				"Rem": kernel.StrParam(sim.FormatHumanDuration(rem, m.Lang)),
+			}), true
 		}
-		return pickLang(ru,
-			"INCARCERATED — Civilian jobs, travel & investments are paused. Press [K] for Legal & Prison options.",
-			"В ЗАКЛЮЧЕНИИ — Гражданская работа, поездки и инвестиции приостановлены. Нажмите [K] для суда и тюремных действий."), true
+		return m.tr("ui.tui.regime.incarcerated"), true
 	}
 	if ch.ConscriptionStatus == "active" {
 		rem := maxInt(ch.ConscriptionMonthsLeft, 0)
 		if rem > 0 {
-			return pickLang(ru,
-				"CONSCRIPTION ACTIVE ("+sim.FormatHumanDuration(rem, m.Lang)+" left) — Civilian career & relocation paused during mandatory military service.",
-				"СРОЧНАЯ СЛУЖБА (осталось "+sim.FormatHumanDuration(rem, m.Lang)+") — Гражданская карьера и переезды приостановлены на время службы."), false
+			return m.trParams("ui.tui.regime.conscription_rem", map[string]kernel.ParamValue{
+				"Rem": kernel.StrParam(sim.FormatHumanDuration(rem, m.Lang)),
+			}), false
 		}
-		return pickLang(ru,
-			"CONSCRIPTION ACTIVE — Civilian career & relocation paused during mandatory military service.",
-			"СРОЧНАЯ СЛУЖБА — Гражданская карьера и переезды приостановлены на время службы."), false
+		return m.tr("ui.tui.regime.conscription"), false
 	}
 	if hud.LegalStatus == sim.LegalStatusArrested {
-		return pickLang(ru,
-			"PRETRIAL DETENTION — Civilian actions restricted pending hearing. Press [K] for Legal Defense.",
-			"ПОД СТРАЖЕЙ — Гражданские действия ограничены до суда. Нажмите [K] для юридической защиты."), true
+		return m.tr("ui.tui.regime.pretrial"), true
 	}
 	return "", false
 }

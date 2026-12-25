@@ -201,8 +201,9 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if ci.VisaStatusText != "" {
 				visaTag = "[" + ci.VisaStatusText + "]"
 			}
-			right := fmt.Sprintf("%s%s · COL %.2fx%s%s · %s",
-				wageText, perMo, ci.COLMult, movePart, distPart, visaTag)
+			colStr := m.trParams("ui.tui.col_mult", map[string]kernel.ParamValue{"Mult": kernel.StrParam(fmt.Sprintf("%.2f", ci.COLMult))})
+			right := fmt.Sprintf("%s%s · %s%s%s · %s",
+				wageText, perMo, colStr, movePart, distPart, visaTag)
 			if innerW < 70 {
 				right = fmt.Sprintf("%s%s · %s %s", wageText, perMo, ci.MoveCostText, visaTag)
 			}

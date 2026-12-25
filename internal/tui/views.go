@@ -736,10 +736,11 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			}
 			if len(mkts.AngelOffers) > 0 {
 				off := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
-				aVal := fmt.Sprintf("%s (%s) · Min %s · %dm", off.DealName, off.SectorText, off.MinTicketText, off.MaturityMonths)
-				if ru {
-					aVal = fmt.Sprintf("%s (%s) · Мин %s · %dм", off.DealName, off.SectorText, off.MinTicketText, off.MaturityMonths)
-				}
+				aMeta := m.trParams("ui.tui.angel_row_meta", map[string]kernel.ParamValue{
+					"Min": kernel.StrParam(off.MinTicketText),
+					"Dur": kernel.StrParam(fmt.Sprintf("%d%s", off.MaturityMonths, m.tr("ui.tui.month_short"))),
+				})
+				aVal := fmt.Sprintf("%s (%s) · %s", off.DealName, off.SectorText, aMeta)
 				if off.InvestorEdge > 0 {
 					aVal += fmt.Sprintf(" (+%.0f%%)", off.InvestorEdge*100)
 				}
@@ -1090,7 +1091,11 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 						b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_sports_career"), spVal, w, m.Theme.Label, m.Theme.Positive)...)
 					}
 					if sp.OlympicGold+sp.OlympicSilver+sp.OlympicBronze > 0 {
-						olVal := fmt.Sprintf("G%d/S%d/B%d", sp.OlympicGold, sp.OlympicSilver, sp.OlympicBronze)
+						olVal := m.trParams("ui.tui.medals_gsb", map[string]kernel.ParamValue{
+							"G": kernel.IntParam(int64(sp.OlympicGold)),
+							"S": kernel.IntParam(int64(sp.OlympicSilver)),
+							"B": kernel.IntParam(int64(sp.OlympicBronze)),
+						})
 						if sp.OlympicPensionMonthlyUSD > 0 {
 							olVal += " · " + m.formatMoney(sp.OlympicPensionMonthlyUSD, kernel.ReserveCurrency) + perMo
 						}
@@ -1099,10 +1104,13 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					if sp.BoardGames != nil && (sp.BoardGames.ChessElo > 0 || sp.BoardGames.GoRank != "") {
 						var bgParts []string
 						if sp.BoardGames.ChessElo > 0 {
-							bgParts = append(bgParts, fmt.Sprintf("Elo %d %s", sp.BoardGames.ChessElo, sp.BoardGames.ChessTitle))
+							bgParts = append(bgParts, m.trParams("ui.tui.chess_elo", map[string]kernel.ParamValue{
+								"Elo":   kernel.IntParam(int64(sp.BoardGames.ChessElo)),
+								"Title": kernel.StrParam(sp.BoardGames.ChessTitle),
+							}))
 						}
 						if sp.BoardGames.GoRank != "" {
-							bgParts = append(bgParts, "Go "+sp.BoardGames.GoRank)
+							bgParts = append(bgParts, m.tr("ui.tui.go_prefix")+" "+sp.BoardGames.GoRank)
 						}
 						b = append(b, RenderWrappedKV(m.tr("modern.cmd.compete_board_tournament"), strings.Join(bgParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
 					}
@@ -1146,7 +1154,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if ch.NationalExamScore > 0 || ch.ExamRetakeMonthsLeft > 0 {
 				exVal := fmt.Sprintf("%s: %.0f", ch.NationalExamText, ch.NationalExamScore)
 				if ch.ExamRetakeMonthsLeft > 0 {
-					exVal += fmt.Sprintf(" · %s (%dm)", m.tr("modern.delta.exam_retake"), ch.ExamRetakeMonthsLeft)
+					exVal += fmt.Sprintf(" · %s (%s)", m.tr("modern.delta.exam_retake"), sim.FormatHumanDuration(ch.ExamRetakeMonthsLeft, m.Lang))
 				}
 				b = append(b, RenderWrappedKV(m.tr("modern.delta.school_option"), exVal, w, m.Theme.Label, m.Theme.Badge)...)
 			}
@@ -1210,13 +1218,13 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					milParts = append(milParts, ch.MilitaryAcademyText)
 				}
 				if ch.MilitaryServiceMonths > 0 {
-					milParts = append(milParts, fmt.Sprintf("%dm", ch.MilitaryServiceMonths))
+					milParts = append(milParts, fmt.Sprintf("%d%s", ch.MilitaryServiceMonths, m.tr("ui.tui.month_short")))
 				}
 				if ch.MilitaryOfficerGrade > 0 {
-					milParts = append(milParts, fmt.Sprintf("O-%d", ch.MilitaryOfficerGrade))
+					milParts = append(milParts, m.trParams("ui.tui.officer_grade", map[string]kernel.ParamValue{"Grade": kernel.IntParam(int64(ch.MilitaryOfficerGrade))}))
 				}
 				if ch.MilitaryPensionVested {
-					milParts = append(milParts, "20y DB")
+					milParts = append(milParts, m.tr("ui.tui.mil_pension_20y"))
 				}
 				b = append(b, RenderWrappedKV(m.tr("modern.delta.military_academy"), strings.Join(milParts, " · "), w, m.Theme.Label, m.Theme.Positive)...)
 			}
@@ -1371,8 +1379,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	moveBtn := pickLang(ru, "[R: Move Here]", "[R: Переехать]")
 	buyREBtn := pickLang(ru, "[M: Buy RE]", "[M: Недв.]")
 	visasBtn := m.tr("ui.world.visas_btn")
-	travelBtn := pickLang(ru, "[P: Travel]", "[P: Туризм]")
-	remitBtn := pickLang(ru, "[F: Remit]", "[F: Перев.]")
+	travelBtn := m.tr("ui.tui.world.travel_btn")
+	remitBtn := m.tr("ui.tui.world.remit_btn")
 	ictBtn := m.tr("ui.world.btn_ict")
 	civicBtn := m.tr("ui.world.btn_civic")
 	lobbyBtn := pickLang(ru, "[Y: Lobby]", "[Y: Лобби]")
@@ -1394,8 +1402,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		if rowWidth(1) > width {
 			searchBtn = pickLang(ru, "[G: Cities]", "[G: Города]")
 			buyREBtn = pickLang(ru, "[M: RE]", "[M: Дом]")
-			travelBtn = pickLang(ru, "[P:Trip]", "[P:Тур]")
-			remitBtn = pickLang(ru, "[F:Rem]", "[F:Пер]")
+			travelBtn = m.tr("ui.tui.world.travel_btn_c")
+			remitBtn = m.tr("ui.tui.world.remit_btn_c")
 			ictBtn = "[T: ICT]"
 			lobbyBtn = pickLang(ru, "[Y: Lob]", "[Y: Лоб]")
 			forkBtn = pickLang(ru, "[K:Fk]", "[K:Вт]")
@@ -1408,8 +1416,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		moveBtn = pickLang(ru, "[R:Move]", "[R:Ехать]")
 		buyREBtn = pickLang(ru, "[M:RE]", "[M:Дом]")
 		visasBtn = pickLang(ru, "[V:Visa]", "[V:Визы]")
-		travelBtn = pickLang(ru, "[P:Trip]", "[P:Тур]")
-		remitBtn = pickLang(ru, "[F:Rem]", "[F:Пер]")
+		travelBtn = m.tr("ui.tui.world.travel_btn_c")
+		remitBtn = m.tr("ui.tui.world.remit_btn_c")
 		ictBtn = "[T:ICT]"
 		civicBtn = pickLang(ru, "[O:Civ]", "[O:Гос]")
 		lobbyBtn = pickLang(ru, "[Y:Lob]", "[Y:Лоб]")
@@ -1695,7 +1703,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			clauses := []string{
 				prefix + ci.Name,
 				fmt.Sprintf("%s %s%s", pickLang(ru, "Wage", "ЗП"), m.formatMoney(ci.MedianWage, ci.Currency), perMo),
-				fmt.Sprintf("COL %.2fx", ci.COLMult),
+				m.trParams("ui.tui.col_mult", map[string]kernel.ParamValue{"Mult": kernel.StrParam(fmt.Sprintf("%.2f", ci.COLMult))}),
 			}
 			if !ci.IsCurrent && ci.MoveCostText != "" {
 				moveStr := fmt.Sprintf("%s %s", pickLang(ru, "Move", "Переезд"), ci.MoveCostText)

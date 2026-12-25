@@ -360,9 +360,9 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		bx += w + 1
 	}
 	addBarBtn(confirmBtn, confirmSt, "enter")
-	sancBtn := pickLang(ru, "[R: Sanctuary]", "[R: Дом/сад]")
+	sancBtn := m.tr("ui.tui.housing.sanctuary_btn")
 	if compact {
-		sancBtn = pickLang(ru, "[R:Home]", "[R:Дом]")
+		sancBtn = m.tr("ui.tui.housing.sanctuary_btn_c")
 	}
 	addBarBtn(sancBtn, m.Theme.Badge, "r")
 	if hs.CanFamilyShelter {

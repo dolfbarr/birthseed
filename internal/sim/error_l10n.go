@@ -106,7 +106,7 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 
 func (e *Engine) resolveBlockedPrereqLabel(lang string, b *ActionBlockedError) string {
 	if b.PrereqKey != "" {
-		if rendered := e.RenderTextRef(lang, kernel.NewTextRef(b.PrereqKey, nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+		if rendered := e.RenderTextRef(lang, kernel.NewTextRef(b.PrereqKey, b.PrereqParams)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
 			return rendered
 		}
 	}

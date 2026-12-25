@@ -767,7 +767,7 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
     <div id="property-mortgage-studio" class="form-stack">
       <div class="section-header-row">
         <span class="muted small-note">${esc(ru ? 'Настройте город, тип жилья и условия ипотеки перед покупкой.' : 'Configure city, tier, and mortgage terms before committing.')}</span>
-        ${pqMeta.purchase_price_text ? `<span class="pill pill-accent">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% APR</span>` : ''}
+        ${pqMeta.purchase_price_text ? `<span class="pill pill-accent">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}</span>` : ''}
       </div>
       <div class="edu-studio-grid">
         <label class="field-label" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
@@ -1100,7 +1100,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига / Пояс' : 'League / Belt')}</div><div class="kpi-val">${esc(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="kpi-val">${Math.round((spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(spMeta.peak_wear || 0)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="kpi-val pos">${spMeta.olympic_gold || 0}G ${spMeta.olympic_silver || 0}S ${spMeta.olympic_bronze || 0}B · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/${esc(ru ? 'мес.' : 'm')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="kpi-val pos">${ru ? `${spMeta.olympic_gold || 0}З ${spMeta.olympic_silver || 0}С ${spMeta.olympic_bronze || 0}Б` : `${spMeta.olympic_gold || 0}G ${spMeta.olympic_silver || 0}S ${spMeta.olympic_bronze || 0}B`} · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/${esc(ru ? 'мес.' : 'm')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Гонорары' : 'Career Purse')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.lifetime_purse))}</div></div>
         </div>` : ''}
         ${!spMeta.retired ? `<div class="form-row">
@@ -1124,7 +1124,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         </div>` : ''}` : ''}
         <div class="divider-top">
           <div class="kv-row">
-            <span class="small-note muted">${esc(ru ? 'Шахматы Эло / Го' : 'Chess Elo / Go')}: ${bg ? `Elo ${bg.chess_elo || 0} ${esc(bg.chess_title || '')} · Go ${esc(bg.go_rank || '—')}` : '—'}</span>
+            <span class="small-note muted">${esc(ru ? 'Шахматы Эло / Го' : 'Chess Elo / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${bg.chess_elo || 0} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
             <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc((fc.club_id || '').toUpperCase())} · ${fc.matches_attended || 0} ${esc(ru ? 'матчей' : 'matches')}` : '—'}</span>
           </div>
           <div class="action-row">
@@ -1279,7 +1279,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     if (eduMeta.national_exam_score > 0) eduBadges.push(`<span class="pill pos">${esc(eduMeta.national_exam_label || (ru ? 'Экзамен' : 'Exam'))}: ${Math.round(eduMeta.national_exam_score)}</span>`);
     if (eduMeta.semester_exchange_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.semester_exchange_label)}</span>`);
     if (eduMeta.h_index > 0) eduBadges.push(`<span class="pill">h-index: ${eduMeta.h_index}</span>`);
-    if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(eduMeta.military_service_months, state.lang))}${eduMeta.military_officer_grade > 0 ? ` · O-${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? ' · 20y DB' : ''}</span>`);
+    if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(eduMeta.military_service_months, state.lang))}${eduMeta.military_officer_grade > 0 ? ` · ${ru ? 'Оф.-' : 'O-'}${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? (ru ? ' · Воен. пенсия (20 л.)' : ' · 20y DB') : ''}</span>`);
     if (eduMeta.military_academy_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.military_academy_label)}</span>`);
 
     const enrolledDegs = Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : [];
@@ -1466,7 +1466,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           return `
             <div class="sub-card ${isCur ? 'selected-card' : ''}">
               <div class="kv-row"><strong>${esc(ro.label)}</strong><span class="num bold">${esc(ro.monthly_rent_text)}</span></div>
-              <div class="muted small-note">${ro.area_sqm || 0} m² · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
+              <div class="muted small-note">${ro.area_sqm || 0} ${esc(ru ? 'м²' : 'm²')} · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
               <button class="cmd-btn ${isCur ? 'cmd-primary' : ''}" data-lease-mode="rent" data-lease-tier="${esc(ro.tier)}" ${isCur ? 'disabled' : ''} type="button">${isCur ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Арендовать' : 'Sign Lease')}</button>
             </div>`;
         }).join('')}
@@ -1478,7 +1478,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <div class="section-header-row">
         <div>
           <strong class="card-title">${icon('home', 'ico-xs')} ${esc(ru ? 'Покупка недвижимости и самострой' : 'Property Purchase, Mortgage & Self-Build')}</strong>
-          <div class="muted small-note">${pqMeta.purchase_price_text ? `${esc(ru ? 'Ориентир рынка' : 'Market Benchmark')}: ${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% APR` : esc(ru ? 'Рассчитайте ипотеку или покупку за наличные в отдельном окне.' : 'Calculate down payments, APR, and cash purchase options in a focused modal.')}</div>
+          <div class="muted small-note">${pqMeta.purchase_price_text ? `${esc(ru ? 'Ориентир рынка' : 'Market Benchmark')}: ${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}` : esc(ru ? 'Рассчитайте ипотеку или покупку за наличные в отдельном окне.' : 'Calculate down payments, APR, and cash purchase options in a focused modal.')}</div>
         </div>
         <div class="action-row">
           <button id="btn-open-property-buy" class="cmd-btn cmd-primary" type="button">${icon('home', 'ico-xs')} ${esc(ru ? 'Купить недвижимость / Ипотека' : 'Buy Property / Mortgage')}</button>
@@ -2373,7 +2373,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
           ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="cmd-btn" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
           <span class="muted small-note">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
         </div>` : ''}
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="num">YTD</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="muted">${esc(ru ? 'Пенсионных счетов пока нет.' : 'No retirement wrappers active.')}</td></tr>`}</tbody></table></div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="num">${esc(ru ? 'С нач. года' : 'YTD')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="muted">${esc(ru ? 'Пенсионных счетов пока нет.' : 'No retirement wrappers active.')}</td></tr>`}</tbody></table></div>
       </div>
       <div class="card">
         <div class="section-title">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>

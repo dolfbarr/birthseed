@@ -3375,6 +3375,18 @@ strings:
     text: "Man"
   modern.gender.non_binary:
     text: "Non-Binary"
+  modern.bio_sex.female:
+    text: "Female"
+  modern.bio_sex.male:
+    text: "Male"
+  modern.orientation.straight:
+    text: "Heterosexual"
+  modern.orientation.bi:
+    text: "Bisexual"
+  modern.orientation.gay:
+    text: "Gay / Lesbian"
+  modern.orientation.aro:
+    text: "Aromantic / Asexual"
   modern.orient.heteroromantic:
     text: "Heteroromantic"
   modern.orient.homoromantic:

@@ -955,7 +955,7 @@ func init() {
 			minimizable:   false,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.ActiveProcNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "In Progress", "В процессе") },
+			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.in_progress.title") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleActiveProcessesModalKey(NormalizeKey(msg))
 			},
@@ -970,8 +970,8 @@ func init() {
 			id:            "notifications",
 			minimizable:   false,
 			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Notification Log", "Журнал уведомлений")
+			title: func(m *Model, _ bool) string {
+				return m.tr("ui.tui.notif.title")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleNotificationLogModalKey(NormalizeKey(msg))
@@ -987,7 +987,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.BizLeversNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Business Levers", "Рычаги бизнеса") },
+			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.biz_levers.title_short") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleBusinessLeversModalKey(NormalizeKey(msg))
 			},
@@ -1002,7 +1002,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.AgencyNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Goals & Rhythm", "Цели и ритм") },
+			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.agency.title_short") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleAgencyRhythmModalKey(NormalizeKey(msg))
 			},
@@ -1021,7 +1021,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.SanctuaryNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Passion & Sanctuary", "Проекты и дом") },
+			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.sanctuary.title_short") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleSanctuaryModalKey(NormalizeKey(msg))
 			},

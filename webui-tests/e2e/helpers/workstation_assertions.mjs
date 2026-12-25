@@ -129,19 +129,124 @@ export async function assertNoRawErrorsOrCodes(page, label) {
 }
 
 export async function assertNoEnglishLeaksInRU(page, label) {
-  const visible = await page.evaluate(() => {
+  const report = await page.evaluate((phrases) => {
+    const htmlLang = document.documentElement.getAttribute('lang') || '';
     const parts = [];
-    const header = document.querySelector('header.topbar');
-    const main = document.querySelector('main.workstation');
-    const footer = document.querySelector('footer.bottombar');
-    if (header) parts.push(header.innerText);
-    if (main) parts.push(main.innerText);
-    if (footer) parts.push(footer.innerText);
-    document.querySelectorAll('dialog[open]').forEach((d) => parts.push(d.innerText));
-    return parts.join('\n');
-  });
-  const leaks = ENGLISH_LEAK_PHRASES_IN_RU.filter((phrase) => visible.includes(phrase));
-  expect(leaks, `${label}: English leaks detected in RU view`).toEqual([]);
+    const containers = [
+      document.getElementById('desktop-titlebar'),
+      document.querySelector('header.topbar'),
+      document.querySelector('main.workstation'),
+      document.querySelector('footer.bottombar'),
+      ...Array.from(document.querySelectorAll('dialog[open]')),
+    ].filter(Boolean);
+
+    for (const c of containers) {
+      parts.push(c.innerText || '');
+    }
+    const visible = parts.join('\n');
+    const phraseLeaks = phrases.filter((phrase) => visible.includes(phrase));
+
+    // UP-61 Gate 4: General TreeWalker + attribute (aria-label/title/placeholder) + SVG <text> Latin-token detector.
+    const ALLOWED_TOKENS = new Set([
+      'birthseed', 'en', 'ru', 'ok', 'esc', 'enter', 'tab', 'space', 'ctrl', 'alt', 'shift',
+      'pgup', 'pgdn', 'home', 'end', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12',
+      'pdf', 'json', 'svg', 'png', 'csv', 'txt', 'md', 'markdown', 'utf', 'ascii', 'yaml', 'sql',
+      'okabe', 'ito', 'webaudio', 'fire', 'it', 'ai', 'saas', 'etf', 'ipo', 'reit', 'vc', 'pe',
+      'ceo', 'cto', 'cfo', 'vp', 'gm', 'mba', 'phd', 'md', 'jd', 'mbbs', 'ba', 'bs', 'ma', 'ms',
+      'cpa', 'cfa', 'atpl', 'cefr', 'stem', 'ects', 'kyc', 'aml', 'esg', 'ngo', 'vip', 'fx',
+      'cpi', 'gdp', 'ppp', 'ebitda', 'roi', 'kpi', 'rsu', 'ux', 'hr', 'pr', 'ip', 'eu', 'un',
+      'us', 'uk', 'ie', 'oecd', 'wpp', 'who', 'imf', 'iso', 'iso3', 'mnc', 'ict', 'whv', 'dnv',
+      'lgr', 'nda', 'llp', 'llc', 'ag', 'gmbh', 'plc', 'inc', 'iq', 'sim', 'nd', 'bl',
+      'usd', 'eur', 'gbp', 'jpy', 'rub', 'chf', 'cad', 'aud', 'cny', 'rmb', 'inr', 'pln', 'krw',
+      'brl', 'mxn', 'try', 'ngn', 'sgd', 'hkd', 'nzd', 'sek', 'nok', 'aed', 'zar', 'kzt', 'ron',
+      'bgn', 'huf', 'clp', 'myr', 'afn', 'bdt', 'irr', 'khr', 'amd', 'cn', 'rp', 'wrld',
+      'aaa', 'aa', 'bbb', 'bb', 'ccc', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'q1', 'q2', 'q3', 'q4',
+      'l1', 'l2', 'l3', 'l4', 'l5', 't1', 't2', 't3', 't4', 'core', 'modern', 'main', 'fork',
+      'rskm', 'rskc', 'rsam', 'rsac', 'rbkm', 'rbkc', 'rbam', 'rbac',
+      'gskm', 'gskc', 'gsam', 'gsac', 'gbkm', 'gbkc', 'gbam', 'gbac',
+    ]);
+    const urlRe = /(?:https?:\/\/\S+|[a-zA-Z0-9.-]+\.(?:org|com|de|gov|net|io|uk|eu|ru)\b\S*|--[a-z0-9-]+)/g;
+    const tokenRe = /[A-Za-z][A-Za-z0-9]*/g;
+
+    const isAllowedToken = (tok) => {
+      if (tok.length < 2) return true;
+      const low = tok.toLowerCase();
+      if (ALLOWED_TOKENS.has(low)) return true;
+      // 3-letter all-caps ISO3 country codes or market tickers (e.g. USA, DEU, JPNREIT, US500, US10Y)
+      if (/^[A-Z]{3}$/.test(tok)) return true;
+      if (/^[A-Z]{2,8}[0-9]{1,3}[A-Z]?$/.test(tok)) return true;
+      // Version strings (v3, v2232) or multiplier/tick codes (x1, x2, t12, P50, BS25)
+      if (/^(?:v\d+|x\d+|t\d+|P\d+|BS\d+|Rp\d+)$/.test(tok)) return true;
+      return false;
+    };
+
+    const collectLeaks = (raw, source) => {
+      const cleaned = String(raw || '').replace(urlRe, ' ');
+      const found = [];
+      for (const tok of cleaned.match(tokenRe) || []) {
+        if (!isAllowedToken(tok)) {
+          found.push(tok);
+        }
+      }
+      if (found.length > 0) {
+        const uniq = Array.from(new Set(found)).slice(0, 5);
+        return `${source}: [${uniq.join(', ')}] in "${String(raw || '').trim().slice(0, 64)}"`;
+      }
+      return null;
+    };
+
+    const tokenLeaks = [];
+    for (const root of containers) {
+      // 1. Visible text nodes via TreeWalker
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        if (parent.closest('script, style, code, pre, datalist, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
+        const st = getComputedStyle(parent);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const txt = (node.nodeValue || '').trim();
+        if (!txt) continue;
+        const hit = collectLeaks(txt, `text(${parent.id || parent.tagName.toLowerCase()})`);
+        if (hit) tokenLeaks.push(hit);
+      }
+
+      // 2. SVG <text> & <tspan> nodes
+      for (const svgTxt of root.querySelectorAll('svg text, svg tspan')) {
+        if (svgTxt.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(svgTxt);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const txt = (svgTxt.textContent || '').trim();
+        if (!txt) continue;
+        const hit = collectLeaks(txt, `svg(${svgTxt.closest('svg')?.id || svgTxt.closest('svg')?.className?.baseVal || 'svg'})`);
+        if (hit) tokenLeaks.push(hit);
+      }
+
+      // 3. aria-label, title, placeholder attributes on visible elements
+      for (const el of root.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        if (el.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        for (const attr of ['aria-label', 'title', 'placeholder']) {
+          const val = el.getAttribute(attr);
+          if (!val) continue;
+          const hit = collectLeaks(val, `${attr}(${el.id || el.tagName.toLowerCase()})`);
+          if (hit) tokenLeaks.push(hit);
+        }
+      }
+    }
+
+    return {
+      htmlLang,
+      phraseLeaks,
+      tokenLeaks: Array.from(new Set(tokenLeaks)).slice(0, 20),
+    };
+  }, ENGLISH_LEAK_PHRASES_IN_RU);
+
+  expect(report.htmlLang, `${label}: <html lang> must be "ru" in RU mode`).toBe('ru');
+  expect(report.phraseLeaks, `${label}: English phrases detected in RU view`).toEqual([]);
+  expect(report.tokenLeaks, `${label}: non-allowlisted Latin tokens detected in RU DOM/SVG/attributes`).toEqual([]);
 }
 
 export async function assertNoRawSnakeCase(page, label) {

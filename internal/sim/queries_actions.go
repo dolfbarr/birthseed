@@ -543,7 +543,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Category: ActionCatCareer,
 		Order:    56,
 		Kind:     ActionKindCommand,
-		Title:    pick("Negotiate Inflation COLA Raise", "Добиться индексации зарплаты (COLA)"),
+		Title:    pick("Negotiate Inflation COLA Raise", "Добиться индексации зарплаты"),
 		Subtitle: colaSub,
 		Keywords: "cola inflation raise salary negotiate wage индексация инфляция зарплата прибавка",
 		Command:  hubCmd(CmdNegotiateCOLARaise, NegotiateCOLARaisePayload{}),
@@ -551,7 +551,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 
 	// 5c. Trade Union / Professional Association Membership.
 	unionTitle := pick("Join Trade Union", "Вступить в профсоюз")
-	unionSub := pick("-30% layoff risk, +15% COLA & +4% interview", "-30% риск увольнения, +15% COLA и +4% найм")
+	unionSub := pick("-30% layoff risk, +15% COLA & +4% interview", "-30% риск увольнения, +15% индексация и +4% найм")
 	if ch.UnionActive {
 		unionTitle = pick("Leave Trade Union ("+ch.UnionSectorLabel+")", "Выйти из профсоюза ("+ch.UnionSectorLabel+")")
 		unionSub = pick("Active dues: ", "Взнос: ") + ch.UnionDuesText + pick("/mo", "/мес.")
@@ -2815,7 +2815,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Category: ActionCatBusinessMoney,
 		Order:    30,
 		Kind:     ActionKindCommand,
-		Title:    pick("Deep-Tech Patent Spinout (1.35x Prod)", "Deep-Tech спин-аут по патенту (1.35x)"),
+		Title:    pick("Deep-Tech Patent Spinout (1.35x Prod)", "Наукоёмкий спин-аут по патенту (1.35x)"),
 		Subtitle: pick("Commercialize granted patent (-35% seed)", "Коммерциализация патента (-35% капитала)"),
 		Keywords: "spinout deep tech patent startup venture спин-аут патент стартап",
 		Command:  hubCmd(CmdSpinoutDeepTech, SpinoutDeepTechPayload{}),

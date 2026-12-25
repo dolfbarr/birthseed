@@ -340,7 +340,7 @@ func (m *Model) cycleYouthAllowancePolicy() {
 	if lbl == "" {
 		lbl = next
 	}
-	m.SetToast(pickLang(m.Lang == "ru", "Pocket Money: ", "Карманные: ")+lbl, ToastSuccess)
+	m.SetToast(m.tr("ui.tui.pocket_money_toast")+lbl, ToastSuccess)
 }
 
 func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {

@@ -973,15 +973,18 @@ export function buildFIRECurveSVG(points, fiNumberMoney) {
   const poly = points.map((p, i) => `${xs(i).toFixed(1)},${ys(Number(p.net_worth_usd || 0)).toFixed(1)}`).join(' ');
   const fiY = ys(fiUSD);
 
-  const fmtAxis = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}k`);
+  const ru = state.lang === 'ru';
+  const fmtAxis = (n) => (n >= 1e6
+    ? `$${(n / 1e6).toFixed(1)}${ru ? ' млн' : 'M'}`
+    : `$${Math.round(n / 1e3)}${ru ? ' тыс.' : 'k'}`);
   return `
     <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="FIRE Projection Curve">
+      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая прогноза финансовой независимости' : 'FIRE Projection Curve')}">
         <line x1="${leftG}" y1="${fiY.toFixed(1)}" x2="${w - rightG}" y2="${fiY.toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5,3" />
-        <text x="${leftG - 8}" y="${(fiY + 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="11">FI ${esc(fmtAxis(fiUSD))}</text>
+        <text x="${leftG - 8}" y="${(fiY + 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="11">${esc(ru ? 'Цель' : 'FI')} ${esc(fmtAxis(fiUSD))}</text>
         <text x="${leftG - 8}" y="${topG + 10}" text-anchor="end" fill="var(--muted)" font-size="11">${esc(fmtAxis(maxV))}</text>
-        <text x="${leftG}" y="${h - 6}" fill="var(--muted)" font-size="11">Age ${points[0].age}</text>
-        <text x="${w - rightG}" y="${h - 6}" text-anchor="end" fill="var(--muted)" font-size="11">Age ${points[points.length - 1].age}</text>
+        <text x="${leftG}" y="${h - 6}" fill="var(--muted)" font-size="11">${esc(ru ? formatAge(points[0].age, 'ru') : `Age ${points[0].age}`)}</text>
+        <text x="${w - rightG}" y="${h - 6}" text-anchor="end" fill="var(--muted)" font-size="11">${esc(ru ? formatAge(points[points.length - 1].age, 'ru') : `Age ${points[points.length - 1].age}`)}</text>
         <polyline fill="none" stroke="var(--positive)" stroke-width="2.4" stroke-linejoin="round" points="${poly}" />
       </svg>
     </div>`;
@@ -1115,7 +1118,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
         pos: rgbHex(63, 185, 120),
       };
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="${esc(name)} Life Card">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="${esc(name)} ${esc(ru ? 'Карточка жизни' : 'Life Card')}">
   <defs>
     <linearGradient id="bs-card-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="${pal.bg1}"/>
@@ -1123,7 +1126,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
     </linearGradient>
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
-  <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">BIRTHSEED · IN MEMORIAM</text>
+  <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
   <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.23.1</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
@@ -1135,7 +1138,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   <rect x="420" y="236" width="336" height="110" rx="12" fill="${pal.box}" stroke="${pal.boxStroke}" stroke-width="1"/>
   <text x="444" y="272" fill="${pal.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${esc(ru ? 'ПИКОВЫЙ КАПИТАЛ' : 'PEAK NET WORTH')}</text>
   <text x="444" y="318" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(peakNW)}</text>
-  <text x="44" y="388" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">dolfbarr.github.io/birthseed · 100% Deterministic 186-Country Life &amp; Macro Simulation</text>
+  <text x="44" y="388" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">${esc(ru ? 'dolfbarr.github.io/birthseed · 100% детерминированная симуляция жизни в 186 странах' : 'dolfbarr.github.io/birthseed · 100% Deterministic 186-Country Life & Macro Simulation')}</text>
 </svg>`;
 }
 
@@ -1168,14 +1171,14 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
         <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || meta.country_iso3 || '')}</strong>
         <span class="pill pill-accent">${esc(ru ? `ОПЖ ${le} г.` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
       </div>
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="Gompertz Country Survival Curve">
+      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')}">
         <line x1="${leftG}" y1="${ys(0.5).toFixed(1)}" x2="${w - rightG}" y2="${ys(0.5).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />
         <text x="${leftG - 6}" y="${topG + 8}" text-anchor="end" fill="var(--muted)" font-size="10">100%</text>
         <text x="${leftG - 6}" y="${(ys(0.5) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10">50%</text>
         <text x="${leftG - 6}" y="${topG + plotH}" text-anchor="end" fill="var(--muted)" font-size="10">0%</text>
-        <text x="${leftG}" y="${h - 6}" fill="var(--muted)" font-size="10">0y</text>
-        <text x="${xs(50).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="var(--muted)" font-size="10">50y</text>
-        <text x="${w - rightG}" y="${h - 6}" text-anchor="end" fill="var(--muted)" font-size="10">100y</text>
+        <text x="${leftG}" y="${h - 6}" fill="var(--muted)" font-size="10">${ru ? '0 л.' : '0y'}</text>
+        <text x="${xs(50).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="var(--muted)" font-size="10">${ru ? '50 л.' : '50y'}</text>
+        <text x="${w - rightG}" y="${h - 6}" text-anchor="end" fill="var(--muted)" font-size="10">${ru ? '100 л.' : '100y'}</text>
         <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" points="${poly}" />
         <line x1="${mx.toFixed(1)}" y1="${topG}" x2="${mx.toFixed(1)}" y2="${topG + plotH}" stroke="var(--warning)" stroke-dasharray="3,2" />
         <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.5" fill="var(--positive)" stroke="var(--canvas)" stroke-width="1.5" />
@@ -1345,7 +1348,7 @@ export function buildTypologyEmblemSVG(axes, aspiredAxes = null, darkMode = true
   const core = a[3] < 0
     ? `<polygon points="60,48 70,60 60,72 50,60" fill="${pri}" stroke="${acc}" stroke-width="1.4"/>`
     : `<circle cx="60" cy="60" r="10" fill="none" stroke="${pri}" stroke-width="1.8"/><circle cx="60" cy="60" r="3.5" fill="${acc}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Typology ${archetypeCodeForAxes(a)}"><defs><path id="${uid}" d="${d}"/></defs>${ring}<g fill="${pri}" fill-opacity=".22" stroke="${pri}" stroke-width="1.5">${uses}</g>${ghost}${core}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="${esc(state.lang === 'ru' ? 'Типология' : 'Typology')} ${archetypeCodeForAxes(a)}"><defs><path id="${uid}" d="${d}"/></defs>${ring}<g fill="${pri}" fill-opacity=".22" stroke="${pri}" stroke-width="1.5">${uses}</g>${ghost}${core}</svg>`;
 }
 
 // 13. Cross-Life "My Grain" 20-life Evolution Sparkline SVG
@@ -1366,7 +1369,7 @@ export function buildMyGrainSparklineSVG(sparkline, lang = 'en') {
   }).join('');
   return `
     <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="My Grain Evolution">
+      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(lang === 'ru' ? 'Эволюция архетипов' : 'My Grain Evolution')}">
         <line x1="${padX}" y1="${(h / 2).toFixed(1)}" x2="${w - padX}" y2="${(h / 2).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />
         ${lines}
       </svg>

@@ -513,6 +513,32 @@ func (e *Engine) FormatNominalMoney(minor kernel.Amount, sourceCcy kernel.Resour
 	return FormatHumanMoney(conv, sym)
 }
 
+// DisplayCurrencyLabel returns a localized display label for code ("Local"/"Местная" or ISO code).
+func (e *Engine) DisplayCurrencyLabel(lang, code string) string {
+	norm := strings.ToLower(strings.TrimSpace(code))
+	if norm == "" || norm == DisplayCurrencyLocal {
+		if e != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
+			if s := e.Bundle.Catalog.Render(lang, "ui.currency.local", nil, nil); s != "" && !strings.HasPrefix(s, "[missing:") {
+				return s
+			}
+		}
+		return "Local"
+	}
+	if e != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
+		if res, ok := e.Bundle.Resources[kernel.ResourceID(norm)]; ok && res.NameKey != "" {
+			if s := e.Bundle.Catalog.Render(lang, res.NameKey, nil, nil); s != "" && !strings.HasPrefix(s, "[missing:") {
+				return strings.ToUpper(norm) + " · " + s
+			}
+		}
+	}
+	for _, info := range e.AvailableDisplayCurrencies() {
+		if info.Code == norm {
+			return info.Label
+		}
+	}
+	return strings.ToUpper(norm)
+}
+
 // DisplayCurrencySpotHint returns a live spot-rate badge for the Settings modal (e.g. "1 USD ≈ €0.92").
 func (e *Engine) DisplayCurrencySpotHint(lang, code string) string {
 	norm := NormalizeDisplayCurrency(code)

@@ -1715,6 +1715,8 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		if len(activeHustles) >= modern.MaxActiveSideHustles {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.max_hustles",
+				PrereqParams: map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxActiveSideHustles)},
 				PrereqTextEN: fmt.Sprintf("Max %d hustles", modern.MaxActiveSideHustles),
 				Detail:       fmt.Sprintf("maximum %d active side hustles reached", modern.MaxActiveSideHustles),
 			}
@@ -1809,6 +1811,7 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.bw_ceiling",
 				PrereqTextEN: "Mental Bandwidth Ceiling",
 				Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 			}

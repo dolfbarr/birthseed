@@ -717,7 +717,10 @@ func (m *Model) SaveLaunchCharacterPreset() config.CharacterBuildPreset {
 		if cityName != "" {
 			name = fmt.Sprintf("%s (%s)", cityName, era)
 		} else {
-			name = fmt.Sprintf("Preset %s #%d", era, len(m.LaunchPresets)+1)
+			name = m.trParams("ui.tui.preset_default_name", map[string]kernel.ParamValue{
+				"Era": kernel.StrParam(era),
+				"Num": kernel.IntParam(int64(len(m.LaunchPresets) + 1)),
+			})
 		}
 	}
 	id := fmt.Sprintf("tui-%d", time.Now().UTC().UnixNano())

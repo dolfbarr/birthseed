@@ -84,20 +84,19 @@ func (m *Model) handleNotificationLogModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderNotificationLogModal renders the chronological Notification History modal (UP-44).
 func (m *Model) RenderNotificationLogModal(width, height int) string {
 	m.clearHits()
-	ru := m.Lang == "ru"
 	fm := kit.ComputeModalFrame(width, height, 92, 76)
 	innerW := fm.InnerW
 
 	items := m.filteredNotifications()
-	title := fmt.Sprintf("%s (%d)", pickLang(ru, "Notification Log", "Журнал уведомлений"), len(items))
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	title := fmt.Sprintf("%s (%d)", m.tr("ui.tui.notif.title"), len(items))
+	closeBtn := m.tr("ui.tui.close_esc")
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
 	filters := []string{
-		pickLang(ru, "[1] All", "[1] Все"),
-		pickLang(ru, "[2] Milestones", "[2] Вехи"),
-		pickLang(ru, "[3] Warnings", "[3] Важное"),
-		pickLang(ru, "[4] Unlocks", "[4] Открытия"),
+		m.tr("ui.tui.notif.tab_all"),
+		m.tr("ui.tui.notif.tab_milestones"),
+		m.tr("ui.tui.notif.tab_warnings"),
+		m.tr("ui.tui.notif.tab_unlocks"),
 	}
 	var fParts []string
 	for i, lbl := range filters {
@@ -111,9 +110,7 @@ func (m *Model) RenderNotificationLogModal(width, height int) string {
 
 	buildBody := func(w int) []string {
 		if len(items) == 0 {
-			return WrapStyledLines(pickLang(ru,
-				"No notifications recorded yet. Milestones, warnings, unlocks, and action results appear here chronologically.",
-				"Уведомлений пока нет. Вехи, предупреждения, открытия и итоги действий сохраняются здесь хронологически."), w, m.Theme.Muted)
+			return WrapStyledLines(m.tr("ui.tui.notif.empty"), w, m.Theme.Muted)
 		}
 		var b []string
 		for _, it := range items {
@@ -165,7 +162,7 @@ func (m *Model) RenderNotificationLogModal(width, height int) string {
 	paneRelY := len(lines)
 	lines = append(lines, strings.Split(rendered, "\n")...)
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	foot := pickLang(ru, "[1-4 / Tab] Filter · [Up/Down] Scroll · [C] Clear · [Esc] Close", "[1-4 / Tab] Фильтр · [↑/↓] Прокрутка · [C] Очистить · [Esc] Закрыть")
+	foot := m.tr("ui.tui.notif.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(foot, innerW)))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)

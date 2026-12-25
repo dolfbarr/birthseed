@@ -51,8 +51,12 @@ func TestV2170TUIEducationResearchAndMilitaryRendering(t *testing.T) {
 			if vp[0] == 120 && !strings.Contains(frame, "h=2") {
 				t.Fatalf("expected h=2 research indicator in %s Career view", lang)
 			}
-			if vp[0] == 120 && !strings.Contains(frame, "240m") {
-				t.Fatalf("expected 240m military service indicator in %s Career view", lang)
+			wantMil := "240m"
+			if lang == "ru" {
+				wantMil = "240м"
+			}
+			if vp[0] == 120 && !strings.Contains(frame, wantMil) {
+				t.Fatalf("expected %s military service indicator in %s Career view", wantMil, lang)
 			}
 		}
 	}

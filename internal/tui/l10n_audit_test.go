@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -14,7 +15,132 @@ import (
 	"birthseed/internal/sim"
 )
 
-var tuiKeyPrefixLeakRe = regexp.MustCompile(`\b(?:modern|core|ui|tab|hud)\.[a-z0-9_]+`)
+var (
+	tuiKeyPrefixLeakRe = regexp.MustCompile(`\b(?:modern|core|ui|tab|hud)\.[a-z0-9_]+`)
+	tuiURLRe           = regexp.MustCompile(`(?:https?://[^\s)\]]+|[a-zA-Z0-9.-]+\.(?:org|com|de|gov|net|io|uk|eu|ru)\b(?:/[^\s)\]]*)?|[0-9]{3}[a-z]{2,}…|--[a-z0-9-]+)`)
+	tuiHotkeyPrefixRe  = regexp.MustCompile(`\[(?:Ctrl\+|Alt\+|Shift\+)?(?:Enter|Esc|Tab|Space|PgUp|PgDn|PgDown|Home|End|Up|Down|Left|Right|Del|Backspace|[A-Za-z0-9/+\-]{1,4}):`)
+	tuiLatinTokenRe    = regexp.MustCompile(`[A-Za-z][A-Za-z0-9]*`)
+)
+
+var allowedTUIRULatinTokens = map[string]bool{
+	// Brand, hotkeys, and UI navigation keys
+	"birthseed": true, "enter": true, "esc": true, "tab": true, "space": true,
+	"ctrl": true, "alt": true, "shift": true, "pgup": true, "pgdn": true, "pgdown": true,
+	"home": true, "end": true, "up": true, "down": true, "left": true, "right": true,
+	"del": true, "ins": true, "ok": true, "en": true, "ru": true,
+	"f1": true, "f2": true, "f3": true, "f4": true, "f5": true, "f6": true,
+	"f7": true, "f8": true, "f9": true, "f10": true, "f11": true, "f12": true,
+	// Currencies, currency prefixes (CN¥, Rp), & ISO3 country codes (abbreviated codes in tables/tickers)
+	"cn": true, "rp": true, "wrld": true,
+	// Credit ratings, stress tiers, UI icon/pack/branch identifiers
+	"aaa": true, "aa": true, "bbb": true, "bb": true, "ccc": true,
+	"t1": true, "t2": true, "t3": true, "t4": true,
+	"unicode": true, "nerd": true, "core": true, "modern": true,
+	"main": true, "fork": true, "ta": true,
+	"usd": true, "eur": true, "gbp": true, "jpy": true, "rub": true, "chf": true,
+	"cad": true, "aud": true, "cny": true, "rmb": true, "inr": true, "pln": true,
+	"krw": true, "brl": true, "mxn": true, "try": true, "ngn": true, "sgd": true,
+	"hkd": true, "nzd": true, "sek": true, "nok": true, "aed": true, "zar": true,
+	"kzt": true, "ron": true, "bgn": true, "huf": true, "clp": true, "myr": true,
+	"usa": true, "deu": true, "gbr": true, "fra": true, "jpn": true, "chn": true,
+	"ind": true, "rus": true, "bra": true, "can": true, "aus": true, "che": true,
+	"sgp": true, "nld": true, "swe": true, "nor": true, "esp": true, "ita": true,
+	"prt": true, "grc": true, "pol": true, "tur": true, "mex": true, "kor": true,
+	"zaf": true, "nga": true, "are": true, "est": true, "hun": true, "bgr": true,
+	"rou": true, "kaz": true, "nzl": true, "hkg": true, "chl": true, "mys": true,
+	"irl": true, "aut": true, "bel": true, "dnk": true, "fin": true, "cze": true,
+	"ukr": true, "isr": true, "sau": true, "egy": true, "arg": true, "col": true,
+	"vnm": true, "tha": true, "idn": true, "phl": true, "twn": true,
+	// Standard international acronyms & technical tokens used in Russian UI
+	"it": true, "ai": true, "saas": true, "etf": true, "ipo": true, "reit": true,
+	"vc": true, "pe": true, "ceo": true, "cto": true, "cfo": true, "vp": true, "gm": true,
+	"mba": true, "phd": true, "md": true, "jd": true, "mbbs": true, "ba": true, "bs": true,
+	"ma": true, "ms": true, "ll": true, "hnd": true, "cpa": true, "cfa": true, "atpl": true,
+	"cefr": true, "stem": true, "ects": true, "kyc": true, "aml": true, "esg": true,
+	"ngo": true, "vip": true, "fx": true, "cpi": true, "gdp": true, "ppp": true,
+	"ebitda": true, "roi": true, "kpi": true, "rsu": true, "ux": true, "hr": true,
+	"pr": true, "ip": true, "eu": true, "un": true, "us": true, "uk": true, "ie": true,
+	"oecd": true, "wpp": true, "who": true, "imf": true, "iso": true, "iso3": true,
+	"pdf": true, "json": true, "utf": true, "ascii": true, "yaml": true, "sql": true,
+	"fire": true, "mnc": true, "ict": true, "whv": true, "dnv": true, "lgr": true,
+	"nda": true, "llp": true, "llc": true, "ag": true, "gmbh": true, "iq": true,
+	"sim": true, "nd": true, "bl": true, "okabe": true, "ito": true, "webaudio": true,
+	// CEFR / quarter / rung / grade / typology axes codes
+	"a1": true, "a2": true, "b1": true, "b2": true, "c1": true, "c2": true,
+	"q1": true, "q2": true, "q3": true, "q4": true,
+	"l1": true, "l2": true, "l3": true, "l4": true, "l5": true,
+	"rskm": true, "rskc": true, "rsam": true, "rsac": true,
+	"rbkm": true, "rbkc": true, "rbam": true, "rbac": true,
+	"gskm": true, "gskc": true, "gsam": true, "gsac": true,
+	"gbkm": true, "gbkc": true, "gbam": true, "gbac": true,
+}
+
+func isAllowedMarketTicker(tok string, dynamicAllowed map[string]bool) bool {
+	if dynamicAllowed[tok] || dynamicAllowed[strings.ToLower(tok)] {
+		return true
+	}
+	// Market tickers in parentheses/tables are all-uppercase ASCII with digits or 3-8 uppercase chars like US500, DE40, JPNREIT, US10Y.
+	hasDigit := false
+	allUpper := true
+	for _, r := range tok {
+		if r >= '0' && r <= '9' {
+			hasDigit = true
+		} else if r < 'A' || r > 'Z' {
+			allUpper = false
+			break
+		}
+	}
+	if allUpper && hasDigit && len(tok) >= 3 && len(tok) <= 10 {
+		return true
+	}
+	return false
+}
+
+func scanRULatinLeaks(plain string, dynamicAllowed map[string]bool) []string {
+	cleaned := tuiURLRe.ReplaceAllString(plain, " ")
+	cleaned = tuiHotkeyPrefixRe.ReplaceAllString(cleaned, "[")
+	// Strip single-letter hotkey brackets like [A], [B/C], [1-3], [Ctrl+S].
+	seen := make(map[string]bool)
+	var leaks []string
+	for _, tok := range tuiLatinTokenRe.FindAllString(cleaned, -1) {
+		if len(tok) < 2 {
+			continue
+		}
+		// Ignore truncated ASCII tokens ending right before ellipsis? No, check full tokens only!
+		low := strings.ToLower(tok)
+		if allowedTUIRULatinTokens[low] || isAllowedMarketTicker(tok, dynamicAllowed) {
+			continue
+		}
+		// Ignore pure version strings like v3, v2232
+		if tok[0] == 'v' && len(tok) >= 2 && tok[1] >= '0' && tok[1] <= '9' {
+			continue
+		}
+		// Ignore compact 1-letter + digits like t0, t12, P50, L1, Q2, x0, x1, x2, Rp3, Rp4
+		if len(tok) >= 2 && tok[0] == 'x' && tok[1] >= '0' && tok[1] <= '9' {
+			continue
+		}
+		if len(tok) >= 3 && strings.HasPrefix(tok, "Rp") && tok[2] >= '0' && tok[2] <= '9' {
+			continue
+		}
+		if len(tok) >= 2 && unicode.IsLetter(rune(tok[0])) && tok[1] >= '0' && tok[1] <= '9' {
+			allDigitsAfter := true
+			for _, r := range tok[1:] {
+				if r < '0' || r > '9' {
+					allDigitsAfter = false
+					break
+				}
+			}
+			if allDigitsAfter && (tok[0] == 't' || tok[0] == 'P' || tok[0] == 'L' || tok[0] == 'Q') {
+				continue
+			}
+		}
+		if !seen[tok] {
+			seen[tok] = true
+			leaks = append(leaks, tok)
+		}
+	}
+	return leaks
+}
 
 func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 	t.Parallel()
@@ -43,6 +169,10 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			t.Fatalf("humanCommandTitle(%q, true) missing/untranslated: en=%q ru=%q", cmdType, enTitle, ruTitle)
 		}
 	}
+
+	// Collect dynamic ticker symbols and ISO3/currency codes from the engine so the general Latin scanner
+	// never false-positives on market symbols (e.g. JPNREIT, USHY, GLD) while catching real English UI leaks.
+	dynamicAllowed := buildDynamicTUILatinAllowlist(eng)
 
 	var violations []string
 	checkFrame := func(lang, screen string, frame string, vp [2]int) {
@@ -102,6 +232,9 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 					violations = append(violations, fmt.Sprintf("[%s] %s leaks English/mixed UI string %q", lang, screen, enLeak))
 				}
 			}
+			if latinLeaks := scanRULatinLeaks(plain, dynamicAllowed); len(latinLeaks) > 0 {
+				violations = append(violations, fmt.Sprintf("[%s] %s non-allowlisted Latin token(s): %v", lang, screen, latinLeaks))
+			}
 		}
 	}
 
@@ -150,6 +283,10 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"CrimeModal/CivilCourt", func() { m.OpenCivilCourtModal() }, func() { m.CloseModal("crime"); m.CrimeTab = 0 }},
 			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.CloseModal("civic") }},
 			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.CloseModal("civic"); m.CivicTab = 0 }},
+			{"CivicModal/Parties", func() { m.CivicTab = 2; m.OpenCivicModal() }, func() { m.CloseModal("civic"); m.CivicTab = 0 }},
+			{"CivicModal/Parliament", func() { m.CivicTab = 3; m.OpenCivicModal() }, func() { m.CloseModal("civic"); m.CivicTab = 0 }},
+			{"PackManagerModal", func() { m.OpenPackManagerModal() }, func() { m.CloseModal("pack_manager") }},
+			{"TimelineManagerModal", func() { m.OpenTimelineManagerModal() }, func() { m.CloseModal("timeline_manager") }},
 			{"AutoInvestModal", func() { m.OpenAutoInvestModal() }, func() { m.CloseModal("autoinvest") }},
 			{"LiquidationModal", func() {
 				var targetID kernel.EntityID
@@ -253,5 +390,114 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 
 	if len(violations) > 0 {
 		t.Fatalf("Gate 3 TUI L10n Audit failed (%d violation(s)):\n- %s", len(violations), strings.Join(violations, "\n- "))
+	}
+}
+
+func buildDynamicTUILatinAllowlist(eng *sim.Engine) map[string]bool {
+	allowed := make(map[string]bool)
+	mkts := eng.QueryMarkets("ru", 1, 100)
+	for _, eq := range mkts.Equities {
+		allowed[eq.Ticker] = true
+		for k := 2; k <= len(eq.Ticker); k++ {
+			allowed[eq.Ticker[:k]] = true
+		}
+	}
+	for _, res := range eng.Bundle.ResourceList() {
+		allowed[string(res.ID)] = true
+	}
+	for _, c := range eng.Bundle.CountryList() {
+		allowed[c.ISO3] = true
+		allowed[string(c.Currency)] = true
+	}
+	if eng.Bundle.WorldEarth != nil {
+		for _, r := range eng.Bundle.WorldEarth.Countries {
+			allowed[r.ISO3] = true
+		}
+	}
+	return allowed
+}
+
+// TestGate2TUIMultiStateLatinLeakAudit (UP-61 Gate 2) verifies zero non-allowlisted Latin leaks
+// across rich multi-state RU TUI fixtures (EndScreen deceased, military/sports/research/debt/HUD pills)
+// at BOTH 120x36 (wide) and 80x24 (compact) viewports.
+func TestGate2TUIMultiStateLatinLeakAudit(t *testing.T) {
+	t.Parallel()
+
+	viewports := [][2]int{{120, 36}, {80, 24}}
+	var violations []string
+
+	checkRU := func(screen, frame string, vp [2]int, dynamicAllowed map[string]bool) {
+		plain := ansi.Strip(frame)
+		if strings.Contains(plain, "[missing:") {
+			violations = append(violations, fmt.Sprintf("[ru] %s contains [missing:]", screen))
+		}
+		if strings.Contains(plain, "{{") || strings.Contains(plain, "}}") {
+			violations = append(violations, fmt.Sprintf("[ru] %s contains unresolved template marker", screen))
+		}
+		if leaks := scanRULatinLeaks(plain, dynamicAllowed); len(leaks) > 0 {
+			violations = append(violations, fmt.Sprintf("[ru] %s (%dx%d) non-allowlisted Latin token(s): %v", screen, vp[0], vp[1], leaks))
+		}
+	}
+
+	// Fixture A: Rich Career + Military + Sports + Debt + Sandbox pills
+	engA, err := sim.NewPlayableModernEngine(30071, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 34, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 250_000, StartingEducation: 82,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("Fixture A engine: %v", err)
+	}
+	if actor := engA.State.Entities.Get(engA.State.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, engA.Components, modern.CompPerson); ok {
+			pc.MilitaryServiceMonths = 240
+			pc.Military = &modern.MilitaryCareerState{OfficerGrade: 4, PensionVested: true}
+			pc.PublicationsCount = 3
+			pc.HIndex = 2
+			_ = kernel.SetComponent(actor, engA.Components, modern.CompPerson, pc)
+		}
+	}
+	allowA := buildDynamicTUILatinAllowlist(engA)
+	mA := NewModel(engA, Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
+	for _, vp := range viewports {
+		_, _ = mA.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		tag := fmt.Sprintf("%dx%d", vp[0], vp[1])
+		mA.ActiveTab = TabCareer
+		mA.MoneySubTab = 0
+		checkRU("FixtureA.Career/"+tag, mA.View(), vp, allowA)
+		mA.ActiveTab = TabCashflow
+		mA.MoneySubTab = 4
+		checkRU("FixtureA.Cashflow/"+tag, mA.View(), vp, allowA)
+		mA.ShowDrawer = true
+		mA.ActiveTab = TabDesk
+		checkRU("FixtureA.Desk+Drawer/"+tag, mA.View(), vp, allowA)
+		mA.ShowDrawer = false
+	}
+
+	// Fixture B: Deceased EndScreen + LifeReview + HallOfFame
+	engB, err := sim.NewPlayableModernEngine(30072, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 76, CountryISO3: "USA", CityDefID: "modern:city:new_york",
+		StartingCashUSD: 500_000,
+	})
+	if err != nil {
+		t.Fatalf("Fixture B engine: %v", err)
+	}
+	if actor := engB.State.Entities.Get(engB.State.ActiveActorID); actor != nil {
+		actor.Alive = false
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, engB.Components, modern.CompPerson); ok {
+			pc.AgeYears = 78
+			_ = kernel.SetComponent(actor, engB.Components, modern.CompPerson, pc)
+		}
+	}
+	allowB := buildDynamicTUILatinAllowlist(engB)
+	mB := NewModel(engB, Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
+	for _, vp := range viewports {
+		_, _ = mB.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		tag := fmt.Sprintf("%dx%d", vp[0], vp[1])
+		checkRU("FixtureB.EndScreen/"+tag, mB.View(), vp, allowB)
+	}
+
+	if len(violations) > 0 {
+		t.Fatalf("Gate 2 Multi-State TUI RU Latin Audit failed (%d violation(s)):\n- %s", len(violations), strings.Join(violations, "\n- "))
 	}
 }

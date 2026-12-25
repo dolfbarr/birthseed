@@ -91,10 +91,11 @@ type ActionBlockedError struct {
 	RequiredCcy    kernel.ResourceID // currency of RequiredMinor
 	RequiredAmount string            // fallback pre-formatted amount if RequiredMinor == 0
 	CooldownMonths int
-	PrereqKey      string // optional locale key for short badge suffix (preferred over PrereqTextEN/RU)
-	PrereqTextEN   string // legacy short badge suffix, e.g. "Degree", "License", "Credit 580+", "Income/DTI"
-	PrereqTextRU   string // legacy RU badge suffix
-	Detail         string // passed to FormatCommandErrorText when Code is empty
+	PrereqKey      string                       // optional locale key for short badge suffix (preferred over PrereqTextEN/RU)
+	PrereqParams   map[string]kernel.ParamValue // optional params for PrereqKey
+	PrereqTextEN   string                       // legacy short badge suffix, e.g. "Degree", "License", "Credit 580+", "Income/DTI"
+	PrereqTextRU   string                       // legacy RU badge suffix
+	Detail         string                       // passed to FormatCommandErrorText when Code is empty
 }
 
 func (e *ActionBlockedError) Error() string {

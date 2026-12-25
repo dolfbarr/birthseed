@@ -286,7 +286,7 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 
 func (e *Engine) launchOptionLabel(lang, key, fallback string) string {
 	if e != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
-		if s := e.Bundle.Catalog.Render(lang, key, nil, nil); s != "" && s != key {
+		if s := e.Bundle.Catalog.Render(lang, key, nil, nil); s != "" && s != key && !strings.HasPrefix(s, "[missing:") {
 			return s
 		}
 	}

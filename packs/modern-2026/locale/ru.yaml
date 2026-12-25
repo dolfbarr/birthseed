@@ -668,17 +668,17 @@ strings:
   modern.workload.demanding:
     text: "Высокая нагрузка"
   modern.trait.curious:
-    text: "Любознательный"
+    text: "{{g:Любознательный|Любознательная|Любознательные}}"
   modern.trait.ambitious:
-    text: "Амбициозный"
+    text: "{{g:Амбициозный|Амбициозная|Амбициозные}}"
   modern.trait.risk_taker:
-    text: "Смелый"
+    text: "{{g:Смелый|Смелая|Смелые}}"
   modern.trait.frugal:
-    text: "Бережливый"
+    text: "{{g:Бережливый|Бережливая|Бережливые}}"
   modern.trait.loyal:
-    text: "Надёжный"
+    text: "{{g:Надёжный|Надёжная|Надёжные}}"
   modern.trait.connected:
-    text: "Общительный"
+    text: "{{g:Общительный|Общительная|Общительные}}"
   modern.rel.friend:
     text: "{{g:Друг|Подруга|Друг}}"
   modern.rel.mentor:
@@ -844,19 +844,19 @@ strings:
   modern.chron.talent_discovered:
     text: "По мере взросления проявилась природная черта: {{.Trait}}."
   modern.trait.content:
-    text: "Уравновешенный"
+    text: "{{g:Уравновешенный|Уравновешенная|Уравновешенные}}"
   modern.trait.cautious:
-    text: "Осторожный"
+    text: "{{g:Осторожный|Осторожная|Осторожные}}"
   modern.trait.diligent:
-    text: "Усердный"
+    text: "{{g:Усердный|Усердная|Усердные}}"
   modern.trait.relaxed:
-    text: "Спокойный"
+    text: "{{g:Спокойный|Спокойная|Спокойные}}"
   modern.trait.practical:
-    text: "Практичный"
+    text: "{{g:Практичный|Практичная|Практичные}}"
   modern.trait.empathetic:
-    text: "Чуткий"
+    text: "{{g:Чуткий|Чуткая|Чуткие}}"
   modern.trait.calculating:
-    text: "Расчётливый"
+    text: "{{g:Расчётливый|Расчётливая|Расчётливые}}"
   modern.trait.gregarious:
     text: "Душа компании"
   modern.trait.introverted:
@@ -3377,6 +3377,18 @@ strings:
     text: "Мужчина"
   modern.gender.non_binary:
     text: "Небинарная персона"
+  modern.bio_sex.female:
+    text: "Женский"
+  modern.bio_sex.male:
+    text: "Мужской"
+  modern.orientation.straight:
+    text: "Гетеросексуальность"
+  modern.orientation.bi:
+    text: "Бисексуальность"
+  modern.orientation.gay:
+    text: "Гомосексуальность"
+  modern.orientation.aro:
+    text: "Аромантичность / Асексуальность"
   modern.orient.heteroromantic:
     text: "Гетероромантичность"
   modern.orient.homoromantic:
@@ -4516,7 +4528,7 @@ strings:
   modern.cmd.apply_naturalization:
     text: "Получение гражданства"
   modern.visa.citizen:
-    text: "Гражданин"
+    text: "{{g:Гражданин|Гражданка|Гражданство}}"
   modern.visa.free_movement:
     text: "Свободный въезд"
   modern.visa.permanent_res:

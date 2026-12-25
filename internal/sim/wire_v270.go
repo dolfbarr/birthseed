@@ -588,7 +588,8 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 	case "query.elder_care":
 		ev := e.QueryElderCareOverview(lang)
 		out.Meta["actor_age"] = ev.ActorAge
-		out.Meta["self_care_mode"] = ev.SelfCareModeText
+		out.Meta["self_care_mode"] = ev.SelfCareMode
+		out.Meta["self_care_mode_text"] = ev.SelfCareModeText
 		out.Meta["self_care_cost"] = ev.SelfCareCostText
 		out.Meta["self_care_quality"] = math.Round(ev.SelfCareQuality * 100)
 		out.Meta["physio_active"] = ev.PhysioActive

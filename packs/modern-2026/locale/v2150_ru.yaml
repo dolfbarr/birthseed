@@ -136,6 +136,38 @@ strings:
     text: "Отложить помощь на потом"
 
   # === Cohort Peers & Offline NGO Directory ===
+  modern.cohort_peer.entry:
+    text: "{{.Name}} ({{.Country}})"
+  modern.cohort_peer.country.eth:
+    text: "Эфиопия"
+  modern.cohort_peer.country.bra:
+    text: "Бразилия"
+  modern.cohort_peer.country.nor:
+    text: "Норвегия"
+  modern.cohort_peer.low.name.0:
+    text: "Абебе Тадессе"
+  modern.cohort_peer.low.name.1:
+    text: "Ханна Бекеле"
+  modern.cohort_peer.low.name.2:
+    text: "Давит Тесфайе"
+  modern.cohort_peer.low.name.3:
+    text: "Селамавит Кебеде"
+  modern.cohort_peer.mid.name.0:
+    text: "Лукас Феррейра"
+  modern.cohort_peer.mid.name.1:
+    text: "Камила Оливейра"
+  modern.cohort_peer.mid.name.2:
+    text: "Матеус Сантос"
+  modern.cohort_peer.mid.name.3:
+    text: "Беатрис Коста"
+  modern.cohort_peer.high.name.0:
+    text: "Хенрик Сольберг"
+  modern.cohort_peer.high.name.1:
+    text: "Ингрид Линдхольм"
+  modern.cohort_peer.high.name.2:
+    text: "Оскар Нюстрём"
+  modern.cohort_peer.high.name.3:
+    text: "Астрид Берг"
   modern.cohort_peer.low.age18:
     text: "Совмещает раннюю подработку и завершение школы в стране с низким доходом."
   modern.cohort_peer.low.age35:
@@ -161,6 +193,18 @@ strings:
   modern.cohort_peer.high.eol:
     text: "Прожил долгую благополучную жизнь в условиях развитой социальной инфраструктуры."
 
+  modern.ngo.unhcr.name:
+    text: "УВКБ ООН"
+  modern.ngo.unicef.name:
+    text: "ЮНИСЕФ"
+  modern.ngo.msf.name:
+    text: "Врачи без границ"
+  modern.ngo.wateraid.name:
+    text: "УотерЭйд"
+  modern.ngo.irc.name:
+    text: "Международный комитет спасения"
+  modern.ngo.givedirectly.name:
+    text: "ГивДиректли"
   modern.ngo.unhcr.focus:
     text: "Агентство ООН по делам беженцев — помощь лицам без гражданства и правовая защита."
   modern.ngo.unicef.focus:

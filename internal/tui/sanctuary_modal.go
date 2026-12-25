@@ -50,7 +50,6 @@ func (m *Model) OpenSanctuaryModal(tab int) {
 }
 
 func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow {
-	ru := m.Lang == "ru"
 	var rows []sanctuaryActionRow
 	switch m.SanctuaryTab {
 	case 0: // Passion Projects (advance active + start new)
@@ -64,9 +63,9 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 				lbl = pp.Title
 			}
 			rows = append(rows, sanctuaryActionRow{
-				label:  fmt.Sprintf("%s (%d/%d%s)", lbl, pp.ProgressMonths, pp.TargetMonths, pickLang(ru, "m", "м")),
-				detail: pickLang(ru, "Advance active passion project", "Продвинуть проект мечты"),
-				badge:  pickLang(ru, "[Advance]", "[Продвинуть]"),
+				label:  fmt.Sprintf("%s (%d/%d%s)", lbl, pp.ProgressMonths, pp.TargetMonths, m.tr("ui.tui.month_short")),
+				detail: m.tr("ui.tui.sanctuary.advance_desc"),
+				badge:  m.tr("ui.tui.sanctuary.badge_advance"),
 				cmd:    kernel.CommandEnvelope{Type: sim.CmdAdvancePassionProject, Payload: raw},
 				valid:  true,
 			})
@@ -79,7 +78,7 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 			rows = append(rows, sanctuaryActionRow{
 				label:  name,
 				detail: mapStr(opt, "desc"),
-				badge:  fmt.Sprintf("%s %s", pickLang(ru, "[Start]", "[Начать]"), cost),
+				badge:  fmt.Sprintf("%s %s", m.tr("ui.tui.sanctuary.badge_start"), cost),
 				cmd:    kernel.CommandEnvelope{Type: sim.CmdStartPassionProject, Payload: raw},
 				valid:  true,
 			})
@@ -91,8 +90,8 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 				raw, _ := sim.MarshalPayload(sim.LoanCollectionToMuseumPayload{CollectionID: col.ID})
 				rows = append(rows, sanctuaryActionRow{
 					label:  fmt.Sprintf("%s (%d/%d)", col.Name, col.OwnedCount, col.TotalCount),
-					detail: pickLang(ru, "Loan completed collection to museum", "Передать коллекцию в музей"),
-					badge:  pickLang(ru, "[Museum Loan]", "[В музей]"),
+					detail: m.tr("ui.tui.sanctuary.museum_desc"),
+					badge:  m.tr("ui.tui.sanctuary.badge_museum"),
 					cmd:    kernel.CommandEnvelope{Type: sim.CmdLoanCollectionToMuseum, Payload: raw},
 					valid:  true,
 				})
@@ -118,16 +117,19 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 	case 2: // Sanctuary Rooms, Decor & Homestead
 		if sanc.Homestead.Active {
 			raw, _ := sim.MarshalPayload(sim.TendHomesteadPayload{})
-			badge := pickLang(ru, "[Tend]", "[Уход]")
+			badge := m.tr("ui.tui.sanctuary.badge_tend")
 			if sanc.Homestead.TendedThisSeason {
-				badge = pickLang(ru, "[Tended]", "[Ухожено]")
+				badge = m.tr("ui.tui.sanctuary.badge_tended")
 			}
 			rows = append(rows, sanctuaryActionRow{
-				label:  fmt.Sprintf("%s · %s %.0f%%", sanc.Homestead.Name, pickLang(ru, "Soil", "Почва"), sanc.Homestead.SoilHealth),
-				detail: fmt.Sprintf(pickLang(ru, "Grocery offset -%d%% · Harvests: %d", "Экономия на еде -%d%% · Урожаев: %d"), sanc.Homestead.GroceryOffsetPct, sanc.Homestead.TotalHarvests),
-				badge:  badge,
-				cmd:    kernel.CommandEnvelope{Type: sim.CmdTendHomestead, Payload: raw},
-				valid:  !sanc.Homestead.TendedThisSeason,
+				label: fmt.Sprintf("%s · %s %.0f%%", sanc.Homestead.Name, m.tr("ui.tui.sanctuary.soil"), sanc.Homestead.SoilHealth),
+				detail: m.trParams("ui.tui.sanctuary.homestead_detail", map[string]kernel.ParamValue{
+					"Offset":   kernel.IntParam(int64(sanc.Homestead.GroceryOffsetPct)),
+					"Harvests": kernel.IntParam(int64(sanc.Homestead.TotalHarvests)),
+				}),
+				badge: badge,
+				cmd:   kernel.CommandEnvelope{Type: sim.CmdTendHomestead, Payload: raw},
+				valid: !sanc.Homestead.TendedThisSeason,
 			})
 		}
 		if len(sanc.Properties) > 0 {
@@ -140,7 +142,7 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 				rCost := mapStr(opt, "cost_text")
 				raw, _ := sim.MarshalPayload(sim.RenovatePropertyRoomPayload{PropertyID: pid, RoomKind: rKind})
 				rows = append(rows, sanctuaryActionRow{
-					label:  fmt.Sprintf("%s: %s", pickLang(ru, "Room", "Комната"), rName),
+					label:  fmt.Sprintf("%s: %s", m.tr("ui.tui.sanctuary.room"), rName),
 					detail: mapStr(opt, "desc"),
 					badge:  rCost,
 					cmd:    kernel.CommandEnvelope{Type: sim.CmdRenovatePropertyRoom, Payload: raw},
@@ -151,12 +153,12 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 				styleID := mapStr(opt, "style")
 				dName := mapStr(opt, "name")
 				raw, _ := sim.MarshalPayload(sim.SetPropertyDecorPayload{PropertyID: pid, DecorStyle: styleID})
-				badge := pickLang(ru, "[Set Decor]", "[Декор]")
+				badge := m.tr("ui.tui.sanctuary.badge_set_decor")
 				if pr.DecorStyle == styleID {
-					badge = pickLang(ru, "[Active]", "[Текущий]")
+					badge = m.tr("ui.tui.sanctuary.badge_active")
 				}
 				rows = append(rows, sanctuaryActionRow{
-					label:  fmt.Sprintf("%s: %s", pickLang(ru, "Decor", "Стиль"), dName),
+					label:  fmt.Sprintf("%s: %s", m.tr("ui.tui.sanctuary.decor"), dName),
 					detail: pr.Name,
 					badge:  badge,
 					cmd:    kernel.CommandEnvelope{Type: sim.CmdSetPropertyDecor, Payload: raw},
@@ -170,7 +172,7 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 					hCost := mapStr(opt, "cost_text")
 					raw, _ := sim.MarshalPayload(sim.EstablishHomesteadPayload{PropertyID: pid, Kind: hKind})
 					rows = append(rows, sanctuaryActionRow{
-						label:  fmt.Sprintf("%s: %s", pickLang(ru, "Homestead", "Поместье"), hName),
+						label:  fmt.Sprintf("%s: %s", m.tr("ui.tui.sanctuary.homestead"), hName),
 						detail: mapStr(opt, "desc"),
 						badge:  hCost,
 						cmd:    kernel.CommandEnvelope{Type: sim.CmdEstablishHomestead, Payload: raw},
@@ -258,7 +260,6 @@ func (m *Model) handleSanctuaryModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderSanctuaryModal renders Passion Projects, Collections, and Sanctuary Rooms/Decor/Homestead (UP-65).
 func (m *Model) RenderSanctuaryModal(width, height int) string {
 	m.clearHits()
-	ru := m.Lang == "ru"
 	sanc := m.client().QuerySanctuary(m.Lang)
 	rows := m.buildSanctuaryRows(sanc)
 	m.SanctuaryCursor = clampInt(m.SanctuaryCursor, 0, maxInt(len(rows)-1, 0))
@@ -266,20 +267,20 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 96, 76)
 	innerW := fm.InnerW
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	title := pickLang(ru, "Passion Projects, Collections & Sanctuary", "Проекты мечты, коллекции и дом")
+	closeBtn := m.tr("ui.tui.close_esc")
+	title := m.tr("ui.tui.sanctuary.title")
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
 	tabs := []string{
-		pickLang(ru, "[1] Passion Projects", "[1] Проекты мечты"),
-		pickLang(ru, "[2] Collections", "[2] Коллекции"),
-		pickLang(ru, "[3] Sanctuary & Homestead", "[3] Комнаты и поместье"),
+		m.tr("ui.tui.sanctuary.tab_passion"),
+		m.tr("ui.tui.sanctuary.tab_collections"),
+		m.tr("ui.tui.sanctuary.tab_home"),
 	}
 	if fm.Compact {
 		tabs = []string{
-			pickLang(ru, "[1]Passion", "[1]Проекты"),
-			pickLang(ru, "[2]Collect", "[2]Коллекц."),
-			pickLang(ru, "[3]Home", "[3]Дом"),
+			m.tr("ui.tui.sanctuary.tab_passion_c"),
+			m.tr("ui.tui.sanctuary.tab_collections_c"),
+			m.tr("ui.tui.sanctuary.tab_home_c"),
 		}
 	}
 	var tabParts []string
@@ -297,17 +298,17 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 		if m.SanctuaryTab == 2 && len(sanc.Properties) > 0 {
 			pr := sanc.Properties[clampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)]
 			propInfo := fmt.Sprintf("%s: %s · %s %d/%d",
-				pickLang(ru, "Property", "Объект"), pr.Name,
-				pickLang(ru, "Rooms", "Комнаты"), len(pr.Rooms), pr.MaxRooms)
+				m.tr("ui.tui.sanctuary.property"), pr.Name,
+				m.tr("ui.tui.sanctuary.rooms"), len(pr.Rooms), pr.MaxRooms)
 			if pr.DecorLabel != "" {
 				propInfo += " · " + pr.DecorLabel
 			}
 			b = append(b, m.Theme.Badge.Render(FitWidth(TruncateTail(propInfo, w, m.Theme.ASCII), w)))
 		}
 		if len(rows) == 0 {
-			msg := pickLang(ru, "No actions available in this section yet.", "В этом разделе пока нет доступных действий.")
+			msg := m.tr("ui.tui.sanctuary.empty")
 			if m.SanctuaryTab == 2 && len(sanc.Properties) == 0 {
-				msg = pickLang(ru, "Buy a residential home or land first to customize Sanctuary rooms, decor, or establish a Homestead.", "Сначала купите жильё или землю, чтобы обустраивать комнаты, декор и поместье.")
+				msg = m.tr("ui.tui.sanctuary.empty_home")
 			}
 			b = append(b, WrapStyledLines(msg, w, m.Theme.Muted)...)
 			return b
@@ -358,7 +359,7 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 	if m.SanctuaryNotice != "" {
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(TruncateTail(m.SanctuaryNotice, innerW, m.Theme.ASCII), innerW)))
 	}
-	foot := pickLang(ru, "[Enter] Execute · [1-3 / Tab] Tabs · [P] Next Property · [Esc] Close", "[Enter] Выполнить · [1-3 / Tab] Вкладки · [P] След. объект · [Esc] Закрыть")
+	foot := m.tr("ui.tui.sanctuary.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)

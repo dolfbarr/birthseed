@@ -565,8 +565,74 @@ function applyLocalizedChromeLabels() {
   const copy = UI_COPY[state.lang] || UI_COPY.en;
   const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
   const setPlaceholder = (id, txt) => { const el = $(id); if (el) el.placeholder = txt; };
+  const setTipAttr = (id, txt, alsoAria = false) => {
+    const el = $(id);
+    if (!el) return;
+    el.title = txt;
+    if (alsoAria) el.setAttribute('aria-label', txt);
+  };
+  const setAriaSel = (sel, txt) => {
+    document.querySelectorAll(sel).forEach((el) => { el.setAttribute('aria-label', txt); });
+  };
+  const setOpts = (id, entries) => {
+    const sel = $(id);
+    if (!sel || !sel.options) return;
+    entries.forEach(([idx, txt]) => {
+      if (sel.options[idx]) sel.options[idx].text = txt;
+    });
+  };
+
+  if (typeof document !== 'undefined') {
+    if (document.documentElement) document.documentElement.lang = state.lang || 'en';
+    document.title = ru ? 'Birthseed — Рабочая станция симуляции жизни' : 'Birthseed — Life Simulation Workstation';
+  }
 
   updatePlayButtonUI();
+  setText('btn-step-1', ru ? '+1м' : '+1m');
+  setText('btn-step-3', ru ? '+3м' : '+3m');
+  setText('btn-step-12', ru ? '+12м' : '+12m');
+  setTipAttr('btn-main-menu', ru ? 'Главное меню' : 'Main Menu', true);
+  setTipAttr('btn-play', ru ? 'Старт / Пауза (Пробел)' : 'Play / Pause (Space)');
+  setTipAttr('btn-speed', ru ? 'Скорость симуляции (1–5)' : 'Cycle Playback Speed (1–5)');
+  setTipAttr('btn-step-1', ru ? 'Шаг на 1 месяц (.)' : 'Advance 1 month (.)');
+  setTipAttr('btn-step-3', ru ? 'Шаг на 3 месяца' : 'Advance 3 months');
+  setTipAttr('btn-step-12', ru ? 'Шаг на 12 месяцев' : 'Advance 12 months');
+  setTipAttr('btn-step-boundary', ru ? 'Промотать до следующего события или вехи' : 'Advance to Next Event or Milestone');
+  setTipAttr('btn-autopilot', ru ? 'Переключить автопилот' : 'Toggle Autopilot');
+  setTipAttr('btn-actions', ru ? 'Центр действий (Ctrl+K или /)' : 'Action Command Palette (Ctrl+K or /)');
+  setTipAttr('btn-save', ru ? 'Быстрое сохранение (F5 / Ctrl+S)' : 'Quick Save Snapshot (F5 / Ctrl+S)');
+  setTipAttr('btn-settings', ru ? 'Настройки (F2)' : 'Settings (F2)', true);
+  setTipAttr('btn-open-vitals', ru ? 'Открыть инспектор состояния (W)' : 'Open Vitals Inspector (W)');
+  setTipAttr('btn-notifications', ru ? 'История уведомлений' : 'Notification History');
+  setTipAttr('btn-intr-minimize', ru ? 'Свернуть, чтобы осмотреть вкладки' : 'Minimize to inspect tabs');
+  setTipAttr('btn-launch-copy-weekly', ru ? 'Скопировать код испытания' : 'Copy Weekly Code');
+  setTipAttr('btn-roll-given', ru ? 'Случайное имя' : 'Roll Given Name');
+  setTipAttr('btn-roll-surname', ru ? 'Случайная фамилия' : 'Roll Surname');
+  setAriaSel('[data-close], #btn-close-in-progress, #btn-close-notif, #btn-confirm-cancel-x', ru ? 'Закрыть' : 'Close');
+  setAriaSel('#btn-coaching-dismiss', ru ? 'Скрыть подсказку' : 'Dismiss tip');
+  setAriaSel('#btn-menu-close', ru ? 'Вернуться в рабочую станцию' : 'Return to Workstation');
+  setAriaSel('.topbar-transport', ru ? 'Управление временем симуляции' : 'Simulation Time Controls');
+  setAriaSel('#topbar-win-controls', ru ? 'Управление окном' : 'Window Controls');
+  setAriaSel('aside.pane-left', ru ? 'Сводка персонажа' : 'Character Summary');
+  setAriaSel('.focus-grid', ru ? 'Фокус месяца' : 'Monthly Focus');
+  setAriaSel('section.pane-center', ru ? 'Основная рабочая область' : 'Primary Workspace');
+  setAriaSel('#primary-tablist', ru ? 'Разделы рабочей области' : 'Workspace Sections');
+  setAriaSel('#minimized-decision-banner', ru ? 'Ожидающее решение' : 'Pending Decision');
+  setAriaSel('aside.pane-right', ru ? 'Состояние и возможности' : 'Diagnostics and Opportunities');
+  setAriaSel('#footer-hotkeys', ru ? 'Горячие клавиши' : 'Keyboard Shortcuts');
+  setAriaSel('#in-progress-popover', ru ? 'Активные процессы' : 'In Progress');
+  setAriaSel('#notif-drawer', ru ? 'Уведомления' : 'Notifications');
+  setAriaSel('.launch-mode-tabs', ru ? 'Режим запуска' : 'Launch Mode');
+  setAriaSel('#studio-preset-select', ru ? 'Сохранённые пресеты персонажа' : 'Saved Character Presets');
+  setAriaSel('#launch-studio-mode', ru ? 'Режим распределения качеств' : 'Attribute Allocation Mode');
+  setAriaSel('.settings-tabs', ru ? 'Разделы настроек' : 'Settings Categories');
+  setAriaSel('[role="radiogroup"]', ru ? 'Ценовой базис' : 'Price Basis');
+  setAriaSel('#panel-story .sub-nav', ru ? 'Разделы истории' : 'Story Views');
+  setAriaSel('#panel-life .sub-nav', ru ? 'Разделы жизни' : 'Life Views');
+  setAriaSel('#panel-money .sub-nav', ru ? 'Разделы финансов' : 'Money Views');
+  setAriaSel('#panel-world .sub-nav', ru ? 'Разделы мира' : 'World Views');
+  setAriaSel('#panel-people .sub-nav', ru ? 'Разделы людей и власти' : 'People and Power Views');
+
   setText('lbl-next-event', t('top.next_event'));
   setText('lbl-autopilot', t('top.auto_off'));
   setText('lbl-actions', t('top.actions'));
@@ -696,6 +762,19 @@ function applyLocalizedChromeLabels() {
   setText('lbl-pb-ppp-desc', t('set.price_ppp_desc'));
   setText('lbl-set-play-speed', t('set.play_speed'));
   setText('lbl-set-content-filter', t('set.content_filter'));
+  setText('lbl-set-cadence', ru ? 'Шаг хода по умолчанию' : 'Default Cadence');
+  setText('lbl-set-storyteller', ru ? 'Темп рассказчика' : 'Storyteller Preset');
+  setText('lbl-set-pronoun', ru ? 'Политика местоимений' : 'Pronoun Policy');
+  setText('lbl-set-autopilot-preset', ru ? 'Характер автопилота' : 'Autopilot Preset');
+  setText('lbl-set-ap-milestones', ru ? 'Паузы автопилота на ключевых вехах' : 'Autopilot Milestone Guardrails');
+  setText('lbl-ap-ms-marriage', ru ? 'Брак или предложение' : 'Marriage or proposal');
+  setText('lbl-ap-ms-child', ru ? 'Рождение ребёнка или усыновление' : 'Childbirth or adoption');
+  setText('lbl-ap-ms-grad', ru ? 'Окончание университета' : 'University graduation');
+  setText('lbl-ap-ms-layoff', ru ? 'Увольнение или сокращение' : 'Layoff or termination');
+  setText('lbl-ap-ms-arrest', ru ? 'Арест, обвинение или проверка' : 'Arrest, indictment or audit');
+  setText('lbl-ap-ms-reloc', ru ? 'Международный переезд' : 'International relocation');
+  setText('lbl-ap-ms-illness', ru ? 'Хроническая болезнь или кризис' : 'Chronic illness or crisis');
+  setText('lbl-ap-ms-death', ru ? 'Смерть или выбор наследника' : 'Death or heir selection');
   setText('lbl-set-break', t('set.break_reminder'));
   setText('lbl-set-frightening', t('set.frightening'));
   setText('lbl-set-pause-reflect', t('set.pause_reflect'));
@@ -713,6 +792,16 @@ function applyLocalizedChromeLabels() {
   setText('btn-save-settings', t('set.apply'));
   setText('btn-settings-cancel', t('set.cancel'));
 
+  // Notifications drawer & Interrupt modal footer
+  setText('btn-notif-clear', ru ? 'Очистить' : 'Clear');
+  document.querySelectorAll('[data-notif-filter]').forEach((b) => {
+    const f = b.dataset.notifFilter;
+    if (f === 'all') b.textContent = ru ? 'Все' : 'All';
+    else if (f === 'milestone') b.textContent = ru ? 'Вехи' : 'Milestones';
+    else if (f === 'error') b.textContent = ru ? 'Важное' : 'Alerts';
+  });
+  setText('intr-hotkey-hint', ru ? 'Нажмите 1–9 для выбора · Esc чтобы свернуть' : 'Press 1–9 to choose · Esc to minimize');
+
   // Timelines Modal labels
   setText('dlg-timelines-title', t('tl.title'));
   setPlaceholder('fork-name-input', t('tl.fork_placeholder'));
@@ -725,20 +814,162 @@ function applyLocalizedChromeLabels() {
   setText('lbl-tl-compare', t('tl.compare_title'));
   setText('btn-diff-run', t('tl.compare_btn'));
 
-  // Launch & Death modal titles
+  // Launch Studio, Tools & Death modal labels
   setText('dlg-launch-title', ru ? 'Новая жизнь · Песочница 186 стран и моды' : 'New Life · 186-Country Sandbox & Mod Packs');
   setText('dlg-tools-title', ru ? 'Повторы, проверка и офлайн-инструменты' : 'Replays, Verification & Offline Tools');
   setText('dlg-death-title', ru ? 'Завершение главы — Наследование' : 'End of Chapter — Succession');
   setText('btn-launch-begin', ru ? 'Начать жизнь' : 'Begin Life');
   setText('btn-launch-reroll', ru ? 'Новый сид' : 'Reroll');
-  setText('lbl-launch-ironman', ru ? 'Режим Ironman' : 'Ironman Lock');
-  setText('lbl-launch-weekly', ru ? 'Еженедельный челлендж' : 'Weekly Shared-Seed Challenge');
-  setText('btn-launch-weekly', ru ? 'Начать челлендж' : 'Launch Weekly');
+  setText('lbl-launch-ironman', ru ? 'Железная воля' : 'Ironman Lock');
+  setText('lbl-launch-weekly', ru ? 'Еженедельное испытание' : 'Weekly Shared-Seed Challenge');
+  setText('btn-launch-weekly', ru ? 'Начать испытание' : 'Launch Weekly');
   setText('btn-launch-code', ru ? 'Запуск' : 'Launch');
   setText('lbl-launch-saved', ru ? 'Продолжить сохранённую жизнь' : 'Continue Saved Life');
   setText('lbl-launch-packs', ru ? 'Моды и языковые пакеты' : 'Mod & Locale Packs');
   setText('btn-packs-validate', ru ? 'Проверить пакеты' : 'Validate Packs');
-  if ($('launch-seed-input')) $('launch-seed-input').placeholder = ru ? 'Сид · необязательно' : 'Seed · optional';
+  setPlaceholder('launch-seed-input', ru ? 'Сид · необязательно' : 'Seed · optional');
+
+  // Launch Custom Sandbox Studio controls
+  setText('btn-studio-wildcard', ru ? 'Случайная судьба' : 'Wildcard Roll');
+  setText('btn-roll-fullname', ru ? 'Случайное имя' : 'Roll Full Name');
+  setPlaceholder('studio-preset-name', ru ? 'Название пресета…' : 'Preset name…');
+  setText('btn-studio-preset-save', ru ? 'Сохранить' : 'Save');
+  setText('btn-studio-preset-delete', ru ? 'Удалить' : 'Delete');
+  setPlaceholder('launch-city-search', ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Filter 186 countries / 1,116 cities…');
+  setText('th-launch-city', ru ? 'Город / Страна' : 'City / Country');
+  setText('th-launch-iso', ru ? 'Код' : 'ISO');
+  setText('th-launch-wage', ru ? 'Медиан. зарплата' : 'Median Wage');
+  setText('th-launch-col', ru ? 'Инд. цен' : 'COL');
+  setText('th-launch-sel', ru ? 'Выбор' : 'Select');
+  setText('lbl-studio-given', ru ? 'Имя' : 'Given Name');
+  setText('lbl-studio-patronym', ru ? 'Отчество' : 'Patronymic');
+  setText('lbl-studio-surname1', ru ? 'Фамилия' : 'Primary Surname');
+  setText('lbl-studio-surname2', ru ? 'Вторая фамилия' : 'Second Surname');
+  setPlaceholder('launch-given-en', ru ? 'Авто' : 'Auto');
+  setPlaceholder('launch-patronym-en', ru ? 'Авто' : 'Auto');
+  setPlaceholder('launch-surname1-en', ru ? 'Авто' : 'Auto');
+  setPlaceholder('launch-surname2-en', ru ? 'Авто' : 'Auto');
+  setText('btn-roll-given', ru ? 'Бросок' : 'Roll');
+  setText('btn-roll-surname', ru ? 'Бросок' : 'Roll');
+  setText('lbl-studio-adv-identity', ru ? 'Личность, происхождение и стартовые условия' : 'Identity, Background & Starting Conditions');
+  setText('lbl-launch-family-class', ru ? 'Достаток семьи' : 'Family Class');
+  setText('lbl-launch-bio-sex', ru ? 'Биологический пол' : 'Biological Sex');
+  setText('lbl-launch-gender', ru ? 'Гендерная идентичность' : 'Gender Identity');
+  setText('lbl-launch-orientation', ru ? 'Ориентация' : 'Orientation');
+  setText('lbl-launch-quick-start', ru ? 'Быстрый старт' : 'Quick-Start');
+  setText('lbl-launch-birth-era', ru ? 'Эпоха рождения' : 'Birth Era');
+  setText('lbl-launch-birth-month', ru ? 'Месяц рождения' : 'Birth Month');
+  setText('lbl-launch-ethnicity', ru ? 'Основная этничность' : 'Primary Ethnicity');
+  setText('lbl-launch-sec-ethnicity', ru ? 'Этничность второго родителя' : 'Secondary Parent Ethnicity');
+  setText('lbl-launch-religion', ru ? 'Религия' : 'Religion');
+  setText('lbl-launch-religiosity', ru ? 'Религиозность' : 'Religiosity');
+  setText('lbl-launch-family-struct', ru ? 'Состав семьи' : 'Family Structure');
+  setText('lbl-launch-mult-birth', ru ? 'Многоплодие' : 'Multiple Birth');
+  setText('lbl-launch-stratum', ru ? 'Социальный слой' : 'Social Stratum');
+  setText('lbl-launch-livelihood', ru ? 'Традиционный уклад' : 'Traditional Livelihood');
+  setText('lbl-launch-birth-reg', ru ? 'Регистрация рождения' : 'Birth Registration');
+  setText('lbl-launch-banking-tier', ru ? 'Доступ к банкам' : 'Banking Tier');
+  setText('lbl-launch-disability', ru ? 'Особенности здоровья' : 'Neuro / Disability');
+  setText('lbl-launch-age', ru ? 'Стартовый возраст' : 'Start Age');
+  setText('lbl-launch-cash', ru ? 'Стартовые средства · USD' : 'Start Cash · USD');
+  setPlaceholder('launch-cash-input', ru ? 'По умолч.' : 'Default');
+  setOpts('launch-birth-era', [
+    [0, ru ? '2026 · Современность' : '2026 · Modern Era'],
+    [1, ru ? '2000 · Рубеж тысячелетий' : '2000 · Turn of the Millennium'],
+    [2, ru ? '1980 · Эпоха компьютеризации' : '1980 · Disinflation & Computing Boom'],
+    [3, ru ? '1960 · Послевоенный подъём' : '1960 · Post-War Expansion'],
+  ]);
+  setOpts('launch-banking-tier', [
+    [0, ru ? 'Авто · по статистике страны' : 'Auto · Global Findex'],
+    [1, ru ? 'Банковский счёт' : 'Formal Bank'],
+    [2, ru ? 'Мобильный кошелёк' : 'Mobile Money Wallet'],
+    [3, ru ? 'Без банковского доступа' : 'Unbanked'],
+  ]);
+  setText('lbl-studio-adv-attrs', ru ? 'Природные качества (выбор баллов)' : 'Innate Attributes (Optional Point-Buy)');
+  setText('lbl-studio-attrs-hdr', ru ? 'Природные качества' : 'Innate Attributes');
+  setOpts('launch-studio-mode', [
+    [0, ru ? 'Случайное распределение' : 'Sampled Automatically'],
+    [1, ru ? 'Свой баланс · 55 очков' : 'Custom · Balanced Point-Buy 55'],
+    [2, ru ? 'Песочница · свободные ползунки 1–20' : 'Sandbox · Free Sliders 1–20'],
+  ]);
+  setText('btn-studio-attrs-reset', ru ? 'Сброс' : 'Reset');
+  setText('lbl-studio-attr-int', t('prof.intellect'));
+  setText('lbl-studio-attr-phy', t('prof.physique'));
+  setText('lbl-studio-attr-cha', t('prof.charisma'));
+  setText('lbl-studio-attr-wil', t('prof.willpower'));
+  setText('lbl-studio-attr-luk', t('prof.luck'));
+
+  // Tools modal controls
+  setText('btn-replay-export', ru ? 'Экспорт повтора JSON' : 'Export Replay JSON');
+  setText('btn-tools-export-md', ru ? 'Экспорт мемуаров Markdown' : 'Export Memoir Markdown');
+  setText('btn-tools-export-json', ru ? 'Экспорт мемуаров JSON' : 'Export Memoir JSON');
+  setText('btn-tools-licenses', ru ? 'Лицензии открытых данных' : 'Open-Data Licenses');
+  setText('btn-tools-tutorial', ru ? 'Повторить обучение' : 'Replay Tutorial Tour');
+  setText('tools-helpline-footer', ru
+    ? 'Офлайн-справочник линий поддержки: +7 495 989-50-50 (РФ) · 116 123 (ЕС/Великобритания) · 988 (США/Канада) · findahelpline.com'
+    : 'Offline Crisis Support: 988 US/CA · 116 123 UK/EU · +7 495 989-50-50 RU · findahelpline.com');
+  setText('lbl-tools-verify-hdr', ru ? 'Проверка детерминированного повтора' : 'Verify Deterministic Replay Bundle');
+  setText('btn-replay-verify', ru ? 'Проверить повтор' : 'Verify Replay');
+  setPlaceholder('replay-json-input', ru ? 'Вставьте JSON повтора или выберите файл .json…' : 'Paste exported replay JSON or select a .json file…');
+  setText('lbl-tools-licenses-hdr', ru ? 'Лицензии и источники данных' : 'Bundled Licenses & Attributions');
+
+  // Phase 4 & Phase 5 modal static chrome
+  setText('lbl-id-step-title', ru ? 'Гендерная идентичность и шаги перехода' : 'Gender & Transition Steps');
+  setText('lbl-id-step', ru ? 'Этап' : 'Step');
+  setOpts('id-transition-step', [
+    [0, ru ? 'Социальный переход' : 'Social Transition'],
+    [1, ru ? 'Клиническая поддержка' : 'Clinical / Gender-Affirming Care'],
+    [2, ru ? 'Смена юридического маркера' : 'Legal Gender Marker Update'],
+  ]);
+  setText('lbl-id-target-gender', ru ? 'Целевая гендерная идентичность' : 'Target Gender Identity');
+  setOpts('id-target-gender', [
+    [0, ru ? 'Женщина' : 'Woman'],
+    [1, ru ? 'Мужчина' : 'Man'],
+    [2, ru ? 'Небинарная персона' : 'Non-Binary'],
+  ]);
+  setText('btn-id-transition-apply', ru ? 'Применить этап' : 'Apply Transition Step');
+  setText('lbl-id-nick-title', ru ? 'Личное прозвище' : 'Custom Nickname');
+  setPlaceholder('id-nickname-input', ru ? 'Прозвище (необязательно)…' : 'Optional nickname…');
+  setText('btn-id-nickname-save', ru ? 'Сохранить прозвище' : 'Save Nickname');
+
+  setText('lbl-biz-launch-name', ru ? 'Название компании' : 'Company Name');
+  setPlaceholder('biz-launch-name', ru ? 'Новая компания' : 'New Venture');
+  setText('lbl-biz-launch-sector', ru ? 'Отрасль' : 'Sector');
+  setOpts('biz-launch-sector', [
+    [0, ru ? 'Технологии' : 'Technology'],
+    [1, ru ? 'Потребительский сектор' : 'Consumer & Retail'],
+    [2, ru ? 'Финансы' : 'Finance'],
+    [3, ru ? 'Здравоохранение' : 'Healthcare'],
+    [4, ru ? 'Недвижимость' : 'Real Estate'],
+    [5, ru ? 'Энергетика' : 'Energy'],
+    [6, ru ? 'Право и консалтинг' : 'Legal & Advisory'],
+    [7, ru ? 'Оборона и аэрокосмос' : 'Defense & Aerospace'],
+  ]);
+  setText('lbl-biz-launch-capital', ru ? 'Стартовый капитал (USD)' : 'Seed Capital (USD)');
+  setText('lbl-biz-launch-gm', ru ? 'Нанять директора (снижает нагрузку владельца)' : 'Hire General Manager (reduces founder Load)');
+  setText('btn-biz-launch-cancel', ru ? 'Отмена' : 'Cancel');
+  setText('btn-biz-launch-submit', ru ? 'Открыть бизнес' : 'Launch Business');
+
+  setText('lbl-biz-lev-hdr', ru ? 'Штат и операционные рычаги' : 'Staffing & Operating Levers');
+  setText('lbl-biz-lev-hc', ru ? 'Штат сотрудников' : 'Headcount');
+  setText('lbl-biz-lev-pricing', ru ? 'Ценовой рычаг (от -0.25 до +0.25)' : 'Pricing Lever (-0.25 to +0.25)');
+  setText('lbl-biz-lev-marketing', ru ? 'Доля маркетинга (от 0 до 0.50)' : 'Marketing Spend Ratio (0 to 0.50)');
+  setText('lbl-biz-lev-reinvest', ru ? 'Доля реинвестирования (от 0 до 1.00)' : 'Reinvestment Ratio (0 to 1.00)');
+  setText('lbl-biz-lev-gm', ru ? 'Нанят генеральный директор' : 'General Manager Active');
+  setText('btn-biz-levers-apply', ru ? 'Применить параметры' : 'Apply Levers');
+  setText('lbl-biz-inject-hdr', ru ? 'Внести личный капитал' : 'Inject Owner Capital');
+  setText('btn-biz-inject-submit', ru ? 'Внести капитал (USD)' : 'Inject Capital (USD)');
+
+  setText('dlg-confirm-title', ru ? 'Подтверждение действия' : 'Confirm Action');
+  setText('btn-confirm-cancel', ru ? 'Отмена' : 'Cancel');
+  setText('btn-confirm-ok', ru ? 'Подтвердить' : 'Confirm');
+  setText('dlg-edu-enroll-title', ru ? 'Поступление в университет' : 'University Enrollment');
+  setText('dlg-custom-goal-title', ru ? 'Новая личная цель' : 'Add Custom Goal');
+  setText('dlg-property-buy-title', ru ? 'Покупка недвижимости и ипотека' : 'Buy Property & Mortgage Calculator');
+  setText('dlg-credit-action-title', ru ? 'Кредиты и заимствования' : 'Credit & Borrowing');
+  setText('dlg-person-detail-title', ru ? 'Досье человека' : 'Person Dossier');
+  setText('dlg-social-modal-title', ru ? 'Отношения' : 'Relationships');
+  setText('dlg-audit-ledger-title', ru ? 'Аудит баланса двойной записи' : 'SFC Double-Entry Audit Ledger');
 
   const subLabels = {
     '[data-story-sub="book"]': 'sub.book',
@@ -1811,6 +2042,9 @@ export async function savePrefs(next) {
     state.lang = prefs.lang || state.lang;
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.lang = state.lang;
+    }
+    if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+      window.birthseedDesktop.setLang(state.lang);
     }
     state.displayCurrency = prefs.display_currency || state.displayCurrency;
     const validBases = ['nominal', 'real_2026', 'ppp_2026'];

@@ -22,10 +22,53 @@ export function renderStudioPreview(poolInfo) {
   if (enEl) enEl.textContent = ru && fullNameRU ? fullNameRU : fullNameEN;
   if (ruEl) ruEl.textContent = ru ? (fullNameEN !== fullNameRU ? fullNameEN : '') : (fullNameRU ? `RU · ${fullNameRU}` : '');
   if (badgeEl && poolInfo) {
-    const parts = [poolInfo.pool_id || 'anglo', poolInfo.display_order || 'given_first'];
-    if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') parts.push(poolInfo.declension_class);
-    if (poolInfo.dual_surname) parts.push(`dual:${poolInfo.dual_surname}`);
-    if (poolInfo.wife_retains) parts.push('retain_own');
+    const orderMap = {
+      given_first: ru ? 'Имя Фамилия' : 'Given · Family',
+      family_first: ru ? 'Фамилия Имя' : 'Family · Given',
+      patronymic: ru ? 'Имя Отчество Фамилия' : 'Given · Patronymic · Family',
+      dual_surname: ru ? 'Двойная фамилия' : 'Dual Surname',
+    };
+    const declMap = {
+      slavic: ru ? 'склонение' : 'Slavic inflection',
+      baltic: ru ? 'балт. склонение' : 'Baltic inflection',
+      icelandic: ru ? 'отчество-патроним' : 'Patronymic',
+    };
+    const poolLabels = {
+      anglo: ru ? 'англосакс.' : 'Anglo',
+      slavic: ru ? 'славян.' : 'Slavic',
+      east_slavic: ru ? 'вост.-славян.' : 'East Slavic',
+      west_slavic: ru ? 'зап.-славян.' : 'West Slavic',
+      south_slavic: ru ? 'юж.-славян.' : 'South Slavic',
+      germanic: ru ? 'герман.' : 'Germanic',
+      nordic: ru ? 'сканд.' : 'Nordic',
+      french: ru ? 'франц.' : 'French',
+      iberian: ru ? 'иберийск.' : 'Iberian',
+      hispanic: ru ? 'испанояз.' : 'Hispanic',
+      lusophone: ru ? 'португалояз.' : 'Lusophone',
+      italian: ru ? 'итал.' : 'Italian',
+      greek: ru ? 'греч.' : 'Greek',
+      arabic: ru ? 'араб.' : 'Arabic',
+      turkic: ru ? 'тюрк.' : 'Turkic',
+      persian: ru ? 'перс.' : 'Persian',
+      south_asian: ru ? 'южноазиат.' : 'South Asian',
+      east_asian: ru ? 'вост.-азиат.' : 'East Asian',
+      chinese: ru ? 'китайск.' : 'Chinese',
+      japanese: ru ? 'японск.' : 'Japanese',
+      korean: ru ? 'корейск.' : 'Korean',
+      southeast_asian: ru ? 'юго-вост. Азия' : 'SE Asian',
+      sub_saharan: ru ? 'африкан.' : 'Sub-Saharan',
+    };
+    const rawPool = String(poolInfo.pool_id || 'anglo');
+    const rawOrder = String(poolInfo.display_order || 'given_first');
+    const parts = [
+      poolLabels[rawPool] || humanizeEnum(rawPool),
+      orderMap[rawOrder] || humanizeEnum(rawOrder),
+    ];
+    if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') {
+      parts.push(declMap[poolInfo.declension_class] || humanizeEnum(poolInfo.declension_class));
+    }
+    if (poolInfo.dual_surname) parts.push(ru ? 'двойная фамилия' : 'Dual surname');
+    if (poolInfo.wife_retains) parts.push(ru ? 'своя фамилия в браке' : 'Retains birth surname');
     badgeEl.textContent = parts.join(' · ');
   }
 

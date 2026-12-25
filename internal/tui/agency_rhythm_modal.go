@@ -14,22 +14,21 @@ import (
 
 // All 10 canonical v2.23.0 Custom Goal metrics (matching modern.GoalMetric*).
 var canonicalCustomGoalMetrics = []struct {
-	id           string
-	defaultVal   int64
-	step         int64
-	minVal       int64
-	defaultTitle [2]string // EN, RU
+	id         string
+	defaultVal int64
+	step       int64
+	minVal     int64
 }{
-	{"net_worth_usd", 100_000, 50_000, 10_000, [2]string{"Reach Net Worth Milestone", "Достичь цели капитала"}},
-	{"education", 80, 10, 20, [2]string{"Master Higher Learning", "Повысить уровень образования"}},
-	{"health", 90, 5, 50, [2]string{"Peak Health & Vitality", "Укрепить здоровье"}},
-	{"reputation", 60, 10, 10, [2]string{"Earn Public Standing", "Завоевать репутацию"}},
-	{"countries_visited", 5, 2, 1, [2]string{"Explore the World", "Посетить новые страны"}},
-	{"books_read", 10, 5, 2, [2]string{"Read Great Books", "Прочесть важные книги"}},
-	{"savings_usd", 25_000, 10_000, 5_000, [2]string{"Build Safety Cushion", "Собрать финансовую подушку"}},
-	{"hobby_skill", 60, 10, 20, [2]string{"Master a Craft", "Освоить хобби на высоте"}},
-	{"whims_fulfilled", 5, 2, 1, [2]string{"Live with Intention", "Исполнить личные желания"}},
-	{"vow_months", 24, 12, 12, [2]string{"Keep a Life Vow", "Сдержать жизненный обет"}},
+	{"net_worth_usd", 100_000, 50_000, 10_000},
+	{"education", 80, 10, 20},
+	{"health", 90, 5, 50},
+	{"reputation", 60, 10, 10},
+	{"countries_visited", 5, 2, 1},
+	{"books_read", 10, 5, 2},
+	{"savings_usd", 25_000, 10_000, 5_000},
+	{"hobby_skill", 60, 10, 20},
+	{"whims_fulfilled", 5, 2, 1},
+	{"vow_months", 24, 12, 12},
 }
 
 var customGoalDeadlinePresets = []int{0, 12, 36, 60, 120}
@@ -156,10 +155,7 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 			case "d":
 				m.AgencyGoalDeadlineIdx = (m.AgencyGoalDeadlineIdx + 1) % len(customGoalDeadlinePresets)
 			case "enter":
-				title := spec.defaultTitle[0]
-				if ru {
-					title = spec.defaultTitle[1]
-				}
+				title := m.tr("ui.tui.goal_default." + spec.id)
 				dl := customGoalDeadlinePresets[clampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
 				raw, _ := sim.MarshalPayload(sim.AddCustomGoalPayload{
 					Title:          title,
@@ -333,27 +329,26 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderAgencyRhythmModal renders the 4-tab Wishes/Fears/Goals, Vows, 40-Block Rhythm & Rituals modal (UP-65).
 func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 	m.clearHits()
-	ru := m.Lang == "ru"
 	ar := m.client().QueryAgencyRhythm(m.Lang)
 	fm := kit.ComputeModalFrame(width, height, 96, 76)
 	innerW := fm.InnerW
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	title := pickLang(ru, "Wishes, Goals, Vows & Life Rhythm", "Желания, цели, обеты и ритм жизни")
+	closeBtn := m.tr("ui.tui.close_esc")
+	title := m.tr("ui.tui.agency.title")
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
 	tabs := []string{
-		pickLang(ru, "[1] Wishes & Goals", "[1] Желания и цели"),
-		pickLang(ru, "[2] Vows", "[2] Обеты"),
-		pickLang(ru, "[3] 40-Block Rhythm", "[3] Ритм (40 бл.)"),
-		pickLang(ru, "[4] Rituals", "[4] Ритуалы"),
+		m.tr("ui.tui.agency.tab_goals"),
+		m.tr("ui.tui.agency.tab_vows"),
+		m.tr("ui.tui.agency.tab_rhythm"),
+		m.tr("ui.tui.agency.tab_rituals"),
 	}
 	if fm.Compact {
 		tabs = []string{
-			pickLang(ru, "[1]Goals", "[1]Цели"),
-			pickLang(ru, "[2]Vows", "[2]Обеты"),
-			pickLang(ru, "[3]Rhythm", "[3]Ритм"),
-			pickLang(ru, "[4]Rituals", "[4]Ритуалы"),
+			m.tr("ui.tui.agency.tab_goals_c"),
+			m.tr("ui.tui.agency.tab_vows_c"),
+			m.tr("ui.tui.agency.tab_rhythm_c"),
+			m.tr("ui.tui.agency.tab_rituals_c"),
 		}
 	}
 	var tabParts []string
@@ -371,7 +366,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 		switch m.AgencyTab {
 		case 0:
 			if m.AgencyGoalBuilder {
-				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Add Custom Goal (10 Metrics)", "Новая личная цель (10 метрик)"), w, m.Theme.ASCII)))
+				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.tui.agency.goal_builder_hdr"), w, m.Theme.ASCII)))
 				for i, spec := range canonicalCustomGoalMetrics {
 					sel := i == m.AgencyGoalMetricIdx
 					prefix := "  "
@@ -388,19 +383,19 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 					b = append(b, st.Render(ClampLine(joinLeftRightOpt(prefix+lbl, valTxt, w, m.Theme.ASCII), w)))
 				}
 				dl := customGoalDeadlinePresets[clampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
-				dlTxt := pickLang(ru, "No deadline", "Без срока")
+				dlTxt := m.tr("ui.tui.agency.no_deadline")
 				if dl > 0 {
 					dlTxt = sim.FormatHumanDuration(dl, m.Lang)
 				}
 				b = append(b, "", m.Theme.Badge.Render(FitWidth(fmt.Sprintf("[D] %s: %s · [←/→] %s · [Enter] %s",
-					pickLang(ru, "Deadline", "Срок"), dlTxt,
-					pickLang(ru, "Target", "Цель"),
-					pickLang(ru, "Create Goal", "Создать")), w)))
+					m.tr("ui.tui.agency.deadline"), dlTxt,
+					m.tr("ui.tui.agency.target"),
+					m.tr("ui.tui.agency.create_goal")), w)))
 				return b
 			}
-			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d)", pickLang(ru, "Active Wishes & Fears", "Активные желания и страхи"), len(ar.Whims)), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d)", m.tr("ui.tui.agency.active_whims"), len(ar.Whims)), w, m.Theme.ASCII)))
 			if len(ar.Whims) == 0 {
-				b = append(b, m.Theme.Muted.Render(FitWidth(pickLang(ru, "  No active wishes or fears right now.", "  Сейчас нет активных желаний или страхов."), w)))
+				b = append(b, m.Theme.Muted.Render(FitWidth(m.tr("ui.tui.agency.no_whims"), w)))
 			}
 			for i, wh := range ar.Whims {
 				sel := i == m.AgencyCursor
@@ -408,24 +403,24 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				if sel {
 					prefix = "> "
 				}
-				kindTag := pickLang(ru, "[Wish]", "[Желание]")
-				actHint := pickLang(ru, "[D: Dismiss]", "[D: Скрыть]")
+				kindTag := m.tr("ui.tui.agency.tag_wish")
+				actHint := m.tr("ui.tui.agency.hint_dismiss")
 				st := m.Theme.Value
 				if wh.Kind == "fear" {
-					kindTag = pickLang(ru, "[Fear]", "[Страх]")
-					actHint = pickLang(ru, "[C: Confront]", "[C: Преодолеть]")
+					kindTag = m.tr("ui.tui.agency.tag_fear")
+					actHint = m.tr("ui.tui.agency.hint_confront")
 					st = m.Theme.Warning
 				}
 				if sel {
 					st = m.Theme.Selected
 				}
-				right := fmt.Sprintf("%d%s %s", wh.MonthsLeft, pickLang(ru, "m", "м"), actHint)
+				right := fmt.Sprintf("%d%s %s", wh.MonthsLeft, m.tr("ui.tui.month_short"), actHint)
 				left := TruncateTail(fmt.Sprintf("%s%s %s", prefix, kindTag, wh.Label), maxInt(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 			}
-			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d)", pickLang(ru, "Personal Custom Goals", "Личные цели"), len(ar.CustomGoals)), w, m.Theme.ASCII)))
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d)", m.tr("ui.tui.agency.custom_goals"), len(ar.CustomGoals)), w, m.Theme.ASCII)))
 			if len(ar.CustomGoals) == 0 {
-				b = append(b, m.Theme.Muted.Render(FitWidth(pickLang(ru, "  None yet. Press [A] to create a custom goal.", "  Пока нет. Нажмите [A], чтобы создать личную цель."), w)))
+				b = append(b, m.Theme.Muted.Render(FitWidth(m.tr("ui.tui.agency.no_goals"), w)))
 			}
 			for _, g := range ar.CustomGoals {
 				mark := "[ ]"
@@ -436,31 +431,31 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				}
 				right := fmt.Sprintf("%s: %d", g.MetricLabel, g.TargetValue)
 				if g.DeadlineLeft > 0 && !g.Completed {
-					right += fmt.Sprintf(" (%d%s)", g.DeadlineLeft, pickLang(ru, "m", "м"))
+					right += fmt.Sprintf(" (%d%s)", g.DeadlineLeft, m.tr("ui.tui.month_short"))
 				}
 				left := TruncateTail(fmt.Sprintf("  %s %s", mark, g.Title), maxInt(w-ansi.StringWidth(right)-2, 12), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 			}
 
 		case 1:
-			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Personal Life Vows", "Личные обеты жизни"), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.tui.agency.vows_hdr"), w, m.Theme.ASCII)))
 			for i, v := range ar.LifeVows {
 				sel := i == m.AgencyCursor
 				prefix := "  "
 				if sel {
 					prefix = "> "
 				}
-				badge := pickLang(ru, "[Enter: Take Vow]", "[Enter: Принять]")
+				badge := m.tr("ui.tui.agency.vow_take")
 				st := m.Theme.Value
 				switch {
 				case v.PendingCrossroads:
-					badge = pickLang(ru, "[Enter: Amends | R: Renounce]", "[Enter: Исправить | R: Отречься]")
+					badge = m.tr("ui.tui.agency.vow_crossroads")
 					st = m.Theme.Warning
 				case v.Breached:
-					badge = pickLang(ru, "[Breached]", "[Нарушен]")
+					badge = m.tr("ui.tui.agency.vow_breached")
 					st = m.Theme.Negative
 				case v.Active:
-					badge = fmt.Sprintf(pickLang(ru, "[Active %dm]", "[Активен %dм]"), v.SustainedMonths)
+					badge = m.trParams("ui.tui.agency.vow_active", map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(v.SustainedMonths))})
 					st = m.Theme.Positive
 				}
 				if sel {
@@ -478,7 +473,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 			for _, v := range m.AgencyDraftBlocks {
 				sum += int(v)
 			}
-			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d/40 · %d BW)", pickLang(ru, "40-Block Weekly Life Rhythm", "Недельный ритм жизни (40 блоков)"), sum, ar.RhythmBW), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%d/40 · %d %s)", m.tr("ui.tui.agency.rhythm_hdr"), sum, ar.RhythmBW, m.tr("ui.tui.bw_unit")), w, m.Theme.ASCII)))
 			for i := 0; i < 6; i++ {
 				sel := i == m.AgencyCursor
 				prefix := "  "
@@ -495,7 +490,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 			}
 
 		case 3:
-			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Signature Daily Rituals", "Личные ежедневные ритуалы"), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.tui.agency.rituals_hdr"), w, m.Theme.ASCII)))
 			for i, r := range ar.Rituals {
 				sel := i == m.AgencyCursor
 				prefix := "  "
@@ -513,7 +508,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				if sel {
 					st = m.Theme.Selected
 				}
-				right := fmt.Sprintf("%d BW · %s", r.Bandwidth, r.CostText)
+				right := fmt.Sprintf("%d %s · %s", r.Bandwidth, m.tr("ui.tui.bw_unit"), r.CostText)
 				if !r.Available && r.LockReason != "" {
 					right = TruncateTail(r.LockReason, maxInt(w/3, 14), m.Theme.ASCII)
 				}
@@ -556,13 +551,13 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 	var foot string
 	switch m.AgencyTab {
 	case 0:
-		foot = pickLang(ru, "[A] Add Goal · [D] Dismiss Wish · [C] Confront Fear · [1-4/Tab] Tabs · [Esc] Close", "[A] Новая цель · [D] Скрыть желание · [C] Преодолеть страх · [1-4/Tab] Вкладки")
+		foot = m.tr("ui.tui.agency.foot_goals")
 	case 1:
-		foot = pickLang(ru, "[Enter] Take Vow / Amends · [R] Renounce Crossroads · [1-4/Tab] Tabs · [Esc] Close", "[Enter] Принять / Исправить · [R] Отречься · [1-4/Tab] Вкладки · [Esc] Закрыть")
+		foot = m.tr("ui.tui.agency.foot_vows")
 	case 2:
-		foot = pickLang(ru, "[←/→] Adjust Blocks · [Enter] Apply Rhythm · [0] Reset to Focus · [Esc] Close", "[←/→] Изменить блоки · [Enter] Применить ритм · [0] Сбросить · [Esc] Закрыть")
+		foot = m.tr("ui.tui.agency.foot_rhythm")
 	default:
-		foot = pickLang(ru, "[Enter/Space] Toggle Ritual · [1-4/Tab] Tabs · [Esc] Close", "[Enter/Пробел] Вкл/выкл ритуал · [1-4/Tab] Вкладки · [Esc] Закрыть")
+		foot = m.tr("ui.tui.agency.foot_rituals")
 	}
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
 

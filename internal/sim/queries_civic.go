@@ -298,7 +298,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 	// Vote & Found Party eligibility checks via read-only Preview.
 	rawVoteDef, _ := MarshalPayload(CastElectionVotePayload{})
 	v.CanVote = e.Preview(lang, kernel.CommandEnvelope{Type: CmdCastElectionVote, Payload: rawVoteDef}).Valid
-	rawFoundDef, _ := MarshalPayload(FoundPoliticalPartyPayload{Name: "Civic Renewal"})
+	rawFoundDef, _ := MarshalPayload(FoundPoliticalPartyPayload{Name: e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.default_party_name", nil))})
 	v.CanFoundParty = e.Preview(lang, kernel.CommandEnvelope{Type: CmdFoundPoliticalParty, Payload: rawFoundDef}).Valid
 
 	wage := scaledCivicWage(ws, city, cc)
@@ -363,7 +363,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		}
 		if po := co.PostOffice; po != nil && po.Eligible {
 			peakKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, max(co.PeakRung, 4), po.PeakOfficeRole, "")
-			rawMem, _ := MarshalPayload(PublishPoliticalMemoirPayload{Title: "Memoirs of State"})
+			rawMem, _ := MarshalPayload(PublishPoliticalMemoirPayload{Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.default_memoir_title", nil))})
 			rawFnd, _ := MarshalPayload(EstablishPresidentialFoundationPayload{Focus: modern.FoundationFocusScholarships})
 			rawEnv, _ := MarshalPayload(AcceptEnvoyMissionPayload{MissionKind: modern.EnvoyMissionScarMediation})
 			v.PostOffice = &CivicPostOfficeView{
@@ -440,14 +440,14 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		badge     string
 	}
 	specs := []ladderSpec{
-		{1, modern.OfficeRoleCouncilor, "", "R1"},
-		{2, modern.OfficeRoleMayor, "", "R2"},
-		{3, modern.OfficeRoleGovernor, "", "R3-E"},
-		{3, modern.OfficeRoleLegislator, "", "R3-L"},
-		{3, modern.OfficeRoleSpeakerLead, "", "R3-S"},
-		{4, modern.OfficeRoleCabinet, modern.CabinetFinance, "R4-C"},
-		{4, modern.OfficeRoleVP, "", "R4-V"},
-		{5, modern.OfficeRoleHeadOfGov, "", "R5"},
+		{1, modern.OfficeRoleCouncilor, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r1", nil))},
+		{2, modern.OfficeRoleMayor, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r2", nil))},
+		{3, modern.OfficeRoleGovernor, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r3_e", nil))},
+		{3, modern.OfficeRoleLegislator, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r3_l", nil))},
+		{3, modern.OfficeRoleSpeakerLead, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r3_s", nil))},
+		{4, modern.OfficeRoleCabinet, modern.CabinetFinance, e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r4_c", nil))},
+		{4, modern.OfficeRoleVP, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r4_v", nil))},
+		{5, modern.OfficeRoleHeadOfGov, "", e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.r5", nil))},
 	}
 	for _, sp := range specs {
 		tKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, sp.rung, sp.role, sp.portfolio)
@@ -518,7 +518,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		v.Ladder = append(v.Ladder, CivicLadderRow{
 			Rung:        3,
 			Role:        modern.OfficeRoleLegislator,
-			RoleBadge:   "OPP",
+			RoleBadge:   e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.badge.opp", nil)),
 			TitleText:   e.RenderTextRef(lang, kernel.NewTextRef(tKey, nil)) + pick(" (Opposition)", " (Оппозиция)"),
 			MinAge:      modern.CivicRoleMinAge(modern.OfficeRoleLegislator, 3),
 			SalaryText:  e.FormatDisplayMoney(salLocal, cc.Currency),

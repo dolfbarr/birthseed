@@ -3,6 +3,7 @@ package packs
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -886,6 +887,7 @@ func checkLocalesTiered(cat *i18n.Catalog, strictModern bool) []string {
 			errs = append(errs, checkPluralEntry("en", k, enEntry)...)
 			errs = append(errs, checkPluralEntry("ru", k, ruEntry)...)
 			enPH := i18n.Placeholders(enEntry.Forms[i18n.PluralOther])
+			enVerbs := extractPrintfVerbs(enEntry.Forms[i18n.PluralOther])
 			for catName, txt := range enEntry.Forms {
 				for _, ve := range i18n.ValidateTemplate("en", txt) {
 					errs = append(errs, fmt.Sprintf("locale key %q en.%s template error: %s", k, catName, ve))
@@ -898,6 +900,10 @@ func checkLocalesTiered(cat *i18n.Catalog, strictModern bool) []string {
 				ruPH := i18n.Placeholders(txt)
 				if !slices.Equal(enPH, ruPH) {
 					errs = append(errs, fmt.Sprintf("locale key %q ru.%s placeholders %v != en %v", k, catName, ruPH, enPH))
+				}
+				ruVerbs := extractPrintfVerbs(txt)
+				if !slices.Equal(enVerbs, ruVerbs) {
+					errs = append(errs, fmt.Sprintf("locale key %q ru.%s printf verbs %v != en %v", k, catName, ruVerbs, enVerbs))
 				}
 				errs = append(errs, checkRUUntranslatedASCII(k+"."+string(catName), txt)...)
 			}
@@ -914,15 +920,21 @@ func checkLocalesTiered(cat *i18n.Catalog, strictModern bool) []string {
 			if ruEntry.Prep != "" && ruEntry.Prep != "в" && ruEntry.Prep != "на" {
 				errs = append(errs, fmt.Sprintf("locale key %q ru invalid prep %q", k, ruEntry.Prep))
 			}
-			for ck := range ruEntry.Cases {
+			for ck, cv := range ruEntry.Cases {
 				if _, okC := i18n.ParseCase(ck); !okC {
 					errs = append(errs, fmt.Sprintf("locale key %q ru invalid case override %q", k, ck))
 				}
+				errs = append(errs, checkRUUntranslatedASCII(k+".cases."+ck, cv)...)
 			}
 			enPH := i18n.Placeholders(enEntry.Text)
 			ruPH := i18n.Placeholders(ruEntry.Text)
 			if k != "core.bilingual" && !slices.Equal(enPH, ruPH) {
 				errs = append(errs, fmt.Sprintf("locale key %q placeholders mismatch: en=%v ru=%v", k, enPH, ruPH))
+			}
+			enVerbs := extractPrintfVerbs(enEntry.Text)
+			ruVerbs := extractPrintfVerbs(ruEntry.Text)
+			if k != "core.bilingual" && !slices.Equal(enVerbs, ruVerbs) {
+				errs = append(errs, fmt.Sprintf("locale key %q printf verbs mismatch: en=%v ru=%v", k, enVerbs, ruVerbs))
 			}
 			errs = append(errs, checkWidthBudget("en", k, enEntry.Text)...)
 			errs = append(errs, checkWidthBudget("ru", k, ruEntry.Text)...)
@@ -1139,6 +1151,23 @@ func isAllowedCodeToken(tok string) bool {
 		return false
 	}
 	return false
+}
+
+var printfVerbRe = regexp.MustCompile(`%%|%((?:\[\d+\])?[#0\-+]*(?:\d+)?(?:\.\d+)?[vTtbcdoOqxXUeEfFgGsp])`)
+
+func extractPrintfVerbs(text string) []string {
+	if !strings.Contains(text, "%") {
+		return nil
+	}
+	matches := printfVerbRe.FindAllStringSubmatch(text, -1)
+	var verbs []string
+	for _, m := range matches {
+		if m[0] == "%%" || m[1] == "" {
+			continue
+		}
+		verbs = append(verbs, "%"+m[1])
+	}
+	return verbs
 }
 
 func checkPluralEntry(lang, key string, e i18n.Entry) []string {

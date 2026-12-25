@@ -162,6 +162,7 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, margBW) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.bw_ceiling",
 			PrereqTextEN: "Mental Bandwidth Ceiling",
 			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 		}

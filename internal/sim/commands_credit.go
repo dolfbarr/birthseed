@@ -122,7 +122,7 @@ func (h *refinanceLoanHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	ltv := float64(lc.RemainingPrincipal) / float64(propVal)
 	if ltv > 0.8501 {
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "LTV <= 85%", PrereqTextRU: "LTV <= 85%",
+			Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.ltv_85", PrereqTextEN: "LTV <= 85%",
 			Detail: "LTV above 85% blocks refinancing",
 		}
 	}

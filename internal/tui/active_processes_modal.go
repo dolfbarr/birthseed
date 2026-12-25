@@ -54,9 +54,8 @@ func (m *Model) routeToActiveProcessTab(proc wire.ActiveProcessDTO) {
 }
 
 func (m *Model) cancelActiveProcess(proc wire.ActiveProcessDTO) tea.Cmd {
-	ru := m.Lang == "ru"
 	if !proc.Cancellable || proc.CancelCmd == "" {
-		m.ActiveProcNotice = pickLang(ru, "This ongoing process cannot be canceled directly.", "Этот процесс нельзя отменить напрямую.")
+		m.ActiveProcNotice = m.tr("ui.tui.in_progress.cannot_cancel")
 		return nil
 	}
 	var payload json.RawMessage
@@ -74,7 +73,7 @@ func (m *Model) cancelActiveProcess(proc wire.ActiveProcessDTO) tea.Cmd {
 	if !prev.Valid {
 		m.ActiveProcNotice = prev.ErrorText
 		if m.ActiveProcNotice == "" {
-			m.ActiveProcNotice = pickLang(ru, "Cannot cancel this process right now.", "Сейчас нельзя отменить этот процесс.")
+			m.ActiveProcNotice = m.tr("ui.tui.in_progress.cannot_cancel_now")
 		}
 		return nil
 	}
@@ -120,23 +119,20 @@ func (m *Model) handleActiveProcessesModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderActiveProcessesModal renders the real persisted In-Progress Processes viewer (UP-68).
 func (m *Model) RenderActiveProcessesModal(width, height int) string {
 	m.clearHits()
-	ru := m.Lang == "ru"
 	procs := m.queryActiveProcesses()
 	m.ActiveProcCursor = clampInt(m.ActiveProcCursor, 0, maxInt(len(procs)-1, 0))
 
 	fm := kit.ComputeModalFrame(width, height, 92, 76)
 	innerW := fm.InnerW
-	title := fmt.Sprintf("%s (%d)", pickLang(ru, "In Progress", "В процессе"), len(procs))
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	title := fmt.Sprintf("%s (%d)", m.tr("ui.tui.in_progress.title"), len(procs))
+	closeBtn := m.tr("ui.tui.close_esc")
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
 	buildBody := func(w int) ([]string, []PaneHit) {
 		var b []string
 		var hits []PaneHit
 		if len(procs) == 0 {
-			b = append(b, WrapStyledLines(pickLang(ru,
-				"No multi-month processes are currently in progress. Degrees, interviews, renovations, R&D, passion projects, and visas appear here automatically.",
-				"Сейчас нет активных длительных процессов. Обучение, собеседования, ремонты, НИОКР, проекты мечты и визы отображаются здесь автоматически."), w, m.Theme.Muted)...)
+			b = append(b, WrapStyledLines(m.tr("ui.tui.in_progress.empty"), w, m.Theme.Muted)...)
 			return b, hits
 		}
 		for i, p := range procs {
@@ -145,14 +141,14 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 			if sel {
 				prefix = "> "
 			}
-			progTxt := fmt.Sprintf("%d/%d%s", p.MonthsElapsed, maxInt(p.MonthsTotal, 1), pickLang(ru, "m", "м"))
+			progTxt := fmt.Sprintf("%d/%d%s", p.MonthsElapsed, maxInt(p.MonthsTotal, 1), m.tr("ui.tui.month_short"))
 			etaTxt := ""
 			if p.ETADate != "" {
 				etaTxt = " · " + p.ETADate
 			}
 			cancelTag := ""
 			if p.Cancellable {
-				cancelTag = pickLang(ru, " [X:Cancel]", " [X:Отмена]")
+				cancelTag = m.tr("ui.tui.in_progress.cancel_tag")
 			}
 			right := progTxt + etaTxt + cancelTag
 			leftCap := maxInt(w-ansi.StringWidth(right)-2, 14)
@@ -169,7 +165,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 				pct = float64(p.MonthsElapsed) / float64(p.MonthsTotal)
 			}
 			meter := RenderMeter(pct, clampInt(w/4, 8, 18), m.Theme, "positive")
-			domLbl := canonicalDomainLabel(p.Domain, p.Domain, ru)
+			domLbl := m.canonicalDomainLabelTr(p.Domain, p.Domain)
 			sub := fmt.Sprintf("    %s  %s", meter, m.Theme.Muted.Render(domLbl))
 			if p.Subtitle != "" {
 				sub += m.Theme.Muted.Render(" · " + p.Subtitle)
@@ -218,7 +214,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 	if m.ActiveProcNotice != "" {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.ActiveProcNotice, innerW)))
 	}
-	foot := pickLang(ru, "[Enter] Open View · [X] Cancel (if cancellable) · [Esc] Close", "[Enter] Перейти · [X] Отменить (если доступно) · [Esc] Закрыть")
+	foot := m.tr("ui.tui.in_progress.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(foot, innerW)))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)

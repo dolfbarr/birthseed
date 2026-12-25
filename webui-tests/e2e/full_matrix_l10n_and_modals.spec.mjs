@@ -184,19 +184,45 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await expect(page.locator('#world-content .viz-svg-map .map-country').first()).toBeVisible({ timeout: 10_000 });
     await maybeShot(page, '02_world_map_natural_earth_ru.png');
 
-    // Capture 04_shortcuts_help_ru.png (#dlg-actions retired in v2.23.2)
+    // Capture 04_shortcuts_help_ru.png & verify RU L10n on #dlg-shortcuts
     await page.locator('#foot-btn-help').click();
     await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-shortcuts');
     await maybeShot(page, '04_shortcuts_help_ru.png');
     await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
 
-    // Capture 05_settings_5tab_ru.png
+    // Gate 4 (UP-61): Verify #dlg-actions (Command Palette) & #dlg-save-load in RU
+    await page.keyboard.press('/');
+    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-actions');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
+    await page.keyboard.press('F9');
+    await expect(page.locator('#dlg-save-load')).toBeVisible({ timeout: 5_000 });
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-save-load');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
+
+    // Capture 05_settings_5tab_ru.png & sweep all Settings tabs + #dlg-tools in RU
     await page.locator('#btn-settings').click();
     await expect(page.locator('#dlg-settings')).toBeVisible();
-    await page.locator('[data-settings-tab="money"]').click();
-    await assertNoDoubleScrollbars(page, 'Settings RU screenshot');
-    await maybeShot(page, '05_settings_5tab_ru.png');
-    await page.locator('#btn-settings-cancel').click();
+    for (const sTab of ['appearance', 'gameplay', 'money', 'tools']) {
+      await page.locator(`[data-settings-tab="${sTab}"]`).click();
+      await assertNoDoubleScrollbars(page, `Settings RU ${sTab}`);
+      await assertNoEnglishLeaksInRU(page, `RU #dlg-settings/${sTab}`);
+      if (sTab === 'money') {
+        await maybeShot(page, '05_settings_5tab_ru.png');
+      }
+    }
+    await page.locator('#btn-settings-tools').click();
+    await expect(page.locator('#dlg-tools')).toBeVisible({ timeout: 10_000 });
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-tools');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-tools')).toBeHidden({ timeout: 5_000 });
+    if (await page.locator('#dlg-settings').isVisible()) {
+      await page.locator('#btn-settings-cancel').click();
+    }
 
     // Capture 06_life_profile_and_lifestyle_ru.png (Health & Lifestyle showing Living Standard, Load & Dynamic Goal Builder)
     await page.locator('#tab-life').click();
@@ -210,14 +236,25 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
     await maybeShot(page, '07_politics_and_family_ru.png');
 
-    // Capture 08_random_birth_compact_ru.png
+    // Capture 08_random_birth_compact_ru.png & verify all 3 #dlg-launch tabs (including expanded Custom Sandbox) in RU
     await page.locator('#btn-main-menu').click();
     await expect(page.locator('#main-menu-overlay')).toBeVisible();
     await page.locator('#btn-menu-new-life').click();
     await expect(page.locator('#dlg-launch')).toBeVisible();
     await page.locator('[data-launch-tab="random_birth"]').click();
     await expect(page.locator('#launch-pane-random_birth')).toBeVisible();
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/random_birth');
     await maybeShot(page, '08_random_birth_compact_ru.png');
+    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await expect(page.locator('#launch-pane-custom_birth')).toBeVisible();
+    const advDet = page.locator('#launch-pane-custom_birth .studio-adv-details').first();
+    if (!(await advDet.evaluate((el) => el.open))) {
+      await advDet.locator('summary').click();
+    }
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/custom_birth');
+    await page.locator('[data-launch-tab="scenarios"]').click();
+    await expect(page.locator('#launch-pane-scenarios')).toBeVisible();
+    await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/scenarios');
     await page.locator('#dlg-launch [data-close="dlg-launch"]').click();
 
     // Full RU 1280x800 5-tab sweep

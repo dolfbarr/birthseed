@@ -994,3 +994,479 @@ strings:
     text: "Withdraw from Savings (HYSA)"
   modern.cmd.write_heir_letter:
     text: "Write Letter to Heir"
+
+  # === v3.0.0 UP-61 Complete Command Field Parity (ui.cmd_field.*) ===
+  ui.cmd_field.accept:
+    text: "Accept"
+  ui.cmd_field.activity:
+    text: "Activity"
+  ui.cmd_field.adopt_bracket:
+    text: "Age Bracket"
+  ui.cmd_field.adopted_given_en:
+    text: "Adopted Given Name (EN)"
+  ui.cmd_field.adopted_given_ru:
+    text: "Adopted Given Name (RU)"
+  ui.cmd_field.adopt_local_given_name:
+    text: "Adopt Local Given Name"
+  ui.cmd_field.advance_directive_dnr:
+    text: "Advance Directive (DNR)"
+  ui.cmd_field.advisor_id:
+    text: "Advisor"
+  ui.cmd_field.agency_tier:
+    text: "Agency Tier"
+  ui.cmd_field.allowance_frac:
+    text: "Allowance Share"
+  ui.cmd_field.amount_usd:
+    text: "Amount (USD)"
+  ui.cmd_field.anonymous:
+    text: "Anonymous"
+  ui.cmd_field.beneficiary_biz_id:
+    text: "Beneficiary Business"
+  ui.cmd_field.bio_presentation:
+    text: "Profile Presentation"
+  ui.cmd_field.broker_id:
+    text: "Broker"
+  ui.cmd_field.budget_local:
+    text: "Budget (Local)"
+  ui.cmd_field.buy_amount:
+    text: "Buy Amount"
+  ui.cmd_field.buyer_business_id:
+    text: "Buyer Business"
+  ui.cmd_field.caption:
+    text: "Caption"
+  ui.cmd_field.cash_purchase:
+    text: "All-Cash Purchase"
+  ui.cmd_field.charity_share_bps:
+    text: "Charity Share (bps)"
+  ui.cmd_field.chronicle_seq:
+    text: "Chronicle Entry #"
+  ui.cmd_field.civil_will_opt_out:
+    text: "Civil Will Opt-Out"
+  ui.cmd_field.co_builder_id:
+    text: "Co-Builder"
+  ui.cmd_field.cofund_mode:
+    text: "Co-Funding Mode"
+  ui.cmd_field.collaborator_id:
+    text: "Collaborator"
+  ui.cmd_field.collaborator_share_bps:
+    text: "Collaborator Share (bps)"
+  ui.cmd_field.conviction_id:
+    text: "Conviction"
+  ui.cmd_field.co_owner_id:
+    text: "Co-Owner"
+  ui.cmd_field.counterparty_id:
+    text: "Counterparty"
+  ui.cmd_field.cross_border:
+    text: "Cross-Border"
+  ui.cmd_field.custody_pref:
+    text: "Custody Preference"
+  ui.cmd_field.custom_name:
+    text: "Custom Name"
+  ui.cmd_field.defense_share:
+    text: "Defense Share"
+  ui.cmd_field.demand_amount_local:
+    text: "Demand Amount (Local)"
+  ui.cmd_field.demand_kind:
+    text: "Demand Type"
+  ui.cmd_field.deposit_id:
+    text: "Deposit"
+  ui.cmd_field.designate:
+    text: "Designate"
+  ui.cmd_field.diet_quality:
+    text: "Diet Quality"
+  ui.cmd_field.direct_kickback:
+    text: "Direct Kickback"
+  ui.cmd_field.distressed:
+    text: "Distressed Property"
+  ui.cmd_field.dividend_payout_bps:
+    text: "Dividend Payout (bps)"
+  ui.cmd_field.domain_career:
+    text: "Career Domain"
+  ui.cmd_field.domain_finance:
+    text: "Finance Domain"
+  ui.cmd_field.domain_health:
+    text: "Health Domain"
+  ui.cmd_field.domain_romance:
+    text: "Romance Domain"
+  ui.cmd_field.domain_social:
+    text: "Social Domain"
+  ui.cmd_field.duration_months:
+    text: "Duration (Months)"
+  ui.cmd_field.education_share:
+    text: "Education Share"
+  ui.cmd_field.elect_hospice:
+    text: "Elect Hospice Care"
+  ui.cmd_field.endowment_local:
+    text: "Endowment (Local)"
+  ui.cmd_field.enroll:
+    text: "Enroll"
+  ui.cmd_field.equity_bps:
+    text: "Equity Share (bps)"
+  ui.cmd_field.executive_role:
+    text: "Executive Role"
+  ui.cmd_field.extra_id:
+    text: "Extracurricular"
+  ui.cmd_field.filter_education:
+    text: "Filter by Education"
+  ui.cmd_field.filter_family_plans:
+    text: "Filter by Family Plans"
+  ui.cmd_field.filter_shared_hobby:
+    text: "Filter by Shared Hobby"
+  ui.cmd_field.finalize_vote:
+    text: "Finalize Floor Vote"
+  ui.cmd_field.finance_auto_loan:
+    text: "Finance with Auto Loan"
+  ui.cmd_field.first_wife_consent:
+    text: "First Spouse Consent"
+  ui.cmd_field.fo_id:
+    text: "Family Office"
+  ui.cmd_field.front_firm_id:
+    text: "Front Business"
+  ui.cmd_field.funding_mix:
+    text: "Funding Mix"
+  ui.cmd_field.funeral_wishes:
+    text: "Funeral Wishes"
+  ui.cmd_field.global_city_id:
+    text: "Global City"
+  ui.cmd_field.gp_seed_amount:
+    text: "GP Seed Capital"
+  ui.cmd_field.guardian_id:
+    text: "Guardian"
+  ui.cmd_field.healthcare_share:
+    text: "Healthcare Share"
+  ui.cmd_field.hikikomori_reentry:
+    text: "Re-Entry Step"
+  ui.cmd_field.honeymoon:
+    text: "Include Honeymoon"
+  ui.cmd_field.hygiene_budget_tier:
+    text: "Hygiene Budget Tier"
+  ui.cmd_field.include_family:
+    text: "Include Family"
+  ui.cmd_field.inflation_linked:
+    text: "Inflation-Linked"
+  ui.cmd_field.infra_share:
+    text: "Infrastructure Share"
+  ui.cmd_field.inherited_from_family:
+    text: "Inherited from Family"
+  ui.cmd_field.institution_tier:
+    text: "Institution Tier"
+  ui.cmd_field.intent:
+    text: "Relationship Intent"
+  ui.cmd_field.international:
+    text: "International"
+  ui.cmd_field.investor_id:
+    text: "Investor"
+  ui.cmd_field.issuance_bps:
+    text: "Issuance Share (bps)"
+  ui.cmd_field.item_entity_id:
+    text: "Owned Item"
+  ui.cmd_field.join:
+    text: "Join"
+  ui.cmd_field.joint_with_spouse:
+    text: "Joint with Spouse"
+  ui.cmd_field.jurisdiction:
+    text: "Jurisdiction"
+  ui.cmd_field.kitchen_foh_ratio:
+    text: "Kitchen / Front-of-House Ratio"
+  ui.cmd_field.license_tag:
+    text: "License Tag"
+  ui.cmd_field.mahr_deferred_local:
+    text: "Deferred Mahr (Local)"
+  ui.cmd_field.managed_by_agency:
+    text: "Agency-Managed"
+  ui.cmd_field.marketing_lever:
+    text: "Marketing Spend"
+  ui.cmd_field.match_kind:
+    text: "Match Type"
+  ui.cmd_field.max_age:
+    text: "Maximum Age"
+  ui.cmd_field.member_id:
+    text: "Member"
+  ui.cmd_field.menu_tier:
+    text: "Menu Tier"
+  ui.cmd_field.milestone:
+    text: "Milestone"
+  ui.cmd_field.milestones:
+    text: "Milestones"
+  ui.cmd_field.min_age:
+    text: "Minimum Age"
+  ui.cmd_field.minor_major_id:
+    text: "Minor Field"
+  ui.cmd_field.mission_kind:
+    text: "Mission Type"
+  ui.cmd_field.monthly_amount:
+    text: "Monthly Amount"
+  ui.cmd_field.monthly_draw_local:
+    text: "Monthly Draw (Local)"
+  ui.cmd_field.monthly_loss_limit_usd:
+    text: "Monthly Loss Limit (USD)"
+  ui.cmd_field.new_term_months:
+    text: "New Term (Months)"
+  ui.cmd_field.nomination_path:
+    text: "Nomination Path"
+  ui.cmd_field.not_seeking_job:
+    text: "Pause Job Search"
+  ui.cmd_field.opposition:
+    text: "Opposition Ticket"
+  ui.cmd_field.origin_cuisine_iso3:
+    text: "Origin Cuisine"
+  ui.cmd_field.paralympic:
+    text: "Paralympic Division"
+  ui.cmd_field.partner_plan:
+    text: "Partner Relocation Plan"
+  ui.cmd_field.pay_cultural_transfer:
+    text: "Pay Cultural Gift"
+  ui.cmd_field.person_id:
+    text: "Person"
+  ui.cmd_field.pet_custody_override:
+    text: "Pet Custody"
+  ui.cmd_field.platform_style:
+    text: "Platform Style"
+  ui.cmd_field.post_idol_track:
+    text: "Post-Idol Career Track"
+  ui.cmd_field.prep_tier:
+    text: "Preparation Tier"
+  ui.cmd_field.preset_focus:
+    text: "Preset Focus"
+  ui.cmd_field.pricing_lever:
+    text: "Pricing Strategy"
+  ui.cmd_field.primary_heir_id:
+    text: "Primary Heir"
+  ui.cmd_field.pursuit:
+    text: "Retirement Pursuit"
+  ui.cmd_field.racket_id:
+    text: "Racket"
+  ui.cmd_field.rd_alloc_bps:
+    text: "R&D Allocation (bps)"
+  ui.cmd_field.reconcile:
+    text: "Reconcile"
+  ui.cmd_field.reinvest_lever:
+    text: "Reinvestment Rate"
+  ui.cmd_field.relative_id:
+    text: "Relative"
+  ui.cmd_field.remote_pref:
+    text: "Remote Preference"
+  ui.cmd_field.rent_ask_mult:
+    text: "Asking Rent Multiplier"
+  ui.cmd_field.reset_legacy:
+    text: "Reset Legacy"
+  ui.cmd_field.resume_after_pause:
+    text: "Resume After Pause"
+  ui.cmd_field.retain_counsel:
+    text: "Retain Private Counsel"
+  ui.cmd_field.safe_city_id:
+    text: "Safe City"
+  ui.cmd_field.savings_entity_id:
+    text: "Savings Account"
+  ui.cmd_field.search_radius:
+    text: "Search Radius"
+  ui.cmd_field.season_ticket:
+    text: "Season Ticket"
+  ui.cmd_field.seat_track:
+    text: "Seat Track"
+  ui.cmd_field.secondary_pct:
+    text: "Secondary Sale (%)"
+  ui.cmd_field.secondary_sell_pct:
+    text: "Secondary Sell (%)"
+  ui.cmd_field.seed_treasury_local:
+    text: "Seed Treasury (Local)"
+  ui.cmd_field.self_fund_local:
+    text: "Self-Funded Amount (Local)"
+  ui.cmd_field.sell_millis:
+    text: "Sell Quantity (Millis)"
+  ui.cmd_field.share_bps:
+    text: "Share (bps)"
+  ui.cmd_field.sleep_quality:
+    text: "Sleep Quality"
+  ui.cmd_field.source:
+    text: "Source"
+  ui.cmd_field.specialization_id:
+    text: "Specialization"
+  ui.cmd_field.sponsor_id:
+    text: "Sponsor"
+  ui.cmd_field.start_therapy:
+    text: "Start Therapy"
+  ui.cmd_field.stipulation:
+    text: "Stipulation"
+  ui.cmd_field.stock_consideration_bps:
+    text: "Stock Consideration (bps)"
+  ui.cmd_field.stop:
+    text: "Stop"
+  ui.cmd_field.supporter_id:
+    text: "Supporter"
+  ui.cmd_field.swap_target_market_id:
+    text: "Swap Target Market"
+  ui.cmd_field.tactic:
+    text: "Tactic"
+  ui.cmd_field.target:
+    text: "Target"
+  ui.cmd_field.target_branch:
+    text: "Target Branch"
+  ui.cmd_field.target_child_id:
+    text: "Target Child"
+  ui.cmd_field.target_city_def_id:
+    text: "Target City"
+  ui.cmd_field.target_class:
+    text: "Target Class"
+  ui.cmd_field.target_country_iso3:
+    text: "Target Country"
+  ui.cmd_field.target_item_def_id:
+    text: "Target Item"
+  ui.cmd_field.target_kind:
+    text: "Target Type"
+  ui.cmd_field.target_level:
+    text: "Target Level"
+  ui.cmd_field.target_lp_amount:
+    text: "Target LP Amount"
+  ui.cmd_field.target_stage:
+    text: "Target Stage"
+  ui.cmd_field.target_tier:
+    text: "Target Tier"
+  ui.cmd_field.target_track:
+    text: "Target Track"
+  ui.cmd_field.tax_rate_pct:
+    text: "Tax Rate (%)"
+  ui.cmd_field.thesis_topic:
+    text: "Thesis Topic"
+  ui.cmd_field.ticket_usd:
+    text: "Ticket Size (USD)"
+  ui.cmd_field.title_bout:
+    text: "Title Bout"
+  ui.cmd_field.toggle_physio:
+    text: "Toggle Physiotherapy"
+  ui.cmd_field.topic:
+    text: "Topic"
+  ui.cmd_field.trade_in_vehicle_id:
+    text: "Trade-In Vehicle"
+  ui.cmd_field.trade_spec:
+    text: "Trade Specialty"
+  ui.cmd_field.tranche_id:
+    text: "Debt Tranche"
+  ui.cmd_field.transition_role:
+    text: "Transition Role"
+  ui.cmd_field.unlock_age:
+    text: "Unlock Age"
+  ui.cmd_field.unprotected:
+    text: "Unprotected"
+  ui.cmd_field.use_broker:
+    text: "Use Broker"
+  ui.cmd_field.use_construction_loan:
+    text: "Use Construction Loan"
+  ui.cmd_field.use_donor_egg:
+    text: "Use Donor Egg"
+  ui.cmd_field.use_donor_sperm:
+    text: "Use Donor Sperm"
+  ui.cmd_field.use_legal_aid:
+    text: "Use Legal Aid"
+  ui.cmd_field.wedding_tier:
+    text: "Wedding Tier"
+  ui.cmd_field.welfare_share:
+    text: "Welfare Share"
+  ui.cmd_field.withdraw:
+    text: "Withdraw"
+  ui.cmd_field.with_friends:
+    text: "With Friends"
+
+  # === v3.0.0 UP-61 Prerequisites, Reflection, Civic & Resource Labels ===
+  modern.prereq.max_businesses:
+    text: "Max {{.Max}} active businesses"
+  modern.prereq.max_hustles:
+    text: "Max {{.Max}} hustles"
+  modern.prereq.bw_ceiling:
+    text: "Mental Load Ceiling"
+  modern.prereq.subscribers_10k:
+    text: "10,000+ Subscribers"
+  modern.prereq.max_lang_courses:
+    text: "Max {{.Max}} courses"
+  modern.prereq.min_education:
+    text: "Education {{.Min}}+"
+  modern.prereq.civic_standing:
+    text: "Rep 45+ / Office"
+  modern.prereq.civic_rung_3:
+    text: "Rung 3+"
+  modern.prereq.civic_head_of_gov:
+    text: "Head of Gov"
+  modern.prereq.civic_exec_or_finance:
+    text: "Head of Gov / Finance Min"
+  modern.prereq.citizenship:
+    text: "Citizenship"
+  modern.prereq.former_leader:
+    text: "Former Leader"
+  modern.prereq.clean_record:
+    text: "Clean Record"
+  modern.prereq.ltv_85:
+    text: "LTV <= 85%"
+  modern.err.refi_ltv_exceeded:
+    text: "LTV exceeds 85%"
+
+  modern.reflection.src.un_wpp:
+    text: "UN WPP"
+  modern.reflection.src.wb_oecd:
+    text: "World Bank / OECD"
+  modern.reflection.src.wb_sdg10:
+    text: "World Bank SDG 10"
+  modern.reflection.src.local_atlas:
+    text: "Local World Atlas"
+  modern.reflection.src.memory_anchors:
+    text: "Memory Anchors"
+  modern.reflection.src.local_hof:
+    text: "Local Hall of Fame"
+  modern.reflection.bench_max:
+    text: "{{.Max}} max"
+  modern.reflection.bench_runs:
+    text: "{{.Count}} runs"
+  modern.reflection.delta_age_pct:
+    text: "Age P{{.Pct}}"
+
+  modern.export.bio_subject_line:
+    text: "- Subject: {{.Name}} | Age: {{.Age}} | Net Worth: {{.NetWorth}} | Countries Visited: {{.Countries}}"
+  modern.export.bio_traits_line:
+    text: "- Traits: {{.Traits}}"
+  modern.export.bio_epitaph_line:
+    text: "- Epitaph: {{.Epitaph}}"
+  modern.export.bio_starred_hdr:
+    text: "Starred Moments:"
+  modern.export.bio_notes_hdr:
+    text: "Personal Notes:"
+  modern.export.summary_header:
+    text: "BIRTHSEED LIFE SUMMARY — {{.Name}} (Age {{.Age}})"
+  modern.export.summary_stats:
+    text: "Seed: {{.Seed}} | Net Worth: {{.NetWorth}} | Countries: {{.Countries}} | Gen: {{.Gen}}"
+  modern.export.summary_epitaph:
+    text: "Epitaph: «{{.Epitaph}}»"
+  modern.export.summary_highlights:
+    text: "Starred Highlights: {{.Starred}} | Journal Notes: {{.Notes}}"
+
+  modern.civic.default_party_name:
+    text: "Civic Renewal"
+  modern.civic.default_memoir_title:
+    text: "Memoirs of State"
+  modern.civic.badge.r1:
+    text: "R1"
+  modern.civic.badge.r2:
+    text: "R2"
+  modern.civic.badge.r3_e:
+    text: "R3-E"
+  modern.civic.badge.r3_l:
+    text: "R3-L"
+  modern.civic.badge.r3_s:
+    text: "R3-S"
+  modern.civic.badge.r4_c:
+    text: "R4-C"
+  modern.civic.badge.r4_v:
+    text: "R4-V"
+  modern.civic.badge.r5:
+    text: "R5"
+  modern.civic.badge.opp:
+    text: "OPP"
+
+  modern.resource.eur:
+    text: "Euro"
+  modern.resource.jpy:
+    text: "Japanese Yen"
+  modern.resource.sgd:
+    text: "Singapore Dollar"
+  modern.resource.try:
+    text: "Turkish Lira"
+  modern.resource.ngn:
+    text: "Nigerian Naira"

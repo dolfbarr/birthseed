@@ -103,6 +103,9 @@ async function bootstrap() {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = state.lang;
   }
+  if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+    window.birthseedDesktop.setLang(state.lang);
+  }
   state.displayCurrency = hp.display_currency || 'local';
   const basisOrder = ['nominal', 'real_2026', 'ppp_2026'];
   const prefBasis = hp.display_price_basis;
@@ -155,6 +158,12 @@ async function bootstrap() {
   }
   if (reqLang && state.languages.includes(reqLang) && reqLang !== state.lang) {
     state.lang = reqLang;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = state.lang;
+    }
+    if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+      window.birthseedDesktop.setLang(state.lang);
+    }
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
   if (reqTab) {

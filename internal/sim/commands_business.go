@@ -1615,6 +1615,8 @@ func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel
 	if totalOwned >= modern.MaxOwnedBusinesses {
 		return &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.max_businesses",
+			PrereqParams: map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxOwnedBusinesses)},
 			PrereqTextEN: fmt.Sprintf("Max %d active businesses", modern.MaxOwnedBusinesses),
 			Detail:       fmt.Sprintf("active business portfolio cap reached (%d/%d)", totalOwned, modern.MaxOwnedBusinesses),
 		}

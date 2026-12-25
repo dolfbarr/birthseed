@@ -381,7 +381,7 @@ func tickSyndicateProfile(
 					syn.Investigation.InformantTestifying = true
 					synChanged = true
 					if !modern.HasPendingInterruptStorylet(ws, modern.StoryletSyndicateInformant) {
-						intr := modern.BuildInformantSuspicionInterrupt(ws.Clock.Tick, cm.NameEN)
+						intr := modern.BuildInformantSuspicionInterruptEntity(ws.Clock.Tick, cm.EntityID, cm.NameEN, cm.NameRU)
 						intr.EventSeq = ws.NextEventSeq()
 						ws.EnqueueInterrupt(intr)
 					}

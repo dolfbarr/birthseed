@@ -3,12 +3,18 @@
 import { state, setTheme } from './state.js';
 
 export function updateDesktopChromeLang(lang = state.lang) {
-  const folderBtn = document.getElementById('desktop-folder-btn');
-  if (folderBtn) {
-    const ru = lang === 'ru';
-    folderBtn.title = ru ? 'Открыть папку локальных сохранений SQLite' : 'Open local SQLite save directory';
-    folderBtn.setAttribute('aria-label', folderBtn.title);
-  }
+  const ru = lang === 'ru';
+  const setTip = (id, enTxt, ruTxt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const lbl = ru ? ruTxt : enTxt;
+    el.title = lbl;
+    el.setAttribute('aria-label', lbl);
+  };
+  setTip('desktop-folder-btn', 'Open local SQLite save directory', 'Открыть папку локальных сохранений SQLite');
+  setTip('desktop-win-min', 'Minimize window', 'Свернуть окно');
+  setTip('desktop-win-max', 'Toggle maximize', 'Развернуть / восстановить окно');
+  setTip('desktop-win-close', 'Close window', 'Закрыть окно');
 }
 
 export function mountDesktopChrome() {
@@ -28,29 +34,26 @@ export function mountDesktopChrome() {
       folderBtn.id = 'desktop-folder-btn';
       folderBtn.type = 'button';
       folderBtn.className = 'desktop-win-btn';
-      const title = state.lang === 'ru' ? 'Открыть папку локальных сохранений SQLite' : 'Open local SQLite save directory';
-      folderBtn.title = title;
-      folderBtn.setAttribute('aria-label', title);
       folderBtn.innerHTML = '<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>';
       folderBtn.addEventListener('click', () => { api.openSaveFolder(); });
       host.appendChild(folderBtn);
     }
 
     if (api.platform !== 'darwin') {
-      const mkBtn = (label, iconId, fn, cls = '') => {
+      const mkBtn = (id, iconId, fn, cls = '') => {
         const b = document.createElement('button');
+        b.id = id;
         b.type = 'button';
         b.className = `desktop-win-btn ${cls}`.trim();
-        b.setAttribute('aria-label', label);
-        b.title = label;
         b.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
         b.addEventListener('click', fn);
         return b;
       };
-      host.appendChild(mkBtn('Minimize window', 'win-min', () => api.windowMinimize && api.windowMinimize()));
-      host.appendChild(mkBtn('Toggle maximize', 'win-max', () => api.windowToggleMaximize && api.windowToggleMaximize()));
-      host.appendChild(mkBtn('Close window', 'x', () => api.windowClose && api.windowClose(), 'desktop-win-close'));
+      host.appendChild(mkBtn('desktop-win-min', 'win-min', () => api.windowMinimize && api.windowMinimize()));
+      host.appendChild(mkBtn('desktop-win-max', 'win-max', () => api.windowToggleMaximize && api.windowToggleMaximize()));
+      host.appendChild(mkBtn('desktop-win-close', 'x', () => api.windowClose && api.windowClose(), 'desktop-win-close'));
     }
+    updateDesktopChromeLang(state.lang);
   }
 
   // Sync Electron OS nativeTheme Dark/Light updates when theme === 'auto'

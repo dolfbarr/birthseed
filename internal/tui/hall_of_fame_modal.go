@@ -384,7 +384,10 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				addRow(m.tr("ui.v2232.hof_compare_children"), fmt.Sprintf("%d", diff.LifeA.ChildrenCount), fmt.Sprintf("%d", diff.LifeB.ChildrenCount), fmt.Sprintf("%+d", diff.ChildrenDelta))
 				addRow(m.tr("ui.v2232.hof_compare_countries"), fmt.Sprintf("%d", diff.LifeA.CountriesLived), fmt.Sprintf("%d", diff.LifeB.CountriesLived), fmt.Sprintf("%+d", diff.CountriesDelta))
 				addRow(m.tr("ui.v2232.hof_compare_charity"), fmtNW(diff.LifeA.TotalCharityUSD), fmtNW(diff.LifeB.TotalCharityUSD), fmtNW(diff.CharityDelta))
-				addRow(m.tr("ui.v2232.hof_compare_dynasty_gen"), fmt.Sprintf("G%d", diff.LifeA.DynastyGeneration), fmt.Sprintf("G%d", diff.LifeB.DynastyGeneration), fmt.Sprintf("%+d", diff.LifeA.DynastyGeneration-diff.LifeB.DynastyGeneration))
+				addRow(m.tr("ui.v2232.hof_compare_dynasty_gen"),
+					m.trParams("ui.tui.gen_short", map[string]kernel.ParamValue{"Gen": kernel.IntParam(int64(diff.LifeA.DynastyGeneration))}),
+					m.trParams("ui.tui.gen_short", map[string]kernel.ParamValue{"Gen": kernel.IntParam(int64(diff.LifeB.DynastyGeneration))}),
+					fmt.Sprintf("%+d", diff.LifeA.DynastyGeneration-diff.LifeB.DynastyGeneration))
 				addRow(m.tr("ui.v2232.hof_compare_businesses"), fmt.Sprintf("%d", diff.LifeA.BusinessesFounded), fmt.Sprintf("%d", diff.LifeB.BusinessesFounded), fmt.Sprintf("%+d", diff.LifeA.BusinessesFounded-diff.LifeB.BusinessesFounded))
 			}
 		}
@@ -454,7 +457,7 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 					badge = rec.ScenarioID + " [" + rec.ScenarioMedal + "]"
 				}
 				if rec.VerifiedIronman {
-					badge += " [IM]"
+					badge += " [" + m.tr("ui.tui.ironman_short") + "]"
 				}
 				cur := " "
 				if i == m.HOFCursor {
@@ -463,7 +466,7 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				row := padRightCols(cur+name, 21) +
 					padRightCols(fmt.Sprintf("%4d-%d", rec.BirthYear, rec.EndYear), 11) +
 					padRightCols(fmt.Sprintf("%d", rec.AgeYears), 5) +
-					padRightCols(fmt.Sprintf("G%d", rec.DynastyGeneration), 5) +
+					padRightCols(m.trParams("ui.tui.gen_short", map[string]kernel.ParamValue{"Gen": kernel.IntParam(int64(rec.DynastyGeneration))}), 5) +
 					padRightCols(nwText, 13) +
 					ClampLine(badge, 24)
 				st := m.Theme.Value

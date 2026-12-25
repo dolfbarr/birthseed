@@ -448,6 +448,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, effBWCost) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.bw_ceiling",
 				PrereqTextEN: "Mental Bandwidth Ceiling",
 				Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 			}

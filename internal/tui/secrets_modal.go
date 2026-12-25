@@ -186,7 +186,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 	lines = append(lines,
 		RenderWrappedKV(
 			pickLang(ru, "Exposure Risk", "Риск утечки"),
-			fmt.Sprintf("%s · %s: %s · BW +%d", sv.ExposureRiskText, pickLang(ru, "Counter-Intel", "Контрразведка"), ciTxt, sv.BandwidthUsed),
+			fmt.Sprintf("%s · %s: %s · %s +%d", sv.ExposureRiskText, pickLang(ru, "Counter-Intel", "Контрразведка"), ciTxt, m.tr("ui.tui.bw_unit"), sv.BandwidthUsed),
 			innerW-2, m.Theme.Label, m.Theme.Warning,
 		)...,
 	)
@@ -251,8 +251,8 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 		if len(sv.InsiderTips) > 0 {
 			lines = append(lines, "", m.Theme.SectionHeader.Render(pickLang(ru, "Active Insider Tips", "Активные инсайды")))
 			for _, tip := range sv.InsiderTips {
-				row := fmt.Sprintf("  %s · %s (%+d bps · %d%s)",
-					tip.MarketName, tip.DirectionText, tip.MagnitudeBps*int64(tip.Direction), tip.MonthsLeft, pickLang(ru, "m", "м"))
+				row := fmt.Sprintf("  %s · %s (%+d %s · %d%s)",
+					tip.MarketName, tip.DirectionText, tip.MagnitudeBps*int64(tip.Direction), m.tr("ui.tui.bps_unit"), tip.MonthsLeft, pickLang(ru, "m", "м"))
 				lines = append(lines, m.Theme.Positive.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 			}
 		}
@@ -272,9 +272,9 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 					prefix = "> "
 					st = m.Theme.Selected
 				}
-				row := fmt.Sprintf("%s%s -> %s (%d%s · %d%% / %d%% · +%d BW)",
+				row := fmt.Sprintf("%s%s -> %s (%d%s · %d%% / %d%% · +%d %s)",
 					prefix, op.OpKindLabel, op.TargetName, op.MonthsLeft, pickLang(ru, "m", "м"),
-					op.SuccessPct, op.DetectPct, op.Bandwidth)
+					op.SuccessPct, op.DetectPct, op.Bandwidth, m.tr("ui.tui.bw_unit"))
 				lines = append(lines, st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 			}
 		}

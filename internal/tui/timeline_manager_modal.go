@@ -7,6 +7,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"birthseed/internal/kernel"
 )
 
 // HasSavedTimelines reports whether an attached SQLite TimelineStore contains any resumable saved lives.
@@ -142,12 +144,19 @@ func (m *Model) RenderTimelineManagerModal(width, height int) string {
 			}
 			badge := ""
 			if tm.IsIronman {
-				badge += " [IM]"
+				badge += " [" + m.tr("ui.tui.ironman_short") + "]"
 			}
 			if tm.ScenarioID != "" {
-				badge += " [" + tm.ScenarioID + "]"
+				scenLbl := m.tr("modern.scenario." + tm.ScenarioID + ".name")
+				if scenLbl == "" || strings.HasPrefix(scenLbl, "[missing:") || scenLbl == "modern.scenario."+tm.ScenarioID+".name" {
+					scenLbl = tm.ScenarioID
+				}
+				badge += " [" + scenLbl + "]"
 			}
-			row := cur + padRightCols(tm.Name, 24) + "  " + padRightCols(fmt.Sprintf("t%d", tm.HeadTick), 6) + "  " + padRightCols(fmt.Sprintf("seq %d", tm.HeadSeq), 9) + "  " + fmt.Sprintf("seed %d%s", tm.Seed, badge)
+			tickStr := m.trParams("ui.tui.timeline_meta_tick", map[string]kernel.ParamValue{"N": kernel.IntParam(int64(tm.HeadTick))})
+			seqStr := m.trParams("ui.tui.timeline_meta_seq", map[string]kernel.ParamValue{"N": kernel.StrParam(fmt.Sprintf("%d", tm.HeadSeq))})
+			seedStr := m.trParams("ui.tui.timeline_meta_seed", map[string]kernel.ParamValue{"N": kernel.StrParam(fmt.Sprintf("%d", tm.Seed))})
+			row := cur + padRightCols(tm.Name, 24) + "  " + padRightCols(tickStr, 6) + "  " + padRightCols(seqStr, 9) + "  " + seedStr + badge
 			lines = append(lines, st.Render(ClampLine(row, innerW)))
 		}
 	}

@@ -26,7 +26,7 @@ var bizCapitalPresetsUSD = []kernel.Amount{
 func (m *Model) OpenBusinessLeversModal(focusCapital bool) {
 	bizList := m.cachedBusinesses()
 	if len(bizList) == 0 {
-		m.SetToast(pickLang(m.Lang == "ru", "No owned business selected.", "Нет выбранного бизнеса."), ToastWarning)
+		m.SetToast(m.tr("ui.tui.biz_levers.none_selected"), ToastWarning)
 		return
 	}
 	m.BizCursor = clampInt(m.BizCursor, 0, len(bizList)-1)
@@ -83,7 +83,6 @@ func (m *Model) handleBusinessLeversModalKey(key string) (tea.Model, tea.Cmd) {
 		m.popModal("business_levers")
 		return m, m.maybeResumeAutoPlay()
 	}
-	ru := m.Lang == "ru"
 	maxHC := bz.MaxHeadcount
 	if maxHC <= 0 {
 		maxHC = maxInt(bz.Headcount+10, 50)
@@ -103,7 +102,7 @@ func (m *Model) handleBusinessLeversModalKey(key string) (tea.Model, tea.Cmd) {
 			m.BizLeversHasGM = !m.BizLeversHasGM
 		case 2: // Pricing lever (-0.20..+0.25)
 			if bz.PricingLocked {
-				m.BizLeversNotice = pickLang(ru, "Brand pricing is locked by franchise agreement.", "Ценообразование зафиксировано договором франшизы.")
+				m.BizLeversNotice = m.tr("ui.tui.biz_levers.franchise_locked")
 				return
 			}
 			next := roundLeverStep(m.BizLeversPricing + float64(delta)*0.05)
@@ -225,21 +224,20 @@ func (m *Model) handleBusinessLeversModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderBusinessLeversModal renders the interactive Staffing, Levers & Capital Injection modal (P0-2 / Stage 1).
 func (m *Model) RenderBusinessLeversModal(width, height int) string {
 	m.clearHits()
-	ru := m.Lang == "ru"
 	bz, ok := m.selectedBusinessForLevers()
 	fm := kit.ComputeModalFrame(width, height, 90, 76)
 	innerW := fm.InnerW
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	title := pickLang(ru, "Business Staffing, Levers & Capital", "Штат, рычаги и капитал бизнеса")
+	closeBtn := m.tr("ui.tui.close_esc")
+	title := m.tr("ui.tui.biz_levers.title")
 	if ok && bz.Name != "" {
-		title = bz.Name + " · " + pickLang(ru, "Levers & Capital", "Рычаги и капитал")
+		title = bz.Name + " · " + m.tr("ui.tui.biz_levers.title_suffix")
 	}
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
 	lines := []string{hdrLine, m.Theme.RuleLine(innerW)}
 	if !ok {
-		lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No owned business available.", "Нет активного бизнеса."), innerW)))
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.tui.biz_levers.none_avail"), innerW)))
 		placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 		closeW := ansi.StringWidth(closeBtn)
 		m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
@@ -259,12 +257,12 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 		maxStep = 5
 	}
 	summary1 := fmt.Sprintf("%s: %s · %s: %s · %s: %d/%d",
-		pickLang(ru, "Firm Cash", "Касса"), m.formatMoney(bz.Cash, bz.Currency),
-		pickLang(ru, "Your Cash", "Ваши средства"), m.formatMoney(hud.CashLocal, hud.CashCurrency),
-		pickLang(ru, "Staff", "Штат"), bz.Headcount, maxHC)
+		m.tr("ui.tui.biz_levers.firm_cash"), m.formatMoney(bz.Cash, bz.Currency),
+		m.tr("ui.tui.biz_levers.your_cash"), m.formatMoney(hud.CashLocal, hud.CashCurrency),
+		m.tr("ui.tui.biz_levers.staff"), bz.Headcount, maxHC)
 	summary2 := fmt.Sprintf("%s: %s · %s: +%d",
-		pickLang(ru, "Onboarding / Hire", "Найм / чел."), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
-		pickLang(ru, "Max Hire Step", "Макс. шаг найма"), maxStep)
+		m.tr("ui.tui.biz_levers.onboarding"), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
+		m.tr("ui.tui.biz_levers.max_step"), maxStep)
 	lines = append(lines,
 		m.Theme.Value.Render(FitWidth(TruncateTail(summary1, innerW, m.Theme.ASCII), innerW)),
 		m.Theme.Muted.Render(FitWidth(TruncateTail(summary2, innerW, m.Theme.ASCII), innerW)),
@@ -279,13 +277,13 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 	} else if m.BizLeversHeadcount < bz.Headcount {
 		hcDetail += fmt.Sprintf(" (%d)", m.BizLeversHeadcount-bz.Headcount)
 	}
-	gmVal := pickLang(ru, "Self-Managed (OFF)", "Личное управление (ВЫКЛ)")
+	gmVal := m.tr("ui.tui.biz_levers.gm_off")
 	if m.BizLeversHasGM {
-		gmVal = pickLang(ru, "General Manager (ON)", "Директор нанят (ВКЛ)")
+		gmVal = m.tr("ui.tui.biz_levers.gm_on")
 	}
 	priceVal := fmt.Sprintf("%+.0f%%", m.BizLeversPricing*100)
 	if bz.PricingLocked {
-		priceVal += pickLang(ru, " (Locked)", " (Фикс.)")
+		priceVal += m.tr("ui.tui.biz_levers.locked_suffix")
 	}
 	capAmt := m.capitalInjectionAmount(bz)
 
@@ -294,12 +292,12 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 		value string
 		hint  string
 	}{
-		{pickLang(ru, "Headcount", "Численность штата"), hcDetail, pickLang(ru, "[←/→ ±1] [</ > ±5]", "[←/→ ±1] [</ > ±5]")},
-		{pickLang(ru, "General Manager", "Генеральный директор"), gmVal, pickLang(ru, "[Space/←/→]", "[Пробел/←/→]")},
-		{pickLang(ru, "Pricing Lever", "Ценообразование"), priceVal, "[-20%..+25%]"},
-		{pickLang(ru, "Marketing Lever", "Маркетинг"), fmt.Sprintf("%.0f%%", m.BizLeversMarketing*100), "[0%..30%]"},
-		{pickLang(ru, "Reinvest Lever", "Реинвестирование"), fmt.Sprintf("%.0f%%", m.BizLeversReinvest*100), "[0%..50%]"},
-		{pickLang(ru, "Inject Capital", "Внести капитал"), m.formatMoney(capAmt, bz.Currency), pickLang(ru, "[←/→ Amount] [Enter/C: Inject]", "[←/→ Сумма] [Enter/C: Внести]")},
+		{m.tr("ui.tui.biz_levers.row_hc"), hcDetail, m.tr("ui.tui.biz_levers.hint_hc")},
+		{m.tr("ui.tui.biz_levers.row_gm"), gmVal, m.tr("ui.tui.biz_levers.hint_gm")},
+		{m.tr("ui.tui.biz_levers.row_pricing"), priceVal, "[-20%..+25%]"},
+		{m.tr("ui.tui.biz_levers.row_marketing"), fmt.Sprintf("%.0f%%", m.BizLeversMarketing*100), "[0%..30%]"},
+		{m.tr("ui.tui.biz_levers.row_reinvest"), fmt.Sprintf("%.0f%%", m.BizLeversReinvest*100), "[0%..50%]"},
+		{m.tr("ui.tui.biz_levers.row_inject"), m.formatMoney(capAmt, bz.Currency), m.tr("ui.tui.biz_levers.hint_inject")},
 	}
 
 	type hitSpec struct {
@@ -337,7 +335,7 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 	if m.BizLeversNotice != "" {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(m.BizLeversNotice, innerW, m.Theme.ASCII), innerW)))
 	}
-	foot := pickLang(ru, "[Enter] Apply Levers / Inject · [C] Inject Capital · [Esc] Close", "[Enter] Применить / Внести · [C] Внести капитал · [Esc] Закрыть")
+	foot := m.tr("ui.tui.biz_levers.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)

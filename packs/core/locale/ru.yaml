@@ -228,7 +228,7 @@ strings:
   ui.status.burnout:
     text: "ВЫГОРАНИЕ"
   ui.status.deceased:
-    text: "УМЕР"
+    text: "{{g:УМЕР|УМЕРЛА|УШЛИ}}"
   ui.status.audit:
     text: "ПРОВЕРКА"
   ui.status.indicted:
@@ -702,7 +702,7 @@ strings:
   ui.habits.stage.in_remission:
     text: "Ремиссия"
   ui.habits.sober_months:
-    text: "Трезв {{.Months}} мес."
+    text: "Трезвость {{.Months}} мес."
   ui.habits.withdrawal:
     text: "Ломка {{.Months}} мес."
   ui.habits.rehab_boost:
@@ -1081,3 +1081,437 @@ strings:
     text: "ЯДРО"
   ui.packmgr.invalid:
     text: "Ошибка пакета"
+  core.resource.usd:
+    text: "Доллар США"
+  ui.currency.local:
+    text: "Местная"
+  ui.challenge.weekly_community:
+    text: "Еженедельное испытание"
+  ui.challenge.weekly_prefix:
+    text: "Вызов недели"
+  ui.packmgr.kind.core:
+    text: "ядро"
+  ui.packmgr.kind.expansion:
+    text: "дополн."
+  ui.packmgr.kind.scenario:
+    text: "сценарий"
+  ui.packmgr.kind.locale:
+    text: "язык"
+  ui.packmgr.kind.mod:
+    text: "мод"
+  ui.tui.rung_short:
+    text: "Р{{.Rung}}"
+  ui.tui.rung_plus:
+    text: "Р{{.Rung}}+"
+  ui.tui.gen_short:
+    text: "П{{.Gen}}"
+  ui.tui.ironman_short:
+    text: "ЖВ"
+  ui.tui.pill_doc:
+    text: "ДОК"
+  ui.tui.pill_stl:
+    text: "ЛБГ"
+  ui.tui.pill_war:
+    text: "ВОЙ"
+  ui.tui.pill_draft:
+    text: "СЛУЖ"
+  ui.tui.pill_sandbox_short:
+    text: "[Пс.]"
+  ui.tui.pill_in_progress_short:
+    text: "[П:{{.Count}}]"
+  ui.tui.pill_in_progress_mid:
+    text: "[Проц:{{.Count}}]"
+  ui.tui.pill_in_progress_full:
+    text: "[В процессе ({{.Count}})]"
+  ui.tui.pill_conscription:
+    text: "Служба"
+  ui.tui.month_short:
+    text: "м"
+  ui.tui.attrs_short:
+    text: "ИНТ {{.Int}} · ФИЗ {{.Phy}} · ХАР {{.Cha}} · ВОЛ {{.Wil}} · УДЧ {{.Lck}}"
+  ui.tui.soft_caps_line:
+    text: "Мягк. пороги: Обр. {{.Edu}} · Соц. {{.Soc}}"
+  ui.tui.dti_label:
+    text: "Долг/дох:"
+  ui.tui.debt_label:
+    text: "Долг: "
+  ui.tui.eol_cohort_meta:
+    text: "ОПЖ {{.LE}} л., Джини {{.Gini}}"
+  ui.tui.hof_pct:
+    text: "Зал П{{.Pct}}"
+  ui.tui.angel_row_meta:
+    text: "Мин. {{.Min}} · {{.Dur}}"
+  ui.tui.medals_gsb:
+    text: "З{{.G}}/С{{.S}}/Б{{.B}}"
+  ui.tui.chess_elo:
+    text: "Эло {{.Elo}} {{.Title}}"
+  ui.tui.go_prefix:
+    text: "Го"
+  ui.tui.officer_grade:
+    text: "Оф.-{{.Grade}}"
+  ui.tui.mil_pension_20y:
+    text: "Воен. пенсия (20 л.)"
+  ui.tui.col_mult:
+    text: "Цены {{.Mult}}x"
+  ui.tui.lca_branch:
+    text: "Точка ветвления: {{.Branch}} · ход {{.Tick}} ({{.Date}})"
+  ui.tui.lca_tick:
+    text: "Точка ветвления: ход {{.Tick}}"
+  ui.tui.timeline_meta_tick:
+    text: "х{{.N}}"
+  ui.tui.timeline_meta_seq:
+    text: "шаг {{.N}}"
+  ui.tui.timeline_meta_seed:
+    text: "сид {{.N}}"
+  ui.tui.preset_default_name:
+    text: "Пресет {{.Era}} №{{.Num}}"
+  ui.tui.bw_unit:
+    text: "нагр."
+  ui.tui.close_esc:
+    text: "[Esc: Закрыть]"
+  ui.tui.in_progress.title:
+    text: "В процессе"
+  ui.tui.in_progress.empty:
+    text: "Сейчас нет активных длительных процессов. Обучение, собеседования, ремонты, НИОКР, проекты мечты и визы отображаются здесь автоматически."
+  ui.tui.in_progress.cannot_cancel:
+    text: "Этот процесс нельзя отменить напрямую."
+  ui.tui.in_progress.cannot_cancel_now:
+    text: "Сейчас нельзя отменить этот процесс."
+  ui.tui.in_progress.cancel_tag:
+    text: " [X:Отмена]"
+  ui.tui.in_progress.footer:
+    text: "[Enter] Перейти · [X] Отменить (если доступно) · [Esc] Закрыть"
+  ui.tui.notif.title:
+    text: "Журнал уведомлений"
+  ui.tui.notif.tab_all:
+    text: "[1] Все"
+  ui.tui.notif.tab_milestones:
+    text: "[2] Вехи"
+  ui.tui.notif.tab_warnings:
+    text: "[3] Важное"
+  ui.tui.notif.tab_unlocks:
+    text: "[4] Открытия"
+  ui.tui.notif.empty:
+    text: "Уведомлений пока нет. Вехи, предупреждения, открытия и итоги действий сохраняются здесь хронологически."
+  ui.tui.notif.footer:
+    text: "[1-4 / Tab] Фильтр · [↑/↓] Прокрутка · [C] Очистить · [Esc] Закрыть"
+  ui.tui.domain.autopilot:
+    text: "Автопилот"
+  ui.tui.domain.life:
+    text: "Жизнь"
+  ui.tui.domain.career:
+    text: "Карьера"
+  ui.tui.domain.education:
+    text: "Образование"
+  ui.tui.domain.finance:
+    text: "Финансы"
+  ui.tui.domain.health:
+    text: "Здоровье"
+  ui.tui.domain.family:
+    text: "Семья"
+  ui.tui.domain.legal:
+    text: "Право"
+  ui.tui.domain.civic:
+    text: "Общество"
+  ui.tui.domain.world:
+    text: "Мир"
+  ui.tui.regime.incarcerated_rem:
+    text: "В ЗАКЛЮЧЕНИИ (осталось {{.Rem}}) — Гражданская работа, поездки и инвестиции приостановлены. Нажмите [K] для суда и тюремных действий."
+  ui.tui.regime.incarcerated:
+    text: "В ЗАКЛЮЧЕНИИ — Гражданская работа, поездки и инвестиции приостановлены. Нажмите [K] для суда и тюремных действий."
+  ui.tui.regime.conscription_rem:
+    text: "СРОЧНАЯ СЛУЖБА (осталось {{.Rem}}) — Гражданская карьера и переезды приостановлены на время службы."
+  ui.tui.regime.conscription:
+    text: "СРОЧНАЯ СЛУЖБА — Гражданская карьера и переезды приостановлены на время службы."
+  ui.tui.regime.pretrial:
+    text: "ПОД СТРАЖЕЙ — Гражданские действия ограничены до суда. Нажмите [K] для юридической защиты."
+  ui.tui.biz_levers.title:
+    text: "Штат, рычаги и капитал бизнеса"
+  ui.tui.biz_levers.title_short:
+    text: "Рычаги бизнеса"
+  ui.tui.biz_levers.title_suffix:
+    text: "Рычаги и капитал"
+  ui.tui.biz_levers.none_selected:
+    text: "Нет выбранного бизнеса."
+  ui.tui.biz_levers.none_avail:
+    text: "Нет активного бизнеса."
+  ui.tui.biz_levers.franchise_locked:
+    text: "Ценообразование зафиксировано договором франшизы."
+  ui.tui.biz_levers.firm_cash:
+    text: "Касса"
+  ui.tui.biz_levers.your_cash:
+    text: "Ваши средства"
+  ui.tui.biz_levers.staff:
+    text: "Штат"
+  ui.tui.biz_levers.onboarding:
+    text: "Найм / чел."
+  ui.tui.biz_levers.max_step:
+    text: "Макс. шаг найма"
+  ui.tui.biz_levers.gm_off:
+    text: "Личное управление (ВЫКЛ)"
+  ui.tui.biz_levers.gm_on:
+    text: "Директор нанят (ВКЛ)"
+  ui.tui.biz_levers.locked_suffix:
+    text: " (Фикс.)"
+  ui.tui.biz_levers.row_hc:
+    text: "Численность штата"
+  ui.tui.biz_levers.row_gm:
+    text: "Генеральный директор"
+  ui.tui.biz_levers.row_pricing:
+    text: "Ценообразование"
+  ui.tui.biz_levers.row_marketing:
+    text: "Маркетинг"
+  ui.tui.biz_levers.row_reinvest:
+    text: "Реинвестирование"
+  ui.tui.biz_levers.row_inject:
+    text: "Внести капитал"
+  ui.tui.biz_levers.hint_hc:
+    text: "[←/→ ±1] [</ > ±5]"
+  ui.tui.biz_levers.hint_gm:
+    text: "[Пробел/←/→]"
+  ui.tui.biz_levers.hint_inject:
+    text: "[←/→ Сумма] [Enter/C: Внести]"
+  ui.tui.biz_levers.footer:
+    text: "[Enter] Применить / Внести · [C] Внести капитал · [Esc] Закрыть"
+  ui.tui.sanctuary.title:
+    text: "Проекты мечты, коллекции и дом"
+  ui.tui.sanctuary.title_short:
+    text: "Проекты и дом"
+  ui.tui.sanctuary.tab_passion:
+    text: "[1] Проекты мечты"
+  ui.tui.sanctuary.tab_collections:
+    text: "[2] Коллекции"
+  ui.tui.sanctuary.tab_home:
+    text: "[3] Комнаты и поместье"
+  ui.tui.sanctuary.tab_passion_c:
+    text: "[1]Проекты"
+  ui.tui.sanctuary.tab_collections_c:
+    text: "[2]Коллекц."
+  ui.tui.sanctuary.tab_home_c:
+    text: "[3]Дом"
+  ui.tui.sanctuary.advance_desc:
+    text: "Продвинуть проект мечты"
+  ui.tui.sanctuary.badge_advance:
+    text: "[Продвинуть]"
+  ui.tui.sanctuary.badge_start:
+    text: "[Начать]"
+  ui.tui.sanctuary.museum_desc:
+    text: "Передать коллекцию в музей"
+  ui.tui.sanctuary.badge_museum:
+    text: "[В музей]"
+  ui.tui.sanctuary.badge_tend:
+    text: "[Уход]"
+  ui.tui.sanctuary.badge_tended:
+    text: "[Ухожено]"
+  ui.tui.sanctuary.soil:
+    text: "Почва"
+  ui.tui.sanctuary.homestead_detail:
+    text: "Экономия на еде -{{.Offset}}% · Урожаев: {{.Harvests}}"
+  ui.tui.sanctuary.room:
+    text: "Комната"
+  ui.tui.sanctuary.decor:
+    text: "Стиль"
+  ui.tui.sanctuary.badge_set_decor:
+    text: "[Декор]"
+  ui.tui.sanctuary.badge_active:
+    text: "[Текущий]"
+  ui.tui.sanctuary.homestead:
+    text: "Поместье"
+  ui.tui.sanctuary.property:
+    text: "Объект"
+  ui.tui.sanctuary.rooms:
+    text: "Комнаты"
+  ui.tui.sanctuary.empty:
+    text: "В этом разделе пока нет доступных действий."
+  ui.tui.sanctuary.empty_home:
+    text: "Сначала купите жильё или землю, чтобы обустраивать комнаты, декор и поместье."
+  ui.tui.sanctuary.footer:
+    text: "[Enter] Выполнить · [1-3 / Tab] Вкладки · [P] След. объект · [Esc] Закрыть"
+  ui.tui.agency.title:
+    text: "Желания, цели, обеты и ритм жизни"
+  ui.tui.agency.title_short:
+    text: "Цели и ритм"
+  ui.tui.agency.tab_goals:
+    text: "[1] Желания и цели"
+  ui.tui.agency.tab_vows:
+    text: "[2] Обеты"
+  ui.tui.agency.tab_rhythm:
+    text: "[3] Ритм (40 бл.)"
+  ui.tui.agency.tab_rituals:
+    text: "[4] Ритуалы"
+  ui.tui.agency.tab_goals_c:
+    text: "[1]Цели"
+  ui.tui.agency.tab_vows_c:
+    text: "[2]Обеты"
+  ui.tui.agency.tab_rhythm_c:
+    text: "[3]Ритм"
+  ui.tui.agency.tab_rituals_c:
+    text: "[4]Ритуалы"
+  ui.tui.agency.goal_builder_hdr:
+    text: "Новая личная цель (10 метрик)"
+  ui.tui.agency.no_deadline:
+    text: "Без срока"
+  ui.tui.agency.deadline:
+    text: "Срок"
+  ui.tui.agency.target:
+    text: "Цель"
+  ui.tui.agency.create_goal:
+    text: "Создать"
+  ui.tui.agency.active_whims:
+    text: "Активные желания и страхи"
+  ui.tui.agency.no_whims:
+    text: "  Сейчас нет активных желаний или страхов."
+  ui.tui.agency.tag_wish:
+    text: "[Желание]"
+  ui.tui.agency.hint_dismiss:
+    text: "[D: Скрыть]"
+  ui.tui.agency.tag_fear:
+    text: "[Страх]"
+  ui.tui.agency.hint_confront:
+    text: "[C: Преодолеть]"
+  ui.tui.agency.custom_goals:
+    text: "Личные цели"
+  ui.tui.agency.no_goals:
+    text: "  Пока нет. Нажмите [A], чтобы создать личную цель."
+  ui.tui.agency.vows_hdr:
+    text: "Личные обеты жизни"
+  ui.tui.agency.vow_take:
+    text: "[Enter: Принять]"
+  ui.tui.agency.vow_crossroads:
+    text: "[Enter: Исправить | R: Отречься]"
+  ui.tui.agency.vow_breached:
+    text: "[Нарушен]"
+  ui.tui.agency.vow_active:
+    text: "[Активен {{.Months}}м]"
+  ui.tui.agency.rhythm_hdr:
+    text: "Недельный ритм жизни (40 блоков)"
+  ui.tui.agency.rituals_hdr:
+    text: "Личные ежедневные ритуалы"
+  ui.tui.agency.foot_goals:
+    text: "[A] Новая цель · [D] Скрыть желание · [C] Преодолеть страх · [1-4/Tab] Вкладки"
+  ui.tui.agency.foot_vows:
+    text: "[Enter] Принять / Исправить · [R] Отречься · [1-4/Tab] Вкладки · [Esc] Закрыть"
+  ui.tui.agency.foot_rhythm:
+    text: "[←/→] Изменить блоки · [Enter] Применить ритм · [0] Сбросить · [Esc] Закрыть"
+  ui.tui.agency.foot_rituals:
+    text: "[Enter/Пробел] Вкл/выкл ритуал · [1-4/Tab] Вкладки · [Esc] Закрыть"
+  ui.tui.goal_default.net_worth_usd:
+    text: "Достичь цели капитала"
+  ui.tui.goal_default.education:
+    text: "Повысить уровень образования"
+  ui.tui.goal_default.health:
+    text: "Укрепить здоровье"
+  ui.tui.goal_default.reputation:
+    text: "Завоевать репутацию"
+  ui.tui.goal_default.countries_visited:
+    text: "Посетить новые страны"
+  ui.tui.goal_default.books_read:
+    text: "Прочесть важные книги"
+  ui.tui.goal_default.savings_usd:
+    text: "Собрать финансовую подушку"
+  ui.tui.goal_default.hobby_skill:
+    text: "Освоить хобби на высоте"
+  ui.tui.goal_default.whims_fulfilled:
+    text: "Исполнить личные желания"
+  ui.tui.goal_default.vow_months:
+    text: "Сдержать жизненный обет"
+  ui.tui.cf.period_1m:
+    text: "Итог 1М"
+  ui.tui.cf.period_ytd:
+    text: "С нач. года"
+  ui.tui.cf.period_1y:
+    text: "Итог 1Г"
+  ui.tui.cf.period_5y:
+    text: "Итог 5Л"
+  ui.tui.cf.period_birth:
+    text: "С рождения"
+  ui.tui.cf.period_heir:
+    text: "С наследства"
+  ui.tui.cf.living_housing:
+    text: "Быт и жильё"
+  ui.tui.cf.rent_housing:
+    text: "Аренда / жильё"
+  ui.tui.cf.daily_living:
+    text: "Питание и быт"
+  ui.tui.cf.debt_service:
+    text: "Обслуживание долга"
+  ui.tui.cred.tab_earned:
+    text: "[1] Получены ({{.Count}})"
+  ui.tui.cred.tab_elig:
+    text: "[2] Доступны ({{.Count}})"
+  ui.tui.cred.tab_all:
+    text: "[3] Все ({{.Count}})"
+  ui.tui.cred.tab_earned_c:
+    text: "[1]Есть({{.Count}})"
+  ui.tui.cred.tab_elig_c:
+    text: "[2]Дост({{.Count}})"
+  ui.tui.cred.tab_all_c:
+    text: "[3]Все({{.Count}})"
+  ui.tui.cred.cash:
+    text: "Деньги"
+  ui.tui.cred.empty_tab:
+    text: "В этом разделе пока нет лицензий. Нажмите [1-3] или [A], чтобы просмотреть все отрасли."
+  ui.tui.housing.sanctuary_btn:
+    text: "[R: Дом/сад]"
+  ui.tui.housing.sanctuary_btn_c:
+    text: "[R:Дом]"
+  ui.tui.pocket_money_toast:
+    text: "Карманные: "
+  ui.tui.world.travel_btn:
+    text: "[P: Туризм]"
+  ui.tui.world.remit_btn:
+    text: "[F: Перев.]"
+  ui.tui.world.travel_btn_c:
+    text: "[P:Тур]"
+  ui.tui.world.remit_btn_c:
+    text: "[F:Пер]"
+  ui.tui.biz.levers_btn:
+    text: "[S: Рычаги]"
+  ui.tui.biz.cap_btn:
+    text: "[C: Капитал]"
+  ui.tui.biz.levers_btn_c:
+    text: "[S:Рыч]"
+  ui.tui.biz.cap_btn_c:
+    text: "[C:Кап]"
+  ui.tui.biz.eq_lbl:
+    text: "Оценка:"
+  ui.tui.biz.cash_lbl:
+    text: "Касса:"
+  ui.tui.biz.mkt_lbl:
+    text: "Марк."
+  ui.tui.biz.reinv_lbl:
+    text: "Реинв."
+  ui.tui.biz.hire_cost_lbl:
+    text: "Найм"
+  ui.tui.biz.max_step_lbl:
+    text: "Макс. шаг"
+  ui.tui.social.kids_btn:
+    text: "[C: Дети]"
+  ui.tui.social.elders_btn:
+    text: "[F: Родит.]"
+  ui.tui.per_mo:
+    text: "/мес."
+  ui.tui.seed_word:
+    text: "Сид"
+  ui.tui.bps_unit:
+    text: "б.п."
+  ui.tui.slot.youth_books:
+    text: "Детские книги"
+  ui.tui.slot.youth_console:
+    text: "Игровая приставка"
+  ui.tui.slot.youth_craft:
+    text: "Набор творчества"
+  ui.tui.slot.youth_wheels:
+    text: "Велосипед"
+  ui.tui.slot.assistive_aac:
+    text: "АДК-коммуникатор"
+  ui.tui.slot.assistive_cochlear:
+    text: "Кохлеарный имплант"
+  ui.tui.slot.assistive_hearing_aid:
+    text: "Слуховой аппарат"
+  ui.tui.slot.assistive_mobility_manual:
+    text: "Механическая коляска"
+  ui.tui.slot.assistive_mobility_power:
+    text: "Электроколяска"
+  ui.tui.slot.assistive_vision_braille:
+    text: "Брайль и тифлотехника"

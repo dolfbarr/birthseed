@@ -585,28 +585,28 @@
             </div>
             <div class="launch-table-scroll">
               <table class="data-table">
-                <thead><tr><th>City / Country</th><th>ISO</th><th class="num">Median Wage</th><th class="num">COL</th><th>Select</th></tr></thead>
+                <thead><tr><th id="th-launch-city">City / Country</th><th id="th-launch-iso">ISO</th><th id="th-launch-wage" class="num">Median Wage</th><th id="th-launch-col" class="num">COL</th><th id="th-launch-sel">Select</th></tr></thead>
                 <tbody id="launch-cities-body"></tbody>
               </table>
             </div>
 
             <div class="studio-name-grid">
-              <label class="field-label">Given Name
+              <label class="field-label"><span id="lbl-studio-given">Given Name</span>
                 <div class="studio-input-dice">
                   <input id="launch-given-en" class="text-input" type="text" list="dl-studio-given" maxlength="48" placeholder="Auto">
                   <button id="btn-roll-given" class="cmd-btn" type="button" title="Roll Given Name">Roll</button>
                 </div>
               </label>
-              <label class="field-label">Patronymic
+              <label class="field-label"><span id="lbl-studio-patronym">Patronymic</span>
                 <input id="launch-patronym-en" class="text-input" type="text" maxlength="48" placeholder="Auto">
               </label>
-              <label class="field-label">Primary Surname
+              <label class="field-label"><span id="lbl-studio-surname1">Primary Surname</span>
                 <div class="studio-input-dice">
                   <input id="launch-surname1-en" class="text-input" type="text" list="dl-studio-surname" maxlength="48" placeholder="Auto">
                   <button id="btn-roll-surname" class="cmd-btn" type="button" title="Roll Surname">Roll</button>
                 </div>
               </label>
-              <label class="field-label">Second Surname
+              <label class="field-label"><span id="lbl-studio-surname2">Second Surname</span>
                 <input id="launch-surname2-en" class="text-input" type="text" list="dl-studio-surname" maxlength="48" placeholder="Auto">
               </label>
               <datalist id="dl-studio-given"></datalist>
@@ -614,47 +614,47 @@
             </div>
 
             <details class="studio-adv-details">
-              <summary class="studio-adv-summary">Identity, Background &amp; Starting Conditions</summary>
+              <summary id="lbl-studio-adv-identity" class="studio-adv-summary">Identity, Background &amp; Starting Conditions</summary>
               <div class="launch-controls-grid">
-                <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
-                <label class="field-label">Biological Sex <select id="launch-bio-sex" class="text-input"></select></label>
-                <label class="field-label">Gender Identity <select id="launch-gender" class="text-input"></select></label>
-                <label class="field-label">Orientation <select id="launch-orientation" class="text-input"></select></label>
-                <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
-                <label class="field-label">Birth Era <select id="launch-birth-era" class="text-input">
+                <label class="field-label"><span id="lbl-launch-family-class">Family Class</span> <select id="launch-family-class" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-bio-sex">Biological Sex</span> <select id="launch-bio-sex" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-gender">Gender Identity</span> <select id="launch-gender" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-orientation">Orientation</span> <select id="launch-orientation" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-quick-start">Quick-Start</span> <select id="launch-quick-start" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-birth-era">Birth Era</span> <select id="launch-birth-era" class="text-input">
                   <option value="2026">2026 · Modern Era</option>
                   <option value="2000">2000 · Turn of the Millennium</option>
                   <option value="1980">1980 · Disinflation &amp; Computing Boom</option>
                   <option value="1960">1960 · Post-War Expansion</option>
                 </select></label>
-                <label class="field-label">Birth Month <select id="launch-birth-month" class="text-input"></select></label>
-                <label class="field-label">Primary Ethnicity <select id="launch-ethnicity" class="text-input"></select></label>
-                <label class="field-label">Secondary Parent Ethnicity <select id="launch-secondary-ethnicity" class="text-input"></select></label>
-                <label class="field-label">Religion <select id="launch-religion" class="text-input"></select></label>
-                <label class="field-label">Religiosity <select id="launch-religiosity" class="text-input"></select></label>
-                <label class="field-label">Family Structure <select id="launch-family-structure" class="text-input"></select></label>
-                <label class="field-label">Multiple Birth <select id="launch-multiple-birth" class="text-input"></select></label>
-                <label class="field-label">Social Stratum <select id="launch-social-stratum" class="text-input"></select></label>
-                <label class="field-label">Traditional Livelihood <select id="launch-livelihood" class="text-input"></select></label>
-                <label class="field-label">Birth Registration <select id="launch-birth-reg" class="text-input"></select></label>
-                <label class="field-label">Banking Tier <select id="launch-banking-tier" class="text-input">
+                <label class="field-label"><span id="lbl-launch-birth-month">Birth Month</span> <select id="launch-birth-month" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-ethnicity">Primary Ethnicity</span> <select id="launch-ethnicity" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-sec-ethnicity">Secondary Parent Ethnicity</span> <select id="launch-secondary-ethnicity" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-religion">Religion</span> <select id="launch-religion" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-religiosity">Religiosity</span> <select id="launch-religiosity" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-family-struct">Family Structure</span> <select id="launch-family-structure" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-mult-birth">Multiple Birth</span> <select id="launch-multiple-birth" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-stratum">Social Stratum</span> <select id="launch-social-stratum" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-livelihood">Traditional Livelihood</span> <select id="launch-livelihood" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-birth-reg">Birth Registration</span> <select id="launch-birth-reg" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-banking-tier">Banking Tier</span> <select id="launch-banking-tier" class="text-input">
                   <option value="">Auto · Global Findex</option>
                   <option value="formal_bank">Formal Bank</option>
                   <option value="mobile_money">Mobile Money Wallet</option>
                   <option value="unbanked">Unbanked</option>
                 </select></label>
-                <label class="field-label">Neuro / Disability <select id="launch-disability" class="text-input"></select></label>
-                <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
-                <label class="field-label">Start Cash · USD <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
+                <label class="field-label"><span id="lbl-launch-disability">Neuro / Disability</span> <select id="launch-disability" class="text-input"></select></label>
+                <label class="field-label"><span id="lbl-launch-age">Start Age</span> <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
+                <label class="field-label"><span id="lbl-launch-cash">Start Cash · USD</span> <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
               </div>
             </details>
 
             <details class="studio-adv-details">
-              <summary class="studio-adv-summary">Innate Attributes (Optional Point-Buy)</summary>
+              <summary id="lbl-studio-adv-attrs" class="studio-adv-summary">Innate Attributes (Optional Point-Buy)</summary>
               <div class="studio-attrs-box">
                 <div class="section-header-row">
                   <div class="footer-btn-group">
-                    <strong class="small-note">Innate Attributes</strong>
+                    <strong id="lbl-studio-attrs-hdr" class="small-note">Innate Attributes</strong>
                     <select id="launch-studio-mode" class="text-input studio-mode-select" aria-label="Attribute Allocation Mode">
                       <option value="">Sampled Automatically</option>
                       <option value="custom">Custom · Balanced Point-Buy 55</option>
@@ -667,11 +667,11 @@
                   </div>
                 </div>
                 <div class="studio-sliders-grid">
-                  <label class="field-label">Intellect <span id="val-attr-int" class="muted">10</span><input id="launch-attr-int" type="range" min="1" max="20" value="10"></label>
-                  <label class="field-label">Physique <span id="val-attr-phy" class="muted">10</span><input id="launch-attr-phy" type="range" min="1" max="20" value="10"></label>
-                  <label class="field-label">Charisma <span id="val-attr-cha" class="muted">10</span><input id="launch-attr-cha" type="range" min="1" max="20" value="10"></label>
-                  <label class="field-label">Willpower <span id="val-attr-wil" class="muted">10</span><input id="launch-attr-wil" type="range" min="1" max="20" value="10"></label>
-                  <label class="field-label">Luck <span id="val-attr-luk" class="muted">10</span><input id="launch-attr-luk" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label"><span id="lbl-studio-attr-int">Intellect</span> <span id="val-attr-int" class="muted">10</span><input id="launch-attr-int" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label"><span id="lbl-studio-attr-phy">Physique</span> <span id="val-attr-phy" class="muted">10</span><input id="launch-attr-phy" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label"><span id="lbl-studio-attr-cha">Charisma</span> <span id="val-attr-cha" class="muted">10</span><input id="launch-attr-cha" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label"><span id="lbl-studio-attr-wil">Willpower</span> <span id="val-attr-wil" class="muted">10</span><input id="launch-attr-wil" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label"><span id="lbl-studio-attr-luk">Luck</span> <span id="val-attr-luk" class="muted">10</span><input id="launch-attr-luk" type="range" min="1" max="20" value="10"></label>
                 </div>
               </div>
             </details>
@@ -743,7 +743,7 @@
         </div>
         <div class="muted small-note divider-top" id="tools-helpline-footer">Offline Crisis Support: 988 US/CA · 116 123 UK/EU · +7 495 989-50-50 RU · findahelpline.com</div>
         <div class="divider-top">
-          <div class="section-title">Verify Deterministic Replay Bundle</div>
+          <div id="lbl-tools-verify-hdr" class="section-title">Verify Deterministic Replay Bundle</div>
           <div class="form-row">
             <input id="replay-file-input" class="text-input" type="file" accept=".json,application/json">
             <button id="btn-replay-verify" class="cmd-btn cmd-primary" type="button">Verify Replay</button>
@@ -752,7 +752,7 @@
           <div id="replay-verify-out" class="preview-box"></div>
         </div>
         <div class="divider-top">
-          <div class="section-title">Bundled Licenses &amp; Attributions</div>
+          <div id="lbl-tools-licenses-hdr" class="section-title">Bundled Licenses &amp; Attributions</div>
           <pre id="tools-licenses-out" class="preview-box hidden"></pre>
         </div>
       </div>
@@ -1032,14 +1032,14 @@
       <div class="modal-body form-stack">
         <div class="sub-card form-stack">
           <div class="section-title" id="lbl-id-step-title">Gender &amp; Transition Steps</div>
-          <label class="field-label" for="id-transition-step">Step
+          <label class="field-label" for="id-transition-step"><span id="lbl-id-step">Step</span>
             <select id="id-transition-step" class="text-input">
               <option value="social">Social Transition</option>
               <option value="clinical_care">Clinical / Gender-Affirming Care</option>
               <option value="legal_marker">Legal Gender Marker Update</option>
             </select>
           </label>
-          <label class="field-label" for="id-target-gender">Target Gender Identity
+          <label class="field-label" for="id-target-gender"><span id="lbl-id-target-gender">Target Gender Identity</span>
             <select id="id-target-gender" class="text-input">
               <option value="woman">Woman</option>
               <option value="man">Man</option>
@@ -1069,10 +1069,10 @@
         <button class="cmd-btn icon-only" data-close="dlg-business-launch" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
-        <label class="field-label" for="biz-launch-name">Company Name
+        <label class="field-label" for="biz-launch-name"><span id="lbl-biz-launch-name">Company Name</span>
           <input id="biz-launch-name" class="text-input" type="text" maxlength="48" placeholder="New Venture">
         </label>
-        <label class="field-label" for="biz-launch-sector">Sector
+        <label class="field-label" for="biz-launch-sector"><span id="lbl-biz-launch-sector">Sector</span>
           <select id="biz-launch-sector" class="text-input">
             <option value="tech">Technology</option>
             <option value="consumer">Consumer &amp; Retail</option>
@@ -1084,15 +1084,15 @@
             <option value="defense">Defense &amp; Aerospace</option>
           </select>
         </label>
-        <label class="field-label" for="biz-launch-capital">Seed Capital (USD)
+        <label class="field-label" for="biz-launch-capital"><span id="lbl-biz-launch-capital">Seed Capital (USD)</span>
           <input id="biz-launch-capital" class="text-input" type="number" min="5000" step="5000" value="25000">
         </label>
         <label class="schema-field-inline">
           <input id="biz-launch-gm" type="checkbox">
-          <span>Hire General Manager (reduces founder Load)</span>
+          <span id="lbl-biz-launch-gm">Hire General Manager (reduces founder Load)</span>
         </label>
         <div class="modal-btn-row modal-btn-end">
-          <button class="cmd-btn" data-close="dlg-business-launch" type="button">Cancel</button>
+          <button id="btn-biz-launch-cancel" class="cmd-btn" data-close="dlg-business-launch" type="button">Cancel</button>
           <button id="btn-biz-launch-submit" class="cmd-btn cmd-primary" type="button">Launch Business</button>
         </div>
       </div>
@@ -1109,34 +1109,34 @@
       <div class="modal-body form-stack">
         <div id="biz-levers-summary" class="muted small-note"></div>
         <div class="sub-card form-stack">
-          <div class="section-title">Staffing &amp; Operating Levers</div>
+          <div id="lbl-biz-lev-hdr" class="section-title">Staffing &amp; Operating Levers</div>
           <div class="form-row">
-            <label class="field-label" for="biz-lev-hc">Headcount</label>
+            <label id="lbl-biz-lev-hc" class="field-label" for="biz-lev-hc">Headcount</label>
             <button id="btn-biz-hc-m5" class="cmd-btn" type="button">-5</button>
             <button id="btn-biz-hc-m1" class="cmd-btn" type="button">-1</button>
             <input id="biz-lev-hc" class="text-input u-mw-96" type="number" min="0" step="1" value="1">
             <button id="btn-biz-hc-p1" class="cmd-btn" type="button">+1</button>
             <button id="btn-biz-hc-p5" class="cmd-btn" type="button">+5</button>
           </div>
-          <label class="field-label" for="biz-lev-pricing">Pricing Lever (-0.25 to +0.25)
+          <label class="field-label" for="biz-lev-pricing"><span id="lbl-biz-lev-pricing">Pricing Lever (-0.25 to +0.25)</span>
             <input id="biz-lev-pricing" class="text-input" type="number" min="-0.25" max="0.25" step="0.05" value="0">
           </label>
-          <label class="field-label" for="biz-lev-marketing">Marketing Spend Ratio (0 to 0.50)
+          <label class="field-label" for="biz-lev-marketing"><span id="lbl-biz-lev-marketing">Marketing Spend Ratio (0 to 0.50)</span>
             <input id="biz-lev-marketing" class="text-input" type="number" min="0" max="0.5" step="0.05" value="0.1">
           </label>
-          <label class="field-label" for="biz-lev-reinvest">Reinvestment Ratio (0 to 1.00)
+          <label class="field-label" for="biz-lev-reinvest"><span id="lbl-biz-lev-reinvest">Reinvestment Ratio (0 to 1.00)</span>
             <input id="biz-lev-reinvest" class="text-input" type="number" min="0" max="1" step="0.05" value="0.2">
           </label>
           <label class="schema-field-inline">
             <input id="biz-lev-gm" type="checkbox">
-            <span>General Manager Active</span>
+            <span id="lbl-biz-lev-gm">General Manager Active</span>
           </label>
           <div class="modal-btn-row modal-btn-end">
             <button id="btn-biz-levers-apply" class="cmd-btn cmd-primary" type="button">Apply Levers</button>
           </div>
         </div>
         <div class="sub-card form-stack">
-          <div class="section-title">Inject Owner Capital</div>
+          <div id="lbl-biz-inject-hdr" class="section-title">Inject Owner Capital</div>
           <div class="form-row">
             <input id="biz-inject-amount" class="text-input" type="number" min="1000" step="5000" value="10000">
             <button id="btn-biz-inject-submit" class="cmd-btn" type="button">Inject Capital (USD)</button>

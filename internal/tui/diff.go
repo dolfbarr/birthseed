@@ -298,9 +298,15 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	if diff.LatestHeads {
 		modeText = m.tr("ui.diff.mode_latest")
 	}
-	lcaLabel := fmt.Sprintf("LCA: %s @ t=%d (%s)", diff.LCABranchID, diff.LCAForkTick, diff.LCAForkDate)
+	lcaLabel := m.trParams("ui.tui.lca_branch", map[string]kernel.ParamValue{
+		"Branch": kernel.StrParam(diff.LCABranchID),
+		"Tick":   kernel.IntParam(int64(diff.LCAForkTick)),
+		"Date":   kernel.StrParam(diff.LCAForkDate),
+	})
 	if diff.LCABranchID == "" {
-		lcaLabel = fmt.Sprintf("LCA: t=%d", diff.LCAForkTick)
+		lcaLabel = m.trParams("ui.tui.lca_tick", map[string]kernel.ParamValue{
+			"Tick": kernel.IntParam(int64(diff.LCAForkTick)),
+		})
 	}
 	titleLeft := m.Theme.PanelTitle.Render(m.tr("ui.diff.title")) + "  " + m.Theme.Badge.Render("["+modeText+"]")
 	titleRight := m.Theme.Muted.Render(lcaLabel)
@@ -673,7 +679,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 			}
 			civKV := []KVItem{
 				{Label: pickLang(ru, "Office:", "Должность:"), Value: civTitle},
-				{Label: pickLang(ru, "Peak Rung:", "Макс. ранг:"), Value: fmt.Sprintf("R%d", view.Civic.PeakRung)},
+				{Label: pickLang(ru, "Peak Rung:", "Макс. ранг:"), Value: m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(view.Civic.PeakRung))})},
 			}
 			if view.Civic.TrackText != "" {
 				civKV = append(civKV, KVItem{Label: pickLang(ru, "Track:", "Система:"), Value: view.Civic.TrackText})

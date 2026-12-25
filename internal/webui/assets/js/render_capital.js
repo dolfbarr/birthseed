@@ -47,9 +47,9 @@ export function renderCapitalPanel(sub, data, onApply) {
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активы под управл.' : 'Total AUM')}</div><div class="kpi-val pos">${esc(formatMoney(m.aum))}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Собственный капитал' : 'GP Capital')}</div><div class="kpi-val">${esc(formatMoney(m.gp_capital))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Внешний капитал LP' : 'External LP')}</div><div class="kpi-val accent">${esc(formatMoney(m.lp_capital))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Максимум HWM' : 'High Water Mark')}</div><div class="kpi-val">${esc(formatMoney(m.hwm))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Начисленный Carry' : 'Accrued Carry')}</div><div class="kpi-val pos">${esc(formatMoney(m.accrued_carry))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Внешний капитал' : 'External LP')}</div><div class="kpi-val accent">${esc(formatMoney(m.lp_capital))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Макс. отметка' : 'High Water Mark')}</div><div class="kpi-val">${esc(formatMoney(m.hwm))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Начисленная премия' : 'Accrued Carry')}</div><div class="kpi-val pos">${esc(formatMoney(m.accrued_carry))}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Расходы / мес.' : 'Monthly OpEx')}</div><div class="kpi-val neg">${esc(formatMoney(m.monthly_opex))}</div></div>
         </div>
         <div class="modal-btn-row">
@@ -112,7 +112,7 @@ export function renderCapitalPanel(sub, data, onApply) {
           <td class="bold">${esc(r.name)}</td>
           <td>${esc(r.relation_label || humanizeEnum(r.relation))}</td>
           <td>${esc(r.country_iso3)}</td>
-          <td class="num">${esc(String(r.fee_bps ?? 0))} bps</td>
+          <td class="num">${esc(String(r.fee_bps ?? 0))} ${esc(ru ? 'б.п.' : 'bps')}</td>
           <td class="num">${esc(formatMoney(r.active_monthly))}</td>
           <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? (ru ? 'Заблокировано' : 'Blocked') : (r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open')))}</span></td>
           <td>
@@ -130,7 +130,7 @@ export function renderCapitalPanel(sub, data, onApply) {
         </div>
         <div class="data-table-wrap">
           <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>ISO3</th><th class="num">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="num">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead>
+            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>${esc(ru ? 'Страна' : 'ISO3')}</th><th class="num">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="num">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>`;
@@ -157,7 +157,7 @@ export function renderCapitalPanel(sub, data, onApply) {
         </table>
       </div>
       <div class="sfc-audit-bar">
-        <span>${esc(ru ? 'Инвариант двойной записи SFC' : 'SFC Double-Entry Invariant')} · ${esc(String(m.resource_count ?? 0))} ${esc(ru ? 'валют' : 'active currencies')}</span>
+        <span>${esc(ru ? 'Инвариант двойной записи' : 'SFC Double-Entry Invariant')} · ${esc(String(m.resource_count ?? 0))} ${esc(ru ? 'валют' : 'active currencies')}</span>
         <span class="pill ${conserved ? 'pos' : 'pill-crit'}">${esc(conserved ? (ru ? 'Проверено' : 'Verified OK') : (m.conservation_error || (ru ? 'Ошибка' : 'Error')))}</span>
       </div>`;
   }

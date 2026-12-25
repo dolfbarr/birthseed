@@ -68,6 +68,17 @@ func (m *Model) storeAislePillLabel(aisle string, compact, ru bool) string {
 	}
 }
 
+func (m *Model) formatItemSlot(slot string) string {
+	if slot == "" {
+		return ""
+	}
+	k := "ui.tui.slot." + slot
+	if tr := m.tr(k); tr != "" && tr != k && !strings.HasPrefix(tr, "[missing:") {
+		return tr
+	}
+	return localizedItemSlot(slot, m.Lang == "ru")
+}
+
 func localizedItemSlot(slot string, ru bool) string {
 	switch slot {
 	case "computer":
@@ -317,7 +328,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 				var detailParts []string
 				if it.Slot != "" {
-					detailParts = append(detailParts, localizedItemSlot(it.Slot, ru))
+					detailParts = append(detailParts, m.formatItemSlot(it.Slot))
 				}
 				if it.ResaleText != "" && it.ResaleLocal > 0 {
 					resale := fmt.Sprintf("%s %s", m.tr("ui.items.resale_label"), it.ResaleText)
@@ -600,7 +611,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			var meta []string
 			info := fmt.Sprintf("%s · %s", sel.CategoryText, sel.PriceText)
 			if sel.Slot != "" {
-				info += " · " + localizedItemSlot(sel.Slot, ru)
+				info += " · " + m.formatItemSlot(sel.Slot)
 			}
 			if sel.AppreciationPerMonth > 0 {
 				info += fmt.Sprintf(pickLang(ru, " · +%.2f%%/mo", " · +%.2f%%/мес."), sel.AppreciationPerMonth*100)

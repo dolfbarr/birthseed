@@ -250,13 +250,13 @@ export function openCreditActionModal(mode, ctx, onApply) {
   const facilities = [];
   if (!isRepay) {
     facilities.push({ id: 'draw_credit_line', label: ru ? 'Кредитная линия (без залога)' : 'Personal Credit Line' });
-    if (ctx.canSbloc) facilities.push({ id: 'draw_sbloc', label: ru ? 'Кредит под портфель (SBLOC)' : 'Portfolio Credit Line (SBLOC)' });
-    if (ctx.helocPropId > 0) facilities.push({ id: 'draw_heloc', label: ru ? 'Кредит под залог жилья (HELOC)' : 'Home Equity Line (HELOC)' });
+    if (ctx.canSbloc) facilities.push({ id: 'draw_sbloc', label: ru ? 'Кредит под портфель' : 'Portfolio Credit Line (SBLOC)' });
+    if (ctx.helocPropId > 0) facilities.push({ id: 'draw_heloc', label: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)' });
     if (ctx.age >= 65 && ctx.helocPropId > 0) facilities.push({ id: 'reverse_mortgage', label: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)' });
   } else {
     facilities.push({ id: 'repay_credit_line', label: ru ? 'Погасить кредитную линию' : 'Repay Personal Credit Line' });
-    if (ctx.canSbloc) facilities.push({ id: 'repay_sbloc', label: ru ? 'Погасить кредит под портфель (SBLOC)' : 'Repay Portfolio Line (SBLOC)' });
-    if (ctx.helocPropId > 0) facilities.push({ id: 'repay_heloc', label: ru ? 'Погасить HELOC' : 'Repay Home Equity Line (HELOC)' });
+    if (ctx.canSbloc) facilities.push({ id: 'repay_sbloc', label: ru ? 'Погасить кредит под портфель' : 'Repay Portfolio Line (SBLOC)' });
+    if (ctx.helocPropId > 0) facilities.push({ id: 'repay_heloc', label: ru ? 'Погасить кредит под залог жилья' : 'Repay Home Equity Line (HELOC)' });
     (ctx.loans || []).forEach((ln) => {
       facilities.push({ id: `loan:${ln.loan_id}`, label: `${ru ? 'Досрочно: ' : 'Prepay: '}${ln.label || humanizeEnum(ln.loan_kind)} (${formatMoney(ln.remaining)})` });
     });
@@ -378,16 +378,16 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
     </tr>`).join('');
 
   const eligibleInstruments = [
-    { name: ru ? 'Персональная кредитная линия' : 'Personal Credit Line', desc: ru ? 'Без залога · Гибкий лимит' : 'Unsecured · Revolving', apr: '6.5%–14% APR' },
+    { name: ru ? 'Персональная кредитная линия' : 'Personal Credit Line', desc: ru ? 'Без залога · Гибкий лимит' : 'Unsecured · Revolving', apr: ru ? '6.5%–14% годовых' : '6.5%–14% APR' },
   ];
   if (canSbloc) {
-    eligibleInstruments.push({ name: ru ? 'Кредит под портфель (SBLOC)' : 'Securities-Backed Line (SBLOC)', desc: ru ? 'Под залог акций и облигаций' : 'Backed by investment portfolio', apr: '5.2%–8.5% APR' });
+    eligibleInstruments.push({ name: ru ? 'Кредит под портфель' : 'Securities-Backed Line (SBLOC)', desc: ru ? 'Под залог акций и облигаций' : 'Backed by investment portfolio', apr: ru ? '5.2%–8.5% годовых' : '5.2%–8.5% APR' });
   }
   if (helocPropId > 0) {
-    eligibleInstruments.push({ name: ru ? 'Кредит под залог жилья (HELOC)' : 'Home Equity Line (HELOC)', desc: ru ? 'Под залог вашей недвижимости' : 'Backed by owned property equity', apr: '5.8%–9.0% APR' });
+    eligibleInstruments.push({ name: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)', desc: ru ? 'Под залог вашей недвижимости' : 'Backed by owned property equity', apr: ru ? '5.8%–9.0% годовых' : '5.8%–9.0% APR' });
   }
   if (age >= 65 && helocPropId > 0) {
-    eligibleInstruments.push({ name: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)', desc: ru ? 'Ежемесячные выплаты под залог дома' : 'Monthly equity draw in retirement', apr: '6.2% APR' });
+    eligibleInstruments.push({ name: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)', desc: ru ? 'Ежемесячные выплаты под залог дома' : 'Monthly equity draw in retirement', apr: ru ? '6.2% годовых' : '6.2% APR' });
   }
 
   wrap.innerHTML = `
@@ -548,9 +548,9 @@ export function renderExtendedMarketsSection(extData, onApply) {
       <td class="num">${esc(formatMoney(b.owned_value))}</td>
       <td>${isAdult ? `<div class="action-row">
         <select class="compact-select" data-bond-tenor-sel="${esc(b.country_id)}" aria-label="${esc(ru ? 'Срок облигации' : 'Bond Tenor')}">
-          <option value="24">2Y</option>
-          <option value="60" selected>5Y</option>
-          <option value="120">10Y</option>
+          <option value="24">${ru ? '2 г.' : '2Y'}</option>
+          <option value="60" selected>${ru ? '5 л.' : '5Y'}</option>
+          <option value="120">${ru ? '10 л.' : '10Y'}</option>
         </select>
         <button class="cmd-btn" data-buy-bond="${esc(b.country_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>
         ${b.bond_id ? `<button class="cmd-btn" data-sell-bond="${esc(b.bond_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>` : ''}
@@ -585,16 +585,16 @@ export function renderExtendedMarketsSection(extData, onApply) {
         <strong class="card-title">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
         ${isAdult ? `<div class="form-row">
           <select id="cd-tenor-sel" class="compact-select" aria-label="${esc(ru ? 'Срок вклада' : 'CD Tenor')}">
-            <option value="3">3m</option>
-            <option value="12" selected>12m</option>
-            <option value="36">36m</option>
+            <option value="3">${ru ? '3 мес.' : '3m'}</option>
+            <option value="12" selected>${ru ? '12 мес.' : '12m'}</option>
+            <option value="36">${ru ? '36 мес.' : '36m'}</option>
           </select>
           <button id="btn-open-cd" class="cmd-btn" type="button">${esc(ru ? 'Открыть вклад' : 'Open Fixed CD')}</button>
         </div>` : ''}
       </div>
       <div class="data-table-wrap">
         <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="num">1Y</th><th class="num">5Y</th><th class="num">10Y</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+          <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="num">${ru ? '1 г.' : '1Y'}</th><th class="num">${ru ? '5 л.' : '5Y'}</th><th class="num">${ru ? '10 л.' : '10Y'}</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${bondRows || `<tr><td colspan="6" class="muted">${esc(ru ? 'Рынки облигаций не загружены.' : 'No bond markets listed.')}</td></tr>`}</tbody>
         </table>
       </div>

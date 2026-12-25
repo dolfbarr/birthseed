@@ -288,17 +288,18 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	if m.IsSandboxMode() {
 		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
 		if compact && len(procs) > 0 {
-			sbRaw = pickLang(ru, "[SB]", "[Пс.]")
+			sbRaw = m.tr("ui.tui.pill_sandbox_short")
 		}
-		addPill(sbRaw, m.Theme.PillMuted, m.Theme.Muted, 0, pickLang(ru, "[SB]", "[Пс.]"), true, nil)
+		addPill(sbRaw, m.Theme.PillMuted, m.Theme.Muted, 0, m.tr("ui.tui.pill_sandbox_short"), true, nil)
 	}
 	if len(procs) > 0 {
-		pRaw := fmt.Sprintf("[%s (%d)]", pickLang(ru, "In Progress", "В процессе"), len(procs))
-		pCompact := fmt.Sprintf("[%s:%d]", pickLang(ru, "P", "П"), len(procs))
+		cntParam := map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(procs)))}
+		pRaw := m.trParams("ui.tui.pill_in_progress_full", cntParam)
+		pCompact := m.trParams("ui.tui.pill_in_progress_short", cntParam)
 		if compact {
 			pRaw = pCompact
 		} else if len(pills) >= 2 && width <= 122 {
-			pRaw = fmt.Sprintf("[%s:%d]", pickLang(ru, "Proc", "Проц"), len(procs))
+			pRaw = m.trParams("ui.tui.pill_in_progress_mid", cntParam)
 		}
 		addPill(pRaw, m.Theme.Badge, m.Theme.Badge, 0, pCompact, true, func(mod *Model) tea.Cmd {
 			mod.OpenActiveProcessesModal()
@@ -336,7 +337,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	case sim.LegalStatusIncarcerated:
 		incLbl := m.tr("ui.status.incarcerated")
 		if hud.IncarceratedUntilTick > hud.Tick {
-			incLbl = fmt.Sprintf("%s %d%s", incLbl, int(hud.IncarceratedUntilTick-hud.Tick), pickLang(ru, "m", "м"))
+			incLbl = fmt.Sprintf("%s %d%s", incLbl, int(hud.IncarceratedUntilTick-hud.Tick), m.tr("ui.tui.month_short"))
 		}
 		addPill(incLbl, m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
 	case sim.LegalStatusArrested:
@@ -352,11 +353,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		addPill(m.tr("ui.status.audit"), m.Theme.PillWarn, m.Theme.Warning, 2, "", false, openCrime)
 	}
 	if chHUD := m.cachedCharacter(); chHUD.ConscriptionStatus == "active" {
-		cLbl := pickLang(ru, "Conscription", "Служба")
+		cLbl := m.tr("ui.tui.pill_conscription")
 		if chHUD.ConscriptionMonthsLeft > 0 {
-			cLbl = fmt.Sprintf("%s %d%s", cLbl, chHUD.ConscriptionMonthsLeft, pickLang(ru, "m", "м"))
+			cLbl = fmt.Sprintf("%s %d%s", cLbl, chHUD.ConscriptionMonthsLeft, m.tr("ui.tui.month_short"))
 		}
-		addPill(cLbl, m.Theme.PillWarn, m.Theme.Warning, 3, pickLang(ru, "DRAFT", "СЛУЖ"), true, func(mod *Model) tea.Cmd {
+		addPill(cLbl, m.Theme.PillWarn, m.Theme.Warning, 3, m.tr("ui.tui.pill_draft"), true, func(mod *Model) tea.Cmd {
 			mod.ActiveTab = TabDesk
 			return nil
 		})
@@ -375,7 +376,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	openCivic := func(mod *Model) tea.Cmd { mod.OpenCivicModal(); return nil }
 	if hud.CivicRung > 0 && hud.CivicTitleText != "" {
 		cPill := fmt.Sprintf("%s %.0f%%", hud.CivicTitleText, hud.CivicApproval)
-		addPill(cPill, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf("R%d", hud.CivicRung), true, openCivic)
+		addPill(cPill, m.Theme.PillOK, m.Theme.Positive, 1, m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(hud.CivicRung))}), true, openCivic)
 	} else if hud.CivicCampaignActive {
 		cPill := pickLang(ru, "Running", "Выборы")
 		addPill(cPill, m.Theme.PillMuted, m.Theme.Badge, 1, "", false, openCivic)
@@ -409,13 +410,13 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		addPill(tp, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	if !hud.BirthRegistered {
-		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, "DOC", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, m.tr("ui.tui.pill_doc"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
 	}
 	if hud.StatelessCohortID != "" {
-		addPill(m.tr("ui.badge.stateless"), m.Theme.PillCrit, m.Theme.Critical, 1, "STL", true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
+		addPill(m.tr("ui.badge.stateless"), m.Theme.PillCrit, m.Theme.Critical, 1, m.tr("ui.tui.pill_stl"), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	if hud.ActiveWarKind != "" {
-		addPill(m.tr("ui.badge.active_war"), m.Theme.PillCrit, m.Theme.Critical, 2, "WAR", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+		addPill(m.tr("ui.badge.active_war"), m.Theme.PillCrit, m.Theme.Critical, 2, m.tr("ui.tui.pill_war"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
 	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))

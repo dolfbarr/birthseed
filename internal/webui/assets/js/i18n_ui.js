@@ -768,7 +768,7 @@ export const UI_DICT = {
   },
 };
 
-const ENUM_FALLBACKS = {
+export const ENUM_FALLBACKS = {
   en: {
     infant: 'Infant',
     toddler: 'Toddler',
@@ -785,9 +785,22 @@ const ENUM_FALLBACKS = {
     affluent: 'Affluent',
     luxury: 'Luxury',
     parents_home: 'Family Home',
+    parents: 'With Parents',
+    roommates: 'Shared Roommates',
+    rent: 'Renting',
+    owned_primary: 'Owned Home',
+    emergency: 'Emergency Housing',
     shared_rent: 'Shared Rental',
     rent_apartment: 'Rented Apartment',
     owned_home: 'Owned Home',
+    independent: 'Independent Living',
+    in_home_aide: 'In-Home Aide',
+    assisted_living: 'Assisted Living',
+    family_co_residence: 'Family Co-Residence',
+    separate: 'Separate Finances',
+    pooled: 'Fully Pooled',
+    proportional: 'Proportional Split',
+    partner_supported: 'Partner-Supported',
     sports: 'Sports',
     olympiad: 'Academic Olympiad',
     arts: 'Music & Arts',
@@ -807,6 +820,8 @@ const ENUM_FALLBACKS = {
     balanced: 'Balanced',
     ambitious: 'Ambitious',
     cautious: 'Cautious',
+    personality_driven: 'Personality-Driven',
+    underworld: 'Underworld',
     easy: 'Gentle',
     medium: 'Standard',
     hard: 'Challenging',
@@ -818,6 +833,16 @@ const ENUM_FALLBACKS = {
     social: 'Social Connection',
     therapy: 'Psychotherapy',
     substance: 'Substance Coping',
+    life: 'Life',
+    politics: 'Politics',
+    world: 'World',
+    event: 'Event',
+    career: 'Career',
+    finance: 'Finance',
+    health: 'Health',
+    education: 'Education',
+    crime: 'Crime & Law',
+    migration: 'Migration',
   },
   ru: {
     infant: 'Младенчество',
@@ -835,9 +860,22 @@ const ENUM_FALLBACKS = {
     affluent: 'Обеспеченный',
     luxury: 'Роскошный',
     parents_home: 'Родительский дом',
+    parents: 'С родителями',
+    roommates: 'Совместная аренда',
+    rent: 'Аренда жилья',
+    owned_primary: 'Собственное жильё',
+    emergency: 'Экстренное жильё',
     shared_rent: 'Совместная аренда',
     rent_apartment: 'Аренда квартиры',
     owned_home: 'Собственное жильё',
+    independent: 'Самостоятельная жизнь',
+    in_home_aide: 'Сиделка на дому',
+    assisted_living: 'Пансионат с уходом',
+    family_co_residence: 'Проживание с семьёй',
+    separate: 'Раздельный бюджет',
+    pooled: 'Общий бюджет',
+    proportional: 'Пропорционально доходу',
+    partner_supported: 'На обеспечении партнёра',
     sports: 'Спорт',
     olympiad: 'Олимпиады',
     arts: 'Искусство и музыка',
@@ -857,6 +895,8 @@ const ENUM_FALLBACKS = {
     balanced: 'Сбалансированный',
     ambitious: 'Амбициозный',
     cautious: 'Осторожный',
+    personality_driven: 'По характеру',
+    underworld: 'Теневой',
     easy: 'Лёгкая',
     medium: 'Средняя',
     hard: 'Сложная',
@@ -916,7 +956,7 @@ export function humanizeEnum(raw) {
   return clean.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-export function formatCompactMoney(m) {
+export function formatCompactMoney(m, lang = state.lang || 'en') {
   if (!m) return '--';
   const rawFull = (m.display && m.display.formatted) || m.formatted || '';
   const full = rawFull ? sanitizeCurrencyDisplay(rawFull) : '';
@@ -927,9 +967,10 @@ export function formatCompactMoney(m) {
   if (!Number.isFinite(n)) return full || '--';
   const sign = n < 0 ? '-' : '';
   const abs = Math.abs(n);
-  if (abs >= 1e9) return `${sign}${sym}${(abs / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${sign}${sym}${(abs / 1e6).toFixed(2)}M`;
-  if (abs >= 1e4) return `${sign}${sym}${(abs / 1e3).toFixed(1)}k`;
+  const ru = lang === 'ru';
+  if (abs >= 1e9) return `${sign}${sym}${(abs / 1e9).toFixed(2)}${ru ? ' млрд' : 'B'}`;
+  if (abs >= 1e6) return `${sign}${sym}${(abs / 1e6).toFixed(2)}${ru ? ' млн' : 'M'}`;
+  if (abs >= 1e4) return `${sign}${sym}${(abs / 1e3).toFixed(1)}${ru ? ' тыс.' : 'k'}`;
   if (full) return full;
   const fixed = abs >= 100 ? Math.round(abs).toLocaleString('en-US') : abs.toFixed(2);
   return `${sign}${sym}${fixed}`;
@@ -940,8 +981,8 @@ export function infoTip(tipKey) {
   const safe = text.replace(/"/g, '&quot;');
   const titleMap = {
     'tip.bw': state.lang === 'ru' ? 'Месячная нагрузка' : 'Monthly Load',
-    'tip.fi': state.lang === 'ru' ? 'Пассивное покрытие (FI)' : 'Passive FI Coverage',
-    'tip.dti': state.lang === 'ru' ? 'Долг к доходу (DTI)' : 'Debt-to-Income (DTI)',
+    'tip.fi': state.lang === 'ru' ? 'Пассивное покрытие' : 'Passive FI Coverage',
+    'tip.dti': state.lang === 'ru' ? 'Долговая нагрузка' : 'Debt-to-Income (DTI)',
     'tip.sfc': state.lang === 'ru' ? 'Двойная запись баланса' : 'Stock-Flow Ledger',
   };
   const title = (titleMap[tipKey] || '').replace(/"/g, '&quot;');

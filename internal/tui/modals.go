@@ -77,7 +77,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			rightTop,
 			innerW,
 		),
-		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed), innerW)),
+		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  %s #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.tr("ui.tui.seed_word"), m.Seed), innerW)),
 	}
 	if !compactH {
 		lines = append(lines, m.Theme.RuleLine(innerW))

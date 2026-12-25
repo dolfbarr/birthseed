@@ -235,10 +235,11 @@ export function shouldIgnoreGlobalShortcut(targetTagName, hasOpenDialog) {
 }
 
 // Content-shaped animated Skeleton Loaders (reduced-motion safe via CSS)
-export function renderSkeleton(variant = 'kpi-table') {
+export function renderSkeleton(variant = 'kpi-table', lang = 'en') {
+  const lbl = lang === 'ru' ? 'Загрузка' : 'Loading';
   if (variant === 'profile') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="Loading">
+      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
         <div class="card-grid-2">
           <div class="skeleton-card"><div class="skeleton-line sk-w-45 sk-h-lg"></div><div class="skeleton-line sk-w-80"></div><div class="skeleton-line sk-w-65"></div><div class="skeleton-line sk-w-90"></div></div>
           <div class="skeleton-card"><div class="skeleton-line sk-w-45 sk-h-lg"></div><div class="skeleton-line sk-w-90"></div><div class="skeleton-line sk-w-75"></div><div class="skeleton-line sk-w-85"></div></div>
@@ -247,14 +248,14 @@ export function renderSkeleton(variant = 'kpi-table') {
   }
   if (variant === 'map') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="Loading">
+      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
         <div class="skeleton-card skeleton-map-box"></div>
         <div class="skeleton-kpi-grid"><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div></div>
       </div>`;
   }
   if (variant === 'cards') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="Loading">
+      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
         <div class="card-grid-2">
           <div class="skeleton-card"><div class="skeleton-line sk-w-60 sk-h-lg"></div><div class="skeleton-line sk-w-90"></div><div class="skeleton-line sk-w-70"></div></div>
           <div class="skeleton-card"><div class="skeleton-line sk-w-50 sk-h-lg"></div><div class="skeleton-line sk-w-85"></div><div class="skeleton-line sk-w-65"></div></div>
@@ -262,7 +263,7 @@ export function renderSkeleton(variant = 'kpi-table') {
       </div>`;
   }
   return `
-    <div class="skeleton-stack" aria-busy="true" aria-label="Loading">
+    <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
       <div class="skeleton-kpi-grid"><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div></div>
       <div class="skeleton-card">
         <div class="skeleton-line sk-w-35 sk-h-lg"></div>

@@ -168,7 +168,7 @@ func (e *Engine) wireQuerySocialPersonDetail(lang string, params json.RawMessage
 
 	traitsText := make([]string, 0, len(pc.Traits))
 	for _, tr := range pc.Traits {
-		traitsText = append(traitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
+		traitsText = append(traitsText, e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.trait."+tr, nil), targetID, 0))
 	}
 
 	out.Meta["entity_id"] = wire.NewEntityIDStr(targetID)

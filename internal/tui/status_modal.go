@@ -568,7 +568,7 @@ func (m *Model) renderAllPillarsOverview(w int, pHits *[]PaneHit, vs sim.VitalSt
 	out = append(out, "")
 	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Stress Drivers", "Главные факторы стресса"), vs.StressDrivers, 4, "")...)
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Bandwidth Load", "Основные нагрузки BW"), vs.BWDrivers, 4, "")...)
+	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Bandwidth Load", "Основные нагрузки"), vs.BWDrivers, 4, "")...)
 	if len(vs.Conditions) > 0 || len(vs.RecentShocks) > 0 {
 		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Conditions & Recent Shocks", "Состояния и недавние шоки"), w, m.Theme.ASCII)))
 		for _, c := range vs.Conditions {
@@ -708,7 +708,7 @@ func (m *Model) renderBandwidthPillar(w int, vs sim.VitalStatusBreakdownView) []
 		headroomTxt = fmt.Sprintf("%d %s", -vs.BandwidthHeadroom, pickLang(ru, "OVERLOAD", "ПЕРЕГРУЗ"))
 	}
 	out := []string{
-		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Cognitive Bandwidth & Burnout Strain", "Когнитивный ресурс (BW) и выгорание"), w, m.Theme.ASCII)),
+		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Cognitive Bandwidth & Burnout Strain", "Когнитивный ресурс и выгорание"), w, m.Theme.ASCII)),
 	}
 	out = append(out, RenderWrappedKV(pickLang(ru, "Utilization:", "Использование:"),
 		fmt.Sprintf("%d / %d (%s)", vs.BandwidthUsed, vs.BandwidthCap, headroomTxt),

@@ -240,10 +240,43 @@ export function renderDynamicSettingsOptions() {
   if ($('set-pause-reflect')) $('set-pause-reflect').checked = Boolean(state.pauseAndReflect);
   if ($('set-hide-cards-auto')) $('set-hide-cards-auto').checked = Boolean(state.hideDecisionCardsAuto);
   if ($('set-tutorial-hints')) $('set-tutorial-hints').checked = Boolean(state.tutorialHintsEnabled);
-  if ($('set-default-cadence')) $('set-default-cadence').value = state.defaultCadence || '1m';
-  if ($('set-storyteller-preset')) $('set-storyteller-preset').value = state.storytellerPreset || 'balanced';
-  if ($('set-pronoun-policy')) $('set-pronoun-policy').value = state.pronounPolicy || 'current';
-  if ($('set-autopilot-preset')) $('set-autopilot-preset').value = state.autopilotPreset || 'balanced';
+  if ($('set-default-cadence')) {
+    const el = $('set-default-cadence');
+    el.innerHTML = [
+      ['1m', ru ? '1 месяц' : '1 Month'],
+      ['3m', ru ? '3 месяца' : '3 Months'],
+      ['12m', ru ? '12 месяцев' : '12 Months'],
+    ].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    el.value = state.defaultCadence || '1m';
+  }
+  if ($('set-storyteller-preset')) {
+    const el = $('set-storyteller-preset');
+    el.innerHTML = [
+      ['calm', ru ? 'Спокойный' : 'Calm'],
+      ['balanced', ru ? 'Сбалансированный' : 'Balanced'],
+      ['intense', ru ? 'Насыщенный' : 'Intense'],
+    ].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    el.value = state.storytellerPreset || 'balanced';
+  }
+  if ($('set-pronoun-policy')) {
+    const el = $('set-pronoun-policy');
+    el.innerHTML = [
+      ['current', ru ? 'Текущие местоимения' : 'Current Pronouns'],
+      ['historical', ru ? 'Исторические местоимения' : 'Historical Pronouns'],
+    ].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    el.value = state.pronounPolicy || 'current';
+  }
+  if ($('set-autopilot-preset')) {
+    const el = $('set-autopilot-preset');
+    el.innerHTML = [
+      ['personality_driven', ru ? 'По характеру' : 'Personality-Driven'],
+      ['balanced', ru ? 'Сбалансированный' : 'Balanced'],
+      ['ambitious', ru ? 'Амбициозный' : 'Ambitious'],
+      ['cautious', ru ? 'Осторожный' : 'Cautious'],
+      ['underworld', ru ? 'Теневой' : 'Underworld'],
+    ].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    el.value = state.autopilotPreset || 'balanced';
+  }
   const ms = state.autopilotMilestones || {};
   if ($('set-ap-ms-marriage')) $('set-ap-ms-marriage').checked = ms.marriage_or_proposal !== false;
   if ($('set-ap-ms-child')) $('set-ap-ms-child').checked = ms.child_birth_or_adoption !== false;

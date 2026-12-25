@@ -242,15 +242,15 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 
 	// Toolbar row: 3-bucket tabs ([1] Earned | [2] Eligible Now | [3] Browse All) + Cash (UP-14).
 	bucketTabs := []string{
-		fmt.Sprintf(pickLang(ru, "[1] Earned (%d)", "[1] Получены (%d)"), earnedCnt),
-		fmt.Sprintf(pickLang(ru, "[2] Eligible Now (%d)", "[2] Доступны (%d)"), eligCnt),
-		fmt.Sprintf(pickLang(ru, "[3] Browse All (%d)", "[3] Все (%d)"), len(allRows)),
+		m.trParams("ui.tui.cred.tab_earned", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(earnedCnt))}),
+		m.trParams("ui.tui.cred.tab_elig", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(eligCnt))}),
+		m.trParams("ui.tui.cred.tab_all", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(allRows)))}),
 	}
 	if compact {
 		bucketTabs = []string{
-			fmt.Sprintf(pickLang(ru, "[1]Own(%d)", "[1]Есть(%d)"), earnedCnt),
-			fmt.Sprintf(pickLang(ru, "[2]Elig(%d)", "[2]Дост(%d)"), eligCnt),
-			fmt.Sprintf(pickLang(ru, "[3]All(%d)", "[3]Все(%d)"), len(allRows)),
+			m.trParams("ui.tui.cred.tab_earned_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(earnedCnt))}),
+			m.trParams("ui.tui.cred.tab_elig_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(eligCnt))}),
+			m.trParams("ui.tui.cred.tab_all_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(allRows)))}),
 		}
 	}
 	var tabParts []string
@@ -278,7 +278,7 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		}
 		tx += tw + 2
 	}
-	cashTxt := fmt.Sprintf("%s: %s", pickLang(ru, "Cash", "Деньги"), m.formatMoney(cv.CashLocal, cv.CashCurrency))
+	cashTxt := fmt.Sprintf("%s: %s", m.tr("ui.tui.cred.cash"), m.formatMoney(cv.CashLocal, cv.CashCurrency))
 	lines = append(lines,
 		joinLeftRightOpt(strings.Join(tabParts, "  "), m.Theme.Muted.Render(cashTxt), innerW, m.Theme.ASCII),
 		m.Theme.RuleLine(innerW),
@@ -383,9 +383,7 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		renderSection(m.tr("ui.credentials_modal.licenses_hdr"), bucketLic, 0)
 		renderSection(m.tr("ui.credentials_modal.certs_hdr"), bucketCert, len(bucketLic))
 		if len(rows) == 0 {
-			emptyMsg := pickLang(ru,
-				"No licenses or certifications in this tab. Press [1-3] or [A] to browse all paths.",
-				"В этом разделе пока нет лицензий. Нажмите [1-3] или [A], чтобы просмотреть все отрасли.")
+			emptyMsg := m.tr("ui.tui.cred.empty_tab")
 			b = append(b, WrapStyledLines(emptyMsg, w, m.Theme.Muted)...)
 		}
 		b = append(b, "")

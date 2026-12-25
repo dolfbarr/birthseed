@@ -165,7 +165,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		ActorValue:    lifeActor,
 		BenchmarkText: lifeBench,
 		DeltaText:     lifeDelta,
-		SourceNote:    "UN WPP",
+		SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.un_wpp", nil)),
 		ScorePct:      kernel.Clamp((float64(pc.AgeYears)/math.Max(1, v.BirthLifeExpectancy))*75.0, 0, 100),
 	})
 
@@ -179,7 +179,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		ActorValue:    fmt.Sprintf("%.0f/100", eduVal),
 		BenchmarkText: eduBench,
 		DeltaText:     eduDelta,
-		SourceNote:    "World Bank / OECD",
+		SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.wb_oecd", nil)),
 		ScorePct:      kernel.Clamp(eduVal, 0, 100),
 	})
 
@@ -191,13 +191,17 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		giniKey = "modern.reflection.gini.low"
 	}
 	giniLabel := e.RenderTextRef(lang, kernel.NewTextRef(giniKey, nil))
+	giniCountryDelta := v.BirthCountryName
+	if giniCountryDelta == "" {
+		giniCountryDelta = v.BirthCountryISO3
+	}
 	v.Metrics = append(v.Metrics, LifeReflectionMetric{
 		ID:            "income_gini",
 		Label:         e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.income_gini", nil)),
 		ActorValue:    fmt.Sprintf("%.2f", v.BirthIncomeGini),
 		BenchmarkText: giniLabel,
-		DeltaText:     v.BirthCountryISO3,
-		SourceNote:    "World Bank SDG 10",
+		DeltaText:     giniCountryDelta,
+		SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.wb_sdg10", nil)),
 		ScorePct:      kernel.Clamp((1.0-v.BirthIncomeGini)*100.0, 0, 100),
 	})
 
@@ -209,7 +213,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		ActorValue:    fmt.Sprintf("%d", visited),
 		BenchmarkText: "186",
 		DeltaText:     fmt.Sprintf("%.1f%%", float64(visited)/186.0*100.0),
-		SourceNote:    "Local World Atlas",
+		SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.local_atlas", nil)),
 		ScorePct:      kernel.Clamp(float64(visited)/25.0*100.0, 0, 100),
 	})
 
@@ -222,9 +226,9 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		ID:            "echoes",
 		Label:         e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.echoes", nil)),
 		ActorValue:    fmt.Sprintf("%d/%d", v.MemoryAnchorsEchoed, v.MemoryAnchorsTotal),
-		BenchmarkText: fmt.Sprintf("%d max", modern.MaxMemoryAnchors),
+		BenchmarkText: e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.bench_max", map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxMemoryAnchors)})),
 		DeltaText:     fmt.Sprintf("%.0f%%", echoPct),
-		SourceNote:    "Memory Anchors",
+		SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.memory_anchors", nil)),
 		ScorePct:      kernel.Clamp(echoPct, 0, 100),
 	})
 
@@ -252,9 +256,9 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 				ID:            "hall_rank",
 				Label:         e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.hall_rank", nil)),
 				ActorValue:    fmt.Sprintf("P%.0f", v.LocalHallWealthPct),
-				BenchmarkText: fmt.Sprintf("%d runs", v.LocalHallRunsCount),
-				DeltaText:     fmt.Sprintf("Age P%.0f", v.LocalHallLongevityPct),
-				SourceNote:    "Local Hall of Fame",
+				BenchmarkText: e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.bench_runs", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(v.LocalHallRunsCount))})),
+				DeltaText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.delta_age_pct", map[string]kernel.ParamValue{"Pct": kernel.IntParam(int64(math.Round(v.LocalHallLongevityPct)))})),
+				SourceNote:    e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.src.local_hof", nil)),
 				ScorePct:      v.LocalHallWealthPct,
 			})
 		}
@@ -460,6 +464,16 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 	// 6. v2.15.0 E5: 3 Deterministic Offline Cohort Peers & Offline Humanitarian NGO Directory ("The World This Life Met").
 	peers := modern.GenerateCohortPeers(ws.Seed, actor.ID, pc.AgeYears, lang)
 	for i := range peers {
+		if peers[i].NameKey != "" {
+			if rendered := e.RenderTextRef(lang, kernel.NewTextRef(peers[i].NameKey, nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+				peers[i].Name = rendered
+			}
+		}
+		if peers[i].CountryKey != "" {
+			if rendered := e.RenderTextRef(lang, kernel.NewTextRef(peers[i].CountryKey, nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+				peers[i].CountryName = rendered
+			}
+		}
 		peers[i].SummaryText = e.RenderTextRef(lang, kernel.NewTextRef(peers[i].MilestoneKey, nil))
 	}
 	v.CohortPeers = peers
@@ -475,6 +489,11 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 	}
 	ngos := modern.MatchHumanitarianNGOs(ngoCtx)
 	for i := range ngos {
+		if ngos[i].NameKey != "" {
+			if rendered := e.RenderTextRef(lang, kernel.NewTextRef(ngos[i].NameKey, nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+				ngos[i].Name = rendered
+			}
+		}
 		ngos[i].FocusText = e.RenderTextRef(lang, kernel.NewTextRef(ngos[i].FocusKey, nil))
 	}
 	v.HumanitarianNGOs = ngos
@@ -510,15 +529,37 @@ func (e *Engine) BuildBiographyPrompt(lang string) string {
 	var b strings.Builder
 	b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.ai_prompt_header", nil)))
 	b.WriteString("\n\n")
-	fmt.Fprintf(&b, "- Subject: %s | Age: %d | Net Worth: %s | Countries Visited: %d\n", name, pc.AgeYears, nwStr, max(1, len(pc.VisitedISO3s)))
+	b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.bio_subject_line", map[string]kernel.ParamValue{
+		"Name":      kernel.StrParam(name),
+		"Age":       kernel.IntParam(int64(pc.AgeYears)),
+		"NetWorth":  kernel.StrParam(nwStr),
+		"Countries": kernel.IntParam(int64(max(1, len(pc.VisitedISO3s)))),
+	})))
+	b.WriteByte('\n')
 	if len(pc.Traits) > 0 {
-		fmt.Fprintf(&b, "- Traits: %s\n", strings.Join(pc.Traits, ", "))
+		traitsLocalized := make([]string, 0, len(pc.Traits))
+		for _, tr := range pc.Traits {
+			lbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil))
+			if lbl == "" || strings.HasPrefix(lbl, "[missing:") {
+				lbl = tr
+			}
+			traitsLocalized = append(traitsLocalized, lbl)
+		}
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.bio_traits_line", map[string]kernel.ParamValue{
+			"Traits": kernel.StrParam(strings.Join(traitsLocalized, ", ")),
+		})))
+		b.WriteByte('\n')
 	}
 	if pc.CustomEpitaph != "" {
-		fmt.Fprintf(&b, "- Epitaph: %s\n", pc.CustomEpitaph)
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.bio_epitaph_line", map[string]kernel.ParamValue{
+			"Epitaph": kernel.StrParam(pc.CustomEpitaph),
+		})))
+		b.WriteByte('\n')
 	}
 	if len(pc.StarredChronicleSeqs) > 0 {
-		b.WriteString("\nStarred Moments:\n")
+		b.WriteByte('\n')
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.bio_starred_hdr", nil)))
+		b.WriteByte('\n')
 		starSet := make(map[uint64]bool, len(pc.StarredChronicleSeqs))
 		for _, seq := range pc.StarredChronicleSeqs {
 			starSet[seq] = true
@@ -530,7 +571,9 @@ func (e *Engine) BuildBiographyPrompt(lang string) string {
 		}
 	}
 	if len(pc.PlayerNotes) > 0 {
-		b.WriteString("\nPersonal Notes:\n")
+		b.WriteByte('\n')
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.bio_notes_hdr", nil)))
+		b.WriteByte('\n')
 		for _, note := range pc.PlayerNotes {
 			fmt.Fprintf(&b, "* [%s] %s\n", e.FormatTickDate(note.Tick, lang), note.Text)
 		}
@@ -558,13 +601,30 @@ func (e *Engine) BuildPlainTextLifeSummary(lang string) string {
 	}
 	nwStr := e.FormatDisplayMoney(e.NetWorthUSD(actor.ID), kernel.ReserveCurrency)
 	var b strings.Builder
-	fmt.Fprintf(&b, "BIRTHSEED LIFE SUMMARY — %s (Age %d)\n", name, pc.AgeYears)
-	fmt.Fprintf(&b, "Seed: %d | Net Worth: %s | Countries: %d | Gen: %d\n", ws.Seed, nwStr, max(1, len(pc.VisitedISO3s)), modern.EffectiveDynastyGeneration(pc))
+	b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.summary_header", map[string]kernel.ParamValue{
+		"Name": kernel.StrParam(name),
+		"Age":  kernel.IntParam(int64(pc.AgeYears)),
+	})))
+	b.WriteByte('\n')
+	b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.summary_stats", map[string]kernel.ParamValue{
+		"Seed":      kernel.StrParam(fmt.Sprintf("%d", ws.Seed)),
+		"NetWorth":  kernel.StrParam(nwStr),
+		"Countries": kernel.IntParam(int64(max(1, len(pc.VisitedISO3s)))),
+		"Gen":       kernel.IntParam(int64(modern.EffectiveDynastyGeneration(pc))),
+	})))
+	b.WriteByte('\n')
 	if pc.CustomEpitaph != "" {
-		fmt.Fprintf(&b, "Epitaph: %q\n", pc.CustomEpitaph)
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.summary_epitaph", map[string]kernel.ParamValue{
+			"Epitaph": kernel.StrParam(pc.CustomEpitaph),
+		})))
+		b.WriteByte('\n')
 	}
 	if len(pc.StarredChronicleSeqs) > 0 {
-		fmt.Fprintf(&b, "Starred Highlights: %d | Journal Notes: %d\n", len(pc.StarredChronicleSeqs), len(pc.PlayerNotes))
+		b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.summary_highlights", map[string]kernel.ParamValue{
+			"Starred": kernel.IntParam(int64(len(pc.StarredChronicleSeqs))),
+			"Notes":   kernel.IntParam(int64(len(pc.PlayerNotes))),
+		})))
+		b.WriteByte('\n')
 	}
 	return b.String()
 }

@@ -337,10 +337,11 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.engine.WireCommandCatalogLocalized(s.langFromParamsLocked(params)), nil, nil
 	case "challenge.weekly":
 		spec := sim.WeeklyChallengeForTime(time.Now().UTC(), s.engine.Bundle.SimPackHash())
-		return sim.SummarizeChallenge(spec), nil, nil
+		return s.engine.SummarizeChallenge(s.langFromParamsLocked(params), spec), nil, nil
 	case "challenge.decode":
 		var req struct {
 			Code string `json:"code"`
+			Lang string `json:"lang"`
 		}
 		if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Code) == "" {
 			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "code is required"}, nil
@@ -349,7 +350,7 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		if err != nil {
 			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
 		}
-		return sim.SummarizeChallenge(spec), nil, nil
+		return s.engine.SummarizeChallenge(s.effectiveLangLocked(req.Lang), spec), nil, nil
 	case "challenge.start":
 		return s.handleChallengeStartLocked(ctx, params)
 	case "query.launch_catalog":
@@ -1016,7 +1017,7 @@ func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.Raw
 	}
 	s.applyPrefsToEngineLocked(eng)
 
-	sum := sim.SummarizeChallenge(spec)
+	sum := eng.SummarizeChallenge(s.prefs.Lang, spec)
 	tlID := fmt.Sprintf("ch-%d", time.Now().UTC().UnixNano())
 	tlName := strings.TrimSpace(req.Name)
 	if tlName == "" {

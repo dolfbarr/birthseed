@@ -62,7 +62,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		nat := e.resolveDisplayNationality(lang, ws, pc)
 		traitsText := make([]string, 0, len(pc.Traits))
 		for _, tr := range pc.Traits {
-			traitsText = append(traitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
+			traitsText = append(traitsText, e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.trait."+tr, nil), otherID, 0))
 		}
 		relKind := rel.Kind
 		if pc.IsPeer || isPeer {

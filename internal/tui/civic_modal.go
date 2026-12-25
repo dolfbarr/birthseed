@@ -128,7 +128,7 @@ func (m *Model) buildCivicParliamentLegacyRows(cv sim.CivicOfficeView) []civicAc
 	)
 
 	// 3. J4 Post-Presidency & Elder Statesperson Loop.
-	rawMem, _ := sim.MarshalPayload(sim.PublishPoliticalMemoirPayload{Title: "Memoirs of Public Service"})
+	rawMem, _ := sim.MarshalPayload(sim.PublishPoliticalMemoirPayload{Title: m.tr("modern.civic.default_memoir_title")})
 	addCmd(
 		m.tr("ui.cmd.publish_political_memoir"),
 		m.tr("ui.cmd.publish_political_memoir_sub"),
@@ -232,7 +232,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdCastElectionVote, Payload: raw})
 	case "f":
-		raw, _ := sim.MarshalPayload(sim.FoundPoliticalPartyPayload{Name: "Civic Renewal Movement", EconAxis: 0.15, InstAxis: 0.65})
+		raw, _ := sim.MarshalPayload(sim.FoundPoliticalPartyPayload{Name: m.tr("modern.civic.default_party_name"), EconAxis: 0.15, InstAxis: 0.65})
 		m.popModal("civic")
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdFoundPoliticalParty, Payload: raw})
@@ -418,7 +418,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			rowLines = append(rowLines, len(bLines))
 			badge := r.RoleBadge
 			if badge == "" {
-				badge = fmt.Sprintf("R%d", r.Rung)
+				badge = m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(r.Rung))})
 			}
 			badgeCol := padRightCols(badge, 4)
 			prefix := "  " + badgeCol + " "
@@ -505,9 +505,10 @@ func (m *Model) RenderCivicModal(width, height int) string {
 				prefix = "> "
 				st = m.Theme.Selected
 			}
-			tail := fmt.Sprintf("[R%d+ · %s]", pol.MinRung, pol.OddsText)
+			rungPlus := m.trParams("ui.tui.rung_plus", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(pol.MinRung))})
+			tail := fmt.Sprintf("[%s · %s]", rungPlus, pol.OddsText)
 			if !pol.Eligible && pol.BlockReason != "" {
-				tail = fmt.Sprintf("[R%d+] %s", pol.MinRung, pol.BlockReason)
+				tail = fmt.Sprintf("[%s] %s", rungPlus, pol.BlockReason)
 			}
 			pLblW := 40
 			if compact {
