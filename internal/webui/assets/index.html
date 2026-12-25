@@ -9,20 +9,23 @@
 <body>
   <header class="topbar" role="banner">
     <div class="topbar-group topbar-brand">
+      <button id="btn-main-menu" class="cmd-btn icon-only cmd-ghost" type="button" title="Main Menu" aria-label="Main Menu">
+        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-menu"></use></svg>
+      </button>
       <span id="hud-identity" class="hud-identity">Loading…</span>
       <span class="topbar-vdiv" aria-hidden="true"></span>
       <span id="hud-date-chip" class="hud-date-chip">--</span>
     </div>
 
     <div class="topbar-group topbar-transport" role="group" aria-label="Simulation Time Controls">
-      <button id="btn-play" class="cmd-btn cmd-primary" type="button" title="Play / Pause">
+      <button id="btn-play" class="cmd-btn cmd-primary" type="button" title="Play / Pause (Space)">
         <svg class="ico" aria-hidden="true"><use id="ico-play-use" href="icons.svg#i-play"></use></svg>
         <span id="lbl-play">Play</span>
       </button>
       <div class="btn-seg">
-        <button id="btn-speed" class="seg-btn seg-active" type="button" title="Cycle Playback Speed">1x</button>
+        <button id="btn-speed" class="seg-btn seg-active" type="button" title="Cycle Playback Speed (1–5)">1x</button>
         <span class="seg-div" aria-hidden="true"></span>
-        <button id="btn-step-1" class="seg-btn" type="button" title="Advance 1 month">+1m</button>
+        <button id="btn-step-1" class="seg-btn" type="button" title="Advance 1 month (.)">+1m</button>
         <button id="btn-step-3" class="seg-btn" type="button" title="Advance 3 months">+3m</button>
         <button id="btn-step-12" class="seg-btn" type="button" title="Advance 12 months">+12m</button>
         <span class="seg-div" aria-hidden="true"></span>
@@ -38,16 +41,18 @@
     </div>
 
     <div class="topbar-group topbar-controls">
-      <button id="btn-save" class="cmd-btn cmd-save-cta" type="button" title="Save Current Timeline Snapshot">
-        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-save"></use></svg>
+      <button id="btn-actions" class="cmd-btn cmd-ghost" type="button" title="Action Command Palette (Ctrl+K or /)">
+        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-command"></use></svg>
+        <span id="lbl-actions">Actions</span>
+      </button>
+      <button id="btn-save" class="cmd-btn cmd-save-cta" type="button" title="Quick Save Snapshot (F5 / Ctrl+S)">
+        <svg class="ico-xs" aria-hidden="true"><use id="ico-save-use" href="icons.svg#i-save"></use></svg>
         <span id="lbl-save">Save</span>
       </button>
-      <button id="btn-launch" class="cmd-btn cmd-ghost" type="button" title="New Life, Sandbox &amp; Mod Packs">
-        <span id="lbl-launch">New Life</span>
-      </button>
-      <button id="btn-settings" class="cmd-btn icon-only" type="button" title="Settings" aria-label="Settings">
+      <button id="btn-settings" class="cmd-btn icon-only" type="button" title="Settings (F2)" aria-label="Settings">
         <svg class="ico" aria-hidden="true"><use href="icons.svg#i-settings"></use></svg>
       </button>
+      <div id="topbar-win-controls" class="topbar-win-controls hidden" role="group" aria-label="Window Controls"></div>
     </div>
   </header>
 
@@ -156,6 +161,9 @@
         <span id="center-badge" class="hidden" aria-hidden="true"></span>
       </div>
 
+      <!-- Persistent Conscription / Incarceration Regime Banner (UP-53) -->
+      <div id="regime-banner" class="regime-banner hidden" role="status" aria-live="polite"></div>
+
       <!-- Parked Minimized Decision Banner (shown when user minimizes #dlg-interrupt to inspect tabs!) -->
       <div id="minimized-decision-banner" class="minimized-decision-banner hidden" role="region" aria-label="Pending Decision">
         <div class="min-dec-left">
@@ -237,11 +245,15 @@
             </div>
             <div class="sub-nav-inline chron-cat-pills" id="chron-filters">
               <button class="filter-pill active" data-chron-cat="all" type="button">All</button>
+              <button class="filter-pill" data-chron-cat="life" type="button">Life</button>
               <button class="filter-pill" data-chron-cat="career" type="button">Career</button>
               <button class="filter-pill" data-chron-cat="finance" type="button">Finance</button>
-              <button class="filter-pill" data-chron-cat="social" type="button">Family</button>
               <button class="filter-pill" data-chron-cat="health" type="button">Health</button>
-              <button class="filter-pill" data-chron-cat="event" type="button">Choices</button>
+              <button class="filter-pill" data-chron-cat="social" type="button">Family &amp; Social</button>
+              <button class="filter-pill" data-chron-cat="civic" type="button">Civic</button>
+              <button class="filter-pill" data-chron-cat="world" type="button">World</button>
+              <button class="filter-pill" data-chron-cat="legal" type="button">Legal</button>
+              <button class="filter-pill" data-chron-cat="education" type="button">Education</button>
             </div>
             <div id="on-this-day-strip" class="card otd-card hidden"></div>
             <div id="chronicle-list" class="chronicle-list"></div>
@@ -258,28 +270,22 @@
             <button class="sub-pill active" data-life-sub="profile" type="button">Profile &amp; Identity</button>
             <button class="sub-pill" data-life-sub="career" type="button">Career</button>
             <button class="sub-pill" data-life-sub="education" type="button">Education &amp; Credentials</button>
-            <button class="sub-pill" data-life-sub="health" type="button">Health &amp; Lifestyle</button>
+            <button class="sub-pill" data-life-sub="health" type="button">Health</button>
+            <button class="sub-pill" data-life-sub="lifestyle" type="button">Lifestyle</button>
             <button class="sub-pill" data-life-sub="housing" type="button">Housing</button>
             <button class="sub-pill" data-life-sub="benchmarks" type="button">Benchmarks</button>
           </div>
           <div id="life-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Group 3: Money -->
+        <!-- Group 3: Money (Laser-Focused: Planners relocated to World UP-28, Audit Ledger to Settings->Tools UP-29) -->
         <div id="panel-money" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-money">
           <div class="sub-nav" role="group" aria-label="Money Views">
             <button class="sub-pill active" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
-            <button class="sub-pill" data-money-sub="balance" type="button">Balance Sheet &amp; Loans</button>
+            <button class="sub-pill" data-money-sub="balance" type="button">Balance &amp; Credit</button>
             <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
             <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
             <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
-            <button class="sub-pill" data-money-sub="planners" type="button">Planners</button>
-            <button class="sub-pill" data-money-sub="ledger" type="button">Audit Ledger</button>
-          </div>
-          <div id="money-planners-sub" class="sub-nav-inline hidden">
-            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
-            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
-            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
           <div id="money-markets-wrap" class="hidden">
             <div id="portfolio-summary" class="kpi-strip"></div>
@@ -290,14 +296,18 @@
           <div id="money-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Group 4: World -->
+        <!-- Group 4: World (Unified Interactive World Atlas + Relocated Planners + World News & Exposure + Remittances) -->
         <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
           <div class="sub-nav" role="group" aria-label="World Views">
-            <button class="sub-pill active" data-world-sub="map" type="button">World Map</button>
-            <button class="sub-pill" data-world-sub="macro" type="button">186 Countries</button>
-            <button class="sub-pill" data-world-sub="mobility" type="button">Visas &amp; Travel</button>
-            <button class="sub-pill" data-world-sub="geo" type="button">Geopolitics</button>
+            <button class="sub-pill active" data-world-sub="map" type="button">World Atlas</button>
+            <button class="sub-pill" data-world-sub="planners" type="button">Planners</button>
+            <button class="sub-pill" data-world-sub="news" type="button">World News &amp; Affairs</button>
             <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
+          </div>
+          <div id="world-planners-sub" class="sub-nav-inline hidden">
+            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
+            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
+            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
           <div id="world-content" class="panel-body-stack"></div>
         </div>
@@ -324,12 +334,21 @@
       </div>
     </section>
 
-    <!-- RIGHT PANE: Floating Vital Causes + Close Bonds (+ Active Opportunities only when non-empty) -->
+    <!-- RIGHT PANE: Top-Visible Opportunities (UP-63) + 3-Bar Vitals (UP-06) + Close Bonds -->
     <aside class="pane pane-right" aria-label="Diagnostics and Opportunities">
       <div class="pane-scroll">
+        <section class="side-card hidden" id="opps-card">
+          <div id="lbl-opps" class="side-card-title">Active Opportunities</div>
+          <div id="opps-list" class="compact-list"></div>
+        </section>
+
         <section class="side-card" id="vitals-card">
           <div class="section-header-row">
             <h2 id="lbl-vitals" class="side-card-title">Vital Causes</h2>
+            <button id="btn-open-vitals" class="link-btn" type="button" title="Open Vitals Inspector (W)">
+              <span id="lbl-vitals-inspect">Inspect</span>
+              <kbd class="keycap">W</kbd>
+            </button>
           </div>
           <div id="vitals-inspector" class="vitals-stack"></div>
         </section>
@@ -341,11 +360,6 @@
           </div>
           <div id="kinship-list" class="bonds-list"></div>
         </section>
-
-        <section class="side-card hidden" id="opps-card">
-          <div id="lbl-opps" class="side-card-title">Active Opportunities</div>
-          <div id="opps-list" class="compact-list"></div>
-        </section>
       </div>
       <span id="footer-seq" class="hidden" aria-hidden="true"></span>
     </aside>
@@ -353,20 +367,52 @@
 
   <footer class="bottombar" role="contentinfo">
     <div id="footer-hotkeys" class="footer-shortcuts" role="group" aria-label="Keyboard Shortcuts">
-      <button id="foot-btn-step" class="footer-shortcut-btn" type="button"><kbd class="keycap">Space</kbd> <span id="lbl-foot-step">+1m</span></button>
-      <button id="foot-btn-launch" class="footer-shortcut-btn" type="button"><kbd class="keycap">F5</kbd> <span id="lbl-foot-launch">New Life</span></button>
-      <button id="foot-btn-log" class="footer-shortcut-btn" type="button"><kbd class="keycap">B</kbd> <span id="lbl-foot-log">Book / Log</span></button>
-      <button id="foot-btn-settings" class="footer-shortcut-btn" type="button"><kbd class="keycap">F2</kbd> <span id="lbl-foot-settings">Settings</span></button>
+      <button id="foot-btn-play" class="footer-shortcut-btn" type="button"><kbd class="keycap">Space</kbd> <span id="lbl-foot-play">Play / Pause</span></button>
+      <button id="foot-btn-step" class="footer-shortcut-btn" type="button"><kbd class="keycap">.</kbd> <span id="lbl-foot-step">+1m</span></button>
+      <button id="foot-btn-actions" class="footer-shortcut-btn" type="button"><kbd class="keycap">Ctrl+K</kbd> <span id="lbl-foot-actions">Actions</span></button>
+      <button id="foot-btn-save" class="footer-shortcut-btn" type="button"><kbd class="keycap">F5</kbd> <span id="lbl-foot-save">Save</span></button>
+      <button id="foot-btn-load" class="footer-shortcut-btn" type="button"><kbd class="keycap">F9</kbd> <span id="lbl-foot-load">Load</span></button>
       <button id="foot-btn-help" class="footer-shortcut-btn" type="button"><kbd class="keycap">?</kbd> <span id="lbl-foot-help">Shortcuts</span></button>
     </div>
     <div class="bottombar-right">
-      <button id="btn-resync" class="link-btn" type="button">
-        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-refresh"></use></svg>
-        <span id="lbl-refresh">Refresh</span>
+      <button id="btn-in-progress" class="footer-pill-btn hidden" type="button" aria-haspopup="dialog" aria-expanded="false">
+        <span class="status-dot pos" aria-hidden="true"></span>
+        <span id="lbl-in-progress">In Progress</span>
+        <span id="in-progress-count" class="num bold">0</span>
+      </button>
+      <button id="btn-notifications" class="footer-pill-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Notification History">
+        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-bell"></use></svg>
+        <span id="notif-unread-badge" class="notif-badge hidden">0</span>
       </button>
       <span id="footer-version" class="footer-ver">Birthseed</span>
     </div>
   </footer>
+
+  <!-- Footer Popover: Active Processes (UP-68) -->
+  <div id="in-progress-popover" class="footer-popover hidden" role="dialog" aria-label="In Progress">
+    <div class="footer-popover-head">
+      <strong id="lbl-in-progress-head" class="side-card-title">In Progress</strong>
+      <button id="btn-close-in-progress" class="cmd-btn icon-only cmd-ghost" type="button" aria-label="Close"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+    </div>
+    <div id="in-progress-list" class="footer-popover-body"></div>
+  </div>
+
+  <!-- Footer Drawer: Notification History Archive (UP-44) -->
+  <div id="notif-drawer" class="footer-popover notif-drawer hidden" role="dialog" aria-label="Notifications">
+    <div class="footer-popover-head">
+      <strong id="lbl-notif-head" class="side-card-title">Notifications</strong>
+      <div class="footer-btn-group">
+        <button id="btn-notif-clear" class="link-btn" type="button">Clear</button>
+        <button id="btn-close-notif" class="cmd-btn icon-only cmd-ghost" type="button" aria-label="Close"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+    </div>
+    <div id="notif-filter-row" class="sub-nav-inline notif-filter-row">
+      <button class="filter-pill active" data-notif-filter="all" type="button">All</button>
+      <button class="filter-pill" data-notif-filter="milestone" type="button">Milestones</button>
+      <button class="filter-pill" data-notif-filter="error" type="button">Alerts</button>
+    </div>
+    <div id="notif-list" class="footer-popover-body"></div>
+  </div>
 
   <!-- Focused Decision Interrupt Modal (Minimizable via Button or Esc so Player Can Inspect Tabs!) -->
   <dialog id="dlg-interrupt" class="modal-dialog interrupt-dialog" aria-labelledby="dlg-interrupt-title">
@@ -384,7 +430,9 @@
         </div>
       </div>
       <div class="modal-body">
-        <div id="intr-autoresume-pill" class="pill pill-accent hidden"></div>
+        <div class="intr-autoresume-slot">
+          <div id="intr-autoresume-pill" class="pill pill-accent" aria-hidden="true"></div>
+        </div>
         <p id="intr-body" class="interrupt-body"></p>
         <div id="intr-choices" class="interrupt-choices-col"></div>
       </div>
@@ -437,15 +485,10 @@
             </div>
             <div id="cmd-selected-desc" class="muted small-note"></div>
             <div id="cmd-schema-form" class="schema-form"></div>
-            <details class="adv-json">
-              <summary id="lbl-adv-payload" class="muted small-note">Advanced Parameters</summary>
-              <textarea id="cmd-payload" class="code-input" rows="4" spellcheck="false">{}</textarea>
-            </details>
-            <div class="modal-btn-row">
-              <button id="btn-cmd-preview" class="cmd-btn" type="button">Check Impact</button>
-              <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">Execute Action</button>
-            </div>
             <div id="cmd-preview-box" class="preview-box"></div>
+            <div class="modal-btn-row modal-btn-end">
+              <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button" disabled>Execute Action</button>
+            </div>
           </div>
         </div>
       </div>
@@ -504,16 +547,16 @@
       <div class="modal-body launch-modal-grid">
         <div class="launch-main-col">
           <div class="center-tabs launch-mode-tabs" role="tablist" aria-label="Launch Mode">
-            <button class="center-tab" data-launch-tab="random_birth" role="tab" aria-selected="false" type="button">Random Birth</button>
-            <button class="center-tab active" data-launch-tab="custom_birth" role="tab" aria-selected="true" type="button">Custom Sandbox</button>
+            <button class="center-tab active" data-launch-tab="random_birth" role="tab" aria-selected="true" type="button">Random Birth</button>
+            <button class="center-tab" data-launch-tab="custom_birth" role="tab" aria-selected="false" type="button">Custom Sandbox</button>
             <button class="center-tab" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">10 Scenarios</button>
           </div>
 
-          <div id="launch-pane-random_birth" class="hidden">
+          <div id="launch-pane-random_birth">
             <div id="launch-regions-list" class="launch-region-grid"></div>
           </div>
 
-          <div id="launch-pane-custom_birth">
+          <div id="launch-pane-custom_birth" class="hidden">
             <div class="studio-preview-bar">
               <div id="studio-portrait-preview" class="studio-portrait-box hidden" aria-hidden="true"></div>
               <div class="studio-preview-meta">
@@ -570,62 +613,68 @@
               <datalist id="dl-studio-surname"></datalist>
             </div>
 
-            <div class="launch-controls-grid">
-              <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
-              <label class="field-label">Biological Sex <select id="launch-bio-sex" class="text-input"></select></label>
-              <label class="field-label">Gender Identity <select id="launch-gender" class="text-input"></select></label>
-              <label class="field-label">Orientation <select id="launch-orientation" class="text-input"></select></label>
-              <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
-              <label class="field-label">Birth Era <select id="launch-birth-era" class="text-input">
-                <option value="2026">2026 · Modern Era</option>
-                <option value="2000">2000 · Turn of the Millennium</option>
-                <option value="1980">1980 · Disinflation &amp; Computing Boom</option>
-                <option value="1960">1960 · Post-War Expansion</option>
-              </select></label>
-              <label class="field-label">Birth Month <select id="launch-birth-month" class="text-input"></select></label>
-              <label class="field-label">Primary Ethnicity <select id="launch-ethnicity" class="text-input"></select></label>
-              <label class="field-label">Secondary Parent Ethnicity <select id="launch-secondary-ethnicity" class="text-input"></select></label>
-              <label class="field-label">Religion <select id="launch-religion" class="text-input"></select></label>
-              <label class="field-label">Religiosity <select id="launch-religiosity" class="text-input"></select></label>
-              <label class="field-label">Family Structure <select id="launch-family-structure" class="text-input"></select></label>
-              <label class="field-label">Multiple Birth <select id="launch-multiple-birth" class="text-input"></select></label>
-              <label class="field-label">Social Stratum <select id="launch-social-stratum" class="text-input"></select></label>
-              <label class="field-label">Traditional Livelihood <select id="launch-livelihood" class="text-input"></select></label>
-              <label class="field-label">Birth Registration <select id="launch-birth-reg" class="text-input"></select></label>
-              <label class="field-label">Banking Tier <select id="launch-banking-tier" class="text-input">
-                <option value="">Auto · Global Findex</option>
-                <option value="formal_bank">Formal Bank</option>
-                <option value="mobile_money">Mobile Money Wallet</option>
-                <option value="unbanked">Unbanked</option>
-              </select></label>
-              <label class="field-label">Neuro / Disability <select id="launch-disability" class="text-input"></select></label>
-              <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
-              <label class="field-label">Start Cash · USD <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
-            </div>
+            <details class="studio-adv-details">
+              <summary class="studio-adv-summary">Identity, Background &amp; Starting Conditions</summary>
+              <div class="launch-controls-grid">
+                <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
+                <label class="field-label">Biological Sex <select id="launch-bio-sex" class="text-input"></select></label>
+                <label class="field-label">Gender Identity <select id="launch-gender" class="text-input"></select></label>
+                <label class="field-label">Orientation <select id="launch-orientation" class="text-input"></select></label>
+                <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
+                <label class="field-label">Birth Era <select id="launch-birth-era" class="text-input">
+                  <option value="2026">2026 · Modern Era</option>
+                  <option value="2000">2000 · Turn of the Millennium</option>
+                  <option value="1980">1980 · Disinflation &amp; Computing Boom</option>
+                  <option value="1960">1960 · Post-War Expansion</option>
+                </select></label>
+                <label class="field-label">Birth Month <select id="launch-birth-month" class="text-input"></select></label>
+                <label class="field-label">Primary Ethnicity <select id="launch-ethnicity" class="text-input"></select></label>
+                <label class="field-label">Secondary Parent Ethnicity <select id="launch-secondary-ethnicity" class="text-input"></select></label>
+                <label class="field-label">Religion <select id="launch-religion" class="text-input"></select></label>
+                <label class="field-label">Religiosity <select id="launch-religiosity" class="text-input"></select></label>
+                <label class="field-label">Family Structure <select id="launch-family-structure" class="text-input"></select></label>
+                <label class="field-label">Multiple Birth <select id="launch-multiple-birth" class="text-input"></select></label>
+                <label class="field-label">Social Stratum <select id="launch-social-stratum" class="text-input"></select></label>
+                <label class="field-label">Traditional Livelihood <select id="launch-livelihood" class="text-input"></select></label>
+                <label class="field-label">Birth Registration <select id="launch-birth-reg" class="text-input"></select></label>
+                <label class="field-label">Banking Tier <select id="launch-banking-tier" class="text-input">
+                  <option value="">Auto · Global Findex</option>
+                  <option value="formal_bank">Formal Bank</option>
+                  <option value="mobile_money">Mobile Money Wallet</option>
+                  <option value="unbanked">Unbanked</option>
+                </select></label>
+                <label class="field-label">Neuro / Disability <select id="launch-disability" class="text-input"></select></label>
+                <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
+                <label class="field-label">Start Cash · USD <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
+              </div>
+            </details>
 
-            <div class="studio-attrs-box">
-              <div class="section-header-row">
-                <div class="footer-btn-group">
-                  <strong class="small-note">Innate Attributes</strong>
-                  <select id="launch-studio-mode" class="text-input studio-mode-select" aria-label="Attribute Allocation Mode">
-                    <option value="">Sampled Automatically</option>
-                    <option value="custom">Custom · Balanced Point-Buy 55</option>
-                    <option value="sandbox">Sandbox · Free Sliders 1–20</option>
-                  </select>
+            <details class="studio-adv-details">
+              <summary class="studio-adv-summary">Innate Attributes (Optional Point-Buy)</summary>
+              <div class="studio-attrs-box">
+                <div class="section-header-row">
+                  <div class="footer-btn-group">
+                    <strong class="small-note">Innate Attributes</strong>
+                    <select id="launch-studio-mode" class="text-input studio-mode-select" aria-label="Attribute Allocation Mode">
+                      <option value="">Sampled Automatically</option>
+                      <option value="custom">Custom · Balanced Point-Buy 55</option>
+                      <option value="sandbox">Sandbox · Free Sliders 1–20</option>
+                    </select>
+                  </div>
+                  <div class="footer-btn-group">
+                    <span id="studio-pointbuy-pill" class="pill">50 / 55 pts</span>
+                    <button id="btn-studio-attrs-reset" class="cmd-btn" type="button">Reset</button>
+                  </div>
                 </div>
-                <div class="footer-btn-group">
-                  <span id="studio-pointbuy-pill" class="pill">50 / 55 pts</span>
-                  <button id="btn-studio-attrs-reset" class="cmd-btn" type="button">Reset</button>
+                <div class="studio-sliders-grid">
+                  <label class="field-label">Intellect <span id="val-attr-int" class="muted">10</span><input id="launch-attr-int" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label">Physique <span id="val-attr-phy" class="muted">10</span><input id="launch-attr-phy" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label">Charisma <span id="val-attr-cha" class="muted">10</span><input id="launch-attr-cha" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label">Willpower <span id="val-attr-wil" class="muted">10</span><input id="launch-attr-wil" type="range" min="1" max="20" value="10"></label>
+                  <label class="field-label">Luck <span id="val-attr-luk" class="muted">10</span><input id="launch-attr-luk" type="range" min="1" max="20" value="10"></label>
                 </div>
               </div>
-              <div class="studio-sliders-grid">
-                <label class="field-label">Intellect <span id="val-attr-int" class="muted">10</span><input id="launch-attr-int" type="range" min="1" max="20" value="10"></label>
-                <label class="field-label">Physique <span id="val-attr-phy" class="muted">10</span><input id="launch-attr-phy" type="range" min="1" max="20" value="10"></label>
-                <label class="field-label">Charisma <span id="val-attr-cha" class="muted">10</span><input id="launch-attr-cha" type="range" min="1" max="20" value="10"></label>
-                <label class="field-label">Willpower <span id="val-attr-wil" class="muted">10</span><input id="launch-attr-wil" type="range" min="1" max="20" value="10"></label>
-                <label class="field-label">Luck <span id="val-attr-luk" class="muted">10</span><input id="launch-attr-luk" type="range" min="1" max="20" value="10"></label>
-              </div>
-            </div>
+            </details>
           </div>
 
           <div id="launch-pane-scenario" class="hidden">
@@ -642,7 +691,13 @@
 
         <div class="launch-side-col">
           <div class="launch-card">
-            <div id="lbl-launch-weekly" class="section-title">Weekly Shared-Seed Challenge</div>
+            <div class="section-header-row">
+              <span id="lbl-launch-weekly" class="section-title">Weekly Shared-Seed Challenge</span>
+              <button id="btn-launch-copy-weekly" class="cmd-btn cmd-ghost" type="button" title="Copy Weekly Code">
+                <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg>
+                <span id="lbl-copy-weekly">Copy Code</span>
+              </button>
+            </div>
             <div id="launch-weekly-summary" class="muted small-note"></div>
             <div class="form-row">
               <button id="btn-launch-weekly" class="cmd-btn cmd-primary" type="button">Launch Weekly</button>
@@ -877,6 +932,7 @@
           <div class="tools-grid">
             <button id="btn-settings-timelines" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-git-branch"></use></svg> <span id="lbl-set-open-timelines">Timeline Branches &amp; Challenges</span></button>
             <button id="btn-settings-tools" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg> <span id="lbl-set-open-tools">Replays &amp; Offline Verification</span></button>
+            <button id="btn-settings-ledger" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-receipt"></use></svg> <span id="lbl-set-open-ledger">SFC Audit Ledger</span></button>
             <button id="btn-settings-packs" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg> <span id="lbl-set-open-packs">Mod &amp; Locale Packs</span></button>
             <button id="btn-settings-tutorial" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-compass"></use></svg> <span id="lbl-set-replay-tut">Replay Tutorial Tour</span></button>
           </div>
@@ -908,6 +964,281 @@
         <button class="cmd-btn icon-only" data-close="dlg-death" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="death-summary-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Editorial Main Menu Overlay (UP-05) -->
+  <div id="main-menu-overlay" class="main-menu-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="main-menu-title">
+    <div class="main-menu-card">
+      <div class="main-menu-header">
+        <div>
+          <h1 id="main-menu-title" class="main-menu-wordmark">Birthseed</h1>
+          <p id="main-menu-subtitle" class="muted small-note">Global Life Simulation Workstation</p>
+        </div>
+        <button id="btn-menu-close" class="cmd-btn icon-only cmd-ghost" type="button" aria-label="Return to Workstation">
+          <svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>
+        </button>
+      </div>
+      <div id="main-menu-resume-preview" class="main-menu-resume-preview"></div>
+      <div class="main-menu-actions">
+        <button id="btn-menu-continue" class="cmd-btn cmd-primary main-menu-cta" type="button">Continue Latest Life</button>
+        <button id="btn-menu-new-life" class="cmd-btn main-menu-cta" type="button">New Life</button>
+        <button id="btn-menu-load" class="cmd-btn main-menu-cta" type="button">Load Saved Life</button>
+        <button id="btn-menu-settings" class="cmd-btn cmd-ghost main-menu-cta" type="button">Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Load Manager Modal [F9] (UP-59) -->
+  <dialog id="dlg-save-load" class="modal-dialog modal-save-load" aria-labelledby="dlg-save-load-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-save-load-title" class="accent">Saved Lives &amp; Branches</strong>
+        <div class="footer-btn-group">
+          <button id="btn-sl-quick-save" class="cmd-btn cmd-primary" type="button">Quick Save Now</button>
+          <button id="btn-sl-new-life" class="cmd-btn" type="button">Start New Life</button>
+          <button class="cmd-btn icon-only" data-close="dlg-save-load" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+        </div>
+      </div>
+      <div id="save-load-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- 5-Tab Vitals & Wellbeing Inspector Modal [W] (UP-06 / UP-31) -->
+  <dialog id="dlg-vitals" class="modal-dialog modal-vitals" aria-labelledby="dlg-vitals-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-vitals-title" class="accent">Vitals &amp; Wellbeing Inspector</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-vitals" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="settings-tabs" role="tablist" aria-label="Vitals Categories">
+        <button class="settings-tab active" data-vitals-tab="overview" role="tab" aria-selected="true" type="button"><span id="lbl-vit-tab-overview">Overview</span></button>
+        <button class="settings-tab" data-vitals-tab="health" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-health">Health &amp; Bio-Age</span></button>
+        <button class="settings-tab" data-vitals-tab="stress" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-stress">Stress</span></button>
+        <button class="settings-tab" data-vitals-tab="load" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-load">Mental Load</span></button>
+        <button class="settings-tab" data-vitals-tab="resilience" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-resilience">Resilience &amp; Care</span></button>
+      </div>
+      <div id="vitals-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Dedicated Identity & Transition Modal (UP-71) -->
+  <dialog id="dlg-identity" class="modal-dialog modal-narrow" aria-labelledby="dlg-identity-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-identity-title" class="accent">Identity &amp; Transition</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-identity" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body form-stack">
+        <div class="sub-card form-stack">
+          <div class="section-title" id="lbl-id-step-title">Gender &amp; Transition Steps</div>
+          <label class="field-label" for="id-transition-step">Step
+            <select id="id-transition-step" class="text-input">
+              <option value="social">Social Transition</option>
+              <option value="clinical_care">Clinical / Gender-Affirming Care</option>
+              <option value="legal_marker">Legal Gender Marker Update</option>
+            </select>
+          </label>
+          <label class="field-label" for="id-target-gender">Target Gender Identity
+            <select id="id-target-gender" class="text-input">
+              <option value="woman">Woman</option>
+              <option value="man">Man</option>
+              <option value="non_binary">Non-Binary</option>
+            </select>
+          </label>
+          <div class="modal-btn-row modal-btn-end">
+            <button id="btn-id-transition-apply" class="cmd-btn cmd-primary" type="button">Apply Transition Step</button>
+          </div>
+        </div>
+        <div class="sub-card form-stack">
+          <div class="section-title" id="lbl-id-nick-title">Custom Nickname</div>
+          <div class="form-row">
+            <input id="id-nickname-input" class="text-input" type="text" maxlength="32" placeholder="Optional nickname…">
+            <button id="btn-id-nickname-save" class="cmd-btn" type="button">Save Nickname</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Business Launch Modal (P0-1) -->
+  <dialog id="dlg-business-launch" class="modal-dialog modal-narrow" aria-labelledby="dlg-biz-launch-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-biz-launch-title" class="accent">Found New Business</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-business-launch" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body form-stack">
+        <label class="field-label" for="biz-launch-name">Company Name
+          <input id="biz-launch-name" class="text-input" type="text" maxlength="48" placeholder="New Venture">
+        </label>
+        <label class="field-label" for="biz-launch-sector">Sector
+          <select id="biz-launch-sector" class="text-input">
+            <option value="tech">Technology</option>
+            <option value="consumer">Consumer &amp; Retail</option>
+            <option value="finance">Finance</option>
+            <option value="healthcare">Healthcare</option>
+            <option value="real_estate">Real Estate</option>
+            <option value="energy">Energy</option>
+            <option value="legal">Legal &amp; Advisory</option>
+            <option value="defense">Defense &amp; Aerospace</option>
+          </select>
+        </label>
+        <label class="field-label" for="biz-launch-capital">Seed Capital (USD)
+          <input id="biz-launch-capital" class="text-input" type="number" min="5000" step="5000" value="25000">
+        </label>
+        <label class="schema-field-inline">
+          <input id="biz-launch-gm" type="checkbox">
+          <span>Hire General Manager (reduces founder Load)</span>
+        </label>
+        <div class="modal-btn-row modal-btn-end">
+          <button class="cmd-btn" data-close="dlg-business-launch" type="button">Cancel</button>
+          <button id="btn-biz-launch-submit" class="cmd-btn cmd-primary" type="button">Launch Business</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Business Levers, Staffing & Capital Injection Modal (P0-2) -->
+  <dialog id="dlg-business-levers" class="modal-dialog modal-narrow" aria-labelledby="dlg-biz-levers-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-biz-levers-title" class="accent">Business Operations &amp; Capital</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-business-levers" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body form-stack">
+        <div id="biz-levers-summary" class="muted small-note"></div>
+        <div class="sub-card form-stack">
+          <div class="section-title">Staffing &amp; Operating Levers</div>
+          <div class="form-row">
+            <label class="field-label" for="biz-lev-hc">Headcount</label>
+            <button id="btn-biz-hc-m5" class="cmd-btn" type="button">-5</button>
+            <button id="btn-biz-hc-m1" class="cmd-btn" type="button">-1</button>
+            <input id="biz-lev-hc" class="text-input u-mw-96" type="number" min="0" step="1" value="1">
+            <button id="btn-biz-hc-p1" class="cmd-btn" type="button">+1</button>
+            <button id="btn-biz-hc-p5" class="cmd-btn" type="button">+5</button>
+          </div>
+          <label class="field-label" for="biz-lev-pricing">Pricing Lever (-0.25 to +0.25)
+            <input id="biz-lev-pricing" class="text-input" type="number" min="-0.25" max="0.25" step="0.05" value="0">
+          </label>
+          <label class="field-label" for="biz-lev-marketing">Marketing Spend Ratio (0 to 0.50)
+            <input id="biz-lev-marketing" class="text-input" type="number" min="0" max="0.5" step="0.05" value="0.1">
+          </label>
+          <label class="field-label" for="biz-lev-reinvest">Reinvestment Ratio (0 to 1.00)
+            <input id="biz-lev-reinvest" class="text-input" type="number" min="0" max="1" step="0.05" value="0.2">
+          </label>
+          <label class="schema-field-inline">
+            <input id="biz-lev-gm" type="checkbox">
+            <span>General Manager Active</span>
+          </label>
+          <div class="modal-btn-row modal-btn-end">
+            <button id="btn-biz-levers-apply" class="cmd-btn cmd-primary" type="button">Apply Levers</button>
+          </div>
+        </div>
+        <div class="sub-card form-stack">
+          <div class="section-title">Inject Owner Capital</div>
+          <div class="form-row">
+            <input id="biz-inject-amount" class="text-input" type="number" min="1000" step="5000" value="10000">
+            <button id="btn-biz-inject-submit" class="cmd-btn" type="button">Inject Capital (USD)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Destructive Confirmation Dialog (UP-25) -->
+  <dialog id="dlg-confirm" class="modal-dialog modal-narrow" aria-labelledby="dlg-confirm-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-confirm-title" class="accent">Confirm Action</strong>
+        <button id="btn-confirm-cancel-x" class="cmd-btn icon-only" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body form-stack">
+        <p id="dlg-confirm-body" class="small-note"></p>
+        <div class="modal-btn-row modal-btn-end">
+          <button id="btn-confirm-cancel" class="cmd-btn" type="button">Cancel</button>
+          <button id="btn-confirm-ok" class="cmd-btn cmd-primary" type="button">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Phase 5 Display-First Modals (UP-13, UP-29, UP-39, UP-69, UP-72, UP-77, UP-78) -->
+
+  <!-- Stepped University Enrollment Modal (#dlg-education-enroll · UP-13 / UP-72) -->
+  <dialog id="dlg-education-enroll" class="modal-dialog" aria-labelledby="dlg-edu-enroll-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-edu-enroll-title" class="modal-title-text">University Enrollment</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-education-enroll" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="edu-enroll-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72) -->
+  <dialog id="dlg-custom-goal" class="modal-dialog modal-narrow" aria-labelledby="dlg-custom-goal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-custom-goal-title" class="modal-title-text">Add Custom Goal</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-custom-goal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="custom-goal-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Property Purchase & Mortgage Calculator Modal (#dlg-property-buy · UP-72) -->
+  <dialog id="dlg-property-buy" class="modal-dialog" aria-labelledby="dlg-property-buy-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-property-buy-title" class="modal-title-text">Buy Property &amp; Mortgage Calculator</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-property-buy" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="property-buy-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Credit Borrow / Repay Amount Picker Modal (#dlg-credit-action · UP-78 / UP-72) -->
+  <dialog id="dlg-credit-action" class="modal-dialog modal-narrow" aria-labelledby="dlg-credit-action-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-credit-action-title" class="modal-title-text">Credit &amp; Borrowing</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-credit-action" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="credit-action-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Detailed Person / NPC Dossier Modal (#dlg-person-detail · UP-39 / UP-37) -->
+  <dialog id="dlg-person-detail" class="modal-dialog" aria-labelledby="dlg-person-detail-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-person-detail-title" class="modal-title-text">Person Dossier</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-person-detail" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="person-detail-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Social Action Modals: Dating / Joint Budget / Wedding / Dispute (#dlg-social-modal · UP-77 / UP-69) -->
+  <dialog id="dlg-social-modal" class="modal-dialog modal-narrow" aria-labelledby="dlg-social-modal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-social-modal-title" class="modal-title-text">Relationships</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-social-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="social-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Relocated SFC Audit Ledger Diagnostics Modal (#dlg-audit-ledger · UP-29) -->
+  <dialog id="dlg-audit-ledger" class="modal-dialog" aria-labelledby="dlg-audit-ledger-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-audit-ledger-title" class="modal-title-text">SFC Double-Entry Audit Ledger</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-audit-ledger" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="audit-ledger-modal-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 

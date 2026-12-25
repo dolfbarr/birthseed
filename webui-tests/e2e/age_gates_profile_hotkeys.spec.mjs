@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/coverage_fixture.mjs';
 import {
+  openLaunchStudio,
   waitForWorkstationReady,
   dismissInterruptIfOpen,
   assertNoDoubleScrollbars,
@@ -14,8 +15,7 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     await waitForWorkstationReady(page);
 
     // Explicitly create an Age 0 infant to verify strict infant age gates.
-    await page.locator('#btn-launch').click();
-    await expect(page.locator('#dlg-launch')).toBeVisible();
+    await openLaunchStudio(page, 'custom_birth', true);
     await page.locator('#launch-age-input').fill('0');
     await page.locator('#launch-seed-input').fill('2231001');
     await page.locator('#btn-launch-begin').click();
@@ -55,11 +55,9 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
       await expect(adoptBtns.first()).toBeDisabled();
     }
 
-    // 4. Underground (<18) shows clean 18+ progressive disclosure lock card
+    // 4. Underground (<18) is hidden via UIVisibilityDTO progressive disclosure (UP-15)
     await page.locator('#tab-people').click();
-    await page.locator('[data-people-sub="crime"]').click();
-    await expect(page.locator('#people-content')).toContainText('18+', { timeout: 10_000 });
-    await expect(page.locator('#regulated-gambling-panel')).toHaveCount(0);
+    await expect(page.locator('[data-people-sub="crime"]')).toBeHidden();
 
     await assertNoRawErrorsOrCodes(page, 'Infant age gates');
     await assertNoTofuGlyphs(page, 'Infant age gates');
@@ -71,19 +69,17 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     await waitForWorkstationReady(page);
     await dismissInterruptIfOpen(page);
 
-    // 1. Primary chrome retires #btn-actions / #foot-btn-actions; '?' opens Keyboard Shortcuts modal
-    await expect(page.locator('#btn-actions')).toHaveCount(0);
-    await expect(page.locator('#foot-btn-actions')).toHaveCount(0);
+    // 1. Primary chrome exposes #btn-actions / #foot-btn-actions; '?' opens Keyboard Shortcuts modal
+    await expect(page.locator('#btn-actions')).toBeVisible();
+    await expect(page.locator('#foot-btn-actions')).toBeVisible();
     await page.locator('#foot-btn-help').click();
     await expect(page.locator('#dlg-shortcuts')).toBeVisible();
     await assertNoDoubleScrollbars(page, 'Shortcuts Help');
     await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
     await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
-    // 2. Random Birth modal (#dlg-launch): zero massive vertical blank void
-    await page.locator('#btn-launch').click();
-    await expect(page.locator('#dlg-launch')).toBeVisible();
-    await page.locator('[data-launch-tab="random_birth"]').click();
+    // 2. Random Birth modal (#dlg-launch) opens by default on Random Birth with zero massive vertical blank void
+    await openLaunchStudio(page, 'random_birth', false);
     await expect(page.locator('#launch-pane-random_birth')).toBeVisible();
     await assertNoDoubleScrollbars(page, 'Launch Random Birth');
 

@@ -5,7 +5,7 @@ import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum } from './i18n_ui.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 
-export function renderKinship(contacts, copy) {
+export function renderKinship(contacts, copy, onOpenPersonDossier) {
   const el = $('kinship-list');
   if (!el) return;
   const ru = state.lang === 'ru';
@@ -23,8 +23,9 @@ export function renderKinship(contacts, copy) {
     const emb = showEmb ? `<span class="emblem-24" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, darkMode)}</span>` : '';
     const statusTxt = c.alive ? `${aff}%` : (ru ? 'Память' : 'Passed');
     const scoreCls = !c.alive ? 'muted small-note' : aff >= 75 ? 'pos bold' : 'muted bold';
+    const pid = c.entity_id || c.person_id || '';
     return `
-    <div class="bond-row">
+    <div class="bond-row ${pid ? 'u-pointer' : ''}" ${pid ? `data-open-dossier="${esc(String(pid))}" role="button" tabindex="0"` : ''}>
       <div class="bond-left">
         ${emb}
         <div class="bond-copy">
@@ -35,6 +36,13 @@ export function renderKinship(contacts, copy) {
       <span class="num bond-score ${scoreCls}">${esc(statusTxt)}</span>
     </div>`;
   }).join('');
+  if (onOpenPersonDossier) {
+    el.querySelectorAll('[data-open-dossier]').forEach((row) => {
+      const openFn = () => onOpenPersonDossier(Number(row.dataset.openDossier || 0));
+      row.addEventListener('click', openFn);
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFn(); } });
+    });
+  }
 }
 
 // Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.
@@ -256,15 +264,18 @@ export function renderShortcutsHelpModal() {
   if (!body) return;
   const ru = state.lang === 'ru';
   const rows = [
-    ['Space', ru ? 'Продвинуть на 1 месяц / Пауза автовоспроизведения' : 'Advance 1 month / Pause auto-play'],
+    ['Space', ru ? 'Старт / Пауза автопрокрутки времени' : 'Toggle Play / Pause'],
+    ['1 – 5', ru ? 'Скорость симуляции (1x, 2x, 4x, 8x, 16x)' : 'Set Playback Speed (1x, 2x, 4x, 8x, 16x)'],
+    ['.', ru ? 'Продвинуть время на 1 месяц' : 'Advance 1 month'],
+    ['Ctrl+K / /', ru ? 'Открыть палитру действий' : 'Open Action Command Palette'],
+    ['W', ru ? 'Открыть инспектор здоровья и стресса' : 'Open Vitals & Wellbeing Inspector'],
+    ['F5 / Ctrl+S', ru ? 'Быстрое сохранение текущей жизни' : 'Quick Save Current Life'],
+    ['F9', ru ? 'Открыть менеджер сохранений и загрузки' : 'Open Save / Load Manager'],
     ['B', ru ? 'Переключить Книгу жизни и Хронику' : 'Toggle Life Book & Chronicle'],
-    ['F2', ru ? 'Открыть настройки рабочей станции' : 'Open Workstation Settings'],
-    ['F5', ru ? 'Новая жизнь, песочница и моды' : 'New Life, Sandbox & Mod Packs'],
     ['F6 / T', ru ? 'Ветки времени и еженедельное испытание' : 'Timeline Branches & Weekly Challenge'],
-    ['M', ru ? 'Включить / выключить звук' : 'Toggle Audio Mute'],
-    ['Ctrl+S', ru ? 'Сохранить текущую ветку' : 'Save Current Timeline'],
-    ['1–9', ru ? 'Выбрать вариант в карточке события' : 'Choose option in Decision Interrupt'],
-    ['Esc', ru ? 'Свернуть событие / Закрыть окно' : 'Minimize Interrupt / Close Modal'],
+    ['F2', ru ? 'Открыть настройки рабочей станции' : 'Open Workstation Settings'],
+    ['1–9', ru ? 'Выбрать вариант в окне события' : 'Choose option in Decision Interrupt'],
+    ['Esc', ru ? 'Закрыть окно / Главное меню' : 'Close Modal / Toggle Main Menu'],
     ['?', ru ? 'Показать эту справку по клавишам' : 'Show this Keyboard Shortcuts guide'],
   ];
   body.innerHTML = rows.map(([k, desc]) =>
@@ -276,23 +287,23 @@ const RAW_DEV_FIELD_RE = /(?:^|_)(?:id|def_id|entity_id|city_id|country_id|marke
 
 export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload = null, hubItem = null) {
   const wrap = $('cmd-schema-form');
-  const payloadBox = $('cmd-payload');
   if (!wrap) return;
   const ru = state.lang === 'ru';
   const hasPreset = Boolean(presetPayload && typeof presetPayload === 'object' && Object.keys(presetPayload).length > 0);
-  if (payloadBox) payloadBox.value = hasPreset ? JSON.stringify(presetPayload, null, 2) : '{}';
+  state.selectedCmdPayload = hasPreset ? { ...presetPayload } : {};
 
-  // Pre-configured actions from query.actions_hub already carry a complete payload —
-  // NEVER dump raw entity IDs or minor-unit integers into player-facing text inputs!
+  if (hubItem && !hubItem.cmdType && hubItem.intentId) {
+    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Откроет соответствующий раздел или окно управления.' : 'Opens the dedicated workspace panel or dialog for this action.')}</div>`;
+    return;
+  }
+
   if (hasPreset) {
     const costBit = hubItem && hubItem.costText ? ` · ${esc(hubItem.costText)}` : '';
-    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Параметры уже настроены для персонажа.' : 'Parameters are pre-configured for your character.')}${costBit}</div>`;
+    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Параметры настроены автоматически.' : 'Parameters are pre-configured for your character.')}${costBit}</div>`;
     return;
   }
 
   const allFields = (cmdObj && cmdObj.fields) || [];
-  // Only expose clean human-friendly controls (enums, booleans, short text like nickname/note) —
-  // keep raw entity IDs and raw minor-unit integers strictly inside collapsed Advanced Parameters.
   const fields = allFields.filter((f) => {
     if (Array.isArray(f.enum) && f.enum.length) return true;
     if (f.type === 'bool' || f.type === 'boolean') return true;
@@ -335,7 +346,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
     </div>`;
   }).join('');
 
-  if (payloadBox) payloadBox.value = JSON.stringify(initPayload, null, 2);
+  state.selectedCmdPayload = initPayload;
   const syncFromForm = () => {
     const obj = {};
     wrap.querySelectorAll('[data-sf-name]').forEach((inp) => {
@@ -344,7 +355,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
       if (typ === 'boolean') obj[name] = Boolean(inp.checked);
       else if (inp.value !== '') obj[name] = inp.value;
     });
-    if (payloadBox) payloadBox.value = JSON.stringify(obj, null, 2);
+    state.selectedCmdPayload = obj;
     if (onPayloadChange) onPayloadChange();
   };
   wrap.querySelectorAll('[data-sf-name]').forEach((inp) => {
@@ -353,28 +364,34 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
   });
 }
 
-// Structured Human-Readable Action Preview Card (reads error_text cleanly!)
+// Streamlined Plain-Language Action Preview Card (UP-09 / UP-52 / UP-71):
+// Crisp effect chips + success odds pill (no sprawling Before/After/Change table), and ALWAYS disables #btn-cmd-apply if prev.valid !== true!
 export function renderStructuredPreview(prev) {
   const box = $('cmd-preview-box');
+  const applyBtn = $('btn-cmd-apply');
   if (!box) return;
   const ru = state.lang === 'ru';
   if (!prev) {
+    if (applyBtn) applyBtn.disabled = true;
     box.innerHTML = `<div class="muted small-note">${esc(t('act.select_prompt'))}</div>`;
     return;
   }
-  const ok = Boolean(prev.valid);
+  const ok = prev.valid === true;
+  if (applyBtn) {
+    applyBtn.disabled = !ok;
+  }
   const deltas = Array.isArray(prev.guaranteed_deltas) ? prev.guaranteed_deltas : [];
   const odds = prev.odds;
   const oddsPct = odds && odds.final_odds !== undefined ? Math.round(Number(odds.final_odds) * 100) : null;
   const errMsg = prev.error_text || prev.error || '';
+  const summaryTxt = prev.summary || '';
 
-  const deltaRows = deltas.map((d) => `
-    <tr>
-      <td>${esc((d.label && d.label.text) || humanizeEnum(d.label && d.label.key))}</td>
-      <td class="num muted">${esc(d.before || '—')}</td>
-      <td class="num bold">${esc(d.after || '—')}</td>
-      <td class="num ${String(d.delta || '').startsWith('-') ? 'neg' : 'pos'}">${esc(d.delta || '')}</td>
-    </tr>`).join('');
+  const effectChips = deltas.slice(0, 6).map((d) => {
+    const lbl = (d.label && d.label.text) || humanizeEnum(d.label && d.label.key);
+    const rawDelta = String(d.delta || d.after || '').trim();
+    const isNeg = rawDelta.startsWith('-');
+    return `<span class="pill ${isNeg ? 'warn' : 'pos'}">${esc(lbl)}: <strong>${esc(rawDelta || '—')}</strong></span>`;
+  }).join('');
 
   box.innerHTML = `
     <div class="preview-card ${ok ? 'preview-ok' : 'preview-blocked'}">
@@ -383,11 +400,10 @@ export function renderStructuredPreview(prev) {
         ${oddsPct !== null ? `<span class="pill pill-accent">${esc(t('act.odds'))}: ${oddsPct}%</span>` : ''}
       </div>
       ${errMsg ? `<div class="neg small-note">${esc(errMsg)}</div>` : ''}
-      ${deltaRows ? `
-        <div class="data-table-wrap"><table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Эффект' : 'Effect')}</th><th class="num">${esc(ru ? 'Было' : 'Before')}</th><th class="num">${esc(ru ? 'Станет' : 'After')}</th><th class="num">${esc(ru ? 'Изм.' : 'Change')}</th></tr></thead>
-          <tbody>${deltaRows}</tbody>
-        </table></div>` : `<div class="muted small-note">${ok ? esc(ru ? 'Действие готово к выполнению.' : 'Action is valid and ready to execute.') : ''}</div>`}
+      ${summaryTxt ? `<div class="small-note">${esc(summaryTxt)}</div>` : ''}
+      ${effectChips
+        ? `<div class="chip-row">${effectChips}</div>`
+        : (!errMsg && !summaryTxt ? `<div class="muted small-note">${ok ? esc(ru ? 'Действие готово к выполнению.' : 'Action is valid and ready to execute.') : ''}</div>` : '')}
     </div>`;
 }
 
@@ -519,13 +535,15 @@ export function renderCommandCatalog(filter, onSelect) {
   if (state.selectedHubItem && !filtered.some((x) => x.key === state.selectedHubItem.key)) {
     state.selectedHubItem = null;
     state.selectedCmd = '';
+    state.selectedCmdPayload = {};
     if ($('cmd-selected-title')) $('cmd-selected-title').textContent = t('act.select_prompt');
     if ($('cmd-selected-desc')) $('cmd-selected-desc').textContent = '';
     if ($('cmd-selected-badge')) $('cmd-selected-badge').classList.add('hidden');
     if ($('cmd-schema-form')) $('cmd-schema-form').innerHTML = '';
-    if ($('cmd-payload')) $('cmd-payload').value = '{}';
-    if ($('btn-cmd-apply')) $('btn-cmd-apply').disabled = true;
-    if ($('btn-cmd-preview')) $('btn-cmd-preview').disabled = true;
+    if ($('btn-cmd-apply')) {
+      $('btn-cmd-apply').disabled = true;
+      $('btn-cmd-apply').textContent = t('act.execute');
+    }
     renderStructuredPreview(null);
   }
 
@@ -535,6 +553,7 @@ export function renderCommandCatalog(filter, onSelect) {
       if (!picked) return;
       state.selectedCmd = picked.cmdType;
       state.selectedHubItem = picked;
+      const isIntentOnly = !picked.cmdType && Boolean(picked.intentId);
       const cmdObj = cmdMap.get(picked.cmdType) || { type: picked.cmdType, title: picked.title, fields: [] };
       if ($('cmd-selected-title')) $('cmd-selected-title').textContent = picked.title;
       if ($('cmd-selected-desc')) $('cmd-selected-desc').textContent = picked.subtitle || picked.lockReason || '';
@@ -544,20 +563,25 @@ export function renderCommandCatalog(filter, onSelect) {
         badge.className = `pill ${picked.available ? 'pos' : 'pill-crit'}`;
         badge.textContent = picked.available ? t('act.ready') : (picked.lockReason || t('act.blocked'));
       }
-      if ($('btn-cmd-apply')) $('btn-cmd-apply').disabled = !picked.available || !picked.cmdType;
-      if ($('btn-cmd-preview')) $('btn-cmd-preview').disabled = !picked.cmdType;
-      renderCommandSchemaForm(cmdObj, null, picked.payload, picked);
+      const applyBtn = $('btn-cmd-apply');
+      if (applyBtn) {
+        applyBtn.textContent = isIntentOnly
+          ? (state.lang === 'ru' ? 'Открыть раздел' : 'Open Panel')
+          : t('act.execute');
+        applyBtn.disabled = !picked.available || (!picked.cmdType && !picked.intentId);
+      }
+      renderCommandSchemaForm(cmdObj, onSelect, picked.payload, picked);
       renderCommandCatalog(filter, onSelect);
       if (picked.cmdType && picked.available && onSelect) {
         onSelect();
-      } else if (!picked.cmdType && picked.available) {
+      } else if (isIntentOnly && picked.available) {
         renderStructuredPreview({
           valid: true,
-          summary: picked.subtitle || (state.lang === 'ru' ? 'Используйте соответствующую вкладку рабочего пространства.' : 'Inspect and manage this category from the workspace tabs.'),
+          summary: picked.subtitle || (state.lang === 'ru' ? 'Переход в соответствующий раздел рабочего пространства.' : 'Navigates directly to the matching workspace panel or modal.'),
         });
       } else {
         renderStructuredPreview({
-          valid: picked.available && Boolean(picked.cmdType),
+          valid: false,
           error_text: picked.available ? '' : (picked.lockReason || t('act.blocked')),
         });
       }
@@ -566,9 +590,163 @@ export function renderCommandCatalog(filter, onSelect) {
     item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
   });
 
-  // Auto-select the first visible executable action when opening the Action Command Center so the right panel is never blank.
+  // Auto-select the first visible executable or intent action when opening the Command Palette so the right panel is never blank.
   if (!state.selectedHubItem && !state.selectedCmd && filtered.length > 0) {
-    const firstEl = el.querySelector('.cmd-item:not(.is-locked)[data-cmd]:not([data-cmd=""])') || el.querySelector('.cmd-item');
+    const firstEl = el.querySelector('.cmd-item:not(.is-locked)') || el.querySelector('.cmd-item');
     if (firstEl) firstEl.click();
   }
+}
+
+// Editorial Main Menu Overlay (UP-05)
+export function renderMainMenu(timelines, bundle) {
+  const prev = $('main-menu-resume-preview');
+  if (!prev) return;
+  const ru = state.lang === 'ru';
+  const ov = (bundle && bundle.overview) || {};
+  const list = Array.isArray(timelines) ? timelines : [];
+  const latest = list.find((tl) => tl.id === state.timelineId) || list[0] || null;
+  const name = (latest && latest.character_name) || ov.full_name || (latest && latest.name) || (ru ? 'Текущая жизнь' : 'Current Life');
+  const loc = [
+    (latest && latest.city) || ov.city_name,
+    (latest && latest.country) || ov.country_name || ov.country_iso3,
+  ].filter(Boolean).join(', ');
+  const dateStr = (latest && latest.year)
+    ? `${latest.year}-${String(latest.month || 1).padStart(2, '0')}`
+    : String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+  const nwStr = (latest && latest.net_worth_display) || (ov.net_worth_reserve && ov.net_worth_reserve.formatted) || '';
+  prev.innerHTML = `
+    <div class="sub-card">
+      <div class="kv-row">
+        <strong>${esc(name)}</strong>
+        ${dateStr ? `<span class="pill pill-accent">${esc(dateStr)}</span>` : ''}
+      </div>
+      <div class="muted small-note">${esc(loc || (ru ? 'Активная сессия' : 'Active Session'))}${nwStr ? ` · ${esc(nwStr)}` : ''}</div>
+    </div>`;
+}
+
+// Save / Load Manager Modal [F9] (UP-59) — Rich disk-discovered save cards from timeline.list
+export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
+  const body = $('save-load-body');
+  if (!body) return;
+  const ru = state.lang === 'ru';
+  const list = Array.isArray(timelines) ? timelines : [];
+  if (!list.length) {
+    body.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
+    return;
+  }
+  body.innerHTML = `<div class="save-card-grid">${list.map((tl) => {
+    const isActive = tl.id === activeId;
+    const charName = tl.character_name || tl.name || tl.id;
+    const loc = [tl.city, tl.country].filter(Boolean).join(', ');
+    const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
+    const kindLbl = tl.save_kind ? humanizeEnum(tl.save_kind) : (ru ? 'Сохранение' : 'Save');
+    return `
+      <div class="save-card ${isActive ? 'active' : ''}">
+        <div class="section-header-row">
+          <strong class="pill-trunc" title="${esc(charName)}">${esc(charName)}</strong>
+          ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
+        </div>
+        <div class="muted small-note">${esc(loc || (tl.name && tl.name !== charName ? tl.name : '—'))}</div>
+        <div class="kv-row small-note">
+          <span class="num">${esc(dateBit)}</span>
+          <span class="num pos bold">${esc(tl.net_worth_display || '')}</span>
+        </div>
+        <div class="action-row divider-top">
+          ${isActive
+            ? `<button class="cmd-btn" data-sl-fork="${esc(tl.id)}" type="button">${esc(ru ? 'Создать ветку' : 'Fork Branch')}</button>`
+            : `<button class="cmd-btn cmd-primary" data-sl-load="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load Life')}</button>`}
+          ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
+        </div>
+      </div>`;
+  }).join('')}</div>`;
+
+  body.querySelectorAll('[data-sl-load]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers.onLoad && handlers.onLoad(btn.dataset.slLoad));
+  });
+  body.querySelectorAll('[data-sl-fork]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers.onFork && handlers.onFork());
+  });
+}
+
+// Footer Active Processes Pill + Popover (UP-68)
+export function renderActiveProcesses(processes, handlers = {}) {
+  const pillBtn = $('btn-in-progress');
+  const cntEl = $('in-progress-count');
+  const listEl = $('in-progress-list');
+  const ru = state.lang === 'ru';
+  const items = Array.isArray(processes) ? processes : [];
+
+  if (cntEl) cntEl.textContent = String(items.length);
+  if (pillBtn) {
+    pillBtn.classList.toggle('hidden', items.length === 0);
+  }
+  if (!items.length && $('in-progress-popover')) {
+    $('in-progress-popover').classList.add('hidden');
+  }
+  if (!listEl) return;
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'Нет активных длительных процессов.' : 'No active multi-month processes.')}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map((p, idx) => {
+    const tot = Math.max(1, Number(p.months_total || 1));
+    const elap = Math.max(0, Math.min(tot, Number(p.months_elapsed || 0)));
+    const pct = Math.round((elap / tot) * 100);
+    const remTxt = p.months_remaining > 0 ? formatMonths(p.months_remaining, state.lang) : (ru ? 'Скоро' : 'Soon');
+    return `
+      <div class="proc-row">
+        <div class="kv-row">
+          <strong class="small-note">${esc(p.title || humanizeEnum(p.kind))}</strong>
+          <span class="num muted small-note">${esc(remTxt)}${p.eta_date ? ` · ${esc(p.eta_date)}` : ''}</span>
+        </div>
+        ${p.subtitle ? `<div class="muted small-note">${esc(p.subtitle)}</div>` : ''}
+        <div class="bar-track"><div class="bar-fill accent" style="width:${pct}%"></div></div>
+        <div class="action-row">
+          ${p.route_tab ? `<button class="link-btn" data-proc-jump="${esc(p.route_tab)}" type="button">${esc(ru ? 'Перейти' : 'Open')}</button>` : ''}
+          ${p.cancellable && p.cancel_cmd ? `<button class="link-btn neg" data-proc-cancel="${idx}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('[data-proc-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers.onJump && handlers.onJump(btn.dataset.procJump));
+  });
+  listEl.querySelectorAll('[data-proc-cancel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const proc = items[Number(btn.dataset.procCancel)];
+      if (proc && handlers.onCancel) handlers.onCancel(proc);
+    });
+  });
+}
+
+// Footer Notification History Archive Drawer (UP-44)
+export function renderNotificationsDrawer(notifications, filter = 'all') {
+  const listEl = $('notif-list');
+  if (!listEl) return;
+  const ru = state.lang === 'ru';
+  document.querySelectorAll('[data-notif-filter]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.notifFilter === filter);
+  });
+  const items = (Array.isArray(notifications) ? notifications : []).filter((n) => {
+    if (filter === 'all') return true;
+    return n.severity === filter;
+  });
+  if (!items.length) {
+    listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'История уведомлений пока пуста.' : 'No notifications recorded yet.')}</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map((n) => {
+    const cls = n.severity === 'error' ? 'pill-crit' : n.severity === 'milestone' ? 'pos' : '';
+    const sevLbl = n.severity === 'error' ? (ru ? 'Важно' : 'Alert') : n.severity === 'milestone' ? (ru ? 'Веха' : 'Milestone') : (ru ? 'Инфо' : 'Info');
+    return `
+      <div class="notif-item ${n.read ? '' : 'unread'}">
+        <div class="kv-row">
+          <span class="pill ${cls}">${esc(sevLbl)}</span>
+          <span class="muted small-note num">${esc(n.simDate || '')}</span>
+        </div>
+        <div class="small-note">${esc(n.text)}</div>
+      </div>`;
+  }).join('');
 }

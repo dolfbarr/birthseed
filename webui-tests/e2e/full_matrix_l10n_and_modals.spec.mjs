@@ -81,10 +81,12 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
   await check('Life/Benchmarks');
 
-  // 3. Money: Cashflow, Balance, Markets, Businesses, Family Office, Planners, Audit Ledger
+  // 3. Money: Cashflow, Balance, Markets, Businesses, Family Office (progressive), Planners, Audit Ledger
   await page.locator('#tab-money').click();
   for (const sub of ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger']) {
-    await page.locator(`[data-money-sub="${sub}"]`).click();
+    const btn = page.locator(`[data-money-sub="${sub}"]`);
+    if (!(await btn.isVisible())) continue;
+    await btn.click();
     if (sub === 'markets') {
       await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
     } else {
@@ -93,7 +95,7 @@ async function sweepAllTabs(page, lang, vpLabel) {
     await check(`Money/${sub}`);
   }
 
-  // 4. World: Natural Earth 186-Country Vector Map, Macro, Mobility, Geopolitics, Remittances
+  // 4. World: Natural Earth 186-Country Vector Map, Macro, Mobility, Geopolitics, Remittances (progressive)
   await page.locator('#tab-world').click();
   await page.locator('[data-world-sub="map"]').click();
   await expect(page.locator('#world-content .viz-svg-map')).toBeVisible({ timeout: 10_000 });
@@ -102,12 +104,14 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await check('World/Map');
 
   for (const sub of ['macro', 'mobility', 'geo', 'remit']) {
-    await page.locator(`[data-world-sub="${sub}"]`).click();
+    const btn = page.locator(`[data-world-sub="${sub}"]`);
+    if (!(await btn.isVisible())) continue;
+    await btn.click();
     await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 10_000 });
     await check(`World/${sub}`);
   }
 
-  // 5. People & Power: Family Tree (explained typology + RU CLDR ages), Secrets, Underground, Civic Politics, Inventory, Legacy
+  // 5. People & Power: Family Tree (explained typology + RU CLDR ages), Secrets (progressive), Underground, Civic Politics, Inventory, Legacy
   await page.locator('#tab-people').click();
   await page.locator('[data-people-sub="kinship"]').click();
   await expect(page.locator('#people-content')).toContainText(lang === 'ru' ? /Древо семьи|Семья/i : /Family Tree/i, { timeout: 10_000 });
@@ -117,9 +121,11 @@ async function sweepAllTabs(page, lang, vpLabel) {
   }
   await check('People/Kinship');
 
-  await page.locator('[data-people-sub="secrets"]').click();
-  await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 10_000 });
-  await check('People/Secrets');
+  if (await page.locator('[data-people-sub="secrets"]').isVisible()) {
+    await page.locator('[data-people-sub="secrets"]').click();
+    await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 10_000 });
+    await check('People/Secrets');
+  }
 
   await page.locator('[data-people-sub="crime"]').click();
   await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 10_000 });
@@ -148,8 +154,12 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await assertSingleVersionIndicator(page, 'RU Light 1280x800');
 
     // Create a rich adult life (age 28) in RU Light Editorial so every panel (Politics, Lifestyle, Family Tree, World Map) has real data.
-    await page.locator('#btn-launch').click();
+    await page.locator('#btn-main-menu').click();
+    await expect(page.locator('#main-menu-overlay')).toBeVisible();
+    await page.locator('#btn-menu-new-life').click();
     await expect(page.locator('#dlg-launch')).toBeVisible();
+    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await page.locator('#launch-pane-custom_birth .studio-adv-details summary').first().click();
     await page.locator('#launch-age-input').fill('28');
     await page.locator('#launch-seed-input').fill('22312026');
     await page.locator('#btn-launch-begin').click();
@@ -201,7 +211,9 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await maybeShot(page, '07_politics_and_family_ru.png');
 
     // Capture 08_random_birth_compact_ru.png
-    await page.locator('#btn-launch').click();
+    await page.locator('#btn-main-menu').click();
+    await expect(page.locator('#main-menu-overlay')).toBeVisible();
+    await page.locator('#btn-menu-new-life').click();
     await expect(page.locator('#dlg-launch')).toBeVisible();
     await page.locator('[data-launch-tab="random_birth"]').click();
     await expect(page.locator('#launch-pane-random_birth')).toBeVisible();

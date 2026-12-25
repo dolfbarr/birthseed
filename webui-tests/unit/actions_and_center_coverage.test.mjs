@@ -369,7 +369,9 @@ test('render_center.js exercises education studio, housing owned properties/sanc
     },
     credentials: { items: [{ group: 'available', def_id: 'cfa', name: 'CFA', price: M(120000), owned: false, blocked: false }] },
   }, onApply, () => {}, { onRefreshEducation: () => {} });
-  assert.ok(lifeWrap.innerHTML.includes('education-enrollment-studio'));
+  assert.ok(lifeWrap.innerHTML.includes('education-overview-card'));
+  assert.ok(lifeWrap.innerHTML.includes('career-roadmap-card'));
+  assert.ok(lifeWrap.innerHTML.includes('credentials-3tab-card'));
 
   // Housing with owned property, loan, lease options, mortgage presets, sanctuary rooms & homestead
   renderLifeGroup('housing', {
@@ -401,7 +403,8 @@ test('render_center.js exercises education studio, housing owned properties/sanc
       },
     },
   }, onApply, () => {}, { onRefreshPropertyQuote: () => {} });
-  assert.ok(lifeWrap.innerHTML.includes('property-mortgage-studio'));
+  assert.ok(lifeWrap.innerHTML.includes('property-acquisition-card'));
+  assert.ok(lifeWrap.innerHTML.includes('btn-open-property-buy'));
 
   // Benchmarks
   renderLifeGroup('benchmarks', {

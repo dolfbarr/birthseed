@@ -37,6 +37,23 @@ const ENGLISH_LEAK_PHRASES_IN_RU = [
   'New Life',
 ];
 
+export async function openLaunchStudio(page, tab = 'custom_birth', expandAdvanced = false) {
+  await page.locator('#btn-main-menu').click();
+  await expect(page.locator('#main-menu-overlay')).toBeVisible({ timeout: 5_000 });
+  await page.locator('#btn-menu-new-life').click();
+  await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
+  if (tab) {
+    await page.locator(`[data-launch-tab="${tab}"]`).click();
+    await expect(page.locator(`#launch-pane-${tab}`)).toBeVisible({ timeout: 5_000 });
+  }
+  if (tab === 'custom_birth' && expandAdvanced) {
+    const adv = page.locator('#launch-pane-custom_birth .studio-adv-details').first();
+    if (!(await adv.evaluate((el) => el.open))) {
+      await adv.locator('summary').click();
+    }
+  }
+}
+
 export async function waitForWorkstationReady(page) {
   await expect(page.locator('#dossier-name')).not.toHaveText('--', { timeout: 15_000 });
   await expect(page.locator('#footer-version')).toContainText(/Birthseed v\d+\.\d+\.\d+/, { timeout: 15_000 });

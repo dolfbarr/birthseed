@@ -38,15 +38,57 @@ export function safeBigInt(money) {
   }
 }
 
-export function formatBigIntMinor(minorBigInt, sampleMoney) {
+export function safeDisplayBigInt(money) {
+  if (!money) return 0n;
+  const raw = (money.display && typeof money.display.minor_units === 'string' && money.display.minor_units)
+    ? money.display.minor_units
+    : money.minor_units;
+  if (typeof raw !== 'string' || !raw) return 0n;
+  try {
+    return BigInt(raw);
+  } catch {
+    return 0n;
+  }
+}
+
+export function formatBigIntMinor(minorBigInt, sampleMoney, useDisplaySymbol = true) {
   const neg = minorBigInt < 0n;
   const abs = neg ? -minorBigInt : minorBigInt;
   const whole = abs / 100n;
   const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const rawSym = (sampleMoney && sampleMoney.display && sampleMoney.display.symbol) ||
-    (sampleMoney && sampleMoney.symbol) || '$';
+  const rawSym = useDisplaySymbol
+    ? ((sampleMoney && sampleMoney.display && sampleMoney.display.symbol) || (sampleMoney && sampleMoney.symbol) || '$')
+    : ((sampleMoney && sampleMoney.symbol) || (sampleMoney && sampleMoney.display && sampleMoney.display.symbol) || '$');
   const sym = sanitizeCurrencyDisplay(rawSym);
   return `${neg ? '-' : '+'}${sym}${wholeStr}`;
+}
+
+export function formatMoneyDiff(incomeMoney, expenseMoney, fallbackMoney) {
+  const sample = incomeMoney || expenseMoney || fallbackMoney;
+  const bothHaveDisplay = Boolean(
+    incomeMoney && incomeMoney.display && typeof incomeMoney.display.minor_units === 'string'
+    && expenseMoney && expenseMoney.display && typeof expenseMoney.display.minor_units === 'string',
+  );
+  if (bothHaveDisplay) {
+    const diff = safeDisplayBigInt(incomeMoney) - safeDisplayBigInt(expenseMoney);
+    return { minor: diff, text: formatBigIntMinor(diff, sample, true) };
+  }
+  const diff = safeBigInt(incomeMoney) - safeBigInt(expenseMoney);
+  return { minor: diff, text: formatBigIntMinor(diff, sample, false) };
+}
+
+export function formatReserveDeltaMinor(deltaMinorUSD, sampleReserveMoney) {
+  const n = Number(deltaMinorUSD || 0);
+  if (!Number.isFinite(n)) return '+$0';
+  // Convert USD reserve delta into display currency when sampleReserveMoney carries an FX ratio.
+  const rawBase = Number((sampleReserveMoney && sampleReserveMoney.minor_units) || 0);
+  const dispBase = Number((sampleReserveMoney && sampleReserveMoney.display && sampleReserveMoney.display.minor_units) || 0);
+  const dispSym = sampleReserveMoney && sampleReserveMoney.display && sampleReserveMoney.display.symbol;
+  if (dispSym && rawBase !== 0 && dispBase !== 0 && Math.abs(rawBase) >= 100) {
+    const scaled = Math.round(n * (dispBase / rawBase));
+    return formatBigIntMinor(BigInt(scaled), sampleReserveMoney, true);
+  }
+  return formatBigIntMinor(BigInt(Math.round(n)), { symbol: '$' }, false);
 }
 
 export function formatMoney(money) {
@@ -80,8 +122,12 @@ export function playSpeedDelayMs(speed) {
 }
 
 export function meter4(val) {
-  const filled = Math.max(0, Math.min(4, Math.round((val || 0) / 25)));
-  return '█'.repeat(filled) + '░'.repeat(4 - filled);
+  const filled = Math.max(0, Math.min(4, Math.round((Number(val || 0)) / 25)));
+  let segs = '';
+  for (let i = 0; i < 4; i += 1) {
+    segs += `<i class="meter-seg ${i < filled ? 'on' : ''}"></i>`;
+  }
+  return `<span class="meter-4" data-filled="${filled}" role="img" aria-label="${filled}/4">${segs}</span>`;
 }
 
 export function esc(str) {
@@ -108,7 +154,10 @@ export function formatMonths(months, lang = 'en') {
   return lang === 'ru' ? `${n} мес.` : `${n}m`;
 }
 
-// Human-readable RPC error formatter — NEVER exposes raw expected_seq, (-32001)/(-32002), or [missing:] to users.
+// Human-readable RPC error formatter — NEVER exposes raw expected_seq, (-32001)/(-32002), sim:, snake_case codes, or [missing:] to users (UP-71).
+const RAW_DEV_ERROR_RE = /(?:^|\s)(?:sim:|rpc:|http\s*\d{3}|invalid command|unknown command|unknown method|json:|cannot unmarshal|expected_seq|head_seq|modern:cmd:|modern:err\.|\[missing:)/i;
+const RAW_SNAKE_CODE_RE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+){1,}\b/;
+
 export function formatRPCError(err, lang = 'en') {
   const ru = lang === 'ru';
   if (!err) return ru ? 'Не удалось выполнить действие.' : 'Action could not be completed.';
@@ -131,7 +180,23 @@ export function formatRPCError(err, lang = 'en') {
       ? 'Недоступно в режиме «Железная воля».'
       : 'Not available in Ironman mode.';
   }
-  if (!raw || raw.includes('[missing:')) {
+  if (code === -32098 || /rpc timeout/i.test(raw)) {
+    return ru
+      ? 'Превышено время ожидания ответа сервера. Повторите попытку.'
+      : 'Server request timed out. Please try again.';
+  }
+  if (code === -32099 || /websocket disconnected|failed to fetch|networkerror/i.test(raw)) {
+    return ru
+      ? 'Соединение с локальным сервером временно прервано.'
+      : 'Connection to the local simulation server was interrupted.';
+  }
+  if (
+    !raw
+    || raw.includes('[missing:')
+    || RAW_DEV_ERROR_RE.test(raw)
+    || RAW_SNAKE_CODE_RE.test(raw)
+    || /^unknown\s+/i.test(raw)
+  ) {
     return ru
       ? 'Это действие сейчас недоступно для персонажа.'
       : 'This action is currently unavailable.';

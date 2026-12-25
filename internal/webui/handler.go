@@ -82,6 +82,10 @@ func renderInitialIndexHTML(tmpl string, srv *server.Server) string {
 		theme = "obsidian"
 	case "light":
 		theme = "light"
+	case "warm-sepia":
+		theme = "warm-sepia"
+	case "midnight-slate":
+		theme = "midnight-slate"
 	case "okabe-ito":
 		theme = "okabe-ito"
 	case "okabe-ito-light":

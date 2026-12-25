@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/coverage_fixture.mjs';
 import {
+  openLaunchStudio,
   waitForWorkstationReady,
   dismissInterruptIfOpen,
   assertNoDoubleScrollbars,
@@ -72,23 +73,34 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await dismissInterruptIfOpen(page);
     await dismissInterruptIfOpen(page);
 
-    // Focus a sidebar button, then press Space -> must advance +1m instead of clicking focused button!
-    await page.locator('#btn-view-cashflow').focus();
+    // Focus a sidebar button, then press '.' -> advances +1m cleanly; Space toggles Play / Pause (UP-08)!
+    await page.locator('#btn-view-kinship').focus();
     const seq0 = (await page.locator('#footer-seq').textContent()) || '';
-    await page.keyboard.press('Space');
+    await page.keyboard.press('Period');
     await expect(page.locator('#footer-seq')).not.toHaveText(seq0, { timeout: 10_000 });
-    // Still on Story tab (not switched to Money by focused #btn-view-cashflow)
     await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true');
     await dismissInterruptIfOpen(page);
 
-    // Space while Auto-Play is active pauses Auto-Play cleanly
-    await page.locator('#btn-play').click();
+    // Space toggles Play ON and Space again pauses Auto-Play cleanly (UP-08)
+    await page.keyboard.press('Space');
     await expect(page.locator('#lbl-play')).toHaveText('Pause', { timeout: 5_000 });
     await page.keyboard.press('Space');
     await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
     await dismissInterruptIfOpen(page);
 
-    // '?' opens Keyboard Shortcuts Help modal, Escape closes (#dlg-actions retired in v2.23.2)
+    // '/' opens Action Command Palette (#dlg-actions), Escape closes
+    await page.keyboard.press('Slash');
+    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
+    // 'W' opens 5-Tab Vitals Inspector (#dlg-vitals), Escape closes
+    await page.keyboard.press('KeyW');
+    await expect(page.locator('#dlg-vitals')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-vitals')).toBeHidden({ timeout: 5_000 });
+
+    // '?' opens Keyboard Shortcuts Help modal, Escape closes
     await page.keyboard.press('Shift+Slash');
     await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 5_000 });
     await assertNoDoubleScrollbars(page, 'Shortcuts via ?');
@@ -101,11 +113,13 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await page.keyboard.press('KeyB');
     await expect(page.locator('#story-sub-book')).toBeVisible({ timeout: 5_000 });
 
-    // F5 opens Launch Studio, Escape closes
+    // F5 Quick Saves with inline #btn-save checkmark; F9 opens Save/Load Manager (#dlg-save-load)
     await page.keyboard.press('F5');
-    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator('#lbl-save')).toHaveText(/Saved|Сохранено/, { timeout: 5_000 });
+    await page.keyboard.press('F9');
+    await expect(page.locator('#dlg-save-load')).toBeVisible({ timeout: 5_000 });
     await page.keyboard.press('Escape');
-    await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
 
     // F6 opens Timelines modal, Escape closes
     await page.keyboard.press('F6');
@@ -121,9 +135,7 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await dismissInterruptIfOpen(page);
 
     // 1. Start Age 18, $0 cash Custom Sandbox life
-    await page.keyboard.press('F5');
-    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
-    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await openLaunchStudio(page, 'custom_birth', true);
     await page.locator('#launch-age-input').fill('18');
     await page.locator('#launch-cash-input').fill('0');
     await page.locator('#launch-seed-input').fill('22311800');
@@ -143,7 +155,7 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await paySelect.selectOption('loan');
     await page.locator('#btn-edu-enroll-submit').click();
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
-    await expect(page.locator('#toast-bar .toast-ok').last()).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('#education-academic-status')).toContainText(/Enrolled|Обучается/, { timeout: 8_000 });
 
     // 3. Live Bug #2: Career -> Toggle Job Search activates cleanly
     await page.locator('[data-life-sub="career"]').click();
@@ -188,9 +200,7 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
     // 8. Child Gender (Age 2 -> Boy/Girl, never Man/Woman), zero Bandwidth, zero (Q1)/(Q3) dates
-    await page.keyboard.press('F5');
-    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
-    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await openLaunchStudio(page, 'custom_birth', true);
     await page.locator('#launch-age-input').fill('2');
     await page.locator('#launch-seed-input').fill('22310200');
     await page.locator('#btn-launch-begin').click();
@@ -230,7 +240,7 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     expect(tokens.chrome).toBe('#ffffff');
     expect(tokens.borderControl).not.toBe('#8b877d');
     expect(tokens.sideCardBg).toBe('rgb(255, 255, 255)');
-    expect(tokens.leftPaneBg).toBe('rgb(250, 249, 246)');
+    expect(tokens.leftPaneBg).toBe('rgb(247, 245, 240)');
     expect(tokens.focusBottom, 'Monthly Focus card must be visible above the fold at 1280x800').toBeLessThanOrEqual(810);
 
     // Top-Layer Modal Toast Host: when a modal is open, showToast mounts INSIDE dialog[open]
@@ -291,9 +301,7 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await dismissInterruptIfOpen(page);
 
     // Start an Age 25 life so every panel (Education, Housing, Cashflow, World Map, Profile) is rich & unlocked
-    await page.keyboard.press('F5');
-    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
-    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await openLaunchStudio(page, 'custom_birth', true);
     await page.locator('#launch-age-input').fill('25');
     await page.locator('#launch-seed-input').fill('22312500');
     await page.locator('#btn-launch-begin').click();

@@ -6,7 +6,6 @@ import { t, icon, humanizeEnum, explainTypologyCode } from './i18n_ui.js';
 import {
   buildWorldMapSVG,
   bindWorldMapInteractions,
-  buildTimelineDAGHTML,
   buildShareableLifeCardSVG,
   buildGompertzSurvivalSVG,
   buildTypologyEmblemSVG,
@@ -22,13 +21,46 @@ import {
 } from './render_money.js';
 import {
   renderProfileIdentityView,
-  renderHealthLifestyleView,
+  renderHealthView,
+  renderLifestyleView,
   renderRelationshipsDatingView,
   renderKinshipFamilyView,
   renderMobilityAndTravelView,
 } from './render_profile.js';
 import { renderCapitalPanel } from './render_capital.js';
 import { renderPowerPanel } from './render_power.js';
+import { confirmDialog, infoPopover } from './ui_kit.js';
+
+const CANONICAL_DOMAINS = new Set(['life', 'career', 'finance', 'health', 'social', 'civic', 'world', 'legal', 'education']);
+
+function normalizeChronDomain(c) {
+  const raw = String((c && (c.domain || c.category)) || 'life').toLowerCase().trim();
+  if (CANONICAL_DOMAINS.has(raw)) return raw;
+  if (raw === 'event' || raw === 'milestone' || raw === 'story') return 'life';
+  if (raw === 'money' || raw === 'business' || raw === 'market' || raw === 'tax') return 'finance';
+  if (raw === 'work' || raw === 'job') return 'career';
+  if (raw === 'family' || raw === 'kinship' || raw === 'relationship') return 'social';
+  if (raw === 'crime' || raw === 'court' || raw === 'law') return 'legal';
+  if (raw === 'politics' || raw === 'government') return 'civic';
+  if (raw === 'school' || raw === 'university' || raw === 'study') return 'education';
+  if (raw === 'geo' || raw === 'travel' || raw === 'macro') return 'world';
+  return 'life';
+}
+
+function normalizeSentiment(raw) {
+  const s = String(raw || 'neutral').toLowerCase().trim();
+  if (s === 'positive' || s === 'good') return 'positive';
+  if (s === 'negative' || s === 'bad') return 'negative';
+  if (s === 'warning' || s === 'warn' || s === 'caution') return 'warning';
+  return 'neutral';
+}
+
+function normalizeImportance(raw) {
+  const imp = String(raw || 'routine').toLowerCase().trim();
+  if (imp === 'milestone' || imp === 'major') return 'milestone';
+  if (imp === 'notable' || imp === 'medium') return 'notable';
+  return 'routine';
+}
 
 // Focused Decision Interrupt Modal (#dlg-interrupt) with 1–9 keyboard shortcuts, Minimize/Park & Disabled Choices
 export function renderInterrupts(intrs, onResolve, onForkHere) {
@@ -64,10 +96,13 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
   const autoPill = $('intr-autoresume-pill');
   if (autoPill) {
     if (state.resumePlayAfterInterrupt) {
-      autoPill.classList.remove('hidden');
+      autoPill.classList.add('is-visible');
+      autoPill.removeAttribute('aria-hidden');
       autoPill.innerHTML = `${icon('play', 'ico-xs')} ${esc(t('intr.auto_resume'))}`;
     } else {
-      autoPill.classList.add('hidden');
+      autoPill.classList.remove('is-visible');
+      autoPill.setAttribute('aria-hidden', 'true');
+      autoPill.textContent = '';
     }
   }
 
@@ -112,6 +147,7 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
   }
 }
 
+// 5A.1 Book of Life (UP-54): Header stat_delta strip deduplicating Age/City, .book-milestone for starred moments only, tone & bridge prose
 export function renderBook() {
   const art = $('book-article');
   if (!art) return;
@@ -134,15 +170,55 @@ export function renderBook() {
   if ($('center-badge')) $('center-badge').textContent = `${ru ? 'Гл.' : 'Ch.'} ${ch.number}`;
   if ($('book-footer-left')) $('book-footer-left').textContent = `${ru ? 'Глава' : 'Chapter'} ${state.chapterIdx + 1} / ${book.chapters.length} · ${book.total_events || 0}`;
 
-  const paras = (ch.paragraphs || []).map((p) => `<p class="book-prose">${esc(p.text)}</p>`).join('');
-  const highs = (ch.highlights || []).map((hl) => `<div class="book-milestone"><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</div>`).join('');
+  const rawHighlights = Array.isArray(ch.highlights) ? ch.highlights : [];
+  const dupMetaRe = /^(age|city|location|возраст|город|место)$/i;
+  const statDeltas = [];
+  const milestones = [];
+  rawHighlights.forEach((hl) => {
+    const lbl = String(hl.label || '').trim();
+    const kind = String(hl.kind || '').toLowerCase();
+    if (dupMetaRe.test(lbl)) return; // Deduplicate Age/City already rendered in .book-meta
+    if (kind === 'milestone' || hl.starred || hl.pinned) {
+      milestones.push(hl);
+    } else if (kind === 'stat_delta' || kind === 'metric' || !kind) {
+      statDeltas.push(hl);
+    } else {
+      milestones.push(hl);
+    }
+  });
+
+  const statsStripHTML = statDeltas.length ? `
+    <div class="book-stats-strip">
+      ${statDeltas.map((st) => `
+        <div class="book-stat-chip">
+          <span class="book-stat-lbl">${esc(st.label)}</span>
+          <span class="book-stat-val num">${esc(st.value)}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const paras = (ch.paragraphs || []).map((p) => {
+    const cls = ['book-prose'];
+    if (p.tone === 'good' || p.tone === 'positive') cls.push('book-prose-good');
+    else if (p.tone === 'bad' || p.tone === 'negative') cls.push('book-prose-bad');
+    else if (p.tone === 'note') cls.push('book-prose-note');
+    if (p.is_bridge) cls.push('book-prose-bridge');
+    return `<p class="${cls.join(' ')}">${esc(p.text)}</p>`;
+  }).join('');
+
+  const milestoneHTML = milestones.length ? `
+    <div class="book-milestones-wrap">
+      ${milestones.map((hl) => `<div class="book-milestone">${icon('star-filled', 'ico-xs')} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
+    </div>` : '';
+
   art.innerHTML = `
     <div class="book-meta">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
     <h1 class="book-headline">${esc(ch.title || (ru ? 'Глава' : 'Chapter'))}</h1>
+    ${statsStripHTML}
     ${paras || `<p class="book-prose">${esc(copy.noChapters)}</p>`}
-    ${highs}`;
+    ${milestoneHTML}`;
 }
 
+// 5A.1 Graded Chronicle (UP-55 / UP-56 / UP-58): Exact 12-cell Sentiment × Importance CSS Matrix, 9 canonical Domains, yearly milestone pins, no bottom sentinel copy
 export function renderChronicle(entries) {
   const el = $('chronicle-list');
   if (!el) return;
@@ -152,7 +228,6 @@ export function renderChronicle(entries) {
   const milestonesOnly = Boolean(state.chronMilestonesOnly);
   const ov = (state.bundle && state.bundle.overview) || {};
 
-  // Merge backend starred_chronicle_seqs with client bookmarkedSeqs
   const starredSet = new Set(state.bookmarkedSeqs || []);
   if (Array.isArray(ov.starred_chronicle_seqs)) {
     ov.starred_chronicle_seqs.forEach((s) => starredSet.add(Number(s)));
@@ -179,32 +254,46 @@ export function renderChronicle(entries) {
   }
 
   const list = (entries || []).filter((c) => {
-    if (cat !== 'all' && String(c.category || '').toLowerCase() !== cat) return false;
-    if (milestonesOnly && !starredSet.has(Number(c.seq))) return false;
+    const dom = normalizeChronDomain(c);
+    if (cat !== 'all' && dom !== cat) return false;
+    const imp = normalizeImportance(c.importance);
+    if (milestonesOnly && !starredSet.has(Number(c.seq)) && imp !== 'milestone') return false;
     if (query && !String(c.text || '').toLowerCase().includes(query) && !String(c.date || '').toLowerCase().includes(query)) return false;
     return true;
   });
 
   const playerNotes = (state.domainViews.player_notes || []).filter((n) => {
     if (!n || !n.text) return false;
-    if (cat !== 'all' && cat !== 'event') return false;
+    if (cat !== 'all' && cat !== 'life') return false;
     if (milestonesOnly) return false;
     if (query && !String(n.text).toLowerCase().includes(query)) return false;
     return true;
   });
 
   if (!list.length && !playerNotes.length) {
-    el.innerHTML = `<div class="muted small-note">${esc(milestonesOnly ? (ru ? 'В закладках пока нет записей — нажмите на звёздочку рядом с событием.' : 'No bookmarked entries yet — click the star next to any entry.') : t('story.no_chapters'))}</div>`;
+    el.innerHTML = `<div class="muted small-note">${esc(milestonesOnly ? (ru ? 'В закладках и вехах пока нет записей.' : 'No milestones or bookmarked entries yet.') : t('story.no_chapters'))}</div>`;
     return;
   }
   if (entries && entries.length) state.chronicleBefore = entries[0].seq || 0;
+
+  // Count milestone beats per year so yearly dividers highlight milestone beats cleanly (UP-58)
+  const ordered = list.slice().reverse();
+  const yearMilestones = new Map();
+  ordered.forEach((c) => {
+    const cleanDate = String(c.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const yrMatch = cleanDate.match(/\d{4}/);
+    const yr = yrMatch ? yrMatch[0] : '';
+    if (yr && (normalizeImportance(c.importance) === 'milestone' || starredSet.has(Number(c.seq)))) {
+      yearMilestones.set(yr, (yearMilestones.get(yr) || 0) + 1);
+    }
+  });
 
   let lastYear = '';
   const rowsHTML = [];
   if (playerNotes.length) {
     playerNotes.slice().reverse().forEach((n) => {
       rowsHTML.push(`
-        <article class="chron-row chron-row-note">
+        <article class="chron-row chron-row-note chron-sent-neutral chron-imp-notable">
           <div class="chron-card-body">
             <div class="chron-meta-line"><span class="chron-date">${esc(ru ? `Мес. ${n.tick ?? 0}` : `M${n.tick ?? 0}`)}</span><span class="chron-sep">·</span><span class="accent bold">${esc(ru ? 'Личная заметка' : 'Personal Note')}</span></div>
             <div class="chron-headline">${esc(n.text)}</div>
@@ -212,22 +301,35 @@ export function renderChronicle(entries) {
         </article>`);
     });
   }
-  list.slice().reverse().forEach((c) => {
+  ordered.forEach((c) => {
     const cleanDate = String(c.date || '').replace(/\s*\([^)]*\)/g, '').trim();
     const yrMatch = cleanDate.match(/\d{4}/);
     const yr = yrMatch ? yrMatch[0] : '';
     if (yr && yr !== lastYear) {
       lastYear = yr;
-      rowsHTML.push(`<div class="chron-year-divider"><span class="chron-year-pill">${esc(yr)}</span><span class="chron-year-line"></span></div>`);
+      const msCnt = yearMilestones.get(yr) || 0;
+      const msBadge = msCnt > 0
+        ? `<span class="pill pill-accent chron-year-ms-badge">${icon('star-filled', 'ico-xs')} ${msCnt} ${esc(ru ? 'вех.' : (msCnt === 1 ? 'milestone' : 'milestones'))}</span>`
+        : '';
+      rowsHTML.push(`<div class="chron-year-divider"><span class="chron-year-pill">${esc(yr)}</span>${msBadge}<span class="chron-year-line"></span></div>`);
     }
     const isStarred = starredSet.has(Number(c.seq));
-    const catLbl = c.category ? humanizeEnum(c.category) : '';
+    const dom = normalizeChronDomain(c);
+    const sent = normalizeSentiment(c.sentiment);
+    const imp = normalizeImportance(c.importance);
+    const domLbl = t(`story.filter_${dom}`, humanizeEnum(dom));
+    const sentIcon = imp === 'milestone'
+      ? (sent === 'negative' ? 'alert' : 'star-filled')
+      : (sent === 'warning' || sent === 'negative' ? 'alert' : '');
     rowsHTML.push(`
-      <article class="chron-row">
+      <article class="chron-row chron-sent-${sent} chron-imp-${imp}" data-domain="${esc(dom)}">
         <div class="chron-card-body">
           <div class="chron-meta-line">
             <span class="chron-date">${esc(cleanDate)}</span>
-            ${catLbl ? `<span class="chron-sep">·</span><span class="chron-cat-lbl">${esc(catLbl)}</span>` : ''}
+            <span class="chron-sep">·</span>
+            <span class="chron-cat-lbl">${esc(domLbl)}</span>
+            ${imp === 'milestone' ? `<span class="pill pill-accent">${icon(sentIcon || 'star-filled', 'ico-xs')} ${esc(ru ? 'Веха' : 'Milestone')}</span>` : ''}
+            ${c.world_news ? `<span class="pill">${esc(ru ? 'Мир' : 'World')}</span>` : ''}
           </div>
           <div class="chron-headline">${esc(c.text)}</div>
           ${c.cause ? `<div class="chron-cause">${esc(c.cause)}</div>` : ''}
@@ -240,7 +342,6 @@ export function renderChronicle(entries) {
   const sentinel = $('chron-scroll-sentinel');
   if (sentinel) {
     if (state.chronLoadingMore) sentinel.innerHTML = renderSkeleton('cards');
-    else if (state.chronExhausted) sentinel.textContent = t('story.end_of_chronicle');
     else sentinel.textContent = '';
   }
 }
@@ -263,10 +364,17 @@ export function renderStoryGroup(timelines, worldNews) {
       const items = (worldNews && worldNews.items) || [];
       nwEl.innerHTML = items.map((n) => {
         const cleanDate = String(n.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+        const sent = normalizeSentiment(n.sentiment);
+        const imp = normalizeImportance(n.importance || 'notable');
         return `
-        <article class="chron-row">
+        <article class="chron-row chron-sent-${sent} chron-imp-${imp}">
           <div class="chron-card-body">
-            <div class="chron-meta-line"><span class="chron-date">${esc(cleanDate)}</span><span class="chron-sep">·</span><span class="chron-cat-lbl">${esc(humanizeEnum(n.category))}</span></div>
+            <div class="chron-meta-line">
+              <span class="chron-date">${esc(cleanDate)}</span>
+              <span class="chron-sep">·</span>
+              <span class="chron-cat-lbl">${esc(humanizeEnum(n.domain || n.category || 'world'))}</span>
+              ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
+            </div>
             <div class="chron-headline">${esc(n.text)}</div>
           </div>
         </article>`;
@@ -296,7 +404,7 @@ export function renderTradeTicket(onApply) {
     </div>
     <div class="form-row">
       <label class="field-label" for="trade-buy-qty">${esc(ru ? 'Акций' : 'Shares')}</label>
-      <input id="trade-buy-qty" class="text-input" style="max-width:110px" type="number" min="1" step="1" value="1">
+      <input id="trade-buy-qty" class="text-input u-mw-110" type="number" min="1" step="1" value="1">
       <button id="btn-trade-buy" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Купить акции' : 'Buy Shares')}</button>
     </div>
     <div class="form-row">${sellBtns}</div>`;
@@ -316,19 +424,72 @@ export function renderTradeTicket(onApply) {
   });
 }
 
+// 5B.3 Exchange / Brokerage Terminal + First-Class Prominent Auto-Invest / DCA Card (UP-26 / UP-30)
 export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) {
   const ru = state.lang === 'ru';
+  const vis = (state.bundle && state.bundle.ui_visibility) || {};
+  const hasDebt = vis.show_total_debt !== false && Number((pf && pf.total_debt_reserve && (pf.total_debt_reserve.minor_units || pf.total_debt_reserve.minor)) || 0) > 0;
   const sum = $('portfolio-summary');
   if (sum) {
     sum.innerHTML = `
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.networth'))}</div><div class="kpi-val pos">${esc(formatMoney(pf.net_worth_reserve))}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.cash'))}</div><div class="kpi-val">${esc(formatMoney(pf.total_cash_reserve))}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.portfolio'))}</div><div class="kpi-val accent">${esc(formatMoney(pf.total_equity_value))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.debt'))}</div><div class="kpi-val warn">${esc(formatMoney(pf.total_debt_reserve))}</div></div>`;
+      ${hasDebt ? `<div class="kpi-box"><div class="kpi-lbl">${esc(t('money.debt'))}</div><div class="kpi-val warn">${esc(formatMoney(pf.total_debt_reserve))}</div></div>` : ''}`;
   }
   renderTradeTicket(onApply);
   const tbl = $('markets-full-table');
   const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
+  const aiMode = state.autoInvestMode || 'off';
+  const aiBasis = state.autoInvestBasis || 'net_income';
+  const aiPct = Number(state.autoInvestPct || 15);
+  const aiRes = Number(state.autoInvestReserveMonths || 6);
+
+  const autoInvestHTML = age >= 18 ? `
+    <div class="card auto-invest-hero" id="auto-invest-card">
+      <div class="section-header-row">
+        <div class="kv-lbl-with-tip">
+          <strong class="card-title">${icon('chart', 'ico-xs')} ${esc(ru ? 'Автоинвестирование (DCA)' : 'Automated Monthly Investing (DCA)')}</strong>
+          ${infoPopover({
+            title: ru ? 'Автоинвестирование (DCA)' : 'Dollar-Cost Averaging (Auto-Invest)',
+            what: ru ? 'Автоматически направляет заданную долю дохода или свободного кэша на рынок каждый месяц.' : 'Automatically allocates a set share of net income or surplus cash into chosen assets each month.',
+            why: ru ? 'Сохраняет подушку безопасности и снижает риск неудачного времени входа.' : 'Maintains your emergency reserve while building long-term compounding wealth.',
+          })}
+        </div>
+        <span class="pill ${aiMode !== 'off' ? 'pos' : ''}">${esc(aiMode !== 'off' ? (ru ? `Активно · ${aiPct}%` : `Active · ${aiPct}%`) : (ru ? 'Выкл.' : 'Off'))}</span>
+      </div>
+      <div class="card-grid-4">
+        <label class="field-label" for="ai-mode-sel"><span>${esc(ru ? 'Портфель' : 'Target Strategy')}</span>
+          <select id="ai-mode-sel" class="select-input">
+            <option value="off" ${aiMode === 'off' ? 'selected' : ''}>${esc(ru ? 'Выключено' : 'Off')}</option>
+            <option value="bonds" ${aiMode === 'bonds' ? 'selected' : ''}>${esc(ru ? 'Надёжные облигации' : 'Safe Sovereign Bonds')}</option>
+            <option value="index" ${aiMode === 'index' ? 'selected' : ''}>${esc(ru ? 'Индексный фонд' : 'Broad Index Fund')}</option>
+            <option value="tech" ${aiMode === 'tech' ? 'selected' : ''}>${esc(ru ? 'Технологии и рост' : 'Tech / Growth')}</option>
+            <option value="balanced_50_50" ${aiMode === 'balanced_50_50' ? 'selected' : ''}>${esc(ru ? 'Сбалансированный 50/50' : 'Balanced 50/50')}</option>
+          </select>
+        </label>
+        <label class="field-label" for="ai-basis-sel"><span>${esc(ru ? 'База расчёта' : 'Funding Basis')}</span>
+          <select id="ai-basis-sel" class="select-input">
+            <option value="net_income" ${aiBasis === 'net_income' ? 'selected' : ''}>${esc(ru ? '% от чистого дохода' : '% of Net Income')}</option>
+            <option value="cash_surplus" ${aiBasis === 'cash_surplus' ? 'selected' : ''}>${esc(ru ? '% от свободного кэша' : '% of Cash Above Reserve')}</option>
+          </select>
+        </label>
+        <label class="field-label" for="ai-pct-sel"><span>${esc(ru ? 'Доля взноса' : 'Allocation %')}</span>
+          <select id="ai-pct-sel" class="select-input">
+            ${[5, 10, 15, 25, 50, 75].map((p) => `<option value="${p}" ${aiPct === p ? 'selected' : ''}>${p}%</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="ai-res-sel"><span>${esc(ru ? 'Подушка безопасности' : 'Emergency Reserve')}</span>
+          <select id="ai-res-sel" class="select-input">
+            ${[3, 6, 12, 24].map((r) => `<option value="${r}" ${aiRes === r ? 'selected' : ''}>${esc(ru ? `${r} мес. расходов` : `${r}m Expenses`)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="action-row divider-top">
+        <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${icon('check', 'ico-xs')} ${esc(ru ? 'Сохранить правило DCA' : 'Save Auto-Invest Rule')}</button>
+      </div>
+    </div>` : '';
+
   if (tbl) {
     const allMkts = Array.isArray(markets) ? markets : [];
     const sectors = Array.from(new Set(allMkts.map((m) => m.sector_id).filter(Boolean))).sort();
@@ -344,30 +505,58 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
       const origIdx = allMkts.indexOf(m);
       const ch = Number(m.change_1m_pct || 0);
       const cls = ch >= 0 ? 'pos' : 'neg';
+      const trendPts = ch >= 0 ? '2,14 14,11 26,12 38,5 50,3' : '2,4 14,7 26,6 38,12 50,14';
+      const sparkSVG = `<svg class="mkt-mini-spark" viewBox="0 0 52 18" width="52" height="18" aria-hidden="true"><polyline fill="none" stroke="${ch >= 0 ? 'var(--positive)' : 'var(--negative)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}"/></svg>`;
       return `<tr>
         <td class="bold">${esc(m.ticker || humanizeEnum(m.sector_id))}</td>
         <td>${esc(m.name)}</td>
-        <td>${esc(m.country_iso3)}</td>
+        <td><span class="pill">${esc(m.country_iso3)}</span></td>
         <td class="num">${esc(formatMoney(m.price))}</td>
         <td class="num ${cls}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</td>
-        <td class="num">${m.held_shares || 0}</td>
-        <td>${age >= 18 ? `<button class="cmd-btn" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
+        <td>${sparkSVG}</td>
+        <td class="num bold">${m.held_shares || 0}</td>
+        <td>${age >= 18 ? `<button class="cmd-btn cmd-primary" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
       </tr>`;
     }).join('');
     tbl.innerHTML = `
-      <div class="form-row" style="margin-bottom:8px;">
-        <select id="markets-sector-filter" class="compact-select" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
-          <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
-          ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(humanizeEnum(s))}</option>`).join('')}
-        </select>
-        <select id="markets-sort-sel" class="compact-select" aria-label="${esc(ru ? 'Сортировка рынков' : 'Sort Markets')}">
-          <option value="ticker" ${curSort === 'ticker' ? 'selected' : ''}>${esc(ru ? 'По тикеру' : 'Sort: Ticker')}</option>
-          <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
-          <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
-        </select>
-        ${age >= 18 ? `<button id="btn-sell-all-assets" class="cmd-btn" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
-      </div>
-      <table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      ${autoInvestHTML}
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Биржевой терминал · Акции и ETF' : 'Exchange Terminal · Equities & ETFs')}</strong>
+          <div class="form-row">
+            <select id="markets-sector-filter" class="compact-select" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
+              <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
+              ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(humanizeEnum(s))}</option>`).join('')}
+            </select>
+            <select id="markets-sort-sel" class="compact-select" aria-label="${esc(ru ? 'Сортировка рынков' : 'Sort Markets')}">
+              <option value="ticker" ${curSort === 'ticker' ? 'selected' : ''}>${esc(ru ? 'По тикеру' : 'Sort: Ticker')}</option>
+              <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
+              <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
+            </select>
+            ${age >= 18 ? `<button id="btn-sell-all-assets" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
+          </div>
+        </div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th>${esc(ru ? 'Тренд' : 'Trend')}</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div>`;
+    const saveAIBtn = tbl.querySelector('#btn-ai-save');
+    if (saveAIBtn && onApply) {
+      saveAIBtn.addEventListener('click', () => {
+        const mode = (tbl.querySelector('#ai-mode-sel') && tbl.querySelector('#ai-mode-sel').value) || 'off';
+        const basis = (tbl.querySelector('#ai-basis-sel') && tbl.querySelector('#ai-basis-sel').value) || 'net_income';
+        const pct = Number((tbl.querySelector('#ai-pct-sel') && tbl.querySelector('#ai-pct-sel').value) || 15);
+        const reserve = Number((tbl.querySelector('#ai-res-sel') && tbl.querySelector('#ai-res-sel').value) || 6);
+        state.autoInvestMode = mode;
+        state.autoInvestBasis = basis;
+        state.autoInvestPct = pct;
+        state.autoInvestReserveMonths = reserve;
+        onApply('__save_prefs__', {
+          auto_invest_mode: mode,
+          auto_invest_basis: basis,
+          auto_invest_pct: pct,
+          auto_invest_reserve_months: reserve,
+        });
+      });
+    }
     const secSel = tbl.querySelector('#markets-sector-filter');
     if (secSel) {
       secSel.addEventListener('change', () => {
@@ -384,9 +573,17 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
     }
     const sellAllBtn = tbl.querySelector('#btn-sell-all-assets');
     if (sellAllBtn && onApply) {
-      sellAllBtn.addEventListener('click', () => {
+      sellAllBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать все акции?' : 'Sell All Market Assets?',
+          body: ru ? 'Все открытые позиции на фондовом рынке будут ликвидированы по текущей цене.' : 'All held market positions will be liquidated at current market prices.',
+          confirmLabel: ru ? 'Продать всё' : 'Sell All',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (!ok) return;
         const sector_id = state.marketsSectorFilter && state.marketsSectorFilter !== 'all' ? state.marketsSectorFilter : '';
-        onApply('sell_all_assets', sector_id ? { sector_id } : {});
+        onApply('modern:sell_all_assets', sector_id ? { sector_id } : {});
       });
     }
     if (onSelectTrade) {
@@ -397,59 +594,327 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
   }
   const extWrap = $('markets-extended-wrap');
   if (extWrap) {
-    const aiMode = state.autoInvestMode || 'off';
-    const aiBasis = state.autoInvestBasis || 'net_income';
-    const aiPct = Number(state.autoInvestPct || 15);
-    const aiRes = Number(state.autoInvestReserveMonths || 6);
-    const autoInvestHTML = age >= 18 ? `
-      <div class="card" id="auto-invest-card">
-        <div class="section-header-row">
-          <strong class="card-title">${esc(ru ? 'Автоинвестирование (DCA)' : 'Monthly Auto-Invest (DCA)')}</strong>
-          <span class="pill ${aiMode !== 'off' ? 'pos' : ''}">${esc(aiMode !== 'off' ? (ru ? `Активно · ${aiPct}%` : `Active · ${aiPct}%`) : (ru ? 'Выкл.' : 'Off'))}</span>
-        </div>
-        <div class="form-row">
-          <select id="ai-mode-sel" class="select-input" aria-label="${esc(ru ? 'Стратегия автоинвеста' : 'Auto-Invest Strategy')}">
-            <option value="off" ${aiMode === 'off' ? 'selected' : ''}>${esc(ru ? 'Выключено' : 'Off')}</option>
-            <option value="bonds" ${aiMode === 'bonds' ? 'selected' : ''}>${esc(ru ? 'Надёжные облигации' : 'Safe Sovereign Bonds')}</option>
-            <option value="index" ${aiMode === 'index' ? 'selected' : ''}>${esc(ru ? 'Индексный фонд' : 'Broad Index Fund')}</option>
-            <option value="tech" ${aiMode === 'tech' ? 'selected' : ''}>${esc(ru ? 'Технологии и рост' : 'Tech / Growth')}</option>
-            <option value="balanced_50_50" ${aiMode === 'balanced_50_50' ? 'selected' : ''}>${esc(ru ? 'Сбалансированный 50/50' : 'Balanced 50/50')}</option>
-          </select>
-          <select id="ai-basis-sel" class="select-input" aria-label="${esc(ru ? 'База расчёта' : 'Calculation Basis')}">
-            <option value="net_income" ${aiBasis === 'net_income' ? 'selected' : ''}>${esc(ru ? '% от чистого дохода' : '% of Net Income')}</option>
-            <option value="cash_surplus" ${aiBasis === 'cash_surplus' ? 'selected' : ''}>${esc(ru ? '% от свободного кэша' : '% of Cash Above Reserve')}</option>
-          </select>
-          <select id="ai-pct-sel" class="select-input" aria-label="${esc(ru ? 'Доля' : 'Allocation %')}">
-            ${[5, 10, 15, 25, 50, 75].map((p) => `<option value="${p}" ${aiPct === p ? 'selected' : ''}>${p}%</option>`).join('')}
-          </select>
-          <select id="ai-res-sel" class="select-input" aria-label="${esc(ru ? 'Подушка безопасности' : 'Emergency Reserve')}">
-            ${[3, 6, 12, 24].map((r) => `<option value="${r}" ${aiRes === r ? 'selected' : ''}>${esc(ru ? `Подушка ${r} мес.` : `${r}m Reserve`)}</option>`).join('')}
-          </select>
-          <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить автоинвест' : 'Save Auto-Invest')}</button>
-        </div>
-      </div>` : '';
-    extWrap.innerHTML = autoInvestHTML + renderExtendedMarketsSection(extData, onApply);
+    extWrap.innerHTML = renderExtendedMarketsSection(extData, onApply);
     bindExtendedMarketsEvents(extWrap, onApply);
-    const saveAIBtn = extWrap.querySelector('#btn-ai-save');
-    if (saveAIBtn && onApply) {
-      saveAIBtn.addEventListener('click', () => {
-        const mode = (extWrap.querySelector('#ai-mode-sel') && extWrap.querySelector('#ai-mode-sel').value) || 'off';
-        const basis = (extWrap.querySelector('#ai-basis-sel') && extWrap.querySelector('#ai-basis-sel').value) || 'net_income';
-        const pct = Number((extWrap.querySelector('#ai-pct-sel') && extWrap.querySelector('#ai-pct-sel').value) || 15);
-        const reserve = Number((extWrap.querySelector('#ai-res-sel') && extWrap.querySelector('#ai-res-sel').value) || 6);
-        state.autoInvestMode = mode;
-        state.autoInvestBasis = basis;
-        state.autoInvestPct = pct;
-        state.autoInvestReserveMonths = reserve;
-        onApply('__save_prefs__', {
-          auto_invest_mode: mode,
-          auto_invest_basis: basis,
-          auto_invest_pct: pct,
-          auto_invest_reserve_months: reserve,
-        });
-      });
-    }
   }
+}
+
+// 5A.2 Display-First University Enrollment Modal (#dlg-education-enroll, UP-13 / UP-72)
+export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
+  const dlg = $('dlg-education-enroll');
+  const body = $('edu-enroll-modal-body');
+  const titleEl = $('dlg-edu-enroll-title');
+  if (!dlg || !body) return;
+  const ru = state.lang === 'ru';
+  if (titleEl) titleEl.textContent = ru ? 'Поступление в университет · Пошаговый выбор' : 'University Enrollment & Financing';
+
+  const items = (eduData && eduData.items) || [];
+  const degrees = items.filter((i) => i.kind === 'degree');
+  const faculties = items.filter((i) => i.kind === 'faculty');
+  const eduMeta = (eduData && eduData.meta) || {};
+  const uniOpts = Array.isArray(eduMeta.uni_options) ? eduMeta.uni_options : [];
+  const abroadDests = Array.isArray(eduMeta.study_abroad_destinations) ? eduMeta.study_abroad_destinations : [];
+  const parentSup = eduMeta.parent_support || {};
+  const draft = state.eduDraft || {};
+  const selDeg = draft.degreeTier || eduMeta.selected_degree || (degrees[0] && degrees[0].tier) || 'bachelors';
+  const selDegObj = degrees.find((d) => d.tier === selDeg) || degrees[0] || null;
+  const selMajor = draft.majorId || eduMeta.selected_major || (faculties[0] && faculties[0].id) || '';
+  const selFacObj = faculties.find((f) => f.id === selMajor) || faculties[0] || null;
+  const specs = (selFacObj && Array.isArray(selFacObj.specializations)) ? selFacObj.specializations : [];
+  const selSpec = draft.specId && specs.some((s) => s.id === draft.specId) ? draft.specId : ((specs[0] && specs[0].id) || '');
+  const selUniIdx = Math.max(0, Math.min(Math.max(0, uniOpts.length - 1), Number(draft.uniIdx || 0)));
+  const selUni = uniOpts[selUniIdx] || null;
+  const selStudyMode = draft.studyMode || 'full_time';
+  const selCountry = draft.targetISO3 || eduMeta.country_iso3 || '';
+  const canLoan = Boolean(eduMeta.can_student_loan || (selDegObj && selDegObj.can_use_loan));
+  const canICL = Boolean(eduMeta.can_icl_loan || (selUni && selUni.icl_eligible));
+  const canParentsFull = Boolean(parentSup.full_eligible);
+  const canParentsCopay = Boolean(parentSup.copay_eligible);
+  const selPayment = draft.paymentMode || (canLoan ? 'loan' : 'cash');
+
+  const payOptions = [
+    { id: 'cash', label: ru ? 'Оплата наличными' : 'Pay Cash Upfront', ok: true },
+    { id: 'loan', label: ru ? 'Студенческий кредит (отсрочка)' : 'Deferred Student Loan', ok: canLoan },
+    { id: 'icl_loan', label: ru ? 'Кредит от дохода (ICL)' : 'Income-Contingent Loan (ICL)', ok: canICL },
+    { id: 'parents_full', label: ru ? 'Оплата родителями (100%)' : 'Parents Pay Tuition (100%)', ok: canParentsFull },
+    { id: 'parents_copay', label: ru ? 'Софинансирование с родителями' : 'Parents Co-Pay Tuition', ok: canParentsCopay },
+  ];
+
+  body.innerHTML = `
+    <div id="education-enrollment-studio" class="form-stack">
+      <div class="kv-row">
+        <span class="muted small-note">${esc(eduMeta.country_note || (ru ? 'Выберите степень, факультет, страну обучения и способ оплаты.' : 'Choose your degree level, faculty, destination country, and tuition financing.'))}</span>
+        <span class="pill pill-accent">${esc(eduMeta.country_iso3 || '')} · ${esc(ru ? 'Рейтинг' : 'Credit')} ${Math.round(eduMeta.credit_score || 0)}</span>
+      </div>
+      <div class="edu-studio-grid">
+        <label class="field-label" for="edu-deg-select"><span>${esc(ru ? '1. Степень / Программа' : '1. Degree Tier')}</span>
+          <select id="edu-deg-select" class="select-input">
+            ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''}>${esc(d.label)} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="edu-major-select"><span>${esc(ru ? '2. Факультет' : '2. Faculty / Major')}</span>
+          <select id="edu-major-select" class="select-input">
+            ${faculties.map((f) => `<option value="${esc(f.id)}" ${f.id === selMajor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="edu-spec-select"><span>${esc(ru ? '3. Специализация' : '3. Specialization')}</span>
+          <select id="edu-spec-select" class="select-input">
+            ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
+          </select>
+        </label>
+        <label class="field-label" for="edu-country-select"><span>${esc(ru ? '4. Страна обучения' : '4. Study Country')}</span>
+          <select id="edu-country-select" class="select-input">
+            ${abroadDests.length ? abroadDests.map((ad) => `<option value="${esc(ad.iso3)}" ${ad.iso3 === selCountry ? 'selected' : ''}>${esc(ad.name)} · ${esc(ad.iso3)}${ad.is_home ? (ru ? ' · Дома' : ' · Home') : ''}</option>`).join('') : `<option value="${esc(eduMeta.country_iso3 || '')}">${esc(eduMeta.country_iso3 || 'Home')}</option>`}
+          </select>
+        </label>
+        ${uniOpts.length ? `
+        <label class="field-label" for="edu-uni-select"><span>${esc(ru ? '5. Престиж вуза и квота' : '5. University Tier & Seat')}</span>
+          <select id="edu-uni-select" class="select-input">
+            ${uniOpts.map((u, idx) => `<option value="${idx}" ${idx === selUniIdx ? 'selected' : ''}>${esc(String(u.title || '').replace(/^\[|\]$/g, ''))} · ${esc(u.cost_text || '')} · ${Math.round(u.odds_pct || 0)}%</option>`).join('')}
+          </select>
+        </label>` : ''}
+        <label class="field-label" for="edu-study-mode-select"><span>${esc(ru ? '6. Формат обучения' : '6. Study Mode')}</span>
+          <select id="edu-study-mode-select" class="select-input">
+            <option value="full_time" ${selStudyMode === 'full_time' ? 'selected' : ''}>${esc(ru ? 'Очное' : 'Full-Time')}</option>
+            <option value="part_time_evening" ${selStudyMode === 'part_time_evening' ? 'selected' : ''}>${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
+            <option value="open_university" ${selStudyMode === 'open_university' ? 'selected' : ''}>${esc(ru ? 'Открытый университет' : 'Open University')}</option>
+          </select>
+        </label>
+        <label class="field-label" for="edu-payment-select"><span>${esc(ru ? '7. Оплата обучения' : '7. Tuition Financing')}</span>
+          <select id="edu-payment-select" class="select-input">
+            ${payOptions.map((po) => `<option value="${esc(po.id)}" ${po.id === selPayment ? 'selected' : ''} ${po.ok ? '' : 'disabled'}>${esc(po.label)}${po.ok ? '' : (ru ? ' — недоступно' : ' — unavailable')}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="edu-summary-bar">
+        <div class="small-note">
+          <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
+          ${selUni ? ` · ${esc(selUni.cost_text || '')} · ${esc(selUni.payoff_line || '')}` : (selDegObj ? ` · ${esc(selDegObj.tuition_text || '')}` : '')}
+          ${selDegObj && !selDegObj.eligible && selDegObj.prereq_text ? ` · <span class="warn">${esc(selDegObj.prereq_text)}</span>` : ''}
+        </div>
+        <button id="btn-edu-enroll-submit" class="cmd-btn cmd-primary" ${selDegObj && selDegObj.eligible ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
+      </div>
+    </div>`;
+
+  const degSel = body.querySelector('#edu-deg-select');
+  const majSel = body.querySelector('#edu-major-select');
+  const specSel = body.querySelector('#edu-spec-select');
+  const ctrySel = body.querySelector('#edu-country-select');
+  const uniSel = body.querySelector('#edu-uni-select');
+  const modeSel = body.querySelector('#edu-study-mode-select');
+  const paySel = body.querySelector('#edu-payment-select');
+
+  const rehydrateModal = async (patch) => {
+    if (onRefreshEducation) {
+      await onRefreshEducation(patch);
+      openEducationEnrollModal(state.domainViews.education || eduData, onApply, onRefreshEducation);
+    }
+  };
+  if (degSel) degSel.addEventListener('change', () => rehydrateModal({ degreeTier: degSel.value, uniIdx: 0 }));
+  if (majSel) majSel.addEventListener('change', () => rehydrateModal({ majorId: majSel.value, specId: '' }));
+  if (ctrySel) ctrySel.addEventListener('change', () => rehydrateModal({ targetISO3: ctrySel.value, uniIdx: 0 }));
+  if (specSel) specSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), specId: specSel.value }; });
+  if (uniSel) uniSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), uniIdx: Number(uniSel.value || 0) }; });
+  if (modeSel) modeSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), studyMode: modeSel.value }; });
+  if (paySel) paySel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), paymentMode: paySel.value }; });
+
+  const submitBtn = body.querySelector('#btn-edu-enroll-submit');
+  if (submitBtn && onApply) {
+    submitBtn.addEventListener('click', async () => {
+      const payMode = (paySel && paySel.value) || 'cash';
+      const chosenUni = uniOpts[Number((uniSel && uniSel.value) || 0)] || null;
+      const payload = {
+        kind: 'degree',
+        degree_tier: (degSel && degSel.value) || selDeg,
+        major_id: (majSel && majSel.value) || selMajor,
+        specialization_id: (specSel && specSel.value) || selSpec,
+        study_mode: (modeSel && modeSel.value) || 'full_time',
+        payment_mode: payMode,
+        use_loan: payMode === 'loan' || payMode === 'icl_loan',
+      };
+      if (chosenUni) {
+        if (chosenUni.tier) payload.institution_tier = chosenUni.tier;
+        if (chosenUni.seat) payload.seat_track = chosenUni.seat;
+      }
+      if (ctrySel && ctrySel.value && ctrySel.value !== eduMeta.country_iso3) {
+        payload.target_country_iso3 = ctrySel.value;
+      }
+      await onApply('enroll_education', payload);
+      if (dlg.open) dlg.close();
+    });
+  }
+
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+}
+
+// 5A.4 Display-First Property & Mortgage Purchase Modal (#dlg-property-buy, UP-72)
+export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshPropertyQuote) {
+  const dlg = $('dlg-property-buy');
+  const body = $('property-buy-modal-body');
+  const titleEl = $('dlg-property-buy-title');
+  if (!dlg || !body) return;
+  const ru = state.lang === 'ru';
+  if (titleEl) titleEl.textContent = ru ? 'Покупка недвижимости и ипотечный калькулятор' : 'Buy Property & Mortgage Calculator';
+
+  const reCities = Array.isArray(housingMeta && housingMeta.re_cities) ? housingMeta.re_cities : [];
+  const pqMeta = (pqData && pqData.meta) || {};
+  const pqPresets = (pqData && pqData.items) || [];
+  const pqDraft = state.propQuoteDraft || {};
+
+  body.innerHTML = `
+    <div id="property-mortgage-studio" class="form-stack">
+      <div class="section-header-row">
+        <span class="muted small-note">${esc(ru ? 'Настройте город, тип жилья и условия ипотеки перед покупкой.' : 'Configure city, tier, and mortgage terms before committing.')}</span>
+        ${pqMeta.purchase_price_text ? `<span class="pill pill-accent">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% APR</span>` : ''}
+      </div>
+      <div class="edu-studio-grid">
+        <label class="field-label" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
+          <select id="pq-city-select" class="select-input">
+            ${reCities.map((c) => {
+              const val = c.city_id && c.city_id !== '0' ? `id:${c.city_id}` : `def:${c.city_def_id}`;
+              const sel = (pqDraft.cityId && c.city_id === pqDraft.cityId) || (pqDraft.cityDefId && c.city_def_id === pqDraft.cityDefId) || (!pqDraft.cityId && !pqDraft.cityDefId && c.is_local);
+              return `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(c.city_name)} · ${esc(c.country_iso3)}${c.is_local ? (ru ? ' · Текущий' : ' · Local') : ''}</option>`;
+            }).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="pq-tier-select"><span>${esc(ru ? 'Тип жилья' : 'Property Tier')}</span>
+          <select id="pq-tier-select" class="select-input">
+            ${[
+              ['studio', ru ? 'Студия' : 'Studio'],
+              ['apartment_1br', ru ? 'Квартира 1-комн.' : '1BR Apartment'],
+              ['family_home', ru ? 'Семейный дом' : 'Family Home'],
+              ['suburban_house', ru ? 'Загородный дом' : 'Suburban House'],
+              ['luxury_penthouse', ru ? 'Пентхаус / Люкс' : 'Luxury Penthouse'],
+            ].map(([tid, lbl]) => `<option value="${tid}" ${(pqDraft.propTier || 'apartment_1br') === tid ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="pq-rate-select"><span>${esc(ru ? 'Ставка' : 'Rate Type')}</span>
+          <select id="pq-rate-select" class="select-input">
+            <option value="fixed" ${(pqDraft.rateType || 'fixed') === 'fixed' ? 'selected' : ''}>${esc(ru ? 'Фиксированная' : 'Fixed Rate')}</option>
+            <option value="variable" ${pqDraft.rateType === 'variable' ? 'selected' : ''}>${esc(ru ? 'Плавающая (ARM)' : 'Variable (ARM)')}</option>
+          </select>
+        </label>
+        <label class="field-label" for="pq-term-select"><span>${esc(ru ? 'Срок ипотеки' : 'Mortgage Term')}</span>
+          <select id="pq-term-select" class="select-input">
+            <option value="180" ${Number(pqDraft.termMonths || 360) === 180 ? 'selected' : ''}>15 ${esc(ru ? 'лет' : 'Years')}</option>
+            <option value="240" ${Number(pqDraft.termMonths || 360) === 240 ? 'selected' : ''}>20 ${esc(ru ? 'лет' : 'Years')}</option>
+            <option value="360" ${Number(pqDraft.termMonths || 360) === 360 ? 'selected' : ''}>30 ${esc(ru ? 'лет' : 'Years')}</option>
+          </select>
+        </label>
+      </div>
+      ${pqPresets.length ? `
+      <div class="card-grid-3 divider-top">
+        ${pqPresets.map((pr) => `
+          <div class="sub-card">
+            <div class="kv-row"><strong>${pr.down_pct}% ${esc(ru ? 'взнос' : 'Down')}</strong><span class="num bold">${esc(pr.down_payment_text)}</span></div>
+            <div class="muted small-note">${esc(ru ? 'Платёж' : 'Monthly')}: ${esc(pr.monthly_payment_text)}</div>
+            <button class="cmd-btn ${pr.valid ? 'cmd-primary' : ''}" data-mort-down="${esc(String(pr.down_payment_minor || 0))}" ${pr.valid ? '' : 'disabled'} title="${esc(pr.error_text || '')}" type="button">${pr.valid ? esc(ru ? 'Оформить ипотеку' : 'Take Mortgage') : esc(pr.error_text || (ru ? 'Недоступно' : 'Locked'))}</button>
+          </div>`).join('')}
+      </div>` : ''}
+      ${pqMeta.cash_purchase_text ? `<div class="action-row divider-top">
+        <button class="cmd-btn cmd-primary" data-mort-cash="1" type="button">${esc(ru ? 'Купить за наличные' : 'Buy All-Cash')} · ${esc(pqMeta.cash_purchase_text)}</button>
+        ${pqMeta.est_monthly_rent_text ? `<span class="muted small-note">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)} · ${esc(pqMeta.floor_area_text || '')}</span>` : ''}
+      </div>` : ''}
+    </div>`;
+
+  const pqCitySel = body.querySelector('#pq-city-select');
+  const pqTierSel = body.querySelector('#pq-tier-select');
+  const pqRateSel = body.querySelector('#pq-rate-select');
+  const pqTermSel = body.querySelector('#pq-term-select');
+  const triggerPQ = async () => {
+    if (!onRefreshPropertyQuote) return;
+    const rawC = (pqCitySel && pqCitySel.value) || '';
+    const cityId = rawC.startsWith('id:') ? rawC.slice(3) : '';
+    const cityDefId = rawC.startsWith('def:') ? rawC.slice(4) : '';
+    await onRefreshPropertyQuote({
+      cityId,
+      cityDefId,
+      propTier: (pqTierSel && pqTierSel.value) || 'apartment_1br',
+      rateType: (pqRateSel && pqRateSel.value) || 'fixed',
+      termMonths: Number((pqTermSel && pqTermSel.value) || 360),
+    });
+    openPropertyBuyModal(housingMeta, state.propQuoteData || pqData, onApply, onRefreshPropertyQuote);
+  };
+  [pqCitySel, pqTierSel, pqRateSel, pqTermSel].forEach((sel) => { if (sel) sel.addEventListener('change', triggerPQ); });
+
+  if (onApply) {
+    body.querySelectorAll('[data-mort-down]').forEach((btn) => btn.addEventListener('click', async () => {
+      await onApply('take_mortgage', {
+        city_id: Number(pqMeta.city_id || 0),
+        target_city_def_id: pqMeta.city_def_id || '',
+        property_class: pqMeta.property_class || 'residential',
+        property_tier: pqMeta.property_tier || 'apartment_1br',
+        purchase_price: Number(pqMeta.purchase_price_minor || 0),
+        down_payment: Number(btn.dataset.mortDown || 0),
+        rate_type: (pqRateSel && pqRateSel.value) || 'fixed',
+        term_months: Number((pqTermSel && pqTermSel.value) || 360),
+        use_mode: pqMeta.use_mode || 'primary',
+      });
+      if (dlg.open) dlg.close();
+    }));
+    body.querySelectorAll('[data-mort-cash]').forEach((btn) => btn.addEventListener('click', async () => {
+      await onApply('take_mortgage', {
+        city_id: Number(pqMeta.city_id || 0),
+        target_city_def_id: pqMeta.city_def_id || '',
+        property_class: pqMeta.property_class || 'residential',
+        property_tier: pqMeta.property_tier || 'apartment_1br',
+        purchase_price: Number(pqMeta.purchase_price_minor || 0),
+        down_payment: Number(pqMeta.purchase_price_minor || 0),
+        cash_purchase: true,
+        use_mode: pqMeta.use_mode || 'primary',
+      });
+      if (dlg.open) dlg.close();
+    }));
+  }
+
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+}
+
+function buildCareerRoadmapHTML(ru) {
+  const tab = state.careerGuideTab || 'regulated';
+  const regulated = [
+    { id: 'medicine', title: ru ? 'Медицина и хирургия' : 'Medicine & Surgery', degree: ru ? 'Медицина (MD / MBBS)' : 'Medical Degree (MD / MBBS)', cred: ru ? 'Медицинская лицензия' : 'Medical Board License', tip: ru ? 'Высокий интеллект, профильная школа, экзамен и ординатура.' : 'High intellect, science track, medical school, and board exam.' },
+    { id: 'law', title: ru ? 'Юриспруденция и адвокатура' : 'Law & Judiciary', degree: ru ? 'Право (LLB / JD)' : 'Law Degree (LLB / JD)', cred: ru ? 'Экзамен на статус адвоката' : 'Bar Admission Exam', tip: ru ? 'Сильная риторика, диплом юриста и сдача адвокатского экзамена.' : 'Strong charisma/intellect, law faculty, and bar exam qualification.' },
+    { id: 'aviation', title: ru ? 'Коммерческая авиация' : 'Commercial Aviation', degree: ru ? 'Авиация / Технический' : 'STEM / Aviation Track', cred: ru ? 'Лицензия пилота (CPL/ATPL)' : 'Commercial Pilot License (ATPL)', tip: ru ? 'Отличное здоровье, лётная сертификация и налёт часов.' : 'Clean medical exam, flight certification, and commercial hours.' },
+    { id: 'engineering', title: ru ? 'Инженерия и архитектура' : 'Engineering & Architecture', degree: ru ? 'Инженерия / Архитектура' : 'Engineering / Architecture BSc/MSc', cred: ru ? 'Лицензия инженера (PE / Architect)' : 'PE / Chartered Architect License', tip: ru ? 'Математика, диплом бакалавра/магистра и профессиональная аттестация.' : 'STEM faculty degree plus chartered engineering or architecture exam.' },
+    { id: 'finance', title: ru ? 'Инвестбанкинг и финансы' : 'Investment Banking & Finance', degree: ru ? 'Экономика / Финансы / MBA' : 'Economics / Finance / MBA', cred: ru ? 'Сертификат CFA / CPA' : 'CFA / CPA Charter', tip: ru ? 'Финансовый факультет, аттестат CFA/CPA и карьера в секторе.' : 'Finance major, CFA/CPA credential, and corporate networking.' },
+    { id: 'academia', title: ru ? 'Наука и профессура' : 'Research & Tenure Track', degree: ru ? 'Магистратура → PhD' : 'Master → PhD Doctorate', cred: ru ? 'Научные статьи и патенты' : 'Peer-Reviewed Papers & Patents', tip: ru ? 'Высокий h-index через публикации и международные гранты.' : 'Build h-index via published papers, patents, and fellowships.' },
+  ];
+  const nontrad = [
+    { id: 'writer', title: ru ? 'Писатель и сценарист' : 'Author & Screenwriter', path: ru ? 'Творческая студия → Книги / Сценарии' : 'Creative Studio → Books & Scripts', tip: ru ? 'Запускайте проекты в Творческой студии и накапливайте роялти.' : 'Produce manuscripts in Creative Studio to build lifetime royalties.' },
+    { id: 'musician', title: ru ? 'Музыкант и дирижёр' : 'Musician & Symphony', path: ru ? 'Слепое прослушивание / Альбомы' : 'Symphony Audition / Albums', tip: ru ? 'Развивайте музыкальное хобби и проходите отбор в оркестр.' : 'Develop music mastery and pass blind symphony auditions.' },
+    { id: 'director', title: ru ? 'Кинорежиссёр' : 'Film Director', path: ru ? 'Медиа-студия → Инди и кино' : 'Media Studio → Indie & Feature Films', tip: ru ? 'Начните с короткометражек и масштабируйте бюджеты фильмов.' : 'Start with indie productions and scale into theatrical features.' },
+    { id: 'creator', title: ru ? 'Медиа-креатор и айдол' : 'Creator & Idol', path: ru ? 'Канал / Прослушивание в агентство' : 'Creator Channel / Idol Agency', tip: ru ? 'Настройте политику канала или пройдите прослушивание айдола.' : 'Set channel policy for subscriber growth or audition for an agency.' },
+    { id: 'athlete', title: ru ? 'Профессиональный спорт' : 'Pro Athlete & Olympian', path: ru ? 'Драфт лиги / Олимпиада' : 'Pro Draft / Olympic Games', tip: ru ? 'Ранняя физическая подготовка, бои/сезоны и переход в тренеры.' : 'High physique, schedule seasons/bouts, then transition to coaching.' },
+    { id: 'entrepreneur', title: ru ? 'Предприниматель и политик' : 'Founder & Statesperson', path: ru ? 'Бизнес → IPO / Выборы R1–R5' : 'Venture → IPO / Civic Ladder R1–R5', tip: ru ? 'Откройте компанию в разделе Деньги или начните кампанию в Политике.' : 'Launch a venture under Money or enter public office under Politics.' },
+  ];
+  const list = tab === 'regulated' ? regulated : nontrad;
+  return `
+    <div class="card" id="career-roadmap-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('briefcase', 'ico-xs')} ${esc(ru ? 'Как стать… · Карьерная траектория и требования' : 'How to Become… · Career Trajectory & Requirements')}</strong>
+        <div class="btn-seg" role="tablist">
+          <button class="seg-btn ${tab === 'regulated' ? 'active' : ''}" data-guide-tab="regulated" type="button">${esc(ru ? 'Регулируемые профессии' : 'Regulated Ladders')}</button>
+          <button class="seg-btn ${tab === 'nontrad' ? 'active' : ''}" data-guide-tab="nontrad" type="button">${esc(ru ? 'Творчество, спорт и власть' : 'Non-Traditional Tracks')}</button>
+        </div>
+      </div>
+      <div class="card-grid-3">
+        ${list.map((r) => `
+          <div class="sub-card">
+            <strong class="small-note">${esc(r.title)}</strong>
+            <div class="chip-row">
+              ${r.degree ? `<span class="pill pill-accent">${esc(r.degree)}</span>` : ''}
+              ${r.cred ? `<span class="pill">${esc(r.cred)}</span>` : ''}
+              ${r.path ? `<span class="pill pill-accent">${esc(r.path)}</span>` : ''}
+            </div>
+            <div class="muted small-note">${esc(r.tip)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
 }
 
 export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers = {}) {
@@ -457,6 +922,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   if (!el) return;
   const ru = state.lang === 'ru';
   const ov = (state.bundle && state.bundle.overview) || {};
+  const vis = (state.bundle && state.bundle.ui_visibility) || {};
   const age = Number(ov.age_years || 0);
   const darkMode = !isLightTheme(state.theme);
 
@@ -471,11 +937,17 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       darkMode,
       onSaveAspiration: extraHandlers.onSaveAspiration,
       onExportAlbum: extraHandlers.onExportAlbum,
+      onOpenIdentity: extraHandlers.onOpenIdentity,
+      onOpenLifestyle: extraHandlers.onOpenLifestyle,
     });
     return;
   }
   if (sub === 'health') {
-    renderHealthLifestyleView(el, views.identity, views.lifestyle, views.subscriptions, onApply, {
+    renderHealthView(el, views.identity, views.subscriptions, onApply, { lang: state.lang });
+    return;
+  }
+  if (sub === 'lifestyle') {
+    renderLifestyleView(el, views.identity, views.lifestyle, views.subscriptions, onApply, {
       agency_rhythm: views.agency_rhythm,
       sanctuary: views.sanctuary,
       lang: state.lang,
@@ -507,6 +979,15 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   const loadWord = ru ? 'Нагрузка' : 'Load';
   if (sub === 'career') {
     const meta = data.meta || {};
+    const conscriptionCard = (ov.in_conscription || meta.in_conscription) ? `
+      <div class="card conscription-card" id="conscription-status-panel">
+        <div class="section-header-row">
+          <strong class="card-title">${icon('shield', 'ico-xs')} ${esc(ru ? 'Срочная военная служба' : 'Active Conscription Service')}</strong>
+          <span class="pill warn">${esc(formatMonths(ov.conscription_months_left || meta.conscription_months_left || 0, state.lang))}</span>
+        </div>
+        <div class="muted small-note">${esc(ru ? 'Гражданское трудоустройство приостановлено на время прохождения обязательной службы. Сохраняйте здоровье и дисциплину.' : 'Civilian employment is paused during mandatory service. Maintain health and discipline until discharge.')}</div>
+      </div>` : '';
+
     const rows = items.slice(0, 30).map((r) => `
       <tr>
         <td class="bold">${esc(r.name)}</td>
@@ -514,6 +995,8 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <td class="num">${esc(r.salary_text || '')}</td>
         <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-apply-job="${esc(r.def_id)}" type="button">${esc(ru ? 'Откликнуться' : 'Apply')}</button>` : `<span class="muted small-note">${esc(r.block_reason || (ru ? 'Недоступно' : 'Locked'))}</span>`}</td>
       </tr>`).join('');
+
+    // Card-Based Studios (UP-64) preserving all v2.21.0 bindings
     const cs = views.creative_studio;
     const csMeta = (cs && cs.meta) || {};
     const csCatalog = (cs && cs.items) || [];
@@ -527,16 +1010,21 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       const nicheSel = niches.map((n) => `<option value="${esc(n.niche)}"${ch && ch.niche === n.niche ? ' selected' : ''}>${esc(n.label)}</option>`).join('');
       const policyBtns = policies.map((pol) => `<button class="cmd-btn${pol.current ? ' cmd-primary' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('');
       const projBlock = proj
-        ? `<div class="kv-row"><span>${esc(ru ? 'В производстве' : 'In Production')}: <strong>${esc(proj.medium_label)}</strong></span><span class="num accent">${proj.months_done}/${proj.months_total} ${esc(ru ? 'мес.' : 'm')} · Q ${Math.round(proj.quality_score || 0)}</span></div>`
-        : `<div class="action-row">${projOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} · ${esc(formatMoney(opt.min_budget))} · ${esc(formatMonths(opt.months, state.lang))}</button>`).join('')}</div>`;
+        ? `<div class="sub-card selected-card"><div class="kv-row"><span>${icon('film', 'ico-xs')} ${esc(ru ? 'В производстве' : 'In Production')}: <strong>${esc(proj.medium_label)}</strong></span><span class="num accent">${proj.months_done}/${proj.months_total} ${esc(ru ? 'мес.' : 'm')} · Q ${Math.round(proj.quality_score || 0)}</span></div></div>`
+        : `<div class="studio-card-grid">${projOpts.map((opt) => `
+            <div class="sub-card studio-tile">
+              <div class="kv-row"><strong>${icon('film', 'ico-xs')} ${esc(opt.label)}</strong><span class="pill">${esc(formatMonths(opt.months, state.lang))}</span></div>
+              <div class="muted small-note">${esc(ru ? 'Бюджет' : 'Budget')}: ${esc(formatMoney(opt.min_budget))}</div>
+              <button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(ru ? 'Запустить проект' : 'Produce')}</button>
+            </div>`).join('')}</div>`;
       const catRows = csCatalog.slice(0, 8).map((w) => `<tr><td class="bold">${esc(w.medium_label)}</td><td>${esc(w.award_label)}</td><td class="num">${Math.round(w.quality_score || 0)}</td><td class="num pos">${w.rights_sold ? esc(ru ? 'Продано' : 'Sold') : esc(formatMoney(w.monthly_royalty))}</td><td class="num">${esc(formatMoney(w.lifetime_revenue))}</td></tr>`).join('');
       const buyoutAmt = csMeta.buyout_value && Number(csMeta.buyout_value.minor_units || csMeta.buyout_value.minor || 0) > 0;
       const idol = csMeta.idol || {};
       const sym = csMeta.symphony || {};
       const idolHTML = `
-        <div class="divider-top" id="idol-symphony-panel">
+        <div class="sub-card divider-top" id="idol-symphony-panel">
           <div class="kv-row">
-            <strong>${esc(ru ? 'Сценическое искусство: Айдол и Симфония' : 'Performing Arts: Idol & Symphony')}</strong>
+            <strong>${icon('music', 'ico-xs')} ${esc(ru ? 'Сценическое искусство: Айдол и Симфония' : 'Performing Arts: Idol & Symphony')}</strong>
             <span class="pill">${idol.active ? `${esc(idol.stage_label || idol.stage)} · ${(idol.fanclub_size || 0).toLocaleString()} ${esc(ru ? 'фан.' : 'fans')}` : sym.active ? `${esc(sym.chair_label || sym.chair_rank)}${sym.tier_label ? ` · ${esc(sym.tier_label)}` : ''}` : esc(ru ? 'Доступно к отбору' : 'Auditions Open')}</span>
           </div>
           ${idol.active ? `<div class="small-note muted">${esc(ru ? 'Вокал/Танцы' : 'Vocal/Dance')}: ${Math.round(idol.vocal_skill || 0)}/${Math.round(idol.dance_skill || 0)} · ${esc(ru ? 'Контракт' : 'Contract')}: ${esc(formatMonths(idol.contract_months_left || 0, state.lang))} · ${esc(ru ? 'Долг стажёра' : 'Trainee Debt')}: ${esc(formatMoney(idol.trainee_debt))}</div>` : ''}
@@ -552,9 +1040,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         </div>`;
       studioHTML = `
       <div class="card divider-top" id="creative-studio-panel">
-        <div class="kv-row">
-          <div class="section-title">${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}</div>
-          <span class="pill">${esc(loadWord)} ${csMeta.active_bandwidth || 0} · ${esc(formatMoney(csMeta.total_royalties))}</span>
+        <div class="section-header-row">
+          <strong class="card-title">${icon('film', 'ico-xs')} ${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}</strong>
+          <span class="pill pill-accent">${esc(loadWord)} ${csMeta.active_bandwidth || 0} · ${esc(formatMoney(csMeta.total_royalties))}</span>
         </div>
         <div class="form-row">
           <label class="field-label" for="creator-niche-select">${esc(ru ? 'Ниша канала' : 'Channel Niche')}</label>
@@ -574,15 +1062,20 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     let inventorHTML = '';
     if (inv && invMeta.unlocked) {
       const invOpts = invMeta.options || [];
-      const protoBtns = invOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} · ${esc(formatMoney(opt.min_budget))} · ${esc(formatMonths(opt.months, state.lang))}</button>`).join('');
+      const protoCards = `<div class="studio-card-grid">${invOpts.map((opt) => `
+        <div class="sub-card studio-tile">
+          <div class="kv-row"><strong>${icon('flask', 'ico-xs')} ${esc(opt.label)}</strong><span class="pill">${esc(formatMonths(opt.months, state.lang))}</span></div>
+          <div class="muted small-note">${esc(ru ? 'Грант/бюджет' : 'R&D Cost')}: ${esc(formatMoney(opt.min_budget))}</div>
+          <button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(ru ? 'Разработать' : 'Prototype')}</button>
+        </div>`).join('')}</div>`;
       const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="bold">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="num">${pr.months_done}/${pr.months_total} ${esc(ru ? 'мес.' : 'm')}</td><td class="num">${Math.round(pr.quality_score || 0)}</td><td class="num pos">${esc(formatMoney(pr.monthly_royalty))}</td><td>${pr.can_commercialize ? `<button class="cmd-btn cmd-primary" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="cmd-btn" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue))}</td></tr>`).join('');
       inventorHTML = `
       <div class="card divider-top" id="inventor-lab-panel">
-        <div class="kv-row">
-          <div class="section-title">${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}</div>
+        <div class="section-header-row">
+          <strong class="card-title">${icon('flask', 'ico-xs')} ${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}</strong>
           <span class="pill">${esc(loadWord)} ${invMeta.active_bandwidth || 0} · ${invMeta.total_count || 0}/${invMeta.max_prototypes || 16} · ${esc(formatMoney(invMeta.monthly_royalty))}/${esc(ru ? 'мес.' : 'm')}</span>
         </div>
-        <div class="action-row">${protoBtns}</div>
+        ${protoCards}
         ${protoRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Прототип' : 'Prototype')}</th><th>${esc(ru ? 'Этап' : 'Stage')}</th><th class="num">${esc(ru ? 'Срок' : 'Term')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th>${esc(ru ? 'Итог / Действие' : 'Action / Total')}</th></tr></thead><tbody>${protoRows}</tbody></table></div>` : ''}
       </div>`;
     }
@@ -600,8 +1093,8 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       const sportsEngaged = Boolean(spMeta.active || spMeta.retired || medalsTotal > 0 || fc);
       sportsHTML = `
       <details class="card divider-top" id="sports-career-panel" ${sportsEngaged ? 'open' : ''}>
-        <summary class="kv-row" style="cursor:pointer;">
-          <div class="section-title">${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</div>
+        <summary class="kv-row u-pointer">
+          <strong class="card-title">${icon('trophy', 'ico-xs')} ${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</strong>
           <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Открыть спортивную карьеру' : 'Explore Athletics & Clubs')}</span>
         </summary>
         ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="kpi-strip">
@@ -644,7 +1137,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       </details>`;
     }
     const jsActive = Boolean(meta.job_search_active);
+    const activeHustle = meta.side_hustle_id || '';
     el.innerHTML = `
+      ${conscriptionCard}
       <div class="kpi-strip kpi-strip-4">
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Текущая роль' : 'Current Role')}</div><div class="kpi-val">${esc(meta.career_name || (ru ? 'Нет' : 'None'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Зарплата' : 'Salary')}</div><div class="kpi-val pos">${esc(meta.salary_text || '—')}</div></div>
@@ -658,8 +1153,20 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         </div>
         <div class="action-row">
           <button class="cmd-btn ${jsActive ? '' : 'cmd-primary'}" id="btn-toggle-job-search" data-next-active="${jsActive ? '0' : '1'}" type="button">${jsActive ? esc(ru ? 'Остановить поиск работы' : 'Pause Job Search') : esc(ru ? 'Включить поиск работы' : 'Start Active Job Search')}</button>
-          ${meta.employed ? `<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">${esc(ru ? 'Попросить повышение' : 'Negotiate Raise')}</button><button class="cmd-btn" data-career-act="manage_union" type="button">${esc(ru ? 'Профсоюз' : 'Trade Union')}</button><button class="cmd-btn" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
+          <button class="cmd-btn" data-career-act="run_job_hunt" type="button">${esc(ru ? 'Кампания поиска работы' : 'Run Job Hunt Campaign')}</button>
+          ${meta.employed ? `<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">${esc(ru ? 'Попросить повышение' : 'Negotiate Raise')}</button><button class="cmd-btn" data-career-act="manage_union" data-union-member="${meta.in_union || meta.union_member ? '1' : '0'}" type="button">${esc(meta.in_union || meta.union_member ? (ru ? 'Выйти из профсоюза' : 'Leave Union') : (ru ? 'Вступить в профсоюз' : 'Join Union'))}</button><button class="cmd-btn cmd-danger" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
           ${age >= 55 ? `<button class="cmd-btn" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
+        </div>
+        <div class="form-row divider-top">
+          <label class="field-label" for="career-hustle-select">${esc(ru ? 'Подработка / фриланс' : 'Side Hustle')}</label>
+          <select id="career-hustle-select" class="select-input">
+            <option value="freelance_dev" ${activeHustle === 'freelance_dev' ? 'selected' : ''}>${esc(ru ? 'Фриланс / разработка' : 'Freelance Dev')}</option>
+            <option value="tutoring" ${activeHustle === 'tutoring' ? 'selected' : ''}>${esc(ru ? 'Репетиторство' : 'Tutoring')}</option>
+            <option value="rideshare" ${activeHustle === 'rideshare' ? 'selected' : ''}>${esc(ru ? 'Доставка и поездки' : 'Rideshare / Delivery')}</option>
+            <option value="handmade_crafts" ${activeHustle === 'handmade_crafts' ? 'selected' : ''}>${esc(ru ? 'Ремесло и дизайн' : 'Handmade Crafts')}</option>
+          </select>
+          <button class="cmd-btn" id="btn-toggle-side-hustle" type="button">${esc(activeHustle ? (ru ? 'Переключить / остановить' : 'Toggle / Stop Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>
+          ${activeHustle && age >= 18 ? `<button class="cmd-btn cmd-primary" id="btn-incorp-hustle" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
         </div>
       </div>` : `<div class="discover-card"><div class="discover-card-copy"><strong>${icon('briefcase', 'ico')} ${esc(ru ? 'Карьера и рынок труда' : 'Career & Labor Market')}</strong><div class="muted small-note">${esc(ru ? 'Официальное трудоустройство и карьера открываются в старшем подростковом возрасте. Пока сосредоточьтесь на учёбе и развитии талантов.' : 'Formal employment unlocks in late adolescence. Focus on schooling and developing innate talents first.')}</div></div><span class="pill">16+</span></div>`}
       ${age >= 14 ? `<div class="card"><div class="section-title">${esc(ru ? 'Доступные вакансии и профессии' : 'Career Openings & Tracks')}</div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Профессия' : 'Role')}</th><th>${esc(ru ? 'Сектор' : 'Sector')}</th><th class="num">${esc(ru ? 'Оценка дохода' : 'Est. Salary')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>` : ''}
@@ -671,8 +1178,38 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       if (jsBtn) {
         jsBtn.addEventListener('click', () => onApply('toggle_job_search', { active: jsBtn.dataset.nextActive === '1' }));
       }
+      const shBtn = el.querySelector('#btn-toggle-side-hustle');
+      if (shBtn) {
+        shBtn.addEventListener('click', () => {
+          const sel = el.querySelector('#career-hustle-select');
+          onApply('toggle_side_hustle', { hustle_id: activeHustle ? '' : ((sel && sel.value) || 'freelance_dev') });
+        });
+      }
+      const incBtn = el.querySelector('#btn-incorp-hustle');
+      if (incBtn) {
+        incBtn.addEventListener('click', () => onApply('incorporate_side_hustle', { hire_manager: false }));
+      }
       el.querySelectorAll('[data-apply-job]').forEach((btn) => btn.addEventListener('click', () => onApply('apply_job', { career_def_id: btn.dataset.applyJob })));
-      el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', () => onApply(btn.dataset.careerAct, {})));
+      el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', async () => {
+        const act = btn.dataset.careerAct;
+        if (act === 'run_job_hunt') {
+          onApply('run_campaign', { kind: 'job_hunt' });
+        } else if (act === 'manage_union') {
+          const isMember = btn.dataset.unionMember === '1';
+          onApply('manage_union', { join: !isMember });
+        } else if (act === 'resign_job') {
+          const ok = await confirmDialog({
+            title: ru ? 'Уволиться с текущей работы?' : 'Resign from Current Job?',
+            body: ru ? 'Вы потеряете ежемесячную зарплату и рабочий стаж на текущей позиции.' : 'You will leave your current role and forfeit its monthly salary.',
+            confirmLabel: ru ? 'Уволиться' : 'Resign',
+            cancelLabel: ru ? 'Отмена' : 'Cancel',
+            danger: true,
+          });
+          if (ok) onApply('resign_job', {});
+        } else {
+          onApply(act, {});
+        }
+      }));
       el.querySelectorAll('[data-creator-policy]').forEach((btn) => btn.addEventListener('click', () => {
         const nicheEl = $('creator-niche-select');
         onApply('set_creator_channel_policy', { policy: btn.dataset.creatorPolicy, niche: (nicheEl && nicheEl.value) || '' });
@@ -731,37 +1268,11 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
     return;
   }
+
+  // 5A.2 Education Overview + Modal Enrollment + Career Roadmap + 3-Tab Credentials (UP-13 / UP-14 / UP-72 / UP-69)
   if (sub === 'education') {
     const degrees = items.filter((i) => i.kind === 'degree');
-    const faculties = items.filter((i) => i.kind === 'faculty');
     const eduMeta = data.meta || {};
-    const uniOpts = Array.isArray(eduMeta.uni_options) ? eduMeta.uni_options : [];
-    const abroadDests = Array.isArray(eduMeta.study_abroad_destinations) ? eduMeta.study_abroad_destinations : [];
-    const parentSup = eduMeta.parent_support || {};
-    const draft = state.eduDraft || {};
-    const selDeg = draft.degreeTier || eduMeta.selected_degree || (degrees[0] && degrees[0].tier) || 'bachelors';
-    const selDegObj = degrees.find((d) => d.tier === selDeg) || degrees[0] || null;
-    const selMajor = draft.majorId || eduMeta.selected_major || (faculties[0] && faculties[0].id) || '';
-    const selFacObj = faculties.find((f) => f.id === selMajor) || faculties[0] || null;
-    const specs = (selFacObj && Array.isArray(selFacObj.specializations)) ? selFacObj.specializations : [];
-    const selSpec = draft.specId && specs.some((s) => s.id === draft.specId) ? draft.specId : ((specs[0] && specs[0].id) || '');
-    const selUniIdx = Math.max(0, Math.min(Math.max(0, uniOpts.length - 1), Number(draft.uniIdx || 0)));
-    const selUni = uniOpts[selUniIdx] || null;
-    const selStudyMode = draft.studyMode || 'full_time';
-    const selCountry = draft.targetISO3 || eduMeta.country_iso3 || '';
-    const canLoan = Boolean(eduMeta.can_student_loan || (selDegObj && selDegObj.can_use_loan));
-    const canICL = Boolean(eduMeta.can_icl_loan || (selUni && selUni.icl_eligible));
-    const canParentsFull = Boolean(parentSup.full_eligible);
-    const canParentsCopay = Boolean(parentSup.copay_eligible);
-    const selPayment = draft.paymentMode || (canLoan ? 'loan' : 'cash');
-
-    const creds = (views.credentials && views.credentials.items) || [];
-    const licRows = creds.filter((c) => c.group !== 'owned').slice(0, 12).map((l) => `
-      <tr>
-        <td class="bold">${esc(l.name)}</td>
-        <td class="num">${esc(formatMoney(l.price))}</td>
-        <td>${l.owned ? `<span class="pill pos">${esc(ru ? 'Есть' : 'Held')}</span>` : `<button class="cmd-btn" data-buy-cred="${esc(l.def_id)}" ${l.blocked ? 'disabled' : ''} type="button">${l.blocked ? esc(l.reason || (ru ? 'Закрыто' : 'Locked')) : esc(ru ? 'Сдать экзамен' : 'Enroll Exam')}</button>`}</td>
-      </tr>`).join('');
     const eduBadges = [];
     if (eduMeta.secondary_track_label) eduBadges.push(`<span class="pill">${esc(eduMeta.secondary_track_label)}</span>`);
     if (eduMeta.magnet_school_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.magnet_school_label)}</span>`);
@@ -771,147 +1282,102 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(eduMeta.military_service_months, state.lang))}${eduMeta.military_officer_grade > 0 ? ` · O-${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? ' · 20y DB' : ''}</span>`);
     if (eduMeta.military_academy_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.military_academy_label)}</span>`);
 
-    const payOptions = [
-      { id: 'cash', label: ru ? 'Оплата наличными' : 'Pay Cash Upfront', ok: true, sub: selUni ? selUni.cost_text : (selDegObj ? selDegObj.tuition_text : '') },
-      { id: 'loan', label: ru ? 'Студенческий кредит (отсрочка)' : 'Deferred Student Loan', ok: canLoan, sub: (selUni && selUni.loan_monthly_text) || (selDegObj && selDegObj.loan_monthly_text) || (ru ? 'Выплата после выпуска' : 'Repay after graduation') },
-      { id: 'icl_loan', label: ru ? 'Кредит от дохода (ICL)' : 'Income-Contingent Loan (ICL)', ok: canICL, sub: ru ? 'Процент от будущей зарплаты' : 'Income-linked repayment' },
-      { id: 'parents_full', label: ru ? 'Оплата родителями (100%)' : 'Parents Pay Tuition (100%)', ok: canParentsFull, sub: parentSup.parent_names || parentSup.reason_text || '' },
-      { id: 'parents_copay', label: ru ? 'Софинансирование с родителями' : 'Parents Co-Pay Tuition', ok: canParentsCopay, sub: parentSup.status_line || parentSup.reason_text || '' },
-    ];
-
     const enrolledDegs = Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : [];
     const earnedDegs = Array.isArray(eduMeta.earned_degrees) ? eduMeta.earned_degrees : [];
-    const academicStatusHTML = `
-      <div class="card" id="education-academic-status">
+    const canUni = vis.show_university !== false && age >= 16;
+
+    // 3-Tab Professional Licenses & Certificates (UP-14), hidden <16 unless holding at least 1 credential
+    const allCreds = (views.credentials && views.credentials.items) || [];
+    const ownedCreds = allCreds.filter((c) => c.owned || c.group === 'owned');
+    const catalogCreds = allCreds.filter((c) => c.group !== 'owned');
+    const eligibleCreds = catalogCreds.filter((c) => !c.owned && (c.eligible_now || !c.blocked));
+    const showCredsCard = age >= 16 || ownedCreds.length > 0;
+    const credTab = state.credTab || (eligibleCreds.length > 0 ? 'eligible' : (ownedCreds.length > 0 ? 'earned' : 'all'));
+    const shownCreds = credTab === 'earned' ? ownedCreds : credTab === 'eligible' ? eligibleCreds : catalogCreds;
+
+    const credsCardHTML = showCredsCard ? `
+      <div class="card" id="credentials-3tab-card">
         <div class="section-header-row">
-          <strong class="card-title">${esc(ru ? 'Статус обучения и полученные дипломы' : 'Academic Status & Earned Degrees')}</strong>
-          <span class="pill ${enrolledDegs.length ? 'pill-accent' : ''}">${esc(enrolledDegs.length ? (ru ? `Обучается (${enrolledDegs.length})` : `Enrolled (${enrolledDegs.length})`) : (ru ? 'Сейчас не учится' : 'Not Enrolled'))}</span>
+          <strong class="card-title">${icon('award', 'ico-xs')} ${esc(ru ? 'Профессиональные лицензии и сертификаты' : 'Professional Licenses & Certificates')}</strong>
+          <div class="btn-seg" role="tablist">
+            <button class="seg-btn ${credTab === 'earned' ? 'active' : ''}" data-cred-tab="earned" type="button">${esc(ru ? 'Получено' : 'Earned')} (${ownedCreds.length})</button>
+            <button class="seg-btn ${credTab === 'eligible' ? 'active' : ''}" data-cred-tab="eligible" type="button">${esc(ru ? 'Доступно сейчас' : 'Eligible Now')} (${eligibleCreds.length})</button>
+            <button class="seg-btn ${credTab === 'all' ? 'active' : ''}" data-cred-tab="all" type="button">${esc(ru ? 'Все' : 'Browse All')} (${catalogCreds.length || 18})</button>
+          </div>
         </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>${esc(ru ? 'Лицензия' : 'Credential')}</th><th class="num">${esc(ru ? 'Сбор' : 'Fee')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Статус / Действие' : 'Status / Action')}</th></tr></thead>
+            <tbody>${shownCreds.map((l) => `
+              <tr>
+                <td class="bold">${esc(l.name)}</td>
+                <td class="num">${esc(formatMoney(l.price))}</td>
+                <td class="num muted">${l.exam_odds ? `${Math.round(Number(l.exam_odds) * 100)}%` : '—'}</td>
+                <td>${l.owned
+                  ? `<span class="pill pos">${esc(ru ? 'Есть' : 'Held')}</span>`
+                  : `<button class="cmd-btn ${!l.blocked ? 'cmd-primary' : ''}" data-buy-cred="${esc(l.def_id)}" ${l.blocked ? 'disabled' : ''} type="button">${l.blocked ? esc(l.reason || (ru ? 'Закрыто' : 'Locked')) : esc(ru ? 'Сдать экзамен' : 'Take Exam')}</button>`}</td>
+              </tr>`).join('') || `<tr><td colspan="4" class="muted">${esc(credTab === 'earned' ? (ru ? 'Полученных лицензий пока нет.' : 'No licenses earned yet.') : (ru ? 'Нет доступных лицензий в этом фильтре.' : 'No credentials in this view.'))}</td></tr>`}</tbody>
+          </table>
+        </div>
+      </div>` : '';
+
+    el.innerHTML = `
+      <div class="card" id="education-overview-card">
+        <div class="section-header-row">
+          <strong class="card-title">${icon('grad', 'ico-xs')} ${esc(ru ? 'Образование, дипломы и поступление' : 'Education Overview & Academic Status')}</strong>
+          <div class="footer-btn-group">
+            <span class="pill ${enrolledDegs.length ? 'pill-accent' : ''}">${esc(enrolledDegs.length ? (ru ? `Обучается (${enrolledDegs.length})` : `Enrolled (${enrolledDegs.length})`) : (ru ? 'Сейчас не учится' : 'Not Enrolled'))}</span>
+            ${canUni && degrees.length ? `<button id="btn-open-edu-enroll" class="cmd-btn cmd-primary" type="button">${icon('grad', 'ico-xs')} ${esc(ru ? 'Поступить в университет' : 'Enroll / Apply to University')}</button>` : ''}
+          </div>
+        </div>
+        ${eduBadges.length ? `<div class="chip-row">${eduBadges.join('')}</div>` : ''}
         ${enrolledDegs.length ? `<div class="form-stack">${enrolledDegs.map((d) => `
           <div class="kv-row">
             <span><strong>${esc(d.tier_label || humanizeEnum(d.tier))}</strong>${d.major_label ? ` · ${esc(d.major_label)}` : ''}${d.country_iso3 ? ` <span class="meta-inline">${esc(d.country_iso3)}</span>` : ''}</span>
             <span class="pill pill-accent">${esc(ru ? 'Осталось' : 'Remaining')}: ${esc(formatMonths(d.months_left || 0, state.lang))}</span>
-          </div>`).join('')}</div>` : `<div class="muted small-note">${esc(ru ? 'В данный момент персонаж не обучается в вузе.' : 'Not currently enrolled in any degree program.')}</div>`}
+          </div>`).join('')}</div>` : `<div class="muted small-note">${esc(eduMeta.country_note || (ru ? 'В данный момент персонаж не обучается в вузе.' : 'Not currently enrolled in a university program.'))}</div>`}
         <div class="divider-top">
           <div class="kpi-lbl">${esc(ru ? 'Полученные дипломы' : 'Earned Degrees')}</div>
           ${earnedDegs.length ? `<div class="chip-row">${earnedDegs.map((d) => `<span class="pill pos">${esc(d.tier_label || humanizeEnum(d.tier))}${d.major_label ? ` · ${esc(d.major_label)}` : ''}${d.country_iso3 ? ` (${esc(d.country_iso3)})` : ''}</span>`).join('')}</div>` : `<div class="muted small-note">${esc(ru ? 'Полученных дипломов пока нет.' : 'No degrees earned yet.')}</div>`}
         </div>
-      </div>`;
-
-    el.innerHTML = `
-      ${academicStatusHTML}
-      <div class="card" id="education-enrollment-studio">
-        <div class="section-header-row">
-          <strong class="card-title">${esc(ru ? 'Поступление в вуз · Финансирование и факультеты' : 'University Enrollment Studio · Financing & Faculties')}</strong>
-          <span class="pill pill-accent">${esc(eduMeta.country_iso3 || '')} · ${esc(ru ? 'Кредитный рейтинг' : 'Credit')} ${Math.round(eduMeta.credit_score || 0)}</span>
-        </div>
-        ${eduBadges.length ? `<div class="chip-row">${eduBadges.join('')}</div>` : ''}
-        ${eduMeta.country_note ? `<div class="muted small-note">${esc(eduMeta.country_note)}</div>` : ''}
-        ${degrees.length ? `
-        <div class="edu-studio-grid">
-          <label class="field-label" for="edu-deg-select"><span>${esc(ru ? 'Степень / Программа' : 'Degree Tier')}</span>
-            <select id="edu-deg-select" class="select-input">
-              ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''}>${esc(d.label)} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field-label" for="edu-major-select"><span>${esc(ru ? 'Факультет (19 направлений)' : 'Faculty / Major (19 Fields)')}</span>
-            <select id="edu-major-select" class="select-input">
-              ${faculties.map((f) => `<option value="${esc(f.id)}" ${f.id === selMajor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field-label" for="edu-spec-select"><span>${esc(ru ? 'Специализация' : 'Specialization')}</span>
-            <select id="edu-spec-select" class="select-input">
-              ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
-            </select>
-          </label>
-          <label class="field-label" for="edu-country-select"><span>${esc(ru ? 'Страна обучения' : 'Study Country')}</span>
-            <select id="edu-country-select" class="select-input">
-              ${abroadDests.length ? abroadDests.map((ad) => `<option value="${esc(ad.iso3)}" ${ad.iso3 === selCountry ? 'selected' : ''}>${esc(ad.name)} · ${esc(ad.iso3)}${ad.is_home ? (ru ? ' · Дома' : ' · Home') : ''}</option>`).join('') : `<option value="${esc(eduMeta.country_iso3 || '')}">${esc(eduMeta.country_iso3 || 'Home')}</option>`}
-            </select>
-          </label>
-          ${uniOpts.length ? `
-          <label class="field-label" for="edu-uni-select"><span>${esc(ru ? 'Престиж вуза и квота' : 'University Tier & Seat Track')}</span>
-            <select id="edu-uni-select" class="select-input">
-              ${uniOpts.map((u, idx) => `<option value="${idx}" ${idx === selUniIdx ? 'selected' : ''}>${esc(String(u.title || '').replace(/^\[|\]$/g, ''))} · ${esc(u.cost_text || '')} · ${Math.round(u.odds_pct || 0)}%</option>`).join('')}
-            </select>
-          </label>` : ''}
-          <label class="field-label" for="edu-study-mode-select"><span>${esc(ru ? 'Формат обучения' : 'Study Mode')}</span>
-            <select id="edu-study-mode-select" class="select-input">
-              <option value="full_time" ${selStudyMode === 'full_time' ? 'selected' : ''}>${esc(ru ? 'Очное' : 'Full-Time')}</option>
-              <option value="part_time_evening" ${selStudyMode === 'part_time_evening' ? 'selected' : ''}>${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
-              <option value="open_university" ${selStudyMode === 'open_university' ? 'selected' : ''}>${esc(ru ? 'Открытый университет' : 'Open University')}</option>
-            </select>
-          </label>
-          <label class="field-label" for="edu-payment-select"><span>${esc(ru ? 'Способ оплаты обучения' : 'Tuition Financing')}</span>
-            <select id="edu-payment-select" class="select-input">
-              ${payOptions.map((po) => `<option value="${esc(po.id)}" ${po.id === selPayment ? 'selected' : ''} ${po.ok ? '' : 'disabled'}>${esc(po.label)}${po.ok ? '' : (ru ? ' — недоступно' : ' — unavailable')}</option>`).join('')}
-            </select>
-          </label>
-        </div>
-        <div class="edu-summary-bar">
-          <div class="small-note">
-            <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
-            ${selUni ? ` · ${esc(selUni.cost_text || '')} · ${esc(selUni.payoff_line || '')}` : (selDegObj ? ` · ${esc(selDegObj.tuition_text || '')}` : '')}
-            ${selDegObj && !selDegObj.eligible && selDegObj.prereq_text ? ` · <span class="warn">${esc(selDegObj.prereq_text)}</span>` : ''}
-          </div>
-          <button id="btn-edu-enroll-submit" class="cmd-btn cmd-primary" ${selDegObj && selDegObj.eligible ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
-        </div>` : ''}
-        ${age >= 16 ? `<div class="action-row divider-top">
-          <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">${esc(ru ? 'Год пересдачи экзаменов' : 'Exam Retake Year')}</button>
+        <div class="action-row divider-top">
+          ${age >= 14 && age <= 18 ? `<button class="cmd-btn" data-edu-act="secondary_track" type="button">${esc(ru ? 'Профиль школы (STEM)' : 'Select Secondary Track')}</button>` : ''}
+          ${age >= 16 ? `<button class="cmd-btn" data-edu-act="night_school" type="button">${esc(ru ? 'Вечерняя школа' : 'Enroll Night School')}</button>
+          <button class="cmd-btn" data-edu-act="apprenticeship" type="button">${esc(ru ? 'Стажировка (HVAC/CNC/IT)' : 'Trade Apprenticeship')}</button>
+          <button class="cmd-btn" data-edu-act="publish_paper" type="button">${esc(ru ? 'Опубликовать статью' : 'Publish Paper')}</button>
+          <button class="cmd-btn" data-edu-act="file_patent" type="button">${esc(ru ? 'Подать патент' : 'File Patent')}</button>
+          <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">${esc(ru ? 'Год пересдачи' : 'Exam Retake Year')}</button>
           <button class="cmd-btn" data-v217-cmd="apply_semester_exchange" type="button">${esc(ru ? 'Семестр по обмену' : 'Semester Exchange')}</button>
-          <button class="cmd-btn" data-v217-cmd="start_gap_year" type="button">${esc(ru ? 'Академический год · WHV' : 'Gap Year · WHV')}</button>
+          <button class="cmd-btn" data-v217-cmd="start_gap_year" type="button">${esc(ru ? 'Академ. год · WHV' : 'Gap Year · WHV')}</button>
           <button class="cmd-btn" data-v217-cmd="take_civil_service_exam" type="button">${esc(ru ? 'Экзамен госслужбы' : 'Civil-Service Exam')}</button>
-          <button class="cmd-btn" data-v217-cmd="apply_military_academy" type="button">${esc(ru ? 'Военная академия' : 'Military Academy')}</button>
-        </div>` : ''}
+          <button class="cmd-btn" data-v217-cmd="apply_military_academy" type="button">${esc(ru ? 'Военная академия' : 'Military Academy')}</button>` : ''}
+        </div>
       </div>
-      <div class="card">
-        <div class="section-title">${esc(ru ? 'Профессиональные лицензии и сертификаты' : 'Professional Licenses & Certifications')}</div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Лицензия' : 'Credential')}</th><th class="num">${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${licRows || `<tr><td colspan="3" class="muted">${esc(ru ? 'Список лицензий пуст.' : 'No credentials listed.')}</td></tr>`}</tbody></table></div>
-      </div>`;
+      ${buildCareerRoadmapHTML(ru)}
+      ${credsCardHTML}`;
 
-    const refreshEdu = extraHandlers.onRefreshEducation;
-    const degSel = el.querySelector('#edu-deg-select');
-    const majSel = el.querySelector('#edu-major-select');
-    const specSel = el.querySelector('#edu-spec-select');
-    const ctrySel = el.querySelector('#edu-country-select');
-    const uniSel = el.querySelector('#edu-uni-select');
-    const modeSel = el.querySelector('#edu-study-mode-select');
-    const paySel = el.querySelector('#edu-payment-select');
-
-    if (degSel && refreshEdu) degSel.addEventListener('change', () => refreshEdu({ degreeTier: degSel.value, uniIdx: 0 }));
-    if (majSel && refreshEdu) majSel.addEventListener('change', () => refreshEdu({ majorId: majSel.value, specId: '' }));
-    if (ctrySel && refreshEdu) ctrySel.addEventListener('change', () => refreshEdu({ targetISO3: ctrySel.value, uniIdx: 0 }));
-    if (specSel) specSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), specId: specSel.value }; });
-    if (uniSel) uniSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), uniIdx: Number(uniSel.value || 0) }; });
-    if (modeSel) modeSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), studyMode: modeSel.value }; });
-    if (paySel) paySel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), paymentMode: paySel.value }; });
-
-    const submitBtn = el.querySelector('#btn-edu-enroll-submit');
-    if (submitBtn && onApply) {
-      submitBtn.addEventListener('click', () => {
-        const payMode = (paySel && paySel.value) || 'cash';
-        const chosenUni = uniOpts[Number((uniSel && uniSel.value) || 0)] || null;
-        const payload = {
-          kind: 'degree',
-          degree_tier: (degSel && degSel.value) || selDeg,
-          major_id: (majSel && majSel.value) || selMajor,
-          specialization_id: (specSel && specSel.value) || selSpec,
-          study_mode: (modeSel && modeSel.value) || 'full_time',
-          payment_mode: payMode,
-          use_loan: payMode === 'loan' || payMode === 'icl_loan',
-        };
-        if (chosenUni) {
-          if (chosenUni.tier) payload.institution_tier = chosenUni.tier;
-          if (chosenUni.seat) payload.seat_track = chosenUni.seat;
-        }
-        if (ctrySel && ctrySel.value && ctrySel.value !== eduMeta.country_iso3) {
-          payload.target_country_iso3 = ctrySel.value;
-        }
-        onApply('enroll_education', payload);
-      });
+    const openEnrollBtn = el.querySelector('#btn-open-edu-enroll');
+    if (openEnrollBtn) {
+      openEnrollBtn.addEventListener('click', () => openEducationEnrollModal(data, onApply, extraHandlers.onRefreshEducation));
     }
+    el.querySelectorAll('[data-guide-tab]').forEach((btn) => btn.addEventListener('click', () => {
+      state.careerGuideTab = btn.dataset.guideTab || 'regulated';
+      renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers);
+    }));
+    el.querySelectorAll('[data-cred-tab]').forEach((btn) => btn.addEventListener('click', () => {
+      state.credTab = btn.dataset.credTab || 'all';
+      renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers);
+    }));
     if (onApply) {
       el.querySelectorAll('[data-buy-cred]').forEach((btn) => btn.addEventListener('click', () => onApply('buy_item', { item_def_id: btn.dataset.buyCred })));
+      el.querySelectorAll('[data-edu-act]').forEach((btn) => btn.addEventListener('click', () => {
+        const act = btn.dataset.eduAct;
+        if (act === 'publish_paper') onApply('publish_paper', { topic: 'applied_research' });
+        else if (act === 'file_patent') onApply('file_patent', { sector_id: 'tech' });
+        else if (act === 'apprenticeship') onApply('enroll_apprenticeship', { trade_spec: 'elec_hvac' });
+        else if (act === 'night_school') onApply('enroll_education', { kind: 'night_school' });
+        else if (act === 'secondary_track') onApply('enroll_education', { kind: 'secondary_track', track: 'academic_stem' });
+      }));
       el.querySelectorAll('[data-v217-cmd]').forEach((btn) => btn.addEventListener('click', () => {
         const cmd = btn.dataset.v217Cmd;
         if (cmd === 'apply_semester_exchange') onApply(cmd, { target_iso3: 'FRA', months: 6 });
@@ -922,14 +1388,12 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
     return;
   }
-  // housing (+ Residential Lease Switcher, Human Property/Mortgage Configurator, Owned Property Ops & Sanctuary)
+
+  // 5A.4 Housing: Display-First Property Modal (#dlg-property-buy, UP-72), Homestead Gating (UP-73), Housing Orphans (UP-69)
   const meta = data.meta || {};
   const rentOpts = Array.isArray(meta.rental_options) ? meta.rental_options : [];
-  const reCities = Array.isArray(meta.re_cities) ? meta.re_cities : [];
   const pqData = views.property_quote || null;
   const pqMeta = (pqData && pqData.meta) || {};
-  const pqPresets = (pqData && pqData.items) || [];
-  const pqDraft = state.propQuoteDraft || {};
   const sanc = (views.sanctuary && views.sanctuary.meta) || {};
   const sancProps = Array.isArray(sanc.properties) ? sanc.properties : [];
   const roomOpts = Array.isArray(sanc.room_options) ? sanc.room_options : [];
@@ -939,6 +1403,8 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   const altDwell = Array.isArray(sanc.alt_dwellings) ? sanc.alt_dwellings : [];
   const propRows = items.filter((i) => i.kind === 'property');
   const loanRowsH = items.filter((i) => i.kind === 'loan');
+  const showHomestead = vis.show_homestead !== undefined ? Boolean(vis.show_homestead) : Boolean(hs.active || sancProps.length > 0);
+
   const rows = [
     ...propRows.map((i) => `
       <tr>
@@ -949,10 +1415,11 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <td class="num">${esc(i.loan_text || '—')}</td>
         <td>
           <div class="action-row">
-            ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда' : 'Rental')}</button>` : ''}
+            <button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" data-prop-primary="${i.is_primary ? '1' : '0'}" data-prop-agency="${i.managed_by_agency ? '1' : '0'}" type="button">${esc(i.is_primary ? (ru ? 'Сдать в аренду' : 'List as Rental') : (ru ? 'Сделать основным' : 'Set Primary'))}</button>
+            ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="set_property_rent" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда +10%' : 'Set Rent 1.1x')}</button>` : ''}
             <button class="cmd-btn" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
             <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Реновация' : 'Renovate')}</button>
-            <button class="cmd-btn" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
+            <button class="cmd-btn cmd-danger" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
       </tr>`),
@@ -970,7 +1437,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   const leaseSwitcherHTML = age >= 18 ? `
     <div class="card" id="housing-lease-switcher">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Смена аренды и режима проживания' : 'Switch Lease & Living Arrangement')}</strong>
+        <strong class="card-title">${esc(ru ? 'Аренда, транспорт и социальная поддержка' : 'Lease, Commute & Safety Net')}</strong>
         ${meta.lease_lock_months > 0 ? `<span class="pill warn">${esc(ru ? `Договор ещё ${meta.lease_lock_months} мес.` : `Lease lock ${meta.lease_lock_months}m`)}${meta.early_break_fee_text ? ` · ${esc(meta.early_break_fee_text)}` : ''}</span>` : ''}
       </div>
       <div class="action-row">
@@ -978,6 +1445,19 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <button class="cmd-btn ${meta.mode_id === 'roommates' ? 'cmd-primary' : ''}" data-lease-mode="roommates" data-lease-tier="studio" ${meta.mode_id === 'roommates' ? 'disabled' : ''} type="button">${esc(ru ? 'Снять комнату / соседи' : 'Roommates')}</button>
         ${meta.can_family_shelter ? `<button class="cmd-btn" data-housing-cmd="request_family_shelter" type="button">${esc(ru ? 'Приют у родных' : 'Request Family Shelter')}</button>` : ''}
         ${meta.can_apply_basic_aid ? `<button class="cmd-btn" data-housing-cmd="apply_welfare" type="button">${esc(ru ? 'Социальная помощь' : 'Apply Basic Aid')}</button>` : ''}
+        <button class="cmd-btn" data-housing-cmd="apply_unemployment" type="button">${esc(ru ? 'Пособие по безработице' : 'Unemployment Aid')}</button>
+        <button class="cmd-btn" data-housing-cmd="day_labor" type="button">${esc(ru ? 'Подённая работа' : 'Day Labor')}</button>
+        ${(meta.mode_id === 'homeless' || meta.can_enter_shelter) ? `<button class="cmd-btn" data-housing-cmd="enter_shelter" type="button">${esc(ru ? 'Муниципальный приют' : 'Enter Shelter')}</button>` : ''}
+      </div>
+      <div class="form-row divider-top">
+        <label class="field-label" for="commute-mode-select">${esc(ru ? 'Способ дороги на работу' : 'Commute Mode')}</label>
+        <select id="commute-mode-select" class="select-input">
+          <option value="walk">${esc(ru ? 'Пешком' : 'Walk')}</option>
+          <option value="transit">${esc(ru ? 'Общественный транспорт' : 'Public Transit')}</option>
+          <option value="car">${esc(ru ? 'Автомобиль' : 'Personal Car')}</option>
+          <option value="remote">${esc(ru ? 'Удалённо' : 'Remote')}</option>
+        </select>
+        <button id="btn-set-commute" class="cmd-btn" type="button">${esc(ru ? 'Применить дорогу' : 'Set Commute')}</button>
       </div>
       ${rentOpts.length ? `
       <div class="card-grid-3 divider-top">
@@ -993,64 +1473,24 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       </div>` : ''}
     </div>` : '';
 
-  const mortgageStudioHTML = age >= 18 ? `
-    <div class="card" id="property-mortgage-studio">
+  const propertyAcquisitionCard = age >= 18 ? `
+    <div class="card" id="property-acquisition-card">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Покупка недвижимости и ипотечный калькулятор' : 'Property Purchase & Mortgage Studio')}</strong>
-        ${pqMeta.purchase_price_text ? `<span class="pill pill-accent">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% APR</span>` : ''}
+        <div>
+          <strong class="card-title">${icon('home', 'ico-xs')} ${esc(ru ? 'Покупка недвижимости и самострой' : 'Property Purchase, Mortgage & Self-Build')}</strong>
+          <div class="muted small-note">${pqMeta.purchase_price_text ? `${esc(ru ? 'Ориентир рынка' : 'Market Benchmark')}: ${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% APR` : esc(ru ? 'Рассчитайте ипотеку или покупку за наличные в отдельном окне.' : 'Calculate down payments, APR, and cash purchase options in a focused modal.')}</div>
+        </div>
+        <div class="action-row">
+          <button id="btn-open-property-buy" class="cmd-btn cmd-primary" type="button">${icon('home', 'ico-xs')} ${esc(ru ? 'Купить недвижимость / Ипотека' : 'Buy Property / Mortgage')}</button>
+          ${meta.self_build_active
+            ? `<button class="cmd-btn" data-housing-cmd="advance_self_build_stage" type="button">${esc(ru ? 'Продвинуть этап стройки' : 'Advance Self-Build Stage')}</button>`
+            : `<button class="cmd-btn" data-housing-cmd="start_self_build" type="button">${esc(ru ? 'Начать самострой' : 'Start Self-Build')}</button>`}
+        </div>
       </div>
-      <div class="edu-studio-grid">
-        <label class="field-label" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
-          <select id="pq-city-select" class="select-input">
-            ${reCities.map((c) => {
-              const val = c.city_id && c.city_id !== '0' ? `id:${c.city_id}` : `def:${c.city_def_id}`;
-              const sel = (pqDraft.cityId && c.city_id === pqDraft.cityId) || (pqDraft.cityDefId && c.city_def_id === pqDraft.cityDefId) || (!pqDraft.cityId && !pqDraft.cityDefId && c.is_local);
-              return `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(c.city_name)} · ${esc(c.country_iso3)}${c.is_local ? (ru ? ' · Текущий' : ' · Local') : ''}</option>`;
-            }).join('')}
-          </select>
-        </label>
-        <label class="field-label" for="pq-tier-select"><span>${esc(ru ? 'Тип жилья' : 'Property Tier')}</span>
-          <select id="pq-tier-select" class="select-input">
-            ${[
-              ['studio', ru ? 'Студия' : 'Studio'],
-              ['apartment_1br', ru ? 'Квартира 1-комн.' : '1BR Apartment'],
-              ['family_home', ru ? 'Семейный дом' : 'Family Home'],
-              ['suburban_house', ru ? 'Загородный дом' : 'Suburban House'],
-              ['luxury_penthouse', ru ? 'Пентхаус / Люкс' : 'Luxury Penthouse'],
-            ].map(([tid, lbl]) => `<option value="${tid}" ${(pqDraft.propTier || 'apartment_1br') === tid ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field-label" for="pq-rate-select"><span>${esc(ru ? 'Ставка' : 'Rate Type')}</span>
-          <select id="pq-rate-select" class="select-input">
-            <option value="fixed" ${(pqDraft.rateType || 'fixed') === 'fixed' ? 'selected' : ''}>${esc(ru ? 'Фиксированная' : 'Fixed Rate')}</option>
-            <option value="variable" ${pqDraft.rateType === 'variable' ? 'selected' : ''}>${esc(ru ? 'Плавающая (ARM)' : 'Variable (ARM)')}</option>
-          </select>
-        </label>
-        <label class="field-label" for="pq-term-select"><span>${esc(ru ? 'Срок ипотеки' : 'Mortgage Term')}</span>
-          <select id="pq-term-select" class="select-input">
-            <option value="180" ${Number(pqDraft.termMonths || 360) === 180 ? 'selected' : ''}>15 ${esc(ru ? 'лет' : 'Years')}</option>
-            <option value="240" ${Number(pqDraft.termMonths || 360) === 240 ? 'selected' : ''}>20 ${esc(ru ? 'лет' : 'Years')}</option>
-            <option value="360" ${Number(pqDraft.termMonths || 360) === 360 ? 'selected' : ''}>30 ${esc(ru ? 'лет' : 'Years')}</option>
-          </select>
-        </label>
-      </div>
-      ${pqPresets.length ? `
-      <div class="card-grid-3 divider-top">
-        ${pqPresets.map((pr) => `
-          <div class="sub-card">
-            <div class="kv-row"><strong>${pr.down_pct}% ${esc(ru ? 'взнос' : 'Down')}</strong><span class="num bold">${esc(pr.down_payment_text)}</span></div>
-            <div class="muted small-note">${esc(ru ? 'Платёж' : 'Monthly')}: ${esc(pr.monthly_payment_text)}</div>
-            <button class="cmd-btn ${pr.valid ? 'cmd-primary' : ''}" data-mort-down="${esc(String(pr.down_payment_minor || 0))}" ${pr.valid ? '' : 'disabled'} title="${esc(pr.error_text || '')}" type="button">${pr.valid ? esc(ru ? 'Оформить ипотеку' : 'Take Mortgage') : esc(pr.error_text || (ru ? 'Недоступно' : 'Locked'))}</button>
-          </div>`).join('')}
-      </div>` : ''}
-      ${pqMeta.cash_purchase_text ? `<div class="action-row divider-top">
-        <button class="cmd-btn" data-mort-cash="1" type="button">${esc(ru ? 'Купить за наличные' : 'Buy All-Cash')} · ${esc(pqMeta.cash_purchase_text)}</button>
-        ${pqMeta.est_monthly_rent_text ? `<span class="muted small-note">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)} · ${esc(pqMeta.floor_area_text || '')}</span>` : ''}
-      </div>` : ''}
     </div>` : '';
 
   const sanctuaryHTML = `
-    <div class="card" id="sanctuary-housing-card">
+    ${altDwell.length ? `<div class="card" id="sanctuary-housing-card">
       <div class="section-title">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
       <div class="card-grid-2">
         ${altDwell.map((ad) => `
@@ -1060,7 +1500,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
             <button class="cmd-btn ${ad.current ? 'cmd-primary' : ''}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current || age < 18 ? 'disabled' : ''} type="button">${ad.current ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Переехать' : 'Switch')}</button>
           </div>`).join('')}
       </div>
-    </div>
+    </div>` : ''}
     ${sancProps.length ? `
     <div class="card" id="sanctuary-rooms-card">
       <div class="section-title">${esc(ru ? 'Комнаты-убежища и стиль интерьера' : 'Sanctuary Rooms & Interior Decor')}</div>
@@ -1076,6 +1516,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           </div>
         </div>`).join('')}
     </div>` : ''}
+    ${showHomestead ? `
     <div class="card" id="sanctuary-homestead-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(ru ? 'Подворье, сад, виноградник и приют' : 'Homesteading, Smallholding & Sanctuary')}</strong>
@@ -1085,8 +1526,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         ? `<div class="kv-row"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(hs.soil_health || 0)}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${hs.total_harvests || 0}${hs.lifetime_market_text ? ` · ${esc(hs.lifetime_market_text)}` : ''}</span><button class="cmd-btn cmd-primary" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
         : sancProps.length
           ? `<div class="action-row">${hsOpts.map((ho) => `<button class="cmd-btn" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} · ${esc(ho.cost_text)}</button>`).join('')}</div>`
-          : `<div class="muted small-note">${esc(ru ? 'Требуется собственный дом или участок.' : 'Requires an owned suburban or rural home or plot.')}</div>`}
-    </div>`;
+          : ''}
+    </div>` : ''}`;
+
   el.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val">${esc(meta.housing_mode || '—')}</div></div>
@@ -1095,33 +1537,24 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="kpi-val pos">${meta.owned_count || 0}</div></div>
     </div>
     ${leaseSwitcherHTML}
-    ${mortgageStudioHTML}
+    ${propertyAcquisitionCard}
     <div class="card">
       <div class="section-title">${esc(ru ? 'Недвижимость и ипотечные кредиты' : 'Owned Properties & Mortgages')}</div>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тип' : 'Kind')}</th><th>${esc(ru ? 'Название' : 'Name')}</th><th>${esc(ru ? 'Детали' : 'Detail')}</th><th class="num">${esc(ru ? 'Стоимость / Остаток' : 'Value / Bal')}</th><th class="num">${esc(ru ? 'Долг / Платёж' : 'Debt / Pmt')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="muted">${esc(ru ? 'Собственной недвижимости и ипотек пока нет.' : 'No owned properties or loans.')}</td></tr>`}</tbody></table></div>
     </div>
     ${sanctuaryHTML}`;
 
-  const refreshPQ = extraHandlers.onRefreshPropertyQuote;
-  const pqCitySel = el.querySelector('#pq-city-select');
-  const pqTierSel = el.querySelector('#pq-tier-select');
-  const pqRateSel = el.querySelector('#pq-rate-select');
-  const pqTermSel = el.querySelector('#pq-term-select');
-  const triggerPQ = () => {
-    if (!refreshPQ) return;
-    const rawC = (pqCitySel && pqCitySel.value) || '';
-    const cityId = rawC.startsWith('id:') ? rawC.slice(3) : '';
-    const cityDefId = rawC.startsWith('def:') ? rawC.slice(4) : '';
-    refreshPQ({
-      cityId,
-      cityDefId,
-      propTier: (pqTierSel && pqTierSel.value) || 'apartment_1br',
-      rateType: (pqRateSel && pqRateSel.value) || 'fixed',
-      termMonths: Number((pqTermSel && pqTermSel.value) || 360),
+  const openBuyBtn = el.querySelector('#btn-open-property-buy');
+  if (openBuyBtn) {
+    openBuyBtn.addEventListener('click', () => openPropertyBuyModal(meta, pqData, onApply, extraHandlers.onRefreshPropertyQuote));
+  }
+  const commuteBtn = el.querySelector('#btn-set-commute');
+  if (commuteBtn && onApply) {
+    commuteBtn.addEventListener('click', () => {
+      const sel = el.querySelector('#commute-mode-select');
+      onApply('set_commute_mode', { mode: (sel && sel.value) || 'transit', zone: 'urban' });
     });
-  };
-  [pqCitySel, pqTierSel, pqRateSel, pqTermSel].forEach((sel) => { if (sel) sel.addEventListener('change', triggerPQ); });
-
+  }
   if (onApply) {
     el.querySelectorAll('[data-lease-mode]').forEach((btn) => btn.addEventListener('click', () => {
       const payload = { mode: btn.dataset.leaseMode };
@@ -1129,40 +1562,38 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       onApply('change_housing', payload);
     }));
     el.querySelectorAll('[data-housing-cmd]').forEach((btn) => btn.addEventListener('click', () => {
-      if (btn.dataset.housingCmd === 'apply_welfare') onApply('apply_welfare', { program: 'basic_aid' });
-      else onApply(btn.dataset.housingCmd, {});
+      const cmd = btn.dataset.housingCmd;
+      if (cmd === 'apply_welfare') onApply('apply_welfare', { program: 'basic_aid' });
+      else if (cmd === 'apply_unemployment') onApply('apply_welfare', { program: 'unemployment' });
+      else if (cmd === 'enter_shelter') onApply('enter_shelter', { target_stage: 'public_shelter' });
+      else onApply(cmd, {});
     }));
-    el.querySelectorAll('[data-mort-down]').forEach((btn) => btn.addEventListener('click', () => {
-      const payload = {
-        city_id: Number(pqMeta.city_id || 0),
-        target_city_def_id: pqMeta.city_def_id || '',
-        property_class: pqMeta.property_class || 'residential',
-        property_tier: pqMeta.property_tier || 'apartment_1br',
-        purchase_price: Number(pqMeta.purchase_price_minor || 0),
-        down_payment: Number(btn.dataset.mortDown || 0),
-        rate_type: (pqRateSel && pqRateSel.value) || 'fixed',
-        term_months: Number((pqTermSel && pqTermSel.value) || 360),
-        use_mode: pqMeta.use_mode || 'primary',
-      };
-      onApply('take_mortgage', payload);
-    }));
-    el.querySelectorAll('[data-mort-cash]').forEach((btn) => btn.addEventListener('click', () => {
-      onApply('take_mortgage', {
-        city_id: Number(pqMeta.city_id || 0),
-        target_city_def_id: pqMeta.city_def_id || '',
-        property_class: pqMeta.property_class || 'residential',
-        property_tier: pqMeta.property_tier || 'apartment_1br',
-        purchase_price: Number(pqMeta.purchase_price_minor || 0),
-        down_payment: Number(pqMeta.purchase_price_minor || 0),
-        cash_purchase: true,
-        use_mode: pqMeta.use_mode || 'primary',
-      });
-    }));
-    el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', () => {
+    el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', async () => {
       const act = btn.dataset.propAct;
       const pid = Number(btn.dataset.propId);
       if (act === 'renovate_property') onApply(act, { property_id: pid, target_level: 1 });
-      else onApply(act, { property_id: pid });
+      else if (act === 'set_property_rent') onApply('set_property_rent', { property_id: pid, rent_ask_mult: 1.1 });
+      else if (act === 'toggle_property_rental') {
+        const isPrimary = btn.dataset.propPrimary === '1';
+        const managed = btn.dataset.propAgency === '1';
+        onApply(act, {
+          property_id: pid,
+          is_primary: !isPrimary,
+          use_mode: isPrimary ? 'rental' : 'primary',
+          managed_by_agency: managed,
+        });
+      } else if (act === 'sell_property') {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать недвижимость?' : 'Sell Property?',
+          body: ru ? 'Объект будет продан по рыночной цене за вычетом остатка ипотеки и комиссии.' : 'This property will be sold at market value, settling any attached mortgage balance.',
+          confirmLabel: ru ? 'Продать' : 'Sell Property',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply(act, { property_id: pid });
+      } else {
+        onApply(act, { property_id: pid });
+      }
     }));
     el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => onApply('switch_alternative_dwelling', { mode: btn.dataset.altDwelling })));
     el.querySelectorAll('[data-reno-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('renovate_property_room', { property_id: Number(btn.dataset.renoProp), room_kind: btn.dataset.renoRoom })));
@@ -1172,7 +1603,33 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   }
 }
 
-export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions) {
+function renderPlannersContent(el, views, ru) {
+  const pSub = state.plannerSub || 'visa';
+  document.querySelectorAll('[data-planner-sub]').forEach((b) => b.classList.toggle('active', b.dataset.plannerSub === pSub));
+  const data = views[`planner_${pSub}`];
+  if (!data) { el.innerHTML = renderSkeleton('kpi-table'); return; }
+  const items = data.items || [];
+  if (pSub === 'visa') {
+    el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Правовая среда' : 'Legal Safety')}</th><th class="num">${esc(ru ? 'Раб. виза' : 'Work %')}</th><th class="num">${esc(ru ? 'НДФЛ' : 'PIT %')}</th><th class="num">${esc(ru ? 'Сбор' : 'Upfront')}</th></tr></thead><tbody>${items.slice(0, 40).map((r) => {
+      const safety = [r.same_sex_union_label || r.same_sex_union_tier, r.gender_lgr_label || r.gender_lgr_tier].filter(Boolean).join(' · ') || (ru ? 'Стандарт' : 'Standard');
+      return `<tr><td class="bold">${esc(r.iso3)}</td><td>${esc(r.country)}</td><td>${esc(r.visa_status)}</td><td><span class="pill">${esc(safety)}</span></td><td class="num">${r.work_odds || 0}%</td><td class="num">${Number(r.income_tax || 0).toFixed(1)}%</td><td class="num">${esc(r.upfront || '—')}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  } else if (pSub === 'city') {
+    el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th class="num">${esc(ru ? 'Доход/мес.' : 'Gross/mo')}</th><th class="num">${esc(ru ? 'Жизнь/мес.' : 'COL/mo')}</th><th class="num">${esc(ru ? 'Остаток' : 'Surplus')}</th><th class="num">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th>${esc(ru ? 'Виза' : 'Visa')}</th></tr></thead><tbody>${items.map((c) => `
+      <tr><td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_iso3)}</span></td><td class="num">${esc(formatMoney(c.gross_income))}</td><td class="num">${esc(formatMoney(c.living_cost))}</td><td class="num pos">${esc(formatMoney(c.net_surplus))}</td><td class="num">${Number(c.eff_tax_pct || 0).toFixed(1)}%</td><td>${esc(c.visa_status || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  } else {
+    const meta = data.meta || {};
+    el.innerHTML = `
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогресс к FI' : 'FI Progress')}</div><div class="kpi-val pos">${meta.fi_progress_pct || 0}%</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Цель FI' : 'FI Target')}</div><div class="kpi-val accent">${esc(formatMoney(meta.fi_number))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лет до FI' : 'Years to FI')}</div><div class="kpi-val">${meta.years_to_fi ?? '--'}</div></div>
+      </div>
+      ${renderFIREPlannerEnhanced(meta, items)}`;
+  }
+}
+
+export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions, extraHandlers = {}) {
   const ru = state.lang === 'ru';
   const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   document.querySelectorAll('[data-money-sub]').forEach((b) => {
@@ -1200,6 +1657,8 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
   }
   if (sub === 'businesses') {
     const items = (views.businesses && views.businesses.items) || [];
+    const contacts = (state.bundle && state.bundle.contacts) || [];
+    const firstLiving = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
     if (!items.length) {
       el.innerHTML = `
         <div class="discover-card">
@@ -1210,11 +1669,22 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
               : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
           </div>
           ${age >= 18
-            ? `<button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>`
+            ? `<div class="action-row">
+                <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
+                <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Спин-офф Deep-Tech' : 'Spinout Deep-Tech')}</button>
+              </div>`
             : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
       el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+        if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+          extraHandlers.onOpenBusinessLaunch();
+          return;
+        }
+        const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
+      }));
+      el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
+        if (onApply && btn.dataset.bizGlobal === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5000000 });
       }));
       return;
     }
@@ -1236,12 +1706,15 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           ${['casual', 'bistro', 'fine_dining'].map((tier) => `<button class="cmd-btn${b.menu_tier === tier ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-menu="${tier}" type="button">${esc(humanizeEnum(tier))}</button>`).join('')}
           ${['minimal', 'standard', 'strict'].map((hyg) => `<button class="cmd-btn${b.hygiene_budget_tier === hyg ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-hyg="${hyg}" type="button">${esc(ru ? 'Гигиена' : 'Hygiene')}: ${esc(humanizeEnum(hyg))}</button>`).join('')}
         </div>` : ''}
-        ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand Venue Location')} · ${esc(formatMoney(b.expand_venue_cost))}</button></div>` : ''}
+        ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand New Location')}</button></div>` : ''}
       </div>`;
     }).join('');
     el.innerHTML = `
       <div class="action-row">
         <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
+        <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Спин-офф Deep-Tech' : 'Spinout Deep-Tech')}</button>
+        <button class="cmd-btn" data-biz-global="set_tax_retainer" type="button">${esc(ru ? 'Налоговый консультант' : 'Toggle Tax Retainer')}</button>
+        <button class="cmd-btn" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка/м' : 'Rev/mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Lifecycle')}</th></tr></thead><tbody>${items.map((b) => `
         <tr>
@@ -1254,38 +1727,83 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
           <td>
             <div class="action-row">
-              <button class="cmd-btn" data-biz-cmd="set_business_levers" data-biz-id="${esc(b.entity_id)}" data-biz-hc="${esc(String((b.headcount || 1) + 1))}" type="button">${esc(ru ? 'Рычаги' : 'Levers')}</button>
+              <button class="cmd-btn" data-biz-cmd="set_business_levers" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Рычаги и штат' : 'Levers & Staff')}</button>
+              <button class="cmd-btn" data-biz-cmd="inject_business_capital" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Капитал' : 'Inject Capital')}</button>
               <button class="cmd-btn" data-biz-cmd="take_business_debt" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Кредит' : 'Debt')}</button>
               <button class="cmd-btn" data-biz-cmd="raise_funding_round" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Раунд' : 'Raise Round')}</button>
+              <button class="cmd-btn" data-biz-cmd="open_foreign_subsidiary" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Филиал за рубежом' : 'Foreign Sub')}</button>
+              <button class="cmd-btn" data-biz-cmd="launch_franchise_network" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Франшиза' : 'Franchise')}</button>
+              ${firstLiving ? `<button class="cmd-btn" data-biz-cmd="recruit_cofounder" data-biz-id="${esc(b.entity_id)}" data-person-id="${esc(String(firstLiving.entity_id))}" type="button">${esc(ru ? 'Сооснователь' : 'Co-Founder')}</button>` : ''}
+              <button class="cmd-btn" data-biz-cmd="acquire_firm" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Поглощение (M&A)' : 'Acquire Firm')}</button>
+              <button class="cmd-btn" data-biz-cmd="handover_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Передать семье' : 'Handover')}</button>
               <button class="cmd-btn" data-biz-cmd="take_company_public" data-biz-id="${esc(b.entity_id)}" type="button">IPO</button>
-              <button class="cmd-btn" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
+              <button class="cmd-btn cmd-danger" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
             </div>
           </td>
         </tr>`).join('')}</tbody></table></div>${hospCards}`;
     el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+      if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+        extraHandlers.onOpenBusinessLaunch();
+        return;
+      }
+      const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
     }));
     if (onApply) {
-      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', () => {
+      el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
+        const g = btn.dataset.bizGlobal;
+        if (g === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5000000 });
+        else if (g === 'set_tax_retainer') onApply('set_tax_retainer', { enable: true });
+        else if (g === 'offshore_transfer') onApply('offshore_transfer', { direction: 'deposit', amount_usd: 2500000, jurisdiction: 'CHE' });
+      }));
+      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', async () => {
         const cmd = btn.dataset.bizCmd;
         const bid = Number(btn.dataset.bizId);
-        if (cmd === 'set_business_levers') {
-          onApply(cmd, {
+        const biz = items.find((x) => Number(x.entity_id) === bid) || null;
+        if (cmd === 'set_business_levers' || cmd === 'inject_business_capital') {
+          if (extraHandlers && typeof extraHandlers.onOpenBusinessLevers === 'function' && biz) {
+            extraHandlers.onOpenBusinessLevers(biz, cmd === 'inject_business_capital');
+            return;
+          }
+          if (cmd === 'inject_business_capital') {
+            onApply('inject_business_capital', { business_id: bid, amount: 1000000 });
+            return;
+          }
+          onApply('set_business_levers', {
             business_id: bid,
-            headcount: Number(btn.dataset.bizHc || 2),
-            pricing_lever: 0.05,
-            marketing_lever: 0.1,
-            reinvest_lever: 0.2,
-            has_gm: false,
+            headcount: Number((biz && biz.headcount) || 1) + 1,
+            pricing_lever: Number((biz && biz.pricing_lever) ?? 0),
+            marketing_lever: Number((biz && biz.marketing_lever) ?? 0.1),
+            reinvest_lever: Number((biz && biz.reinvest_lever) ?? 0.2),
+            has_gm: Boolean(biz && biz.has_gm),
           });
         } else if (cmd === 'take_business_debt') {
           onApply(cmd, { business_id: bid, amount: 5000000 });
         } else if (cmd === 'raise_funding_round') {
           onApply(cmd, { business_id: bid, secondary_pct: 0 });
+        } else if (cmd === 'open_foreign_subsidiary') {
+          onApply(cmd, { business_id: bid, target_iso3: 'SGP' });
+        } else if (cmd === 'launch_franchise_network') {
+          onApply(cmd, { business_id: bid });
+        } else if (cmd === 'recruit_cofounder') {
+          onApply(cmd, { business_id: bid, person_id: Number(btn.dataset.personId || 0), equity_bps: 1500 });
+        } else if (cmd === 'acquire_firm') {
+          const mkts = (state.fullMarkets && state.fullMarkets.length ? state.fullMarkets : (state.bundle && state.bundle.markets)) || [];
+          const targetId = Number((mkts[0] && mkts[0].entity_id) || 0);
+          onApply(cmd, { buyer_business_id: bid, target_firm_id: targetId, funding_mix: 'cash_and_debt' });
+        } else if (cmd === 'handover_business') {
+          onApply(cmd, { business_id: bid });
         } else if (cmd === 'take_company_public') {
           onApply(cmd, { business_id: bid, secondary_sell_pct: 10 });
         } else if (cmd === 'exit_business') {
-          onApply(cmd, { business_id: bid });
+          const ok = await confirmDialog({
+            title: ru ? 'Продать или закрыть бизнес?' : 'Exit Business?',
+            body: ru ? 'Компания будет продана или ликвидирована, а ваша доля переведена в ликвидные средства.' : 'This venture will be exited and your owner equity settled to cash.',
+            confirmLabel: ru ? 'Продать бизнес' : 'Exit Business',
+            cancelLabel: ru ? 'Отмена' : 'Cancel',
+            danger: true,
+          });
+          if (ok) onApply(cmd, { business_id: bid });
         }
       }));
       el.querySelectorAll('[data-hosp-biz]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1310,69 +1828,111 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     return;
   }
   if (sub === 'planners') {
-    const pSub = state.plannerSub || 'visa';
-    document.querySelectorAll('[data-planner-sub]').forEach((b) => b.classList.toggle('active', b.dataset.plannerSub === pSub));
-    const data = views[`planner_${pSub}`];
-    if (!data) { el.innerHTML = renderSkeleton('kpi-table'); return; }
-    const items = data.items || [];
-    if (pSub === 'visa') {
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Правовая среда' : 'Legal Safety')}</th><th class="num">${esc(ru ? 'Раб. виза' : 'Work %')}</th><th class="num">${esc(ru ? 'НДФЛ' : 'PIT %')}</th><th class="num">${esc(ru ? 'Сбор' : 'Upfront')}</th></tr></thead><tbody>${items.slice(0, 40).map((r) => {
-        const safety = [r.same_sex_union_label || r.same_sex_union_tier, r.gender_lgr_label || r.gender_lgr_tier].filter(Boolean).join(' · ') || (ru ? 'Стандарт' : 'Standard');
-        return `<tr><td class="bold">${esc(r.iso3)}</td><td>${esc(r.country)}</td><td>${esc(r.visa_status)}</td><td><span class="pill">${esc(safety)}</span></td><td class="num">${r.work_odds || 0}%</td><td class="num">${Number(r.income_tax || 0).toFixed(1)}%</td><td class="num">${esc(r.upfront || '—')}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
-    } else if (pSub === 'city') {
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th class="num">${esc(ru ? 'Доход/мес.' : 'Gross/mo')}</th><th class="num">${esc(ru ? 'Жизнь/мес.' : 'COL/mo')}</th><th class="num">${esc(ru ? 'Остаток' : 'Surplus')}</th><th class="num">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th>${esc(ru ? 'Виза' : 'Visa')}</th></tr></thead><tbody>${items.map((c) => `
-        <tr><td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_iso3)}</span></td><td class="num">${esc(formatMoney(c.gross_income))}</td><td class="num">${esc(formatMoney(c.living_cost))}</td><td class="num pos">${esc(formatMoney(c.net_surplus))}</td><td class="num">${Number(c.eff_tax_pct || 0).toFixed(1)}%</td><td>${esc(c.visa_status || '—')}</td></tr>`).join('')}</tbody></table></div>`;
-    } else {
-      const meta = data.meta || {};
-      el.innerHTML = `
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогресс к FI' : 'FI Progress')}</div><div class="kpi-val pos">${meta.fi_progress_pct || 0}%</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Цель FI' : 'FI Target')}</div><div class="kpi-val accent">${esc(formatMoney(meta.fi_number))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лет до FI' : 'Years to FI')}</div><div class="kpi-val">${meta.years_to_fi ?? '--'}</div></div>
-        </div>
-        ${renderFIREPlannerEnhanced(meta, items)}`;
-    }
+    renderPlannersContent(el, views, ru);
   }
 }
 
+// 5C.1 Unified Interactive World Atlas + Geopolitics Exposure + Relocated Planners + World News (UP-32 / UP-33 / UP-28 / UP-55)
 export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions) {
   const el = $('world-content');
+  const plSub = $('world-planners-sub');
   if (!el) return;
   const ru = state.lang === 'ru';
+  const ovData = (state.bundle && state.bundle.overview) || {};
+  const age = Number(ovData.age_years || 0);
+  const homeISO = String(ovData.country_iso3 || '').toUpperCase();
+
   document.querySelectorAll('[data-world-sub]').forEach((b) => {
     b.classList.toggle('active', b.dataset.worldSub === sub);
   });
+  if (plSub) plSub.classList.toggle('hidden', sub !== 'planners');
+
   if (sub === 'map') {
     const ov = state.mapOverlay || 'gdp';
+    const atlasView = state.atlasView || 'map';
+    const q = (state.atlasSearch || '').trim().toLowerCase();
     const list = countries || [];
     if (!list.length) {
       el.innerHTML = renderSkeleton('map');
       return;
     }
+    const filteredList = list.filter((c) => !q || String(c.name || '').toLowerCase().includes(q) || String(c.iso3 || '').toLowerCase().includes(q) || String(c.region || '').toLowerCase().includes(q));
     const migMeta = (views.migration_arcs && views.migration_arcs.meta) || {};
     const defaultISO = state.mapSelectedIso || migMeta.current_iso3 || migMeta.birth_iso3 || (list[0] && list[0].iso3) || '';
-    const sel = list.find((c) => c.iso3 === defaultISO) || list[0] || null;
-    const impactTxt = t(`map.impact_${ov}`, '');
+    const sel = list.find((c) => c.iso3 === defaultISO) || filteredList[0] || list[0] || null;
+    const isOwnCountry = Boolean(sel && homeISO && String(sel.iso3 || '').toUpperCase() === homeISO);
+    const impactTxt = ov === 'geo'
+      ? (ru ? 'Конфликты, санкции и геополитический риск по регионам.' : 'Active conflicts, sanctions corridors, and geopolitical exposure.')
+      : t(`map.impact_${ov}`, '');
+
+    // World Affairs & Personal Exposure Strip (UP-33: hide empty $0 offshore clutter!)
+    const geoMeta = (views.geo && views.geo.meta) || {};
+    const mobMeta = (views.mobility && views.mobility.meta) || {};
+    const hasFrozen = Number((geoMeta.escrow_total && (geoMeta.escrow_total.minor_units || geoMeta.escrow_total.minor)) || 0) > 0;
+    const cityResults = Array.isArray(state.globalCityResults) ? state.globalCityResults : [];
+
+    const mainAtlasLeft = atlasView === 'table'
+      ? `<div class="card world-atlas-map-card">
+          <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Вал.' : 'Ccy')}</th><th class="num">${esc(ru ? 'ВВП' : 'GDP')}</th><th class="num">${esc(ru ? 'ИПЦ' : 'CPI')}</th><th class="num">${esc(ru ? 'Стаб.' : 'Stability')}</th></tr></thead><tbody>${filteredList.slice(0, 80).map((c) => `
+            <tr data-pick-country="${esc(c.iso3)}" class="u-pointer ${sel && sel.iso3 === c.iso3 ? 'selected-row' : ''}">
+              <td class="bold">${esc(c.iso3)}</td>
+              <td>${esc(c.name)} ${c.active ? `<span class="badge pos">${esc(ru ? 'Живая' : 'Live')}</span>` : ''}</td>
+              <td>${esc(String(c.currency || '').toUpperCase())}</td>
+              <td class="num ${c.gdp_growth >= 0 ? 'pos' : 'neg'}">${(c.gdp_growth * 100).toFixed(1)}%</td>
+              <td class="num">${(c.inflation * 100).toFixed(1)}%</td>
+              <td class="num">${Math.round(c.stability || 0)}</td>
+            </tr>`).join('')}</tbody></table></div>
+        </div>`
+      : `<div class="card world-atlas-map-card">
+          ${buildWorldMapSVG(list, ov === 'geo' ? 'stability' : ov, sel ? sel.iso3 : '', views.migration_arcs)}
+        </div>`;
+
+    const cityHitsHTML = q && cityResults.length ? `
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Найденные города (1 116 городов)' : 'Matching Global Cities (1,116-City Directory)')}</div>
+        <div class="card-grid-3">${cityResults.slice(0, 6).map((ct) => `
+          <div class="sub-card">
+            <div class="kv-row"><strong>${esc(ct.city_name || ct.name)}</strong><span class="pill">${esc(ct.country_iso3)}</span></div>
+            <div class="action-row">
+              <button class="cmd-btn" data-pick-country="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Инспектор' : 'Inspect')}</button>
+              ${age >= 18 ? `<button class="cmd-btn cmd-primary" data-atlas-relocate-city="${esc(ct.city_def_id || ct.id || '')}" data-atlas-iso="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>` : ''}
+            </div>
+          </div>`).join('')}</div>
+      </div>` : '';
+
     el.innerHTML = `
-      <div class="sub-nav-inline">
-        <button class="filter-pill ${ov === 'gdp' ? 'active' : ''}" data-map-ov="gdp" type="button">${esc(t('map.ov_gdp'))}</button>
-        <button class="filter-pill ${ov === 'inflation' ? 'active' : ''}" data-map-ov="inflation" type="button">${esc(t('map.ov_inflation'))}</button>
-        <button class="filter-pill ${ov === 'stability' ? 'active' : ''}" data-map-ov="stability" type="button">${esc(t('map.ov_stability'))}</button>
-        <button class="filter-pill ${ov === 'rate' ? 'active' : ''}" data-map-ov="rate" type="button">${esc(t('map.ov_rate'))}</button>
+      <div class="world-exposure-strip">
+        <span class="pill pill-accent">${icon('globe', 'ico-xs')} ${esc(ru ? 'Гражданство' : 'Citizenship')}: ${esc((mobMeta.citizenships && mobMeta.citizenships.join(', ')) || homeISO || '—')}</span>
+        <span class="pill">${esc(ru ? 'Уровень напряжённости' : 'Global Tensions')}: ${esc(String(geoMeta.active_corridors ?? 0))}</span>
+        ${hasFrozen ? `<span class="pill warn">${esc(ru ? 'Заморожено' : 'Frozen Assets')}: ${esc(formatMoney(geoMeta.escrow_total))}</span>` : ''}
+      </div>
+      <div class="sub-nav-inline u-flex-between">
+        <div class="form-row">
+          <input id="atlas-unified-search" class="text-input u-mw-340" type="search" value="${esc(state.atlasSearch || '')}" placeholder="${esc(ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Search 186 countries & 1,116 cities…')}" />
+          <div class="btn-seg">
+            <button class="seg-btn ${atlasView === 'map' ? 'active' : ''}" data-atlas-view="map" type="button">${esc(ru ? 'Карта' : 'Map View')}</button>
+            <button class="seg-btn ${atlasView === 'table' ? 'active' : ''}" data-atlas-view="table" type="button">${esc(ru ? 'Таблица (186)' : '186 Countries')}</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <button class="filter-pill ${ov === 'gdp' ? 'active' : ''}" data-map-ov="gdp" type="button">${esc(t('map.ov_gdp'))}</button>
+          <button class="filter-pill ${ov === 'inflation' ? 'active' : ''}" data-map-ov="inflation" type="button">${esc(t('map.ov_inflation'))}</button>
+          <button class="filter-pill ${ov === 'stability' ? 'active' : ''}" data-map-ov="stability" type="button">${esc(t('map.ov_stability'))}</button>
+          <button class="filter-pill ${ov === 'rate' ? 'active' : ''}" data-map-ov="rate" type="button">${esc(t('map.ov_rate'))}</button>
+          <button class="filter-pill ${ov === 'geo' ? 'active' : ''}" data-map-ov="geo" type="button">${esc(ru ? 'Конфликты и санкции' : 'Conflicts & Sanctions')}</button>
+        </div>
       </div>
       ${impactTxt ? `<div class="map-impact-banner">${esc(impactTxt)}</div>` : ''}
+      ${cityHitsHTML}
       <div class="world-atlas-grid">
-        <div class="card world-atlas-map-card">
-          ${buildWorldMapSVG(list, ov, sel ? sel.iso3 : '', views.migration_arcs)}
-        </div>
+        ${mainAtlasLeft}
         ${sel ? `
           <div class="card world-atlas-inspector">
             <div class="section-header-row">
               <strong class="card-title">${esc(sel.name)}</strong>
               <span class="badge ${sel.active ? 'pos' : ''}">${esc(sel.active ? (ru ? 'Живая симуляция' : 'Live Sim') : (ru ? 'Каталог 186' : 'World Catalog'))}</span>
             </div>
-            <div class="muted small-note">${esc(sel.iso3)} · ${esc(String(sel.currency || '').toUpperCase())}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
+            <div class="muted small-note">${esc(sel.iso3)} · ${esc(String(sel.currency || '').toUpperCase())}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}${isOwnCountry ? ` · ${esc(ru ? 'Ваше гражданство' : 'Your Citizenship')}` : ''}</div>
             <div class="inspector-metrics">
               <div class="kv-row"><span class="muted">${esc(t('map.ov_gdp'))}</span><span class="num bold ${sel.gdp_growth >= 0 ? 'pos' : 'neg'}">${(sel.gdp_growth * 100).toFixed(1)}%</span></div>
               <div class="kv-row"><span class="muted">${esc(t('map.ov_inflation'))}</span><span class="num bold">${(sel.inflation * 100).toFixed(1)}%</span></div>
@@ -1381,65 +1941,124 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
               <div class="kv-row"><span class="muted">${esc(t('map.ov_stability'))}</span><span class="num bold accent">${Math.round(sel.stability || 0)}/100</span></div>
             </div>
             <div class="form-stack divider-top">
-              <button class="cmd-btn" data-inspect-mob="${esc(sel.iso3)}" type="button">${esc(t('map.check_visa'))}</button>
-              <button class="cmd-btn cmd-primary" data-relocate-iso="${esc(sel.iso3)}" type="button">${esc(t('map.relocate'))}</button>
+              <button class="cmd-btn" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>
+              ${age >= 18 && !isOwnCountry ? `
+                <button class="cmd-btn" data-atlas-trip="${esc(sel.iso3)}" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Поездка / Отпуск' : 'Book Trip / Vacation')}</button>
+                <button class="cmd-btn" data-inspect-mob="${esc(sel.iso3)}" type="button">${esc(t('map.check_visa'))}</button>
+                <button class="cmd-btn cmd-primary" data-relocate-iso="${esc(sel.iso3)}" type="button">${esc(t('map.relocate'))}</button>`
+                : age < 18
+                  ? `<div class="muted small-note">${esc(ru ? 'Самостоятельные поездки, визы и переезд доступны с 18 лет.' : 'Independent travel, visas, and relocation unlock at age 18.')}</div>`
+                  : `<div class="muted small-note">${esc(ru ? 'Вы уже являетесь гражданином этой страны.' : 'You already hold citizenship in this country.')}</div>`}
             </div>
           </div>` : ''}
+      </div>
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Планировщики переезда, виз и FIRE' : 'Relocation, Visa & Tax/FIRE Planners')}</strong>
+          <div class="action-row">
+            <button class="cmd-btn" data-open-planner="visa" type="button">${esc(t('sub.planner_visa'))}</button>
+            <button class="cmd-btn" data-open-planner="city" type="button">${esc(t('sub.planner_city'))}</button>
+            <button class="cmd-btn" data-open-planner="fire" type="button">${esc(t('sub.planner_fire'))}</button>
+          </div>
+        </div>
       </div>`;
+
+    const searchInp = el.querySelector('#atlas-unified-search');
+    if (searchInp) {
+      searchInp.addEventListener('input', () => {
+        state.atlasSearch = searchInp.value;
+        if (searchInp.value.trim().length >= 2 && views.onSearchGlobalCities) {
+          views.onSearchGlobalCities(searchInp.value.trim());
+        }
+        renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
+        const again = el.querySelector('#atlas-unified-search');
+        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      });
+    }
+    el.querySelectorAll('[data-atlas-view]').forEach((btn) => btn.addEventListener('click', () => {
+      state.atlasView = btn.dataset.atlasView || 'map';
+      renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
+    }));
     el.querySelectorAll('[data-map-ov]').forEach((btn) => {
       btn.addEventListener('click', () => { state.mapOverlay = btn.dataset.mapOv; renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions); });
     });
-    bindWorldMapInteractions(el, list, ov, (iso) => {
+    bindWorldMapInteractions(el, list, ov === 'geo' ? 'stability' : ov, (iso) => {
       state.mapSelectedIso = iso;
       renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
     });
+    el.querySelectorAll('[data-pick-country]').forEach((row) => row.addEventListener('click', () => {
+      state.mapSelectedIso = row.dataset.pickCountry;
+      state.worldSub = 'map';
+      renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
+    }));
+    el.querySelectorAll('[data-atlas-lang]').forEach((btn) => btn.addEventListener('click', () => {
+      if (onApply) onApply('take_language_course', { language_id: btn.dataset.atlasLang });
+    }));
+    el.querySelectorAll('[data-atlas-trip]').forEach((btn) => btn.addEventListener('click', () => {
+      if (onApply) onApply('take_vacation', { mode: 'abroad', target_iso3: btn.dataset.atlasTrip });
+    }));
+    el.querySelectorAll('[data-atlas-relocate-city]').forEach((btn) => btn.addEventListener('click', () => {
+      if (onApply) onApply('promote_and_relocate', { global_city_id: btn.dataset.atlasRelocateCity });
+    }));
     el.querySelectorAll('[data-inspect-mob]').forEach((btn) => {
       btn.addEventListener('click', () => onSelectMapISO && onSelectMapISO(btn.dataset.inspectMob));
     });
     el.querySelectorAll('[data-relocate-iso]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        // Open Visas & Travel / Relocate Cities panel for the selected country (replaces broken 'relocate_city'!)
         if (onSelectMapISO) onSelectMapISO(btn.dataset.relocateIso);
         else if (onOpenActions) onOpenActions('relocate');
       });
     });
+    el.querySelectorAll('[data-open-planner]').forEach((btn) => btn.addEventListener('click', () => {
+      state.plannerSub = btn.dataset.openPlanner || 'visa';
+      if (views.onOpenWorldPlanner) views.onOpenWorldPlanner(state.plannerSub);
+    }));
+    return;
+  }
+  if (sub === 'planners') {
+    renderPlannersContent(el, views, ru);
+    return;
+  }
+  if (sub === 'news') {
+    const items = (views.world_news && views.world_news.items) || [];
+    const newsHTML = items.map((n) => {
+      const cleanDate = String(n.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+      const sent = normalizeSentiment(n.sentiment);
+      const imp = normalizeImportance(n.importance || 'notable');
+      return `
+      <article class="chron-row chron-sent-${sent} chron-imp-${imp}">
+        <div class="chron-card-body">
+          <div class="chron-meta-line">
+            <span class="chron-date">${esc(cleanDate)}</span>
+            <span class="chron-sep">·</span>
+            <span class="chron-cat-lbl">${esc(humanizeEnum(n.domain || n.category || 'world'))}</span>
+            ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
+          </div>
+          <div class="chron-headline">${esc(n.text)}</div>
+        </div>
+      </article>`;
+    }).join('') || `<div class="muted small-note">${esc(ru ? 'Мировых новостей пока нет.' : 'No world macro headlines yet.')}</div>`;
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${icon('globe', 'ico-xs')} ${esc(ru ? 'Мировые новости и макрособытия' : 'World Macro News & Personal Exposure')}</strong>
+          <span class="pill">${items.length}</span>
+        </div>
+        <div class="chron-list">${newsHTML}</div>
+      </div>
+      <div id="world-news-geo-wrap"></div>`;
+    const geoWrap = el.querySelector('#world-news-geo-wrap');
+    if (geoWrap && views.geo) {
+      geoWrap.id = 'capital-content';
+      renderCapitalPanel('geo', views.geo, onApply);
+      geoWrap.id = 'world-news-geo-wrap';
+    }
     return;
   }
   if (sub === 'macro') {
-    const q = (state.macroSearch || '').trim().toLowerCase();
-    const list = (countries || []).filter((c) => !q || String(c.name || '').toLowerCase().includes(q) || String(c.iso3 || '').toLowerCase().includes(q) || String(c.region || '').toLowerCase().includes(q));
-    const rows = list.map((c) => `
-      <tr data-pick-country="${esc(c.iso3)}" style="cursor:pointer;">
-        <td class="bold">${esc(c.iso3)}</td>
-        <td>${esc(c.name)} ${c.active ? `<span class="badge pos">${esc(ru ? 'Живая' : 'Live')}</span>` : ''}</td>
-        <td>${esc(String(c.currency || '').toUpperCase())}</td>
-        <td class="num ${c.gdp_growth >= 0 ? 'pos' : 'neg'}">${(c.gdp_growth * 100).toFixed(1)}%</td>
-        <td class="num">${(c.inflation * 100).toFixed(1)}%</td>
-        <td class="num">${(c.policy_rate * 100).toFixed(1)}%</td>
-        <td class="num">${(c.unemployment * 100).toFixed(1)}%</td>
-        <td class="num">${Math.round(c.stability || 0)}</td>
-      </tr>`).join('');
-    el.innerHTML = `
-      <div class="sub-nav-inline" style="justify-content:space-between;align-items:center;">
-        <input id="macro-country-search" class="text-input" type="search" value="${esc(state.macroSearch || '')}" placeholder="${esc(ru ? 'Поиск среди 186 стран по названию, ISO3 или региону…' : 'Search 186 countries by name, ISO3, or region…')}" style="max-width:340px;" />
-        <span class="muted small-note">${list.length} / ${(countries || []).length} ${esc(ru ? 'стран' : 'countries')}</span>
-      </div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Вал.' : 'Ccy')}</th><th class="num">${esc(ru ? 'ВВП' : 'GDP')}</th><th class="num">${esc(ru ? 'ИПЦ' : 'CPI')}</th><th class="num">${esc(ru ? 'Ставка' : 'Rate')}</th><th class="num">${esc(ru ? 'Безраб.' : 'Unemp')}</th><th class="num">${esc(ru ? 'Стаб.' : 'Stability')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    const inp = el.querySelector('#macro-country-search');
-    if (inp) {
-      inp.addEventListener('input', () => {
-        state.macroSearch = inp.value;
-        renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
-        const again = el.querySelector('#macro-country-search');
-        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
-      });
-    }
-    el.querySelectorAll('[data-pick-country]').forEach((tr) => {
-      tr.addEventListener('click', () => {
-        state.mapSelectedIso = tr.dataset.pickCountry;
-        renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
-      });
-    });
+    state.atlasView = 'table';
+    renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
     return;
   }
   if (sub === 'mobility') {
@@ -1458,7 +2077,19 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
   }
 }
 
-export function renderPeopleGroup(sub, contacts, views, onApply) {
+function buildProgressRingSVG(pct, unlocked) {
+  const p = Math.max(0, Math.min(100, Number(pct || 0)));
+  const r = 16;
+  const c = 2 * Math.PI * r;
+  const dash = ((p / 100) * c).toFixed(1);
+  return `<svg class="ach-ring-svg" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+    <circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="3.5" />
+    <circle cx="20" cy="20" r="${r}" fill="none" stroke="${unlocked ? 'var(--positive)' : 'var(--accent)'}" stroke-width="3.5" stroke-dasharray="${dash} ${c.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 20 20)" />
+    <text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${Math.round(p)}%</text>
+  </svg>`;
+}
+
+export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers = {}) {
   const el = $('people-content');
   const legSub = $('people-legacy-sub');
   if (!el) return;
@@ -1475,6 +2106,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
     renderRelationshipsDatingView(el, views.social_hub, contacts, onApply, {
       lang: state.lang,
       ageYears: age,
+      onOpenPersonDossier: extraHandlers.onOpenPersonDossier,
     });
     return;
   }
@@ -1482,24 +2114,37 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
     renderKinshipFamilyView(el, views.family_tree, contacts, views.parenting, views.elder_care, views.family_plan, onApply, {
       lang: state.lang,
       ageYears: age,
+      onOpenPersonDossier: extraHandlers.onOpenPersonDossier,
     });
     return;
   }
   if (sub === 'secrets' || sub === 'crime' || sub === 'civic' || sub === 'items') {
     el.id = 'power-content';
-    renderPowerPanel(sub, views[sub], onApply, { garage: views.garage, gambling: views.gambling });
+    renderPowerPanel(sub, views[sub], onApply, {
+      garage: views.garage,
+      gambling: views.gambling,
+      civil_legal: views.civil_legal,
+    });
     el.id = 'people-content';
     return;
   }
   if (sub === 'legacy') {
     const lSub = state.legacySub || 'estate';
     document.querySelectorAll('[data-legacy-sub]').forEach((b) => b.classList.toggle('active', b.dataset.legacySub === lSub));
+
+    // 5C.3 Legacy & Will (UP-49): Editorial Heir & Inheritance Split stacked bar + Estate Tax Preview
     if (lSub === 'estate') {
       const est = views.estate;
       if (!est) { el.innerHTML = renderSkeleton('kpi-table'); return; }
       const m = (est && est.meta) || {};
       const heirs = (est && est.items) || [];
       const curWill = m.will_preset || 'equal_family';
+      const splitParts = curWill === 'charity_legacy'
+        ? [{ lbl: ru ? 'Благотворительность' : 'Charity', pct: 80, cls: 'seg-chart-1' }, { lbl: ru ? 'Наследники' : 'Family', pct: 20, cls: 'seg-chart-2' }]
+        : curWill === 'primary_heir'
+          ? [{ lbl: m.primary_heir_name || (ru ? 'Главный наследник' : 'Primary Heir'), pct: 85, cls: 'seg-chart-1' }, { lbl: ru ? 'Прочие' : 'Statutory', pct: 15, cls: 'seg-chart-3' }]
+          : [{ lbl: ru ? 'Семья поровну' : 'Equal Family Split', pct: 100, cls: 'seg-chart-1' }];
+
       el.innerHTML = `
         <div class="kpi-strip kpi-strip-4">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val">${esc(m.heirship_label || '—')}</div></div>
@@ -1508,8 +2153,13 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
         </div>
         <div class="card">
-          <div class="section-title">${esc(ru ? 'Главный наследник, завещание и страхование жизни' : 'Primary Heir, Will & Term Life Coverage')}</div>
-          <div class="kv-row"><span>${esc(ru ? 'Главный наследник' : 'Primary Heir')}</span><span class="bold">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span></div>
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage')}</strong>
+            <span class="pill">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>
+          </div>
+          <div class="heir-split-bar" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
+            ${splitParts.map((sp) => `<div class="heir-split-seg ${sp.cls}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
+          </div>
           <div class="kv-row"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? 'pos bold' : 'muted'}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
           ${age >= 18 ? `<div class="form-row divider-top">
             <select id="est-will-preset" class="select-input" aria-label="${esc(ru ? 'Завещание' : 'Will Preset')}">
@@ -1518,8 +2168,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
               <option value="charity_legacy" ${curWill === 'charity_legacy' ? 'selected' : ''}>${esc(ru ? 'Благотворительное наследие' : 'Charity Legacy')}</option>
               <option value="intestate" ${curWill === 'intestate' ? 'selected' : ''}>${esc(ru ? 'По закону (без завещания)' : 'Statutory / Intestate')}</option>
             </select>
-            <button class="cmd-btn" data-est-cmd="set_will" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
-            ${m.can_enroll_term_life ? `<button class="cmd-btn cmd-primary" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
+            <button class="cmd-btn cmd-primary" data-est-cmd="set_will" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
+            ${m.can_enroll_term_life ? `<button class="cmd-btn" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
             ${m.term_life_active ? `<button class="cmd-btn" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
           </div>
           <div class="action-row divider-top" id="estate-philanthropy-trusts">
@@ -1560,12 +2210,35 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
       const tw = views.trophy_wall || {};
       const twMeta = tw.meta || {};
       const twItems = tw.items || [];
+      const achFilter = state.achFilter || 'all';
+      const filteredTrophies = twItems.filter((tr) => {
+        if (achFilter === 'unlocked') return Boolean(tr.unlocked);
+        if (achFilter === 'in_progress') return !tr.unlocked;
+        return true;
+      });
       const rows = hofRows.map((r) => `
         <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(r.birth_country_iso3)}→${esc(r.final_country_iso3)}</td><td class="num">${esc(formatAge(r.age_years, state.lang))}</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
       const trophyHTML = twItems.length ? `
         <div class="card divider-top">
-          <div class="section-header-row"><strong class="card-title">${esc(ru ? 'Зал достижений всех жизней' : 'Cross-Life Trophy Wall')}</strong><span class="pill pill-accent">${twMeta.unlocked_count || 0} / ${twMeta.total_count || twItems.length}</span></div>
-          <div class="trophy-grid">${twItems.map((tr) => `<div class="trophy-card ${tr.unlocked ? 'unlocked' : ''}"><div class="bold">${icon(tr.unlocked ? 'star-filled' : 'star', 'ico-xs')} ${esc(tr.title)}</div><div class="muted small-note">${esc(tr.description)}</div><div class="small-note accent">${esc(tr.progress)}</div></div>`).join('')}</div>
+          <div class="section-header-row">
+            <strong class="card-title">${icon('trophy', 'ico-xs')} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}</strong>
+            <div class="btn-seg">
+              <button class="seg-btn ${achFilter === 'all' ? 'active' : ''}" data-ach-filter="all" type="button">${esc(ru ? 'Все' : 'All')} (${twItems.length})</button>
+              <button class="seg-btn ${achFilter === 'unlocked' ? 'active' : ''}" data-ach-filter="unlocked" type="button">${esc(ru ? 'Открыты' : 'Unlocked')} (${twMeta.unlocked_count || 0})</button>
+              <button class="seg-btn ${achFilter === 'in_progress' ? 'active' : ''}" data-ach-filter="in_progress" type="button">${esc(ru ? 'В процессе' : 'In Progress')}</button>
+            </div>
+          </div>
+          <div class="trophy-grid">${filteredTrophies.map((tr) => {
+            const pct = tr.unlocked ? 100 : (Number(tr.progress_pct) || 0);
+            return `<div class="trophy-card ach-ring-card ${tr.unlocked ? 'unlocked' : ''}">
+              ${buildProgressRingSVG(pct, tr.unlocked)}
+              <div class="ach-ring-copy">
+                <div class="bold">${esc(tr.title)}</div>
+                <div class="muted small-note">${esc(tr.description)}</div>
+                <div class="small-note accent">${esc(tr.progress || '')}</div>
+              </div>
+            </div>`;
+          }).join('')}</div>
         </div>` : '';
       const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} · ${esc(formatAge(r.age_years, state.lang))}</option>`).join('');
       const cmp = views.hof_compare && views.hof_compare.meta && views.hof_compare.meta.found ? views.hof_compare.meta : null;
@@ -1589,7 +2262,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="typology-layout">
             <div class="emblem-box">
               ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
-              <div class="small-note bold typo-code-badge" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}" style="text-align:center;">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+              <div class="small-note bold typo-code-badge u-center" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
             </div>
             <div class="typology-axes-col">
               <div class="small-note">${esc(grain.centroid_desc || '')}</div>
@@ -1617,11 +2290,15 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
         </div>
+        ${trophyHTML}
         ${grainHTML}
         ${villageHTML}
         <div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="num">${esc(ru ? 'Возраст' : 'Age')}</th><th class="num">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="num">${esc(ru ? 'Дети' : 'Kids')}</th><th class="num">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="muted">${esc(ru ? 'В Зале славы пока нет завершённых жизней.' : 'No archived lives in Hall of Fame yet.')}</td></tr>`}</tbody></table></div>
-        ${cmpHTML}
-        ${trophyHTML}`;
+        ${cmpHTML}`;
+      el.querySelectorAll('[data-ach-filter]').forEach((btn) => btn.addEventListener('click', () => {
+        state.achFilter = btn.dataset.achFilter || 'all';
+        renderPeopleGroup(sub, contacts, views, onApply, extraHandlers);
+      }));
       const vInsp = el.querySelector('#village-plot-inspector');
       el.querySelectorAll('[data-village-id]').forEach((node) => {
         const showPlot = () => {
@@ -1632,7 +2309,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           const hl = Array.isArray(p.highlights) ? p.highlights : [];
           vInsp.innerHTML = `
             <div class="typology-layout">
-              <div class="emblem-box" style="max-width:96px;">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
+              <div class="emblem-box u-mw-96">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
               <div class="typology-axes-col">
                 <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent typo-code-badge" title="${esc(explainTypologyCode(p.archetype_code || p.archetype_id, state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
                 <div class="muted small-note">${esc(p.birth_country_iso3)} → ${esc(p.final_country_iso3)} · ${p.birth_year || ''}–${p.end_year || ''} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>
@@ -1644,20 +2321,52 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
         node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPlot(); } });
       });
     } else if (lSub === 'bucket') {
-      const rows = (data.items || []).map((g) => `<tr><td class="bold">${esc(g.title)}</td><td>${esc(humanizeEnum(g.category))}</td><td>${g.completed ? `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>` : g.selected ? `<span class="pill pill-accent">${esc(ru ? 'В работе' : 'Active')}</span>` : '<span class="muted">—</span>'}</td><td>${esc(g.progress || '')}</td><td>${!g.completed ? `<button class="cmd-btn" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Снять' : 'Untrack') : esc(ru ? 'Взять цель' : 'Track')}</button>` : '—'}</td></tr>`).join('');
-      el.innerHTML = `<div class="card"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Цель' : 'Goal')}</th><th>${esc(ru ? 'Категория' : 'Category')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Прогресс' : 'Progress')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      // 5C.3 Bucket List & Goals as Progress-Ring Cards (UP-50)
+      const gItems = data.items || [];
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-header-row">
+            <strong class="card-title">${icon('target', 'ico-xs')} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}</strong>
+            <span class="pill pos">${gItems.filter((g) => g.completed).length} / ${gItems.length}</span>
+          </div>
+          <div class="trophy-grid">${gItems.map((g) => {
+            const pct = g.completed ? 100 : (Number(g.progress_pct) || (g.selected ? 35 : 0));
+            return `<div class="trophy-card ach-ring-card ${g.completed ? 'unlocked' : ''}">
+              ${buildProgressRingSVG(pct, g.completed)}
+              <div class="ach-ring-copy">
+                <div class="bold">${esc(g.title)}</div>
+                <div class="muted small-note">${esc(humanizeEnum(g.category))} · ${esc(g.progress || '')}</div>
+                ${!g.completed ? `<button class="cmd-btn ${g.selected ? 'cmd-primary' : ''}" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Отслеживается' : 'Tracking') : esc(ru ? 'Взять цель' : 'Track Goal')}</button>` : `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>`}
+              </div>
+            </div>`;
+          }).join('')}</div>
+        </div>`;
       if (onApply) {
         el.querySelectorAll('[data-toggle-bucket]').forEach((btn) => btn.addEventListener('click', () => onApply('toggle_bucket_goal', { goal_id: btn.dataset.toggleBucket })));
       }
     } else {
+      // 5C.3 Stage-Aware Pension & Retirement (UP-51): Accumulation Phase vs Retirement Payout Phase
       const meta = data.meta || {};
+      const isPayoutPhase = age >= 55 || Boolean(meta.retired);
       const rows = (data.items || []).map((a) => `<tr><td class="bold">${esc(a.label)}</td><td>${esc(a.country)}</td><td class="num pos">${esc(formatMoney(a.balance))}</td><td class="num">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<button class="cmd-btn" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button>` : '—'}</td></tr>`).join('');
       const multiP = (views.multi_country_pensions && views.multi_country_pensions.items) || [];
       const multiRows = multiP.map((mp) => `<tr><td class="bold">${esc(mp.iso3)}</td><td class="num">${mp.months}/${mp.vest_months} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="pill pos">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="pill pos">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="muted">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
       el.innerHTML = `<div class="card">
         <div class="section-header-row">
-          <strong class="card-title">${esc(ru ? 'Пенсионные счета и взносы' : 'Retirement Wrappers & Contributions')}</strong>
-          <span class="muted small-note">${esc(ru ? 'Пенс. возраст' : 'Retire Age')}: ${meta.stat_retire_age || 65} · ${esc(ru ? 'Стаж' : 'Contrib')}: ${esc(formatMonths(meta.contrib_months || 0, state.lang))} · ${esc(ru ? 'Госпенсия' : 'State Pension')}: ${esc(formatMoney(meta.projected_pension))}</span>
+          <div class="kv-lbl-with-tip">
+            <strong class="card-title">${esc(isPayoutPhase ? (ru ? 'Выход на пенсию и выплаты' : 'Retirement Transition & Payout Phase') : (ru ? 'Накопление пенсионного капитала' : 'Pension Accumulation Phase'))}</strong>
+            ${infoPopover({
+              title: ru ? 'Пенсионная система' : 'State & Private Pensions',
+              what: ru ? 'Объединяет государственный стаж по странам (с учётом договоров) и личные налоговые пенсионные счета.' : 'Combines sovereign pension credits (including bilateral totalization treaties) with private tax-advantaged wrappers.',
+              why: ru ? 'Регулярные взносы в фазе накопления повышают коэффициент замещения дохода на пенсии.' : 'Consistent contributions during accumulation raise your projected retirement income replacement rate.',
+            })}
+          </div>
+          <span class="pill ${isPayoutPhase ? 'pos' : 'pill-accent'}">${esc(isPayoutPhase ? (ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+') : (ru ? 'Фаза накопления' : 'Accumulation Phase'))}</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пенсионный возраст' : 'Statutory Retire Age')}</div><div class="kpi-val">${meta.stat_retire_age || 65}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Накопленный стаж' : 'Credited Tenure')}</div><div class="kpi-val">${esc(formatMonths(meta.contrib_months || 0, state.lang))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогноз госпенсии' : 'Projected State Pension')}</div><div class="kpi-val pos">${esc(formatMoney(meta.projected_pension))}</div></div>
         </div>
         ${meta.has_wrapper && age >= 18 ? `<div class="action-row">
           ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="cmd-btn cmd-primary" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}

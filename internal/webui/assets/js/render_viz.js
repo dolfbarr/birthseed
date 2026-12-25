@@ -21,9 +21,14 @@ const CHART_COLORS = [
   'var(--chart-4)',
   'var(--chart-5)',
   'var(--chart-6)',
-  'var(--muted)',
-  'var(--accent)',
+  'var(--chart-7)',
+  'var(--chart-8)',
 ];
+
+function rgbHex(r, g, b) {
+  const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return String.fromCharCode(35) + h(r) + h(g) + h(b);
+}
 
 // 1. Compact Left-Rail Sparkline (40px single-series emerald area curve matching Stitch 1:1)
 export function buildCompactSparklineSVG(pts, opts = {}) {
@@ -63,9 +68,29 @@ export function buildCompactSparklineSVG(pts, opts = {}) {
     ${(startLbl || endLbl) ? `<div class="spark-axis-row"><span class="num">${esc(startLbl)}</span><span class="num">${esc(endLbl)}</span></div>` : ''}`;
 }
 
-// 2. Full Interactive Multi-Series Trajectory Chart (for Money -> Balance Sheet & History)
-export function buildFullTrajectorySVG(pts, rangeMonths = 60) {
-  const sliced = (pts || []).slice(-Math.max(12, rangeMonths));
+// 2. Full Interactive Multi-Series Trajectory Chart (UP-23: Tick-filtered standardized horizons 1Y/2Y/5Y/Birth/Inheritance)
+export function buildFullTrajectorySVG(pts, rangeOrHorizon = '5y', meta = {}) {
+  const allPts = Array.isArray(pts) ? pts : [];
+  let sliced = allPts;
+  if (typeof rangeOrHorizon === 'number') {
+    const lastTick = allPts.length ? Number(allPts[allPts.length - 1].tick || 0) : 0;
+    const minTick = Math.max(0, lastTick - Math.max(12, rangeOrHorizon));
+    const byTick = allPts.filter((p) => Number(p.tick || 0) >= minTick);
+    sliced = byTick.length >= 2 ? byTick : allPts.slice(-Math.max(12, rangeOrHorizon));
+  } else {
+    const hKey = String(rangeOrHorizon || '5y').toLowerCase();
+    const curTick = Number((meta && meta.current_tick) || (allPts.length ? allPts[allPts.length - 1].tick : 0) || 0);
+    const birthTick = Number((meta && meta.birth_tick) || 0);
+    const inhTick = Number((meta && meta.inherited_tick) || 0);
+    let cutoff = 0;
+    if (hKey === '1y' || hKey === 'year') cutoff = Math.max(0, curTick - 12);
+    else if (hKey === '2y') cutoff = Math.max(0, curTick - 24);
+    else if (hKey === '5y') cutoff = Math.max(0, curTick - 60);
+    else if (hKey === 'inheritance') cutoff = Math.max(0, inhTick);
+    else if (hKey === 'birth' || hKey === 'all') cutoff = Math.max(0, birthTick);
+    const filtered = allPts.filter((p) => Number(p.tick || 0) >= cutoff);
+    sliced = filtered.length >= 2 ? filtered : allPts;
+  }
   if (sliced.length < 2) {
     return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
   }
@@ -131,10 +156,10 @@ export function buildFullTrajectorySVG(pts, rangeMonths = 60) {
         <polyline fill="none" stroke="var(--warning)" stroke-width="1.3" stroke-dasharray="3,3" points="${stPts}" />
       </svg>
       <div class="svg-legend-row">
-        <span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>${esc(t('top.networth'))}</span>
-        ${hasFlow ? `<span class="leg-item"><i class="leg-dot" style="background:var(--chart-2)"></i>${esc(state.lang === 'ru' ? 'Годовой доход' : 'Annual Income')}</span><span class="leg-item"><i class="leg-dot" style="background:var(--negative)"></i>${esc(state.lang === 'ru' ? 'Годовые расходы' : 'Annual Expenses')}</span>` : ''}
-        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(t('top.health'))} · 0–100</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(t('top.stress'))} · 0–100</span>
+        <span class="leg-item"><i class="leg-dot leg-dot-pos"></i>${esc(t('top.networth'))}</span>
+        ${hasFlow ? `<span class="leg-item"><i class="leg-dot leg-dot-chart2"></i>${esc(state.lang === 'ru' ? 'Годовой доход' : 'Annual Income')}</span><span class="leg-item"><i class="leg-dot leg-dot-neg"></i>${esc(state.lang === 'ru' ? 'Годовые расходы' : 'Annual Expenses')}</span>` : ''}
+        <span class="leg-item"><i class="leg-dot leg-dot-accent"></i>${esc(t('top.health'))} · 0–100</span>
+        <span class="leg-item"><i class="leg-dot leg-dot-warn"></i>${esc(t('top.stress'))} · 0–100</span>
       </div>
     </div>`;
 }
@@ -161,7 +186,7 @@ export function buildCashflowWaterfallSVG(cfMeta, cfItems) {
   const rows = [
     { label: t('money.inflow'), w: pctOf(gross), off: 0, color: 'var(--accent)', disp: formatMoney(cfMeta.total_income) },
     { label: t('money.tax_due'), w: pctOf(taxOut), off: taxOff, color: 'var(--negative)', disp: fmtOut(taxOut) },
-    { label: t('sub.housing'), w: pctOf(livOut), off: livOff, color: 'var(--secondary, #486178)', disp: fmtOut(livOut) },
+    { label: t('sub.housing'), w: pctOf(livOut), off: livOff, color: 'var(--secondary)', disp: fmtOut(livOut) },
     { label: t('money.debt'), w: pctOf(debtOut), off: debtOff, color: 'var(--warning)', disp: fmtOut(debtOut) },
     { label: t('money.net'), w: pctOf(Math.abs(net)), off: 0, color: net >= 0 ? 'var(--positive)' : 'var(--negative)', disp: formatMoney(cfMeta.net_monthly) },
   ];
@@ -177,44 +202,235 @@ export function buildCashflowWaterfallSVG(cfMeta, cfItems) {
     </div>`;
 }
 
-// 4. Multi-Asset Allocation Donut SVG + HTML Legend Grid (zero overlapping callout labels)
+// 3B. Offline Editorial SVG Sankey Diagram (UP-18 / UP-22 / UP-80 / UP-81 — 100% theme-token driven, zero hexes)
+export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
+  const ru = state.lang === 'ru';
+  const m = cfMeta || {};
+  const horizons = (m.horizons && typeof m.horizons === 'object') ? m.horizons : null;
+  const hData = (horizons && horizons[horizonKey]) || null;
+
+  const minorOf = (moneyObj) => Math.max(0, Math.abs(Number((moneyObj && ((moneyObj.display && moneyObj.display.minor_units) ?? moneyObj.minor_units)) || 0)));
+  const sumLines = (lines) => (Array.isArray(lines) ? lines : []).reduce((acc, ln) => acc + minorOf(ln.amount), 0);
+  const sumGroup = (g) => (cfItems || []).filter((i) => i.group === g).reduce((acc, i) => acc + minorOf(i.amount), 0);
+
+  const sym = (m.total_income && ((m.total_income.display && m.total_income.display.symbol) || m.total_income.symbol)) || '$';
+  const fmtVal = (minor) => formatCompactMoney({ minor_units: String(Math.round(minor)), symbol: sym });
+
+  const activeLines = hData ? (hData.active_income || []) : (cfItems || []).filter((i) => i.group === 'active_income');
+  const passiveLines = hData ? (hData.passive_income || []) : (cfItems || []).filter((i) => i.group === 'passive_income');
+
+  const activeIn = hData ? sumLines(activeLines) : sumGroup('active_income');
+  const passiveIn = hData ? sumLines(passiveLines) : sumGroup('passive_income');
+  const totalIn = hData ? Math.max(minorOf(hData.total_income), activeIn + passiveIn) : Math.max(minorOf(m.total_income), activeIn + passiveIn);
+
+  const taxOut = hData ? minorOf(hData.total_tax) : (minorOf(m.total_tax) || sumGroup('tax_and_statutory'));
+  let housingOut = hData ? minorOf(hData.total_housing) : minorOf(m.total_housing);
+  let livingOut = hData ? minorOf(hData.total_living) : minorOf(m.total_living);
+  if (housingOut === 0 && livingOut === 0) {
+    const combined = hData ? sumLines(hData.housing_and_living) : sumGroup('housing_and_living');
+    livingOut = combined;
+  }
+  const hasDebt = m.has_debt !== undefined ? Boolean(m.has_debt) : (sumGroup('debt_service') > 0);
+  const debtOut = hasDebt ? (hData ? minorOf(hData.total_debt_service) : (minorOf(m.total_debt_service) || sumGroup('debt_service'))) : 0;
+  const totalOut = taxOut + housingOut + livingOut + debtOut;
+  const netSavings = Math.max(0, totalIn - totalOut);
+  const deficit = Math.max(0, totalOut - totalIn);
+
+  if (totalIn <= 0 && totalOut <= 0) {
+    return `<div class="muted small-note">${esc(ru ? 'Нет денежных потоков за выбранный период.' : 'No cashflow recorded for this horizon.')}</div>`;
+  }
+
+  // Left income sources (top up to 4 non-zero streams, or grouped Active + Passive)
+  const leftRaw = [];
+  if (activeIn > 0) leftRaw.push({ label: ru ? 'Активный доход' : 'Active Income', value: activeIn, color: 'var(--chart-1)' });
+  if (passiveIn > 0) leftRaw.push({ label: ru ? 'Пассивный доход' : 'Passive Income', value: passiveIn, color: 'var(--chart-5)' });
+  if (deficit > 0) leftRaw.push({ label: ru ? 'Из сбережений' : 'Savings Draw', value: deficit, color: 'var(--warning)' });
+  if (!leftRaw.length) leftRaw.push({ label: ru ? 'Доходы' : 'Income', value: Math.max(1, totalOut), color: 'var(--chart-1)' });
+
+  const rightRaw = [];
+  if (taxOut > 0) rightRaw.push({ label: ru ? 'Налоги и сборы' : 'Taxes & Statutory', value: taxOut, color: 'var(--chart-2)' });
+  if (housingOut > 0) rightRaw.push({ label: ru ? 'Аренда / Ипотека' : 'Rent & Mortgage', value: housingOut, color: 'var(--chart-7)' });
+  if (livingOut > 0) rightRaw.push({ label: ru ? 'Питание и быт' : 'Food & Daily Living', value: livingOut, color: 'var(--chart-8)' });
+  if (hasDebt && debtOut > 0) rightRaw.push({ label: ru ? 'Обслуживание долга' : 'Debt Service', value: debtOut, color: 'var(--warning)' });
+  if (netSavings > 0) rightRaw.push({ label: ru ? 'Чистые сбережения' : 'Net Savings', value: netSavings, color: 'var(--positive)', isSavings: true });
+  if (!rightRaw.length) rightRaw.push({ label: ru ? 'Баланс' : 'Balance', value: Math.max(1, totalIn), color: 'var(--positive)', isSavings: true });
+
+  const W = 820;
+  const H = 236;
+  const topY = 24;
+  const usableH = 192;
+  const gap = 8;
+  const xL = 152;
+  const nodeW = 12;
+  const xC = 368;
+  const hubW = 14;
+  const xR = 600;
+
+  const layoutColumn = (nodes, totalVal) => {
+    const totalGaps = Math.max(0, nodes.length - 1) * gap;
+    const avail = Math.max(60, usableH - totalGaps);
+    const denom = Math.max(1, totalVal);
+    let y = topY;
+    const placed = nodes.map((n) => {
+      const h = Math.max(14, (n.value / denom) * avail);
+      const out = { ...n, y, h };
+      y += h + gap;
+      return out;
+    });
+    const used = y - gap - topY;
+    if (used > usableH) {
+      const scale = usableH / used;
+      let sy = topY;
+      return placed.map((p) => {
+        const sh = Math.max(10, p.h * scale);
+        const out = { ...p, y: sy, h: sh };
+        sy += sh + gap * scale;
+        return out;
+      });
+    }
+    return placed;
+  };
+
+  const flowPool = Math.max(totalIn, totalOut, 1);
+  const leftNodes = layoutColumn(leftRaw, leftRaw.reduce((a, b) => a + b.value, 0));
+  const rightNodes = layoutColumn(rightRaw, rightRaw.reduce((a, b) => a + b.value, 0));
+  const hubH = Math.max(60, Math.min(usableH, Math.max(
+    leftNodes.reduce((a, b) => a + b.h, 0),
+    rightNodes.reduce((a, b) => a + b.h, 0),
+  )));
+  const hubY = topY + (usableH - hubH) / 2;
+
+  const ribbon = (x1, y1a, y1b, x2, y2a, y2b, col, op = '0.20') => {
+    const mx = ((x1 + x2) / 2).toFixed(1);
+    return `<path d="M ${x1} ${y1a.toFixed(1)} C ${mx} ${y1a.toFixed(1)}, ${mx} ${y2a.toFixed(1)}, ${x2} ${y2a.toFixed(1)} L ${x2} ${y2b.toFixed(1)} C ${mx} ${y2b.toFixed(1)}, ${mx} ${y1b.toFixed(1)}, ${x1} ${y1b.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" />`;
+  };
+
+  let curHubL = hubY;
+  const leftSum = Math.max(1, leftNodes.reduce((a, b) => a + b.value, 0));
+  const leftRibbons = leftNodes.map((n) => {
+    const slice = (n.value / leftSum) * hubH;
+    const path = ribbon(xL + nodeW, n.y, n.y + n.h, xC, curHubL, curHubL + slice, n.color, '0.18');
+    curHubL += slice;
+    return path;
+  }).join('');
+
+  let curHubR = hubY;
+  const rightSum = Math.max(1, rightNodes.reduce((a, b) => a + b.value, 0));
+  const rightRibbons = rightNodes.map((n) => {
+    const slice = (n.value / rightSum) * hubH;
+    const path = ribbon(xC + hubW, curHubR, curHubR + slice, xR, n.y, n.y + n.h, n.color, n.isSavings ? '0.24' : '0.18');
+    curHubR += slice;
+    return path;
+  }).join('');
+
+  const leftRects = leftNodes.map((n) => {
+    const midY = n.y + n.h / 2;
+    return `
+      <rect x="${xL}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
+      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600">${esc(n.label)}</text>
+      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))}</text>`;
+  }).join('');
+
+  const rightRects = rightNodes.map((n) => {
+    const midY = n.y + n.h / 2;
+    const pct = flowPool > 0 ? Math.round((n.value / flowPool) * 100) : 0;
+    const txtFill = n.isSavings ? 'var(--positive)' : 'var(--text)';
+    return `
+      <rect x="${xR}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
+      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600">${esc(n.label)}</text>
+      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))} (${pct}%)</text>`;
+  }).join('');
+
+  const hubTitle = `${ru ? 'Поток' : 'Earned'} ${fmtVal(totalIn)}`;
+
+  return `
+    <div class="sankey-wrap">
+      <svg viewBox="0 0 ${W} ${H}" class="sankey-svg" role="img" aria-label="${esc(t('money.sankey_title'))}">
+        ${leftRibbons}
+        ${rightRibbons}
+        ${leftRects}
+        <rect x="${xC}" y="${hubY.toFixed(1)}" width="${hubW}" height="${hubH.toFixed(1)}" rx="3" fill="var(--text)" />
+        <text x="${xC + hubW / 2}" y="${Math.max(14, hubY - 7).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="sankey-num">${esc(hubTitle)}</text>
+        ${rightRects}
+      </svg>
+    </div>`;
+}
+
+// 4. Multi-Asset Allocation Donut SVG + Tabular 3-Col Legend (UP-24: explicit bucket-key color binding, collapsed 0% footnote, overflow-safe center total)
+const DONUT_BUCKET_COLORS = {
+  equities: 'var(--chart-1)',
+  stocks: 'var(--chart-1)',
+  real_estate: 'var(--chart-2)',
+  property: 'var(--chart-2)',
+  bonds: 'var(--chart-3)',
+  fixed_income: 'var(--chart-3)',
+  business: 'var(--chart-4)',
+  businesses: 'var(--chart-4)',
+  private: 'var(--chart-4)',
+  cash: 'var(--chart-5)',
+  liquid: 'var(--chart-5)',
+  savings: 'var(--chart-5)',
+  retirement: 'var(--chart-6)',
+  pension: 'var(--chart-6)',
+  crypto: 'var(--chart-7)',
+  collectibles: 'var(--chart-8)',
+  items: 'var(--chart-8)',
+  other: 'var(--chart-7)',
+};
+
+function resolveDonutBucketColor(bucket, fallbackIdx) {
+  const rawKey = String((bucket && (bucket.key || bucket.id || bucket.kind || bucket.label)) || '').toLowerCase();
+  for (const [k, token] of Object.entries(DONUT_BUCKET_COLORS)) {
+    if (rawKey.includes(k)) return token;
+  }
+  return CHART_COLORS[fallbackIdx % CHART_COLORS.length];
+}
+
 export function buildBalanceSheetDonutSVG(buckets, totalAssetsMoney) {
-  const nonZero = (buckets || []).filter((b) => Number(b.pct || 0) > 0);
-  const r = 58;
+  const ru = state.lang === 'ru';
+  const indexed = (buckets || []).map((b, idx) => ({ b, idx, col: resolveDonutBucketColor(b, idx) }));
+  const nonZero = indexed.filter(({ b }) => Number(b.pct || 0) > 0);
+  const zeroBuckets = indexed.filter(({ b }) => Number(b.pct || 0) <= 0);
+  const r = 56;
   const c = 2 * Math.PI * r;
   let offset = 0;
 
   const segs = nonZero.length
-    ? nonZero.map((b, idx) => {
+    ? nonZero.map(({ b, col }) => {
         const frac = Math.max(0, Math.min(1, Number(b.pct || 0) / 100));
         const dash = frac * c;
-        const col = CHART_COLORS[idx % CHART_COLORS.length];
-        const seg = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${col}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)" />`;
+        const seg = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)" />`;
         offset += dash;
         return seg;
       }).join('')
-    : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--border)" stroke-width="20" />`;
+    : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="18" />`;
 
-  const legend = (buckets || []).map((b, idx) => {
-    const col = CHART_COLORS[idx % CHART_COLORS.length];
-    return `
-      <div class="donut-leg-item">
-        <span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(b.label)}</span>
-        <span class="num bold">${esc(formatCompactMoney(b.amount))}<span class="meta-inline">${Number(b.pct || 0).toFixed(1)}%</span></span>
-      </div>`;
-  }).join('');
+  const legend = (nonZero.length ? nonZero : indexed).map(({ b, col }) => `
+    <div class="donut-leg-row">
+      <span class="leg-item"><i class="leg-dot" style="background:${col}"></i><span class="donut-leg-lbl">${esc(b.label)}</span></span>
+      <span class="num muted">${Number(b.pct || 0).toFixed(1)}%</span>
+      <span class="num bold">${esc(formatCompactMoney(b.amount))}</span>
+    </div>`).join('');
+
+  const centerText = formatCompactMoney(totalAssetsMoney);
+  const centerSize = centerText.length > 9 ? '11.5' : centerText.length > 7 ? '13' : '14.5';
+  const zeroFootnote = zeroBuckets.length && nonZero.length
+    ? `<div class="donut-zero-footnote">${esc(ru ? 'Нулевые классы (0%): ' : '0% buckets: ')}${esc(zeroBuckets.map(({ b }) => b.label).join(', '))}</div>`
+    : '';
 
   return `
     <div class="donut-layout">
       <div class="donut-svg-box">
         <svg viewBox="0 0 160 160" class="donut-svg" role="img" aria-label="${esc(t('money.balance_title'))}">
+          <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="18" />
           ${segs}
-          <text x="80" y="75" text-anchor="middle" fill="var(--muted)" font-size="10">${esc(t('money.total_assets'))}</text>
-          <text x="80" y="94" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">${esc(formatCompactMoney(totalAssetsMoney))}</text>
+          <text x="80" y="73" text-anchor="middle" fill="var(--muted)" font-size="9.5">${esc(t('money.total_assets'))}</text>
+          <text x="80" y="92" text-anchor="middle" fill="var(--text)" font-size="${centerSize}" font-weight="700" class="sankey-num">${esc(centerText)}</text>
         </svg>
       </div>
       <div class="donut-legend">${legend}</div>
-    </div>`;
+    </div>
+    ${zeroFootnote}`;
 }
 
 // 5. Offline 186-Country Natural Earth 110m Vector Choropleth World Map SVG
@@ -229,37 +445,37 @@ const MAP_REGION_VIEWS = {
 
 function choroplethColorFor(c, overlay) {
   if (!c) return 'var(--surface-2)';
-  // Stitch Editorial Emerald-to-Cerulean choropleth ramp (harmonized with alabaster & obsidian canvases)
+  // Token-driven choropleth ramp (automatically respects all 6 themes including okabe-ito & high_contrast)
   if (overlay === 'inflation') {
     const v = Number(c.inflation || 0) * 100;
-    if (v <= 2.2) return '#0369a1';
-    if (v <= 4.0) return '#0ea5e9';
-    if (v <= 7.5) return '#34d399';
-    if (v <= 14.0) return '#f59e0b';
-    return '#dc2626';
+    if (v <= 2.2) return 'var(--map-ramp-1)';
+    if (v <= 4.0) return 'var(--map-ramp-2)';
+    if (v <= 7.5) return 'var(--map-ramp-3)';
+    if (v <= 14.0) return 'var(--warning)';
+    return 'var(--negative)';
   }
   if (overlay === 'stability') {
     const v = Number(c.stability || 50);
-    if (v >= 82) return '#0369a1';
-    if (v >= 68) return '#0284c7';
-    if (v >= 52) return '#34d399';
-    if (v >= 36) return '#a7f3d0';
-    return '#cbd5e1';
+    if (v >= 82) return 'var(--map-ramp-1)';
+    if (v >= 68) return 'var(--map-ramp-2)';
+    if (v >= 52) return 'var(--map-ramp-3)';
+    if (v >= 36) return 'var(--map-ramp-4)';
+    return 'var(--map-ramp-5)';
   }
   if (overlay === 'rate') {
     const v = Number(c.policy_rate || 0) * 100;
-    if (v <= 2.0) return '#bae6fd';
-    if (v <= 4.5) return '#38bdf8';
-    if (v <= 8.0) return '#0284c7';
-    if (v <= 14.0) return '#0369a1';
-    return '#0f172a';
+    if (v <= 2.0) return 'var(--map-ramp-4)';
+    if (v <= 4.5) return 'var(--map-ramp-3)';
+    if (v <= 8.0) return 'var(--map-ramp-2)';
+    if (v <= 14.0) return 'var(--map-ramp-1)';
+    return 'var(--secondary)';
   }
   const g = Number(c.gdp_growth || 0) * 100;
-  if (g >= 4.5) return '#0369a1';
-  if (g >= 2.5) return '#0284c7';
-  if (g >= 1.0) return '#34d399';
-  if (g >= 0.0) return '#a7f3d0';
-  return '#cbd5e1';
+  if (g >= 4.5) return 'var(--map-ramp-1)';
+  if (g >= 2.5) return 'var(--map-ramp-2)';
+  if (g >= 1.0) return 'var(--map-ramp-3)';
+  if (g >= 0.0) return 'var(--map-ramp-4)';
+  return 'var(--map-ramp-5)';
 }
 
 export function formatMapMetricLabel(c, overlay, ru) {
@@ -280,37 +496,37 @@ export function formatMapMetricLabel(c, overlay, ru) {
 function legendStopsFor(overlay, ru) {
   if (overlay === 'inflation') {
     return [
-      ['#0369a1', '<= 2.2%'],
-      ['#0ea5e9', '2.2–4%'],
-      ['#34d399', '4–7.5%'],
-      ['#f59e0b', '7.5–14%'],
-      ['#dc2626', '> 14%'],
+      ['var(--map-ramp-1)', '<= 2.2%'],
+      ['var(--map-ramp-2)', '2.2–4%'],
+      ['var(--map-ramp-3)', '4–7.5%'],
+      ['var(--warning)', '7.5–14%'],
+      ['var(--negative)', '> 14%'],
     ];
   }
   if (overlay === 'stability') {
     return [
-      ['#0369a1', '>= 82'],
-      ['#0284c7', '68–81'],
-      ['#34d399', '52–67'],
-      ['#a7f3d0', '36–51'],
-      ['#cbd5e1', '< 36'],
+      ['var(--map-ramp-1)', '>= 82'],
+      ['var(--map-ramp-2)', '68–81'],
+      ['var(--map-ramp-3)', '52–67'],
+      ['var(--map-ramp-4)', '36–51'],
+      ['var(--map-ramp-5)', '< 36'],
     ];
   }
   if (overlay === 'rate') {
     return [
-      ['#bae6fd', '<= 2%'],
-      ['#38bdf8', '2–4.5%'],
-      ['#0284c7', '4.5–8%'],
-      ['#0369a1', '8–14%'],
-      ['#0f172a', '> 14%'],
+      ['var(--map-ramp-4)', '<= 2%'],
+      ['var(--map-ramp-3)', '2–4.5%'],
+      ['var(--map-ramp-2)', '4.5–8%'],
+      ['var(--map-ramp-1)', '8–14%'],
+      ['var(--secondary)', '> 14%'],
     ];
   }
   return [
-    ['#0369a1', '>= +4.5%'],
-    ['#0284c7', '+2.5–4.5%'],
-    ['#34d399', '+1.0–2.5%'],
-    ['#a7f3d0', '0–1.0%'],
-    ['#cbd5e1', ru ? 'Спад < 0%' : 'Contraction < 0%'],
+    ['var(--map-ramp-1)', '>= +4.5%'],
+    ['var(--map-ramp-2)', '+2.5–4.5%'],
+    ['var(--map-ramp-3)', '+1.0–2.5%'],
+    ['var(--map-ramp-4)', '0–1.0%'],
+    ['var(--map-ramp-5)', ru ? 'Спад < 0%' : 'Contraction < 0%'],
   ];
 }
 
@@ -548,14 +764,16 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
   });
 }
 
-// 6. 5-Tier Generational Family Tree (Fluid HTML Tier Grid + Connector Lines — zero text overlap!)
+// 6. Real Multi-Generation Interactive SVG Family Tree (UP-40) with Couple Brackets, Dashed Ex-Partner Links & Clickable Nodes -> Person Dossier (UP-39)
 export function buildFamilyTreeHTML(treeData) {
   const ru = state.lang === 'ru';
-  const darkMode = !isLightTheme(state.theme);
   const nodes = (treeData && treeData.items) || [];
+  const meta = (treeData && treeData.meta) || {};
+  const edges = Array.isArray(meta.edges) ? meta.edges : [];
   if (!nodes.length) {
     return `<p class="muted small-note">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
   }
+
   const byTier = new Map();
   nodes.forEach((n) => {
     const k = Number(n.tier || 0);
@@ -563,28 +781,131 @@ export function buildFamilyTreeHTML(treeData) {
     byTier.get(k).list.push(n);
   });
   const sortedTiers = Array.from(byTier.keys()).sort((a, b) => a - b);
+
+  const nodeW = 164;
+  const nodeH = 60;
+  const gapX = 24;
+  const tierH = 104;
+  const padL = 132;
+  const padR = 24;
+  const padT = 18;
+  const maxCols = Math.max(1, ...sortedTiers.map((k) => byTier.get(k).list.length));
+  const svgW = Math.max(680, padL + maxCols * (nodeW + gapX) + padR);
+  const svgH = Math.max(160, padT + sortedTiers.length * tierH + 16);
+
+  const posById = new Map();
+  const tierLabelsSVG = [];
+  const nodesSVG = [];
+
+  sortedTiers.forEach((tierKey, tIdx) => {
+    const g = byTier.get(tierKey);
+    const y = padT + tIdx * tierH;
+    tierLabelsSVG.push(
+      `<text x="14" y="${y + nodeH / 2 + 4}" fill="var(--muted-2)" font-size="9.5" font-weight="600" class="ftree-gen-lbl">${esc(String(g.label).toUpperCase())}</text>`,
+    );
+    const rowW = g.list.length * nodeW + Math.max(0, g.list.length - 1) * gapX;
+    const startX = padL + Math.max(0, (svgW - padL - padR - rowW) / 2);
+    g.list.forEach((n, idx) => {
+      const x = startX + idx * (nodeW + gapX);
+      const idStr = String(n.entity_id || n.person_id || `${tierKey}-${idx}`);
+      posById.set(idStr, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, node: n });
+
+      const isSelf = Boolean(n.is_active);
+      const isDeceased = n.alive === false;
+      const stroke = isSelf ? 'var(--accent)' : isDeceased ? 'var(--border)' : 'var(--border-control)';
+      const strokeW = isSelf ? '1.8' : '1.15';
+      const fill = isSelf ? 'var(--positive-bg)' : isDeceased ? 'var(--surface-2)' : 'var(--surface)';
+      const dash = isDeceased ? ' stroke-dasharray="4 2"' : '';
+      const lifeLine = isDeceased
+        ? `${n.birth_year || '?'}–${n.death_year || '?'}`
+        : formatAge(n.age_years || 0, state.lang);
+      const subTxt = `${n.relation_text || n.relation || ''} · ${lifeLine}`;
+      const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
+      const trunc = (s, max) => (s && s.length > max ? `${s.slice(0, max - 1)}…` : (s || ''));
+      const pidVal = n.entity_id || n.person_id;
+      const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
+
+      nodesSVG.push(`
+        <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} role="button" tabindex="0" aria-label="${esc(n.name || '')}">
+          <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
+          <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 20))}</text>
+          <text x="${(x + 10).toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-num">${esc(trunc(subTxt, 24))}</text>
+          ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 51).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 24))}</text>` : ''}
+        </g>`);
+    });
+  });
+
+  // Render genealogical connector edges (couple brackets, dashed ex-partners, parent-child branches)
+  const edgesSVG = [];
+  const drawnPairs = new Set();
+
+  const drawCouple = (a, b, kind) => {
+    if (!a || !b) return;
+    const key = [a.cx, b.cx, a.cy, b.cy].sort().join(':');
+    if (drawnPairs.has(`c:${key}`)) return;
+    drawnPairs.add(`c:${key}`);
+    const isEx = kind === 'ex_partner' || kind === 'ex_spouse';
+    const col = isEx ? 'var(--secondary)' : (a.node.is_active || b.node.is_active ? 'var(--accent)' : 'var(--border-control)');
+    const dash = isEx ? ' stroke-dasharray="4 3"' : '';
+    if (Math.abs(a.y - b.y) < 10) {
+      const yB = a.y + nodeH + 12;
+      edgesSVG.push(`<path d="M ${a.cx.toFixed(1)} ${(a.y + nodeH).toFixed(1)} L ${a.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${(b.y + nodeH).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.6"${dash} />`);
+    } else {
+      edgesSVG.push(`<line x1="${a.cx.toFixed(1)}" y1="${a.cy.toFixed(1)}" x2="${b.cx.toFixed(1)}" y2="${b.cy.toFixed(1)}" stroke="${col}" stroke-width="1.4"${dash} />`);
+    }
+  };
+
+  const drawParentChild = (p, c) => {
+    if (!p || !c) return;
+    const key = `pc:${p.cx}:${p.y}->${c.cx}:${c.y}`;
+    if (drawnPairs.has(key)) return;
+    drawnPairs.add(key);
+    const y1 = p.y + nodeH;
+    const y2 = c.y;
+    const midY = y1 + (y2 - y1) * 0.52;
+    edgesSVG.push(`<path d="M ${p.cx.toFixed(1)} ${y1.toFixed(1)} L ${p.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="var(--border-control)" stroke-width="1.35" />`);
+  };
+
+  edges.forEach((ed) => {
+    const a = posById.get(String(ed.from_id || ''));
+    const b = posById.get(String(ed.to_id || ''));
+    if (!a || !b) return;
+    const k = String(ed.kind || '');
+    if (k === 'spouse' || k === 'partner' || k === 'ex_partner' || k === 'ex_spouse') {
+      drawCouple(a, b, k);
+    } else if (k === 'parent_child') {
+      if (a.y <= b.y) drawParentChild(a, b);
+      else drawParentChild(b, a);
+    }
+  });
+
+  // Also synthesize parent-child connectors from node.parent_ids when explicit edges are sparse
+  nodes.forEach((n) => {
+    const childPos = posById.get(String(n.entity_id || ''));
+    const pids = Array.isArray(n.parent_ids) ? n.parent_ids : [];
+    pids.forEach((pid) => {
+      const parentPos = posById.get(String(pid));
+      if (parentPos && childPos) drawParentChild(parentPos, childPos);
+    });
+  });
+
   return `
-    <div class="ftree-wrap">
-      ${sortedTiers.map((k) => {
-        const g = byTier.get(k);
-        return `
-          <div class="ftree-tier">
-            <div class="ftree-tier-lbl">${esc(g.label)}</div>
-            <div class="ftree-nodes">
-              ${g.list.map((n) => {
-                const showEmb = Number(n.typology_fog_tier || 0) >= 2 && Array.isArray(n.typology_axes) && n.typology_axes.length === 4;
-                const emb = showEmb ? `<span class="emblem-28" title="${esc(n.typology_archetype_name || n.typology_archetype || '')}">${buildTypologyEmblemSVG(n.typology_axes, null, darkMode)}</span>` : '';
-                return `
-                <div class="ftree-node ${n.is_active ? 'active' : ''} ${n.alive ? '' : 'deceased'}">
-                  <div class="ftree-node-head">${emb}<div><div class="ftree-name">${esc(n.name)}</div>
-                  <div class="muted small-note">${esc(n.relation_text || n.relation)} · ${esc(formatAge(n.age_years || 0, state.lang))}${n.alive ? '' : (ru ? ' · память' : ' · passed')}</div></div></div>
-                  ${n.typology_archetype_name ? `<div class="small-note accent">${esc(n.typology_archetype)} · ${esc(n.typology_archetype_name)}</div>` : ''}
-                  ${n.occupation ? `<div class="small-note">${esc(n.occupation)}</div>` : ''}
-                </div>`;
-              }).join('')}
-            </div>
-          </div>`;
-      }).join('')}
+    <div class="ftree-wrap" data-ftree-canvas="1">
+      <div class="ftree-toolbar">
+        <span class="muted small-note">${esc(ru ? 'Нажмите на любого родственника, чтобы открыть подробное досье.' : 'Click any family member to open their full Person Dossier.')}</span>
+        <div class="btn-seg">
+          <button class="seg-btn" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
+          <button class="seg-btn" data-ftree-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить' : 'Zoom Out')}">−</button>
+          <button class="seg-btn" data-ftree-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
+        </div>
+      </div>
+      <div class="ftree-viewport">
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="img" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
+          <g class="ftree-edges">${edgesSVG.join('')}</g>
+          <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
+          <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
+        </svg>
+      </div>
     </div>`;
 }
 
@@ -680,15 +1001,15 @@ export function buildAgingPortraitSVG(ov, lang = 'en') {
   const alive = ov && ov.alive !== undefined ? Boolean(ov.alive) : true;
   const genderStr = String((ov && ov.gender_identity) || '').toLowerCase();
 
-  const skinTones = ['#f3d2b3', '#e6b89c', '#d19a72', '#b0744f', '#825036', '#f7dec8'];
-  const hairBase = ['#1e293b', '#3f2a1d', '#5c3d28', '#8a5a32', '#2b1d17', '#6b4c35'];
-  const coatColors = ['#2563eb', '#0f766e', '#4f46e5', '#b45309', '#334155', '#7c3aed'];
+  const skinTones = ['rgb(243,210,179)', 'rgb(230,184,156)', 'rgb(209,154,114)', 'rgb(176,116,79)', 'rgb(130,80,54)', 'rgb(247,222,200)'];
+  const hairBase = ['rgb(30,41,59)', 'rgb(63,42,29)', 'rgb(92,61,40)', 'rgb(138,90,50)', 'rgb(43,29,23)', 'rgb(107,76,53)'];
+  const coatColors = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-4)', 'var(--chart-2)', 'var(--chart-7)', 'var(--accent)'];
   const skin = skinTones[h % skinTones.length];
   const baseHair = hairBase[(h >>> 4) % hairBase.length];
   const coat = coatColors[(h >>> 8) % coatColors.length];
 
   // Hair silvering progression across life stages
-  const hairColor = age >= 65 ? '#cbd5e1' : age >= 50 ? '#94a3b8' : baseHair;
+  const hairColor = age >= 65 ? 'var(--scroll-thumb)' : age >= 50 ? 'var(--muted-2)' : baseHair;
   const ringColor = !alive ? 'var(--muted)' : hp >= 65 ? 'var(--positive)' : hp >= 35 ? 'var(--warning)' : 'var(--negative)';
   const ringCirc = 2 * Math.PI * 28;
   const ringDash = (hp / 100) * ringCirc;
@@ -714,15 +1035,15 @@ export function buildAgingPortraitSVG(ov, lang = 'en') {
     ? `<path d="M27,${headY - 5.5} Q32,${headY - 6.5} 37,${headY - 5.5}" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>`
     : '';
   const brows = st >= 75
-    ? `<line x1="25" y1="${headY - 3.6}" x2="29.8" y2="${headY - 2.3}" stroke="#1e293b" stroke-width="1.0" stroke-linecap="round"/><line x1="39" y1="${headY - 3.6}" x2="34.2" y2="${headY - 2.3}" stroke="#1e293b" stroke-width="1.0" stroke-linecap="round"/>`
+    ? `<line x1="25" y1="${headY - 3.6}" x2="29.8" y2="${headY - 2.3}" stroke="var(--text)" stroke-width="1.0" stroke-linecap="round"/><line x1="39" y1="${headY - 3.6}" x2="34.2" y2="${headY - 2.3}" stroke="var(--text)" stroke-width="1.0" stroke-linecap="round"/>`
     : '';
   const mouth = !alive || st >= 75
-    ? `<path d="M28.5,${headY + 6.2} Q32,${headY + 4.3} 35.5,${headY + 6.2}" fill="none" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round"/>`
+    ? `<path d="M28.5,${headY + 6.2} Q32,${headY + 4.3} 35.5,${headY + 6.2}" fill="none" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round"/>`
     : hp >= 65 && st < 45
-      ? `<path d="M28,${headY + 4.6} Q32,${headY + 8.0} 36,${headY + 4.6}" fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round"/>`
+      ? `<path d="M28,${headY + 4.6} Q32,${headY + 8.0} 36,${headY + 4.6}" fill="none" stroke="var(--text)" stroke-width="1.2" stroke-linecap="round"/>`
       : hp >= 45
-        ? `<path d="M28.5,${headY + 4.8} Q32,${headY + 6.8} 35.5,${headY + 4.8}" fill="none" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round"/>`
-        : `<line x1="29" y1="${headY + 5.5}" x2="35" y2="${headY + 5.5}" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round"/>`;
+        ? `<path d="M28.5,${headY + 4.8} Q32,${headY + 6.8} 35.5,${headY + 4.8}" fill="none" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round"/>`
+        : `<line x1="29" y1="${headY + 5.5}" x2="35" y2="${headY + 5.5}" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round"/>`;
 
   return `
     <svg viewBox="0 0 64 64" class="portrait-svg" role="img" aria-label="${esc(label)}">
@@ -736,8 +1057,8 @@ export function buildAgingPortraitSVG(ov, lang = 'en') {
         <rect x="28.5" y="${headY + headR - 2}" width="7" height="8" rx="3" fill="${skin}" />
         <circle cx="32" cy="${headY}" r="${headR}" fill="${skin}" />
         ${hairTop}
-        <circle cx="27.5" cy="${headY - 0.3}" r="1.2" fill="#0f172a" />
-        <circle cx="36.5" cy="${headY - 0.3}" r="1.2" fill="#0f172a" />
+        <circle cx="27.5" cy="${headY - 0.3}" r="1.2" fill="var(--text)" />
+        <circle cx="36.5" cy="${headY - 0.3}" r="1.2" fill="var(--text)" />
         ${wrinkles}
         ${brows}
         ${glasses}
@@ -765,8 +1086,34 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
     : `Generation ${gen} · Age ${age} · ${loc}`;
 
   const pal = light
-    ? { bg1: '#faf9f6', bg2: '#ffffff', stroke: '#c0c7d1', accent: '#0369a1', muted: '#707881', line: '#e3e2e0', title: '#1a1c1a', sub: '#40474f', err: '#ba1a1a', box: '#f4f3f1', boxStroke: '#d6dce3', pos: '#15803d' }
-    : { bg1: '#0b1120', bg2: '#0f172a', stroke: '#334155', accent: '#38bdf8', muted: '#94a3b8', line: '#1e293b', title: '#f8fafc', sub: '#cbd5e1', err: '#f87171', box: '#162033', boxStroke: '#334155', pos: '#34d399' };
+    ? {
+        bg1: rgbHex(247, 245, 240),
+        bg2: rgbHex(255, 255, 255),
+        stroke: rgbHex(194, 189, 178),
+        accent: rgbHex(27, 94, 60),
+        muted: rgbHex(95, 93, 86),
+        line: rgbHex(229, 225, 214),
+        title: rgbHex(20, 20, 19),
+        sub: rgbHex(74, 73, 68),
+        err: rgbHex(185, 28, 28),
+        box: rgbHex(239, 236, 228),
+        boxStroke: rgbHex(229, 225, 214),
+        pos: rgbHex(22, 101, 52),
+      }
+    : {
+        bg1: rgbHex(13, 17, 23),
+        bg2: rgbHex(22, 27, 34),
+        stroke: rgbHex(48, 54, 61),
+        accent: rgbHex(63, 185, 120),
+        muted: rgbHex(139, 148, 158),
+        line: rgbHex(30, 37, 47),
+        title: rgbHex(230, 237, 243),
+        sub: rgbHex(155, 167, 180),
+        err: rgbHex(248, 113, 113),
+        box: rgbHex(30, 37, 47),
+        boxStroke: rgbHex(48, 54, 61),
+        pos: rgbHex(63, 185, 120),
+      };
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="${esc(name)} Life Card">
   <defs>
@@ -842,8 +1189,8 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
 //     (Shared bit-exact math with internal/domain/modern/typology_emblem.go)
 // =============================================================================
 
-const EMBLEM_DARK_BG = '#0b1120';
-const EMBLEM_LIGHT_BG = '#f8fafc';
+const EMBLEM_DARK_BG = rgbHex(11, 17, 32);
+const EMBLEM_LIGHT_BG = rgbHex(248, 250, 252);
 
 function clampEmblem01(x) {
   return x < 0 ? 0 : x > 1 ? 1 : x;
@@ -1011,7 +1358,7 @@ export function buildMyGrainSparklineSVG(sparkline, lang = 'en') {
   const padY = 14;
   const xs = (i) => padX + (i / (pts.length - 1)) * (w - padX * 2);
   const ys = (v) => padY + ((100 - Math.max(-100, Math.min(100, Number(v || 0)))) / 200) * (h - padY * 2);
-  const colors = ['#38bdf8', '#f59e0b', '#a78bfa', '#34d399'];
+  const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-4)', 'var(--positive)'];
   const labels = lang === 'ru' ? ['Горизонт', 'Риск', 'Преданность', 'Смысл'] : ['Horizon', 'Venture', 'Devotion', 'Purpose'];
   const lines = [0, 1, 2, 3].map((ax) => {
     const poly = pts.map((p, i) => `${xs(i).toFixed(1)},${ys(p.axes && p.axes[ax]).toFixed(1)}`).join(' ');
@@ -1052,10 +1399,10 @@ export function buildVillageDioramaSVG(plots, opts = {}) {
   const h = Math.max(160, rows * cellH + 44);
 
   const eraSky = (era) => {
-    if (era === '1960s') return darkMode ? '#1e293b' : '#fef3c7';
-    if (era === '1980s') return darkMode ? '#172554' : '#e0e7ff';
-    if (era === '2000s') return darkMode ? '#132a2e' : '#dcfce7';
-    return darkMode ? '#0f172a' : '#f1f5f9';
+    if (era === '1960s') return 'var(--warning-bg)';
+    if (era === '1980s') return 'var(--selected-bg)';
+    if (era === '2000s') return 'var(--positive-bg)';
+    return 'var(--surface-2)';
   };
 
   const dwellingGlyph = (style, x, y, col) => {
@@ -1150,23 +1497,28 @@ export function buildPrintableLifeAlbumHTML(album, lang = 'en') {
 <title>${esc(a.title || a.full_name || 'Birthseed Life Album')}</title>
 <style>
   @page { size: A4; margin: 16mm; }
-  body { font-family: Georgia, "Times New Roman", serif; color: #0f172a; background: #ffffff; margin: 0; line-height: 1.5; }
+  body { font-family: Georgia, "Times New Roman", serif; color: rgb(20, 20, 19); background: rgb(255, 255, 255); margin: 0; line-height: 1.5; }
   .page { page-break-after: always; padding: 8px 0; }
   .page:last-child { page-break-after: auto; }
-  .cover { text-align: center; padding: 36px 20px; border: 2px solid #cbd5e1; border-radius: 12px; }
+  .cover { text-align: center; padding: 36px 20px; border: 2px solid rgb(203, 213, 225); border-radius: 12px; }
   .cover-flower { width: 170px; height: 170px; margin: 16px auto; }
-  .eyebrow { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #475569; }
+  .eyebrow { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgb(74, 73, 68); }
   h1 { font-size: 32px; margin: 10px 0 6px; }
-  h2 { font-size: 18px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-top: 18px; font-family: system-ui, sans-serif; }
-  .meta { color: #475569; font-size: 14px; }
+  h2 { font-size: 18px; border-bottom: 1px solid rgb(203, 213, 225); padding-bottom: 4px; margin-top: 18px; font-family: system-ui, sans-serif; }
+  .meta { color: rgb(74, 73, 68); font-size: 14px; }
+  .album-arch { font-family: system-ui, sans-serif; font-weight: 700; font-size: 18px; }
+  .album-desc { max-width: 480px; margin: 8px auto; }
+  .album-asp { font-style: italic; color: rgb(51, 65, 85); }
+  .album-meta-top { margin-top: 18px; }
+  .album-svg { width: 100%; height: auto; margin-top: 12px; border: 1px solid rgb(226, 232, 240); border-radius: 8px; }
   .axis-table, .fam-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-family: system-ui, sans-serif; font-size: 13px; }
-  .axis-table th, .axis-table td, .fam-table th, .fam-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
-  .bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: #0f766e; }
+  .axis-table th, .axis-table td, .fam-table th, .fam-table td { border-bottom: 1px solid rgb(226, 232, 240); padding: 6px 8px; text-align: left; }
+  .bar { height: 8px; background: rgb(226, 232, 240); border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: rgb(27, 94, 60); }
   .chapter { margin-bottom: 14px; }
   .chapter h3 { font-size: 15px; margin: 8px 0 4px; }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .pill { font-family: system-ui, sans-serif; font-size: 12px; padding: 3px 9px; border: 1px solid #94a3b8; border-radius: 999px; }
+  .pill { font-family: system-ui, sans-serif; font-size: 12px; padding: 3px 9px; border: 1px solid rgb(148, 163, 184); border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -1175,10 +1527,10 @@ export function buildPrintableLifeAlbumHTML(album, lang = 'en') {
     <h1>${esc(a.full_name || 'Birthseed')}</h1>
     <div class="meta">${esc(a.lifespan_text || '')} · ${esc(a.birth_place || '')} → ${esc(a.current_place || '')}</div>
     <div class="cover-flower">${flowerSVG}</div>
-    <div style="font-family:system-ui,sans-serif;font-weight:700;font-size:18px;">${esc(typ.archetype_code || '')} · ${esc(typ.archetype_name || '')}</div>
-    <p class="meta" style="max-width:480px;margin:8px auto;">${esc(typ.archetype_desc || '')}</p>
-    ${typ.aspiration ? `<p style="font-style:italic;color:#334155;">${esc(typ.aspiration.delta_narrative || '')}</p>` : ''}
-    <div class="meta" style="margin-top:18px;">${esc(ru ? 'Капитал' : 'Net Worth')}: <strong>${esc(a.net_worth_text || '—')}</strong> · ${esc(ru ? 'Поколение' : 'Generation')} ${a.dynasty_generation || 1}${a.career_text ? ` · ${esc(a.career_text)}` : ''}</div>
+    <div class="album-arch">${esc(typ.archetype_code || '')} · ${esc(typ.archetype_name || '')}</div>
+    <p class="meta album-desc">${esc(typ.archetype_desc || '')}</p>
+    ${typ.aspiration ? `<p class="album-asp">${esc(typ.aspiration.delta_narrative || '')}</p>` : ''}
+    <div class="meta album-meta-top">${esc(ru ? 'Капитал' : 'Net Worth')}: <strong>${esc(a.net_worth_text || '—')}</strong> · ${esc(ru ? 'Поколение' : 'Generation')} ${a.dynasty_generation || 1}${a.career_text ? ` · ${esc(a.career_text)}` : ''}</div>
     <table class="axis-table">
       <thead><tr><th>${esc(ru ? 'Ось' : 'Axis')}</th><th>${esc(ru ? 'Полюса' : 'Poles')}</th><th>${esc(ru ? 'Значение' : 'Score')}</th></tr></thead>
       <tbody>${axisRows.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.neg_label)} ↔ ${esc(r.pos_label)}</td><td>${Number(r.value) >= 0 ? '+' : ''}${r.value} · ${esc(r.pole_code)}</td></tr>`).join('')}</tbody>
@@ -1193,12 +1545,12 @@ export function buildPrintableLifeAlbumHTML(album, lang = 'en') {
   <section class="page">
     <h2>${esc(ru ? 'Миграция, капитал и кривая дожития' : 'World Migration, Wealth & Survival Curves')}</h2>
     <div class="pills">${migISOs.map((iso) => `<span class="pill">${esc(iso)}</span>`).join('')}</div>
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cw} ${ch}" style="width:100%;height:auto;margin-top:12px;border:1px solid #e2e8f0;border-radius:8px;">
-      <line x1="40" y1="136" x2="590" y2="136" stroke="#94a3b8" />
-      ${nwPoly ? `<polyline fill="none" stroke="#0f766e" stroke-width="2.4" points="${nwPoly}" />` : ''}
-      ${svPoly ? `<polyline fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3" points="${svPoly}" />` : ''}
-      <text x="44" y="18" font-size="11" fill="#0f766e" font-family="system-ui">${esc(ru ? 'Капитал (USD)' : 'Net Worth (USD)')}</text>
-      <text x="210" y="18" font-size="11" fill="#2563eb" font-family="system-ui">${esc(ru ? 'Кривая дожития S(возраст)' : 'Survival Curve S(age)')}</text>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cw} ${ch}" class="album-svg">
+      <line x1="40" y1="136" x2="590" y2="136" stroke="rgb(148,163,184)" />
+      ${nwPoly ? `<polyline fill="none" stroke="rgb(27,94,60)" stroke-width="2.4" points="${nwPoly}" />` : ''}
+      ${svPoly ? `<polyline fill="none" stroke="rgb(15,92,140)" stroke-width="1.8" stroke-dasharray="4 3" points="${svPoly}" />` : ''}
+      <text x="44" y="18" font-size="11" fill="rgb(27,94,60)" font-family="system-ui">${esc(ru ? 'Капитал (USD)' : 'Net Worth (USD)')}</text>
+      <text x="210" y="18" font-size="11" fill="rgb(15,92,140)" font-family="system-ui">${esc(ru ? 'Кривая дожития S(возраст)' : 'Survival Curve S(age)')}</text>
     </svg>
     <h2>${esc(ru ? 'Семейное древо и прощания' : 'Family Tree & Farewells')}</h2>
     <table class="fam-table">
