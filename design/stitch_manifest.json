@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 2,
+  "phase": "3B-complete",
+  "project": {
+    "id": "14809272388822417453",
+    "resourceName": "projects/14809272388822417453",
+    "title": "Birthseed Editorial-Analytics"
+  },
+  "designSystems": {
+    "light": {
+      "displayName": "Birthseed Editorial Light (Locked)",
+      "assetId": "assets/2546299769070478067",
+      "colorMode": "LIGHT",
+      "status": "locked",
+      "tokensKey": "light"
+    },
+    "obsidian": {
+      "displayName": "Birthseed Obsidian Dark (Locked)",
+      "assetId": "assets/16308837595582255673",
+      "colorMode": "DARK",
+      "status": "locked",
+      "tokensKey": "obsidian"
+    },
+    "deprecated": [
+      {
+        "displayName": "Birthseed Editorial-Analytics",
+        "assetId": "assets/14065964392971690118",
+        "status": "deprecated",
+        "reason": "Legacy v2.23.1 cerulean palette with Light-hex-in-Dark contamination and stale shell rules"
+      }
+    ]
+  },
+  "v2240CanonicalScreens": {
+    "controls_primitives_light": {
+      "screenId": "041cd1877d9042c0bebea84ebbf89cb7",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Controls, Primitives & Visual Grammar System Sheet (Light Editorial)",
+      "upItems": ["UP-01", "UP-10", "UP-25", "UP-38", "UP-46", "UP-56", "UP-57", "UP-70", "UP-72"],
+      "screenshotFile": "projects/14809272388822417453/files/6c6266e8e2f24841910a665e6207ae90",
+      "htmlFile": "projects/14809272388822417453/files/d412382531fe48ffa4b994ab38d1ae2a",
+      "localHtmlRef": "design/stitch_refs/controls_primitives_light.html"
+    },
+    "main_menu_save_load_light": {
+      "screenId": "7dedcf5040084eafbac4fec321683471",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Application Main Menu (UP-05) & Save/Load Manager (UP-59)",
+      "upItems": ["UP-05", "UP-59"],
+      "screenshotFile": "projects/14809272388822417453/files/92e40d7e8ae24f19926d79a55b81f529",
+      "htmlFile": "projects/14809272388822417453/files/a0058940feae4237ae9337ef3975809d",
+      "localHtmlRef": "design/stitch_refs/main_menu_save_load_light.html"
+    },
+    "main_menu_save_load_obsidian": {
+      "screenId": "bb3038bb9ea941d9aab8ce270605c981",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v2.24.0 — Application Main Menu (UP-05) & Save/Load Manager (UP-59) — Obsidian Dark",
+      "upItems": ["UP-05", "UP-59"],
+      "screenshotFile": "projects/14809272388822417453/files/6d59d0a4ec054e9fbfcf1fb750af7b92",
+      "htmlFile": "projects/14809272388822417453/files/091db7e1f9664d9692abd020d924b846"
+    },
+    "system_modals_launch_settings_light": {
+      "screenId": "230171a587b24c49a110b18658bf79ab",
+      "editedFrom": "4f9a89b011674ec2b6119a0bc7046463",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — System Modals: Random Birth, Progressive Life Constructor & Fixed-Size Settings",
+      "upItems": ["UP-02", "UP-04", "UP-29", "UP-70", "UP-76"],
+      "screenshotFile": "projects/14809272388822417453/files/1a69c7c5004942d0b689400a5f14ef40",
+      "htmlFile": "projects/14809272388822417453/files/b16879032b8749c3b18518e87e4f0415"
+    },
+    "workstation_shell_light": {
+      "screenId": "dbe18902cc7e4a9780dbde59cbd1d656",
+      "editedFrom": "7a82e79f2a734dfbb0b22d3d5ac9c045",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Main Workstation: Unified Shell, Sidebars & Graded Chronicle",
+      "upItems": ["UP-03", "UP-06", "UP-07", "UP-08", "UP-20", "UP-31", "UP-44", "UP-45", "UP-46", "UP-56", "UP-58", "UP-62", "UP-63", "UP-68"],
+      "screenshotFile": "projects/14809272388822417453/files/03e456c7d4ef429c8e4bab58758f76ba",
+      "htmlFile": "projects/14809272388822417453/files/a3eec27d747b44c086c1957f9d63f777",
+      "localHtmlRef": "design/stitch_refs/workstation_shell_light.html"
+    },
+    "workstation_shell_obsidian": {
+      "screenId": "41023c241b564d16b99e7f0e24b53ac3",
+      "editedFrom": "1d1a9fbc05614d72b09f9168922d063a",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v2.24.0 — Main Workstation: Unified Shell, Sidebars & Graded Chronicle (Obsidian Dark)",
+      "upItems": ["UP-03", "UP-06", "UP-07", "UP-08", "UP-20", "UP-31", "UP-44", "UP-45", "UP-46", "UP-56", "UP-58", "UP-62", "UP-63", "UP-68"],
+      "screenshotFile": "projects/14809272388822417453/files/74755566fdbc4c878f23b1b5e3b26d21",
+      "htmlFile": "projects/14809272388822417453/files/87ef3a0add624c73a3d971f2e27b9d74",
+      "localHtmlRef": "design/stitch_refs/workstation_shell_obsidian.html"
+    },
+    "overlays_vitals_palette_regime_light": {
+      "screenId": "248108d63f614cc2a9d76f609e5215d6",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Workstation Overlays Showcase: Vitals Inspector, Command Palette & Regime Panel",
+      "upItems": ["UP-06", "UP-09", "UP-31", "UP-52", "UP-53"],
+      "screenshotFile": "projects/14809272388822417453/files/a2a0b5a4eadf464e8a2d563001347b00",
+      "htmlFile": "projects/14809272388822417453/files/da42573012ab4446ac1bcf273d79dedb",
+      "localHtmlRef": "design/stitch_refs/overlays_vitals_palette_regime_light.html"
+    },
+    "overlays_vitals_palette_regime_obsidian": {
+      "screenId": "39dfb48edeb2422f87340ccb44ec0bab",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v2.24.0 — Workstation Overlays Showcase: Vitals Inspector, Command Palette & Regime Panel (Obsidian Dark)",
+      "upItems": ["UP-06", "UP-09", "UP-31", "UP-52", "UP-53"],
+      "screenshotFile": "projects/14809272388822417453/files/905d6b43ad48466dbaaa3cbb1c2de78e",
+      "htmlFile": "projects/14809272388822417453/files/5221d18260724eb5a8a2ef9c261e3254"
+    },
+    "story_book_of_life_and_news_light": {
+      "screenId": "ed73480ca3f242518c0038e1f9a8a220",
+      "editedFrom": "aed3140ab5bd4eb1b68b560d31bcdfd2",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Story Tab: Book of Life & World News",
+      "upItems": ["UP-54", "UP-55", "UP-56", "UP-58"],
+      "screenshotFile": "projects/14809272388822417453/files/10041b3b014a4806ad8e987eaae33aa9",
+      "htmlFile": "projects/14809272388822417453/files/950335a344724f3caf21dd718f28fc8c"
+    },
+    "life_education_roadmap_licenses_light": {
+      "screenId": "177f941cbfd74db698c655857785b350",
+      "editedFrom": "af7bc856b6ec4c9c9c01f71815927506",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Life Tab: Education Overview, Stepped Enrollment Modal, Career Guide & 3-Tab Licenses",
+      "upItems": ["UP-13", "UP-14", "UP-72"],
+      "screenshotFile": "projects/14809272388822417453/files/21f7f841c8e742b690700448decc7340",
+      "htmlFile": "projects/14809272388822417453/files/704af061aa2a407d8abd2a4134d58692"
+    },
+    "life_health_lifestyle_split_light": {
+      "screenId": "4156e9d49fcf46e1bea6311364b6167a",
+      "editedFrom": "ea1887e4c22b4691b88d8612338f2759",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Life Tab: Split Health & Lifestyle Panels, Trait Tooltips & Custom Goals Modal",
+      "upItems": ["UP-57", "UP-66", "UP-69", "UP-72", "UP-75"],
+      "screenshotFile": "projects/14809272388822417453/files/6047d3bd38a14d3db1e257ded6465e15",
+      "htmlFile": "projects/14809272388822417453/files/03d9496941d744e5bf8ac144ac76dd1c",
+      "localHtmlRef": "design/stitch_refs/life_health_lifestyle_split_light.html"
+    },
+    "life_housing_mortgage_creative_studios_light": {
+      "screenId": "f72f6364591e45d0b6a8949d958bd9cd",
+      "editedFrom": "850a1e36ac9444f1ba2fd08b135504f1",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Life Tab: Display-First Housing/Mortgage Modal & Creative Career Studios",
+      "upItems": ["UP-64", "UP-72", "UP-74"],
+      "screenshotFile": "projects/14809272388822417453/files/6d2ad1937cc54f83a0bb5dcebc3e6701",
+      "htmlFile": "projects/14809272388822417453/files/1d0461e7089e4ff391e6d4bb7ff25c23"
+    },
+    "money_sankey_balance_credit_light": {
+      "screenId": "1d79a7be918b42998b0730ffe31bfdeb",
+      "editedFrom": "4402f45977b14c6891a94f50d62a8871",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Money Tab: Cashflow, Taxes & Balance/Credit",
+      "upItems": ["UP-18", "UP-22", "UP-23", "UP-24", "UP-28", "UP-29", "UP-78", "UP-80", "UP-81"],
+      "screenshotFile": "projects/14809272388822417453/files/8a82c21b580c4befa712732ebfc93bf9",
+      "htmlFile": "projects/14809272388822417453/files/9eec88a0bbb742a39f39e9652da88e4f",
+      "localHtmlRef": "design/stitch_refs/money_sankey_balance_credit_light.html"
+    },
+    "money_markets_autoinvest_business_light": {
+      "screenId": "b270395c0fff48b2b2eef0950982731e",
+      "editedFrom": "1015d31bc5194048b94d6c6aebb75c1f",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — Money Tab: Markets, Auto-Invest & Businesses",
+      "upItems": ["UP-26", "UP-30", "P0-1", "P0-2", "UP-72"],
+      "screenshotFile": "projects/14809272388822417453/files/ffd0455134d0461796104060876f72dc",
+      "htmlFile": "projects/14809272388822417453/files/e654ab4c6e1e4af1bee11d685363b068"
+    },
+    "world_atlas_planners_light": {
+      "screenId": "b152ba2ce6be4ab8a9de8313c4484fe6",
+      "editedFrom": "a11c02e6aa5140d588c5cae6fa319130",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — World Tab: Unified Interactive World Atlas, Exposure & Planners",
+      "upItems": ["UP-28", "UP-32", "UP-33"],
+      "screenshotFile": "projects/14809272388822417453/files/ad30150246c140ba866314265b67cc5e",
+      "htmlFile": "projects/14809272388822417453/files/1ccc37fbad7b46878a785ef25158e1c4",
+      "localHtmlRef": "design/stitch_refs/world_atlas_planners_light.html"
+    },
+    "world_atlas_planners_obsidian": {
+      "screenId": "6444cc81351e4e15a4b946913d7e4fb3",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v2.24.0 — World Tab: Unified Interactive World Atlas, Geopolitics Lens & Relocated Planners (Obsidian Dark)",
+      "upItems": ["UP-28", "UP-32", "UP-33"],
+      "screenshotFile": "projects/14809272388822417453/files/6318811879ad4463ba2503d420d145f5",
+      "htmlFile": "projects/14809272388822417453/files/d2ab50089b374a3eb5703455f44846e6"
+    },
+    "people_relationships_dossier_tree_light": {
+      "screenId": "570c4a0510b749ff8fde14e0e2191fad",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — People Tab: Structured Relationships, Person Dossier & Visual SVG Family Tree",
+      "upItems": ["UP-36", "UP-37", "UP-39", "UP-40", "UP-77"],
+      "screenshotFile": "projects/14809272388822417453/files/806e6f4436a04f28b06c40fdc3587d5a",
+      "htmlFile": "projects/14809272388822417453/files/3aea31ce5d0d48d0abb23f53753f34e8",
+      "localHtmlRef": "design/stitch_refs/people_relationships_dossier_tree_light.html"
+    },
+    "people_power_politics_acquisitions_legacy_light": {
+      "screenId": "e2aa6786b536481789ce5273291f1013",
+      "editedFrom": "27fdd36988fa4594bd386dcb74d89cdb",
+      "designSystem": "assets/2546299769070478067",
+      "mode": "LIGHT",
+      "title": "Birthseed v2.24.0 — People & Power Tab: Politics, Acquisitions, Legacy & Will, Achievements & Pension",
+      "upItems": ["UP-47", "UP-48", "UP-49", "UP-50", "UP-51"],
+      "screenshotFile": "projects/14809272388822417453/files/2cc536fc0129465799f23e39f7ae2baf",
+      "htmlFile": "projects/14809272388822417453/files/ae97d57288104044a13881c0d1070691",
+      "localHtmlRef": "design/stitch_refs/people_power_politics_acquisitions_legacy_light.html"
+    }
+  },
+  "retainedV2231ReferenceScreens": {
+    "modal_decision_interrupt": "028894872fc6453f850f5eb364f41ff1",
+    "legacy_hof_village_timelines": "335acffe09aa44058d0fc925dafe3c6c",
+    "loading_and_dark_parity": "98c48c76b22f4ea380bb63e0c70316eb",
+    "tui_parity_panels": "440f87fbd0f343498cb4b7e72d4e5ba8",
+    "promo_site_light": "a2f551547dc44f038049649252ce417d",
+    "promo_site_obsidian": "19f813ed12da499fad3579f263e63cd3"
+  },
+  "supersededScreens": [
+    "afdccca688c44df78e5ad9ef456290fd",
+    "7a82e79f2a734dfbb0b22d3d5ac9c045",
+    "1d1a9fbc05614d72b09f9168922d063a",
+    "aed3140ab5bd4eb1b68b560d31bcdfd2",
+    "27eb9190f3814860b6d58b7ef3984d7d",
+    "d5eae417c0b240a592c0eab2552b8f6d",
+    "ea1887e4c22b4691b88d8612338f2759",
+    "850a1e36ac9444f1ba2fd08b135504f1",
+    "af7bc856b6ec4c9c9c01f71815927506",
+    "f41d744e4074419985e4be47fa253e6a",
+    "4402f45977b14c6891a94f50d62a8871",
+    "1015d31bc5194048b94d6c6aebb75c1f",
+    "e52a584a9e63469fb4fd6b39b7e229c5",
+    "c7ae9780fefd4212b9edd2aa57734f55",
+    "a11c02e6aa5140d588c5cae6fa319130",
+    "27fdd36988fa4594bd386dcb74d89cdb",
+    "4f9a89b011674ec2b6119a0bc7046463",
+    "2f17e451ee4e4a8399179c6e514254ed",
+    "61d3810c436940a8b762d6dc03f135bd",
+    "3e2fa79b434746fea843f4e54116e6c7"
+  ]
+}

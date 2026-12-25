@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — People &amp; Power</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#F7F5F0",
+            surface: "#FFFFFF",
+            "surface-2": "#EFECE4",
+            "surface-3": "#E5E1D6",
+            ink: "#141413",
+            muted: "#4A4944",
+            primary: "#1B5E3C",
+            "primary-hover": "#154A2F",
+            terracotta: "#B44B2A",
+            positive: "#166534",
+            warning: "#92400E",
+            negative: "#B91C1C",
+            "stress-calm": "#4D5D6E",
+            border: "#DCD7CC"
+          },
+          fontFamily: {
+            serif: ["Newsreader", "Georgia", "serif"],
+            sans: ["Inter", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F7F5F0;
+      color: #141413;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-serif-heading {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .unlock-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #166534;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D0C9BC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9E9689;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink h-screen w-screen overflow-hidden flex flex-col select-none">
+<!-- 1. UNIFIED 48px TOP HEADER BAR -->
+<header class="bg-surface border-b border-border flex items-center justify-between w-full px-4 h-12 shrink-0 z-20">
+<!-- Left: Character Name, Age, City & Country, Current Date -->
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="text-sm font-semibold text-ink tracking-tight truncate">Elena Moretti</span>
+<span class="text-muted text-xs">·</span>
+<span class="text-xs font-medium text-muted tabular-nums">Age 34</span>
+<span class="text-muted text-xs">·</span>
+<span class="text-xs text-muted truncate">Milan, Italy</span>
+<span class="text-muted text-xs">·</span>
+<span class="font-mono text-xs font-medium text-ink tabular-nums bg-surface-2 px-2 py-0.5 rounded border border-border">2060-04</span>
+</div>
+<!-- Center: Forest Green Play, Segmented Speed/Step Track, Constant-Width Autopilot -->
+<div class="flex items-center gap-2">
+<button class="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-3 py-1 rounded text-xs font-medium transition-colors active:scale-95" id="play-btn" onclick="togglePlay()">
+<svg class="w-3.5 h-3.5" fill="none" id="play-icon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="6 3 20 12 6 21 6 3"></polygon>
+</svg>
+<span id="play-label">Play</span>
+</button>
+<div class="flex items-center bg-surface-2 rounded border border-border p-0.5">
+<button class="speed-btn px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-surface text-primary shadow-sm border border-border" onclick="setSpeed(this)">1x</button>
+<button class="speed-btn px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink" onclick="setSpeed(this)">2x</button>
+<button class="speed-btn px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink" onclick="setSpeed(this)">4x</button>
+<span class="mx-1 h-3.5 w-px bg-border"></span>
+<button class="px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink hover:bg-surface transition-colors" onclick="showToast('Advanced +1 month')">+1m</button>
+<button class="px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink hover:bg-surface transition-colors" onclick="showToast('Advanced +3 months')">+3m</button>
+<button class="px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink hover:bg-surface transition-colors" onclick="showToast('Advanced +12 months')">+12m</button>
+<span class="mx-1 h-3.5 w-px bg-border"></span>
+<button class="px-2 py-0.5 rounded text-[11px] font-medium text-muted hover:text-ink hover:bg-surface transition-colors" onclick="showToast('Jumped to Next Event')">Next Event</button>
+</div>
+<button class="w-[96px] flex items-center justify-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-muted hover:text-ink border border-border bg-surface transition-colors" id="autopilot-btn" onclick="toggleAutopilot()">
+<span class="w-1.5 h-1.5 rounded-full bg-muted/50 shrink-0"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Actions (Ctrl+K), Save (#1B5E3C), Settings gear, subtle window controls -->
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 border border-border transition-colors flex items-center gap-1.5" onclick="showToast('Command Palette (Ctrl+K)')">
+<span>Actions</span>
+<kbd class="font-mono text-[10px] text-muted bg-surface-2 px-1 rounded border border-border">Ctrl+K</kbd>
+</button>
+<button class="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-3 py-1 rounded text-xs font-medium transition-colors active:scale-95" onclick="showToast('Timeline saved · 2060-04')">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+<polyline points="17 21 17 13 7 13 7 21"></polyline>
+<polyline points="7 3 7 8 15 8"></polyline>
+</svg>
+<span>Save</span>
+</button>
+<button aria-label="Settings" class="p-1.5 rounded text-muted hover:text-ink hover:bg-surface-2 transition-colors" onclick="showToast('Settings opened')">
+<span class="material-symbols-outlined text-[18px] leading-none">settings</span>
+</button>
+<!-- Subtle window controls -->
+<div class="flex items-center gap-1 pl-1.5 border-l border-border text-muted">
+<button aria-label="Minimize" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-xs leading-none">─</button>
+<button aria-label="Maximize" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-[10px] leading-none">□</button>
+<button aria-label="Close" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-xs leading-none">×</button>
+</div>
+</div>
+</header>
+<!-- MAIN 3-COLUMN WORKSPACE -->
+<div class="flex-1 flex overflow-hidden min-h-0">
+<!-- 2. LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-r border-border bg-surface-2/60 overflow-y-auto p-3 flex flex-col gap-3">
+<!-- Character Identity Card (avatar hidden) -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-start justify-between gap-2 mb-1.5">
+<div>
+<h2 class="font-serif-heading text-base font-bold text-ink tracking-tight leading-snug">Elena Moretti</h2>
+<p class="text-xs text-muted">Senior Architect</p>
+</div>
+<span class="font-mono text-[11px] font-medium bg-surface-2 text-ink px-2 py-0.5 rounded border border-border tabular-nums shrink-0">Age 34</span>
+</div>
+<div class="text-[11px] font-mono text-muted mb-3 pb-2.5 border-b border-border tabular-nums">
+          Milan, Italy · Born 2026-02
+        </div>
+<div class="space-y-2.5">
+<div>
+<div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+<svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+<span>Talents</span>
+</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[11px] bg-surface-2 border border-border text-ink px-2 py-0.5 rounded">Urban Design</span>
+<span class="text-[11px] bg-surface-2 border border-border text-ink px-2 py-0.5 rounded">Bilingual</span>
+</div>
+</div>
+<div>
+<div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+<svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<circle cx="12" cy="12" r="6"></circle>
+<circle cx="12" cy="12" r="2"></circle>
+</svg>
+<span>Dream</span>
+</div>
+<p class="text-xs font-medium text-ink">Lead Civic Architecture Practice</p>
+</div>
+</div>
+</section>
+<!-- Finances & 24m Sparkline -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Finances &amp; 24m Delta</h3>
+<span class="font-mono text-[11px] font-semibold text-positive bg-surface-2 border border-border px-1.5 py-0.5 rounded tabular-nums">+€14,200</span>
+</div>
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div class="bg-surface-2/70 border border-border rounded p-2">
+<div class="text-[11px] text-muted">Cash</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums">€28,450</div>
+</div>
+<div class="bg-surface-2/70 border border-border rounded p-2">
+<div class="text-[11px] text-muted">Net Worth</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums">€142,800</div>
+</div>
+</div>
+<div class="pt-1">
+<svg class="w-full h-10 overflow-visible" fill="none" viewbox="0 0 220 40">
+<defs>
+<lineargradient id="sparkGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#1B5E3C" stop-opacity="0.18"></stop>
+<stop offset="100%" stop-color="#1B5E3C" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<path d="M0 34 L20 31 L40 32 L60 27 L80 25 L100 22 L120 23 L140 18 L160 15 L180 11 L200 8 L220 4 L220 40 L0 40 Z" fill="url(#sparkGrad)"></path>
+<polyline points="0,34 20,31 40,32 60,27 80,25 100,22 120,23 140,18 160,15 180,11 200,8 220,4" stroke="#1B5E3C" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></polyline>
+<circle cx="220" cy="4" fill="#1B5E3C" r="2.5"></circle>
+</svg>
+<div class="flex justify-between text-[10px] font-mono text-muted tabular-nums mt-1">
+<span>2058-05</span>
+<span>2060-04</span>
+</div>
+</div>
+</section>
+<!-- Monthly Focus 6-option Grid -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Monthly Focus</h3>
+<span class="text-[11px] font-medium text-primary">Active</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 mb-2.5" id="focus-grid">
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border-2 border-primary bg-primary/10 text-primary font-semibold text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><rect height="14" rx="2" ry="2" width="20" x="2" y="7"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+<span>Career</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+<span>Family</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+<span>Rest</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span>Social</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+<span>Health</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all" onclick="selectFocus(this)">
+<svg class="w-3.5 h-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+<span>Projects</span>
+</button>
+</div>
+<div class="font-mono text-[11px] text-muted pt-2 border-t border-border tabular-nums">
+          +14% Career XP · +6% Load
+        </div>
+</section>
+</aside>
+<!-- CENTER PANE -->
+<main class="flex-1 flex flex-col min-w-0 bg-canvas overflow-hidden">
+<!-- Main Navigation Tabs -->
+<nav class="bg-surface border-b border-border px-5 flex items-center gap-6 shrink-0">
+<a class="py-2.5 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">Story</a>
+<a class="py-2.5 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">Life</a>
+<a class="py-2.5 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">Money</a>
+<a class="py-2.5 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">World</a>
+<a class="py-2.5 text-xs font-semibold text-primary border-b-2 border-primary" href="#">People &amp; Power</a>
+</nav>
+<!-- Sub-nav under "People & Power" -->
+<div class="bg-surface-2/80 border-b border-border px-5 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#relationships">Relationships</a>
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#family-tree">Family Tree</a>
+<a class="px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-sm flex items-center gap-1.5 whitespace-nowrap" href="#politics">
+<span class="unlock-dot !bg-white/90"></span>
+<span>Politics</span>
+</a>
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#acquisitions">Acquisitions</a>
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#legacy-will">Legacy &amp; Will</a>
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#achievements">Achievements</a>
+<a class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors whitespace-nowrap" href="#pension">Pension</a>
+</div>
+<!-- Scrollable Center Content: ALL 5 REDESIGNED PANELS -->
+<div class="flex-1 overflow-y-auto p-5 space-y-5">
+<!-- 1. CITIZEN vs OFFICEHOLDER POLITICS PANEL (UP-47) -->
+<section class="bg-surface border border-border rounded-lg p-5" id="politics">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+<div class="flex items-center gap-2.5">
+<span class="unlock-dot"></span>
+<h1 class="font-serif-heading text-lg font-bold text-ink tracking-tight">Country Political Climate</h1>
+<span class="text-[11px] font-medium bg-surface-2 border border-border text-muted px-2 py-0.5 rounded">Italy · Citizen View</span>
+</div>
+<div class="font-mono text-xs font-medium text-warning bg-surface-2 border border-border px-2.5 py-1 rounded tabular-nums">
+              14 months to General Election
+            </div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+<!-- Ruling Coalition & Seat Bar -->
+<div class="lg:col-span-5 bg-surface-2/60 border border-border rounded-lg p-3.5 flex flex-col justify-between">
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Ruling Coalition</div>
+<div class="text-sm font-bold text-ink">Center-Left Coalition · <span class="font-mono text-primary tabular-nums">58% Seats</span></div>
+<p class="text-xs text-muted mt-1 leading-relaxed">Stable parliamentary majority focused on urban infrastructure, public healthcare, and green transit.</p>
+</div>
+<div class="mt-3">
+<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-surface-3">
+<div class="bg-primary h-full" style="width: 58%" title="Center-Left Coalition: 58%"></div>
+<div class="bg-stress-calm h-full" style="width: 27%" title="Center-Right Bloc: 27%"></div>
+<div class="bg-terracotta h-full" style="width: 15%" title="Independent &amp; Civic: 15%"></div>
+</div>
+<div class="flex justify-between text-[10px] font-mono text-muted mt-1.5 tabular-nums">
+<span>Coalition 58%</span>
+<span>Opposition 27%</span>
+<span>Civic 15%</span>
+</div>
+</div>
+</div>
+<!-- Plain-Language Policy Impact -->
+<div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div class="bg-surface-2/60 border border-border rounded-lg p-3">
+<div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Taxes</div>
+<div class="text-xs font-semibold text-ink mb-1">Moderate Progressive</div>
+<p class="text-[11px] text-muted leading-relaxed">Standard income brackets; 4% green renovation tax credit active.</p>
+</div>
+<div class="bg-surface-2/60 border border-border rounded-lg p-3">
+<div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Healthcare</div>
+<div class="text-xs font-semibold text-positive mb-1">Well-Funded Public</div>
+<p class="text-[11px] text-muted leading-relaxed">Low out-of-pocket costs and subsidized preventive care.</p>
+</div>
+<div class="bg-surface-2/60 border border-border rounded-lg p-3">
+<div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Housing</div>
+<div class="text-xs font-semibold text-warning mb-1">Tight Urban Supply</div>
+<p class="text-[11px] text-muted leading-relaxed">Milan rent caps under debate; mortgage rates steady at 3.4%.</p>
+</div>
+</div>
+</div>
+<!-- Single Deduplicated Voting CTA + Compact Opt-in Banner -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-border">
+<button class="bg-primary hover:bg-primary-hover text-white px-4 py-1.5 rounded text-xs font-medium transition-colors active:scale-95" onclick="showToast('Citizen Vote registered for 2061 General Election')">
+              Cast Citizen Vote
+            </button>
+<div class="flex items-center gap-3 bg-surface-2/70 border border-border rounded-lg px-3.5 py-2">
+<span class="text-xs text-muted">Interested in public office?</span>
+<button class="bg-surface hover:bg-surface-2 text-ink border border-border px-3 py-1 rounded text-xs font-medium transition-colors" onclick="showToast('Political Career path unlocked in Actions')">
+                Explore Political Career
+              </button>
+</div>
+</div>
+</section>
+<!-- 2. CARD-BASED ACQUISITIONS CATALOG (UP-48) -->
+<section class="bg-surface border border-border rounded-lg p-5" id="acquisitions">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+<h2 class="font-serif-heading text-lg font-bold text-ink tracking-tight">Acquisitions Catalog</h2>
+<div class="flex items-center gap-1.5 bg-surface-2 border border-border rounded-lg p-0.5">
+<button class="acq-tab px-2.5 py-1 rounded text-[11px] font-medium bg-surface text-ink shadow-sm" onclick="filterAcq('all', this)">All</button>
+<button class="acq-tab px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink" onclick="filterAcq('vehicles', this)">Vehicles</button>
+<button class="acq-tab px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink" onclick="filterAcq('tech', this)">Tech &amp; Gear</button>
+<button class="acq-tab px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink" onclick="filterAcq('home', this)">Home Comfort</button>
+<button class="acq-tab px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink" onclick="filterAcq('collectibles', this)">Collectibles</button>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3" id="acq-grid">
+<!-- Card 1: Vehicles -->
+<div class="acq-card bg-surface-2/50 border border-border rounded-lg p-3.5 flex flex-col justify-between" data-cat="vehicles">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<h3 class="text-xs font-bold text-ink">Urban EV Compact</h3>
+</div>
+<span class="text-[10px] font-medium text-positive bg-surface border border-border px-1.5 py-0.5 rounded">Affordable</span>
+</div>
+<div class="font-mono text-[11px] text-ink bg-surface border border-border rounded px-2 py-1 inline-block mb-2.5 tabular-nums">
+                  €18,500 · €140/mo
+                </div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">-25% Commute</span>
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">+3 Status</span>
+</div>
+</div>
+<button class="mt-3 w-full bg-surface hover:bg-surface-2 text-ink border border-border py-1.5 rounded text-xs font-medium transition-colors" onclick="showToast('Purchased Urban EV Compact')">Acquire</button>
+</div>
+<!-- Card 2: Tech & Gear -->
+<div class="acq-card bg-surface-2/50 border border-border rounded-lg p-3.5 flex flex-col justify-between" data-cat="tech">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<rect height="14" rx="2" ry="2" width="20" x="2" y="3"></rect>
+<line x1="8" x2="16" y1="21" y2="21"></line>
+<line x1="12" x2="12" y1="17" y2="21"></line>
+</svg>
+<h3 class="text-xs font-bold text-ink">CAD Workstation Pro</h3>
+</div>
+<span class="text-[10px] font-medium text-positive bg-surface border border-border px-1.5 py-0.5 rounded">Affordable</span>
+</div>
+<div class="font-mono text-[11px] text-ink bg-surface border border-border rounded px-2 py-1 inline-block mb-2.5 tabular-nums">
+                  €3,200 · €25/mo
+                </div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">+12% Career XP</span>
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">-10% Load</span>
+</div>
+</div>
+<button class="mt-3 w-full bg-surface hover:bg-surface-2 text-ink border border-border py-1.5 rounded text-xs font-medium transition-colors" onclick="showToast('Purchased CAD Workstation Pro')">Acquire</button>
+</div>
+<!-- Card 3: Home Comfort -->
+<div class="acq-card bg-surface-2/50 border border-border rounded-lg p-3.5 flex flex-col justify-between" data-cat="home">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+<polyline points="9 22 9 12 15 12 15 22"></polyline>
+</svg>
+<h3 class="text-xs font-bold text-ink">Acoustic Studio Suite</h3>
+</div>
+<span class="text-[10px] font-medium text-positive bg-surface border border-border px-1.5 py-0.5 rounded">Affordable</span>
+</div>
+<div class="font-mono text-[11px] text-ink bg-surface border border-border rounded px-2 py-1 inline-block mb-2.5 tabular-nums">
+                  €4,800 · €0/mo
+                </div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">-15% Stress</span>
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">+8% Rest</span>
+</div>
+</div>
+<button class="mt-3 w-full bg-surface hover:bg-surface-2 text-ink border border-border py-1.5 rounded text-xs font-medium transition-colors" onclick="showToast('Purchased Acoustic Studio Suite')">Acquire</button>
+</div>
+<!-- Card 4: Collectibles -->
+<div class="acq-card bg-surface-2/50 border border-border rounded-lg p-3.5 flex flex-col justify-between" data-cat="collectibles">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-terracotta shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+<h3 class="text-xs font-bold text-ink">Mid-Century Monograph</h3>
+</div>
+<span class="text-[10px] font-medium text-warning bg-surface border border-border px-1.5 py-0.5 rounded">Stretch</span>
+</div>
+<div class="font-mono text-[11px] text-ink bg-surface border border-border rounded px-2 py-1 inline-block mb-2.5 tabular-nums">
+                  €12,400 · €15/mo
+                </div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">+6 Status</span>
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-2 py-0.5 rounded">+4% Appreciation</span>
+</div>
+</div>
+<button class="mt-3 w-full bg-surface hover:bg-surface-2 text-ink border border-border py-1.5 rounded text-xs font-medium transition-colors" onclick="showToast('Purchased Mid-Century Monograph')">Acquire</button>
+</div>
+</div>
+</section>
+<!-- 3. LEGACY & WILL PANEL (UP-49) + 5. STAGE-AWARE PENSION PANEL (UP-51) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<!-- 3. Legacy & Will Panel -->
+<section class="lg:col-span-6 bg-surface border border-border rounded-lg p-5 flex flex-col justify-between" id="legacy-will">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<h2 class="font-serif-heading text-lg font-bold text-ink tracking-tight">Legacy &amp; Will</h2>
+<button class="bg-surface hover:bg-surface-2 text-ink border border-border px-3 py-1 rounded text-xs font-medium transition-colors" onclick="openWillModal()">
+                  Edit Will
+                </button>
+</div>
+<!-- Heir & Inheritance Split Bar -->
+<div class="mb-4">
+<div class="flex items-center justify-between text-xs text-muted mb-1.5">
+<span class="font-medium text-ink">Heir &amp; Inheritance Split</span>
+<span class="font-mono text-[11px] tabular-nums">100% Allocated</span>
+</div>
+<div class="w-full h-3 rounded-full overflow-hidden flex bg-surface-3">
+<div class="bg-primary h-full" style="width: 50%" title="Partner: 50%"></div>
+<div class="bg-stress-calm h-full" style="width: 40%" title="Child: 40%"></div>
+<div class="bg-terracotta h-full" style="width: 10%" title="Charity: 10%"></div>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-[11px] text-muted mt-2">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span>Partner <strong class="font-mono text-ink">50%</strong></span>
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-stress-calm"></span>Child <strong class="font-mono text-ink">40%</strong></span>
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-terracotta"></span>Charity <strong class="font-mono text-ink">10%</strong></span>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-3 border-t border-border">
+<div class="bg-surface-2/60 border border-border rounded p-2.5">
+<div class="text-[11px] text-muted">Estate Tax Preview</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">€5,712 <span class="text-[11px] font-normal text-muted">(4.0%)</span></div>
+</div>
+<div class="bg-surface-2/60 border border-border rounded p-2.5">
+<div class="text-[11px] text-muted">Dynasty Score</div>
+<div class="font-mono text-sm font-semibold text-primary tabular-nums mt-0.5">742 pts</div>
+</div>
+</div>
+</section>
+<!-- 5. Stage-Aware Pension & Retirement Panel (UP-51) -->
+<section class="lg:col-span-6 bg-surface border border-border rounded-lg p-5 flex flex-col justify-between" id="pension">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<div class="flex items-center gap-2">
+<h2 class="font-serif-heading text-lg font-bold text-ink tracking-tight">Pension &amp; Retirement</h2>
+<span class="text-[11px] font-medium bg-surface-2 border border-border text-muted px-2 py-0.5 rounded">Accumulation Phase</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 mb-4">
+<div class="bg-surface-2/60 border border-border rounded p-2.5">
+<div class="text-[11px] text-muted">State Pension Credits</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">12 / 35 yrs</div>
+</div>
+<div class="bg-surface-2/60 border border-border rounded p-2.5">
+<div class="text-[11px] text-muted">Private Pension Balance</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">€42,800</div>
+</div>
+</div>
+<!-- Monthly Contribution Slider -->
+<div class="mb-3">
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-medium text-ink">Monthly Contribution</span>
+<span class="font-mono font-semibold text-primary tabular-nums" id="pension-contrib-val">€450 / mo</span>
+</div>
+<input class="w-full accent-[#1B5E3C] cursor-pointer" max="1200" min="100" oninput="updatePension(this.value)" step="50" type="range" value="450"/>
+</div>
+</div>
+<div class="flex items-center justify-between pt-3 border-t border-border">
+<div class="flex items-center gap-1.5 text-xs text-muted">
+<span>Projected Replacement Rate</span>
+<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-surface-2 border border-border text-[10px] font-mono text-ink cursor-help" title="Estimated retirement income as a % of your current net salary at age 67.">i</span>
+</div>
+<span class="font-mono text-sm font-bold text-positive tabular-nums" id="pension-rate-val">64%</span>
+</div>
+</section>
+</div>
+<!-- 4. HALL OF ACHIEVEMENTS & GOALS SHOWCASE (UP-50) -->
+<section class="bg-surface border border-border rounded-lg p-5" id="achievements">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+<h2 class="font-serif-heading text-lg font-bold text-ink tracking-tight">Hall of Achievements &amp; Goals</h2>
+<div class="flex items-center gap-1.5 bg-surface-2 border border-border rounded-lg p-0.5">
+<button class="px-2.5 py-1 rounded text-[11px] font-medium bg-surface text-ink shadow-sm">All</button>
+<button class="px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink">Unlocked</button>
+<button class="px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink">In Progress</button>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<!-- Achievement 1: Unlocked -->
+<div class="bg-surface-2/50 border border-border rounded-lg p-3.5 flex items-center gap-3.5">
+<div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+<svg class="w-11 h-11 -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#E5E1D6" stroke-width="2.5"></circle>
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#166534" stroke-dasharray="97.4" stroke-dashoffset="0" stroke-width="2.5"></circle>
+</svg>
+<svg class="w-4 h-4 text-positive absolute" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<circle cx="12" cy="8" r="7"></circle>
+<polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+</svg>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<h3 class="text-xs font-bold text-ink truncate">Civic Blueprint</h3>
+<span class="text-[10px] font-medium bg-surface border border-border text-positive px-1.5 py-0.5 rounded shrink-0">Rare</span>
+</div>
+<p class="text-[11px] text-muted truncate mt-0.5">Lead a municipal architecture project</p>
+<div class="font-mono text-[10px] text-muted mt-1 tabular-nums">Unlocked 2059-11</div>
+</div>
+</div>
+<!-- Achievement 2: In Progress (72%) -->
+<div class="bg-surface-2/50 border border-border rounded-lg p-3.5 flex items-center gap-3.5">
+<div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+<svg class="w-11 h-11 -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#E5E1D6" stroke-width="2.5"></circle>
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#1B5E3C" stroke-dasharray="97.4" stroke-dashoffset="27.3" stroke-width="2.5"></circle>
+</svg>
+<span class="font-mono text-[10px] font-semibold text-ink absolute tabular-nums">72%</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<h3 class="text-xs font-bold text-ink truncate">Studio Founder</h3>
+<span class="text-[10px] font-medium bg-surface border border-border text-muted px-1.5 py-0.5 rounded shrink-0">Epic</span>
+</div>
+<p class="text-[11px] text-muted truncate mt-0.5">Reach €200,000 net worth</p>
+<div class="font-mono text-[10px] text-muted mt-1 tabular-nums">€142,800 / €200,000</div>
+</div>
+</div>
+<!-- Achievement 3: In Progress (40%) -->
+<div class="bg-surface-2/50 border border-border rounded-lg p-3.5 flex items-center gap-3.5">
+<div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+<svg class="w-11 h-11 -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#E5E1D6" stroke-width="2.5"></circle>
+<circle cx="18" cy="18" fill="none" r="15.5" stroke="#B44B2A" stroke-dasharray="97.4" stroke-dashoffset="58.4" stroke-width="2.5"></circle>
+</svg>
+<span class="font-mono text-[10px] font-semibold text-ink absolute tabular-nums">40%</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between gap-2">
+<h3 class="text-xs font-bold text-ink truncate">Dynasty Anchor</h3>
+<span class="text-[10px] font-medium bg-surface border border-border text-terracotta px-1.5 py-0.5 rounded shrink-0">Milestone</span>
+</div>
+<p class="text-[11px] text-muted truncate mt-0.5">Maintain 5+ close bonds for 10 yrs</p>
+<div class="font-mono text-[10px] text-muted mt-1 tabular-nums">4 / 10 years</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- 3. RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-l border-border bg-surface-2/60 overflow-y-auto p-3 flex flex-col gap-3">
+<!-- Active Opportunities (2) at top -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Active Opportunities</h3>
+<span class="font-mono text-[11px] font-semibold text-primary bg-surface-2 border border-border px-1.5 py-0.5 rounded tabular-nums">2</span>
+</div>
+<div class="space-y-2">
+<div class="p-2.5 rounded bg-surface-2/70 border border-border hover:border-primary/40 transition-colors cursor-pointer" onclick="showToast('Opened Brera Pavilion Bid')">
+<div class="text-xs font-semibold text-ink">Brera Pavilion Bid</div>
+<div class="text-[11px] text-muted mt-0.5">Closes in 2 months · +€8,500</div>
+</div>
+<div class="p-2.5 rounded bg-surface-2/70 border border-border hover:border-primary/40 transition-colors cursor-pointer" onclick="showToast('Opened Civic Design Jury')">
+<div class="text-xs font-semibold text-ink">Civic Design Jury</div>
+<div class="text-[11px] text-muted mt-0.5">Invitation · +6 Reputation</div>
+</div>
+</div>
+</section>
+<!-- 3-Bar Tier-1 Vitals (Health, Stress with #4D5D6E calm slate bar, Load — NO Resilience bar, NO Switch-Focus button) -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Tier-1 Vitals</h3>
+<span class="flex items-center gap-1 text-[11px] font-mono font-medium text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Live
+          </span>
+</div>
+<div class="space-y-3">
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="font-medium text-ink">Health</span>
+<span class="font-mono font-semibold text-ink tabular-nums">92%</span>
+</div>
+<div class="w-full bg-surface-3 h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 92%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="font-medium text-ink">Stress</span>
+<span class="font-mono font-semibold text-ink tabular-nums">22%</span>
+</div>
+<div class="w-full bg-surface-3 h-1.5 rounded-full overflow-hidden">
+<div class="bg-stress-calm h-full rounded-full" style="width: 22%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="font-medium text-ink">Load</span>
+<span class="font-mono font-semibold text-ink tabular-nums">34/95</span>
+</div>
+<div class="w-full bg-surface-3 h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 36%"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Close Bonds List -->
+<section class="bg-surface border border-border rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Close Bonds</h3>
+<span class="font-mono text-[11px] font-medium text-muted tabular-nums">4</span>
+</div>
+<div class="space-y-2">
+<div class="p-2 rounded bg-surface-2/60 border border-border">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-ink">Marco Bellini</span>
+<span class="font-mono text-[11px] font-semibold text-primary tabular-nums">91%</span>
+</div>
+<div class="text-[11px] text-muted mt-0.5">Partner · 35 years</div>
+</div>
+<div class="p-2 rounded bg-surface-2/60 border border-border">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-ink">Sofia Moretti</span>
+<span class="font-mono text-[11px] font-semibold text-primary tabular-nums">95%</span>
+</div>
+<div class="text-[11px] text-muted mt-0.5">Daughter · 6 years</div>
+</div>
+<div class="p-2 rounded bg-surface-2/60 border border-border">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-ink">Giulia Ferri</span>
+<span class="font-mono text-[11px] font-semibold text-primary tabular-nums">86%</span>
+</div>
+<div class="text-[11px] text-muted mt-0.5">Best Friend · 34 years</div>
+</div>
+<div class="p-2 rounded bg-surface-2/60 border border-border">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-ink">Lorenzo Rinaldi</span>
+<span class="font-mono text-[11px] font-semibold text-primary tabular-nums">78%</span>
+</div>
+<div class="text-[11px] text-muted mt-0.5">Studio Partner · 38 years</div>
+</div>
+</div>
+</section>
+</aside>
+</div>
+<!-- 4. CLEAN 32px FOOTER -->
+<footer class="bg-surface border-t border-border flex items-center justify-between w-full px-4 h-8 text-xs shrink-0 z-20">
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-1 text-muted hover:text-ink transition-colors">
+<kbd class="font-mono text-[10px] bg-surface-2 border border-border px-1.5 py-0.5 rounded text-ink">Space</kbd>
+<span>+1m</span>
+</button>
+<button class="flex items-center gap-1 text-muted hover:text-ink transition-colors">
+<kbd class="font-mono text-[10px] bg-surface-2 border border-border px-1.5 py-0.5 rounded text-ink">/</kbd>
+<span>Actions</span>
+</button>
+<button class="flex items-center gap-1 text-muted hover:text-ink transition-colors">
+<kbd class="font-mono text-[10px] bg-surface-2 border border-border px-1.5 py-0.5 rounded text-ink">F5</kbd>
+<span>New Life</span>
+</button>
+<button class="flex items-center gap-1 text-muted hover:text-ink transition-colors">
+<kbd class="font-mono text-[10px] bg-surface-2 border border-border px-1.5 py-0.5 rounded text-ink">B</kbd>
+<span>Book/Log</span>
+</button>
+<button class="flex items-center gap-1 text-muted hover:text-ink transition-colors">
+<kbd class="font-mono text-[10px] bg-surface-2 border border-border px-1.5 py-0.5 rounded text-ink">F2</kbd>
+<span>Settings</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-mono text-[11px] font-medium bg-surface-2 border border-border text-ink px-2 py-0.5 rounded-full">In Progress (2)</span>
+<button aria-label="Notifications" class="relative p-1 text-muted hover:text-ink transition-colors" onclick="showToast('3 unread notifications')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+<path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+</svg>
+<span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-terracotta text-white font-mono text-[9px] flex items-center justify-center">3</span>
+</button>
+<span class="font-mono text-[11px] font-semibold text-muted tabular-nums">Birthseed v2.24.0</span>
+</div>
+</footer>
+<!-- Edit Will Modal -->
+<div class="fixed inset-0 bg-ink/40 hidden items-center justify-center z-50 p-4" id="will-modal">
+<div class="bg-surface border border-border rounded-lg max-w-md w-full p-5 shadow-xl">
+<div class="flex items-center justify-between mb-3">
+<h3 class="font-serif-heading text-lg font-bold text-ink">Edit Will &amp; Inheritance</h3>
+<button class="text-muted hover:text-ink text-sm" onclick="closeWillModal()">✕</button>
+</div>
+<p class="text-xs text-muted mb-4">Adjust estate allocation percentages. Total must equal 100%.</p>
+<div class="space-y-3 mb-4 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-medium text-ink">Partner (Marco Bellini)</span>
+<span class="font-mono font-semibold text-ink">50%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-medium text-ink">Child (Sofia Moretti)</span>
+<span class="font-mono font-semibold text-ink">40%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-medium text-ink">Civic Architecture Charity</span>
+<span class="font-mono font-semibold text-ink">10%</span>
+</div>
+</div>
+<div class="flex justify-end gap-2">
+<button class="px-3 py-1.5 rounded text-xs font-medium border border-border text-ink hover:bg-surface-2" onclick="closeWillModal()">Cancel</button>
+<button class="px-3 py-1.5 rounded text-xs font-medium bg-primary text-white hover:bg-primary-hover" onclick="closeWillModal(); showToast('Will updated')">Save Will</button>
+</div>
+</div>
+</div>
+<!-- Subtle Toast Notification -->
+<div class="fixed bottom-11 right-4 bg-ink text-surface text-xs px-3.5 py-2 rounded shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50" id="toast"></div>
+<script>
+    let isPlaying = false;
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const label = document.getElementById('play-label');
+      const icon = document.getElementById('play-icon');
+      if (isPlaying) {
+        label.textContent = 'Pause';
+        icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+      } else {
+        label.textContent = 'Play';
+        icon.innerHTML = '<polygon points="6 3 20 12 6 21 6 3"></polygon>';
+      }
+    }
+
+    function setSpeed(btn) {
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        b.className = 'speed-btn px-2 py-0.5 rounded text-[11px] font-mono font-medium text-muted hover:text-ink';
+      });
+      btn.className = 'speed-btn px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-surface text-primary shadow-sm border border-border';
+    }
+
+    function toggleAutopilot() {
+      const btn = document.getElementById('autopilot-btn');
+      const dot = btn.querySelector('span:first-child');
+      const active = dot.classList.contains('bg-primary');
+      if (active) {
+        dot.classList.remove('bg-primary');
+        dot.classList.add('bg-muted/50');
+        btn.classList.remove('text-primary', 'border-primary');
+      } else {
+        dot.classList.remove('bg-muted/50');
+        dot.classList.add('bg-primary');
+        btn.classList.add('text-primary', 'border-primary');
+      }
+    }
+
+    function selectFocus(btn) {
+      document.querySelectorAll('.focus-btn').forEach(b => {
+        b.className = 'focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border bg-surface-2/60 hover:bg-surface-2 text-ink text-xs text-left transition-all';
+        const svg = b.querySelector('svg');
+        if (svg) svg.classList.add('text-muted');
+      });
+      btn.className = 'focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border-2 border-primary bg-primary/10 text-primary font-semibold text-xs text-left transition-all';
+      const activeSvg = btn.querySelector('svg');
+      if (activeSvg) activeSvg.classList.remove('text-muted');
+    }
+
+    function filterAcq(cat, btn) {
+      document.querySelectorAll('.acq-tab').forEach(b => {
+        b.className = 'acq-tab px-2.5 py-1 rounded text-[11px] font-medium text-muted hover:text-ink';
+      });
+      btn.className = 'acq-tab px-2.5 py-1 rounded text-[11px] font-medium bg-surface text-ink shadow-sm';
+      document.querySelectorAll('.acq-card').forEach(card => {
+        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'flex' : 'none';
+      });
+    }
+
+    function updatePension(val) {
+      document.getElementById('pension-contrib-val').textContent = '€' + val + ' / mo';
+      const rate = Math.min(88, Math.round(42 + (val / 1200) * 44));
+      document.getElementById('pension-rate-val').textContent = rate + '%';
+    }
+
+    function openWillModal() {
+      const m = document.getElementById('will-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeWillModal() {
+      const m = document.getElementById('will-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+  </script>
+</body></html>

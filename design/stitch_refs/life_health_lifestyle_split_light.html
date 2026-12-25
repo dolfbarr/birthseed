@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — Elena Moretti · Life</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "canvas": "#F7F5F0",
+            "surface": "#FFFFFF",
+            "surface-2": "#EFECE4",
+            "ink": "#141413",
+            "muted": "#4A4944",
+            "primary": "#1B5E3C",
+            "primary-hover": "#154A2F",
+            "terracotta": "#B44B2A",
+            "positive": "#166534",
+            "warning": "#92400E",
+            "negative": "#B91C1C",
+            "stress-calm": "#4D5D6E",
+            "border-hairline": "#E2DED4",
+            "border-strong": "#CFC9BC"
+          },
+          fontFamily: {
+            "serif": ["Newsreader", "Georgia", "serif"],
+            "sans": ["Inter", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F7F5F0;
+      color: #141413;
+    }
+    .font-serif-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .unlock-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #166534;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CFC9BC; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4A4944; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-sans antialiased h-screen flex flex-col overflow-hidden">
+<!-- UNIFIED 48px HEADER BAR -->
+<header class="bg-surface border-b border-border-hairline flex items-center justify-between w-full px-4 h-12 shrink-0">
+<!-- Left: Character Name · Age · City, Country · Date -->
+<div class="flex items-center gap-2 min-w-0">
+<span class="text-sm font-semibold text-ink tracking-tight truncate">Elena Moretti</span>
+<span class="text-muted text-xs">·</span>
+<span class="font-mono text-xs text-muted tabular-nums">Age 34</span>
+<span class="text-muted text-xs">·</span>
+<span class="text-xs text-muted truncate">Milan, Italy</span>
+<span class="text-muted text-xs">·</span>
+<span class="font-mono text-xs font-medium text-ink tabular-nums bg-surface-2 px-2 py-0.5 rounded border border-border-hairline">2060-04</span>
+</div>
+<!-- Center: Forest Green Play + Segmented Speed/Step Track + Constant-Width Autopilot -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 bg-primary text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-primary-hover transition-colors duration-150 active:scale-95" type="button">
+<svg class="w-3.5 h-3.5" fill="currentColor" stroke="none" viewbox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+<span>Play</span>
+</button>
+<div class="flex items-center bg-surface-2 border border-border-hairline rounded p-0.5 font-mono text-xs tabular-nums">
+<button class="px-2 py-1 rounded bg-surface text-primary font-semibold shadow-sm" type="button">1x</button>
+<span class="text-border-strong px-0.5">|</span>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface transition-colors" type="button">+1m</button>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface transition-colors" type="button">+3m</button>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface transition-colors" type="button">+12m</button>
+<span class="text-border-strong px-0.5">|</span>
+<button class="px-2 py-1 rounded font-sans text-xs font-medium text-muted hover:text-primary hover:bg-surface transition-colors" type="button">Next Event</button>
+</div>
+<button class="w-[104px] justify-center inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border-hairline bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors" type="button">
+<span class="w-2 h-2 rounded-full bg-border-strong shrink-0"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Actions (Ctrl+K), Forest Green Save, Settings, Subtle Window Controls -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border-hairline bg-surface text-xs font-medium text-ink hover:bg-surface-2 transition-colors active:scale-95" type="button">
+<span>Actions</span>
+<kbd class="font-mono text-[10px] text-muted bg-surface-2 px-1 py-0.5 rounded border border-border-hairline">Ctrl+K</kbd>
+</button>
+<button class="inline-flex items-center gap-1.5 bg-primary text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-primary-hover transition-colors duration-150 active:scale-95" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+<span>Save</span>
+</button>
+<button aria-label="Settings" class="p-1.5 rounded text-muted hover:text-ink hover:bg-surface-2 transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px] leading-none block">settings</span>
+</button>
+<div class="flex items-center gap-1 pl-2 ml-1 border-l border-border-hairline text-muted">
+<button aria-label="Minimize" class="p-1 rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24"><line x1="5" x2="19" y1="12" y2="12"></line></svg>
+</button>
+<button aria-label="Maximize" class="p-1 rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24"><rect height="14" rx="1" width="14" x="5" y="5"></rect></svg>
+</button>
+<button aria-label="Close" class="p-1 rounded hover:bg-negative/10 hover:text-negative transition-colors" type="button">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+</button>
+</div>
+</div>
+</header>
+<!-- 3-COLUMN WORKSTATION -->
+<div class="flex-1 flex overflow-hidden">
+<!-- LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-r border-border-hairline bg-surface-2/40 overflow-y-auto p-3 space-y-3">
+<!-- Spacious Character Identity Card (avatar cleanly hidden) -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-3">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-1.5">
+<h2 class="font-serif-editorial text-lg font-medium text-ink leading-tight">Elena Moretti</h2>
+<span class="font-mono text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded">Main</span>
+</div>
+<p class="text-xs text-muted mt-0.5">Age 34 · Established Adult</p>
+</div>
+</div>
+<div class="space-y-1 text-xs text-muted pt-2 border-t border-border-hairline">
+<div class="text-ink font-medium">Senior Architect · M.Arch</div>
+<div>Milan, Italy · Italian Citizen</div>
+</div>
+<!-- Origin / Trait Pills -->
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-ink bg-surface-2 border border-border-hairline px-2 py-0.5 rounded">
+<svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+            Spatial Vision
+          </span>
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-ink bg-surface-2 border border-border-hairline px-2 py-0.5 rounded">
+<svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Civic Builder
+          </span>
+</div>
+<!-- Moodlet Chips -->
+<div class="pt-2 border-t border-border-hairline space-y-1.5">
+<div class="text-[10px] font-semibold uppercase tracking-wider text-muted">Active Moodlets</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-positive bg-positive/10 border border-positive/20 px-2 py-0.5 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-positive"></span>
+              Creative Flow
+            </span>
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-ink bg-surface-2 border border-border-hairline px-2 py-0.5 rounded">
+              Well-Rested
+            </span>
+</div>
+</div>
+</section>
+<!-- Finances & 24m Card with Emerald Sparkline -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-[11px] font-semibold text-ink uppercase tracking-wider">Finances &amp; 24m</h3>
+<span class="font-mono text-[11px] font-semibold text-positive bg-positive/10 px-1.5 py-0.5 rounded tabular-nums">+€14,820</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="bg-surface-2/70 border border-border-hairline rounded p-2">
+<div class="text-[11px] text-muted">Liquid Cash</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">€28,450</div>
+</div>
+<div class="bg-surface-2/70 border border-border-hairline rounded p-2">
+<div class="text-[11px] text-muted">Net Worth</div>
+<div class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">€142,900</div>
+</div>
+</div>
+<div class="space-y-1">
+<svg class="w-full h-10 overflow-visible" fill="none" viewbox="0 0 220 36">
+<defs>
+<lineargradient id="nwGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#166534" stop-opacity="0.18"></stop>
+<stop offset="100%" stop-color="#166534" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M0 30 L20 28 L40 27 L60 24 L80 22 L100 23 L120 18 L140 15 L160 13 L180 10 L200 7 L220 4 L220 36 L0 36 Z" fill="url(#nwGrad)"></path>
+<path d="M0 30 L20 28 L40 27 L60 24 L80 22 L100 23 L120 18 L140 15 L160 13 L180 10 L200 7 L220 4" stroke="#166534" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+<circle cx="220" cy="4" fill="#166534" r="2.5"></circle>
+</svg>
+<div class="flex items-center justify-between font-mono text-[10px] text-muted tabular-nums">
+<span>2058-05</span>
+<span>2060-04</span>
+</div>
+</div>
+</section>
+<!-- Monthly Focus 2x3 Grid -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<h3 class="text-[11px] font-semibold text-ink uppercase tracking-wider">Monthly Focus</h3>
+<span class="text-[11px] text-muted">Active</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5" id="monthly-focus-grid">
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-primary bg-primary/10 text-primary text-xs font-semibold transition-colors" data-focus="Career" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><rect height="14" rx="2" ry="2" width="20" x="2" y="7"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+<span>Career</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors" data-focus="Family" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+<span>Family</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors" data-focus="Rest" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+<span>Rest</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors" data-focus="Social" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span>Social</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors" data-focus="Health" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+<span>Health</span>
+</button>
+<button class="focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors" data-focus="Projects" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+<span>Projects</span>
+</button>
+</div>
+<div class="font-mono text-[11px] text-muted pt-1.5 border-t border-border-hairline tabular-nums" id="focus-effect">
+          +14% Architecture XP · +4% Load
+        </div>
+</section>
+</aside>
+<!-- CENTER PANE -->
+<main class="flex-1 min-w-0 flex flex-col overflow-hidden bg-canvas">
+<!-- Primary Underline Tabs -->
+<div class="bg-surface border-b border-border-hairline px-6 shrink-0">
+<nav aria-label="Primary" class="flex items-center gap-6 -mb-px">
+<a class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">Story</a>
+<a class="py-3 text-xs font-semibold text-primary border-b-2 border-primary inline-flex items-center gap-1.5 transition-colors" href="#">
+<span>Life</span>
+<span class="unlock-dot"></span>
+</a>
+<a class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">Money</a>
+<a class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">World</a>
+<a class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors" href="#">People &amp; Power</a>
+</nav>
+</div>
+<!-- Sub-nav under Life: TWO SEPARATE subtabs Health & Lifestyle -->
+<div class="bg-surface-2/60 border-b border-border-hairline px-6 py-2 shrink-0 flex items-center gap-2 overflow-x-auto">
+<button class="px-3 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors" type="button">Profile</button>
+<button class="px-3 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors" type="button">Career</button>
+<button class="px-3 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors" type="button">Education</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors" type="button">
+<svg class="w-3.5 h-3.5 text-terracotta" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+<span>Health</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold bg-surface text-primary border border-border-hairline shadow-sm" type="button">
+<span>Lifestyle</span>
+<span class="unlock-dot"></span>
+</button>
+<button class="px-3 py-1 rounded text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors" type="button">Housing</button>
+</div>
+<!-- Scrollable Workspace Content: Split/Paired Health vs Lifestyle Panels -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6">
+<!-- A. DEDICATED HEALTH PANEL (UP-66 / UP-69) -->
+<section class="space-y-3">
+<div class="flex items-baseline justify-between border-b border-border-hairline pb-2">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-terracotta" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+<h1 class="font-serif-editorial text-xl font-medium text-ink">Health &amp; Clinical Care</h1>
+</div>
+<span class="text-xs text-muted">Clinical status, bio-age delta, insurance &amp; screenings</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<!-- Clinical Status & Bio-Age Delta Card -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-semibold text-ink uppercase tracking-wider">Clinical Status &amp; Bio-Age Delta</h2>
+<span class="font-mono text-[11px] font-semibold text-positive bg-positive/10 px-2 py-0.5 rounded tabular-nums">Optimal</span>
+</div>
+<div class="bg-surface-2/70 border border-border-hairline rounded-lg p-3 flex items-center justify-between">
+<div>
+<div class="text-xs font-semibold text-ink">Effective Bio-Age 32y · <span class="text-positive">-2.0y vs Chronological</span></div>
+<div class="text-[11px] text-muted mt-0.5">Driven by consistent fitness, low resting stress, and preventive care.</div>
+</div>
+<div class="relative group shrink-0 ml-2">
+<button aria-label="Bio-Age Formula" class="p-1 rounded-full text-muted hover:text-ink hover:bg-surface transition-colors" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</button>
+<div class="hidden group-hover:block absolute right-0 top-7 z-20 w-56 bg-ink text-surface text-[11px] rounded p-2 shadow-lg">
+                    Bio-Age = Chronological Age − (Fitness Bonus + Sleep Recovery − Chronic Stress Penalty).
+                  </div>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-2 text-xs">
+<div class="bg-surface-2/50 border border-border-hairline rounded p-2">
+<div class="text-[11px] text-muted">Resting HR</div>
+<div class="font-mono font-semibold text-ink tabular-nums mt-0.5">58 bpm</div>
+</div>
+<div class="bg-surface-2/50 border border-border-hairline rounded p-2">
+<div class="text-[11px] text-muted">Immunity</div>
+<div class="font-mono font-semibold text-positive tabular-nums mt-0.5">92%</div>
+</div>
+<div class="bg-surface-2/50 border border-border-hairline rounded p-2">
+<div class="text-[11px] text-muted">Last Checkup</div>
+<div class="font-mono font-semibold text-ink tabular-nums mt-0.5">2059-11</div>
+</div>
+</div>
+</div>
+<!-- Health Insurance Plan Card -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 flex flex-col justify-between space-y-3">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-semibold text-ink uppercase tracking-wider">Health Insurance Plan</h2>
+<span class="font-mono text-[11px] text-muted">Active Policy</span>
+</div>
+<div class="bg-surface-2/70 border border-border-hairline rounded-lg p-3">
+<div class="text-xs font-semibold text-ink">Regional Comprehensive · Lombardy</div>
+<div class="text-[11px] text-muted mt-0.5">Includes specialist diagnostics, dental, and mental health coverage.</div>
+</div>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<div class="bg-surface-2/50 border border-border-hairline rounded p-2.5">
+<div class="text-[11px] text-muted">Monthly Premium</div>
+<div class="font-mono font-semibold text-ink tabular-nums mt-0.5">€145 / mo</div>
+</div>
+<div class="bg-surface-2/50 border border-border-hairline rounded p-2.5">
+<div class="text-[11px] text-muted">Coverage</div>
+<div class="font-mono font-semibold text-positive tabular-nums mt-0.5">90%</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Clinical Checkups & Screenings CTA Grid -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-semibold text-ink uppercase tracking-wider">Clinical Checkups &amp; Screenings</h2>
+<span class="text-[11px] text-muted">Preventive &amp; clinical interventions</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+<button class="text-left px-3 py-2 rounded border border-border-hairline bg-surface-2/50 hover:bg-surface-2 hover:border-primary/40 transition-colors" type="button">
+<div class="text-xs font-semibold text-ink">Annual Physical</div>
+<div class="font-mono text-[11px] text-muted mt-0.5">€40 · 1 block</div>
+</button>
+<button class="text-left px-3 py-2 rounded border border-border-hairline bg-surface-2/50 hover:bg-surface-2 hover:border-primary/40 transition-colors" type="button">
+<div class="text-xs font-semibold text-ink">Mental Health Therapy</div>
+<div class="font-mono text-[11px] text-muted mt-0.5">€65 · -6 Stress</div>
+</button>
+<button class="text-left px-3 py-2 rounded border border-border-hairline bg-surface-2/50 hover:bg-surface-2 hover:border-primary/40 transition-colors" type="button">
+<div class="text-xs font-semibold text-ink">Dental / Vision</div>
+<div class="font-mono text-[11px] text-muted mt-0.5">€55 · Covered</div>
+</button>
+<button class="text-left px-3 py-2 rounded border border-border-hairline bg-surface-2/50 hover:bg-surface-2 hover:border-primary/40 transition-colors" type="button">
+<div class="text-xs font-semibold text-ink">Rehab / Habit Recovery</div>
+<div class="font-mono text-[11px] text-muted mt-0.5">Clinical · 0% need</div>
+</button>
+<button class="text-left px-3 py-2 rounded border border-border-hairline bg-surface-2/50 hover:bg-surface-2 hover:border-primary/40 transition-colors" type="button">
+<div class="text-xs font-semibold text-ink">Restorative Leave</div>
+<div class="font-mono text-[11px] text-muted mt-0.5">2 wks · -18 Stress</div>
+</button>
+</div>
+</div>
+</section>
+<!-- B. DEDICATED LIFESTYLE PANEL (UP-66 / UP-75 / UP-69 / UP-72) -->
+<section class="space-y-4">
+<div class="flex items-baseline justify-between border-b border-border-hairline pb-2">
+<h2 class="font-serif-editorial text-xl font-medium text-ink">Lifestyle &amp; Daily Rhythm</h2>
+<span class="text-xs text-muted">Living standard, weekly blocks, traits, pets &amp; personal goals</span>
+</div>
+<!-- Unified Living Standard Card + Interactive 40-Block Weekly Life Rhythm -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="space-y-1">
+<div class="text-[11px] font-semibold text-muted uppercase tracking-wider">Living Standard</div>
+<div class="flex items-center gap-3">
+<span class="text-sm font-semibold text-ink">Comfortable · <span class="font-mono tabular-nums">€2,450/mo</span></span>
+<button class="px-2.5 py-1 rounded border border-border-hairline bg-surface-2/70 text-xs font-medium text-ink hover:bg-surface-2 transition-colors" type="button">Change Standard</button>
+</div>
+<p class="text-xs text-muted">Provides a calm home buffer that gently eases monthly stress and supports steady recovery.</p>
+</div>
+<div class="flex items-center gap-3 text-xs bg-surface-2/60 border border-border-hairline rounded px-3 py-2">
+<span class="text-muted">Weekly Total:</span>
+<span class="font-mono font-semibold text-ink tabular-nums" id="rhythm-total">40 / 40 Blocks</span>
+<span class="text-border-strong">|</span>
+<span class="text-muted">Load:</span>
+<span class="font-mono font-semibold text-ink tabular-nums" id="rhythm-load">16 / 24 BW</span>
+</div>
+</div>
+<!-- Interactive 40-Block Weekly Life Rhythm Strip -->
+<div class="space-y-2 pt-3 border-t border-border-hairline">
+<div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+<span class="font-semibold text-ink">Weekly Life Rhythm · 40 Blocks</span>
+<div class="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span> Work 18</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-terracotta"></span> Family 4</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-stress-calm"></span> Sleep/Rest 10</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-positive"></span> Hobbies 3</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-warning"></span> Fitness 3</span>
+<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-border-strong"></span> Social 2</span>
+</div>
+</div>
+<div class="grid gap-1" style="grid-template-columns: repeat(40, minmax(0, 1fr));">
+<!-- 18 Work -->
+<div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div>
+<div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div>
+<div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div><div class="h-4 rounded-sm bg-primary" title="Work"></div>
+<!-- 4 Family -->
+<div class="h-4 rounded-sm bg-terracotta" title="Family"></div><div class="h-4 rounded-sm bg-terracotta" title="Family"></div><div class="h-4 rounded-sm bg-terracotta" title="Family"></div><div class="h-4 rounded-sm bg-terracotta" title="Family"></div>
+<!-- 10 Sleep/Rest -->
+<div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div>
+<div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div><div class="h-4 rounded-sm bg-stress-calm" title="Sleep/Rest"></div>
+<!-- 3 Hobbies -->
+<div class="h-4 rounded-sm bg-positive" title="Hobbies"></div><div class="h-4 rounded-sm bg-positive" title="Hobbies"></div><div class="h-4 rounded-sm bg-positive" title="Hobbies"></div>
+<!-- 3 Fitness -->
+<div class="h-4 rounded-sm bg-warning" title="Fitness"></div><div class="h-4 rounded-sm bg-warning" title="Fitness"></div><div class="h-4 rounded-sm bg-warning" title="Fitness"></div>
+<!-- 2 Social -->
+<div class="h-4 rounded-sm bg-border-strong" title="Social"></div><div class="h-4 rounded-sm bg-border-strong" title="Social"></div>
+</div>
+</div>
+</div>
+<!-- Traits, Hobbies & Routine Card (UP-75) + Pets Card (UP-69) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+<div class="lg:col-span-2 bg-surface border border-border-hairline rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-xs font-semibold text-ink uppercase tracking-wider">Traits, Hobbies &amp; Routine</h3>
+<span class="text-[11px] text-muted">Hover or tap (i) for mechanical effects</span>
+</div>
+<div class="flex flex-wrap gap-2">
+<!-- Open Example Tooltip Clearly Visible -->
+<div class="relative inline-block">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary/10 border border-primary/30 text-xs font-medium text-primary">
+<span>Spatial Vision</span>
+<svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</span>
+<div class="mt-1.5 w-72 bg-ink text-surface text-[11px] rounded px-2.5 py-1.5 shadow-md">
+                    Spatial Vision · +8% Architecture/Design skill gain · -5% project stress
+                  </div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-2 border border-border-hairline text-xs font-medium text-ink self-start">
+<span>Urban Sketching</span>
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-2 border border-border-hairline text-xs font-medium text-ink self-start">
+<span>Morning Espresso &amp; Walk</span>
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-2 border border-border-hairline text-xs font-medium text-ink self-start">
+<span>Pilates (3x/wk)</span>
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</span>
+</div>
+</div>
+<!-- Pets Card (UP-69) -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-xs font-semibold text-ink uppercase tracking-wider">Pets</h3>
+<span class="font-mono text-[11px] text-muted">1 Companion</span>
+</div>
+<div class="bg-surface-2/60 border border-border-hairline rounded p-3 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-ink">Milo · Tabby Cat</span>
+<span class="font-mono text-[11px] text-positive">Age 4</span>
+</div>
+<div class="text-[11px] text-muted">-2.0 Stress/mo · +4% Home Comfort</div>
+</div>
+</div>
+</div>
+<!-- Wishes, Fears & Personal Goals Card (UP-72) -->
+<div class="bg-surface border border-border-hairline rounded-lg p-4 space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-xs font-semibold text-ink uppercase tracking-wider">Wishes, Fears &amp; Personal Goals</h3>
+<p class="text-[11px] text-muted mt-0.5">Active long-term aspirations and custom milestones</p>
+</div>
+<button class="inline-flex items-center gap-1.5 bg-primary text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-primary-hover transition-colors" type="button">
+<span>+ Add Custom Goal</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="bg-surface-2/50 border border-border-hairline rounded-lg p-3 space-y-2">
+<div class="flex items-center justify-between text-xs">
+<span class="font-semibold text-ink">Reach €150,000 Net Worth</span>
+<span class="font-mono text-positive font-semibold tabular-nums">95%</span>
+</div>
+<div class="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-positive rounded-full" style="width: 95%"></div>
+</div>
+<div class="font-mono text-[11px] text-muted tabular-nums">€142,900 / €150,000</div>
+</div>
+<div class="bg-surface-2/50 border border-border-hairline rounded-lg p-3 space-y-2">
+<div class="flex items-center justify-between text-xs">
+<span class="font-semibold text-ink">Lead Civic Design Competition</span>
+<span class="font-mono text-primary font-semibold tabular-nums">60%</span>
+</div>
+<div class="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 60%"></div>
+</div>
+<div class="font-mono text-[11px] text-muted tabular-nums">Phase 2 of 3 · Milan</div>
+</div>
+</div>
+<!-- Sleek Compact Modal Goal Builder Preview -->
+<div class="bg-surface-2/70 border border-border-strong rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2 text-xs">
+<span class="font-mono text-[10px] uppercase tracking-wider bg-surface px-1.5 py-0.5 rounded border border-border-hairline text-muted">Goal Builder</span>
+<span class="font-medium text-ink">Metric:</span>
+<span class="font-mono bg-surface px-2 py-0.5 rounded border border-border-hairline text-ink">Net Worth</span>
+<span class="font-medium text-ink">Target:</span>
+<span class="font-mono bg-surface px-2 py-0.5 rounded border border-border-hairline text-ink tabular-nums">€200,000</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded border border-border-hairline bg-surface text-xs text-muted hover:text-ink" type="button">Cancel</button>
+<button class="px-2.5 py-1 rounded bg-primary text-white text-xs font-semibold hover:bg-primary-hover" type="button">Save Goal</button>
+</div>
+</div>
+</div>
+<!-- Compact Personal Vows, Daily Rituals & Collections Strip -->
+<div class="bg-surface border border-border-hairline rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-ink uppercase tracking-wider text-[11px]">Personal Vows:</span>
+<span class="text-muted">Never sacrifice Sunday family dinner</span>
+</div>
+<span class="text-border-strong hidden sm:inline">|</span>
+<div class="flex items-center gap-2">
+<span class="font-semibold text-ink uppercase tracking-wider text-[11px]">Daily Rituals:</span>
+<span class="text-muted">20m Sketchbook · Evening Read</span>
+</div>
+<span class="text-border-strong hidden sm:inline">|</span>
+<div class="flex items-center gap-2">
+<span class="font-semibold text-ink uppercase tracking-wider text-[11px]">Collections:</span>
+<span class="font-mono text-ink tabular-nums">14 Architectural Monographs</span>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-l border-border-hairline bg-surface-2/40 overflow-y-auto p-3 space-y-3">
+<!-- Top-pinned Active Opportunities (2) Card -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<h3 class="text-[11px] font-semibold text-ink uppercase tracking-wider">Active Opportunities (2)</h3>
+<span class="unlock-dot"></span>
+</div>
+<div class="space-y-2 text-xs">
+<div class="bg-surface-2/60 border border-border-hairline rounded p-2.5 hover:border-primary/40 transition-colors cursor-pointer">
+<div class="font-semibold text-ink">Porta Nuova Pavilion RFP</div>
+<div class="text-[11px] text-muted mt-0.5">Closes in 2 months · +Prestige</div>
+</div>
+<div class="bg-surface-2/60 border border-border-hairline rounded p-2.5 hover:border-primary/40 transition-colors cursor-pointer">
+<div class="font-semibold text-ink">Politecnico Guest Critique</div>
+<div class="text-[11px] text-muted mt-0.5">1-day commitment · +Network</div>
+</div>
+</div>
+</section>
+<!-- Tier-1 Vitals: EXACTLY 3 BARS ONLY -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-[11px] font-semibold text-ink uppercase tracking-wider">Tier-1 Vitals</h3>
+<span class="text-[11px] text-muted">Live</span>
+</div>
+<div class="space-y-3 text-xs">
+<!-- 1. Health 86/100 (#166534) -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="font-medium text-ink">Health</span>
+<span class="font-mono font-semibold text-positive tabular-nums">86/100</span>
+</div>
+<div class="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-positive rounded-full" style="width: 86%"></div>
+</div>
+</div>
+<!-- 2. Stress 28/100 (#4D5D6E calm slate bar + Rest 24 · -0.4/mo target tick) -->
+<div class="pt-2 border-t border-border-hairline">
+<div class="flex items-center justify-between mb-1">
+<span class="font-medium text-ink">Stress</span>
+<span class="font-mono font-semibold text-ink tabular-nums">28/100</span>
+</div>
+<div class="relative h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-stress-calm rounded-full" style="width: 28%"></div>
+<div class="absolute top-0 bottom-0 w-0.5 bg-ink" style="left: 24%" title="Rest Target: 24"></div>
+</div>
+<div class="font-mono text-[10px] text-muted mt-1 tabular-nums">Rest 24 · -0.4/mo</div>
+</div>
+<!-- 3. Load 16/24 BW with (i) icon + Inspect [W] -->
+<div class="pt-2 border-t border-border-hairline">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1">
+<span class="font-medium text-ink">Load</span>
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</div>
+<span class="font-mono font-semibold text-ink tabular-nums">16/24 BW</span>
+</div>
+<div class="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 66.7%"></div>
+</div>
+<div class="flex items-center justify-end mt-1.5">
+<button class="font-mono text-[10px] font-medium text-primary hover:underline" type="button">Inspect [W]</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Close Bonds List -->
+<section class="bg-surface border border-border-hairline rounded-lg p-3.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<h3 class="text-[11px] font-semibold text-ink uppercase tracking-wider">Close Bonds</h3>
+<span class="font-mono text-[11px] text-muted tabular-nums">4</span>
+</div>
+<div class="divide-y divide-border-hairline text-xs">
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Matteo Rossi</div>
+<div class="text-[11px] text-muted">Partner · Age 35</div>
+</div>
+<span class="font-mono font-semibold text-positive tabular-nums">92%</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Clara Moretti</div>
+<div class="text-[11px] text-muted">Mother · Age 62</div>
+</div>
+<span class="font-mono font-semibold text-positive tabular-nums">86%</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Lorenzo Conti</div>
+<div class="text-[11px] text-muted">Studio Partner · Age 38</div>
+</div>
+<span class="font-mono font-semibold text-positive tabular-nums">81%</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Sofia Bellini</div>
+<div class="text-[11px] text-muted">Close Friend · Age 33</div>
+</div>
+<span class="font-mono font-semibold text-ink tabular-nums">76%</span>
+</div>
+</div>
+</section>
+</aside>
+</div>
+<!-- CLEAN 32px FOOTER -->
+<footer class="bg-surface border-t border-border-hairline flex items-center justify-between w-full px-4 h-8 text-xs shrink-0">
+<!-- Left: Clickable <kbd> shortcuts -->
+<div class="flex items-center gap-3 font-mono text-muted tabular-nums">
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-hairline rounded">Space</kbd>
+<span>+1m</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-hairline rounded">/</kbd>
+<span>Actions</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-hairline rounded">B</kbd>
+<span>Book/Log</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-hairline rounded">F2</kbd>
+<span>Settings</span>
+</button>
+</div>
+<!-- Right: In Progress (2) pill, Notifications bell with unread badge 3, ONE quiet Birthseed v2.24.0 stamp -->
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-2 border border-border-hairline text-[11px] font-medium text-ink hover:bg-border-hairline/50 transition-colors" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>In Progress (2)</span>
+</button>
+<button aria-label="Notifications" class="relative p-1 text-muted hover:text-ink transition-colors" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+<span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-terracotta text-white font-mono text-[9px] font-semibold flex items-center justify-center">3</span>
+</button>
+<span class="font-mono text-[11px] text-muted tabular-nums">Birthseed v2.24.0</span>
+</div>
+</footer>
+<script>
+    const focusEffects = {
+      Career: '+14% Architecture XP · +4% Load',
+      Family: '+12% Bond Growth · -3% Stress',
+      Rest: '-14% Stress · +6% Health',
+      Social: '+15% Peer Bonds · +2% Load',
+      Health: '+6% Health · -5% Stress',
+      Projects: '+18% Skill XP · +6% Load'
+    };
+
+    document.querySelectorAll('.focus-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.focus-btn').forEach(b => {
+          b.className = 'focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-border-hairline bg-surface text-muted hover:text-ink hover:bg-surface-2 text-xs font-medium transition-colors';
+        });
+        btn.className = 'focus-btn flex items-center gap-1.5 px-2.5 py-2 rounded border border-primary bg-primary/10 text-primary text-xs font-semibold transition-colors';
+        const key = btn.getAttribute('data-focus');
+        document.getElementById('focus-effect').textContent = focusEffects[key];
+      });
+    });
+  </script>
+</body></html>
