@@ -11,8 +11,8 @@ import (
 func TestV2232GlobalCitiesQueryAndEnginePrefsSetters(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "2.23.2" {
-		t.Fatalf("SimVersion = %q, want 2.23.2", sim.SimVersion)
+	if sim.SimVersion != "3.0.0" {
+		t.Fatalf("SimVersion = %q, want 3.0.0", sim.SimVersion)
 	}
 
 	eng, err := sim.NewPlayableModernEngine(223211, kernel.CadenceQuarterly, sim.LaunchOptions{

@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-25
+
+### Added
+- **Editorial-Analytics Desktop Workstation (`v3.0.0` Major Shell & Panel Overhaul):**
+  - **Unified 48px Topbar & Native Electron Controls:** Integrated Electron window controls directly into the topbar (eliminating the legacy 32px titlebar strip and CLS shift), added inline `#btn-save` checkmark confirmation (`F5` / `Ctrl+S`), restored the `Ctrl+K` / `/` Action Command Palette (`#dlg-actions`), and updated global transport ergonomics (`Space` Play/Pause, `.` +1m step, `1–5` speed hotkeys).
+  - **Editorial Main Menu (`#main-menu-overlay`) & Save/Load Manager (`F9`, `#dlg-save-load`):** Dedicated desktop start/pause overlay with resume preview and full saved-life/branch manager alongside fixed-geometry `780×620` Settings (`F2`, zero tab-jump CLS `<= 0.01`).
+  - **5-Tab Vitals & Wellbeing Inspector (`W`, `#dlg-vitals`):** Compact 3-bar right-rail vital summary expanding into a full multi-tab health, mental wellbeing, habits, allostatic load, and causal breakdown inspector.
+  - **Display-First Interactive Panels & Data Visualizations:** Token-only SVG **Cashflow Sankey** (`#cashflow-sankey-card`), explicit Asset Bucket Donut, **Graded Chronicle** (12-cell importance/tone visual rail matrix across 9 domains), **Unified World Atlas** combining the 186-country Natural Earth 110m choropleth map with country inspection, travel/relocation, and relocated Planners (`Visa Matrix`, `City Compare`, `Tax & FIRE`), **Interactive SVG Family Tree** (`#family-tree-svg` with zoom controls) + clickable **Person Dossier** modal (`#dlg-person-detail`), display-first **University Enrollment** (`#dlg-education-enroll`) & **Property/Mortgage** (`#dlg-property-buy`) modals, separated **Health** vs **Lifestyle** views, **Citizen Politics** progressive drawer, and card-based acquisitions.
+  - **Real-Engine `UIVisibilityDTO` & Persistent Settings (`UP-60`):** Backend-driven progressive disclosure across age/stage milestones (`0–17` vs `18+`), persistent `config.yaml` preferences surviving full Electron cold restarts across ephemeral sidecar ports, and persistent Electron window bounds clamped cleanly across multi-monitor setups.
+- **Full TUI Parity & Craft Polish:** Brought the Bubble Tea TUI to full parity across Launch Studio, Settings, Vitals, Chronology, and Russian hotkey handling (`AUD-17`).
+- **Honest Verification Rigor (`AUD-20`):** Eliminated fake-DOM `>= 0` unit tautologies and silent-skip E2E branches, enforced fail-fast `pageerror` + `console.error` listeners across WebUI and Electron E2E suites, added bounding-box CLS (`<= 0.01`) and RU text-overflow / mid-word-break checks, added a full-lifecycle `v3.0.0` E2E spec, and enforced independent `>= 80%` V8 line coverage for WebUI and Electron separately in `scripts/check_js_coverage.mjs`.
+
+### Changed
+- **Automated Design-System Gate (`scripts/check_design_system.mjs`):** Burned down all hardcoded hex colors, static inline styles, z-index collisions, and raw Unicode dingbats to **0 violations** across 6 WCAG AA/AAA themes (`light`, `obsidian`, `warm-sepia`, `midnight-slate`, `okabe-ito`, `high_contrast`) plus accessibility light variants.
+- **Deferred Legacy Prototypes Pending Dedicated Standalone Updates:** Hidden legacy procedural WebAudio controls (`UP-02`) and prototype SVG avatar (`UP-20`) cleanly until their dedicated standalone releases ship.
+- **Information Architecture Streamlining:** Relocated Decision Planners to `World -> Planners` and SFC Audit Ledger to `Settings -> Tools & Branches`, and promoted `SimVersion` and Electron Desktop to `3.0.0`.
+
+### Fixed
+- **10 P0 Economy Exploits & Playability Deficits (`AUD-01`..`AUD-16`):** Closed critical balance, debt/credit, investment, tax, business, and progression exploits while preserving 100% bit-exact PCG determinism and SFC double-entry ledger conservation.
+- **Electron Linux OS `nativeTheme` Sync & Modal `Escape` Stacking:** Wired `window.birthseedDesktop.getNativeTheme()` into `resolveEffectiveTheme()` so `theme=auto` follows Linux KDE/desktop dark mode accurately on boot, fixed `Escape` key precedence so open `<dialog>` modals close before `#main-menu-overlay`, and added `/favicon.svg` to eliminate browser 404 console errors.
+- **Electron Shell Resilience:** Added bounded automatic sidecar crash recovery (`SidecarSupervisor`), Linux desktop icon & metadata integration, and display-clamped window bounds persistence.
+
+### Security
+- **Hardened Electron & Sidecar Isolation:** Strict `contextIsolation`, `sandbox`, `nodeIntegration: false`, loopback-only `onBeforeRequest` external network blocking, `assertTrustedSender` origin checks on all IPC handlers, bounded PDF export validation, `0600`/`0750` file permissions on saved preferences/bounds, and hardened pack/replay validation.
+
+### Localization
+- **Complete End-to-End Russian Localization & 5-Gate CI Ratchet (`UP-61`):** Achieved 100% EN/RU dictionary parity, zero English prose leaks across DOM text nodes, SVG `<text>`, and accessibility attributes (verified live via Gate 4 TreeWalker E2E scan across all tabs and modals), natural Russian translations for all system actions, family planning options, timeline badges, and Electron menus, plus zero-tofu currency fallbacks on Linux.
+
 ## [2.23.2] - 2026-12-22
 
 ### Added

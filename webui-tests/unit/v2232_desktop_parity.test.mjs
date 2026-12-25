@@ -135,7 +135,7 @@ function makeMiniDOM() {
 
 test('v2.24.0 primary chrome exposes Command Palette (#btn-actions), Settings controls, and Shortcuts modal', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'desktop/electron/package.json'), 'utf8'));
-  assert.match(pkg.version, /^2\.2\d\.\d+$/);
+  assert.match(pkg.version, /^(?:2\.2\d|[3-9]\.\d+)\.\d+$/);
 
   const html = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/index.html'), 'utf8');
   assert.ok(html.includes('id="btn-actions"'), 'Topbar must expose #btn-actions Command Palette trigger (UP-09)');
