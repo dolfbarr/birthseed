@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — People &amp; Power</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#1B5E3C",
+            "background-light": "#f6f8f7",
+            "background-dark": "#131f19",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas: #F7F5F0;
+      --surface: #FFFFFF;
+      --surface-2: #EFECE4;
+      --surface-3: #E5E1D6;
+      --ink: #141413;
+      --muted: #4A4944;
+      --tertiary: #5F5D56;
+      --border: rgba(148, 143, 132, 0.34);
+      --accent: #1B5E3C;
+      --accent-hover: #14482D;
+      --terracotta: #B44B2A;
+      --positive: #166534;
+      --positive-bg: #ECFDF5;
+      --positive-border: #86EFAC;
+      --warning: #92400E;
+      --warning-bg: #FFFBEB;
+      --warning-border: #FCD34D;
+      --negative: #B91C1C;
+      --negative-bg: #FEF2F2;
+      --negative-border: #FCA5A5;
+      --calm-bar: #4D5D6E;
+      --chart-1: #0F5C8C;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-editorial { font-family: 'Newsreader', Georgia, serif; }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
+    .editorial-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+
+    .editorial-well {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+
+    .unlock-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--positive);
+      display: inline-block;
+    }
+
+    .custom-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 32px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 0.375rem;
+      font-size: 0.75rem;
+      line-height: 1.25rem;
+      cursor: pointer;
+    }
+    .custom-select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148, 143, 132, 0.4); border-radius: 9999px; }
+
+    .modal-backdrop {
+      background-color: rgba(20, 20, 19, 0.42);
+      backdrop-filter: blur(2px);
+    }
+
+    .tooltip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .tooltip-box {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 11px;
+      line-height: 1.4;
+      padding: 6px 8px;
+      border-radius: 6px;
+      z-index: 60;
+      transition: opacity 150ms ease;
+      pointer-events: none;
+    }
+    .tooltip-wrap:hover .tooltip-box { visibility: visible; opacity: 1; }
+
+    svg.family-tree-svg text { user-select: none; }
+    .tree-node { cursor: pointer; transition: transform 150ms ease; }
+    .tree-node:hover rect.node-bg { stroke: #1B5E3C; stroke-width: 1.75; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+<!-- 1. SINGLE UNIFIED 48PX HEADER BAR -->
+<header class="h-12 w-full flex items-center justify-between px-4 shrink-0 border-b" style="background-color: var(--surface); border-color: var(--border);">
+<!-- Left: Character Name · Age · City & Country · Current Date -->
+<div class="flex items-center gap-2.5 text-xs">
+<span class="font-serif-editorial text-base font-semibold tracking-tight" style="color: var(--ink);">Elena Rossi</span>
+<span style="color: var(--tertiary);">·</span>
+<span class="font-mono-num font-medium" style="color: var(--muted);">Age 34</span>
+<span style="color: var(--tertiary);">·</span>
+<span style="color: var(--muted);">Milan, Italy</span>
+<span style="color: var(--tertiary);">·</span>
+<span class="font-mono-num px-1.5 py-0.5 rounded text-[11px]" style="background-color: var(--surface-2); color: var(--ink);">2028-04</span>
+</div>
+<!-- Center: Play/Pause · Speed · +1m/+3m/+12m · Next Event · Autopilot -->
+<div class="flex items-center gap-1.5">
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-white bg-primary hover:opacity-90 active:scale-[0.98] transition-all" id="btn-play-pause">
+<span class="material-symbols-outlined text-[16px]" data-icon="play_arrow">play_arrow</span>
+<span>Play</span>
+</button>
+<div class="flex items-center rounded border overflow-hidden text-[11px] font-mono-num" style="border-color: var(--border); background-color: var(--surface-2);">
+<button class="px-2 py-1 font-semibold" style="background-color: var(--surface); color: var(--ink);">1x</button>
+<button class="px-2 py-1 hover:bg-white/60" style="color: var(--muted);">4x</button>
+<button class="px-2 py-1 hover:bg-white/60" style="color: var(--muted);">16x</button>
+</div>
+<div class="flex items-center gap-1 ml-1">
+<button class="px-2 py-1 rounded border text-[11px] font-mono-num hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">+1m</button>
+<button class="px-2 py-1 rounded border text-[11px] font-mono-num hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">+3m</button>
+<button class="px-2 py-1 rounded border text-[11px] font-mono-num hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">+12m</button>
+</div>
+<button class="ml-1 px-2.5 py-1 rounded border text-xs font-medium hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">Next Event</button>
+<button class="ml-1 w-24 py-1 rounded border text-xs font-medium flex items-center justify-center gap-1 hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--muted);">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--tertiary);"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Command Palette · Primary Save · Settings · Window Controls -->
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded border text-xs flex items-center gap-1.5 hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--muted);">
+<span>Command Palette</span>
+<kbd>Ctrl+K</kbd>
+</button>
+<button class="px-3 py-1 rounded text-xs font-medium text-white bg-primary hover:opacity-90 active:scale-[0.98] transition-all flex items-center gap-1">
+<span>Save</span>
+</button>
+<button class="p-1.5 rounded hover:bg-[#EFECE4] transition-colors" style="color: var(--muted);" title="Settings">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+</button>
+<div class="flex items-center gap-0.5 pl-1 border-l" style="border-color: var(--border); color: var(--tertiary);">
+<button class="p-1 rounded hover:bg-[#EFECE4]"><span class="material-symbols-outlined text-[15px]" data-icon="minimize">minimize</span></button>
+<button class="p-1 rounded hover:bg-[#EFECE4]"><span class="material-symbols-outlined text-[15px]" data-icon="crop_square">crop_square</span></button>
+<button class="p-1 rounded hover:bg-[#FEF2F2] hover:text-[#B91C1C]"><span class="material-symbols-outlined text-[15px]" data-icon="close">close</span></button>
+</div>
+</div>
+</header>
+<!-- 2. THREE-COLUMN WORKSTATION SHELL -->
+<div class="flex-1 flex overflow-hidden">
+<!-- LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-r flex flex-col overflow-y-auto scrollbar-thin p-3.5 gap-3.5" style="background-color: var(--surface); border-color: var(--border);">
+<!-- Character Identity Card (avatar hidden) -->
+<div class="editorial-well p-3">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Identity</span>
+<span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded" style="background-color: var(--positive-bg); color: var(--positive); border: 1px solid var(--positive-border);">Thriving</span>
+</div>
+<h2 class="font-serif-editorial text-lg font-semibold leading-tight" style="color: var(--ink);">Elena Rossi</h2>
+<p class="text-xs mt-0.5" style="color: var(--muted);">Senior Architectural Designer · M.Arch</p>
+<div class="mt-2.5 pt-2.5 border-t grid grid-cols-2 gap-2 text-xs" style="border-color: var(--border);">
+<div>
+<div class="text-[10px]" style="color: var(--tertiary);">Partner</div>
+<div class="font-medium truncate" style="color: var(--ink);">Marco Bellini</div>
+</div>
+<div>
+<div class="text-[10px]" style="color: var(--tertiary);">Household</div>
+<div class="font-medium font-mono-num" style="color: var(--ink);">2 Adults</div>
+</div>
+</div>
+</div>
+<!-- Finances & 24m Sparkline -->
+<div class="editorial-card p-3">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[11px] font-semibold" style="color: var(--muted);">Finances</span>
+<span class="text-[11px] font-mono-num" style="color: var(--positive);">+€1,840/mo</span>
+</div>
+<div class="font-mono-num text-xl font-semibold" style="color: var(--ink);">€142,600</div>
+<div class="text-[11px] mb-2" style="color: var(--tertiary);">Net Worth · 24m Trajectory</div>
+<!-- 24m Sparkline SVG -->
+<svg class="w-full h-10 overflow-visible" viewbox="0 0 220 42">
+<polyline fill="none" points="0,36 20,34 40,35 60,30 80,28 100,25 120,26 140,20 160,17 180,14 200,10 220,6" stroke="#0F5C8C" stroke-width="1.75"></polyline>
+<circle cx="220" cy="6" fill="#0F5C8C" r="3"></circle>
+</svg>
+</div>
+<!-- Monthly Focus Grid -->
+<div class="editorial-card p-3">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] font-semibold" style="color: var(--muted);">Monthly Focus</span>
+<span class="text-[11px] font-mono-num" style="color: var(--tertiary);">BW 78%</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 text-[11px]">
+<div class="p-2 rounded border" style="background-color: var(--surface-2); border-color: var(--border);">
+<div style="color: var(--tertiary);">Career</div>
+<div class="font-mono-num font-semibold mt-0.5" style="color: var(--ink);">40%</div>
+</div>
+<div class="p-2 rounded border" style="background-color: var(--positive-bg); border-color: var(--positive-border);">
+<div style="color: var(--positive);">Social</div>
+<div class="font-mono-num font-semibold mt-0.5" style="color: var(--positive);">30%</div>
+</div>
+<div class="p-2 rounded border" style="background-color: var(--surface-2); border-color: var(--border);">
+<div style="color: var(--tertiary);">Health</div>
+<div class="font-mono-num font-semibold mt-0.5" style="color: var(--ink);">20%</div>
+</div>
+<div class="p-2 rounded border" style="background-color: var(--surface-2); border-color: var(--border);">
+<div style="color: var(--tertiary);">Rest</div>
+<div class="font-mono-num font-semibold mt-0.5" style="color: var(--ink);">10%</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- CENTER PANE (FLUID) -->
+<main class="flex-1 flex flex-col overflow-hidden" style="background-color: var(--canvas);">
+<!-- Primary Underline Tabs -->
+<nav class="px-6 pt-2 border-b flex items-center gap-6 shrink-0" style="background-color: var(--surface); border-color: var(--border);">
+<button class="pb-2.5 text-xs font-medium border-b-2 border-transparent hover:text-[#141413]" style="color: var(--muted);">Story</button>
+<button class="pb-2.5 text-xs font-medium border-b-2 border-transparent hover:text-[#141413]" style="color: var(--muted);">Life</button>
+<button class="pb-2.5 text-xs font-medium border-b-2 border-transparent hover:text-[#141413]" style="color: var(--muted);">Money</button>
+<button class="pb-2.5 text-xs font-medium border-b-2 border-transparent hover:text-[#141413]" style="color: var(--muted);">World</button>
+<button class="pb-2.5 text-xs font-semibold border-b-2 text-primary flex items-center gap-1.5" style="border-color: var(--accent);">
+<span>People &amp; Power</span>
+</button>
+</nav>
+<!-- Single-Row 40px .sub-nav -->
+<div class="h-10 px-6 border-b flex items-center justify-between shrink-0" style="background-color: var(--surface-2); border-color: var(--border);">
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded text-xs font-semibold bg-white shadow-sm" onclick="scrollToSection('sec-relationships')" style="color: var(--ink); border: 1px solid var(--border);">Relationships &amp; Circle</button>
+<button class="px-2.5 py-1 rounded text-xs font-medium hover:bg-white/60 flex items-center gap-1.5" onclick="scrollToSection('sec-family-tree')" style="color: var(--muted);">
+<span>Family Tree</span>
+<span class="unlock-dot" title="Newly unlocked"></span>
+</button>
+<button class="px-2.5 py-1 rounded text-xs font-medium hover:bg-white/60" onclick="openDossier('marco')" style="color: var(--muted);">Person Dossier (UP-39)</button>
+</div>
+<div class="text-[11px] font-mono-num" style="color: var(--tertiary);">UP-36 · UP-37 · UP-39 · UP-40 · UP-77</div>
+</div>
+<!-- Scrollable Editorial Canvas -->
+<div class="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-8" id="center-scroll">
+<!-- ============================================================ -->
+<!-- SECTION 1: STRUCTURED RELATIONSHIPS & SOCIAL CIRCLE (UP-36/37/77) -->
+<!-- ============================================================ -->
+<section class="space-y-5" id="sec-relationships">
+<!-- Partner / Household Spotlight Card -->
+<div class="editorial-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<div class="space-y-1.5">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded" style="background-color: var(--surface-2); color: var(--muted);">Household Spotlight</span>
+<span class="text-xs font-mono-num font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--positive-bg); color: var(--positive); border: 1px solid var(--positive-border);">89% Match</span>
+</div>
+<h1 class="font-serif-editorial text-2xl font-semibold tracking-tight" style="color: var(--ink);">
+                Marco Bellini · Partner · Age 35 · Compatibility 89%
+              </h1>
+<p class="text-xs" style="color: var(--muted);">
+                Shared apartment in Brera, Milan · Joint finances active · High alignment on urban lifestyle &amp; long-term family goals.
+              </p>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="px-3.5 py-2 rounded text-xs font-medium border hover:bg-[#EFECE4] transition-colors flex items-center gap-1.5" onclick="openSimpleModal('budget')" style="border-color: var(--border); color: var(--ink);">
+<span class="material-symbols-outlined text-[16px]" data-icon="account_balance_wallet">account_balance_wallet</span>
+<span>Joint Household Budget</span>
+</button>
+<button class="px-3.5 py-2 rounded text-xs font-medium text-white bg-primary hover:opacity-90 active:scale-[0.98] transition-all flex items-center gap-1.5" onclick="openSimpleModal('matchmaking')">
+<span class="material-symbols-outlined text-[16px]" data-icon="favorite">favorite</span>
+<span>Dating &amp; Matchmaking</span>
+</button>
+</div>
+</div>
+<!-- Segmented Category Filter Bar + Sort Dropdown -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-center flex-wrap gap-1.5" id="filter-bar">
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-semibold text-white bg-primary transition-colors" data-filter="all">All (14)</button>
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" data-filter="family" style="border-color: var(--border); color: var(--muted);">Family (5)</button>
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" data-filter="romantic" style="border-color: var(--border); color: var(--muted);">Romantic (1)</button>
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" data-filter="friends" style="border-color: var(--border); color: var(--muted);">Friends (4)</button>
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" data-filter="work" style="border-color: var(--border); color: var(--muted);">Work / Mentors (3)</button>
+<button class="filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" data-filter="rivals" style="border-color: var(--border); color: var(--muted);">Rivals (1)</button>
+</div>
+<div class="relative inline-flex items-center shrink-0">
+<select class="custom-select py-1.5 pl-3 text-xs font-medium" id="sort-select">
+<option value="closeness">Sort: Closeness</option>
+<option value="compatibility">Sort: Compatibility</option>
+<option value="recent">Sort: Recent</option>
+</select>
+<svg class="pointer-events-none absolute right-[10px] w-[14px] h-[14px]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" style="color: var(--muted);" viewbox="0 0 24 24">
+<polyline points="6 9 12 15 18 9"></polyline>
+</svg>
+</div>
+</div>
+<!-- Scannable 2-Column Contact Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" id="contacts-grid">
+<!-- Populated by JS for clean filtering & sorting -->
+</div>
+<!-- Redesigned Social Circle Priority Card (UP-77) -->
+<div class="editorial-card p-5 space-y-3.5">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-serif-editorial text-lg font-semibold" style="color: var(--ink);">Social Circle Priority</h2>
+<p class="text-xs" style="color: var(--muted);">Select where your monthly social bandwidth is anchored. Adjusts Load (BW), relationship decay, and networking odds.</p>
+</div>
+<span class="text-[11px] font-mono-num px-2 py-0.5 rounded" style="background-color: var(--surface-2); color: var(--muted);">UP-77</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="priority-grid">
+<button class="priority-card text-left p-3.5 rounded-lg border-2 transition-all" data-priority="family" style="border-color: var(--accent); background-color: var(--positive-bg);">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold" style="color: var(--ink);">Family</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle" style="color: var(--accent);">check_circle</span>
+</div>
+<div class="space-y-1 text-[11px] font-mono-num" style="color: var(--muted);">
+<div>Load (BW): <span class="font-semibold" style="color: var(--ink);">+6%</span></div>
+<div>Decay: <span class="font-semibold" style="color: var(--positive);">-35% Family</span></div>
+<div>Network Odds: <span class="font-semibold" style="color: var(--ink);">Base</span></div>
+</div>
+</button>
+<button class="priority-card text-left p-3.5 rounded-lg border transition-all hover:bg-[#EFECE4]" data-priority="friends" style="border-color: var(--border); background-color: var(--surface);">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold" style="color: var(--ink);">Friends</span>
+<span class="material-symbols-outlined text-[16px] opacity-30" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+</div>
+<div class="space-y-1 text-[11px] font-mono-num" style="color: var(--muted);">
+<div>Load (BW): <span class="font-semibold" style="color: var(--ink);">+8%</span></div>
+<div>Decay: <span class="font-semibold" style="color: var(--positive);">-40% Friends</span></div>
+<div>Network Odds: <span class="font-semibold" style="color: var(--ink);">+12%</span></div>
+</div>
+</button>
+<button class="priority-card text-left p-3.5 rounded-lg border transition-all hover:bg-[#EFECE4]" data-priority="career" style="border-color: var(--border); background-color: var(--surface);">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold" style="color: var(--ink);">Career Network</span>
+<span class="material-symbols-outlined text-[16px] opacity-30" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+</div>
+<div class="space-y-1 text-[11px] font-mono-num" style="color: var(--muted);">
+<div>Load (BW): <span class="font-semibold" style="color: var(--warning);">+14%</span></div>
+<div>Decay: <span class="font-semibold" style="color: var(--positive);">-30% Work</span></div>
+<div>Network Odds: <span class="font-semibold" style="color: var(--positive);">+35%</span></div>
+</div>
+</button>
+<button class="priority-card text-left p-3.5 rounded-lg border transition-all hover:bg-[#EFECE4]" data-priority="community" style="border-color: var(--border); background-color: var(--surface);">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold" style="color: var(--ink);">Community</span>
+<span class="material-symbols-outlined text-[16px] opacity-30" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+</div>
+<div class="space-y-1 text-[11px] font-mono-num" style="color: var(--muted);">
+<div>Load (BW): <span class="font-semibold" style="color: var(--ink);">+10%</span></div>
+<div>Decay: <span class="font-semibold" style="color: var(--ink);">-15% All</span></div>
+<div>Network Odds: <span class="font-semibold" style="color: var(--positive);">+20% Civic</span></div>
+</div>
+</button>
+</div>
+</div>
+</section>
+<!-- ============================================================ -->
+<!-- SECTION 3: REAL MULTI-GENERATION VISUAL SVG FAMILY TREE (UP-40) -->
+<!-- ============================================================ -->
+<section class="editorial-card p-5 space-y-4" id="sec-family-tree">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-serif-editorial text-xl font-semibold" style="color: var(--ink);">Visual Family Tree</h2>
+<span class="text-[11px] font-mono-num px-2 py-0.5 rounded" style="background-color: var(--surface-2); color: var(--muted);">UP-40</span>
+</div>
+<p class="text-xs" style="color: var(--muted);">Interactive multi-generation SVG canvas. Click any node to open their Person Dossier.</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded border text-xs font-medium hover:bg-[#EFECE4] transition-colors flex items-center gap-1.5" id="btn-dynasty-toggle" style="border-color: var(--border); color: var(--ink);">
+<span class="material-symbols-outlined text-[15px]" data-icon="account_tree">account_tree</span>
+<span>Dynasty Lineage (Gen 1–3)</span>
+</button>
+<div class="flex items-center rounded border overflow-hidden" style="border-color: var(--border); background-color: var(--surface-2);">
+<button class="px-2 py-1 text-xs font-mono-num hover:bg-white" onclick="zoomTree(0.12)" title="Zoom In">+</button>
+<button class="px-2 py-1 text-xs font-mono-num hover:bg-white border-l border-r" onclick="zoomTree(-0.12)" style="border-color: var(--border);" title="Zoom Out">−</button>
+<button class="px-2.5 py-1 text-[11px] hover:bg-white" onclick="resetTree()" title="Reset View">Reset</button>
+</div>
+</div>
+</div>
+<!-- Zoomable / Pannable SVG Canvas -->
+<div class="relative w-full h-[410px] rounded-lg border overflow-hidden cursor-grab active:cursor-grabbing" id="tree-viewport" style="background-color: var(--canvas); border-color: var(--border);">
+<svg class="family-tree-svg w-full h-full" id="family-tree-svg" viewbox="0 0 920 420">
+<g id="tree-pan-zoom" transform="translate(0, 0) scale(1)">
+<!-- Generation Labels -->
+<text fill="#5F5D56" font-family="JetBrains Mono" font-size="10" font-weight="600" x="16" y="48">GEN 1 · GRANDPARENTS</text>
+<text fill="#5F5D56" font-family="JetBrains Mono" font-size="10" font-weight="600" x="16" y="158">GEN 2 · PARENTS</text>
+<text fill="#5F5D56" font-family="JetBrains Mono" font-size="10" font-weight="600" x="16" y="272">GEN 3 · PLAYER &amp; PARTNER</text>
+<text fill="#5F5D56" font-family="JetBrains Mono" font-size="10" font-weight="600" x="16" y="378">GEN 4 · CHILDREN</text>
+<!-- Connector Lines: Grandparents -> Parents -->
+<path d="M 270 72 L 270 86 L 450 86 L 450 72" fill="none" stroke="#948F84" stroke-width="1.5"></path>
+<line stroke="#948F84" stroke-width="1.5" x1="360" x2="360" y1="86" y2="122"></line>
+<!-- Parents Couple Bracket -->
+<path d="M 360 176 L 360 192 L 540 192 L 540 176" fill="none" stroke="#948F84" stroke-width="1.5"></path>
+<line stroke="#948F84" stroke-width="1.5" x1="450" x2="450" y1="192" y2="212"></line>
+<!-- Branch to Elena & Matteo -->
+<path d="M 330 232 L 330 212 L 590 212 L 590 232" fill="none" stroke="#948F84" stroke-width="1.5"></path>
+<!-- Player & Partner Couple Bracket -->
+<path d="M 330 288 L 330 304 L 510 304 L 510 288" fill="none" stroke="#1B5E3C" stroke-width="1.75"></path>
+<line stroke="#1B5E3C" stroke-width="1.75" x1="420" x2="420" y1="304" y2="338"></line>
+<!-- Dashed Ex-Partner Co-Parent Link -->
+<path d="M 330 288 L 330 314 L 180 314 L 180 288" fill="none" stroke="#B44B2A" stroke-dasharray="4 3" stroke-width="1.5"></path>
+<text fill="#B44B2A" font-family="Inter" font-size="9" x="200" y="326">Co-parent link</text>
+<!-- GEN 1 NODES -->
+<g class="tree-node" onclick="openDossier('sofia')">
+<rect class="node-bg" fill="#FFFFFF" height="52" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="150" x="195" y="20"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="207" y="39">Aldo Rossi</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="207" y="54">1938–2019 · Grandfather</text>
+<rect fill="#EFECE4" height="14" rx="3" width="44" x="292" y="26"></rect>
+<text fill="#4A4944" font-family="Inter" font-size="8.5" text-anchor="middle" x="314" y="36">Stoic</text>
+</g>
+<g class="tree-node" onclick="openDossier('sofia')">
+<rect class="node-bg" fill="#FFFFFF" height="52" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="150" x="375" y="20"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="387" y="39">Clara Conti</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="387" y="54">Age 86 · Grandmother</text>
+<rect fill="#EFECE4" height="14" rx="3" width="50" x="467" y="26"></rect>
+<text fill="#4A4944" font-family="Inter" font-size="8.5" text-anchor="middle" x="492" y="36">Artisan</text>
+</g>
+<!-- GEN 2 NODES -->
+<g class="tree-node" onclick="openDossier('sofia')">
+<rect class="node-bg" fill="#FFFFFF" height="54" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="150" x="285" y="122"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="297" y="141">Sofia Rossi</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="297" y="156">Age 62 · Mother</text>
+<rect fill="#ECFDF5" height="14" rx="3" width="52" x="375" y="128"></rect>
+<text fill="#166534" font-family="Inter" font-size="8.5" text-anchor="middle" x="401" y="138">Matriarch</text>
+</g>
+<g class="tree-node" onclick="openDossier('sofia')">
+<rect class="node-bg" fill="#FFFFFF" height="54" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="150" x="465" y="122"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="477" y="141">Lorenzo Rossi</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="477" y="156">Age 64 · Father</text>
+<rect fill="#EFECE4" height="14" rx="3" width="49" x="558" y="128"></rect>
+<text fill="#4A4944" font-family="Inter" font-size="8.5" text-anchor="middle" x="582" y="138">Scholar</text>
+</g>
+<!-- GEN 3 NODES -->
+<g class="tree-node" onclick="openDossier('marco')">
+<rect class="node-bg" fill="#FFFFFF" height="56" rx="6" stroke="#B44B2A" stroke-dasharray="3 2" stroke-width="1.25" width="140" x="105" y="232"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="117" y="251">Davide Moretti</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="117" y="266">Age 36 · Ex-Partner</text>
+<rect fill="#FEF2F2" height="14" rx="3" width="49" x="188" y="238"></rect>
+<text fill="#B91C1C" font-family="Inter" font-size="8.5" text-anchor="middle" x="212" y="248">Restless</text>
+</g>
+<g class="tree-node">
+<rect class="node-bg" fill="#ECFDF5" height="56" rx="6" stroke="#1B5E3C" stroke-width="1.75" width="145" x="260" y="232"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="700" x="272" y="251">Elena Rossi (You)</text>
+<text fill="#166534" font-family="JetBrains Mono" font-size="10" x="272" y="266">Age 34 · Player</text>
+<rect fill="#1B5E3C" height="13" rx="3" width="54" x="342" y="271"></rect>
+<text fill="#FFFFFF" font-family="Inter" font-size="8" text-anchor="middle" x="369" y="280.5">Architect</text>
+</g>
+<g class="tree-node" onclick="openDossier('marco')">
+<rect class="node-bg" fill="#FFFFFF" height="56" rx="6" stroke="#1B5E3C" stroke-width="1.5" width="150" x="435" y="232"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="447" y="251">Marco Bellini</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="447" y="266">Age 35 · Partner</text>
+<rect fill="#ECFDF5" height="14" rx="3" width="51" x="526" y="238"></rect>
+<text fill="#166534" font-family="Inter" font-size="8.5" text-anchor="middle" x="551" y="248">Planner</text>
+</g>
+<g class="tree-node" onclick="openDossier('matteo')">
+<rect class="node-bg" fill="#FFFFFF" height="56" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="145" x="605" y="232"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="617" y="251">Matteo Rossi</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="617" y="266">Age 31 · Brother</text>
+<rect fill="#EFECE4" height="14" rx="3" width="50" x="692" y="238"></rect>
+<text fill="#4A4944" font-family="Inter" font-size="8.5" text-anchor="middle" x="717" y="248">Builder</text>
+</g>
+<!-- GEN 4 NODE -->
+<g class="tree-node" onclick="openDossier('marco')">
+<rect class="node-bg" fill="#FFFFFF" height="54" rx="6" stroke="rgba(148,143,132,0.5)" stroke-width="1.25" width="150" x="345" y="338"></rect>
+<text fill="#141413" font-family="Newsreader" font-size="12" font-weight="600" x="357" y="357">Leo Bellini-Rossi</text>
+<text fill="#4A4944" font-family="JetBrains Mono" font-size="10" x="357" y="372">Age 4 · Son</text>
+<rect fill="#FFFBEB" height="14" rx="3" width="49" x="438" y="344"></rect>
+<text fill="#92400E" font-family="Inter" font-size="8.5" text-anchor="middle" x="462" y="354">Curious</text>
+</g>
+</g>
+</svg>
+</div>
+</section>
+</div>
+</main>
+<!-- RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-l flex flex-col overflow-y-auto scrollbar-thin p-3.5 gap-3.5" style="background-color: var(--surface); border-color: var(--border);">
+<!-- Active Opportunities -->
+<div class="editorial-card p-3">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Opportunities</span>
+<span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded" style="background-color: var(--positive-bg); color: var(--positive);">1 Active</span>
+</div>
+<div class="p-2.5 rounded border text-xs space-y-1.5" style="background-color: var(--surface-2); border-color: var(--border);">
+<div class="font-semibold" style="color: var(--ink);">Biennale Pavilion Pitch</div>
+<p class="text-[11px] leading-snug" style="color: var(--muted);">Marco offered to co-present your sustainable housing brief.</p>
+<button class="text-[11px] font-semibold text-primary hover:underline" onclick="openDossier('marco')">Review with Marco →</button>
+</div>
+</div>
+<!-- Tier-1 Vitals (3 bars ONLY: Health, Stress, Load) -->
+<div class="editorial-card p-3 space-y-3">
+<div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Vitals</div>
+<!-- Health -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span style="color: var(--ink);">Health</span>
+<span class="font-mono-num font-medium" style="color: var(--positive);">88%</span>
+</div>
+<div class="h-2 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+<div class="h-full rounded-full" style="width: 88%; background-color: var(--positive);"></div>
+</div>
+</div>
+<!-- Stress (with resting target tick & calm bar #4D5D6E) -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span style="color: var(--ink);">Stress</span>
+<span class="font-mono-num font-medium" style="color: var(--muted);">28%</span>
+</div>
+<div class="relative h-2 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+<div class="h-full rounded-full" style="width: 28%; background-color: var(--calm-bar);"></div>
+<div class="absolute top-0 bottom-0 w-0.5 bg-[#141413]/50" style="left: 22%;" title="Resting target"></div>
+</div>
+</div>
+<!-- Load -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span style="color: var(--ink);">Load</span>
+<span class="font-mono-num font-medium" style="color: var(--ink);">78%</span>
+</div>
+<div class="h-2 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+<div class="h-full rounded-full" style="width: 78%; background-color: var(--chart-1);"></div>
+</div>
+</div>
+</div>
+<!-- Close Bonds -->
+<div class="editorial-card p-3 space-y-2.5">
+<div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Close Bonds</div>
+<div class="space-y-2 text-xs">
+<button class="w-full flex items-center justify-between p-1.5 rounded hover:bg-[#EFECE4] transition-colors text-left" onclick="openDossier('marco')">
+<div>
+<div class="font-medium" style="color: var(--ink);">Marco Bellini</div>
+<div class="text-[11px]" style="color: var(--tertiary);">Partner · 35</div>
+</div>
+<span class="font-mono-num text-[11px] font-semibold" style="color: var(--positive);">91</span>
+</button>
+<button class="w-full flex items-center justify-between p-1.5 rounded hover:bg-[#EFECE4] transition-colors text-left" onclick="openDossier('sofia')">
+<div>
+<div class="font-medium" style="color: var(--ink);">Sofia Rossi</div>
+<div class="text-[11px]" style="color: var(--tertiary);">Mother · 62</div>
+</div>
+<span class="font-mono-num text-[11px] font-semibold" style="color: var(--positive);">84</span>
+</button>
+<button class="w-full flex items-center justify-between p-1.5 rounded hover:bg-[#EFECE4] transition-colors text-left" onclick="openDossier('chiara')">
+<div>
+<div class="font-medium" style="color: var(--ink);">Chiara Conti</div>
+<div class="text-[11px]" style="color: var(--tertiary);">Close Friend · 33</div>
+</div>
+<span class="font-mono-num text-[11px] font-semibold" style="color: var(--chart-1);">79</span>
+</button>
+</div>
+</div>
+</aside>
+</div>
+<!-- 3. CLEAN 32PX FOOTER -->
+<footer class="h-8 w-full px-4 border-t flex items-center justify-between shrink-0 text-xs" style="background-color: var(--surface); border-color: var(--border);">
+<div class="flex items-center gap-3" style="color: var(--muted);">
+<span class="flex items-center gap-1"><kbd>Space</kbd> Play</span>
+<span class="flex items-center gap-1"><kbd>F5</kbd> Save</span>
+<span class="flex items-center gap-1"><kbd>Ctrl+K</kbd> Commands</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-[11px] font-mono-num px-2 py-0.5 rounded hover:bg-[#EFECE4]" style="color: var(--ink);">In Progress (2)</button>
+<button class="flex items-center gap-1 text-[11px] hover:text-[#141413]" style="color: var(--muted);">
+<span class="material-symbols-outlined text-[15px]" data-icon="notifications">notifications</span>
+<span>Notifications</span>
+<span class="font-mono-num text-[10px] px-1.5 rounded-full text-white bg-primary">3</span>
+</button>
+<span class="font-mono-num text-[11px]" style="color: var(--tertiary);">Birthseed v2.24.0</span>
+</div>
+</footer>
+<!-- ============================================================ -->
+<!-- SECTION 2: DETAILED PERSON / NPC DOSSIER MODAL (#dlg-person-detail) -->
+<!-- ============================================================ -->
+<div class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" id="dlg-person-detail">
+<div class="w-full max-w-[740px] max-h-[901px] flex flex-col rounded-xl shadow-2xl overflow-hidden" style="background-color: var(--surface); border: 1px solid var(--border);">
+<!-- Modal Header -->
+<div class="px-6 py-4 border-b flex items-start justify-between gap-4 shrink-0" style="background-color: var(--surface-2); border-color: var(--border);">
+<div>
+<div class="text-[11px] font-mono-num uppercase tracking-wider mb-0.5" style="color: var(--tertiary);">Person Dossier · UP-39</div>
+<h3 class="font-serif-editorial text-xl font-semibold" id="dossier-header" style="color: var(--ink);">
+            Marco Bellini · Partner · Age 35 · Milan, Italy · Urban Planner · M.Sc.
+          </h3>
+</div>
+<button aria-label="Close dossier" class="p-1.5 rounded hover:bg-white transition-colors" onclick="closeDossier()" style="color: var(--muted);">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-5">
+<!-- 4 Relationship Axis Bars + Compatibility Breakdown Card -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- 4 Relationship Axis Bars -->
+<div class="editorial-card p-4 space-y-3">
+<div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Relationship Axes</div>
+<div class="space-y-2.5 text-xs" id="dossier-axes"></div>
+</div>
+<!-- Compatibility Breakdown Card -->
+<div class="editorial-card p-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Compatibility Breakdown</span>
+<span class="tooltip-wrap cursor-help">
+<span class="w-4 h-4 rounded-full border text-[10px] font-mono-num inline-flex items-center justify-center" style="border-color: var(--border); color: var(--muted);">i</span>
+<span class="tooltip-box">Weighted score combining core values, daily lifestyle cadence, shared interests, and interpersonal chemistry.</span>
+</span>
+</div>
+<span class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-full" id="dossier-compat-badge" style="background-color: var(--positive-bg); color: var(--positive); border: 1px solid var(--positive-border);">89%</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-xs" id="dossier-compat-subs"></div>
+</div>
+</div>
+<!-- Personality Traits Pills -->
+<div class="space-y-2">
+<div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Personality Traits</div>
+<div class="flex flex-wrap gap-1.5" id="dossier-traits"></div>
+</div>
+<!-- Shared History & Milestones + Financial/Family Ties -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="editorial-well p-4 space-y-2">
+<div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Shared History &amp; Milestones</div>
+<ul class="space-y-1.5 text-xs" id="dossier-milestones" style="color: var(--ink);"></ul>
+</div>
+<div class="editorial-well p-4 space-y-2">
+<div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--tertiary);">Financial &amp; Family Ties</div>
+<ul class="space-y-1.5 text-xs" id="dossier-ties" style="color: var(--ink);"></ul>
+</div>
+</div>
+</div>
+<!-- Contextual Social Interaction Buttons -->
+<div class="px-6 py-3.5 border-t flex items-center justify-between gap-2 shrink-0" style="background-color: var(--surface-2); border-color: var(--border);">
+<div class="flex items-center gap-2 flex-wrap">
+<button class="px-3 py-1.5 rounded text-xs font-medium text-white bg-primary hover:opacity-90 transition-opacity">Spend Quality Time</button>
+<button class="px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">Deep Conversation</button>
+<button class="px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">Collaborate</button>
+</div>
+<button class="px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4]" onclick="closeDossier()" style="border-color: var(--border); color: var(--muted);">Close</button>
+</div>
+</div>
+</div>
+<!-- Lightweight Display-First Modal for Spotlight CTAs -->
+<div class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" id="dlg-simple">
+<div class="w-full max-w-md rounded-xl shadow-xl p-5 space-y-3" style="background-color: var(--surface); border: 1px solid var(--border);">
+<div class="flex items-center justify-between">
+<h3 class="font-serif-editorial text-lg font-semibold" id="simple-title" style="color: var(--ink);">Modal</h3>
+<button class="p-1 rounded hover:bg-[#EFECE4]" onclick="document.getElementById('dlg-simple').classList.add('hidden')">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+</button>
+</div>
+<p class="text-xs leading-relaxed" id="simple-body" style="color: var(--muted);"></p>
+<div class="pt-2 flex justify-end">
+<button class="px-3.5 py-1.5 rounded text-xs font-medium text-white bg-primary" onclick="document.getElementById('dlg-simple').classList.add('hidden')">Done</button>
+</div>
+</div>
+</div>
+<script>
+    const CONTACTS = [
+      {
+        id: "marco",
+        name: "Marco Bellini",
+        role: "Partner",
+        age: 35,
+        category: "romantic",
+        city: "Milan, Italy",
+        job: "Urban Planner · M.Sc.",
+        compat: 89,
+        closeness: 91,
+        trust: 88,
+        romance: 85,
+        respect: 90,
+        recent: 1,
+        subs: { Values: 92, Lifestyle: 88, "Shared Interests": 86, Chemistry: 90 },
+        traits: ["Methodical", "Civic-Minded", "Warm", "Patient"],
+        milestones: ["2024-06 · Met at Milan Design Week", "2025-09 · Moved in together in Brera", "2027-03 · Welcomed son Leo"],
+        ties: ["Joint Household Budget (€6,400/mo)", "Co-parent of Leo Bellini-Rossi (Age 4)"]
+      },
+      {
+        id: "sofia",
+        name: "Sofia Rossi",
+        role: "Mother",
+        age: 62,
+        category: "family",
+        city: "Bologna, Italy",
+        job: "Retired Art Historian",
+        compat: 82,
+        closeness: 84,
+        trust: 92,
+        romance: 0,
+        respect: 89,
+        recent: 2,
+        subs: { Values: 88, Lifestyle: 74, "Shared Interests": 85, Chemistry: 81 },
+        traits: ["Nurturing", "Traditional", "Perceptive"],
+        milestones: ["1994-05 · Childhood mentorship in Bologna", "2026-11 · Hosted family winter gathering"],
+        ties: ["Family Trust Beneficiary", "Weekly Sunday Call"]
+      },
+      {
+        id: "chiara",
+        name: "Chiara Conti",
+        role: "Close Friend",
+        age: 33,
+        category: "friends",
+        city: "Milan, Italy",
+        job: "Editorial Photographer",
+        compat: 86,
+        closeness: 79,
+        trust: 84,
+        romance: 12,
+        respect: 82,
+        recent: 3,
+        subs: { Values: 84, Lifestyle: 90, "Shared Interests": 88, Chemistry: 82 },
+        traits: ["Creative", "Spontaneous", "Loyal"],
+        milestones: ["2016-09 · University studio partner", "2027-08 · Co-curated Navigli exhibition"],
+        ties: ["Shared Studio Lease (2022–2025)"]
+      },
+      {
+        id: "lucas",
+        name: "Lucas Vance",
+        role: "Mentor",
+        age: 48,
+        category: "work",
+        city: "Zurich, Switzerland",
+        job: "Principal Architect",
+        compat: 78,
+        closeness: 68,
+        trust: 85,
+        romance: 0,
+        respect: 94,
+        recent: 4,
+        subs: { Values: 80, Lifestyle: 70, "Shared Interests": 92, Chemistry: 70 },
+        traits: ["Rigorous", "Strategic", "Direct"],
+        milestones: ["2023-02 · Recommended Elena for Senior role", "2028-01 · Endorsed Biennale brief"],
+        ties: ["Professional Reference · Studio Vance"]
+      },
+      {
+        id: "matteo",
+        name: "Matteo Rossi",
+        role: "Brother",
+        age: 31,
+        category: "family",
+        city: "Turin, Italy",
+        job: "Structural Engineer",
+        compat: 74,
+        closeness: 76,
+        trust: 80,
+        romance: 0,
+        respect: 77,
+        recent: 5,
+        subs: { Values: 76, Lifestyle: 72, "Shared Interests": 78, Chemistry: 70 },
+        traits: ["Pragmatic", "Dry Humor", "Reliable"],
+        milestones: ["2025-04 · Helped renovate Brera apartment"],
+        ties: ["Sibling · Rossi Family Lineage"]
+      },
+      {
+        id: "giulia",
+        name: "Giulia Ferri",
+        role: "Rival",
+        age: 36,
+        category: "rivals",
+        city: "Milan, Italy",
+        job: "Design Director",
+        compat: 41,
+        closeness: 22,
+        trust: 18,
+        romance: 0,
+        respect: 64,
+        recent: 6,
+        subs: { Values: 38, Lifestyle: 55, "Shared Interests": 62, Chemistry: 25 },
+        traits: ["Ambitious", "Competitive", "Sharp"],
+        milestones: ["2027-05 · Competed for Porta Nuova tender"],
+        ties: ["Industry Competitor · Milan Chamber"]
+      }
+    ];
+
+    let activeFilter = "all";
+    let activeSort = "closeness";
+
+    function renderContacts() {
+      const grid = document.getElementById("contacts-grid");
+      let list = CONTACTS.filter(c => activeFilter === "all" || c.category === activeFilter);
+      list.sort((a, b) => {
+        if (activeSort === "closeness") return b.closeness - a.closeness;
+        if (activeSort === "compatibility") return b.compat - a.compat;
+        return a.recent - b.recent;
+      });
+
+      grid.innerHTML = list.map(c => {
+        const compatStyle = c.compat >= 80
+          ? "background-color: var(--positive-bg); color: var(--positive); border: 1px solid var(--positive-border);"
+          : c.compat >= 60
+            ? "background-color: var(--surface-2); color: var(--ink); border: 1px solid var(--border);"
+            : "background-color: var(--negative-bg); color: var(--negative); border: 1px solid var(--negative-border);";
+
+        return `
+          <div class="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#1B5E3C]/50 transition-colors">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-serif-editorial text-base font-semibold leading-snug" style="color: var(--ink);">
+                  ${c.name} · ${c.role} · ${c.age}
+                </h3>
+                <p class="text-[11px] mt-0.5" style="color: var(--muted);">${c.job}</p>
+              </div>
+              <span class="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style="${compatStyle}">
+                ${c.compat}% Match
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-[11px]">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span style="color: var(--tertiary);">Closeness</span>
+                  <span class="font-mono-num font-medium" style="color: var(--ink);">${c.closeness}</span>
+                </div>
+                <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+                  <div class="h-full rounded-full" style="width: ${c.closeness}%; background-color: var(--accent);"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span style="color: var(--tertiary);">Trust</span>
+                  <span class="font-mono-num font-medium" style="color: var(--ink);">${c.trust}</span>
+                </div>
+                <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+                  <div class="h-full rounded-full" style="width: ${c.trust}%; background-color: var(--chart-1);"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t flex items-center justify-between gap-2" style="border-color: var(--border);">
+              <button onclick="openDossier('${c.id}')" class="px-2.5 py-1 rounded text-xs font-medium border hover:bg-[#EFECE4] transition-colors" style="border-color: var(--border); color: var(--ink);">
+                Inspect Dossier
+              </button>
+              <button class="px-2.5 py-1 rounded text-xs font-medium text-primary hover:bg-[#ECFDF5] transition-colors">
+                Spend Time
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = "filter-btn px-3 py-1.5 rounded text-xs font-medium border bg-white hover:bg-[#EFECE4] transition-colors";
+          b.style.borderColor = "var(--border)";
+          b.style.color = "var(--muted)";
+        });
+        btn.className = "filter-btn px-3 py-1.5 rounded text-xs font-semibold text-white bg-primary transition-colors";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+        renderContacts();
+      });
+    });
+
+    document.getElementById("sort-select").addEventListener("change", (e) => {
+      activeSort = e.target.value;
+      renderContacts();
+    });
+
+    // Social Circle Priority Selector
+    document.querySelectorAll(".priority-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".priority-card").forEach(c => {
+          c.style.borderColor = "var(--border)";
+          c.style.backgroundColor = "var(--surface)";
+          c.classList.remove("border-2");
+          c.classList.add("border");
+          const icon = c.querySelector(".material-symbols-outlined");
+          icon.textContent = "radio_button_unchecked";
+          icon.classList.add("opacity-30");
+          icon.style.color = "";
+        });
+        card.classList.remove("border");
+        card.classList.add("border-2");
+        card.style.borderColor = "var(--accent)";
+        card.style.backgroundColor = "var(--positive-bg)";
+        const icon = card.querySelector(".material-symbols-outlined");
+        icon.textContent = "check_circle";
+        icon.classList.remove("opacity-30");
+        icon.style.color = "var(--accent)";
+      });
+    });
+
+    // Person Dossier Modal (#dlg-person-detail)
+    function openDossier(id) {
+      const p = CONTACTS.find(c => c.id === id) || CONTACTS[0];
+      document.getElementById("dossier-header").textContent =
+        `${p.name} · ${p.role} · Age ${p.age} · ${p.city} · ${p.job}`;
+      document.getElementById("dossier-compat-badge").textContent = `${p.compat}%`;
+
+      const axes = [
+        { label: "Closeness", val: p.closeness, color: "var(--accent)" },
+        { label: "Trust", val: p.trust, color: "var(--chart-1)" },
+        { label: "Romance", val: p.romance, color: "var(--terracotta)" },
+        { label: "Respect", val: p.respect, color: "var(--positive)" }
+      ];
+      document.getElementById("dossier-axes").innerHTML = axes.map(a => `
+        <div>
+          <div class="flex justify-between mb-1">
+            <span style="color: var(--ink);">${a.label}</span>
+            <span class="font-mono-num font-semibold" style="color: var(--ink);">${a.val}</span>
+          </div>
+          <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--surface-3);">
+            <div class="h-full rounded-full" style="width: ${a.val}%; background-color: ${a.color};"></div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("dossier-compat-subs").innerHTML = Object.entries(p.subs).map(([k, v]) => `
+        <div class="p-2 rounded border" style="background-color: var(--surface-2); border-color: var(--border);">
+          <div class="text-[11px]" style="color: var(--muted);">${k}</div>
+          <div class="font-mono-num text-sm font-semibold" style="color: var(--ink);">${v}%</div>
+        </div>
+      `).join("");
+
+      document.getElementById("dossier-traits").innerHTML = p.traits.map(t => `
+        <span class="px-2.5 py-1 rounded-full text-xs font-medium border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--ink);">${t}</span>
+      `).join("");
+
+      document.getElementById("dossier-milestones").innerHTML = p.milestones.map(m => `<li>• ${m}</li>`).join("");
+      document.getElementById("dossier-ties").innerHTML = p.ties.map(t => `<li>• ${t}</li>`).join("");
+
+      document.getElementById("dlg-person-detail").classList.remove("hidden");
+    }
+
+    function closeDossier() {
+      document.getElementById("dlg-person-detail").classList.add("hidden");
+    }
+
+    function openSimpleModal(type) {
+      const title = document.getElementById("simple-title");
+      const body = document.getElementById("simple-body");
+      if (type === "budget") {
+        title.textContent = "Joint Household Budget · Rossi-Bellini";
+        body.textContent = "Combined monthly net inflow: €9,200 · Shared housing & utilities: €2,450 · Childcare (Leo): €850 · Joint savings rate: 31% (€2,850/mo).";
+      } else {
+        title.textContent = "Dating & Matchmaking";
+        body.textContent = "You are currently in a committed partnership with Marco Bellini (89% Compatibility). Relationship stability is high; matchmaking pool is paused.";
+      }
+      document.getElementById("dlg-simple").classList.remove("hidden");
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // SVG Family Tree Zoom & Pan
+    let treeScale = 1, treeX = 0, treeY = 0, isDragging = false, startX = 0, startY = 0;
+    const panZoomGroup = document.getElementById("tree-pan-zoom");
+    const viewport = document.getElementById("tree-viewport");
+
+    function updateTreeTransform() {
+      panZoomGroup.setAttribute("transform", `translate(${treeX}, ${treeY}) scale(${treeScale})`);
+    }
+    function zoomTree(delta) {
+      treeScale = Math.min(1.6, Math.max(0.65, treeScale + delta));
+      updateTreeTransform();
+    }
+    function resetTree() {
+      treeScale = 1; treeX = 0; treeY = 0;
+      updateTreeTransform();
+    }
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".tree-node")) return;
+      isDragging = true;
+      startX = e.clientX - treeX;
+      startY = e.clientY - treeY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      treeX = e.clientX - startX;
+      treeY = e.clientY - startY;
+      updateTreeTransform();
+    });
+    window.addEventListener("mouseup", () => { isDragging = false; });
+
+    document.getElementById("btn-dynasty-toggle").addEventListener("click", function() {
+      this.classList.toggle("bg-primary");
+      this.classList.toggle("text-white");
+    });
+
+    // Initial render
+    renderContacts();
+  </script>
+</body></html>

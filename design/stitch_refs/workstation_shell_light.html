@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed — Elena Moretti · Chronicle</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "canvas": "#F7F5F0",
+            "surface": "#FFFFFF",
+            "surface-2": "#EFECE4",
+            "surface-3": "#E5E1D6",
+            "ink": "#141413",
+            "muted": "#4A4944",
+            "primary": "#1B5E3C",
+            "primary-hover": "#154A2F",
+            "on-primary": "#FFFFFF",
+            "terracotta": "#B44B2A",
+            "positive": "#166534",
+            "warning": "#92400E",
+            "negative": "#B91C1C",
+            "stress-slate": "#4D5D6E",
+            "chart-1": "#0F5C8C",
+            "border-subtle": "#E5E1D6",
+            "border-strong": "#D4CFC2"
+          },
+          fontFamily: {
+            "display": ["Newsreader", "Georgia", "serif"],
+            "serif": ["Newsreader", "Georgia", "serif"],
+            "sans": ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F7F5F0;
+      color: #141413;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .unlock-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #166534;
+      display: inline-block;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4CFC2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8B2A4;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink h-screen w-screen overflow-hidden flex flex-col select-none">
+<!-- 1. SINGLE UNIFIED 48px HEADER BAR -->
+<header class="bg-surface border-b border-border-subtle flex items-center justify-between w-full px-4 h-12 shrink-0 z-20">
+<!-- Left: Character Name, Age, City & Country, Date chip -->
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="flex items-center gap-2 text-sm font-semibold text-ink tracking-tight truncate">
+<span>Elena Moretti</span>
+<span class="text-border-strong font-normal">·</span>
+<span class="text-xs font-medium text-muted">Age 34</span>
+<span class="text-border-strong font-normal">·</span>
+<span class="text-xs font-medium text-muted truncate">Milan, Italy</span>
+</div>
+<div class="h-3.5 w-px bg-border-subtle"></div>
+<span class="font-mono tabular-nums text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">2060-04</span>
+</div>
+<!-- Center: Play primary button, segmented speed/step track, constant-width Autopilot chip -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors duration-150 active:scale-95" id="playToggleBtn" type="button">
+<svg class="w-3.5 h-3.5" fill="none" id="playIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24">
+<polygon points="6 3 20 12 6 21 6 3"></polygon>
+</svg>
+<span id="playLabel">Play</span>
+</button>
+<div class="flex items-center bg-surface-2 border border-border-subtle rounded-lg p-0.5 text-xs font-mono tabular-nums">
+<button class="speed-btn px-2 py-1 rounded bg-surface text-primary font-semibold shadow-sm" data-speed="1x" type="button">1x</button>
+<div class="w-px h-3.5 bg-border-strong mx-0.5"></div>
+<button class="speed-btn px-2 py-1 rounded text-muted hover:text-ink transition-colors" data-speed="+1m" type="button">+1m</button>
+<button class="speed-btn px-2 py-1 rounded text-muted hover:text-ink transition-colors" data-speed="+3m" type="button">+3m</button>
+<button class="speed-btn px-2 py-1 rounded text-muted hover:text-ink transition-colors" data-speed="+12m" type="button">+12m</button>
+<div class="w-px h-3.5 bg-border-strong mx-0.5"></div>
+<button class="speed-btn px-2 py-1 rounded font-sans text-muted hover:text-ink transition-colors" data-speed="Next Event" type="button">Next Event</button>
+</div>
+<button aria-pressed="false" class="w-[104px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-subtle bg-surface-2/60 hover:bg-surface-2 text-xs font-medium text-muted transition-colors" id="autopilotToggleBtn" type="button">
+<span class="w-2 h-2 rounded-full bg-border-strong transition-colors" id="autopilotDot"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Actions (Ctrl+K), Save (F5), Settings gear, subtle integrated window controls -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-ink bg-surface border border-border-strong rounded-lg hover:bg-surface-2/60 transition-colors active:scale-95 whitespace-nowrap" type="button">
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+</svg>
+<span>Actions</span>
+<kbd class="font-mono text-[10px] text-muted bg-surface-2 px-1 py-0.5 rounded border border-border-subtle">Ctrl+K</kbd>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-on-primary bg-primary hover:bg-primary-hover rounded-lg transition-colors active:scale-95 whitespace-nowrap" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+<polyline points="17 21 17 13 7 13 7 21"></polyline>
+<polyline points="7 3 7 8 15 8"></polyline>
+</svg>
+<span>Save</span>
+</button>
+<button aria-label="Settings" class="p-1.5 text-muted hover:text-ink hover:bg-surface-2/70 rounded-lg transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px] leading-none">settings</span>
+</button>
+<div class="h-4 w-px bg-border-subtle ml-0.5"></div>
+<!-- Subtle integrated right-edge window controls -->
+<div class="flex items-center gap-0.5 pl-0.5 text-muted">
+<button aria-label="Minimize" class="w-6 h-6 inline-flex items-center justify-center rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewbox="0 0 24 24"><line x1="5" x2="19" y1="12" y2="12"></line></svg>
+</button>
+<button aria-label="Maximize" class="w-6 h-6 inline-flex items-center justify-center rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="1.75" viewbox="0 0 24 24"><rect height="16" rx="1" width="16" x="4" y="4"></rect></svg>
+</button>
+<button aria-label="Close" class="w-6 h-6 inline-flex items-center justify-center rounded hover:bg-negative/10 hover:text-negative transition-colors" type="button">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewbox="0 0 24 24"><line x1="6" x2="18" y1="6" y2="18"></line><line x1="18" x2="6" y1="6" y2="18"></line></svg>
+</button>
+</div>
+</div>
+</header>
+<!-- MAIN 3-COLUMN WORKSTATION -->
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<!-- 2. LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-r border-border-subtle bg-canvas overflow-y-auto p-3 flex flex-col gap-3">
+<!-- Spacious Character Identity Card (NO procedural avatar box) -->
+<section class="bg-surface border border-border-subtle rounded-xl p-3.5">
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="min-w-0">
+<h2 class="text-sm font-semibold text-ink truncate">Elena Moretti</h2>
+<p class="text-xs text-muted mt-0.5">Age 34 · Established Adult</p>
+</div>
+<span class="shrink-0 max-w-[72px] truncate px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-surface-2 text-ink border border-border-subtle" title="Main Timeline">Main</span>
+</div>
+<div class="space-y-1 text-xs text-muted pb-2.5 border-b border-border-subtle">
+<p class="truncate">Milan, Italy · Italian Citizen</p>
+<p class="font-medium text-ink truncate">Senior Architect · M.Arch</p>
+</div>
+<!-- Origin / Trait Pills with proper wrapping -->
+<div class="pt-2.5 space-y-2">
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-2 border border-border-subtle text-[11px] font-medium text-ink">Urban Origin</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-2 border border-border-subtle text-[11px] font-medium text-ink">Spatial Vision</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-2 border border-border-subtle text-[11px] font-medium text-ink">Bilingual</span>
+</div>
+<!-- Hover-tooltip moodlet chips -->
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="cursor-help inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-positive/10 border border-positive/20 text-[11px] font-medium text-positive" title="Leading the Porta Nuova civic pavilion (+8% Creative Flow)">
+<span class="w-1.5 h-1.5 rounded-full bg-positive"></span>
+              Inspired
+            </span>
+<span class="cursor-help inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-[11px] font-medium text-muted" title="Consistent evening walks along Navigli (-3% Stress/mo)">
+<span class="w-1.5 h-1.5 rounded-full bg-stress-slate"></span>
+              Grounded
+            </span>
+</div>
+</div>
+</section>
+<!-- Compact Finances & 24m Card -->
+<section class="bg-surface border border-border-subtle rounded-xl p-3.5">
+<div class="flex items-center justify-between mb-2">
+<h3 class="text-xs font-semibold text-ink">Finances &amp; 24m</h3>
+<span class="font-mono tabular-nums text-[11px] font-medium text-positive bg-positive/10 px-1.5 py-0.5 rounded">+€1,420/mo</span>
+</div>
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div class="bg-surface-2/60 rounded-lg p-2 border border-border-subtle">
+<span class="text-[10px] text-muted block">Cash</span>
+<span class="font-mono tabular-nums text-sm font-semibold text-ink">€18,640</span>
+</div>
+<div class="bg-surface-2/60 rounded-lg p-2 border border-border-subtle">
+<span class="text-[10px] text-muted block">Net Worth</span>
+<span class="font-mono tabular-nums text-sm font-semibold text-ink">€142,800</span>
+</div>
+</div>
+<!-- Crisp 24m emerald (#166534) sparkline -->
+<div class="pt-0.5">
+<svg class="w-full h-10 overflow-visible" fill="none" viewbox="0 0 220 36">
+<defs>
+<lineargradient id="sparkFill" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#166534" stop-opacity="0.18"></stop>
+<stop offset="100%" stop-color="#166534" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M0 30 L20 27 L40 28 L60 23 L80 24 L100 19 L120 20 L140 15 L160 12 L180 13 L200 8 L220 4 L220 36 L0 36 Z" fill="url(#sparkFill)"></path>
+<path d="M0 30 L20 27 L40 28 L60 23 L80 24 L100 19 L120 20 L140 15 L160 12 L180 13 L200 8 L220 4" stroke="#166534" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+<circle cx="220" cy="4" fill="#166534" r="2.5"></circle>
+</svg>
+<div class="flex justify-between text-[10px] font-mono tabular-nums text-muted mt-1">
+<span>2058-05</span>
+<span>2060-04</span>
+</div>
+</div>
+</section>
+<!-- Monthly Focus 2x3 Interactive Grid -->
+<section class="bg-surface border border-border-subtle rounded-xl p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold text-ink">Monthly Focus</h3>
+<span class="text-[10px] text-muted">Active slot</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5" id="focusGrid">
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border-2 border-primary bg-primary/10 text-primary text-xs font-semibold transition-all text-left" data-effect="+14% Career XP · +4 BW Load" data-focus="Career" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<rect height="14" rx="2" ry="2" width="20" x="2" y="7"></rect>
+<path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+</svg>
+<span>Career</span>
+</button>
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left" data-effect="+12% Bond warmth · -2 Stress" data-focus="Family" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+<polyline points="9 22 9 12 15 12 15 22"></polyline>
+</svg>
+<span>Family</span>
+</button>
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left" data-effect="-8 Stress · +4 Health" data-focus="Rest" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+</svg>
+<span>Rest</span>
+</button>
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left" data-effect="+2 Contacts · +5% Mood" data-focus="Social" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+<circle cx="9" cy="7" r="4"></circle>
+<path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+<path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+</svg>
+<span>Social</span>
+</button>
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left" data-effect="+5 Health · -4 Stress" data-focus="Health" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+</svg>
+<span>Health</span>
+</button>
+<button class="focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left" data-effect="+15% Portfolio · +3 BW Load" data-focus="Projects" type="button">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+<polyline points="2 17 12 22 22 17"></polyline>
+<polyline points="2 12 12 17 22 12"></polyline>
+</svg>
+<span>Projects</span>
+</button>
+</div>
+<p class="text-[11px] font-mono tabular-nums text-muted mt-2.5 pt-2 border-t border-border-subtle truncate" id="focusEffectCaption">
+          +14% Career XP · +4 BW Load
+        </p>
+</section>
+</aside>
+<!-- 3. CENTER PANE — STORY & GRADED CHRONICLE -->
+<main class="flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
+<!-- Primary Underline Tabs -->
+<nav class="bg-surface border-b border-border-subtle px-6 flex items-center gap-6 shrink-0">
+<button class="py-3 text-xs font-semibold text-primary border-b-2 border-primary" type="button">Story</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink transition-colors inline-flex items-center gap-1.5" type="button">
+<span>Life</span>
+<span class="unlock-dot" title="New life milestone unlocked"></span>
+</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink transition-colors" type="button">Money</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink transition-colors" type="button">World</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink transition-colors" type="button">People &amp; Power</button>
+</nav>
+<!-- Single-row 40px Sub-nav -->
+<div class="h-10 px-6 flex items-center justify-between border-b border-border-subtle bg-surface-2/50 shrink-0">
+<div class="flex items-center gap-2">
+<button class="px-3 py-1 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-surface/60 transition-colors" type="button">Life Book</button>
+<button class="px-3 py-1 rounded-lg text-xs font-semibold bg-surface text-ink border border-border-subtle shadow-sm" type="button">Chronicle</button>
+<button class="px-3 py-1 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-surface/60 transition-colors" type="button">World News</button>
+</div>
+<div class="relative">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-muted hover:text-ink bg-surface border border-border-subtle transition-colors h-7 whitespace-nowrap" id="exportBtn" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+<polyline points="7 10 12 15 17 10"></polyline>
+<line x1="12" x2="12" y1="15" y2="3"></line>
+</svg>
+<span>Export</span>
+<svg class="w-3 h-3 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polyline points="6 9 12 15 18 9"></polyline>
+</svg>
+</button>
+<div class="hidden absolute right-0 mt-1 w-32 bg-surface border border-border-strong rounded-lg shadow-lg py-1 z-30" id="exportMenu">
+<button class="w-full text-left px-3 py-1.5 text-xs text-ink hover:bg-surface-2/60" type="button">Export PDF</button>
+<button class="w-full text-left px-3 py-1.5 text-xs text-ink hover:bg-surface-2/60" type="button">Export Markdown</button>
+<button class="w-full text-left px-3 py-1.5 text-xs text-ink hover:bg-surface-2/60" type="button">Export JSON</button>
+</div>
+</div>
+</div>
+<!-- Chronicle Toolbar & Canonical Domain Filter Pills -->
+<div class="px-6 py-3 space-y-2.5 border-b border-border-subtle bg-canvas shrink-0">
+<div class="flex items-center gap-2.5">
+<div class="relative flex-1">
+<svg class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<input class="w-full pl-8 pr-3 py-1.5 text-xs bg-surface border border-border-subtle rounded-lg text-ink placeholder:text-muted focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="searchInput" placeholder="Search chronicle events, people, or notes..." type="text"/>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted bg-surface border border-border-subtle rounded-lg hover:bg-surface-2/50 transition-colors h-7 whitespace-nowrap" id="bookmarkedFilterBtn" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+<span>Bookmarked</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink bg-surface border border-border-strong rounded-lg hover:bg-surface-2/60 transition-colors active:scale-95 h-7 whitespace-nowrap" id="openNoteModalBtn" type="button">
+<svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24">
+<line x1="12" x2="12" y1="5" y2="19"></line>
+<line x1="5" x2="19" y1="12" y2="12"></line>
+</svg>
+<span>+ Add Note</span>
+</button>
+</div>
+<div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="categoryPills">
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary text-on-primary transition-colors" data-cat="All" type="button">All</button>
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors" data-cat="Career" type="button">Career</button>
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors" data-cat="Milestones" type="button">Milestones</button>
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors" data-cat="Relationships" type="button">Relationships</button>
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors" data-cat="Health" type="button">Health</button>
+<button class="cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors" data-cat="Finance" type="button">Finance</button>
+</div>
+</div>
+<!-- Scrollable Yearly Chronicle Feed (Graded by Sentiment x Importance) -->
+<div class="flex-1 overflow-y-auto px-6 py-4 space-y-6" id="chronicleFeed">
+<!-- Year Group: 2060 -->
+<div class="year-group space-y-2.5">
+<div class="flex items-center gap-3">
+<span class="font-mono tabular-nums text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">2060</span>
+<div class="h-px flex-1 bg-border-subtle"></div>
+</div>
+<!-- Key Milestone Card (Positive, 4px left rail, tinted semantic card bg, award icon, Newsreader serif) -->
+<article class="chronicle-card bg-positive/[0.04] border border-positive/25 border-l-4 border-l-positive rounded-xl p-4 transition-colors" data-bookmarked="true" data-cat="Career">
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-1.5 min-w-0">
+<div class="flex items-center gap-2 text-[11px]">
+<span class="inline-flex items-center gap-1 font-semibold text-positive">
+<span class="material-symbols-outlined text-[14px] leading-none">workspace_premium</span>
+                    Key Milestone
+                  </span>
+<span class="text-border-strong">·</span>
+<span class="font-mono tabular-nums font-medium text-muted">2060-04</span>
+<span class="text-border-strong">·</span>
+<span class="font-medium text-primary">Career</span>
+<span class="text-border-strong">·</span>
+<span class="text-muted">Milan, Italy</span>
+</div>
+<h4 class="font-editorial text-base font-semibold text-ink leading-snug">Appointed Lead Architect for Porta Nuova Civic Pavilion</h4>
+<p class="text-xs text-muted leading-relaxed">The municipal jury selected Elena's timber-and-glass courtyard proposal from 18 finalists, marking her first solo civic commission.</p>
+<div class="flex items-center gap-2 pt-1 font-mono tabular-nums text-[11px]">
+<span class="px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-positive font-medium">+18% Reputation</span>
+<span class="px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-ink">+€1,200/mo Stipend</span>
+</div>
+</div>
+<button aria-label="Bookmark event" class="bookmark-btn p-1 text-primary hover:bg-surface-2 rounded transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+</button>
+</div>
+</article>
+<!-- Notable Entry -->
+<article class="chronicle-card bg-surface border border-border-subtle rounded-xl p-4 hover:border-border-strong transition-colors" data-bookmarked="false" data-cat="Relationships">
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-1.5 min-w-0">
+<div class="flex items-center gap-2 text-[11px]">
+<span class="font-mono tabular-nums font-medium text-muted">2060-02</span>
+<span class="text-border-strong">·</span>
+<span class="font-medium text-chart-1">Relationships</span>
+<span class="text-border-strong">·</span>
+<span class="text-muted">Navigli</span>
+</div>
+<h4 class="text-sm font-semibold text-ink">Evening Dinner with Lorenzo &amp; Chiara</h4>
+<p class="text-xs text-muted leading-relaxed">Shared architectural sketches over dinner near Darsena. Lorenzo offered to introduce Elena to his structural engineering partner.</p>
+<div class="flex items-center gap-2 pt-1 font-mono tabular-nums text-[11px]">
+<span class="px-1.5 py-0.5 rounded bg-surface-2 text-ink">+6% Bond Warmth</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-2 text-ink">-3 Stress</span>
+</div>
+</div>
+<button aria-label="Bookmark event" class="bookmark-btn p-1 text-muted hover:text-primary hover:bg-surface-2 rounded transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+</button>
+</div>
+</article>
+</div>
+<!-- Year Group: 2059 -->
+<div class="year-group space-y-2.5">
+<div class="flex items-center gap-3">
+<span class="font-mono tabular-nums text-xs font-semibold text-muted bg-surface-2 px-2 py-0.5 rounded">2059</span>
+<div class="h-px flex-1 bg-border-subtle"></div>
+</div>
+<!-- Warning Key Milestone (4px left rail, terracotta/warning tint, alert icon) -->
+<article class="chronicle-card bg-warning/[0.04] border border-warning/25 border-l-4 border-l-terracotta rounded-xl p-4 transition-colors" data-bookmarked="true" data-cat="Health">
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-1.5 min-w-0">
+<div class="flex items-center gap-2 text-[11px]">
+<span class="inline-flex items-center gap-1 font-semibold text-terracotta">
+<span class="material-symbols-outlined text-[14px] leading-none">warning</span>
+                    Key Milestone
+                  </span>
+<span class="text-border-strong">·</span>
+<span class="font-mono tabular-nums font-medium text-muted">2059-10</span>
+<span class="text-border-strong">·</span>
+<span class="font-medium text-terracotta">Health</span>
+</div>
+<h4 class="font-editorial text-base font-semibold text-ink leading-snug">Recovered from Autumn Burnout Episode</h4>
+<p class="text-xs text-muted leading-relaxed">Stepped back from two overlapping studio deadlines and established a strict 24-BW load ceiling with evening cycling.</p>
+<div class="flex items-center gap-2 pt-1 font-mono tabular-nums text-[11px]">
+<span class="px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-positive">+9 Health</span>
+<span class="px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-ink">-12 Stress</span>
+</div>
+</div>
+<button aria-label="Bookmark event" class="bookmark-btn p-1 text-primary hover:bg-surface-2 rounded transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+</button>
+</div>
+</article>
+<!-- Routine Entry -->
+<article class="chronicle-card bg-surface border border-border-subtle rounded-xl p-3.5 hover:border-border-strong transition-colors" data-bookmarked="false" data-cat="Finance">
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-1 min-w-0">
+<div class="flex items-center gap-2 text-[11px]">
+<span class="font-mono tabular-nums font-medium text-muted">2059-06</span>
+<span class="text-border-strong">·</span>
+<span class="font-medium text-muted">Finance</span>
+</div>
+<h4 class="text-sm font-semibold text-ink">Rebalanced European Green Bond Allocation</h4>
+<p class="text-xs text-muted leading-relaxed">Automated €550/mo contribution into municipal sustainability bonds.</p>
+</div>
+<button aria-label="Bookmark event" class="bookmark-btn p-1 text-muted hover:text-primary hover:bg-surface-2 rounded transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+</svg>
+</button>
+</div>
+</article>
+</div>
+</div>
+</main>
+<!-- 4. RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-l border-border-subtle bg-canvas overflow-y-auto p-3 flex flex-col gap-3">
+<!-- TOP SLOT: Compact High-Visibility Active Opportunities (2) -->
+<section class="bg-surface border border-primary/30 rounded-xl p-3.5 shadow-sm">
+<div class="flex items-center justify-between mb-2.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<h3 class="text-xs font-semibold text-ink">Active Opportunities (2)</h3>
+</div>
+<span class="text-[10px] font-mono text-primary font-medium">Actionable</span>
+</div>
+<div class="space-y-2">
+<div class="p-2.5 rounded-lg bg-surface-2/60 border border-border-subtle">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<p class="text-xs font-semibold text-ink truncate">Venice Biennale Jury</p>
+<p class="text-[11px] text-muted mt-0.5">+12% Prestige · 2m window</p>
+</div>
+<button class="shrink-0 px-2 py-1 rounded bg-primary hover:bg-primary-hover text-on-primary text-[11px] font-medium transition-colors" type="button">Apply</button>
+</div>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-2/60 border border-border-subtle">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<p class="text-xs font-semibold text-ink truncate">Brera Studio Co-op</p>
+<p class="text-[11px] text-muted mt-0.5">-€320/mo Overhead</p>
+</div>
+<button class="shrink-0 px-2 py-1 rounded bg-surface border border-border-strong hover:bg-surface-2 text-ink text-[11px] font-medium transition-colors" type="button">Review</button>
+</div>
+</div>
+</div>
+</section>
+<!-- MIDDLE SLOT: TIER-1 VITALS (EXACTLY 3 BARS ONLY) -->
+<section class="bg-surface border border-border-subtle rounded-xl p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-semibold text-ink">Tier-1 Vitals</h3>
+<span class="text-[10px] text-muted">Monthly</span>
+</div>
+<div class="space-y-3.5">
+<!-- 1. Health 86/100 (#166534) -->
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="font-medium text-ink">Health</span>
+<span class="font-mono tabular-nums font-semibold text-ink">86/100</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-positive rounded-full" style="width: 86%;"></div>
+</div>
+<p class="text-[10px] text-muted mt-1">Consistent sleep · Evening cycling</p>
+</div>
+<!-- 2. Stress 28/100 (#4D5D6E) + vertical Resting Target tick -->
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="font-medium text-ink">Stress</span>
+<span class="font-mono tabular-nums font-semibold text-ink">28/100</span>
+</div>
+<div class="relative w-full h-1.5 bg-surface-2 rounded-full overflow-visible">
+<div class="h-full bg-stress-slate rounded-full" style="width: 28%;"></div>
+<!-- Vertical Resting Target tick at 24% -->
+<div class="absolute -top-0.5 bottom-0 w-0.5 h-2.5 bg-ink/70 rounded-full" style="left: 24%;" title="Resting Target: 24"></div>
+</div>
+<p class="text-[10px] font-mono tabular-nums text-muted mt-1">Rest 24 · -0.4/mo</p>
+</div>
+<!-- 3. Load 16/24 BW with (i) icon, top-2 signed drivers, Inspect [W] link -->
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="inline-flex items-center gap-1 font-medium text-ink">
+<span>Load</span>
+<span class="cursor-help text-muted hover:text-ink inline-flex items-center" title="Bandwidth (BW) measures monthly cognitive &amp; time capacity">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<line x1="12" x2="12" y1="16" y2="12"></line>
+<line x1="12" x2="12.01" y1="8" y2="8"></line>
+</svg>
+</span>
+</span>
+<span class="font-mono tabular-nums font-semibold text-ink">16/24 BW</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-chart-1 rounded-full" style="width: 66.6%;"></div>
+</div>
+<div class="flex items-center justify-between text-[10px] font-mono tabular-nums text-muted mt-1.5">
+<span>+12 BW Civic Pavilion · +4 BW Studio</span>
+<button class="text-primary hover:underline font-medium shrink-0 ml-1" type="button">Inspect [W]</button>
+</div>
+</div>
+</div>
+</section>
+<!-- BOTTOM SLOT: Close Bonds (clickable to open Person Dossier) -->
+<section class="bg-surface border border-border-subtle rounded-xl p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold text-ink">Close Bonds</h3>
+<span class="font-mono tabular-nums text-[10px] text-muted">4 active</span>
+</div>
+<div class="space-y-1">
+<button class="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg hover:bg-surface-2/70 transition-colors text-left border-b border-border-subtle/60" type="button">
+<div class="min-w-0">
+<p class="text-xs font-medium text-ink truncate">Lorenzo Moretti</p>
+<p class="text-[11px] text-muted truncate">Brother · 31</p>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive shrink-0">88%</span>
+</button>
+<button class="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg hover:bg-surface-2/70 transition-colors text-left border-b border-border-subtle/60" type="button">
+<div class="min-w-0">
+<p class="text-xs font-medium text-ink truncate">Chiara Bellini</p>
+<p class="text-[11px] text-muted truncate">Partner · 35</p>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive shrink-0">92%</span>
+</button>
+<button class="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg hover:bg-surface-2/70 transition-colors text-left border-b border-border-subtle/60" type="button">
+<div class="min-w-0">
+<p class="text-xs font-medium text-ink truncate">Matteo Rinaldi</p>
+<p class="text-[11px] text-muted truncate">Mentor · 58</p>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive shrink-0">79%</span>
+</button>
+<button class="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-lg hover:bg-surface-2/70 transition-colors text-left" type="button">
+<div class="min-w-0">
+<p class="text-xs font-medium text-ink truncate">Sofia Conti</p>
+<p class="text-[11px] text-muted truncate">Colleague · 29</p>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-muted shrink-0">74%</span>
+</button>
+</div>
+</section>
+</aside>
+</div>
+<!-- 5. CLEAN 32px FOOTER BAR -->
+<footer class="bg-surface border-t border-border-subtle flex items-center justify-between w-full px-4 h-8 text-xs shrink-0 z-20">
+<!-- Left: Clickable kbd shortcut bar -->
+<div class="flex items-center gap-3 text-muted overflow-x-auto">
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">Space</kbd>
+<span class="text-[11px]">Play/Pause</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">1–5</kbd>
+<span class="text-[11px]">Speed</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">Ctrl+K</kbd>
+<span class="text-[11px]">Actions</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">F5</kbd>
+<span class="text-[11px]">Save</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">F9</kbd>
+<span class="text-[11px]">Load</span>
+</button>
+<button class="inline-flex items-center gap-1 hover:text-ink transition-colors whitespace-nowrap" type="button">
+<kbd class="font-mono tabular-nums text-[10px] px-1.5 py-0.5 bg-surface-2 border border-border-subtle rounded text-ink">?</kbd>
+<span class="text-[11px]">Help</span>
+</button>
+</div>
+<!-- Right: In Progress (2) pill, Notifications bell with badge 3, quiet version stamp -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-[11px] font-medium text-ink hover:bg-surface-3 transition-colors" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span>In Progress (2)</span>
+</button>
+<button aria-label="Notifications" class="relative p-1 text-muted hover:text-ink transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none">notifications</span>
+<span class="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-terracotta text-on-primary font-mono text-[9px] font-semibold flex items-center justify-center">3</span>
+</button>
+<span class="font-mono tabular-nums text-[11px] text-muted">Birthseed v2.24.0</span>
+</div>
+</footer>
+<!-- ADD NOTE MODAL -->
+<div class="hidden fixed inset-0 z-50 bg-ink/30 backdrop-blur-[1px] flex items-center justify-center p-4" id="noteModal">
+<div class="bg-surface border border-border-strong rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+<div class="px-4 py-3 border-b border-border-subtle flex items-center justify-between">
+<h3 class="text-sm font-semibold text-ink">Add Personal Note</h3>
+<button class="p-1 text-muted hover:text-ink rounded-lg" id="closeNoteModalBtn" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24">
+<line x1="18" x2="6" y1="6" y2="18"></line>
+<line x1="6" x2="18" y1="6" y2="18"></line>
+</svg>
+</button>
+</div>
+<form class="p-4 space-y-3" id="noteForm">
+<div>
+<label class="block text-xs font-medium text-muted mb-1">Title</label>
+<input class="w-full px-3 py-1.5 text-xs bg-surface border border-border-strong rounded-lg focus:outline-none focus:border-primary" id="noteTitle" placeholder="e.g., Reflections on Porta Nuova" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-medium text-muted mb-1">Note</label>
+<textarea class="w-full px-3 py-1.5 text-xs bg-surface border border-border-strong rounded-lg focus:outline-none focus:border-primary" id="noteBody" placeholder="Write a personal note for Elena's chronicle..." required="" rows="3"></textarea>
+</div>
+<div class="flex justify-end gap-2 pt-1">
+<button class="px-3 py-1.5 text-xs font-medium text-muted hover:text-ink rounded-lg" id="cancelNoteBtn" type="button">Cancel</button>
+<button class="px-3.5 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors" type="submit">Save Note</button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    // Play/Pause toggle
+    const playToggleBtn = document.getElementById('playToggleBtn');
+    const playLabel = document.getElementById('playLabel');
+    const playIcon = document.getElementById('playIcon');
+    let isPlaying = false;
+
+    playToggleBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playLabel.textContent = isPlaying ? 'Pause' : 'Play';
+      playIcon.innerHTML = isPlaying
+        ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
+        : '<polygon points="6 3 20 12 6 21 6 3"></polygon>';
+    });
+
+    // Speed segment buttons
+    const speedBtns = document.querySelectorAll('.speed-btn');
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        speedBtns.forEach(b => {
+          b.className = 'speed-btn px-2 py-1 rounded text-muted hover:text-ink transition-colors' + (b.dataset.speed === 'Next Event' ? ' font-sans' : '');
+        });
+        btn.className = 'speed-btn px-2 py-1 rounded bg-surface text-primary font-semibold shadow-sm' + (btn.dataset.speed === 'Next Event' ? ' font-sans' : '');
+      });
+    });
+
+    // Autopilot toggle
+    const autopilotToggleBtn = document.getElementById('autopilotToggleBtn');
+    const autopilotDot = document.getElementById('autopilotDot');
+    let autopilotOn = false;
+    autopilotToggleBtn.addEventListener('click', () => {
+      autopilotOn = !autopilotOn;
+      autopilotToggleBtn.setAttribute('aria-pressed', autopilotOn.toString());
+      autopilotToggleBtn.classList.toggle('border-primary', autopilotOn);
+      autopilotToggleBtn.classList.toggle('text-primary', autopilotOn);
+      autopilotToggleBtn.classList.toggle('bg-primary/10', autopilotOn);
+      autopilotDot.classList.toggle('bg-primary', autopilotOn);
+      autopilotDot.classList.toggle('bg-border-strong', !autopilotOn);
+    });
+
+    // Monthly Focus 2x3 grid
+    const focusBtns = document.querySelectorAll('.focus-btn');
+    const focusEffectCaption = document.getElementById('focusEffectCaption');
+    focusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        focusBtns.forEach(b => {
+          b.className = 'focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border border-border-subtle bg-surface hover:bg-surface-2/60 text-muted text-xs font-medium transition-all text-left';
+        });
+        btn.className = 'focus-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border-2 border-primary bg-primary/10 text-primary text-xs font-semibold transition-all text-left';
+        focusEffectCaption.textContent = btn.dataset.effect;
+      });
+    });
+
+    // Export dropdown
+    const exportBtn = document.getElementById('exportBtn');
+    const exportMenu = document.getElementById('exportMenu');
+    exportBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => exportMenu.classList.add('hidden'));
+
+    // Bookmark toggle
+    document.getElementById('chronicleFeed').addEventListener('click', (e) => {
+      const btn = e.target.closest('.bookmark-btn');
+      if (!btn) return;
+      const card = btn.closest('.chronicle-card');
+      const isBookmarked = card.dataset.bookmarked === 'true';
+      card.dataset.bookmarked = (!isBookmarked).toString();
+      const svg = btn.querySelector('svg');
+      if (!isBookmarked) {
+        btn.classList.remove('text-muted');
+        btn.classList.add('text-primary');
+        svg.setAttribute('fill', 'currentColor');
+      } else {
+        btn.classList.add('text-muted');
+        btn.classList.remove('text-primary');
+        svg.setAttribute('fill', 'none');
+      }
+      applyFilters();
+    });
+
+    // Category & Bookmarked & Search Filtering
+    let activeCategory = 'All';
+    let onlyBookmarked = false;
+    const catPills = document.querySelectorAll('.cat-pill');
+    const bookmarkedFilterBtn = document.getElementById('bookmarkedFilterBtn');
+    const searchInput = document.getElementById('searchInput');
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll('.chronicle-card').forEach(card => {
+        const matchesCat = activeCategory === 'All' || card.dataset.cat === activeCategory;
+        const matchesBookmark = !onlyBookmarked || card.dataset.bookmarked === 'true';
+        const matchesSearch = !query || card.textContent.toLowerCase().includes(query);
+        card.style.display = (matchesCat && matchesBookmark && matchesSearch) ? '' : 'none';
+      });
+    }
+
+    catPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeCategory = pill.dataset.cat;
+        catPills.forEach(p => {
+          p.className = 'cat-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface border border-border-subtle text-muted hover:text-ink transition-colors';
+        });
+        pill.className = 'cat-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary text-on-primary transition-colors';
+        applyFilters();
+      });
+    });
+
+    bookmarkedFilterBtn.addEventListener('click', () => {
+      onlyBookmarked = !onlyBookmarked;
+      bookmarkedFilterBtn.classList.toggle('border-primary', onlyBookmarked);
+      bookmarkedFilterBtn.classList.toggle('text-primary', onlyBookmarked);
+      bookmarkedFilterBtn.classList.toggle('bg-primary/10', onlyBookmarked);
+      applyFilters();
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    // Add Note Modal
+    const noteModal = document.getElementById('noteModal');
+    const openNoteModalBtn = document.getElementById('openNoteModalBtn');
+    const closeNoteModalBtn = document.getElementById('closeNoteModalBtn');
+    const cancelNoteBtn = document.getElementById('cancelNoteBtn');
+    const noteForm = document.getElementById('noteForm');
+
+    const closeModal = () => noteModal.classList.add('hidden');
+    openNoteModalBtn.addEventListener('click', () => noteModal.classList.remove('hidden'));
+    closeNoteModalBtn.addEventListener('click', closeModal);
+    cancelNoteBtn.addEventListener('click', closeModal);
+
+    noteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('noteTitle').value.trim();
+      const body = document.getElementById('noteBody').value.trim();
+      if (!title || !body) return;
+
+      const firstGroup = document.querySelector('.year-group');
+      const card = document.createElement('article');
+      card.dataset.cat = 'Milestones';
+      card.dataset.bookmarked = 'false';
+      card.className = 'chronicle-card bg-surface border border-border-subtle rounded-xl p-4 hover:border-border-strong transition-colors';
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="font-mono tabular-nums font-medium text-muted">2060-04</span>
+              <span class="text-border-strong">·</span>
+              <span class="font-medium text-primary">Personal Note</span>
+            </div>
+            <h4 class="text-sm font-semibold text-ink"></h4>
+            <p class="text-xs text-muted leading-relaxed"></p>
+          </div>
+          <button type="button" aria-label="Bookmark event" class="bookmark-btn p-1 text-muted hover:text-primary hover:bg-surface-2 rounded transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      `;
+      card.querySelector('h4').textContent = title;
+      card.querySelector('p').textContent = body;
+      firstGroup.insertBefore(card, firstGroup.children[1]);
+      noteForm.reset();
+      closeModal();
+    });
+  </script>
+</body></html>

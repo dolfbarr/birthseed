@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — Money: Cashflow, Taxes &amp; Balance</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#F7F5F0",
+            surface: "#FFFFFF",
+            "surface-2": "#EFECE4",
+            "surface-3": "#E5E1D6",
+            ink: "#141413",
+            muted: "#4A4944",
+            primary: "#1B5E3C",
+            terracotta: "#B44B2A",
+            positive: "#166534",
+            warning: "#92400E",
+            negative: "#B91C1C",
+            stress: "#4D5D6E",
+            "chart-1": "#0F5C8C",
+            "chart-2": "#B44B2A",
+            "chart-3": "#8F5408",
+            "chart-4": "#62349E",
+            "chart-5": "#0D6E68",
+            "chart-6": "#A8203B",
+            "chart-7": "#475569",
+            "chart-8": "#7C5A2E"
+          },
+          fontFamily: {
+            serif: ["Newsreader", "Georgia", "serif"],
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F7F5F0;
+      color: #141413;
+    }
+    .font-serif-heading {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink h-screen flex flex-col overflow-hidden antialiased selection:bg-primary/15 selection:text-primary">
+<!-- UNIFIED 48px HEADER BAR -->
+<header class="bg-canvas border-b border-surface-3 flex items-center justify-between w-full px-4 h-12 shrink-0">
+<!-- Left: Character & Date -->
+<div class="flex items-center gap-2 text-xs font-medium text-ink min-w-0 truncate">
+<span class="font-semibold">Elena Moretti</span>
+<span class="text-muted">·</span>
+<span class="font-mono tabular-nums text-muted">Age 34</span>
+<span class="text-muted">·</span>
+<span class="text-muted">Milan, Italy</span>
+<span class="text-muted">·</span>
+<span class="font-mono tabular-nums text-primary font-semibold">2060-04</span>
+</div>
+<!-- Center: Time Controls -->
+<div class="flex items-center gap-1.5">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary text-white text-xs font-medium hover:bg-primary/90 transition-colors active:scale-95" id="play-btn">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+<span>Play</span>
+</button>
+<div class="inline-flex items-center rounded border border-surface-3 bg-surface divide-x divide-surface-3 text-[11px] font-mono tabular-nums">
+<button class="px-2 py-1 text-ink font-semibold bg-surface-2/70">1x</button>
+<button class="px-2 py-1 text-ink hover:bg-surface-2 transition-colors">+1m</button>
+<button class="px-2 py-1 text-ink hover:bg-surface-2 transition-colors">+3m</button>
+<button class="px-2 py-1 text-ink hover:bg-surface-2 transition-colors">+12m</button>
+</div>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded border border-surface-3 bg-surface text-ink text-xs font-medium hover:bg-surface-2 transition-colors active:scale-95">
+<svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" x2="19" y1="5" y2="19"></line></svg>
+<span>Next Event</span>
+</button>
+<button class="w-[88px] justify-center inline-flex items-center gap-1.5 px-2 py-1 rounded border border-surface-3 bg-surface text-muted text-xs font-medium hover:bg-surface-2 transition-colors" id="autopilot-btn">
+<span class="w-1.5 h-1.5 rounded-full bg-muted/50 shrink-0"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Actions, Save, Settings, Subtle Window Controls -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-surface-3 bg-surface text-ink text-xs font-medium hover:bg-surface-2 transition-colors active:scale-95">
+<span>Actions</span>
+<kbd class="font-mono text-[10px] text-muted bg-surface-2 px-1 rounded">Ctrl+K</kbd>
+</button>
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary text-white text-xs font-medium hover:bg-primary/90 transition-colors active:scale-95">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+<span>Save</span>
+</button>
+<button aria-label="Settings" class="p-1.5 rounded text-muted hover:bg-surface-2 hover:text-ink transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[18px] leading-none">settings</span>
+</button>
+<div class="flex items-center gap-1 pl-1.5 border-l border-surface-3 text-muted">
+<button aria-label="Minimize" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-[11px] leading-none">–</button>
+<button aria-label="Maximize" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-[10px] leading-none">□</button>
+<button aria-label="Close" class="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-2 text-[11px] leading-none">✕</button>
+</div>
+</div>
+</header>
+<!-- MAIN 3-COLUMN WORKSPACE -->
+<div class="flex-1 flex overflow-hidden">
+<!-- LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-r border-surface-3 bg-canvas overflow-y-auto p-3 space-y-3">
+<!-- Spacious Character Identity Card (avatar hidden) -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h2 class="font-serif-heading text-base font-semibold text-ink leading-tight">Elena Moretti</h2>
+<p class="text-xs text-muted mt-0.5">Senior Systems Architect</p>
+</div>
+<span class="font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface-2 text-muted">Age 34</span>
+</div>
+<div class="text-[11px] font-mono tabular-nums text-muted pb-2.5 mb-2.5 border-b border-surface-2">
+          Born 2026-04 · Milan, Italy
+        </div>
+<div class="space-y-2.5 text-xs">
+<div class="flex items-start gap-2">
+<svg class="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+<div>
+<div class="text-[10px] uppercase tracking-wider text-muted font-medium">Talents</div>
+<div class="text-ink font-medium">Quantitative Design · Multilingual</div>
+</div>
+</div>
+<div class="flex items-start gap-2">
+<svg class="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+<div>
+<div class="text-[10px] uppercase tracking-wider text-muted font-medium">Dream</div>
+<div class="text-ink font-medium">Found Independent Studio in Milan</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Finances & 24m Sparkline -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold text-ink">Finances &amp; 24m Delta</h3>
+<span class="font-mono tabular-nums text-[11px] font-semibold text-positive bg-positive/10 border border-positive/25 px-1.5 py-0.5 rounded-full">+€38,400</span>
+</div>
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div class="bg-surface-2/70 rounded p-2">
+<div class="text-[10px] text-muted font-medium">Cash</div>
+<div class="font-mono tabular-nums text-sm font-semibold text-ink mt-0.5">€24,600</div>
+</div>
+<div class="bg-surface-2/70 rounded p-2">
+<div class="text-[10px] text-muted font-medium">Net Worth</div>
+<div class="font-mono tabular-nums text-sm font-semibold text-ink mt-0.5">€142,800</div>
+</div>
+</div>
+<div class="pt-1">
+<svg class="w-full h-10 overflow-visible" fill="none" viewbox="0 0 220 36">
+<path d="M 2 32 L 24 30 L 46 28 L 68 25 L 90 23 L 112 20 L 134 18 L 156 15 L 178 11 L 200 7 L 218 4" stroke="#1B5E3C" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path>
+<path d="M 2 32 L 24 30 L 46 28 L 68 25 L 90 23 L 112 20 L 134 18 L 156 15 L 178 11 L 200 7 L 218 4 L 218 36 L 2 36 Z" fill="#1B5E3C" fill-opacity="0.08"></path>
+<circle cx="218" cy="4" fill="#1B5E3C" r="2.5"></circle>
+</svg>
+<div class="flex items-center justify-between text-[10px] font-mono tabular-nums text-muted mt-1">
+<span>2058-04</span>
+<span>2060-04</span>
+</div>
+</div>
+</section>
+<!-- Monthly Focus 2x3 Grid -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2">
+<h3 class="text-xs font-semibold text-ink">Monthly Focus</h3>
+<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">Active</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 mb-2.5" id="focus-grid">
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-primary bg-primary/10 text-xs font-semibold text-primary transition-colors">Career</button>
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-surface-3 bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Family</button>
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-surface-3 bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Rest</button>
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-surface-3 bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Social</button>
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-surface-3 bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Health</button>
+<button class="focus-opt text-left px-2 py-1.5 rounded border border-surface-3 bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Projects</button>
+</div>
+<div class="text-[11px] font-mono tabular-nums text-muted pt-2 border-t border-surface-2">
+          +14% Career XP · +4% Load
+        </div>
+</section>
+</aside>
+<!-- CENTER WORKSPACE -->
+<main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-canvas">
+<!-- Top Underline Tabs -->
+<div class="bg-surface border-b border-surface-3 px-6 shrink-0">
+<div class="flex items-center gap-6">
+<button class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors">Story</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors inline-flex items-center gap-1.5">
+<span>Life</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</button>
+<button class="py-3 text-xs font-semibold text-primary border-b-2 border-primary transition-colors">Money</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors">World</button>
+<button class="py-3 text-xs font-medium text-muted hover:text-ink border-b-2 border-transparent transition-colors">People &amp; Power</button>
+</div>
+</div>
+<!-- Laser-Focused Money Sub-Nav -->
+<div class="px-6 py-2.5 border-b border-surface-3 bg-surface-2/60 flex items-center justify-between gap-4 shrink-0 overflow-x-auto">
+<div class="flex items-center gap-2">
+<button class="px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white">Cashflow &amp; Taxes</button>
+<button class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Balance &amp; Credit</button>
+<button class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Markets</button>
+<button class="px-3 py-1 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors">Businesses</button>
+</div>
+<!-- Standardized Time-Range Selector Bar -->
+<div class="inline-flex items-center rounded border border-surface-3 bg-surface p-0.5 text-[11px] font-mono tabular-nums shrink-0">
+<button class="horizon-btn px-2 py-0.5 rounded text-muted hover:text-ink transition-colors">1M</button>
+<button class="horizon-btn px-2 py-0.5 rounded text-muted hover:text-ink transition-colors">YTD</button>
+<button class="horizon-btn px-2 py-0.5 rounded bg-primary text-white font-semibold transition-colors">1Y</button>
+<button class="horizon-btn px-2 py-0.5 rounded text-muted hover:text-ink transition-colors">5Y</button>
+<button class="horizon-btn px-2 py-0.5 rounded text-muted hover:text-ink transition-colors">Since Birth</button>
+<button class="horizon-btn px-2 py-0.5 rounded text-muted hover:text-ink transition-colors">Since Inheritance</button>
+</div>
+</div>
+<!-- SCROLLABLE CONTENT -->
+<div class="flex-1 overflow-y-auto p-6 space-y-5">
+<!-- Instant At-a-Glance KPI Strip (Total Debt €0 strictly hidden) -->
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div class="bg-surface border border-surface-3 rounded-lg p-4">
+<div class="text-xs text-muted font-medium">Earned (1Y)</div>
+<div class="font-mono tabular-nums text-2xl font-semibold text-ink mt-1">€74,400</div>
+<div class="text-[11px] text-muted mt-1">Salary €58,200 · Royalties €9,800 · Dividends €6,400</div>
+</div>
+<div class="bg-surface border border-surface-3 rounded-lg p-4">
+<div class="text-xs text-muted font-medium">Spent (1Y)</div>
+<div class="font-mono tabular-nums text-2xl font-semibold text-ink mt-1">€49,800</div>
+<div class="text-[11px] text-muted mt-1">Taxes €18,450 · Housing &amp; Living €26,250 · Discretionary €5,100</div>
+</div>
+<div class="bg-surface border border-surface-3 rounded-lg p-4">
+<div class="text-xs text-muted font-medium">Saved (1Y)</div>
+<div class="font-mono tabular-nums text-2xl font-semibold text-positive mt-1">+€24,600</div>
+<div class="text-[11px] font-mono tabular-nums text-positive font-semibold mt-1">33.1% Savings Rate</div>
+</div>
+</section>
+<!-- CRISP OFFLINE SVG SANKEY FLOW DIAGRAM -->
+<section class="bg-surface border border-surface-3 rounded-lg p-5">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h3 class="font-serif-heading text-base font-semibold text-ink">Cashflow Sankey · Earned → Spent → Saved</h3>
+<p class="text-xs text-muted mt-0.5">1Y Standardized Horizon (2059-05 to 2060-04)</p>
+</div>
+<!-- Collapsible Tax Details & Brackets Trigger -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-surface-3 bg-canvas text-xs font-medium text-ink hover:bg-surface-2 transition-colors" id="tax-drawer-btn">
+<span class="material-symbols-outlined text-[15px] text-muted">receipt_long</span>
+<span>Tax Details &amp; Brackets (Effective 24.8%)</span>
+<span class="material-symbols-outlined text-[15px] text-muted transition-transform" id="tax-chevron">expand_more</span>
+</button>
+</div>
+<!-- Offline SVG Sankey -->
+<div class="w-full overflow-x-auto">
+<svg class="w-full h-[230px] min-w-[680px]" fill="none" viewbox="0 0 820 230" xmlns="http://www.w3.org/2000/svg">
+<!-- Flows: Income -> Pool -->
+<path d="M 150 20 C 245 20, 245 20, 340 20 L 340 142 C 245 142, 245 142, 150 142 Z" fill="#0F5C8C" fill-opacity="0.16"></path>
+<path d="M 150 152 C 245 152, 245 142, 340 142 L 340 164 C 245 164, 245 174, 150 174 Z" fill="#8F5408" fill-opacity="0.18"></path>
+<path d="M 150 184 C 245 184, 245 164, 340 164 L 340 180 C 245 180, 245 200, 150 200 Z" fill="#0D6E68" fill-opacity="0.18"></path>
+<!-- Flows: Pool -> Outflows & Savings -->
+<!-- Taxes (€18,450) -->
+<path d="M 356 20 C 480 20, 480 14, 610 14 L 610 54 C 480 54, 480 60, 356 60 Z" fill="#B44B2A" fill-opacity="0.20"></path>
+<!-- Rent / Mortgage (€16,800) -->
+<path d="M 356 60 C 480 60, 480 64, 610 64 L 610 100 C 480 100, 480 96, 356 96 Z" fill="#475569" fill-opacity="0.18"></path>
+<!-- Food & Daily Living (€9,450) -->
+<path d="M 356 96 C 480 96, 480 110, 610 110 L 610 132 C 480 132, 480 118, 356 118 Z" fill="#7C5A2E" fill-opacity="0.18"></path>
+<!-- Discretionary (€5,100) -->
+<path d="M 356 118 C 480 118, 480 142, 610 142 L 610 156 C 480 156, 480 130, 356 130 Z" fill="#62349E" fill-opacity="0.16"></path>
+<!-- Net Savings (€24,600) -->
+<path d="M 356 130 C 480 130, 480 166, 610 166 L 610 216 C 480 216, 480 180, 356 180 Z" fill="#166534" fill-opacity="0.22"></path>
+<!-- Left Nodes: Income -->
+<rect fill="#0F5C8C" height="122" rx="2" width="12" x="138" y="20"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="end" x="128" y="76">Salary</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="end" x="128" y="92">€58,200</text>
+<rect fill="#8F5408" height="22" rx="2" width="12" x="138" y="152"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="end" x="128" y="162">Royalties</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="end" x="128" y="175">€9,800</text>
+<rect fill="#0D6E68" height="16" rx="2" width="12" x="138" y="184"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="end" x="128" y="194">Dividends</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="end" x="128" y="207">€6,400</text>
+<!-- Center Node: Total Earned -->
+<rect fill="#141413" height="160" rx="2" width="16" x="340" y="20"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="348" y="12">Earned €74,400</text>
+<!-- Right Nodes: Outflows & Net Savings -->
+<rect fill="#B44B2A" height="40" rx="2" width="12" x="610" y="14"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="12" font-weight="600" x="630" y="31">Taxes</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="11" x="630" y="46">€18,450 (24.8%)</text>
+<rect fill="#475569" height="36" rx="2" width="12" x="610" y="64"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="12" font-weight="600" x="630" y="80">Rent / Mortgage</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="11" x="630" y="95">€16,800</text>
+<rect fill="#7C5A2E" height="22" rx="2" width="12" x="610" y="110"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="11" font-weight="600" x="630" y="121">Food &amp; Daily Living</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="10" x="630" y="134">€9,450</text>
+<rect fill="#62349E" height="14" rx="2" width="12" x="610" y="142"></rect>
+<text fill="#141413" font-family="Inter, sans-serif" font-size="11" font-weight="600" x="630" y="152">Discretionary</text>
+<text fill="#4A4944" font-family="JetBrains Mono, monospace" font-size="10" x="720" y="152">€5,100</text>
+<rect fill="#166534" height="50" rx="2" width="12" x="610" y="166"></rect>
+<text fill="#166534" font-family="Inter, sans-serif" font-size="12" font-weight="700" x="630" y="188">Net Savings</text>
+<text fill="#166534" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" x="630" y="204">+€24,600 (33.1%)</text>
+</svg>
+</div>
+<!-- Collapsible On-Demand Tax Details Drawer -->
+<div class="hidden mt-4 pt-4 border-t border-surface-2" id="tax-drawer">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+<div class="bg-canvas rounded p-3 border border-surface-3">
+<div class="text-muted">IRPEF Bracket 1 (Up to €28,000)</div>
+<div class="font-mono tabular-nums font-semibold text-ink mt-1">23.0% · €6,440</div>
+</div>
+<div class="bg-canvas rounded p-3 border border-surface-3">
+<div class="text-muted">IRPEF Bracket 2 (€28,001 – €50,000)</div>
+<div class="font-mono tabular-nums font-semibold text-ink mt-1">35.0% · €7,700</div>
+</div>
+<div class="bg-canvas rounded p-3 border border-surface-3">
+<div class="text-muted">INPS Social &amp; Capital Gains (26%)</div>
+<div class="font-mono tabular-nums font-semibold text-ink mt-1">€4,310 · Effective 24.8%</div>
+</div>
+</div>
+</div>
+</section>
+<!-- BALANCE SHEET, FIXED ASSET DONUT & CREDIT/BORROWING UX -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<!-- Asset Allocation Donut Card -->
+<div class="bg-surface border border-surface-3 rounded-lg p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h3 class="font-serif-heading text-base font-semibold text-ink">Asset Allocation</h3>
+<p class="text-xs text-muted mt-0.5">Net Worth Breakdown · Non-Zero Buckets</p>
+</div>
+<span class="font-mono tabular-nums text-xs font-medium text-muted">EUR</span>
+</div>
+<div class="flex flex-col sm:flex-row items-center gap-6">
+<!-- Donut Ring with Clean Center Total -->
+<div class="relative w-36 h-36 shrink-0">
+<svg class="w-full h-full -rotate-90" viewbox="0 0 120 120">
+<circle cx="60" cy="60" fill="none" r="46" stroke="#EFECE4" stroke-width="14"></circle>
+<!-- Equities 48.0% (Chart-1 #0F5C8C) -->
+<circle cx="60" cy="60" fill="none" r="46" stroke="#0F5C8C" stroke-dasharray="138.7 289.0" stroke-dashoffset="0" stroke-width="14"></circle>
+<!-- Fixed Income 21.0% (Chart-3 #8F5408) -->
+<circle cx="60" cy="60" fill="none" r="46" stroke="#8F5408" stroke-dasharray="60.7 289.0" stroke-dashoffset="-138.7" stroke-width="14"></circle>
+<!-- Liquid Cash 17.2% (Chart-5 #0D6E68) -->
+<circle cx="60" cy="60" fill="none" r="46" stroke="#0D6E68" stroke-dasharray="49.7 289.0" stroke-dashoffset="-199.4" stroke-width="14"></circle>
+<!-- Royalties IP 13.8% (Chart-4 #62349E) -->
+<circle cx="60" cy="60" fill="none" r="46" stroke="#62349E" stroke-dasharray="39.9 289.0" stroke-dashoffset="-249.1" stroke-width="14"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+<span class="text-[10px] uppercase tracking-wider text-muted font-medium">Total</span>
+<span class="font-mono tabular-nums text-sm font-semibold text-ink">€142.8k</span>
+</div>
+</div>
+<!-- 3-Column Tabular Legend Rows (1fr auto auto) -->
+<div class="flex-1 w-full space-y-2.5 text-xs">
+<div class="grid grid-cols-[1fr_auto_auto] items-center gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-sm bg-chart-1 shrink-0"></span>
+<span class="text-ink font-medium truncate">Global Equities</span>
+</div>
+<span class="font-mono tabular-nums text-muted">48.0%</span>
+<span class="font-mono tabular-nums font-semibold text-ink">€68,540</span>
+</div>
+<div class="grid grid-cols-[1fr_auto_auto] items-center gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-sm bg-chart-3 shrink-0"></span>
+<span class="text-ink font-medium truncate">Gov &amp; Corp Bonds</span>
+</div>
+<span class="font-mono tabular-nums text-muted">21.0%</span>
+<span class="font-mono tabular-nums font-semibold text-ink">€29,990</span>
+</div>
+<div class="grid grid-cols-[1fr_auto_auto] items-center gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-sm bg-chart-5 shrink-0"></span>
+<span class="text-ink font-medium truncate">Liquid Cash</span>
+</div>
+<span class="font-mono tabular-nums text-muted">17.2%</span>
+<span class="font-mono tabular-nums font-semibold text-ink">€24,600</span>
+</div>
+<div class="grid grid-cols-[1fr_auto_auto] items-center gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2.5 h-2.5 rounded-sm bg-chart-4 shrink-0"></span>
+<span class="text-ink font-medium truncate">Royalties &amp; IP</span>
+</div>
+<span class="font-mono tabular-nums text-muted">13.8%</span>
+<span class="font-mono tabular-nums font-semibold text-ink">€19,670</span>
+</div>
+</div>
+</div>
+<!-- 0% Buckets Collapsed Footnote -->
+<div class="mt-4 pt-3 border-t border-surface-2 text-[11px] text-muted">
+              0% buckets: Real Estate, Private Equity, Crypto
+            </div>
+</div>
+<!-- Credit & Borrowing Card -->
+<div class="bg-surface border border-surface-3 rounded-lg p-5 flex flex-col justify-between">
+<div>
+<div class="flex items-start justify-between mb-4">
+<div>
+<h3 class="font-serif-heading text-base font-semibold text-ink">Credit &amp; Borrowing</h3>
+<p class="text-xs text-muted mt-0.5">Eligible Instruments Only · €0 Drawn</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums font-semibold bg-positive/10 text-positive border border-positive/25">
+                  782 · Prime
+                </span>
+</div>
+<!-- Credit KPIs -->
+<div class="grid grid-cols-2 gap-3 mb-4">
+<div class="bg-canvas rounded p-2.5 border border-surface-3">
+<div class="text-[11px] text-muted font-medium">Available Borrowing Limit</div>
+<div class="font-mono tabular-nums text-base font-semibold text-ink mt-0.5">€38,500</div>
+</div>
+<div class="bg-canvas rounded p-2.5 border border-surface-3">
+<div class="text-[11px] text-muted font-medium">Monthly Service Cost</div>
+<div class="font-mono tabular-nums text-base font-semibold text-ink mt-0.5">€0 / mo</div>
+</div>
+</div>
+<!-- Eligible Credit Instruments -->
+<div class="space-y-2 text-xs">
+<div class="flex items-center justify-between py-1.5 border-b border-surface-2">
+<div>
+<div class="font-medium text-ink">Personal Credit Line</div>
+<div class="text-[11px] text-muted">Unsecured · Instant SEPA</div>
+</div>
+<span class="font-mono tabular-nums font-medium text-ink">6.4% APR</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<div>
+<div class="font-medium text-ink">Studio Equipment Installment</div>
+<div class="text-[11px] text-muted">Fixed 24m Term</div>
+</div>
+<span class="font-mono tabular-nums font-medium text-ink">4.2% APR</span>
+</div>
+</div>
+</div>
+<!-- Prominent Borrow / Draw + Repay Buttons -->
+<div class="mt-4 pt-3 border-t border-surface-2 flex items-center gap-2.5">
+<button class="flex-1 px-3 py-2 rounded bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors active:scale-95">
+                Borrow / Draw
+              </button>
+<button class="flex-1 px-3 py-2 rounded border border-surface-3 bg-surface text-ink text-xs font-semibold hover:bg-surface-2 transition-colors active:scale-95">
+                Repay
+              </button>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 border-l border-surface-3 bg-canvas overflow-y-auto p-3 space-y-3">
+<!-- Top-Pinned Active Opportunities (2) -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="text-xs font-semibold text-ink">Active Opportunities (2)</h3>
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+<div class="space-y-2 text-xs">
+<div class="p-2 rounded bg-canvas border border-surface-3 hover:border-primary/50 transition-colors cursor-pointer">
+<div class="font-medium text-ink">Milan Design Week Keynote</div>
+<div class="text-[11px] text-muted mt-0.5">+€4,200 Honorarium · Expires 2060-05</div>
+</div>
+<div class="p-2 rounded bg-canvas border border-surface-3 hover:border-primary/50 transition-colors cursor-pointer">
+<div class="font-medium text-ink">BTP Valore 2065 Allocation</div>
+<div class="text-[11px] text-muted mt-0.5">3.95% Fixed Yield · Min €1,000</div>
+</div>
+</div>
+</section>
+<!-- Tier-1 Vitals: EXACTLY 3 BARS -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-semibold text-ink">Tier-1 Vitals</h3>
+<span class="inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Live</span>
+</span>
+</div>
+<div class="space-y-3.5 text-xs">
+<!-- 1. Health 86/100 (#1B5E3C) -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-ink font-medium">Health</span>
+<span class="font-mono tabular-nums font-semibold text-ink">86/100</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 86%"></div>
+</div>
+</div>
+<!-- 2. Stress 28/100 (#4D5D6E + Resting Target tick) -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-ink font-medium">Stress</span>
+<span class="font-mono tabular-nums font-semibold text-ink">28/100</span>
+</div>
+<div class="relative w-full h-1.5 bg-surface-2 rounded-full overflow-visible">
+<div class="h-full bg-stress rounded-full" style="width: 28%"></div>
+<!-- Resting Target Tick at 20% -->
+<div class="absolute -top-0.5 w-0.5 h-2.5 bg-ink/70 rounded-full" style="left: 20%" title="Resting Target: 20"></div>
+</div>
+</div>
+<!-- 3. Load 16/24 BW with (i) icon + Inspect [W] -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<div class="inline-flex items-center gap-1">
+<span class="text-ink font-medium">Load</span>
+<span class="material-symbols-outlined text-[13px] text-muted" title="Bandwidth Load">info</span>
+</div>
+<div class="inline-flex items-center gap-1.5">
+<span class="font-mono tabular-nums font-semibold text-ink">16/24 BW</span>
+<button class="text-[10px] font-mono text-primary hover:underline">Inspect [W]</button>
+</div>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-stress rounded-full" style="width: 66.7%"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Close Bonds -->
+<section class="bg-surface border border-surface-3 rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-semibold text-ink">Close Bonds</h3>
+<span class="font-mono tabular-nums text-[11px] font-medium text-muted">4</span>
+</div>
+<div class="divide-y divide-surface-2 text-xs">
+<div class="py-2 first:pt-0 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Chiara Moretti</div>
+<div class="text-[11px] text-muted">Mother · 62 years</div>
+</div>
+<span class="font-mono tabular-nums font-semibold text-positive">90%</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Davide Rinaldi</div>
+<div class="text-[11px] text-muted">Partner · 35 years</div>
+</div>
+<span class="font-mono tabular-nums font-semibold text-positive">94%</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Sofia Conti</div>
+<div class="text-[11px] text-muted">Mentor · 56 years</div>
+</div>
+<span class="font-mono tabular-nums font-semibold text-positive">85%</span>
+</div>
+<div class="py-2 last:pb-0 flex items-center justify-between">
+<div>
+<div class="font-medium text-ink">Matteo Bellini</div>
+<div class="text-[11px] text-muted">Co-Founder · 33 years</div>
+</div>
+<span class="font-mono tabular-nums font-semibold text-muted">79%</span>
+</div>
+</div>
+</section>
+</aside>
+</div>
+<!-- CLEAN 32px FOOTER -->
+<footer class="bg-canvas border-t border-surface-3 flex items-center justify-between w-full px-4 h-8 text-xs shrink-0">
+<!-- Left: Clickable <kbd> Shortcuts -->
+<div class="flex items-center gap-3 overflow-x-auto">
+<button class="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors">
+<kbd class="px-1.5 py-0.5 rounded border border-surface-3 bg-surface font-mono text-[10px] text-ink">Space</kbd>
+<span>+1m</span>
+</button>
+<button class="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors">
+<kbd class="px-1.5 py-0.5 rounded border border-surface-3 bg-surface font-mono text-[10px] text-ink">/</kbd>
+<span>Actions</span>
+</button>
+<button class="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors">
+<kbd class="px-1.5 py-0.5 rounded border border-surface-3 bg-surface font-mono text-[10px] text-ink">B</kbd>
+<span>Book/Log</span>
+</button>
+<button class="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors">
+<kbd class="px-1.5 py-0.5 rounded border border-surface-3 bg-surface font-mono text-[10px] text-ink">F2</kbd>
+<span>Settings</span>
+</button>
+</div>
+<!-- Right: In Progress (2) pill, Notifications bell (3), Birthseed v2.24.0 stamp -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-2 text-[11px] font-medium text-ink hover:bg-surface-3 transition-colors">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>In Progress (2)</span>
+</button>
+<button aria-label="Notifications" class="relative p-1 text-muted hover:text-ink transition-colors">
+<span class="material-symbols-outlined text-[16px] leading-none">notifications</span>
+<span class="absolute -top-0.5 -right-0.5 px-1 min-w-[14px] h-[14px] rounded-full bg-terracotta text-white font-mono text-[9px] font-semibold flex items-center justify-center">3</span>
+</button>
+<span class="font-mono tabular-nums text-[11px] text-muted">Birthseed v2.24.0</span>
+</div>
+</footer>
+<script>
+    // Focus grid toggle
+    document.querySelectorAll('.focus-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.focus-opt').forEach(o => {
+          o.classList.remove('border-primary', 'bg-primary/10', 'font-semibold', 'text-primary');
+          o.classList.add('border-surface-3', 'bg-surface', 'font-medium', 'text-muted');
+        });
+        opt.classList.add('border-primary', 'bg-primary/10', 'font-semibold', 'text-primary');
+        opt.classList.remove('border-surface-3', 'bg-surface', 'font-medium', 'text-muted');
+      });
+    });
+
+    // Time-range horizon toggle
+    document.querySelectorAll('.horizon-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.horizon-btn').forEach(b => {
+          b.classList.remove('bg-primary', 'text-white', 'font-semibold');
+          b.classList.add('text-muted');
+        });
+        btn.classList.add('bg-primary', 'text-white', 'font-semibold');
+        btn.classList.remove('text-muted');
+      });
+    });
+
+    // Collapsible Tax Details Drawer
+    const taxBtn = document.getElementById('tax-drawer-btn');
+    const taxDrawer = document.getElementById('tax-drawer');
+    const taxChevron = document.getElementById('tax-chevron');
+    taxBtn.addEventListener('click', () => {
+      taxDrawer.classList.toggle('hidden');
+      taxChevron.classList.toggle('rotate-180');
+    });
+  </script>
+</body></html>

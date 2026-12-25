@@ -1,16 +1,17 @@
 # Birthseed Stitch Design System Lock & Canonical Screen Registry
 
-**Effective Version:** `v2.24.0` (Phase 3A Lock)  
+**Effective Version:** `v2.24.0` (Phase 3A + Phase 3B Complete)  
 **Canonical Stitch Project:** `projects/14809272388822417453`  
 **Single Source of Truth Tokens:** [tokens.json](../../design/tokens.json)  
 **Design System Spec:** [DESIGN.md](../../design/DESIGN.md)  
-**Machine-Readable Manifest:** [stitch_manifest.json](../../design/stitch_manifest.json)
+**Machine-Readable Manifest:** [stitch_manifest.json](../../design/stitch_manifest.json)  
+**Offline HTML Structural References:** `design/stitch_refs/` (10 core HTML specs, all 25–57 KiB)
 
 ---
 
 ## 1. Locked Stitch Design Systems (Project `14809272388822417453`)
 
-Phase 3B and all subsequent Stitch screen edits/generations MUST strictly target these two locked design system assets and NEVER attach the deprecated legacy asset.
+All Phase 3B screens and future Stitch edits strictly target these two locked design system assets and NEVER attach the deprecated legacy asset.
 
 | Status | Display Name | Stitch Asset ID | Mode | Core Palette Lock | Typography |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -20,84 +21,95 @@ Phase 3B and all subsequent Stitch screen edits/generations MUST strictly target
 
 ---
 
-## 2. Canonical Existing Screens Registry (`projects/14809272388822417453`)
+## 2. Phase 3B Canonical `v2.24.0` Screen Registry (18 Locked Screens)
 
-To prevent screen proliferation and shell drift (`UP-19`), Phase 3B MUST use `edit_screens` on the canonical master screen IDs listed below for existing flows, and only invoke `generate_screen_from_text` for genuinely net-new flows (e.g., Main Menu `UP-05`, Controls Spec Sheet `UP-01`, Save & Load Manager `UP-59`, Person Dossier `UP-39`, Vitals Breakdown Modal `UP-31`, Conscription/Incarceration Panels `UP-53`).
+Phase 4 & Phase 5 engineers implement 1:1 against these 18 locked Stitch screens (14 Light Editorial + 4 Obsidian Dark pairs covering all primary shells, overlays, entry flows, and world atlas).
 
-### 2.1 Canonical Master Edit Targets (Active Baselines)
+### 2.1 Shell, Controls & Entry (8 Screens)
 
-| Domain / Flow | Canonical Screen ID | Current Title | Phase 3B Target Scope |
-| :--- | :--- | :--- | :--- |
-| **Main Workstation (Light) — Story & Chronicle** | `7a82e79f2a734dfbb0b22d3d5ac9c045` | Main Story & Chronicle View (Emerald Semantic & Compact Polish) | Unified 48px Header (`UP-03`/`UP-07`/`UP-08`), Clean 32px Footer + Notifications + In Progress (`UP-44`/`UP-68`), Character Card (`UP-62`), Top Opportunities (`UP-63`), 3-Bar Vitals (`UP-06`/`UP-31`/`UP-45`), 12-Cell Chronicle (`UP-56`/`UP-58`) |
-| **Main Workstation (Obsidian Dark)** | `1d1a9fbc05614d72b09f9168922d063a` | Obsidian Dark Theme Design System & Main Workstation Showcase | Apply `assets/16308837595582255673`, mirror exact unified Light shell + 12-Cell Chronicle & 3-Bar Vitals in Obsidian Dark |
-| **Story — Life Book & World News** | `aed3140ab5bd4eb1b68b560d31bcdfd2` | Story Tab: Life Book & World News | Multi-column chapter header summary strip (`UP-54`), `Newsreader` editorial prose, personal-only Chronicle separation (`UP-55`) |
-| **Life — Profile, Health & Lifestyle** | `ea1887e4c22b4691b88d8612338f2759` | Life Tab: Profile, Identity & Health/Lifestyle (Header Alignment Polish) | Split `Health` vs `Lifestyle` subtabs (`UP-66`), Trait/Hobby `(i)` tooltips (`UP-57`/`UP-75`), unified Living Standard CTA, remove inline forms (`UP-72`) |
-| **Life — Career, Education & Housing** | `850a1e36ac9444f1ba2fd08b135504f1` | Life Tab: Career, Education & Housing | Display-First Housing + Mortgage Modal trigger (`UP-72`), Career Job Board filters + Promotion tracker, Creative/Specialty Studio cards (`UP-64`) |
-| **Life — Education Enrollment & Licenses** | `af7bc856b6ec4c9c9c01f71815927506` | Life Tab: Education Enrollment Studio & Licenses | Simplified Education Overview + Modal Enrollment Flow + Career Roadmap (`UP-13`), 3-tab Licenses card (`Earned` / `Eligible Now` / `Browse All`, `UP-14`) |
-| **Money — Cashflow, Taxes & Portfolio** | `4402f45977b14c6891a94f50d62a8871` | Money Tab: Cashflow, Taxes & Portfolio (Polish & Emerald Semantic) | Offline SVG Sankey (`Earned -> Spent -> Saved`, `UP-18`/`UP-80`), `1M/YTD/1Y/5Y/Birth/Inheritance` horizons (`UP-22`/`UP-23`), hide `$0` Debt (`UP-81`), Donut fix (`UP-24`), Credit Borrowing/Repay UX (`UP-78`), remove Planners/Audit subtabs (`UP-28`/`UP-29`) |
-| **Money — Markets, Banking & Businesses** | `1015d31bc5194048b94d6c6aebb75c1f` | Money Tab: Markets, Banking & Businesses | Exchange / Brokerage Workstation (`UP-26`), first-class Auto-Invest (`UP-30`), Modal Business Launch & Levers (`P0-1`/`P0-2`/`UP-72`) |
-| **World — Atlas, Countries & Visas** | `a11c02e6aa5140d588c5cae6fa319130` | World Tab: Vector Map, Visas & Remittances (Spec Note & Inspector Fit) | Unified Interactive World Atlas merging Map + 186 Countries + Visas + 1,116-City Search (`UP-32`), folded Geopolitics lens (`UP-33`), relocated Planners (`UP-28`) |
-| **People & Power — Relationships, Family Tree & Politics** | `27fdd36988fa4594bd386dcb74d89cdb` | People & Power Tab: Family Tree, Politics & Progressive Disclosure | Grouped/filtered Relationships (`UP-36`/`UP-37`), SVG Genealogical Family Tree (`UP-40`), Citizen vs Officeholder Politics (`UP-47`), Card-based Acquisitions Catalog (`UP-48`), Legacy & Will (`UP-49`), Achievements & Goals (`UP-50`), Stage-Aware Pension (`UP-51`), Display-First Dating/Joint Budget & Social Circle Priority (`UP-77`) |
-| **Core Gameplay Modals Showcase** | `2f17e451ee4e4a8399179c6e514254ed` | Core Gameplay Modals Showcase | Fixed modal geometry (`UP-70`), Display-First form modals (`UP-72`) |
-| **Decision Interrupt Modal** | `028894872fc6453f850f5eb364f41ff1` | Decision Interrupt Modal with Minimize/Park & Top-Layer Alert State | Reserved 32px auto-resume slot (zero CLS `UP-10`), `1–9` hotkey hints (`UP-08`) |
-| **Action Command Center / Palette** | `61d3810c436940a8b762d6dc03f135bd` | Action Command Center Modal (`#dlg-actions`) & Property Picker | Global `Ctrl+K` / `/` Command Palette (`UP-09`), remove delta table & raw JSON `Advanced Parameters` (`UP-52`) |
-| **System Modals (Settings, Launch Studio, Memorial)** | `4f9a89b011674ec2b6119a0bc7046463` | System Modals: Settings, New Life Studio & End-of-Life Memorial | Fixed `780×620` Settings across all tabs (`UP-70`, Audio hidden `UP-02`), Random Birth default + Progressive Life Constructor (`UP-04`/`UP-76`) |
-| **Legacy Hall of Fame & Village** | `335acffe09aa44058d0fc925dafe3c6c` | Legacy Hall of Fame, Village of Past Lives & Timelines Modal | Align with Main Menu (`UP-05`), Save & Load Manager (`UP-59`), Hall of Achievements (`UP-50`) |
-| **Loading States & Dark Parity Showcase** | `98c48c76b22f4ea380bb63e0c70316eb` | Loading States System & Obsidian Dark Theme Parity Showcase | Update to locked Paper Light + Obsidian Dark palettes, zero-CLS button spinner (`UP-10`) |
-| **TUI-Parity Interactive Panels** | `440f87fbd0f343498cb4b7e72d4e5ba8` | TUI-Parity Interactive Panels Showcase | Align with `UP-65`/`UP-68`/`UP-69` |
-| **Public Promo Site (Light)** | `a2f551547dc44f038049649252ce417d` | Public Promo Site Landing Page (Spec Note & Emerald Trust Badges) | Phase 8 promo refresh with Editorial Forest Green `#1B5E3C` + Paper `#F7F5F0` |
-| **Public Promo Site (Obsidian Dark)** | `19f813ed12da499fad3579f263e63cd3` | Public Promo Site Landing Page (Obsidian Dark Theme) | Phase 8 promo refresh with Obsidian `#0D1117` + Emerald `#3FB978` |
+| Key | Screen ID | Theme | Covered UP Items | Offline HTML Ref / Stitch Files |
+| :--- | :--- | :---: | :--- | :--- |
+| `controls_primitives_light` | `041cd1877d9042c0bebea84ebbf89cb7` | Light (`2546299769070478067`) | `UP-01`, `UP-10`, `UP-25`, `UP-38`, `UP-46`, `UP-56`, `UP-57`, `UP-70`, `UP-72` | [controls_primitives_light.html](../../design/stitch_refs/controls_primitives_light.html) · img `files/6c6266e8e2f24841910a665e6207ae90` |
+| `main_menu_save_load_light` | `7dedcf5040084eafbac4fec321683471` | Light (`2546299769070478067`) | `UP-05`, `UP-59` | [main_menu_save_load_light.html](../../design/stitch_refs/main_menu_save_load_light.html) · img `files/92e40d7e8ae24f19926d79a55b81f529` |
+| `main_menu_save_load_obsidian` | `bb3038bb9ea941d9aab8ce270605c981` | Obsidian (`16308837595582255673`) | `UP-05`, `UP-59` | html `files/091db7e1f9664d9692abd020d924b846` · img `files/6d59d0a4ec054e9fbfcf1fb750af7b92` |
+| `system_modals_launch_settings_light` | `230171a587b24c49a110b18658bf79ab` | Light (`2546299769070478067`) | `UP-02`, `UP-04`, `UP-29`, `UP-70`, `UP-76` | html `files/b16879032b8749c3b18518e87e4f0415` · img `files/1a69c7c5004942d0b689400a5f14ef40` |
+| `workstation_shell_light` | `dbe18902cc7e4a9780dbde59cbd1d656` | Light (`2546299769070478067`) | `UP-03`, `UP-06`, `UP-07`, `UP-08`, `UP-20`, `UP-31`, `UP-44`, `UP-45`, `UP-46`, `UP-56`, `UP-58`, `UP-62`, `UP-63`, `UP-68` | [workstation_shell_light.html](../../design/stitch_refs/workstation_shell_light.html) · img `files/03e456c7d4ef429c8e4bab58758f76ba` |
+| `workstation_shell_obsidian` | `41023c241b564d16b99e7f0e24b53ac3` | Obsidian (`16308837595582255673`) | `UP-03`, `UP-06`, `UP-07`, `UP-08`, `UP-20`, `UP-31`, `UP-44`, `UP-45`, `UP-46`, `UP-56`, `UP-58`, `UP-62`, `UP-63`, `UP-68` | [workstation_shell_obsidian.html](../../design/stitch_refs/workstation_shell_obsidian.html) · img `files/74755566fdbc4c878f23b1b5e3b26d21` |
+| `overlays_vitals_palette_regime_light` | `248108d63f614cc2a9d76f609e5215d6` | Light (`2546299769070478067`) | `UP-06`, `UP-09`, `UP-31`, `UP-52`, `UP-53` | [overlays_vitals_palette_regime_light.html](../../design/stitch_refs/overlays_vitals_palette_regime_light.html) · img `files/a2a0b5a4eadf464e8a2d563001347b00` |
+| `overlays_vitals_palette_regime_obsidian` | `39dfb48edeb2422f87340ccb44ec0bab` | Obsidian (`16308837595582255673`) | `UP-06`, `UP-09`, `UP-31`, `UP-52`, `UP-53` | html `files/5221d18260724eb5a8a2ef9c261e3254` · img `files/905d6b43ad48466dbaaa3cbb1c2de78e` |
 
-### 2.2 Earlier Iterations / Superseded Reference Screens (Do Not Edit Directly)
+### 2.2 Story & Life Panels (4 Screens)
 
-These 7 screens remain in project `14809272388822417453` as historical iterations superseded by the polished masters in §2.1:
-- `afdccca688c44df78e5ad9ef456290fd` — Main Story & Chronicle View (superseded by `7a82e79f2a734dfbb0b22d3d5ac9c045`)
-- `27eb9190f3814860b6d58b7ef3984d7d` — Life Tab initial pass (superseded by `ea1887e4c22b4691b88d8612338f2759`)
-- `d5eae417c0b240a592c0eab2552b8f6d` — Life Tab second pass (superseded by `ea1887e4c22b4691b88d8612338f2759`)
-- `e52a584a9e63469fb4fd6b39b7e229c5` — World Tab initial pass (superseded by `a11c02e6aa5140d588c5cae6fa319130`)
-- `c7ae9780fefd4212b9edd2aa57734f55` — World Tab second pass (superseded by `a11c02e6aa5140d588c5cae6fa319130`)
-- `f41d744e4074419985e4be47fa253e6a` — Money Tab initial pass (superseded by `4402f45977b14c6891a94f50d62a8871`)
-- `3e2fa79b434746fea843f4e54116e6c7` — Promo Site initial pass (superseded by `a2f551547dc44f038049649252ce417d`)
+| Key | Screen ID | Theme | Covered UP Items | Offline HTML Ref / Stitch Files |
+| :--- | :--- | :---: | :--- | :--- |
+| `story_book_of_life_and_news_light` | `ed73480ca3f242518c0038e1f9a8a220` | Light (`2546299769070478067`) | `UP-54`, `UP-55`, `UP-56`, `UP-58` | html `files/950335a344724f3caf21dd718f28fc8c` · img `files/10041b3b014a4806ad8e987eaae33aa9` |
+| `life_education_roadmap_licenses_light` | `177f941cbfd74db698c655857785b350` | Light (`2546299769070478067`) | `UP-13`, `UP-14`, `UP-72` | html `files/704af061aa2a407d8abd2a4134d58692` · img `files/21f7f841c8e742b690700448decc7340` |
+| `life_health_lifestyle_split_light` | `4156e9d49fcf46e1bea6311364b6167a` | Light (`2546299769070478067`) | `UP-57`, `UP-66`, `UP-69`, `UP-72`, `UP-75` | [life_health_lifestyle_split_light.html](../../design/stitch_refs/life_health_lifestyle_split_light.html) · img `files/6047d3bd38a14d3db1e257ded6465e15` |
+| `life_housing_mortgage_creative_studios_light` | `f72f6364591e45d0b6a8949d958bd9cd` | Light (`2546299769070478067`) | `UP-64`, `UP-72`, `UP-74` | html `files/1d0461e7089e4ff391e6d4bb7ff25c23` · img `files/6d2ad1937cc54f83a0bb5dcebc3e6701` |
+
+### 2.3 Money, World & People Panels (6 Screens)
+
+| Key | Screen ID | Theme | Covered UP Items | Offline HTML Ref / Stitch Files |
+| :--- | :--- | :---: | :--- | :--- |
+| `money_sankey_balance_credit_light` | `1d79a7be918b42998b0730ffe31bfdeb` | Light (`2546299769070478067`) | `UP-18`, `UP-22`, `UP-23`, `UP-24`, `UP-28`, `UP-29`, `UP-78`, `UP-80`, `UP-81` | [money_sankey_balance_credit_light.html](../../design/stitch_refs/money_sankey_balance_credit_light.html) · img `files/8a82c21b580c4befa712732ebfc93bf9` |
+| `money_markets_autoinvest_business_light` | `b270395c0fff48b2b2eef0950982731e` | Light (`2546299769070478067`) | `UP-26`, `UP-30`, `P0-1`, `P0-2`, `UP-72` | html `files/e654ab4c6e1e4af1bee11d685363b068` · img `files/ffd0455134d0461796104060876f72dc` |
+| `world_atlas_planners_light` | `b152ba2ce6be4ab8a9de8313c4484fe6` | Light (`2546299769070478067`) | `UP-28`, `UP-32`, `UP-33` | [world_atlas_planners_light.html](../../design/stitch_refs/world_atlas_planners_light.html) · img `files/ad30150246c140ba866314265b67cc5e` |
+| `world_atlas_planners_obsidian` | `6444cc81351e4e15a4b946913d7e4fb3` | Obsidian (`16308837595582255673`) | `UP-28`, `UP-32`, `UP-33` | html `files/d2ab50089b374a3eb5703455f44846e6` · img `files/6318811879ad4463ba2503d420d145f5` |
+| `people_relationships_dossier_tree_light` | `570c4a0510b749ff8fde14e0e2191fad` | Light (`2546299769070478067`) | `UP-36`, `UP-37`, `UP-39`, `UP-40`, `UP-77` | [people_relationships_dossier_tree_light.html](../../design/stitch_refs/people_relationships_dossier_tree_light.html) · img `files/806e6f4436a04f28b06c40fdc3587d5a` |
+| `people_power_politics_acquisitions_legacy_light` | `e2aa6786b536481789ce5273291f1013` | Light (`2546299769070478067`) | `UP-47`, `UP-48`, `UP-49`, `UP-50`, `UP-51` | [people_power_politics_acquisitions_legacy_light.html](../../design/stitch_refs/people_power_politics_acquisitions_legacy_light.html) · img `files/2cc536fc0129465799f23e39f7ae2baf` |
+
+### 2.4 Retained `v2.23.1` Secondary Reference Screens (Not Yet Edited in Phase 3B)
+
+- `028894872fc6453f850f5eb364f41ff1` — Decision Interrupt Modal (apply reserved 32px auto-resume slot `UP-10` + `1–9` hotkeys `UP-08` during Phase 4)
+- `335acffe09aa44058d0fc925dafe3c6c` — Legacy Hall of Fame & Village of Past Lives
+- `98c48c76b22f4ea380bb63e0c70316eb` — Loading States & Dark Parity Showcase
+- `440f87fbd0f343498cb4b7e72d4e5ba8` — TUI-Parity Interactive Panels
+- `a2f551547dc44f038049649252ce417d` / `19f813ed12da499fad3579f263e63cd3` — Public Promo Site Light & Obsidian Dark (Phase 8 refresh)
 
 ---
 
-## 3. Mandatory Locked Shell Preamble (Paste Verbatim in Phase 3B Prompts)
+## 3. Phase 4 & 5 1:1 Implementation Structural Notes
 
-### 3.1 Light Mode Shell Lock (`assets/2546299769070478067`)
+- **Never paste raw Stitch HTML/Tailwind classes into `styles.css`.** Translate layout geometry and tokens into `internal/webui/assets/tokens.css` (generated from `design/tokens.json`), `styles.css`, and `internal/webui/assets/js/ui_kit.js`.
+- **Unified Shell (`dbe18902cc7e4a9780dbde59cbd1d656` / `41023c241b564d16b99e7f0e24b53ac3`):**
+  - Single 48px `.topbar` absorbs Electron window drag + controls; remove `#desktop-titlebar` DOM insertion completely.
+  - Right sidebar order: (1) `#opportunities-top-card` (hidden when 0), (2) 3-bar Tier-1 Vitals (`Health`, `Stress` with `.bar-fill.secondary` + Resting Target vertical tick, `Load` with `(i)` + `Inspect [W]`), (3) Close Bonds.
+  - Footer right cluster: `#btn-in-progress-pill` (hidden when `0`, opens anchored `#popover-in-progress`), `#btn-notifications` (bell + unread badge, opens `#drawer-notifications`), `#footer-version` (`Birthseed vX.Y.Z`). Remove `#btn-refresh`.
+- **Controls (`041cd1877d9042c0bebea84ebbf89cb7`):**
+  - `<select>` uses `padding: 6px 32px 6px 10px` with inline SVG chevron `right: 10px`.
+  - `.btn-danger` (`--negative-bg`, `--negative`, `--negative-border`) requires confirmation modal on irreversible actions.
+  - `.tip-btn` (`i-info` 14px SVG inside 22px target) MUST be a flex sibling outside `overflow: hidden` spans.
+- **Display-First Modals (`UP-72` / `UP-70`):**
+  - `#dlg-settings` locked `780×620` across all 4 tabs (`Appearance`, `Gameplay`, `Tools & Diagnostics`, `Mods & Packs` — Audio hidden).
+  - University Enrollment (`177f941cbfd74db698c655857785b350`), Property/Mortgage (`f72f6364591e45d0b6a8949d958bd9cd`), Custom Goals (`4156e9d49fcf46e1bea6311364b6167a`), Business Levers/Launch (`b270395c0fff48b2b2eef0950982731e`), Borrow/Repay (`1d79a7be918b42998b0730ffe31bfdeb`), and Person Dossier (`570c4a0510b749ff8fde14e0e2191fad`) all open via CTA buttons with `scrollbar-gutter: stable` and right-aligned `[Cancel] [Primary]` footers.
+
+---
+
+## 4. Mandatory Locked Shell Preamble (For Future Stitch Edits)
+
+### 4.1 Light Mode Shell Lock (`assets/2546299769070478067`)
 
 ```text
 LOCKED DESIGN SYSTEM: Birthseed Editorial Light (Locked) — assets/2546299769070478067
 PALETTE LOCK (STRICTLY LIGHT, ZERO DARK HEXES): Canvas #F7F5F0, Surface #FFFFFF, Surface-2 #EFECE4, Surface-3 #E5E1D6, Ink #141413, Muted #4A4944, Primary Accent #1B5E3C (Forest Green), Secondary Accent #B44B2A (Warm Terracotta), Positive #166534, Warning #92400E, Negative #B91C1C, Calm Stress Bar #4D5D6E, Chart-1 #0F5C8C (distinct from Primary).
 TYPOGRAPHY LOCK: Newsreader (display/editorial titles & prose), Inter (UI chrome & labels), JetBrains Mono with tabular-nums (numbers, currency, dates, kbd).
-SHELL LOCK (DO NOT MODIFY CHROME STRUCTURE):
-- Single unified 48px header bar (NO stacked Electron titlebar, NO duplicate Birthseed title, NO vitals/net-worth pills, NO Audio/Theme/Lang/WS/Int$ toggles, NO New Life button). Left: Name · Age · City/Country · YYYY-MM. Center: Play/Pause (Space), Speed 1x–16x, +1m/+3m/+12m, Next Event, constant-width Autopilot chip. Right: Command Palette (Ctrl+K), Save (F5), Settings gear, subtle window controls.
-- Left Sidebar (272px): Spacious Character Identity Card (avatar hidden), Finances & 24m Sparkline, Monthly Focus 2x3 grid.
-- Right Sidebar (272px): Active Opportunities at top (when present), Tier-1 Vitals (EXACTLY 3 bars: Health, Stress with resting target tick & calm #4D5D6E bar, Load BW — NO Resilience bar, NO auto-popping Switch Focus button), Close Bonds.
-- Clean 32px footer: Clickable <kbd> shortcuts left; conditional In Progress (N) pill, Notifications bell + badge, and ONE quiet "Birthseed v2.24.0" stamp right. NO Refresh button.
-- Controls: 1.5px stroke Lucide-style SVG icons only (ZERO Unicode/ASCII dingbats), <select> dropdowns with 32px right padding and 14px SVG chevron inset 10px, accessible (i) info tooltip icons, 6px #166534 green unlock dots on newly unlocked tabs, Display-First Canvas (multi-field forms open in fixed-size modals).
+SHELL LOCK: Single unified 48px header bar, 272px sidebars (avatar hidden, 3-bar Vitals with no Resilience/Switch-Focus button, top Opportunities), Display-First center canvas, 32px clean footer (In Progress + Notifications bell + single Birthseed v2.24.0 stamp, no Refresh button), 1.5px Lucide SVGs, 32px right-padded select chevrons, 6px #166534 unlock dots.
 ```
 
-### 3.2 Obsidian Dark Shell Lock (`assets/16308837595582255673`)
+### 4.2 Obsidian Dark Shell Lock (`assets/16308837595582255673`)
 
 ```text
 LOCKED DESIGN SYSTEM: Birthseed Obsidian Dark (Locked) — assets/16308837595582255673
 PALETTE LOCK (STRICTLY DARK, ZERO LIGHT HEXES): Canvas #0D1117, Elevated Surface #161B22, Surface-2 #1E252F, Surface-3 #28313E, Ink #E6EDF3, Muted #9BA7B4, Primary Accent #3FB978 (Emerald, button ink #0D1117), Secondary Accent #E3A008 (Amber), Positive #3FB978, Warning #E3A008, Negative #F87171, Calm Stress Bar #7C8FA6, Chart-1 #58A6FF (distinct from Primary).
 TYPOGRAPHY LOCK: Newsreader (display/editorial titles & prose), Inter (UI chrome & labels), JetBrains Mono with tabular-nums (numbers, currency, dates, kbd).
-SHELL LOCK (DO NOT MODIFY CHROME STRUCTURE): Identical unified 48px header, 272px sidebars (avatar hidden, 3-bar Vitals with no Resilience/Switch-Focus spam, top Opportunities), Display-First center canvas, 32px clean footer (no Refresh button, In Progress + Notifications bell + single version stamp), 1.5px Lucide SVGs, 32px right-padded select chevrons, 6px #3FB978 unlock dots.
+SHELL LOCK: Identical unified 48px header, 272px sidebars (avatar hidden, 3-bar Vitals with no Resilience/Switch-Focus button, top Opportunities), Display-First center canvas, 32px clean footer (In Progress + Notifications bell + single version stamp, no Refresh), 1.5px Lucide SVGs, 32px right-padded select chevrons, 6px #3FB978 unlock dots.
 ```
 
 ---
 
-## 4. Automated Design-System Gate Baseline (Phase 3A)
+## 5. Automated Design-System Gate Baseline
 
 Run `node scripts/check_design_system.mjs --report` (non-blocking baseline) or `node scripts/check_design_system.mjs` (strict CI gate once Phase 4 burns violations to `0`).
 
-### Verified Baseline Snapshot (`feat/v2240-phase3a-stitch-design-lock`)
-- **`design/tokens.json` Schema & WCAG 2.1 Audit:** **PASS** across all 6 canonical themes + 2 accessibility light variants (`light` 5.28:1/3.84:1, `obsidian` 5.03:1/3.77:1, `warm-sepia` 5.88:1/4.02:1, `midnight-slate` 4.67:1/4.14:1, `okabe-ito` 5.20:1/4.10:1, `high_contrast` AAA 8.51:1/8.58:1, `okabe-ito-light` 5.03:1/4.41:1, `high_contrast_light` AAA 7.30:1/6.41:1).
-- **WebUI Codebase Baseline Violations (Phase 4 burn-down target = `0`):** **159 total**
-  - `1` hardcoded hex outside theme blocks in `styles.css` (`.desktop-win-close:hover` L1929 `#ffffff`)
-  - `6` missing CSS primitives/tokens in `styles.css` (`.bar-fill.secondary`, `.unlock-dot`, `--warning-bg`, `--warning-border`, `--negative-border`, `<select>` `padding-right >= 28px`)
-  - `1` z-index collision in `styles.css` (`z-index: 950` on `.toast-stack` L439 & `.tutorial-overlay` L1945)
-  - `127` hardcoded hex colors in `internal/webui/assets/js/` (`render_viz.js` 124, `render_profile.js` 3)
-  - `23` avoidable static inline `style=` attributes (`+12` dynamic runtime geometry bindings tracked separately)
-  - `1` raw ASCII/Unicode UI dingbat (`internal/webui/assets/js/format.js:84` `█` / `░` block meter)
+- **`design/tokens.json` Schema & WCAG 2.1 Audit:** **PASS** across all 6 canonical themes + 2 light accessibility variants.
+- **WebUI Codebase Baseline Violations (Phase 4 burn-down target = `0`):** **159 total** (`1` CSS hex leak, `6` missing CSS primitives/tokens, `1` `z-index: 950` collision, `127` JS hex colors, `23` avoidable inline `style=`, `1` ASCII/Unicode dingbat `█`/`░`).

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 · Workstation Overlays Showcase</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#1B5E3C",
+            "background-light": "#f6f8f7",
+            "background-dark": "#131f19",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #EFECE4;
+      --bg-surface-3: #E5E1D6;
+      --ink-primary: #141413;
+      --ink-muted: #4A4944;
+      --ink-tertiary: #5F5D56;
+      --accent-primary: #1B5E3C;
+      --accent-primary-hover: #14482D;
+      --accent-secondary: #B44B2A;
+      --border-subtle: rgba(148, 143, 132, 0.34);
+      --stress-bar: #4D5D6E;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+
+    .font-mono-tabular {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editorial-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .editorial-well {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .kbd-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-muted);
+      padding: 1px 6px;
+      border-radius: 0.25rem;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .custom-scrollbar {
+      scrollbar-gutter: stable;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 143, 132, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+<!-- Minimal Showcase Header (48px) -->
+<header class="sticky top-0 z-40 h-12 w-full bg-[#FFFFFF] border-b border-[rgba(148,143,132,0.34)] px-6 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="font-serif-editorial text-lg font-semibold tracking-tight text-[#141413]">Birthseed v2.24.0</span>
+<span class="text-[#5F5D56] text-xs">·</span>
+<span class="text-xs font-medium text-[#4A4944]">Workstation Overlays Showcase: Vitals Inspector, Command Palette &amp; Active Regime Panel</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium bg-[#EFECE4] text-[#4A4944] border border-[rgba(148,143,132,0.34)]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#1B5E3C]"></span>
+        Editorial Light (Locked)
+      </span>
+</div>
+</header>
+<!-- Main Showcase Canvas -->
+<main class="flex-1 w-full max-w-[1120px] mx-auto px-6 py-10 space-y-14">
+<!-- =================================================================== -->
+<!-- 1. 5-TAB VITALS BREAKDOWN INSPECTOR MODAL (#dlg-vitals · UP-31/06)  -->
+<!-- =================================================================== -->
+<section aria-labelledby="sec-vitals">
+<div class="flex items-baseline justify-between mb-4">
+<div>
+<span class="font-mono-tabular text-[11px] uppercase tracking-wider text-[#5F5D56]">01 · #dlg-vitals · UP-31 / UP-06</span>
+<h2 class="font-serif-editorial text-2xl font-medium text-[#141413] mt-0.5" id="sec-vitals">5-Tab Vitals Breakdown Inspector Modal</h2>
+</div>
+<span class="font-mono-tabular text-xs text-[#5F5D56]">Fixed Geometry: 880 × 680 px</span>
+</div>
+<!-- Fixed-geometry Modal Card (880px wide, 680px tall) -->
+<div class="editorial-card rounded-xl shadow-[0_8px_30px_rgba(20,20,19,0.06)] w-full max-w-[880px] h-[680px] mx-auto flex flex-col overflow-hidden" id="dlg-vitals">
+<!-- Modal Top Bar -->
+<div class="px-6 pt-5 pb-0 border-b border-[rgba(148,143,132,0.34)] bg-[#FFFFFF]">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-[#EFECE4] border border-[rgba(148,143,132,0.34)] flex items-center justify-center text-[#1B5E3C]">
+<!-- Lucide Activity Icon (1.5px stroke) -->
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+</div>
+<div>
+<h3 class="font-serif-editorial text-xl font-medium text-[#141413] leading-tight">Vitals Breakdown Inspector</h3>
+<p class="text-xs text-[#4A4944]">Clara Lindqvist · Age 29 · Stockholm, SE · <span class="font-mono-tabular">2029-04</span></p>
+</div>
+</div>
+<button aria-label="Close modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#4A4944] hover:bg-[#EFECE4] transition-colors" type="button">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+</button>
+</div>
+<!-- 5 Tabs -->
+<nav aria-label="Vitals Inspector Tabs" class="flex items-center gap-6 -mb-px overflow-x-auto">
+<button class="vitals-tab pb-3 text-xs font-medium text-[#4A4944] hover:text-[#141413] border-b-2 border-transparent whitespace-nowrap transition-colors" data-vitals-tab="overview" type="button">
+<span class="font-mono-tabular text-[11px] mr-1 opacity-75">[1]</span>Overview
+            </button>
+<button class="vitals-tab pb-3 text-xs font-medium text-[#4A4944] hover:text-[#141413] border-b-2 border-transparent whitespace-nowrap transition-colors" data-vitals-tab="health" type="button">
+<span class="font-mono-tabular text-[11px] mr-1 opacity-75">[2]</span>Health &amp; Bio-Age
+            </button>
+<button class="vitals-tab pb-3 text-xs font-semibold text-[#1B5E3C] border-b-2 border-[#1B5E3C] whitespace-nowrap transition-colors" data-vitals-tab="stress" type="button">
+<span class="font-mono-tabular text-[11px] mr-1">[3]</span>Stress Reconciliation
+            </button>
+<button class="vitals-tab pb-3 text-xs font-medium text-[#4A4944] hover:text-[#141413] border-b-2 border-transparent whitespace-nowrap transition-colors" data-vitals-tab="load" type="button">
+<span class="font-mono-tabular text-[11px] mr-1 opacity-75">[4]</span>Mental Load (BW)
+            </button>
+<button class="vitals-tab pb-3 text-xs font-medium text-[#4A4944] hover:text-[#141413] border-b-2 border-transparent whitespace-nowrap transition-colors" data-vitals-tab="resilience" type="button">
+<span class="font-mono-tabular text-[11px] mr-1 opacity-75">[5]</span>Resilience &amp; Care
+            </button>
+</nav>
+</div>
+<!-- Modal Body (Scrollable, fixed height container) -->
+<div class="flex-1 p-6 overflow-y-auto custom-scrollbar bg-[#F7F5F0]/40">
+<!-- Tab 3: Stress Reconciliation (Active) -->
+<div class="vitals-panel space-y-5" id="tab-panel-stress">
+<!-- Calm Slate Progress Bar with Resting Equilibrium Tick -->
+<div class="editorial-card rounded-lg p-5">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="text-sm font-semibold text-[#141413]">Effective Stress Level</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#ECFDF5] text-[#166534] border border-[#86EFAC]">
+                    Settling Toward Equilibrium
+                  </span>
+</div>
+<div class="font-mono-tabular text-sm font-semibold text-[#141413]">
+                  28 <span class="text-[#5F5D56] font-normal">/ 100</span>
+</div>
+</div>
+<!-- Progress Track (#E5E1D6) with Calm Stress Bar (#4D5D6E) & Equilibrium Tick at 24.0 -->
+<div class="relative h-3.5 w-full rounded-full bg-[#E5E1D6] overflow-visible my-2">
+<!-- Fill at 28% -->
+<div class="h-full rounded-full bg-[#4D5D6E] transition-all duration-300" style="width: 28%;"></div>
+<!-- Crisp Vertical Resting Equilibrium Tick Mark at 24.0% -->
+<div class="absolute -top-1.5 -bottom-1.5 w-[2px] bg-[#1B5E3C] z-10" style="left: 24%;" title="Resting Equilibrium Target: 24.0">
+<div class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono-tabular text-[10px] font-semibold text-[#1B5E3C] bg-[#ECFDF5] border border-[#86EFAC] px-1.5 py-0.5 rounded">
+                    Eq 24.0
+                  </div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#5F5D56] font-mono-tabular mt-3">
+<span>0 (Calm)</span>
+<span>Target Equilibrium: 24.0 stress</span>
+<span>100 (Burnout)</span>
+</div>
+</div>
+<!-- Exact Mathematical 3-Layer Equation Box -->
+<div class="editorial-card rounded-lg p-5 font-mono-tabular text-xs space-y-4">
+<div class="flex items-center justify-between border-b border-[rgba(148,143,132,0.34)] pb-2.5">
+<span class="font-sans text-xs font-semibold uppercase tracking-wider text-[#4A4944]">3-Layer Stress Reconciliation Model</span>
+<span class="text-[11px] text-[#5F5D56]">Units: stress points · /mo</span>
+</div>
+<!-- Layer (A) -->
+<div class="p-3 rounded-md bg-[#EFECE4] border border-[rgba(148,143,132,0.34)] flex items-center justify-between">
+<div>
+<span class="font-semibold text-[#141413]">(A) Current Effective Stress</span>
+<p class="text-[11px] text-[#4A4944] mt-0.5">Snapshot state at start of month 2029-04</p>
+</div>
+<span class="text-sm font-semibold text-[#141413]">28/100</span>
+</div>
+<!-- Layer (B) -->
+<div class="p-3.5 rounded-md bg-[#FFFFFF] border border-[rgba(148,143,132,0.34)] space-y-2">
+<div class="flex items-center justify-between pb-1.5 border-b border-[rgba(148,143,132,0.22)]">
+<span class="font-semibold text-[#141413]">(B) Resting Equilibrium Target</span>
+<span class="text-sm font-semibold text-[#1B5E3C]">24.0 stress</span>
+</div>
+<div class="grid grid-cols-1 gap-1.5 text-[11px]">
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Work Ambient (Senior Analyst · 40h/wk)</span>
+<span class="text-[#B44B2A] font-medium">+16.0 stress</span>
+</div>
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Social Support (2 Close Bonds active)</span>
+<span class="text-[#166534] font-medium">-4.5 stress</span>
+</div>
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Stress Buffer (Resilience &amp; Sleep Hygiene)</span>
+<span class="text-[#166534] font-medium">-15%</span>
+</div>
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Recovery Floor (Baseline biological minimum)</span>
+<span class="text-[#141413] font-medium">12.0 stress</span>
+</div>
+</div>
+</div>
+<!-- Layer (C) -->
+<div class="p-3.5 rounded-md bg-[#FFFFFF] border border-[rgba(148,143,132,0.34)] space-y-2">
+<div class="flex items-center justify-between pb-1.5 border-b border-[rgba(148,143,132,0.22)]">
+<span class="font-semibold text-[#141413]">(C) Projected Monthly Drift</span>
+<span class="text-sm font-semibold text-[#166534]">-0.40 stress/mo</span>
+</div>
+<div class="grid grid-cols-1 gap-1.5 text-[11px]">
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Equilibrium Mean-Reversion (0.15 × (24.0 - 28.0))</span>
+<span class="text-[#166534] font-medium">-0.60 stress/mo</span>
+</div>
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Commute &amp; Urban Friction</span>
+<span class="text-[#B44B2A] font-medium">+0.35 stress/mo</span>
+</div>
+<div class="flex items-center justify-between text-[#4A4944]">
+<span>Evening Reading &amp; Quiet Routine</span>
+<span class="text-[#166534] font-medium">-0.15 stress/mo</span>
+</div>
+<div class="flex items-center justify-between pt-1.5 border-t border-[rgba(148,143,132,0.22)] font-semibold text-[#141413]">
+<span>Net Monthly Drift Sum</span>
+<span class="text-[#166534]">-0.40 stress/mo</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Placeholder Panels for other 4 tabs (interactive) -->
+<div class="vitals-panel hidden editorial-card rounded-lg p-6 text-sm text-[#4A4944]" id="tab-panel-overview">
+<h4 class="font-serif-editorial text-lg text-[#141413] mb-2">Vitals Overview</h4>
+<p>Health: <span class="font-mono-tabular font-semibold text-[#141413]">86/100</span> · Stress: <span class="font-mono-tabular font-semibold text-[#141413]">28/100</span> · Mental Load: <span class="font-mono-tabular font-semibold text-[#141413]">42/100</span>.</p>
+</div>
+<div class="vitals-panel hidden editorial-card rounded-lg p-6 text-sm text-[#4A4944]" id="tab-panel-health">
+<h4 class="font-serif-editorial text-lg text-[#141413] mb-2">Health &amp; Bio-Age</h4>
+<p>Chronological Age: <span class="font-mono-tabular font-semibold text-[#141413]">29.3 yrs</span> · Biological Age: <span class="font-mono-tabular font-semibold text-[#166534]">27.8 yrs</span>.</p>
+</div>
+<div class="vitals-panel hidden editorial-card rounded-lg p-6 text-sm text-[#4A4944]" id="tab-panel-load">
+<h4 class="font-serif-editorial text-lg text-[#141413] mb-2">Mental Load (BW)</h4>
+<p>Allocated Bandwidth: <span class="font-mono-tabular font-semibold text-[#141413]">42/100</span> across Career, Study, and Household upkeep.</p>
+</div>
+<div class="vitals-panel hidden editorial-card rounded-lg p-6 text-sm text-[#4A4944]" id="tab-panel-resilience">
+<h4 class="font-serif-editorial text-lg text-[#141413] mb-2">Resilience &amp; Care</h4>
+<p>Active Stress Buffer: <span class="font-mono-tabular font-semibold text-[#166534]">-15%</span> from consistent sleep and social support.</p>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-6 py-3 bg-[#FFFFFF] border-t border-[rgba(148,143,132,0.34)] flex items-center justify-between text-xs text-[#4A4944]">
+<div class="flex items-center gap-2">
+<span class="kbd-chip">1–5</span>
+<span>Switch Tab</span>
+<span class="kbd-chip ml-2">Esc</span>
+<span>Close</span>
+</div>
+<button class="px-3 py-1.5 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium transition-colors" type="button">
+            Done
+          </button>
+</div>
+</div>
+</section>
+<!-- =================================================================== -->
+<!-- 2. STREAMLINED GLOBAL COMMAND PALETTE MODAL (Ctrl+K / / · UP-09/52) -->
+<!-- =================================================================== -->
+<section aria-labelledby="sec-palette">
+<div class="flex items-baseline justify-between mb-4">
+<div>
+<span class="font-mono-tabular text-[11px] uppercase tracking-wider text-[#5F5D56]">02 · Ctrl+K / / · UP-09 / UP-52</span>
+<h2 class="font-serif-editorial text-2xl font-medium text-[#141413] mt-0.5" id="sec-palette">Streamlined Global Command Palette Modal</h2>
+</div>
+<span class="font-mono-tabular text-xs text-[#5F5D56]">Search-First · 1-Click Run</span>
+</div>
+<div class="editorial-card rounded-xl shadow-[0_8px_30px_rgba(20,20,19,0.06)] w-full max-w-[880px] mx-auto overflow-hidden">
+<!-- Instant Search Bar -->
+<div class="px-5 py-3.5 border-b border-[rgba(148,143,132,0.34)] flex items-center gap-3 bg-[#FFFFFF]">
+<svg class="text-[#5F5D56] shrink-0" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="18"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input class="w-full bg-transparent border-0 p-0 text-sm text-[#141413] placeholder-[#5F5D56] focus:ring-0" id="palette-search" placeholder="Search all available actions across Life, Study, Hobbies, Money, World…" type="text"/>
+<span class="kbd-chip shrink-0">Esc</span>
+</div>
+<!-- Age-Aware Category Filter Chips -->
+<div class="px-5 py-2.5 bg-[#EFECE4] border-b border-[rgba(148,143,132,0.34)] flex items-center gap-2 overflow-x-auto">
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#1B5E3C] text-[#FFFFFF] whitespace-nowrap" type="button">Available Now (18)</button>
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFFFF] text-[#4A4944] border border-[rgba(148,143,132,0.34)] hover:text-[#141413] whitespace-nowrap" type="button">Childhood &amp; Study</button>
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFFFF] text-[#4A4944] border border-[rgba(148,143,132,0.34)] hover:text-[#141413] whitespace-nowrap" type="button">Health &amp; Habits</button>
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFFFF] text-[#4A4944] border border-[rgba(148,143,132,0.34)] hover:text-[#141413] whitespace-nowrap" type="button">Career</button>
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFFFF] text-[#4A4944] border border-[rgba(148,143,132,0.34)] hover:text-[#141413] whitespace-nowrap" type="button">Social</button>
+<button class="palette-chip px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFFFF] text-[#4A4944] border border-[rgba(148,143,132,0.34)] hover:text-[#141413] whitespace-nowrap" type="button">Money</button>
+</div>
+<!-- Split Body: Left Action List + Right Compact Preview Card -->
+<div class="grid grid-cols-1 md:grid-cols-12 min-h-[340px]">
+<!-- Left List of Clean Action Rows -->
+<div class="md:col-span-7 border-r border-[rgba(148,143,132,0.34)] divide-y divide-[rgba(148,143,132,0.22)] bg-[#FFFFFF]">
+<!-- Row 1 (Selected) -->
+<div class="palette-row px-5 py-3.5 bg-[#EFECE4]/60 flex items-center justify-between gap-3 cursor-pointer" data-action="pitch">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-md bg-[#FFFFFF] border border-[rgba(148,143,132,0.34)] flex items-center justify-center text-[#1B5E3C] shrink-0">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect height="14" rx="2" width="20" x="2" y="6"></rect></svg>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium text-[#141413] truncate">Pitch Q2 Strategy Proposal</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-[11px] text-[#5F5D56]">Career</span>
+<span class="font-mono-tabular text-[11px] px-1.5 py-0.2 rounded bg-[#EFECE4] text-[#4A4944] border border-[rgba(148,143,132,0.34)]">12h · 0 SEK</span>
+</div>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium shrink-0 transition-colors" type="button">
+                Run
+              </button>
+</div>
+<!-- Row 2 -->
+<div class="palette-row px-5 py-3.5 hover:bg-[#EFECE4]/40 flex items-center justify-between gap-3 cursor-pointer" data-action="run5k">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-md bg-[#EFECE4] border border-[rgba(148,143,132,0.34)] flex items-center justify-center text-[#4A4944] shrink-0">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium text-[#141413] truncate">Evening 5K Trail Run</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-[11px] text-[#5F5D56]">Health &amp; Habits</span>
+<span class="font-mono-tabular text-[11px] px-1.5 py-0.2 rounded bg-[#EFECE4] text-[#4A4944] border border-[rgba(148,143,132,0.34)]">1h · 0 SEK</span>
+</div>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium shrink-0 transition-colors" type="button">
+                Run
+              </button>
+</div>
+<!-- Row 3 -->
+<div class="palette-row px-5 py-3.5 hover:bg-[#EFECE4]/40 flex items-center justify-between gap-3 cursor-pointer" data-action="dinner">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-md bg-[#EFECE4] border border-[rgba(148,143,132,0.34)] flex items-center justify-center text-[#4A4944] shrink-0">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium text-[#141413] truncate">Host Quiet Dinner with Astrid</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-[11px] text-[#5F5D56]">Social</span>
+<span class="font-mono-tabular text-[11px] px-1.5 py-0.2 rounded bg-[#EFECE4] text-[#4A4944] border border-[rgba(148,143,132,0.34)]">3h · 320 SEK</span>
+</div>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium shrink-0 transition-colors" type="button">
+                Run
+              </button>
+</div>
+<!-- Row 4 -->
+<div class="palette-row px-5 py-3.5 hover:bg-[#EFECE4]/40 flex items-center justify-between gap-3 cursor-pointer" data-action="indexfund">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-md bg-[#EFECE4] border border-[rgba(148,143,132,0.34)] flex items-center justify-center text-[#4A4944] shrink-0">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><line x1="12" x2="12" y1="2" y2="22"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium text-[#141413] truncate">Rebalance Global Index Fund</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-[11px] text-[#5F5D56]">Money</span>
+<span class="font-mono-tabular text-[11px] px-1.5 py-0.2 rounded bg-[#EFECE4] text-[#4A4944] border border-[rgba(148,143,132,0.34)]">1h · 5,000 SEK</span>
+</div>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium shrink-0 transition-colors" type="button">
+                Run
+              </button>
+</div>
+</div>
+<!-- Right Compact Preview Card (Plain-language summary + Success Chance pill + Typed UI control) -->
+<div class="md:col-span-5 p-5 bg-[#F7F5F0]/60 flex flex-col justify-between">
+<div class="space-y-4">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-[#5F5D56]">Action Preview</span>
+<span class="font-mono-tabular inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ECFDF5] text-[#166534] border border-[#86EFAC]" id="preview-chance">
+                  84% Likely
+                </span>
+</div>
+<div>
+<h4 class="font-serif-editorial text-lg font-medium text-[#141413]" id="preview-title">Pitch Q2 Strategy Proposal</h4>
+<p class="text-xs text-[#4A4944] leading-relaxed mt-1.5" id="preview-summary">
+                  Present your regional analytics roadmap to leadership. Strong success builds executive visibility and nudges your promotion track forward, with a modest temporary bump in mental load.
+                </p>
+</div>
+<!-- Typed UI Control (when parameters exist) -->
+<div class="pt-2 border-t border-[rgba(148,143,132,0.28)]" id="preview-control">
+<label class="block text-[11px] font-medium text-[#4A4944] mb-1.5" for="pitch-scope">Presentation Scope</label>
+<div class="relative">
+<select class="w-full appearance-none rounded-md bg-[#FFFFFF] border border-[rgba(148,143,132,0.34)] py-1.5 pl-3 pr-8 text-xs text-[#141413] focus:border-[#1B5E3C] focus:ring-0" id="pitch-scope">
+<option>Departmental (Balanced)</option>
+<option>Executive Board (High Stakes)</option>
+<option>Team Workshop (Low Stress)</option>
+</select>
+<svg class="pointer-events-none absolute right-[10px] top-1/2 -translate-y-1/2 text-[#4A4944]" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="14"><path d="m6 9 6 6 6-6"></path></svg>
+</div>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-[rgba(148,143,132,0.28)] flex items-center justify-between text-[11px] text-[#5F5D56]">
+<span>Press <span class="kbd-chip">Enter</span> to run</span>
+<span class="font-mono-tabular">12h · 0 SEK</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- =================================================================== -->
+<!-- 3. CONSCRIPTION & INCARCERATION ACTIVE REGIME HUD + PANEL (UP-53)   -->
+<!-- =================================================================== -->
+<section aria-labelledby="sec-regime">
+<div class="flex items-baseline justify-between mb-4">
+<div>
+<span class="font-mono-tabular text-[11px] uppercase tracking-wider text-[#5F5D56]">03 · UP-53 · Active Regime HUD &amp; Panel</span>
+<h2 class="font-serif-editorial text-2xl font-medium text-[#141413] mt-0.5" id="sec-regime">Conscription &amp; Incarceration Active Regime</h2>
+</div>
+<span class="font-mono-tabular text-xs text-[#5F5D56]">Persistent Alert + Dedicated Panel</span>
+</div>
+<div class="w-full max-w-[880px] mx-auto space-y-4">
+<!-- Persistent Top Regime Alert Banners -->
+<div class="space-y-2.5">
+<!-- Primary Warm Amber/Terracotta Conscription Banner -->
+<div class="rounded-lg px-4 py-2.5 bg-[#FFFBEB] border border-[#FCD34D] text-[#92400E] flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 text-xs font-medium">
+<svg class="shrink-0" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="16"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+<span>Mandatory Conscription · <span class="font-mono-tabular font-semibold">8 Months Remaining</span> · Civilian career &amp; travel paused</span>
+</div>
+<span class="font-mono-tabular text-[11px] px-2 py-0.5 rounded bg-[#FFFFFF]/70 border border-[#FCD34D] text-[#92400E] shrink-0">ACTIVE REGIME</span>
+</div>
+<!-- Compact Companion Red Legal-Detention Banner Variant -->
+<div class="rounded-lg px-4 py-2 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 text-xs font-medium">
+<svg class="shrink-0" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="15"><rect height="11" rx="2" ry="2" width="18" x="3" y="11"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+<span>Incarcerated · Minimum Security · <span class="font-mono-tabular font-semibold">14 Months Remaining</span></span>
+</div>
+<span class="font-mono-tabular text-[10px] uppercase tracking-wider text-[#B91C1C] opacity-80 shrink-0">Detention Variant</span>
+</div>
+</div>
+<!-- Focused Dedicated Regime Panel Card -->
+<div class="editorial-card rounded-xl p-6 space-y-5">
+<div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[rgba(148,143,132,0.34)]">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-[#B44B2A]">Active Service Record</span>
+<span class="text-[#5F5D56] text-xs">·</span>
+<span class="font-mono-tabular text-xs text-[#4A4944]">Unit: 4th Coastal Infantry</span>
+</div>
+<h3 class="font-serif-editorial text-xl font-medium text-[#141413] mt-1">Mandatory National Conscription</h3>
+</div>
+<div class="text-right">
+<div class="font-mono-tabular text-sm font-semibold text-[#141413]">4 / 12 Months Served</div>
+<div class="text-[11px] text-[#5F5D56]">Est. Discharge: <span class="font-mono-tabular">2029-12</span></div>
+</div>
+</div>
+<!-- Remaining Term Progress Bar -->
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-medium text-[#4A4944]">Remaining Term Progress</span>
+<span class="font-mono-tabular text-[#141413] font-medium">33% Complete · 8m left</span>
+</div>
+<div class="h-2.5 w-full rounded-full bg-[#E5E1D6] overflow-hidden">
+<div class="h-full rounded-full bg-[#B44B2A]" style="width: 33%;"></div>
+</div>
+</div>
+<!-- Regimen / Morale / Health Impact Chips -->
+<div class="flex flex-wrap items-center gap-2.5">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#EFECE4] text-[#141413] border border-[rgba(148,143,132,0.34)]">
+<span class="text-[#5F5D56]">Regimen:</span> Strict
+            </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#FFFBEB] text-[#92400E] border border-[#FCD34D]">
+<span>Morale:</span> <span class="font-mono-tabular">-4/mo</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#ECFDF5] text-[#166534] border border-[#86EFAC]">
+<span>Health:</span> <span class="font-mono-tabular">+2/mo</span>
+</span>
+</div>
+<!-- Contextual In-Service / Prison Actions -->
+<div class="pt-2 border-t border-[rgba(148,143,132,0.34)]">
+<div class="text-[11px] font-semibold uppercase tracking-wider text-[#5F5D56] mb-3">Contextual Regime Actions</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-3.5 py-2 rounded-md bg-[#1B5E3C] hover:bg-[#14482D] text-[#FFFFFF] text-xs font-medium transition-colors" type="button">
+                Duty Assignment
+              </button>
+<button class="px-3.5 py-2 rounded-md bg-[#FFFFFF] hover:bg-[#EFECE4] text-[#141413] border border-[rgba(148,143,132,0.34)] text-xs font-medium transition-colors" type="button">
+                Appeal / Legal Counsel
+              </button>
+<button class="px-3.5 py-2 rounded-md bg-[#FFFFFF] hover:bg-[#EFECE4] text-[#141413] border border-[rgba(148,143,132,0.34)] text-xs font-medium transition-colors" type="button">
+                Prison Study
+              </button>
+<button class="px-3.5 py-2 rounded-md bg-[#FFFFFF] hover:bg-[#EFECE4] text-[#141413] border border-[rgba(148,143,132,0.34)] text-xs font-medium transition-colors" type="button">
+                Fitness Yard
+              </button>
+<button class="px-3.5 py-2 rounded-md bg-[#FFFFFF] hover:bg-[#EFECE4] text-[#141413] border border-[rgba(148,143,132,0.34)] text-xs font-medium transition-colors" type="button">
+                Parole Review
+              </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Quiet 32px Footer Bar -->
+<footer class="h-8 w-full bg-[#FFFFFF] border-t border-[rgba(148,143,132,0.34)] px-4 flex items-center justify-between text-xs text-[#5F5D56]">
+<div class="flex items-center gap-3">
+<span class="flex items-center gap-1"><span class="kbd-chip">Space</span> Play/Pause</span>
+<span class="flex items-center gap-1"><span class="kbd-chip">Ctrl+K</span> Command Palette</span>
+<span class="flex items-center gap-1"><span class="kbd-chip">F5</span> Save</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="hover:text-[#141413] transition-colors" type="button">Notifications</button>
+<span class="font-mono-tabular text-[11px]">Birthseed v2.24.0</span>
+</div>
+</footer>
+<!-- Lightweight Vanilla JS for Interactive Tabs & Palette Preview -->
+<script>
+    // 1. Vitals Inspector 5-Tab Switching
+    const vitalsTabs = document.querySelectorAll('.vitals-tab');
+    const vitalsPanels = document.querySelectorAll('.vitals-panel');
+
+    vitalsTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-vitals-tab');
+        vitalsTabs.forEach(t => {
+          t.classList.remove('text-[#1B5E3C]', 'border-[#1B5E3C]', 'font-semibold');
+          t.classList.add('text-[#4A4944]', 'border-transparent', 'font-medium');
+        });
+        tab.classList.add('text-[#1B5E3C]', 'border-[#1B5E3C]', 'font-semibold');
+        tab.classList.remove('text-[#4A4944]', 'border-transparent', 'font-medium');
+
+        vitalsPanels.forEach(p => p.classList.add('hidden'));
+        const activePanel = document.getElementById('tab-panel-' + target);
+        if (activePanel) activePanel.classList.remove('hidden');
+      });
+    });
+
+    // 2. Command Palette Row Selection
+    const paletteData = {
+      pitch: {
+        title: 'Pitch Q2 Strategy Proposal',
+        chance: '84% Likely',
+        summary: 'Present your regional analytics roadmap to leadership. Strong success builds executive visibility and nudges your promotion track forward, with a modest temporary bump in mental load.',
+        showControl: true
+      },
+      run5k: {
+        title: 'Evening 5K Trail Run',
+        chance: '96% Likely',
+        summary: 'A brisk 5-kilometer loop through Djurgården. Gently lowers resting stress and supports cardiovascular health without taxing your weekly budget.',
+        showControl: false
+      },
+      dinner: {
+        title: 'Host Quiet Dinner with Astrid',
+        chance: '92% Likely',
+        summary: 'Cook a simple meal at home and catch up. Strengthens your closest bond and reinforces your social stress buffer.',
+        showControl: false
+      },
+      indexfund: {
+        title: 'Rebalance Global Index Fund',
+        chance: '100% Certain',
+        summary: 'Allocate 5,000 SEK from checking into low-fee global equities to maintain your target long-term savings ratio.',
+        showControl: false
+      }
+    };
+
+    const paletteRows = document.querySelectorAll('.palette-row');
+    paletteRows.forEach(row => {
+      row.addEventListener('click', () => {
+        paletteRows.forEach(r => r.classList.remove('bg-[#EFECE4]/60'));
+        row.classList.add('bg-[#EFECE4]/60');
+
+        const key = row.getAttribute('data-action');
+        const data = paletteData[key];
+        if (data) {
+          document.getElementById('preview-title').textContent = data.title;
+          document.getElementById('preview-chance').textContent = data.chance;
+          document.getElementById('preview-summary').textContent = data.summary;
+          document.getElementById('preview-control').style.display = data.showControl ? 'block' : 'none';
+        }
+      });
+    });
+  </script>
+</body></html>
