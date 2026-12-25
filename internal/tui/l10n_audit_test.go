@@ -176,6 +176,15 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"CityCompareModal", func() { m.OpenCityCompareModal() }, func() { m.CloseModal("city_compare") }},
 			{"TaxFIRESimModal", func() { m.OpenTaxFIRESimModal() }, func() { m.CloseModal("tax_fire_sim") }},
 			{"HallOfFameModal", func() { m.OpenHallOfFameModal() }, func() { m.CloseModal("hall_of_fame") }},
+			{"ActiveProcessesModal", func() { m.OpenActiveProcessesModal() }, func() { m.CloseModal("active_processes") }},
+			{"NotificationLogModal", func() { m.OpenNotificationLogModal() }, func() { m.CloseModal("notifications") }},
+			{"AgencyRhythmModal/Goals", func() { m.OpenAgencyRhythmModal(0) }, func() { m.CloseModal("agency_rhythm") }},
+			{"AgencyRhythmModal/Vows", func() { m.OpenAgencyRhythmModal(1) }, func() { m.CloseModal("agency_rhythm") }},
+			{"AgencyRhythmModal/Rhythm", func() { m.OpenAgencyRhythmModal(2) }, func() { m.CloseModal("agency_rhythm") }},
+			{"AgencyRhythmModal/Rituals", func() { m.OpenAgencyRhythmModal(3) }, func() { m.CloseModal("agency_rhythm") }},
+			{"SanctuaryModal/Passion", func() { m.OpenSanctuaryModal(0) }, func() { m.CloseModal("sanctuary") }},
+			{"SanctuaryModal/Collections", func() { m.OpenSanctuaryModal(1) }, func() { m.CloseModal("sanctuary") }},
+			{"SanctuaryModal/Home", func() { m.OpenSanctuaryModal(2) }, func() { m.CloseModal("sanctuary") }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.CloseModal("diff") }},
 		}
 

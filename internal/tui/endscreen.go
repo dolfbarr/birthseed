@@ -131,8 +131,10 @@ func (m *Model) RestartNewLife() {
 	m.ShowDrawer = false
 	m.GlobalSearchQuery = ""
 	m.GlobalSearchCursor = 0
-	m.DecisionQueue = nil
 	m.SeenOppIDs = nil
+	m.NotificationLog = nil
+	m.seenPanelsInitialized = false
+	m.seenPanels = nil
 	m.LastDelta = TurnDelta{}
 	m.MortCityID = 0
 	m.MortCityDefID = ""

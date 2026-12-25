@@ -319,6 +319,7 @@ func (m *Model) switchTopView(v topView) {
 			m.ActiveTab = TabSocial
 		}
 	}
+	m.markActiveTabPanelsSeen()
 }
 
 // IsSandboxMode returns true only when the active character was started in Sandbox (Custom Birth) mode.
@@ -367,9 +368,15 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "f2":
 		m.OpenSettingsModal()
 		return m, nil
+	case "f4":
+		m.OpenHallOfFameModal()
+		return m, nil
+	case "ctrl+n":
+		m.OpenNotificationLogModal()
+		return m, nil
 	case "ctrl+a", "alt+a":
 		return m, m.ToggleAutopilot()
-	case "/", "ctrl+p", "ctrl+k":
+	case "/", "\\", "ctrl+p", "ctrl+k":
 		m.OpenActionsHub()
 		return m, nil
 	case "ctrl+g":
@@ -414,6 +421,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.ToggleLang()
 		return m, nil
 	case "v":
+		if m.normalizedView() == viewCareerMoney && m.ActiveTab == TabBusiness {
+			return m.handleBusinessKey("v")
+		}
 		if m.normalizedView() == viewPeopleWorld && m.ActiveTab == TabSocial {
 			return m.handleSocialKey("v")
 		}
@@ -461,6 +471,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.ActiveTab = TabDesk
 		m.FocusedPaneIdx = 0
 		m.clearHits()
+		m.markActiveTabPanelsSeen()
 		return m, nil
 	case "2":
 		m.switchTopView(viewCareerMoney)
@@ -472,25 +483,28 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.ActiveTab = TabBusiness
 		m.FocusedPaneIdx = 0
 		m.clearHits()
+		m.markActiveTabPanelsSeen()
 		return m, nil
 	case "5":
 		m.ActiveTab = TabSocial
 		m.FocusedPaneIdx = 0
 		m.clearHits()
+		m.markActiveTabPanelsSeen()
 		return m, nil
 	case "6":
 		m.ActiveTab = TabWorld
 		m.FocusedPaneIdx = 0
 		m.clearHits()
+		m.markActiveTabPanelsSeen()
 		return m, nil
 	case "c":
-		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems || m.ActiveTab == TabWorld {
+		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems || m.ActiveTab == TabWorld || m.ActiveTab == TabBusiness || m.ActiveTab == TabSocial {
 			return m.handlePaneKey(key, hasIntr)
 		}
 		m.cycleCadence()
 		return m, nil
 	case "f":
-		if m.ActiveTab == TabItems || m.ActiveTab == TabCashflow {
+		if m.ActiveTab == TabItems || m.ActiveTab == TabCashflow || m.ActiveTab == TabBusiness || m.ActiveTab == TabSocial || m.ActiveTab == TabWorld {
 			return m.handlePaneKey(key, hasIntr)
 		}
 		m.cycleFocus()

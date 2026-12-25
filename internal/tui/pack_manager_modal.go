@@ -155,7 +155,7 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 			} else if m.PackManagerPending[p.ID] {
 				mark = "[x]"
 			}
-			row := fmt.Sprintf("%s%-8s %-20s v%-7s %-9s %s", cur, mark, p.ID, p.Version, p.Kind, p.Name)
+			row := cur + padRightCols(mark, 8) + " " + padRightCols(p.ID, 20) + " " + padRightCols("v"+p.Version, 8) + " " + padRightCols(p.Kind, 9) + " " + p.Name
 			lines = append(lines, st.Render(ClampLine(row, innerW)))
 		}
 	}

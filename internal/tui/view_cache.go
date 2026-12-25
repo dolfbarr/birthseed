@@ -18,9 +18,6 @@ type tuiViewCacheKey struct {
 type actionsHubCacheKey struct {
 	base               tuiViewCacheKey
 	isSandbox          bool
-	queueSeq           uint64
-	queueLen           int
-	queueHeadRem       int
 	careerCursor       int
 	bizCursor          int
 	bizSectorCursor    int
@@ -299,16 +296,9 @@ func (m *Model) cachedActionsHub() sim.ActionsHubView {
 	if m.viewCache == nil {
 		return m.client().QueryActionsHub(m.Lang, m.buildActionHubContext())
 	}
-	headRem := 0
-	if len(m.DecisionQueue) > 0 {
-		headRem = m.DecisionQueue[0].RemainingMonths
-	}
 	hk := actionsHubCacheKey{
 		base:               m.viewCacheKey(),
 		isSandbox:          m.IsSandboxMode(),
-		queueSeq:           m.QueueSeq,
-		queueLen:           len(m.DecisionQueue),
-		queueHeadRem:       headRem,
 		careerCursor:       m.CareerCursor,
 		bizCursor:          m.BizCursor,
 		bizSectorCursor:    m.BizSectorCursor,

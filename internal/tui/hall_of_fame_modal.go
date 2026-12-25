@@ -139,8 +139,9 @@ func (m *Model) StartNewLifeInEvolvedWorld() tea.Cmd {
 	m.ClearModals()
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
-	m.DecisionQueue = nil
 	m.SeenOppIDs = make(map[string]bool)
+	m.seenPanelsInitialized = false
+	m.seenPanels = nil
 	m.applyAutopilotDefaultsToActor()
 	m.applyPronounPolicyToActor(m.PronounPolicy)
 	m.initRootTimelineBranch()

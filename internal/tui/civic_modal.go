@@ -420,16 +420,17 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			if badge == "" {
 				badge = fmt.Sprintf("R%d", r.Rung)
 			}
-			prefix := fmt.Sprintf("  %-4s ", badge)
+			badgeCol := padRightCols(badge, 4)
+			prefix := "  " + badgeCol + " "
 			st := m.Theme.Value
 			if r.Current || r.Targeting {
-				prefix = fmt.Sprintf("* %-4s ", badge)
+				prefix = "* " + badgeCol + " "
 				st = m.Theme.Positive
 			} else if !r.Eligible {
 				st = m.Theme.Muted
 			}
 			if i == m.CivicCursor {
-				prefix = fmt.Sprintf("> %-4s ", badge)
+				prefix = "> " + badgeCol + " "
 				st = m.Theme.Selected
 			}
 			tCol := FitWidth(TruncateTail(r.TitleText, titleW, m.Theme.ASCII), titleW)

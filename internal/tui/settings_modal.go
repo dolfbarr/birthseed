@@ -32,42 +32,48 @@ func (m *Model) buildConfigSnapshot() config.Config {
 	if st := m.stateSummary(); st.HasState {
 		cad = st.Cadence.String()
 	}
-	return config.Config{
-		SchemaVersion:             config.CurrentSchemaVersion,
-		Language:                  m.Lang,
-		DisplayCurrency:           sim.NormalizeDisplayCurrency(m.DisplayCurrency),
-		DisplayPriceBasis:         sim.NormalizeDisplayPriceBasis(m.DisplayPriceBasis),
-		MeasurementUnits:          i18n.NormalizeUnits(m.MeasurementUnits),
-		ContentFilter:             m.ContentFilter,
-		LeaveOutFrighteningScenes: m.LeaveOutFrightening,
-		PauseAndReflect:           m.PauseAndReflect,
-		DefaultPlaySpeed:          speedMultiplierForIdx(m.SpeedIdx),
-		ASCIIMode:                 m.IconMode == IconASCII,
-		NerdFonts:                 m.IconMode == IconNerd,
-		DefaultCadence:            cad,
-		StorytellerPreset:         m.StorytellerPreset,
-		DefaultBirthRegion:        sim.NormalizeBirthRegion(m.DefaultBirthRegion),
-		ProMarketsMode:            m.ProMarketsMode,
-		AutoInvestMode:            config.AutoInvestModeFromIndex(m.AutoInvestMode),
-		AutoInvestBasis:           m.AutoInvestBasis,
-		AutoInvestPct:             m.AutoInvestPct,
-		AutoInvestReserveMonths:   m.AutoInvestReserveMonths,
-		LogFileMode:               m.LogFileMode,
-		AutopilotDefault:          m.AutopilotDefault,
-		AutopilotPreset:           m.AutopilotPreset,
-		AutopilotMilestoneMode:    m.AutopilotMilestoneMode,
-		AutopilotMilestones:       m.AutopilotMilestones,
-		PronounPolicy:             m.PronounPolicy,
-		MemoirVoice:               m.MemoirVoice,
-		DefaultIronman:            m.LaunchIronman,
-		DefaultQuickStart:         m.LaunchQuickStart,
-		PackDirs:                  m.PackDirs,
-		EnabledPackIDs:            m.EnabledPackIDs,
-		ColorMode:                 string(m.ColorMode),
-		ColorPolarity:             string(m.ColorPolarity),
-		MouseEnabled:              m.MouseEnabled,
-		CharacterPresets:          m.LaunchPresets,
-	}.Normalized()
+	// Preserve existing Desktop/non-TUI config fields (AudioEnabled, FontScale, Tutorial*, etc.) when saving from TUI.
+	cfg := config.Default()
+	if m.ConfigPath != "" {
+		if existing, status, err := config.Load(m.ConfigPath); err == nil && status == config.LoadOK {
+			cfg = existing
+		}
+	}
+	cfg.SchemaVersion = config.CurrentSchemaVersion
+	cfg.Language = m.Lang
+	cfg.DisplayCurrency = sim.NormalizeDisplayCurrency(m.DisplayCurrency)
+	cfg.DisplayPriceBasis = sim.NormalizeDisplayPriceBasis(m.DisplayPriceBasis)
+	cfg.MeasurementUnits = i18n.NormalizeUnits(m.MeasurementUnits)
+	cfg.ContentFilter = m.ContentFilter
+	cfg.LeaveOutFrighteningScenes = m.LeaveOutFrightening
+	cfg.PauseAndReflect = m.PauseAndReflect
+	cfg.DefaultPlaySpeed = speedMultiplierForIdx(m.SpeedIdx)
+	cfg.ASCIIMode = m.IconMode == IconASCII
+	cfg.NerdFonts = m.IconMode == IconNerd
+	cfg.DefaultCadence = cad
+	cfg.StorytellerPreset = m.StorytellerPreset
+	cfg.DefaultBirthRegion = normalizeTUIBirthRegion(m.DefaultBirthRegion)
+	cfg.ProMarketsMode = m.ProMarketsMode
+	cfg.AutoInvestMode = config.AutoInvestModeFromIndex(m.AutoInvestMode)
+	cfg.AutoInvestBasis = m.AutoInvestBasis
+	cfg.AutoInvestPct = m.AutoInvestPct
+	cfg.AutoInvestReserveMonths = m.AutoInvestReserveMonths
+	cfg.LogFileMode = m.LogFileMode
+	cfg.AutopilotDefault = m.AutopilotDefault
+	cfg.AutopilotPreset = m.AutopilotPreset
+	cfg.AutopilotMilestoneMode = m.AutopilotMilestoneMode
+	cfg.AutopilotMilestones = m.AutopilotMilestones
+	cfg.PronounPolicy = m.PronounPolicy
+	cfg.MemoirVoice = m.MemoirVoice
+	cfg.DefaultIronman = m.LaunchIronman
+	cfg.DefaultQuickStart = m.LaunchQuickStart
+	cfg.PackDirs = m.PackDirs
+	cfg.EnabledPackIDs = m.EnabledPackIDs
+	cfg.ColorMode = string(m.ColorMode)
+	cfg.ColorPolarity = string(m.ColorPolarity)
+	cfg.MouseEnabled = m.MouseEnabled
+	cfg.CharacterPresets = m.LaunchPresets
+	return cfg.Normalized()
 }
 
 func (m *Model) applyConfigToSession(cfg config.Config) {
@@ -215,7 +221,7 @@ func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 	case 5: // Storyteller Pacing
 		cfg.StorytellerPreset = cycleOptionIndex(config.StorytellerOptions(), cfg.StorytellerPreset, delta)
 	case 6: // Default Birth Region
-		cfg.DefaultBirthRegion = cycleOptionIndex(config.BirthRegionOptions(), cfg.DefaultBirthRegion, delta)
+		cfg.DefaultBirthRegion = cycleOptionIndex(tuiBirthRegionOrder(), normalizeTUIBirthRegion(cfg.DefaultBirthRegion), delta)
 	case 7: // Markets Default View
 		cfg.ProMarketsMode = !cfg.ProMarketsMode
 	case 8: // Monthly Auto-Invest
@@ -384,7 +390,7 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		paceVal = pickLang(ru, "Intense", "Насыщенный")
 	}
 
-	regionVal := m.tr("ui.launch.region." + sim.NormalizeBirthRegion(cfg.DefaultBirthRegion))
+	regionVal := m.tr("ui.launch.region." + normalizeTUIBirthRegion(cfg.DefaultBirthRegion))
 	mktVal := pickLang(ru, "Easy", "Простой")
 	if cfg.ProMarketsMode {
 		mktVal = pickLang(ru, "Pro Manual", "Профи (ручной)")

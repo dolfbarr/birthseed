@@ -101,16 +101,8 @@ func TestV0201BusinessArchetypeFranchisorAndDrawerParity(t *testing.T) {
 	if m.ActivePreview != nil {
 		m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	}
-	if len(m.DecisionQueue) == 0 {
-		t.Fatal("expected LaunchFranchiseNetwork queued after confirming preview")
-	}
-	m.AdvanceTurn()
-	for len(m.Engine.State.PendingInterrupts) > 0 {
-		m.OpenModal("interrupt")
-		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	}
 	if bRows := m.Engine.QueryBusinesses("en"); len(bRows) == 0 || !bRows[0].FranchiseNetworkActive {
-		t.Fatalf("expected FranchiseNetworkActive=true after execution, got %+v", bRows)
+		t.Fatalf("expected FranchiseNetworkActive=true immediately after confirming preview (UP-68), got %+v", bRows)
 	}
 
 	// 5. Render Business Tab & Inspect Drawer in EN/RU across 120x36 and 80x24 with geometry & L10n checks.

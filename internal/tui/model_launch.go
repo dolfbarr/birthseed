@@ -17,7 +17,7 @@ import (
 )
 
 func (m *Model) selectLaunchBirthRegion(idx int) {
-	order := sim.BirthRegionOrder()
+	order := tuiBirthRegionOrder()
 	if len(order) == 0 {
 		return
 	}
@@ -26,7 +26,7 @@ func (m *Model) selectLaunchBirthRegion(idx int) {
 }
 
 func (m *Model) cycleLaunchBirthRegion(delta int) {
-	order := sim.BirthRegionOrder()
+	order := tuiBirthRegionOrder()
 	if len(order) == 0 {
 		return
 	}
@@ -1130,8 +1130,10 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.LaunchSearchQuery = ""
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
-	m.DecisionQueue = nil
 	m.SeenOppIDs = make(map[string]bool)
+	m.NotificationLog = nil
+	m.seenPanelsInitialized = false
+	m.seenPanels = nil
 	m.StatusMsg = ""
 	m.applyAutopilotDefaultsToActor()
 	m.applyPronounPolicyToActor(m.PronounPolicy)

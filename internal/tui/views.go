@@ -56,12 +56,19 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		lblCash = pickLang(ru, "Cashflow", "Поток")
 	}
 
+	vis := m.queryUIVisibility()
+	jobsDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks, sim.PanelLifeCareer, sim.PanelLifeEducationUniversity))
+	bizDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks, sim.PanelMoneyBusinesses))
+	mktsDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks, sim.PanelMoneyMarkets, sim.PanelMoneyFO))
+	itemsDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks, sim.PanelPeopleItems, sim.PanelLifeHousing))
+	cashDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks, sim.PanelMoneyCashflow, sim.PanelMoneyBalance, sim.PanelMoneyPlanners))
+
 	subBar := m.renderSubTabs(3, width, []subTabItem{
-		{label: lblJobs, active: m.ActiveTab == TabCareer, onClick: func(mod *Model) { mod.ActiveTab = TabCareer }},
-		{label: lblBiz, active: m.ActiveTab == TabBusiness, onClick: func(mod *Model) { mod.ActiveTab = TabBusiness }},
-		{label: lblMkts, active: m.ActiveTab == TabMarkets, onClick: func(mod *Model) { mod.ActiveTab = TabMarkets }},
-		{label: lblItems, active: m.ActiveTab == TabItems, onClick: func(mod *Model) { mod.ActiveTab = TabItems }},
-		{label: lblCash, active: m.ActiveTab == TabCashflow, onClick: func(mod *Model) { mod.ActiveTab = TabCashflow }},
+		{label: lblJobs + jobsDot, active: m.ActiveTab == TabCareer, onClick: func(mod *Model) { mod.ActiveTab = TabCareer; mod.markActiveTabPanelsSeen() }},
+		{label: lblBiz + bizDot, active: m.ActiveTab == TabBusiness, onClick: func(mod *Model) { mod.ActiveTab = TabBusiness; mod.markActiveTabPanelsSeen() }},
+		{label: lblMkts + mktsDot, active: m.ActiveTab == TabMarkets, onClick: func(mod *Model) { mod.ActiveTab = TabMarkets; mod.markActiveTabPanelsSeen() }},
+		{label: lblItems + itemsDot, active: m.ActiveTab == TabItems, onClick: func(mod *Model) { mod.ActiveTab = TabItems; mod.markActiveTabPanelsSeen() }},
+		{label: lblCash + cashDot, active: m.ActiveTab == TabCashflow, onClick: func(mod *Model) { mod.ActiveTab = TabCashflow; mod.markActiveTabPanelsSeen() }},
 	})
 	subBodyH := maxInt(bodyHeight-1, 8)
 	var content string
@@ -73,7 +80,7 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 	case TabItems:
 		content = m.RenderItemsTab(m.cachedItems(), width, subBodyH, compact)
 	case TabCashflow:
-		content = m.RenderCashflowTab(m.cachedCashflow(), width, subBodyH, compact)
+		content = m.RenderCashflowTab(m.queryCashflowForHorizon(m.CashflowPeriodMode), width, subBodyH, compact)
 	default:
 		content = m.RenderCareerTab(m.cachedCharacter(), width, subBodyH, compact)
 	}
@@ -1364,6 +1371,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	moveBtn := pickLang(ru, "[R: Move Here]", "[R: Переехать]")
 	buyREBtn := pickLang(ru, "[M: Buy RE]", "[M: Недв.]")
 	visasBtn := m.tr("ui.world.visas_btn")
+	travelBtn := pickLang(ru, "[P: Travel]", "[P: Туризм]")
+	remitBtn := pickLang(ru, "[F: Remit]", "[F: Перев.]")
 	ictBtn := m.tr("ui.world.btn_ict")
 	civicBtn := m.tr("ui.world.btn_civic")
 	lobbyBtn := pickLang(ru, "[Y: Lobby]", "[Y: Лобби]")
@@ -1372,8 +1381,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	sep := "  "
 	calcW := func(s string) int { return ansi.StringWidth(s) }
 	rowWidth := func(sepLen int) int {
-		n := 6
-		wSum := calcW(searchBtn) + calcW(moveBtn) + calcW(buyREBtn) + calcW(visasBtn) + calcW(ictBtn) + calcW(civicBtn) + calcW(lobbyBtn)
+		n := 8
+		wSum := calcW(searchBtn) + calcW(moveBtn) + calcW(buyREBtn) + calcW(visasBtn) + calcW(travelBtn) + calcW(remitBtn) + calcW(ictBtn) + calcW(civicBtn) + calcW(lobbyBtn)
 		if m.IsSandboxMode() {
 			n += 2
 			wSum += calcW(forkBtn) + calcW(diffBtn)
@@ -1385,6 +1394,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		if rowWidth(1) > width {
 			searchBtn = pickLang(ru, "[G: Cities]", "[G: Города]")
 			buyREBtn = pickLang(ru, "[M: RE]", "[M: Дом]")
+			travelBtn = pickLang(ru, "[P:Trip]", "[P:Тур]")
+			remitBtn = pickLang(ru, "[F:Rem]", "[F:Пер]")
 			ictBtn = "[T: ICT]"
 			lobbyBtn = pickLang(ru, "[Y: Lob]", "[Y: Лоб]")
 			forkBtn = pickLang(ru, "[K:Fk]", "[K:Вт]")
@@ -1397,6 +1408,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		moveBtn = pickLang(ru, "[R:Move]", "[R:Ехать]")
 		buyREBtn = pickLang(ru, "[M:RE]", "[M:Дом]")
 		visasBtn = pickLang(ru, "[V:Visa]", "[V:Визы]")
+		travelBtn = pickLang(ru, "[P:Trip]", "[P:Тур]")
+		remitBtn = pickLang(ru, "[F:Rem]", "[F:Пер]")
 		ictBtn = "[T:ICT]"
 		civicBtn = pickLang(ru, "[O:Civ]", "[O:Гос]")
 		lobbyBtn = pickLang(ru, "[Y:Lob]", "[Y:Лоб]")
@@ -1420,9 +1433,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn) + sep + m.Theme.Badge.Render(forkBtn) + sep + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + m.Theme.Badge.Render(travelBtn) + sep + m.Theme.Badge.Render(remitBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn) + sep + m.Theme.Badge.Render(forkBtn) + sep + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + m.Theme.Badge.Render(travelBtn) + sep + m.Theme.Badge.Render(remitBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -1449,6 +1462,16 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		m.addHit(ax, topY, minInt(ax+vw-1, width-1), topY, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(selISOCopy); return nil })
 	}
 	ax += vw + sepW
+	trw := ansi.StringWidth(travelBtn)
+	if ax < width {
+		m.addHit(ax, topY, minInt(ax+trw-1, width-1), topY, func(mod *Model) tea.Cmd { mod.OpenTravelModal(selISOCopy); return nil })
+	}
+	ax += trw + sepW
+	rmw := ansi.StringWidth(remitBtn)
+	if ax < width {
+		m.addHit(ax, topY, minInt(ax+rmw-1, width-1), topY, func(mod *Model) tea.Cmd { mod.OpenRemittanceModal(); return nil })
+	}
+	ax += rmw + sepW
 	tw := ansi.StringWidth(ictBtn)
 	if ax < width {
 		m.addHit(ax, topY, minInt(ax+tw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("t"); return cmd })

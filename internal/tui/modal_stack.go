@@ -874,6 +874,10 @@ func init() {
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCityCompareKey(NormalizeKey(msg))
 			},
+			handleWheel: func(m *Model, _ int) bool {
+				m.cycleCityCompareSlot(0)
+				return true
+			},
 			render: func(m *Model, w, h int) string { return m.RenderCityCompareModal(w, h) },
 		},
 		{
@@ -883,6 +887,14 @@ func init() {
 			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.tax_fire.title") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleTaxFIRESimKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				if delta > 0 {
+					m.TaxFIRESWRPct = max(2.5, m.TaxFIRESWRPct-0.5)
+				} else {
+					m.TaxFIRESWRPct = min(6.0, m.TaxFIRESWRPct+0.5)
+				}
+				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderTaxFIRESimModal(w, h) },
 		},
@@ -895,7 +907,17 @@ func init() {
 				return m.handleHallOfFameKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.HOFCursor = clampInt(m.HOFCursor+delta, 0, maxInt(len(m.HOFEntries)-1, 0))
+				switch m.HOFTab {
+				case 1:
+					m.HOFTrophyScroll = maxInt(m.HOFTrophyScroll+delta, 0)
+				case 2:
+					if len(m.HOFEntries) > 0 {
+						n := len(m.HOFEntries)
+						m.HOFCompareIdxA = (m.HOFCompareIdxA + delta%n + n) % n
+					}
+				default:
+					m.HOFCursor = clampInt(m.HOFCursor+delta, 0, maxInt(len(m.HOFEntries)-1, 0))
+				}
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderHallOfFameModal(w, h) },
@@ -927,6 +949,91 @@ func init() {
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderPackManagerModal(w, h) },
+		},
+		{
+			id:            "active_processes",
+			minimizable:   false,
+			blockingClock: true,
+			clearNotice:   func(m *Model) { m.ActiveProcNotice = "" },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "In Progress", "В процессе") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleActiveProcessesModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				procs := m.queryActiveProcesses()
+				m.ActiveProcCursor = clampInt(m.ActiveProcCursor+delta, 0, maxInt(len(procs)-1, 0))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderActiveProcessesModal(w, h) },
+		},
+		{
+			id:            "notifications",
+			minimizable:   false,
+			blockingClock: true,
+			title: func(_ *Model, ru bool) string {
+				return pickLang(ru, "Notification Log", "Журнал уведомлений")
+			},
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleNotificationLogModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("notif_log_body", delta*3, m.maxOffsetForPane("notif_log_body"))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderNotificationLogModal(w, h) },
+		},
+		{
+			id:            "business_levers",
+			minimizable:   true,
+			blockingClock: true,
+			clearNotice:   func(m *Model) { m.BizLeversNotice = "" },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Business Levers", "Рычаги бизнеса") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleBusinessLeversModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.BizLeversCursor = clampInt(m.BizLeversCursor+delta, 0, bizLeversRowCount-1)
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderBusinessLeversModal(w, h) },
+		},
+		{
+			id:            "agency_rhythm",
+			minimizable:   true,
+			blockingClock: true,
+			clearNotice:   func(m *Model) { m.AgencyNotice = "" },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Goals & Rhythm", "Цели и ритм") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleAgencyRhythmModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				if delta > 0 {
+					_, _ = m.handleAgencyRhythmModalKey("down")
+				} else {
+					_, _ = m.handleAgencyRhythmModalKey("up")
+				}
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderAgencyRhythmModal(w, h) },
+		},
+		{
+			id:            "sanctuary",
+			minimizable:   true,
+			blockingClock: true,
+			clearNotice:   func(m *Model) { m.SanctuaryNotice = "" },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Passion & Sanctuary", "Проекты и дом") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleSanctuaryModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				if delta > 0 {
+					_, _ = m.handleSanctuaryModalKey("down")
+				} else {
+					_, _ = m.handleSanctuaryModalKey("up")
+				}
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderSanctuaryModal(w, h) },
 		},
 		{
 			id:            "settings",
@@ -1032,6 +1139,9 @@ func (a *modelModalAdapter) HandleKey(msg tea.KeyMsg, _ *kit.ModalContext) kit.M
 }
 
 func (a *modelModalAdapter) HandleWheel(msg tea.MouseMsg, _ *kit.ModalContext) bool {
+	if a == nil || a.spec == nil || a.spec.handleWheel == nil {
+		return true
+	}
 	delta := 1
 	if msg.Button == tea.MouseButtonWheelUp {
 		delta = -1
@@ -1250,12 +1360,14 @@ func (m *Model) closeModal(id string) tea.Cmd {
 func (m *Model) SetToast(text string, level ToastLevel) {
 	m.ActiveToast = Toast{Text: text, Level: level}
 	m.StatusMsg = text
+	m.recordNotification(text, level, "")
 }
 
 // SetStickyToast records a sticky typed notification banner and syncs StatusMsg.
 func (m *Model) SetStickyToast(text string, level ToastLevel) {
 	m.ActiveToast = Toast{Text: text, Level: level, Sticky: true}
 	m.StatusMsg = text
+	m.recordNotification(text, level, "")
 }
 
 // ClearToast clears any active toast and StatusMsg.
