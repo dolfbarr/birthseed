@@ -57,27 +57,6 @@ func (m *Model) ToggleLang() {
 }
 
 // StepOneMonth advances the simulation by 1 atomic month and triggers automatic pauses on Life Events, Age 18, or Death.
-func (m *Model) flushReadyDecision() {
-	st := m.stateSummary()
-	if len(m.DecisionQueue) == 0 || m.isActorDeceased() || len(st.PendingInterrupts) > 0 {
-		return
-	}
-	if m.DecisionQueue[0].RemainingMonths > 0 {
-		return
-	}
-	done := m.DecisionQueue[0]
-	m.DecisionQueue = m.DecisionQueue[1:]
-	if _, applyErr := m.client().Apply(done.Cmd); applyErr != nil {
-		m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Plan skipped", "План пропущен"), m.client().FormatCommandError(m.Lang, applyErr))
-	} else {
-		lbl := done.TitleEN
-		if m.Lang == "ru" && done.TitleRU != "" {
-			lbl = done.TitleRU
-		}
-		m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Completed", "Выполнено"), lbl)
-	}
-}
-
 func (m *Model) StepOneMonth() {
 	m.advanceTicks(1)
 }
@@ -139,12 +118,6 @@ func (m *Model) advanceTicks(n int64) {
 		})
 	}
 
-	// Implement scheduled decisions from Planned Queue as realistic months elapse.
-	if res.TicksExecuted > 0 && len(m.DecisionQueue) > 0 && !m.isActorDeceased() {
-		step := int(res.TicksExecuted)
-		m.DecisionQueue[0].RemainingMonths -= step
-		m.flushReadyDecision()
-	}
 	curSt := m.stateSummary()
 	if res.TicksExecuted > 0 && !m.isActorDeceased() && len(curSt.PendingInterrupts) == 0 {
 		m.runMonthlyAutoInvest()

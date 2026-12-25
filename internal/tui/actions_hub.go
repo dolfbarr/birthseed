@@ -97,15 +97,7 @@ func FuzzyMatchScore(query, target string) (int, bool) {
 
 func (m *Model) buildActionHubContext() sim.ActionHubContext {
 	ctx := sim.ActionHubContext{
-		IsSandbox:          m.IsSandboxMode(),
-		QueuedCommandTypes: make(map[string]int, len(m.DecisionQueue)),
-	}
-	for _, q := range m.DecisionQueue {
-		if q.RemainingMonths > 0 {
-			if prev, exists := ctx.QueuedCommandTypes[q.Cmd.Type]; !exists || q.RemainingMonths < prev {
-				ctx.QueuedCommandTypes[q.Cmd.Type] = q.RemainingMonths
-			}
-		}
+		IsSandbox: m.IsSandboxMode(),
 	}
 	if m.client() == nil {
 		return ctx
@@ -686,9 +678,6 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 			prefix = "> "
 		}
 		badge := act.BadgeText
-		if act.Status == wire.ActionStatusReady && act.DurationMonths > 0 {
-			badge = fmt.Sprintf("[%d%s] %s", act.DurationMonths, pickLang(ru, "m", "м"), badge)
-		}
 		badgeW := ansi.StringWidth(badge)
 		leftBudget := maxInt(rowW-badgeW-1, 14)
 

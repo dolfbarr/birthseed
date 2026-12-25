@@ -2,7 +2,6 @@ package tui
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -345,17 +344,6 @@ func (m *Model) togglePreviewFamily() {
 	m.ActivePreview = &prev
 }
 
-// RemoveQueuedDecision cancels a scheduled decision from the Planned Queue by ID.
-func (m *Model) RemoveQueuedDecision(id uint64) {
-	for i, q := range m.DecisionQueue {
-		if q.ID == id {
-			m.DecisionQueue = append(m.DecisionQueue[:i], m.DecisionQueue[i+1:]...)
-			m.StatusMsg = pickLang(m.Lang == "ru", "Canceled planned action.", "Запланированное действие отменено.")
-			return
-		}
-	}
-}
-
 func (m *Model) confirmPendingPreview() tea.Cmd {
 	if m.PendingCmd != nil {
 		if m.ActivePreview == nil {
@@ -365,25 +353,14 @@ func (m *Model) confirmPendingPreview() tea.Cmd {
 		if m.ActivePreview.Valid {
 			cmdCopy := *m.PendingCmd
 			cmdType := cmdCopy.Type
-			dur := m.client().CommandDurationMonths(cmdCopy)
-			if dur > 0 {
-				m.QueueSeq++
-				m.DecisionQueue = append(m.DecisionQueue, QueuedDecision{
-					ID:              m.QueueSeq,
-					TitleEN:         humanCommandTitle(cmdType, false),
-					TitleRU:         humanCommandTitle(cmdType, true),
-					TotalMonths:     dur,
-					RemainingMonths: dur,
-					Cmd:             cmdCopy,
-				})
-				m.StatusMsg = fmt.Sprintf("%s: %s (%s)",
-					pickLang(m.Lang == "ru", "Scheduled", "В плане"),
-					humanCommandTitle(cmdType, m.Lang == "ru"),
-					sim.FormatHumanDuration(dur, m.Lang))
-			} else if _, err := m.client().Apply(cmdCopy); err != nil {
-				m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
+			if _, err := m.client().Apply(cmdCopy); err != nil {
+				m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
 			} else {
-				m.StatusMsg = humanCommandTitle(cmdType, m.Lang == "ru")
+				notice := m.client().ConsumeNotice(m.Lang)
+				if notice == "" {
+					notice = humanCommandTitle(cmdType, m.Lang == "ru")
+				}
+				m.SetToast(notice, ToastSuccess)
 				if cmdType == sim.CmdSetPronounPolicy {
 					m.PronounPolicy = m.client().QueryIdentityOverview(m.Lang).PronounPolicy
 				}
@@ -455,7 +432,6 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 	m.InterruptCursor = 0
 	if len(m.stateSummary().PendingInterrupts) == 0 {
 		m.popModal("interrupt")
-		m.flushReadyDecision()
 		if m.client().ConsumePendingOpenEduModal() {
 			m.OpenEducationModal()
 			m.syncActiveTimelineHead()

@@ -243,6 +243,19 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.ExpandVenueLocationPayload{BusinessID: bz.BusinessID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExpandVenueLocation, Payload: raw})
 		}
+	case "s":
+		if len(bizList) > 0 {
+			m.OpenBusinessLeversModal(false)
+			return m, nil
+		}
+	case "c":
+		if len(bizList) > 0 {
+			m.OpenBusinessLeversModal(true)
+			return m, nil
+		}
+	case "f":
+		m.OpenFamilyOfficeModal()
+		return m, nil
 	}
 	return m, nil
 }
@@ -605,6 +618,12 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenFamilyPlanModal()
 		return m, nil
+	case "c":
+		m.OpenParentingModal()
+		return m, nil
+	case "f":
+		m.OpenElderCareModal()
+		return m, nil
 	case "b":
 		age := m.cachedHUD().AgeYears
 		if age < 18 {
@@ -710,6 +729,14 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenMortgageModalForCity(cityID, cityDefID, "")
 	case "e":
 		m.OpenLifeReview()
+	case "p":
+		targetISO := ""
+		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
+			targetISO = world.Cities[m.CityCursor].CountryISO3
+		}
+		m.OpenTravelModal(targetISO)
+	case "f":
+		m.OpenRemittanceModal()
 	}
 	return m, nil
 }

@@ -465,15 +465,25 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			lines = append(lines, "")
 			for _, p := range sel.Paragraphs {
 				style := m.Theme.Value
+				toneMark := ""
 				switch {
 				case p.IsBridge:
 					style = m.Theme.Muted
-				case p.Tone == "good":
+				case p.Tone == "good" || p.Tone == "positive":
 					style = m.Theme.Positive
-				case p.Tone == "bad":
+					toneMark = m.Icons.Good
+				case p.Tone == "bad" || p.Tone == "negative":
 					style = m.Theme.Negative
+					toneMark = m.Icons.Bad
+				case p.Tone == "warning":
+					style = m.Theme.Warning
+					toneMark = "! "
 				}
-				lines = append(lines, WrapStyledLines(p.Text, w, style)...)
+				if toneMark != "" {
+					lines = append(lines, RenderWrappedBullet(toneMark, p.Text, w, style, style)...)
+				} else {
+					lines = append(lines, WrapStyledLines(p.Text, w, style)...)
+				}
 				lines = append(lines, "")
 			}
 			if m.BookChapterIdx == totalChap-1 && book.Epilogue != "" {

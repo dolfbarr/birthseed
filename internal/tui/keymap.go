@@ -42,6 +42,8 @@ func NormalizeKey(msg tea.KeyMsg) string {
 		return "ctrl+p"
 	case tea.KeyCtrlK:
 		return "ctrl+k"
+	case tea.KeyCtrlN:
+		return "ctrl+n"
 	case tea.KeyEnter:
 		return "enter"
 	case tea.KeyEsc:
@@ -74,6 +76,8 @@ func NormalizeKey(msg tea.KeyMsg) string {
 		return "f1"
 	case tea.KeyF2:
 		return "f2"
+	case tea.KeyF4:
+		return "f4"
 	case tea.KeyRunes:
 		if len(msg.Runes) == 1 {
 			r := msg.Runes[0]

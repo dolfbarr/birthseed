@@ -62,6 +62,13 @@ func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 	case "pgdown":
 		m.BucketListCursor = clampInt(m.BucketListCursor+4, 0, maxIdx)
 		return m, nil
+	case "y":
+		if !m.HasModal("end_screen") && !m.BucketListReturnToEnd {
+			m.popModal("bucket_list")
+			m.OpenAgencyRhythmModal(0)
+			return m, nil
+		}
+		return m, nil
 	case "enter":
 		if !m.HasModal("end_screen") && !m.BucketListReturnToEnd &&
 			m.BucketListCursor >= 0 && m.BucketListCursor < len(bl.Goals) {

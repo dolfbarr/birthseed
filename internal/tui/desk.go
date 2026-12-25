@@ -513,6 +513,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 			} else {
 				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
+				if ch.AgeYears >= 6 {
+					polTxt := ch.YouthAllowancePolicyText
+					if polTxt == "" {
+						polTxt = pickLang(ru, "Balanced", "Баланс")
+					}
+					polStart := len(b)
+					b = append(b, RenderWrappedKV(pickLang(ru, "Pocket Money", "Карманные"), polTxt+" · [A]", w, m.Theme.Label, m.Theme.Badge)...)
+					for ly := polStart; ly < len(b); ly++ {
+						hits = append(hits, PaneHit{
+							LineIdx: ly, X1: 0, X2: w - 1,
+							Target: func(mod *Model) tea.Cmd {
+								mod.cycleYouthAllowancePolicy()
+								return nil
+							},
+						})
+					}
+				}
 			}
 
 			b = append(b, m.Theme.RuleLine(w), m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.focus"), w, m.Theme.ASCII)))
@@ -537,12 +554,19 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				})
 				b = append(b, style.Render(FitWidth(mark+lbl, w)))
 			}
-			// v2.23.0 Wave N: Compact 40-Block Life Rhythm, Moodlets, Wishes/Fear, Vows & Rituals summary (only when active).
+			// v2.23.0 Wave N: Interactive 40-Block Life Rhythm, Moodlets, Wishes/Fear, Vows & Rituals summary (UP-65).
 			ar := m.client().QueryAgencyRhythm(m.Lang)
 			if ar.CustomRhythmActive {
 				rb := ar.RoutineBlocks
-				rhyVal := fmt.Sprintf("%d/%d/%d/%d/%d/%d (%d BW)", rb[0], rb[1], rb[2], rb[3], rb[4], rb[5], ar.RhythmBW)
+				rhyVal := fmt.Sprintf("%d/%d/%d/%d/%d/%d (%d BW) [Y]", rb[0], rb[1], rb[2], rb[3], rb[4], rb[5], ar.RhythmBW)
+				rStart := len(b)
 				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.rhythm"), rhyVal, w, m.Theme.Label, m.Theme.Badge)...)
+				for ly := rStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenAgencyRhythmModal(2); return nil },
+					})
+				}
 			}
 			if len(ar.Moodlets) > 0 {
 				var mChips []string
@@ -555,7 +579,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.mood"), strings.Join(mChips, " · "), w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if len(ar.Whims) > 0 {
-				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.wishes"), ar.Whims[0].Label, w, m.Theme.Label, m.Theme.Value)...)
+				wStart := len(b)
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.wishes"), ar.Whims[0].Label+" [Y]", w, m.Theme.Label, m.Theme.Value)...)
+				for ly := wStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenAgencyRhythmModal(0); return nil },
+					})
+				}
 			}
 			var activeRituals []string
 			for _, r := range ar.Rituals {
@@ -564,7 +595,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 			}
 			if len(activeRituals) > 0 {
+				rtStart := len(b)
 				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.rituals"), strings.Join(activeRituals, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+				for ly := rtStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenAgencyRhythmModal(3); return nil },
+					})
+				}
 			}
 			var activeVows []string
 			for _, v := range ar.LifeVows {
@@ -573,7 +611,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 			}
 			if len(activeVows) > 0 {
+				vStart := len(b)
 				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.vows"), strings.Join(activeVows, ", "), w, m.Theme.Label, m.Theme.Positive)...)
+				for ly := vStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenAgencyRhythmModal(1); return nil },
+					})
+				}
 			}
 			if ch.AgeYears >= 18 {
 				b = append(b, "")
@@ -800,10 +845,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 		totalDock := len(m.MinimizedModals) + len(dockOpps)
 
-		// Reserve space at bottom for Planned Decision Queue (when non-empty) + Opportunities Dock (auto-hidden when 0 items!).
+		// Reserve space at bottom for real persisted ActiveProcesses (UP-68) + Opportunities Dock (auto-hidden when 0 items!).
+		activeProcs := m.queryActiveProcesses()
 		queueReserve := 0
-		if len(m.DecisionQueue) > 0 {
-			queueReserve = minInt(len(m.DecisionQueue), 3) + 2
+		if len(activeProcs) > 0 {
+			queueReserve = minInt(len(activeProcs), 3) + 2
 		}
 		oppReserve := 0
 		if totalDock > 0 {
@@ -812,13 +858,20 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				oppReserve = minInt(totalDock+2, 5)
 			}
 		}
-		if compact && len(m.DecisionQueue) > 0 {
-			queueReserve = minInt(len(m.DecisionQueue), 2) + 1
+		if compact && len(activeProcs) > 0 {
+			queueReserve = minInt(len(activeProcs), 2) + 1
 		}
 
 		lines := []string{ClampLine(hdr, innerW)}
 		if desk.LockedByIntr {
 			lines = append(lines, m.Theme.Critical.Render(FitWidth(m.tr("ui.interrupt.locked_banner"), maxInt(innerW-2, 16))))
+		}
+		if bannerTxt, isCrit := m.activeRegimeBannerText(hud, ch); bannerTxt != "" {
+			bSt := m.Theme.Warning
+			if isCrit {
+				bSt = m.Theme.Critical
+			}
+			lines = append(lines, WrapStyledLines(bannerTxt, innerW, bSt)...)
 		}
 
 		feedItems := desk.Chronicle
@@ -992,10 +1045,6 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				return WrapStyledLines(emptyMsg, w, m.Theme.Muted)
 			}
 			var fLines []string
-			rail := "┃ "
-			if m.Theme.ASCII {
-				rail = "| "
-			}
 			innerFeedW := maxInt(w-2, 10)
 			var pageSeqs []uint64
 			starredSet := make(map[uint64]bool)
@@ -1009,26 +1058,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 			}
 			for rowIdx, c := range feedItems {
-				tag := humanCategoryLabel(c.Category, ru)
-				toneMark := ""
-				style := m.Theme.Value
-				railStyle := m.Theme.ScrollRail
-				switch {
-				case c.Tone == "good":
-					toneMark = m.Icons.Good
-					style = m.Theme.Positive
-					railStyle = m.Theme.RailPositive
-				case c.Tone == "bad":
-					toneMark = m.Icons.Bad
-					style = m.Theme.Negative
-					railStyle = m.Theme.RailNegative
-				case c.Category == "world" || c.Category == "tech":
-					style = m.Theme.Badge
-					railStyle = m.Theme.RailAccent
-				case c.Category == "health":
-					style = m.Theme.Warning
-					railStyle = m.Theme.RailWarning
-				}
+				tag := canonicalDomainLabel(c.Domain, c.Category, ru)
+				rail, railStyle, style, toneMark := chronicleCellStyle(c, m.Theme, m.Icons)
 				starMark := ""
 				if rowIdx < len(pageSeqs) && starredSet[pageSeqs[rowIdx]] {
 					starMark = "★ "
@@ -1125,16 +1156,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			lines = append(lines, "")
 		}
 
-		// Planned Decision Queue Strip (click any item to remove from queue; 1 action runs automatically per month).
-		if len(m.DecisionQueue) > 0 && len(lines) < innerH-oppReserve {
+		// Real Persisted In-Progress Processes Strip (UP-68: click or press [O] to inspect/cancel).
+		if len(activeProcs) > 0 && len(lines) < innerH-oppReserve {
 			if !compact {
 				lines = append(lines, m.Theme.RuleLine(innerW))
 			}
 			qTitle := fmt.Sprintf("%s%s (%d) — %s",
 				m.Icons.Queue,
-				pickLang(ru, "Planned Queue", "Очередь решений"),
-				len(m.DecisionQueue),
-				pickLang(ru, "X / click to cancel", "X / клик — отмена"))
+				pickLang(ru, "In Progress", "В процессе"),
+				len(activeProcs),
+				pickLang(ru, "[O] / click to view", "[O] / клик — открыть"))
 			if len(lines) < innerH-oppReserve {
 				lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(qTitle, innerW)))
 			}
@@ -1142,25 +1173,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if compact {
 				maxShow = 2
 			}
-			for qi := 0; qi < len(m.DecisionQueue) && qi < maxShow && len(lines) < innerH-oppReserve; qi++ {
-				qd := m.DecisionQueue[qi]
-				lbl := qd.TitleEN
-				if ru && qd.TitleRU != "" {
-					lbl = qd.TitleRU
+			for pi := 0; pi < len(activeProcs) && pi < maxShow && len(lines) < innerH-oppReserve; pi++ {
+				pr := activeProcs[pi]
+				progTxt := fmt.Sprintf("%d/%d%s", pr.MonthsElapsed, maxInt(pr.MonthsTotal, 1), pickLang(ru, "m", "м"))
+				if pr.ETADate != "" && !compact {
+					progTxt += " · " + pr.ETADate
 				}
-				durTxt := sim.FormatHumanDuration(qd.RemainingMonths, m.Lang)
-				cancelTag := "[✕]"
-				if m.Theme.ASCII {
-					cancelTag = "[x]"
-				}
-				row := FitWidth(fmt.Sprintf("  %d. %s (%s)  %s", qi+1, lbl, durTxt, cancelTag), innerW)
-				qID := qd.ID
+				row := FitWidth(fmt.Sprintf("  %d. %s (%s)", pi+1, pr.Title, progTxt), innerW)
+				idxCopy := pi
 				rightHits = append(rightHits, rightHitRect{
 					relY:   len(lines),
 					xStart: 0,
 					xEnd:   innerW - 1,
 					action: func(mod *Model) tea.Cmd {
-						mod.RemoveQueuedDecision(qID)
+						mod.ActiveProcCursor = idxCopy
+						mod.OpenActiveProcessesModal()
 						return nil
 					},
 				})
@@ -1371,38 +1398,7 @@ func focusEffectHint(f kernel.FocusMode, ru bool) string {
 }
 
 func humanCategoryLabel(cat string, ru bool) string {
-	switch cat {
-	case "life":
-		return pickLang(ru, "Life", "Жизнь")
-	case "career":
-		return pickLang(ru, "Career", "Карьера")
-	case "business":
-		return pickLang(ru, "Business", "Бизнес")
-	case "social":
-		return pickLang(ru, "People", "Люди")
-	case "world":
-		return pickLang(ru, "World", "Мир")
-	case "tech":
-		return pickLang(ru, "Technology", "Технологии")
-	case "finance":
-		return pickLang(ru, "Money", "Финансы")
-	case "market":
-		return pickLang(ru, "Markets", "Рынки")
-	case "health":
-		return pickLang(ru, "Health", "Здоровье")
-	case "event":
-		return pickLang(ru, "Choice", "Выбор")
-	case "legal":
-		return pickLang(ru, "Legal", "Право")
-	case "politics":
-		return pickLang(ru, "Politics", "Политика")
-	case "autopilot":
-		return pickLang(ru, "Autopilot", "Автопилот")
-	case "item":
-		return pickLang(ru, "Purchase", "Покупка")
-	default:
-		return pickLang(ru, "Story", "Событие")
-	}
+	return canonicalDomainLabel("", cat, ru)
 }
 
 func formatActorIdentitySummary(ch sim.CharacterView) string {

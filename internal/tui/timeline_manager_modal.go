@@ -147,7 +147,7 @@ func (m *Model) RenderTimelineManagerModal(width, height int) string {
 			if tm.ScenarioID != "" {
 				badge += " [" + tm.ScenarioID + "]"
 			}
-			row := fmt.Sprintf("%s%-24s  t%-5d  seq %-5d  seed %d%s", cur, tm.Name, tm.HeadTick, tm.HeadSeq, tm.Seed, badge)
+			row := cur + padRightCols(tm.Name, 24) + "  " + padRightCols(fmt.Sprintf("t%d", tm.HeadTick), 6) + "  " + padRightCols(fmt.Sprintf("seq %d", tm.HeadSeq), 9) + "  " + fmt.Sprintf("seed %d%s", tm.Seed, badge)
 			lines = append(lines, st.Render(ClampLine(row, innerW)))
 		}
 	}

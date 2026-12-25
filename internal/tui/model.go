@@ -44,16 +44,6 @@ const (
 	worldSubWorld  = 1
 )
 
-// QueuedDecision represents a player-scheduled decision taking realistic months to implement.
-type QueuedDecision struct {
-	ID              uint64
-	TitleEN         string
-	TitleRU         string
-	TotalMonths     int
-	RemainingMonths int
-	Cmd             kernel.CommandEnvelope
-}
-
 // ViewportTier classifies terminal geometry across responsive tiers:
 // TierTooSmall (<80x24), TierCompact (80x24..99x29 single-column stacked), TierWide (>=100x30 2-col).
 type ViewportTier int
@@ -396,10 +386,48 @@ type Model struct {
 	SocialCursor            int
 	CityCursor              int
 
-	// Planned Decision Queue (all real-world decisions take realistic time to implement) & seen opportunities.
-	DecisionQueue []QueuedDecision
-	QueueSeq      uint64
-	SeenOppIDs    map[string]bool
+	// Seen opportunities & Notification Log (UP-44) & UI visibility seen-panels state (UP-46).
+	SeenOppIDs            map[string]bool
+	NotificationLog       []NotificationEntry
+	NotifFilterIdx        int
+	seenPanels            map[string]bool
+	seenPanelsTimelineID  string
+	seenPanelsActorID     kernel.EntityID
+	seenPanelsInitialized bool
+
+	// Active Processes modal state (UP-68).
+	ActiveProcCursor int
+	ActiveProcNotice string
+
+	// Business Staffing, Levers & Capital Injection modal state (P0-2 / Stage 1).
+	BizLeversBizID      kernel.EntityID
+	BizLeversCursor     int
+	BizLeversHeadcount  int
+	BizLeversHasGM      bool
+	BizLeversPricing    float64
+	BizLeversMarketing  float64
+	BizLeversReinvest   float64
+	BizCapitalPresetIdx int
+	BizLeversNotice     string
+
+	// Wave N Agency, Wishes/Fears/Goals, Vows, 40-Block Rhythm & Rituals modal state (UP-65).
+	AgencyTab             int
+	AgencyCursor          int
+	AgencyNotice          string
+	AgencyGoalBuilder     bool
+	AgencyGoalMetricIdx   int
+	AgencyGoalTarget      int64
+	AgencyGoalDeadlineIdx int
+	AgencyDraftBlocks     [6]uint8
+
+	// Wave N Passion Projects, Collections & Home Sanctuary/Homestead modal state (UP-65).
+	SanctuaryTab     int
+	SanctuaryCursor  int
+	SanctuaryPropIdx int
+	SanctuaryNotice  string
+
+	// Credentials 3-bucket tab (UP-14): 0=Earned, 1=Eligible Now, 2=Browse All.
+	CredTab int
 
 	// Persistent presentation & user config state (non-serialized, zero WorldState mutation).
 	ConfigPath             string
@@ -772,7 +800,7 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 	}
 	dispCcy := sim.NormalizeDisplayCurrency(opts.DisplayCurrency)
 	measUnits := i18n.NormalizeUnits(opts.MeasurementUnits)
-	birthReg := sim.NormalizeBirthRegion(opts.DefaultBirthRegion)
+	birthReg := normalizeTUIBirthRegion(opts.DefaultBirthRegion)
 	pacing := opts.StorytellerPreset
 	if pacing == "" {
 		pacing = config.Default().StorytellerPreset
@@ -841,6 +869,7 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 		snapCache:               newSnapshotCache(defaultSnapshotCacheMaxBytes),
 		viewCache:               newTuiViewCache(),
 		SeenOppIDs:              make(map[string]bool),
+		CredTab:                 1,
 		PaneScroll:              make(map[string]int),
 		paneMaxOffsets:          make(map[string]int),
 		StatusMsg:               opts.ConfigWarning,
