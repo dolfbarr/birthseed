@@ -104,6 +104,25 @@ func CareNeedRank(tier string) int {
 	}
 }
 
+// IsParentElderCareEligible reports whether a living parent qualifies for elder care arrangements:
+// already receiving active care, age 65+, any geriatric autonomy care need, or age 60+ with
+// acquired mobility impairment.
+func IsParentElderCareEligible(ppc PersonComponent, phc HealthComponent, currentMode string) bool {
+	if NormalizeParentCareMode(currentMode) != ParentCareNone {
+		return true
+	}
+	if ppc.AgeYears >= 65 {
+		return true
+	}
+	if CareNeedRank(CareNeedTier(phc.ElderAutonomy)) > 0 {
+		return true
+	}
+	if ppc.AgeYears >= 60 && phc.AcquiredMobilityImpaired {
+		return true
+	}
+	return false
+}
+
 // NormalizeSelfElderCareMode canonicalizes a protagonist self-care mode.
 func NormalizeSelfElderCareMode(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
@@ -129,14 +148,14 @@ func AllSelfElderCareModes() []string {
 }
 
 // GetParentCareMode returns the effective care mode for parentID, falling back cleanly to
-// legacy scalar PersonComponent.ParentCareMode when ParentCarePlans has no entry yet.
+// legacy scalar PersonComponent.ParentCareMode only when ParentCarePlans is empty (pre-v1.3.0 saves).
 func GetParentCareMode(pc PersonComponent, parentID kernel.EntityID) string {
 	for _, p := range pc.ParentCarePlans {
 		if p.ParentID == parentID {
 			return NormalizeParentCareMode(p.Mode)
 		}
 	}
-	if pc.ParentCareMode != "" {
+	if len(pc.ParentCarePlans) == 0 && pc.ParentCareMode != "" {
 		return NormalizeParentCareMode(pc.ParentCareMode)
 	}
 	return ParentCareNone

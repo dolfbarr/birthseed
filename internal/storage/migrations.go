@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 7
+const CurrentSchemaVersion = 8
 
 type migration struct {
 	version int
@@ -175,6 +175,19 @@ var migrations = []migration{
 				choices_json TEXT NOT NULL DEFAULT '[]',
 				updated_at INTEGER NOT NULL DEFAULT 0
 			);`,
+		},
+	},
+	{
+		version: 8,
+		stmts: []string{
+			`CREATE TABLE IF NOT EXISTS timeline_ui_seen_panels (
+				timeline_id TEXT NOT NULL,
+				actor_entity_id INTEGER NOT NULL,
+				panel_key TEXT NOT NULL,
+				seen_at_tick INTEGER NOT NULL,
+				PRIMARY KEY (timeline_id, actor_entity_id, panel_key)
+			);`,
+			`CREATE INDEX IF NOT EXISTS idx_ui_seen_panels_tl_actor ON timeline_ui_seen_panels(timeline_id, actor_entity_id);`,
 		},
 	},
 }

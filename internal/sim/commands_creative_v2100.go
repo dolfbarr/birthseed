@@ -221,6 +221,7 @@ func (h *startCreativeProjectHandler) Plan(state *kernel.WorldState, payload jso
 	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, spec.BandwidthCost) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.bw_ceiling",
 			PrereqTextEN: "Mental Bandwidth Ceiling",
 			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 		}
@@ -568,6 +569,7 @@ func (h *incorporateCreatorChannelHandler) Plan(state *kernel.WorldState, payloa
 	if !hasCS || cs.Channel == nil || !cs.Channel.Active || cs.Channel.Subscribers < 10_000 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
+			PrereqKey:    "modern.prereq.subscribers_10k",
 			PrereqTextEN: "10,000+ Subscribers",
 			Detail:       "creator channel requires >= 10,000 subscribers to incorporate",
 		}

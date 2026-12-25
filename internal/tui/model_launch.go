@@ -17,7 +17,7 @@ import (
 )
 
 func (m *Model) selectLaunchBirthRegion(idx int) {
-	order := sim.BirthRegionOrder()
+	order := tuiBirthRegionOrder()
 	if len(order) == 0 {
 		return
 	}
@@ -26,7 +26,7 @@ func (m *Model) selectLaunchBirthRegion(idx int) {
 }
 
 func (m *Model) cycleLaunchBirthRegion(delta int) {
-	order := sim.BirthRegionOrder()
+	order := tuiBirthRegionOrder()
 	if len(order) == 0 {
 		return
 	}
@@ -717,7 +717,10 @@ func (m *Model) SaveLaunchCharacterPreset() config.CharacterBuildPreset {
 		if cityName != "" {
 			name = fmt.Sprintf("%s (%s)", cityName, era)
 		} else {
-			name = fmt.Sprintf("Preset %s #%d", era, len(m.LaunchPresets)+1)
+			name = m.trParams("ui.tui.preset_default_name", map[string]kernel.ParamValue{
+				"Era": kernel.StrParam(era),
+				"Num": kernel.IntParam(int64(len(m.LaunchPresets) + 1)),
+			})
 		}
 	}
 	id := fmt.Sprintf("tui-%d", time.Now().UTC().UnixNano())
@@ -1130,8 +1133,10 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.LaunchSearchQuery = ""
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
-	m.DecisionQueue = nil
 	m.SeenOppIDs = make(map[string]bool)
+	m.NotificationLog = nil
+	m.seenPanelsInitialized = false
+	m.seenPanels = nil
 	m.StatusMsg = ""
 	m.applyAutopilotDefaultsToActor()
 	m.applyPronounPolicyToActor(m.PronounPolicy)

@@ -282,8 +282,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_lunar_new_year.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -306,8 +306,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_diwali.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -330,8 +330,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_eid_fitr.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -354,8 +354,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_eid_adha.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -378,8 +378,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_nowruz.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -402,8 +402,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_songkran.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -426,8 +426,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_maslenitsa.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -450,8 +450,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_midsommar.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -474,8 +474,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_carnival.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -498,8 +498,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_dia_muertos.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -522,8 +522,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_chuseok.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -546,8 +546,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_hanami.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -570,8 +570,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_obon.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -594,8 +594,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_rosh_hashanah.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -618,8 +618,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_hanukkah.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -642,8 +642,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_christmas.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -666,8 +666,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_orthodox_easter.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -690,8 +690,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_holi.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -714,8 +714,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_pongal.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -738,8 +738,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_vesak.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -762,8 +762,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_mid_autumn.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -786,8 +786,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_qingming.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -810,8 +810,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_thanksgiving.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -834,8 +834,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_bastille.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -858,8 +858,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_autumn_folk.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -882,8 +882,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_inti_raymi.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -906,8 +906,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_timkat.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -930,8 +930,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_meskel.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -954,8 +954,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_matariki.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -978,8 +978,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_loy_krathong.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -1002,8 +1002,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_navaratri.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -1026,8 +1026,8 @@ storylets:
     choices:
       - id: "celebrate"
         label_key: "modern.story.v215_fest_heritage_harvest.c1"
-        cost_usd: 45
-        cash_delta_usd: -45
+        cost_usd: 4500
+        cash_delta_usd: -4500
         stress_delta: -4
         reputation_delta: 2
         rel_strength_delta: 2
@@ -1512,8 +1512,8 @@ storylets:
         stress_delta: -2
       - id: "make_journey"
         label_key: "modern.story.v215_homeland_pilgrimage.c1"
-        cost_usd: 600
-        cash_delta_usd: -600
+        cost_usd: 60000
+        cash_delta_usd: -60000
         stress_delta: -6
         reputation_delta: 3
         education_delta: 2
@@ -1538,8 +1538,8 @@ storylets:
         stress_delta: -2
       - id: "meet_for_coffee"
         label_key: "modern.story.v215_first_love_reunion.c1"
-        cost_usd: 25
-        cash_delta_usd: -25
+        cost_usd: 2500
+        cash_delta_usd: -2500
         stress_delta: -5
         rel_strength_delta: 3
       - id: "cherish_memory"
@@ -1585,8 +1585,8 @@ storylets:
     choices:
       - id: "send_package_back"
         label_key: "modern.story.v215_expat_care_package.c1"
-        cost_usd: 120
-        cash_delta_usd: -120
+        cost_usd: 12000
+        cash_delta_usd: -12000
         stress_delta: -5
         rel_strength_delta: 4
       - id: "long_video_call"
@@ -1614,8 +1614,8 @@ storylets:
         grant_chronic_kind: "ptsd_grief"
       - id: "seek_therapy_legal"
         label_key: "modern.story.personal_trauma_crisis.c1"
-        cost_usd: 180
-        cash_delta_usd: -180
+        cost_usd: 18000
+        cash_delta_usd: -18000
         stress_delta: 8
         grant_chronic_kind: "ptsd_grief"
       - id: "focus_on_rest"

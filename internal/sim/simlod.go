@@ -1384,13 +1384,18 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 		"en": kernel.StrParam(targetCity.NameEN),
 		"ru": kernel.StrParam(targetCity.NameRU),
 	})
+	countryNameRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+		"en": kernel.StrParam(targetCountry.NameEN),
+		"ru": kernel.StrParam(targetCountry.NameRU),
+	})
 	deltas := []PlanDelta{
 		{
-			Label:    kernel.NewTextRef("modern.delta.simlod", nil),
-			Before:   targetCity.CountryISO3,
-			After:    targetCity.NameEN + " (" + tierAfter + ")",
-			AfterRef: textRefPtr(afterKey, map[string]kernel.ParamValue{"City": kernel.RefParam(cityNameRef)}),
-			Delta:    "-" + h.eng.FormatDisplayMoney(moveCost, quote.MoveCostCcy),
+			Label:     kernel.NewTextRef("modern.delta.simlod", nil),
+			Before:    targetCity.CountryISO3,
+			BeforeRef: &countryNameRef,
+			After:     targetCity.NameEN + " (" + tierAfter + ")",
+			AfterRef:  textRefPtr(afterKey, map[string]kernel.ParamValue{"City": kernel.RefParam(cityNameRef)}),
+			Delta:     "-" + h.eng.FormatDisplayMoney(moveCost, quote.MoveCostCcy),
 		},
 	}
 	if quote.EstExitTaxLocal > 0 {

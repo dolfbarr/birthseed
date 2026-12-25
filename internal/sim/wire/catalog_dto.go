@@ -51,6 +51,17 @@ type TimelineMetaDTO struct {
 	ScenarioID       string      `json:"scenario_id,omitempty"`
 	QuickStartPreset string      `json:"quick_start_preset,omitempty"`
 	WorldEpochYear   int         `json:"world_epoch_year,omitempty"`
+	CharacterName    string      `json:"character_name,omitempty"`
+	AgeYears         int         `json:"age_years,omitempty"`
+	Year             int         `json:"year,omitempty"`
+	Month            int         `json:"month,omitempty"`
+	City             string      `json:"city,omitempty"`
+	Country          string      `json:"country,omitempty"`
+	Role             string      `json:"role,omitempty"`
+	NetWorthDisplay  string      `json:"net_worth_display,omitempty"`
+	Generation       int         `json:"generation,omitempty"`
+	SaveKind         string      `json:"save_kind,omitempty"`
+	UpdatedAt        int64       `json:"updated_at,omitempty"`
 }
 
 // LaunchOptionsDTO configures timeline.create over JSON-RPC without raw kernel.Amount.

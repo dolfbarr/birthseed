@@ -400,7 +400,7 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
 				PrereqTextEN: "Income/DTI",
-				PrereqTextRU: "Доход/DTI",
+				PrereqTextRU: "Доход/ПДН",
 				Detail: fmt.Sprintf("mortgage fails %d%% DTI underwriting (payment %s > allowed %s)",
 					dtiCapPct,
 					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, tgtCtx.Currency),

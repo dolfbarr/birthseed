@@ -133,6 +133,33 @@ func PPPScale(city *CityComponent, cc *CountryComponent, usCPI, fx float64) floa
 	return pppScaleWithRedenom(city, cc, usCPI, fx, 1.0)
 }
 
+// ScaleUSD2026LocalPPP scales a 2026 USD minor-unit service/ritual cost into local currency
+// using US CPI, live FX, and local PPPScale (UP-17).
+func ScaleUSD2026LocalPPP(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	city *CityComponent,
+	cc *CountryComponent,
+	baseUSDMinor kernel.Amount,
+) kernel.Amount {
+	if baseUSDMinor <= 0 {
+		return 0
+	}
+	usCPI := usCPIIndexFromState(ws, comps)
+	fx := 1.0
+	redenom := 1.0
+	if cc != nil && ws != nil {
+		if ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+			fx = ws.Ledger.FXRates[cc.Currency]
+		}
+		if ws.RedenomFactor != nil && ws.RedenomFactor[cc.Currency] > 0 {
+			redenom = ws.RedenomFactor[cc.Currency]
+		}
+	}
+	ppp := pppScaleWithRedenom(city, cc, usCPI, fx, redenom)
+	return roundNonZeroAmount(float64(baseUSDMinor) * usCPI * fx * ppp)
+}
+
 func pppScaleWithRedenom(city *CityComponent, cc *CountryComponent, usCPI, fx, redenom float64) float64 {
 	if city == nil {
 		return 1.0
@@ -232,21 +259,52 @@ func ComputeItemPricingWithShock(
 	switch model {
 	case kernel.PricingLocalPPP:
 		regMult := 1.0
+		effPPP := ppp
 		switch def.ID {
 		case "health_plan_plus":
 			switch CountryHealthcareRegime(iso3, gdpPC) {
 			case HealthcareRegimeUniversal:
 				regMult = 0.35
 			case HealthcareRegimeOutOfPocket:
-				regMult = 0.90
+				// UP-17: prevent low-COL PPP floor from pricing health insurance at 35% of median wage (e.g. Mumbai/Lagos).
+				regMult = 0.55
+				if city != nil && cc != nil {
+					nomMed := ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, redenom)
+					wageAnchor := 600_000.0
+					if cc.PPPAnchorMinor > 0 {
+						wageAnchor = cc.PPPAnchorMinor
+					}
+					if wageAnchor > 0 && usCPI > 0 && fx > 0 {
+						rawWageRatio := (float64(nomMed) / fx) / (wageAnchor * usCPI)
+						if rawWageRatio < effPPP {
+							effPPP = clampApt(rawWageRatio, 0.03, effPPP)
+						}
+					}
+				}
 			case HealthcareRegimeMixedEmployer:
 				if career != nil && career.CareerDefID != "" && career.Rung >= 2 {
 					regMult = 0.42
 				}
 			}
 		case "basic_health_plan":
-			if CountryHealthcareRegime(iso3, gdpPC) == HealthcareRegimeUniversal {
+			switch CountryHealthcareRegime(iso3, gdpPC) {
+			case HealthcareRegimeUniversal:
 				regMult = 0.35
+			case HealthcareRegimeOutOfPocket:
+				regMult = 0.45
+				if city != nil && cc != nil {
+					nomMed := ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, redenom)
+					wageAnchor := 600_000.0
+					if cc.PPPAnchorMinor > 0 {
+						wageAnchor = cc.PPPAnchorMinor
+					}
+					if wageAnchor > 0 && usCPI > 0 && fx > 0 {
+						rawWageRatio := (float64(nomMed) / fx) / (wageAnchor * usCPI)
+						if rawWageRatio < effPPP {
+							effPPP = clampApt(rawWageRatio, 0.03, effPPP)
+						}
+					}
+				}
 			}
 		case "tax_legal_retainer":
 			if nwUSD >= 1_000_000_000 { // >= $10M family office tier
@@ -254,10 +312,10 @@ func ComputeItemPricingWithShock(
 			}
 		}
 		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
-			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * ppp * regMult)
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * effPPP * regMult)
 		}
 		if def.UpkeepPerMonth > 0 {
-			upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * ppp * regMult)
+			upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * effPPP * regMult)
 		}
 
 	case kernel.PricingExamFee:

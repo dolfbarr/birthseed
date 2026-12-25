@@ -465,11 +465,22 @@ func (e *Engine) QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
 		expatRegime, expatFlat, _, _ := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
 		expatSummary := "-"
 		if modern.IsZeroPITISO(iso) {
-			expatSummary = "0% PIT"
+			expatSummary = e.lookupLocaleFirst(lang, "ui.mob.tax_regime.zero_pit")
+			if expatSummary == "" {
+				expatSummary = "0% PIT"
+			}
 		} else if modern.IsTerritorialTaxISO(iso) {
-			expatSummary = "Territorial"
+			expatSummary = e.lookupLocaleFirst(lang, "ui.mob.tax_regime.territorial")
+			if expatSummary == "" {
+				expatSummary = "Territorial"
+			}
 		} else if expatRegime != "" {
-			expatSummary = fmt.Sprintf("%.0f%% (%s)", expatFlat*100, expatRegime)
+			regLbl := e.lookupLocaleFirst(lang, "ui.mob.expat_regime."+expatRegime, "ui.mob.tax_regime."+expatRegime)
+			if regLbl != "" {
+				expatSummary = regLbl
+			} else {
+				expatSummary = fmt.Sprintf("%.0f%% (%s)", expatFlat*100, expatRegime)
+			}
 		}
 		isZeroOrTerr := modern.IsZeroPITISO(iso) || modern.IsTerritorialTaxISO(iso) || cc.IncomeTaxRate <= 0.12
 
@@ -1144,9 +1155,15 @@ func (e *Engine) QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) Ta
 		expatForeignPassive := false
 		expatSummary := "-"
 		if modern.IsZeroPITISO(iso) {
-			expatSummary = "0% PIT"
+			expatSummary = e.lookupLocaleFirst(lang, "ui.mob.tax_regime.zero_pit")
+			if expatSummary == "" {
+				expatSummary = "0% PIT"
+			}
 		} else if modern.IsTerritorialTaxISO(iso) {
-			expatSummary = "Territorial"
+			expatSummary = e.lookupLocaleFirst(lang, "ui.mob.tax_regime.territorial")
+			if expatSummary == "" {
+				expatSummary = "Territorial"
+			}
 			expatForeignPassive = true
 		} else if params.AssumeExpatRegime && !isCur {
 			regName, flat, _, fpe := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
@@ -1154,7 +1171,12 @@ func (e *Engine) QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) Ta
 				expatAct = true
 				expatFlat = flat
 				expatForeignPassive = fpe
-				expatSummary = fmt.Sprintf("%.0f%% (%s)", flat*100, regName)
+				regLbl := e.lookupLocaleFirst(lang, "ui.mob.expat_regime."+regName, "ui.mob.tax_regime."+regName)
+				if regLbl != "" {
+					expatSummary = regLbl
+				} else {
+					expatSummary = fmt.Sprintf("%.0f%% (%s)", flat*100, regName)
+				}
 			}
 		}
 		monthlyLocal := modern.ConvertCurrencyFX(ws, monthlyGrossUSD, kernel.ReserveCurrency, ccT.Currency)

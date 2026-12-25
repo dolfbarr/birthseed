@@ -17,9 +17,9 @@ strings:
 
   # === v2.23.1 Gate & Trophy Progress Labels ===
   modern.err.age_min_detail:
-    text: "Доступно с {{.Min}} лет."
+    text: "Доступно с {{.Min}} {{pl:Min:года|лет|лет}}."
   modern.err.age_range_detail:
-    text: "Доступно в возрасте {{.Min}}–{{.Max}} лет."
+    text: "Доступно в возрасте {{.Min}}–{{.Max}} {{pl:Max:года|лет|лет}}."
   modern.err.sandbox_only_detail:
     text: "Доступно только в режиме Песочницы."
   modern.err.v2230_ritual_cap:
@@ -838,6 +838,8 @@ strings:
     text: "Разъехаться с супругом"
   modern.cmd.set_business_levers:
     text: "Настроить рычаги бизнеса"
+  modern.cmd.inject_business_capital:
+    text: "Внести капитал в бизнес"
   modern.cmd.set_cadence:
     text: "Задать шаг времени"
   modern.cmd.set_child_care:
@@ -848,6 +850,8 @@ strings:
     text: "Выбрать школу для ребёнка"
   modern.cmd.set_childhood_activity:
     text: "Выбрать кружок детства"
+  modern.cmd.set_youth_allowance_policy:
+    text: "Настроить карманные деньги"
   modern.cmd.set_commute_mode:
     text: "Выбрать способ дороги"
   modern.cmd.set_contact_pin:
@@ -990,3 +994,479 @@ strings:
     text: "Снять с накопительного счёта"
   modern.cmd.write_heir_letter:
     text: "Написать письмо наследнику"
+
+  # === v3.0.0 UP-61 Полное соответствие полей команд (ui.cmd_field.*) ===
+  ui.cmd_field.accept:
+    text: "Принять"
+  ui.cmd_field.activity:
+    text: "Занятие"
+  ui.cmd_field.adopt_bracket:
+    text: "Возрастная группа"
+  ui.cmd_field.adopted_given_en:
+    text: "Принятое имя (EN)"
+  ui.cmd_field.adopted_given_ru:
+    text: "Принятое имя (RU)"
+  ui.cmd_field.adopt_local_given_name:
+    text: "Взять местное имя"
+  ui.cmd_field.advance_directive_dnr:
+    text: "Отказ от реанимации"
+  ui.cmd_field.advisor_id:
+    text: "Советник"
+  ui.cmd_field.agency_tier:
+    text: "Уровень агентства"
+  ui.cmd_field.allowance_frac:
+    text: "Доля карманных"
+  ui.cmd_field.amount_usd:
+    text: "Сумма (USD)"
+  ui.cmd_field.anonymous:
+    text: "Анонимно"
+  ui.cmd_field.beneficiary_biz_id:
+    text: "Бизнес-получатель"
+  ui.cmd_field.bio_presentation:
+    text: "Оформление профиля"
+  ui.cmd_field.broker_id:
+    text: "Брокер"
+  ui.cmd_field.budget_local:
+    text: "Бюджет (местн.)"
+  ui.cmd_field.buy_amount:
+    text: "Сумма покупки"
+  ui.cmd_field.buyer_business_id:
+    text: "Бизнес-покупатель"
+  ui.cmd_field.caption:
+    text: "Подпись"
+  ui.cmd_field.cash_purchase:
+    text: "Покупка за наличные"
+  ui.cmd_field.charity_share_bps:
+    text: "Доля благотворительности (б.п.)"
+  ui.cmd_field.chronicle_seq:
+    text: "Номер записи хроники"
+  ui.cmd_field.civil_will_opt_out:
+    text: "Гражданское завещание"
+  ui.cmd_field.co_builder_id:
+    text: "Соучастник стройки"
+  ui.cmd_field.cofund_mode:
+    text: "Режим софинансирования"
+  ui.cmd_field.collaborator_id:
+    text: "Соавтор"
+  ui.cmd_field.collaborator_share_bps:
+    text: "Доля соавтора (б.п.)"
+  ui.cmd_field.conviction_id:
+    text: "Судимость"
+  ui.cmd_field.co_owner_id:
+    text: "Совладелец"
+  ui.cmd_field.counterparty_id:
+    text: "Контрагент"
+  ui.cmd_field.cross_border:
+    text: "Трансграничный"
+  ui.cmd_field.custody_pref:
+    text: "Опека над детьми"
+  ui.cmd_field.custom_name:
+    text: "Своё название"
+  ui.cmd_field.defense_share:
+    text: "Доля обороны"
+  ui.cmd_field.demand_amount_local:
+    text: "Сумма требования (местн.)"
+  ui.cmd_field.demand_kind:
+    text: "Тип требования"
+  ui.cmd_field.deposit_id:
+    text: "Вклад"
+  ui.cmd_field.designate:
+    text: "Назначить"
+  ui.cmd_field.diet_quality:
+    text: "Качество питания"
+  ui.cmd_field.direct_kickback:
+    text: "Прямой откат"
+  ui.cmd_field.distressed:
+    text: "Проблемный объект"
+  ui.cmd_field.dividend_payout_bps:
+    text: "Дивиденды (б.п.)"
+  ui.cmd_field.domain_career:
+    text: "Сфера карьеры"
+  ui.cmd_field.domain_finance:
+    text: "Сфера финансов"
+  ui.cmd_field.domain_health:
+    text: "Сфера здоровья"
+  ui.cmd_field.domain_romance:
+    text: "Сфера отношений"
+  ui.cmd_field.domain_social:
+    text: "Сфера общения"
+  ui.cmd_field.duration_months:
+    text: "Длительность (мес.)"
+  ui.cmd_field.education_share:
+    text: "Доля образования"
+  ui.cmd_field.elect_hospice:
+    text: "Выбрать хоспис"
+  ui.cmd_field.endowment_local:
+    text: "Эндаумент (местн.)"
+  ui.cmd_field.enroll:
+    text: "Записаться"
+  ui.cmd_field.equity_bps:
+    text: "Доля капитала (б.п.)"
+  ui.cmd_field.executive_role:
+    text: "Руководящая роль"
+  ui.cmd_field.extra_id:
+    text: "Кружок"
+  ui.cmd_field.filter_education:
+    text: "Фильтр по образованию"
+  ui.cmd_field.filter_family_plans:
+    text: "Фильтр по планам семьи"
+  ui.cmd_field.filter_shared_hobby:
+    text: "Фильтр по общим хобби"
+  ui.cmd_field.finalize_vote:
+    text: "Итоговое голосование"
+  ui.cmd_field.finance_auto_loan:
+    text: "Оформить автокредит"
+  ui.cmd_field.first_wife_consent:
+    text: "Согласие первой супруги"
+  ui.cmd_field.fo_id:
+    text: "Семейный офис"
+  ui.cmd_field.front_firm_id:
+    text: "Фирма прикрытия"
+  ui.cmd_field.funding_mix:
+    text: "Структура финансирования"
+  ui.cmd_field.funeral_wishes:
+    text: "Пожелания о прощании"
+  ui.cmd_field.global_city_id:
+    text: "Город мира"
+  ui.cmd_field.gp_seed_amount:
+    text: "Стартовый взнос управляющего"
+  ui.cmd_field.guardian_id:
+    text: "Опекун"
+  ui.cmd_field.healthcare_share:
+    text: "Доля здравоохранения"
+  ui.cmd_field.hikikomori_reentry:
+    text: "Шаг возвращения"
+  ui.cmd_field.honeymoon:
+    text: "Свадебное путешествие"
+  ui.cmd_field.hygiene_budget_tier:
+    text: "Уровень гигиены"
+  ui.cmd_field.include_family:
+    text: "Включая семью"
+  ui.cmd_field.inflation_linked:
+    text: "С привязкой к инфляции"
+  ui.cmd_field.infra_share:
+    text: "Доля инфраструктуры"
+  ui.cmd_field.inherited_from_family:
+    text: "Унаследовано от семьи"
+  ui.cmd_field.institution_tier:
+    text: "Уровень вуза"
+  ui.cmd_field.intent:
+    text: "Цель отношений"
+  ui.cmd_field.international:
+    text: "Международный"
+  ui.cmd_field.investor_id:
+    text: "Инвестор"
+  ui.cmd_field.issuance_bps:
+    text: "Доля эмиссии (б.п.)"
+  ui.cmd_field.item_entity_id:
+    text: "Имущество"
+  ui.cmd_field.join:
+    text: "Вступить"
+  ui.cmd_field.joint_with_spouse:
+    text: "Совместно с супругом"
+  ui.cmd_field.jurisdiction:
+    text: "Юрисдикция"
+  ui.cmd_field.kitchen_foh_ratio:
+    text: "Соотношение кухни и зала"
+  ui.cmd_field.license_tag:
+    text: "Лицензия"
+  ui.cmd_field.mahr_deferred_local:
+    text: "Отложенный махр (местн.)"
+  ui.cmd_field.managed_by_agency:
+    text: "Через агентство"
+  ui.cmd_field.marketing_lever:
+    text: "Расходы на маркетинг"
+  ui.cmd_field.match_kind:
+    text: "Тип матча"
+  ui.cmd_field.max_age:
+    text: "Макс. возраст"
+  ui.cmd_field.member_id:
+    text: "Участник"
+  ui.cmd_field.menu_tier:
+    text: "Уровень меню"
+  ui.cmd_field.milestone:
+    text: "Веха"
+  ui.cmd_field.milestones:
+    text: "Вехи"
+  ui.cmd_field.min_age:
+    text: "Мин. возраст"
+  ui.cmd_field.minor_major_id:
+    text: "Доп. специализация"
+  ui.cmd_field.mission_kind:
+    text: "Тип миссии"
+  ui.cmd_field.monthly_amount:
+    text: "Сумма в месяц"
+  ui.cmd_field.monthly_draw_local:
+    text: "Ежемесячная выплата (местн.)"
+  ui.cmd_field.monthly_loss_limit_usd:
+    text: "Лимит убытка в месяц (USD)"
+  ui.cmd_field.new_term_months:
+    text: "Новый срок (мес.)"
+  ui.cmd_field.nomination_path:
+    text: "Путь выдвижения"
+  ui.cmd_field.not_seeking_job:
+    text: "Пауза поиска работы"
+  ui.cmd_field.opposition:
+    text: "От оппозиции"
+  ui.cmd_field.origin_cuisine_iso3:
+    text: "Кухня страны"
+  ui.cmd_field.paralympic:
+    text: "Паралимпийский разряд"
+  ui.cmd_field.partner_plan:
+    text: "План переезда партнёра"
+  ui.cmd_field.pay_cultural_transfer:
+    text: "Выплатить традиционный дар"
+  ui.cmd_field.person_id:
+    text: "Человек"
+  ui.cmd_field.pet_custody_override:
+    text: "Опека над питомцем"
+  ui.cmd_field.platform_style:
+    text: "Стиль платформы"
+  ui.cmd_field.post_idol_track:
+    text: "Карьера после сцены"
+  ui.cmd_field.prep_tier:
+    text: "Уровень подготовки"
+  ui.cmd_field.preset_focus:
+    text: "Фокус пресета"
+  ui.cmd_field.pricing_lever:
+    text: "Ценовая политика"
+  ui.cmd_field.primary_heir_id:
+    text: "Главный наследник"
+  ui.cmd_field.pursuit:
+    text: "Занятие на пенсии"
+  ui.cmd_field.racket_id:
+    text: "Схема"
+  ui.cmd_field.rd_alloc_bps:
+    text: "Доля НИОКР (б.п.)"
+  ui.cmd_field.reconcile:
+    text: "Примириться"
+  ui.cmd_field.reinvest_lever:
+    text: "Доля реинвестирования"
+  ui.cmd_field.relative_id:
+    text: "Родственник"
+  ui.cmd_field.remote_pref:
+    text: "Удалённый формат"
+  ui.cmd_field.rent_ask_mult:
+    text: "Множитель арендной ставки"
+  ui.cmd_field.reset_legacy:
+    text: "Сбросить наследие"
+  ui.cmd_field.resume_after_pause:
+    text: "Возобновить после паузы"
+  ui.cmd_field.retain_counsel:
+    text: "Нанять адвоката"
+  ui.cmd_field.safe_city_id:
+    text: "Безопасный город"
+  ui.cmd_field.savings_entity_id:
+    text: "Накопительный счёт"
+  ui.cmd_field.search_radius:
+    text: "Радиус поиска"
+  ui.cmd_field.season_ticket:
+    text: "Сезонный абонемент"
+  ui.cmd_field.seat_track:
+    text: "Трек мандата"
+  ui.cmd_field.secondary_pct:
+    text: "Вторичная продажа (%)"
+  ui.cmd_field.secondary_sell_pct:
+    text: "Доля продажи (%)"
+  ui.cmd_field.seed_treasury_local:
+    text: "Стартовая казна (местн.)"
+  ui.cmd_field.self_fund_local:
+    text: "Свои средства (местн.)"
+  ui.cmd_field.sell_millis:
+    text: "Объём продажи (тыс. долей)"
+  ui.cmd_field.share_bps:
+    text: "Доля (б.п.)"
+  ui.cmd_field.sleep_quality:
+    text: "Качество сна"
+  ui.cmd_field.source:
+    text: "Источник"
+  ui.cmd_field.specialization_id:
+    text: "Специализация"
+  ui.cmd_field.sponsor_id:
+    text: "Спонсор"
+  ui.cmd_field.start_therapy:
+    text: "Начать терапию"
+  ui.cmd_field.stipulation:
+    text: "Условие"
+  ui.cmd_field.stock_consideration_bps:
+    text: "Оплата акциями (б.п.)"
+  ui.cmd_field.stop:
+    text: "Остановить"
+  ui.cmd_field.supporter_id:
+    text: "Сторонник"
+  ui.cmd_field.swap_target_market_id:
+    text: "Целевой рынок обмена"
+  ui.cmd_field.tactic:
+    text: "Тактика"
+  ui.cmd_field.target:
+    text: "Цель"
+  ui.cmd_field.target_branch:
+    text: "Целевая ветка"
+  ui.cmd_field.target_child_id:
+    text: "Ребёнок"
+  ui.cmd_field.target_city_def_id:
+    text: "Целевой город"
+  ui.cmd_field.target_class:
+    text: "Целевой класс"
+  ui.cmd_field.target_country_iso3:
+    text: "Целевая страна"
+  ui.cmd_field.target_item_def_id:
+    text: "Целевой предмет"
+  ui.cmd_field.target_kind:
+    text: "Тип цели"
+  ui.cmd_field.target_level:
+    text: "Целевой уровень"
+  ui.cmd_field.target_lp_amount:
+    text: "Целевой объём фонда"
+  ui.cmd_field.target_stage:
+    text: "Целевой этап"
+  ui.cmd_field.target_tier:
+    text: "Целевой класс"
+  ui.cmd_field.target_track:
+    text: "Целевое направление"
+  ui.cmd_field.tax_rate_pct:
+    text: "Ставка налога (%)"
+  ui.cmd_field.thesis_topic:
+    text: "Тема диссертации"
+  ui.cmd_field.ticket_usd:
+    text: "Чек сделки (USD)"
+  ui.cmd_field.title_bout:
+    text: "Титульный бой"
+  ui.cmd_field.toggle_physio:
+    text: "Физиотерапия"
+  ui.cmd_field.topic:
+    text: "Тема"
+  ui.cmd_field.trade_in_vehicle_id:
+    text: "Авто в зачёт"
+  ui.cmd_field.trade_spec:
+    text: "Ремесленный профиль"
+  ui.cmd_field.tranche_id:
+    text: "Кредитный транш"
+  ui.cmd_field.transition_role:
+    text: "Новая роль"
+  ui.cmd_field.unlock_age:
+    text: "Возраст раскрытия"
+  ui.cmd_field.unprotected:
+    text: "Без контрацепции"
+  ui.cmd_field.use_broker:
+    text: "Через брокера"
+  ui.cmd_field.use_construction_loan:
+    text: "Строительный кредит"
+  ui.cmd_field.use_donor_egg:
+    text: "Донорская яйцеклетка"
+  ui.cmd_field.use_donor_sperm:
+    text: "Донорская сперма"
+  ui.cmd_field.use_legal_aid:
+    text: "Гос. адвокат"
+  ui.cmd_field.wedding_tier:
+    text: "Масштаб свадьбы"
+  ui.cmd_field.welfare_share:
+    text: "Доля соцзащиты"
+  ui.cmd_field.withdraw:
+    text: "Снять"
+  ui.cmd_field.with_friends:
+    text: "С друзьями"
+
+  # === v3.0.0 UP-61 Условия, итоги жизни, политика и валюты ===
+  modern.prereq.max_businesses:
+    text: "Макс. {{.Max}} активных бизнесов"
+  modern.prereq.max_hustles:
+    text: "Макс. {{.Max}} подработки"
+  modern.prereq.bw_ceiling:
+    text: "Потолок нагрузки"
+  modern.prereq.subscribers_10k:
+    text: "От 10 000 подписчиков"
+  modern.prereq.max_lang_courses:
+    text: "Макс. {{.Max}} курса"
+  modern.prereq.min_education:
+    text: "Образование {{.Min}}+"
+  modern.prereq.civic_standing:
+    text: "Реп. 45+ / Пост"
+  modern.prereq.civic_rung_3:
+    text: "Пост 3+"
+  modern.prereq.civic_head_of_gov:
+    text: "Глава государства"
+  modern.prereq.civic_exec_or_finance:
+    text: "Глава / Минфин"
+  modern.prereq.citizenship:
+    text: "Гражданство"
+  modern.prereq.former_leader:
+    text: "Бывший лидер"
+  modern.prereq.clean_record:
+    text: "Без судимости"
+  modern.prereq.ltv_85:
+    text: "Долг/залог <= 85%"
+  modern.err.refi_ltv_exceeded:
+    text: "Долг превышает 85% залога"
+
+  modern.reflection.src.un_wpp:
+    text: "ООН WPP"
+  modern.reflection.src.wb_oecd:
+    text: "Всемирный банк / ОЭСР"
+  modern.reflection.src.wb_sdg10:
+    text: "Всемирный банк · ЦУР 10"
+  modern.reflection.src.local_atlas:
+    text: "Локальный атлас мира"
+  modern.reflection.src.memory_anchors:
+    text: "Якоря памяти"
+  modern.reflection.src.local_hof:
+    text: "Локальный зал славы"
+  modern.reflection.bench_max:
+    text: "макс. {{.Max}}"
+  modern.reflection.bench_runs:
+    text: "{{.Count}} {{pl:Count:жизнь|жизни|жизней}}"
+  modern.reflection.delta_age_pct:
+    text: "Возраст П{{.Pct}}"
+
+  modern.export.bio_subject_line:
+    text: "- Герой: {{.Name}} | Возраст: {{.Age}} | Капитал: {{.NetWorth}} | Посещено стран: {{.Countries}}"
+  modern.export.bio_traits_line:
+    text: "- Черты: {{.Traits}}"
+  modern.export.bio_epitaph_line:
+    text: "- Эпитафия: {{.Epitaph}}"
+  modern.export.bio_starred_hdr:
+    text: "Избранные моменты:"
+  modern.export.bio_notes_hdr:
+    text: "Личные заметки:"
+  modern.export.summary_header:
+    text: "BIRTHSEED · ИТОГИ ЖИЗНИ — {{.Name}} ({{.Age}} {{pl:Age:год|года|лет}})"
+  modern.export.summary_stats:
+    text: "Сид: {{.Seed}} | Капитал: {{.NetWorth}} | Страны: {{.Countries}} | Поколение: {{.Gen}}"
+  modern.export.summary_epitaph:
+    text: "Эпитафия: «{{.Epitaph}}»"
+  modern.export.summary_highlights:
+    text: "Избранных вех: {{.Starred}} | Заметок: {{.Notes}}"
+
+  modern.civic.default_party_name:
+    text: "Гражданское обновление"
+  modern.civic.default_memoir_title:
+    text: "Записки государственного деятеля"
+  modern.civic.badge.r1:
+    text: "Р1"
+  modern.civic.badge.r2:
+    text: "Р2"
+  modern.civic.badge.r3_e:
+    text: "Р3-И"
+  modern.civic.badge.r3_l:
+    text: "Р3-З"
+  modern.civic.badge.r3_s:
+    text: "Р3-С"
+  modern.civic.badge.r4_c:
+    text: "Р4-К"
+  modern.civic.badge.r4_v:
+    text: "Р4-В"
+  modern.civic.badge.r5:
+    text: "Р5"
+  modern.civic.badge.opp:
+    text: "ОПП"
+
+  modern.resource.eur:
+    text: "Евро"
+  modern.resource.jpy:
+    text: "Японская иена"
+  modern.resource.sgd:
+    text: "Сингапурский доллар"
+  modern.resource.try:
+    text: "Турецкая лира"
+  modern.resource.ngn:
+    text: "Нигерийская найра"

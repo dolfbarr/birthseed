@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"birthseed/internal/chronicle"
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 )
@@ -73,13 +74,20 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		if entry.Cause != nil {
 			cause = e.RenderTextRefAtTick(lang, *entry.Cause, entry.Tick)
 		}
+		cls := e.ClassifyChronicleEntryForActor(entry, newsCtx)
 		row := ChronicleRow{
-			Tick:     entry.Tick,
-			Date:     ws.Clock.FormatLang(entry.Tick, lang),
-			Category: entry.Category,
-			Tone:     chronicleTone(entry.Text.Key),
-			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
-			Cause:    cause,
+			Tick:       entry.Tick,
+			Date:       ws.Clock.FormatLang(entry.Tick, lang),
+			Category:   entry.Category,
+			Tone:       cls.LegacyTone(),
+			Text:       e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
+			Cause:      cause,
+			Scope:      cls.Scope,
+			Sentiment:  cls.Sentiment,
+			Importance: cls.Importance,
+			Domain:     cls.Domain,
+			WorldNews:  cls.WorldNews,
+			CountryID:  cls.CountryID,
 		}
 		if isWorld {
 			worldNews = append(worldNews, row)
@@ -109,86 +117,47 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 	}
 }
 
-// chronicleTone classifies a chronicle entry key as "good" (positive highlight), "bad" (warning/negative highlight), or "" (neutral).
+// chronicleTone classifies a chronicle entry key as "good" (positive highlight), "bad" (warning/negative highlight), or "" (neutral),
+// delegating directly to the single-source chronicle.ClassifyChronicleEntry classifier (UP-56).
 func chronicleTone(key string) string {
-	switch key {
-	case "modern.chron.born", "modern.chron.started_school", "modern.chron.started_secondary",
-		"modern.chron.graduated_secondary", "modern.chron.degree_enrolled", "modern.chron.degree_graduated",
-		"modern.chron.exam_honors", "modern.chron.uni_exam_passed",
-		"modern.chron.child_school_enrolled", "modern.chron.child_uni_admitted",
-		"modern.chron.came_of_age", "modern.chron.promoted", "modern.chron.rung_promoted",
-		"modern.chron.hired", "modern.chron.business_started",
-		"modern.chron.business_exit", "modern.chron.married", "modern.chron.child_born",
-		"modern.chron.world_boom_hit", "modern.chron.world_tech_tailwind",
-		"modern.chron.trial_acquitted", "modern.chron.released_prison",
-		"modern.chron.lobby_success", "modern.chron.biotech_therapy",
-		"modern.chron.opportunity", "modern.chron.milestone_peers",
-		"modern.chron.new_friend", "modern.chron.interview_passed",
-		"modern.chron.offer_negotiated_win", "modern.chron.license_passed",
-		"modern.chron.license_recertified", "modern.chron.layoff_transfer_saved",
-		"modern.chron.layoff_transfer_extra", "modern.chron.paper_published",
-		"modern.chron.patent_granted", "modern.chron.spinout_launched",
-		"modern.chron.scholarship_awarded", "modern.chron.scholarship_stipend",
-		"modern.chron.enrolled_university", "modern.chron.enrolled_university_basic",
-		"modern.chron.screening_clear", "modern.chron.therapy_remission",
-		"modern.chron.vacation", "modern.chron.sabbatical_ended",
-		"modern.chron.medical_leave_ended", "modern.chron.acute_recovered",
-		"modern.chron.injury_recovered", "modern.chron.pet_adopted",
-		"modern.chron.habit_craving_resisted", "modern.chron.habit_rehab_done",
-		"modern.chron.youth_peer_distanced", "modern.chron.youth_night_school",
-		"modern.chron.hobby_started", "modern.chron.hobby_upgraded",
-		"modern.chron.hobby_publish_acclaimed", "modern.chron.hobby_publish_hit",
-		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win",
-		"modern.chron.bucket_goal_completed", "modern.chron.bucket_list_all_completed",
-		"modern.chron.civil_lawsuit_won", "modern.chron.mh_condition_remitted",
-		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out",
-		"modern.chron.exited_emergency_housing", "modern.chron.welfare_enrolled",
-		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue",
-		"modern.chron.state_pension_started", "modern.chron.child_born_v122",
-		"modern.chron.adoption_completed", "modern.chron.naturalized",
-		"modern.chron.pr_granted", "modern.chron.asylum_granted",
-		"modern.chron.franchise_network_launched", "modern.chron.side_hustle_incorporated",
-		"modern.chron.cofounder_recruited", "modern.chron.funding_round_closed",
-		"modern.chron.firm_acquired", "modern.chron.strategic_buyout_accepted",
-		"modern.chron.company_ipo",
-		"modern.chron.disaster_insurance_payout", "modern.chron.climate_tps_granted",
-		"modern.chron.npc_married", "modern.chron.npc_child_born",
-		"modern.chron.heirloom_designated", "modern.chron.dynasty_succeeded":
-		return "good"
-	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
-		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
-		"modern.chron.job_lost", "modern.chron.laid_off",
-		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
-		"modern.chron.exam_struggled",
-		"modern.chron.school_missed_primary", "modern.chron.school_missed_secondary",
-		"modern.chron.child_school_missed", "modern.chron.degree_rejected",
-		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.divorced_settlement",
-		"modern.chron.death", "modern.chron.incarcerated", "modern.chron.contract_default",
-		"modern.chron.plea_accepted", "modern.chron.trial_convicted_case", "modern.chron.rico_convicted",
-		"modern.chron.civic_scandal_impeached", "modern.chron.visa_deported",
-		"modern.chron.lobby_failed", "modern.chron.world_inflation_hit",
-		"modern.chron.world_recession_hit", "modern.chron.exit_tax",
-		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
-		"modern.chron.license_failed", "modern.chron.layoff_severance",
-		"modern.chron.layoff_lump_sum", "modern.chron.paper_rejected",
-		"modern.chron.patent_rejected", "modern.chron.autopilot_paused",
-		"modern.chron.acute_onset", "modern.chron.injury_onset",
-		"modern.chron.chronic_onset", "modern.chron.chronic_uncontrolled",
-		"modern.chron.pet_died", "modern.chron.pet_rehomed",
-		"modern.chron.therapy_paused_funds",
-		"modern.chron.habit_started", "modern.chron.habit_escalated",
-		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
-		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
-		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut",
-		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim",
-		"modern.chron.cofounder_dispute_departed",
-		"modern.chron.disaster_moderate", "modern.chron.disaster_major",
-		"modern.chron.disaster_tsunami", "modern.chron.world_disaster",
-		"modern.chron.civil_lawsuit_lost", "modern.chron.mh_condition_onset":
-		return "bad"
-	default:
-		return ""
+	return chronicle.ClassifyChronicleEntry(kernel.ChronicleEntry{
+		Text: kernel.NewTextRef(key, nil),
+	}).LegacyTone()
+}
+
+// ClassifyChronicleEntryForActor enriches canonical chronicle classification with actor-relative scope
+// ("residence" vs "exposed_asset" vs "world_macro") for world news entries.
+func (e *Engine) ClassifyChronicleEntryForActor(entry kernel.ChronicleEntry, rel actorNewsContext) chronicle.ChronicleClassification {
+	cls := chronicle.ClassifyChronicleEntry(entry)
+	if !cls.WorldNews || rel.actorEntityID == 0 || e == nil || e.State == nil {
+		return cls
 	}
+	if e.isWorldNewsRelevantToActor(entry, rel) {
+		var resCountryID kernel.EntityID
+		if actor := e.State.Entities.Get(rel.actorEntityID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				resCountryID = pc.ResidenceCountryID
+			}
+		}
+		if resCountryID != 0 && entryMatchesCountryID(entry, resCountryID) {
+			cls.Scope = chronicle.ScopeResidence
+		} else {
+			cls.Scope = chronicle.ScopeExposedAsset
+		}
+	}
+	return cls
+}
+
+func entryMatchesCountryID(entry kernel.ChronicleEntry, cid kernel.EntityID) bool {
+	if cid == 0 || len(entry.Text.Params) == 0 {
+		return false
+	}
+	for _, k := range []string{"Country", "CountryID", "From", "To"} {
+		if p, ok := entry.Text.Params[k]; ok && p.Kind == kernel.ParamEntityRef && p.EntityID == cid {
+			return true
+		}
+	}
+	return false
 }
 
 type actorNewsContext struct {
@@ -361,13 +330,24 @@ func (e *Engine) isWorldNewsRelevantToActor(entry kernel.ChronicleEntry, rel act
 			return matchesCountryParam(cp)
 		}
 		return false
-	case "modern.chron.election", "modern.chron.capital_controls", "modern.chron.country_promoted":
+	case "modern.chron.election", "modern.chron.capital_controls", "modern.chron.country_promoted", "modern.chron.v2200_coalition_collapsed":
 		// Young children (< 14) are insulated from national political/macro churn on Desk (all news stays on World tab).
 		if rel.ageYears < 14 {
 			return false
 		}
 		if cp, ok := entry.Text.Params["Country"]; ok {
 			return matchesCountryParam(cp)
+		}
+		return false
+	case "modern.chron.sanctions_imposed", "modern.chron.sanctions_lifted", "modern.chron.trade_pact_signed":
+		if rel.ageYears < 14 {
+			return false
+		}
+		if fp, ok := entry.Text.Params["From"]; ok && matchesCountryParam(fp) {
+			return true
+		}
+		if tp, ok := entry.Text.Params["To"]; ok && matchesCountryParam(tp) {
+			return true
 		}
 		return false
 	case "modern.chron.redenom":
@@ -447,17 +427,21 @@ func matchesChronicleCategory(entry kernel.ChronicleEntry, cat string) bool {
 	case "everything":
 		return true
 	case "career":
-		return entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech"
+		return !isWorldNewsEntry(entry) && (entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech" || entry.Category == "creative")
 	case "finance":
-		return entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot"
+		return !isWorldNewsEntry(entry) && (entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot" || entry.Category == "housing" || entry.Category == "wealth")
 	case "family":
-		return entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby"
+		return !isWorldNewsEntry(entry) && (entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby" || entry.Category == "culture")
 	case "health":
-		return entry.Category == "health"
+		return !isWorldNewsEntry(entry) && entry.Category == "health"
 	case "world":
 		return isWorldNewsEntry(entry)
 	default:
-		return entry.Category == cat
+		if isWorldNewsEntry(entry) {
+			return false
+		}
+		cls := chronicle.ClassifyChronicleEntry(entry)
+		return entry.Category == cat || cls.Domain == cat
 	}
 }
 
@@ -492,6 +476,7 @@ func (e *Engine) QueryChroniclePage(lang, category string, offset, limit int) Ch
 		return v
 	}
 	end := min(offset+limit, v.TotalCount)
+	newsCtx := e.buildActorNewsContext()
 	v.Rows = make([]ChronicleRow, 0, end-offset)
 	for _, idx := range matched[offset:end] {
 		entry := ws.Chronicle[idx]
@@ -499,13 +484,20 @@ func (e *Engine) QueryChroniclePage(lang, category string, offset, limit int) Ch
 		if entry.Cause != nil {
 			cause = e.RenderTextRefAtTick(lang, *entry.Cause, entry.Tick)
 		}
+		cls := e.ClassifyChronicleEntryForActor(entry, newsCtx)
 		v.Rows = append(v.Rows, ChronicleRow{
-			Tick:     entry.Tick,
-			Date:     ws.Clock.FormatLang(entry.Tick, lang),
-			Category: entry.Category,
-			Tone:     chronicleTone(entry.Text.Key),
-			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
-			Cause:    cause,
+			Tick:       entry.Tick,
+			Date:       ws.Clock.FormatLang(entry.Tick, lang),
+			Category:   entry.Category,
+			Tone:       cls.LegacyTone(),
+			Text:       e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
+			Cause:      cause,
+			Scope:      cls.Scope,
+			Sentiment:  cls.Sentiment,
+			Importance: cls.Importance,
+			Domain:     cls.Domain,
+			WorldNews:  cls.WorldNews,
+			CountryID:  cls.CountryID,
 		})
 	}
 	return v

@@ -1,12 +1,18 @@
 /* WebSocket / HTTP / in-browser js/wasm JSON-RPC 2.0 transport with structured error codes & backoff reconnect */
 
-import { state, $ } from './state.js';
+import { state } from './state.js';
 import { nextReconnectDelay } from './format.js';
 
 let pushHandler = null;
+let reconnectHandler = null;
+let hasEverOpenedWS = false;
 
 export function setPushHandler(fn) {
   pushHandler = fn;
+}
+
+export function setReconnectHandler(fn) {
+  reconnectHandler = fn;
 }
 
 export function isWasmMode() {
@@ -52,7 +58,7 @@ export async function rpc(method, params = {}) {
       const id = state.nextRpcId++;
       const timer = setTimeout(() => {
         state.pending.delete(id);
-        reject(new Error(`RPC timeout: ${method}`));
+        reject(makeRPCError({ code: -32098, message: `RPC timeout: ${method}` }));
       }, 15000);
       state.pending.set(id, { resolve, reject, timer });
       state.ws.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
@@ -67,7 +73,21 @@ export async function rpc(method, params = {}) {
     headers,
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
   });
-  const body = await res.json();
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (res.ok === false) {
+    if (body && body.error) {
+      throw makeRPCError(body.error);
+    }
+    throw makeRPCError({ code: -32099, message: `HTTP ${res.status || 500}` });
+  }
+  if (!body || typeof body !== 'object') {
+    throw makeRPCError({ code: -32099, message: 'HTTP 502' });
+  }
   if (body.error) {
     throw makeRPCError(body.error);
   }
@@ -77,11 +97,6 @@ export async function rpc(method, params = {}) {
 export function connectWS() {
   if (isWasmMode()) {
     state.wsReady = false;
-    const el = $('ws-status');
-    if (el) {
-      el.textContent = 'WASM · 10Y';
-      el.className = 'pill pos';
-    }
     return;
   }
   clearTimeout(state.wsReconnectTimer);
@@ -91,8 +106,13 @@ export function connectWS() {
   const ws = new WebSocket(`${proto}//${location.host}/ws`, protocols);
   state.ws = ws;
   ws.addEventListener('open', () => {
+    const isReconnect = hasEverOpenedWS;
+    hasEverOpenedWS = true;
     state.wsReady = true;
     state.wsReconnectDelay = 1000;
+    if (isReconnect && typeof reconnectHandler === 'function') {
+      reconnectHandler();
+    }
   });
   ws.addEventListener('close', () => {
     state.wsReady = false;

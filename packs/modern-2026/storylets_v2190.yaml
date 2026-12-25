@@ -5,7 +5,7 @@ storylets:
     title_key: "modern.story.v2190_scam_consumer_fraud.title"
     body_key: "modern.story.v2190_scam_consumer_fraud.body"
     category: "finance"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 18
     max_age: 90
@@ -30,7 +30,7 @@ storylets:
     title_key: "modern.story.v2190_scam_mlm_trap.title"
     body_key: "modern.story.v2190_scam_mlm_trap.body"
     category: "finance"
-    critical: false
+    critical: true
     cooldown_ticks: 60
     min_age: 18
     max_age: 65
@@ -55,7 +55,7 @@ storylets:
     title_key: "modern.story.v2190_overseas_labor_trafficking.title"
     body_key: "modern.story.v2190_overseas_labor_trafficking.body"
     category: "migration"
-    critical: false
+    critical: true
     suppress_in_classroom: true
     frightening: true
     cooldown_ticks: 120
@@ -83,7 +83,7 @@ storylets:
     body_key: "modern.story.v2190_neuro_late_diagnosis.body"
     category: "health"
     one_shot: true
-    critical: false
+    critical: true
     cooldown_ticks: 120
     min_age: 22
     max_age: 65
@@ -109,7 +109,8 @@ storylets:
     body_key: "modern.story.v2190_disabled_child_guidance.body"
     category: "family"
     one_shot: true
-    critical: false
+    critical: true
+    require_minor_child: true
     cooldown_ticks: 120
     min_age: 20
     max_age: 60
@@ -134,7 +135,9 @@ storylets:
     title_key: "modern.story.v2190_guest_worker_reform.title"
     body_key: "modern.story.v2190_guest_worker_reform.body"
     category: "migration"
-    critical: false
+    critical: true
+    require_expat: true
+    require_employed: true
     cooldown_ticks: 72
     min_age: 18
     max_age: 60

@@ -25,11 +25,12 @@ const (
 
 // ResourceDef defines a fungible currency or commodity tracked by ResourceLedger.
 type ResourceDef struct {
-	ID     ResourceID `yaml:"id" json:"id"`
-	Name   string     `yaml:"name" json:"name"`
-	Symbol string     `yaml:"symbol" json:"symbol"`
-	Kind   string     `yaml:"kind" json:"kind"` // "currency", "commodity", "abstract"
-	BaseFX float64    `yaml:"base_fx" json:"base_fx"`
+	ID      ResourceID `yaml:"id" json:"id"`
+	Name    string     `yaml:"name" json:"name"`
+	NameKey string     `yaml:"name_key,omitempty" json:"name_key,omitempty"`
+	Symbol  string     `yaml:"symbol" json:"symbol"`
+	Kind    string     `yaml:"kind" json:"kind"` // "currency", "commodity", "abstract"
+	BaseFX  float64    `yaml:"base_fx" json:"base_fx"`
 }
 
 // LedgerEntry records one double-entry balance movement.

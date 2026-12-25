@@ -11,6 +11,118 @@ import (
 	"birthseed/internal/sim/wire"
 )
 
+// computeEquitySlippageBps returns symmetric buy/sell market-impact execution slippage in basis points (0..2500).
+// Linear + quadratic impact strictly dominates next-tick permanent order-flow price impact to prevent pump-and-dump cycles (E-P0-2).
+func computeEquitySlippageBps(signedFlowUSD, orderFlowUSD, depthUSD kernel.Amount, isBuy bool) int64 {
+	if orderFlowUSD <= 0 {
+		return 0
+	}
+	if depthUSD <= 0 {
+		depthUSD = 1_000_000_000
+	}
+	var effFlow float64
+	if isBuy {
+		effFlow = math.Max(float64(orderFlowUSD), float64(signedFlowUSD+orderFlowUSD))
+	} else {
+		effFlow = math.Max(float64(orderFlowUSD), float64(-(signedFlowUSD - orderFlowUSD)))
+	}
+	f := effFlow / float64(depthUSD)
+	if f <= 0 {
+		return 0
+	}
+	slipFrac := math.Min(0.10*f+0.05*f*f, 0.25)
+	return int64(math.Round(slipFrac * 10_000.0))
+}
+
+// syncPublicFirmCapTableOnShareTrade updates a public issuer FirmComponent's CapTable whenever an actor buys or sells
+// its listed shares so take-private LBO float pricing reflects real public float (E-P0-3).
+func syncPublicFirmCapTableOnShareTrade(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	actorID kernel.EntityID,
+	marketID kernel.EntityID,
+	mc modern.MarketComponent,
+) {
+	if !mc.IsCompanyListing || mc.IssuerBusinessID == 0 || mc.TotalSharesMillis <= 0 {
+		return
+	}
+	bizEnt := ws.Entities.Get(mc.IssuerBusinessID)
+	if bizEnt == nil || !bizEnt.Alive {
+		return
+	}
+	fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, comps, modern.CompFirm)
+	if !okF || fc.PublicMarketID != marketID {
+		return
+	}
+	var actorMillis int64
+	for _, relID := range ws.Graph.FindBetween(actorID, marketID, kernel.RelOwns) {
+		if rel := ws.Graph.Get(relID); rel != nil {
+			m := int64(math.Round(rel.Meta["qty_millis"]))
+			if m <= 0 {
+				m = int64(math.Round(rel.Meta["qty"])) * 1000
+			}
+			actorMillis += m
+		}
+	}
+	actorBps := (actorMillis * 10_000) / mc.TotalSharesMillis
+	if actorBps < 0 {
+		actorBps = 0
+	}
+	if actorBps > 10_000 {
+		actorBps = 10_000
+	}
+	var otherFixedBps int64
+	updated := make([]modern.EquityHolder, 0, len(fc.CapTable)+2)
+	foundActor := false
+	for _, eh := range fc.CapTable {
+		if !eh.Active || eh.Role == modern.EquityRolePublicFloat {
+			continue
+		}
+		if eh.HolderID == actorID {
+			foundActor = true
+			if actorBps > 0 {
+				eh.EquityBps = actorBps
+				updated = append(updated, eh)
+			}
+			continue
+		}
+		otherFixedBps += eh.EquityBps
+		updated = append(updated, eh)
+	}
+	if !foundActor && actorBps > 0 {
+		role := modern.EquityRoleAngel
+		if mc.FounderID == actorID {
+			role = modern.EquityRoleFounder
+		}
+		updated = append(updated, modern.EquityHolder{
+			HolderID:   actorID,
+			Role:       role,
+			EquityBps:  actorBps,
+			Active:     true,
+			HolderKind: modern.HolderKindPerson,
+		})
+	}
+	if actorBps+otherFixedBps > 10_000 {
+		actorBps = max(0, 10_000-otherFixedBps)
+		for i := range updated {
+			if updated[i].HolderID == actorID {
+				updated[i].EquityBps = actorBps
+			}
+		}
+	}
+	publicFloatBps := 10_000 - actorBps - otherFixedBps
+	if publicFloatBps > 0 {
+		updated = append(updated, modern.EquityHolder{
+			HolderID:  0,
+			Role:      modern.EquityRolePublicFloat,
+			EquityBps: publicFloatBps,
+			Active:    true,
+		})
+	}
+	fc.CapTable = updated
+	_ = kernel.SetComponent(bizEnt, comps, modern.CompFirm, fc)
+}
+
 // --- 1. BuyAsset (supports whole Qty or fractional Millis where 1000 == 1.000 share) ---
 
 type BuyAssetPayload struct {
@@ -76,9 +188,8 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	// Quadratic slippage based on cumulative tick order flow vs market depth.
-	cumFlow := float64(mc.TickSignedFlowUSD+flowUSD) / float64(depth)
-	slipBps := int64(math.Round((1.0 + math.Min(0.05*cumFlow*cumFlow, 0.25)) * 10_000))
+	// Symmetric linear+quadratic slippage based on cumulative tick order flow vs market depth (E-P0-2).
+	slipBps := 10_000 + computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, depth, true)
 	totalCost, err := kernel.MulDiv(baseCost, slipBps, 10_000)
 	if err != nil {
 		return ActionPlan{}, err
@@ -179,6 +290,7 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		rel.Meta["qty_millis"] = nextMillis
 		rel.Meta["qty"] = math.Floor(nextMillis / 1000.0)
 		rel.Meta["cost_basis"] += float64(p.Cost + washDisallowed)
+		rel.Meta["last_buy_tick"] = float64(ws.Clock.Tick)
 	} else {
 		ws.Graph.Add(kernel.Relation{
 			From: p.ActorID,
@@ -189,10 +301,12 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 				"qty":           math.Floor(float64(p.Millis) / 1000.0),
 				"cost_basis":    float64(p.Cost + washDisallowed),
 				"acquired_tick": float64(ws.Clock.Tick),
+				"last_buy_tick": float64(ws.Clock.Tick),
 			},
 			CreatedAt: ws.Clock.Tick,
 		})
 	}
+	syncPublicFirmCapTableOnShareTrade(ws, ctx.Components, p.ActorID, p.MarketID, mc)
 	ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.equity_trade", map[string]kernel.ParamValue{
 		"Market": kernel.EntityParam(p.MarketID),
 		"Qty":    kernel.StrParam(fmt.Sprintf("+%.2f", float64(p.Millis)/1000.0)),
@@ -278,12 +392,22 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			Detail:         "ipo_lockup",
 		}
 	}
-	gross, err := kernel.MulDiv(mc.Price, millis, 1000)
-	if err != nil || gross <= 0 {
+	baseGross, err := kernel.MulDiv(mc.Price, millis, 1000)
+	if err != nil || baseGross <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 	}
-	if err := checkSBLOCCollateralSellGuard(state, h.eng.Components, actor.ID, gross, mc.Currency); err != nil {
+	if err := checkSBLOCCollateralSellGuard(state, h.eng.Components, actor.ID, baseGross, mc.Currency); err != nil {
 		return ActionPlan{}, err
+	}
+	fxSell := state.Ledger.FXRates[mc.Currency]
+	if fxSell <= 0 {
+		fxSell = 1.0
+	}
+	flowUSD := kernel.Amount(math.Round(float64(baseGross) / fxSell))
+	sellSlipBps := computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, mc.MarketDepthUSD, false)
+	gross, err := kernel.MulDiv(baseGross, 10_000-sellSlipBps, 10_000)
+	if err != nil || gross <= 0 {
+		return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 	}
 
 	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths, CapitalTaxLedger loss offsets, & US CBT FTC residual.
@@ -316,12 +440,6 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			}
 		}
 	}
-
-	fxSell := state.Ledger.FXRates[mc.Currency]
-	if fxSell <= 0 {
-		fxSell = 1.0
-	}
-	flowUSD := kernel.Amount(math.Round(float64(gross) / fxSell))
 
 	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
@@ -396,6 +514,11 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		rel.Meta["qty_millis"] = float64(rem)
 		rel.Meta["qty"] = math.Floor(float64(rem) / 1000.0)
 		rel.Meta["cost_basis"] *= ratio
+	}
+	if mEnt := ws.Entities.Get(p.MarketID); mEnt != nil {
+		if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
+			syncPublicFirmCapTableOnShareTrade(ws, ctx.Components, p.ActorID, p.MarketID, mc)
+		}
 	}
 	ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.equity_trade", map[string]kernel.ParamValue{
 		"Market": kernel.EntityParam(p.MarketID),
@@ -581,7 +704,7 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			continue
 		}
 		rel := state.Graph.Get(rels[0])
-		if rel == nil {
+		if rel == nil || rel.Meta["frozen_by"] > 0 {
 			continue
 		}
 		ownedMillis := int64(math.Round(rel.Meta["qty_millis"]))
@@ -621,13 +744,23 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		if sellMillis <= 0 {
 			continue
 		}
-		gross, gErr := kernel.MulDiv(mc.Price, sellMillis, 1000)
-		if gErr != nil || gross <= 0 {
+		baseGross, gErr := kernel.MulDiv(mc.Price, sellMillis, 1000)
+		if gErr != nil || baseGross <= 0 {
 			continue
 		}
 		for i := range sblocs {
-			deduct := modern.ConvertCurrencyFX(state, gross, mc.Currency, sblocs[i].currency)
+			deduct := modern.ConvertCurrencyFX(state, baseGross, mc.Currency, sblocs[i].currency)
 			sblocs[i].remExcess = max(0, sblocs[i].remExcess-deduct)
+		}
+		fxSell := state.Ledger.FXRates[mc.Currency]
+		if fxSell <= 0 {
+			fxSell = 1.0
+		}
+		flowUSD := kernel.Amount(math.Round(float64(baseGross) / fxSell))
+		sellSlipBps := computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, mc.MarketDepthUSD, false)
+		gross, gErr2 := kernel.MulDiv(baseGross, 10_000-sellSlipBps, 10_000)
+		if gErr2 != nil || gross <= 0 {
+			continue
 		}
 
 		var capTax, hostCapTax, usResidual kernel.Amount
@@ -648,11 +781,6 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 				usResidual = capTax - hostCapTax
 			}
 		}
-		fxSell := state.Ledger.FXRates[mc.Currency]
-		if fxSell <= 0 {
-			fxSell = 1.0
-		}
-		flowUSD := kernel.Amount(math.Round(float64(gross) / fxSell))
 		net := gross - capTax
 
 		legs = append(legs, sellAllAssetLeg{
@@ -752,6 +880,12 @@ func (h *sellAllAssetsHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 				return err
 			}
 		}
+		if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); okP {
+				modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, leg.Currency, leg.MarketID, leg.GrossProceeds, leg.CostBasisPortion)
+				_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, pc)
+			}
+		}
 		if mEnt := ws.Entities.Get(leg.MarketID); mEnt != nil {
 			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
 				mc.TickSignedFlowUSD -= leg.FlowUSD
@@ -768,6 +902,11 @@ func (h *sellAllAssetsHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			rel.Meta["qty_millis"] = float64(rem)
 			rel.Meta["qty"] = math.Floor(float64(rem) / 1000.0)
 			rel.Meta["cost_basis"] *= ratio
+		}
+		if mEnt := ws.Entities.Get(leg.MarketID); mEnt != nil {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
+				syncPublicFirmCapTableOnShareTrade(ws, ctx.Components, p.ActorID, leg.MarketID, mc)
+			}
 		}
 		ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.equity_trade", map[string]kernel.ParamValue{
 			"Market": kernel.EntityParam(leg.MarketID),

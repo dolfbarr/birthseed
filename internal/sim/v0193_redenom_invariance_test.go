@@ -134,9 +134,13 @@ func TestRedenominationInvariance(t *testing.T) {
 		}
 		mq := eng.EstimateCityMobilityQuote(ws, actor.ID, tgt)
 		mobMoveCostUSD = float64(mq.MoveCostLocal) / fx
-		det := eng.QueryMobilityOverview("en", "TUR")
+		detHome := eng.QueryMobilityOverview("en", "TUR")
+		if !detHome.IsCitizen || len(detHome.Pathways) != 0 {
+			t.Fatalf("UP-32: expected TUR citizen to have IsCitizen=true and 0 visa/PR pathways for TUR, got %+v", detHome)
+		}
+		det := eng.QueryMobilityOverview("en", "DEU")
 		if len(det.Pathways) == 0 {
-			t.Fatal("expected migration pathways in QueryMobilityOverview(TUR)")
+			t.Fatal("expected migration pathways in QueryMobilityOverview(DEU)")
 		}
 		mobProf := modern.CountryMobilityProfileForISO("TUR", curCC.GDPPerCapitaUSD)
 		visaFeeLocal := modern.ScaleUSDReal2026ToLocal(mobProf.SkilledVisaFeeUSD, usCPI, fx)

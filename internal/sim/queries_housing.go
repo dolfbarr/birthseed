@@ -62,7 +62,7 @@ func (e *Engine) QueryLoans(lang string) []LoanRow {
 				refiReason = pickLangLocal(lang, fmt.Sprintf("12m lock (%dm left)", (lastTouch+12)-ws.Clock.Tick), fmt.Sprintf("Ожидание (%d мес.)", (lastTouch+12)-ws.Clock.Tick))
 			case colVal <= 0 || float64(lc.RemainingPrincipal)/float64(colVal) > 0.8501:
 				canRefi = false
-				refiReason = pickLangLocal(lang, "LTV exceeds 85%", "LTV выше 85%")
+				refiReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.refi_ltv_exceeded", nil))
 			}
 		}
 		out = append(out, LoanRow{

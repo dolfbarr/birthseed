@@ -13,7 +13,10 @@ type CohortPeerSummary struct {
 	ID           string `json:"id"`
 	IncomeTier   string `json:"income_tier"` // "low_income" | "middle_income" | "high_income"
 	Name         string `json:"name"`
+	NameKey      string `json:"name_key,omitempty"`
 	CountryISO3  string `json:"country_iso3"`
+	CountryKey   string `json:"country_key,omitempty"`
+	CountryName  string `json:"country_name,omitempty"`
 	AgeYears     int    `json:"age_years"`
 	MilestoneKey string `json:"milestone_key"` // locale key describing their life stage snapshot
 	SummaryText  string `json:"summary_text,omitempty"`
@@ -24,6 +27,7 @@ type CohortPeerSummary struct {
 type HumanitarianNGO struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
+	NameKey    string `json:"name_key,omitempty"`
 	FocusKey   string `json:"focus_key"`
 	FocusText  string `json:"focus_text,omitempty"`
 	MatchedFor string `json:"matched_for"` // "statelessness" | "unregistered_birth" | "health_crisis" | "wash_poverty" | "war_disaster" | "general_sdg"
@@ -31,60 +35,61 @@ type HumanitarianNGO struct {
 }
 
 type peerTemplate struct {
-	tier     string
-	iso3     string
-	namesEN  []string
-	namesRU  []string
-	age18Key string
-	age35Key string
-	age60Key string
-	eolKey   string
+	tier       string
+	iso3       string
+	countryKey string
+	namesEN    []string
+	nameKeyPfx string
+	age18Key   string
+	age35Key   string
+	age60Key   string
+	eolKey     string
 }
 
 var cohortPeerTemplates = [3]peerTemplate{
 	{
-		tier:     "low_income",
-		iso3:     "ETH",
-		namesEN:  []string{"Abebe Tadesse", "Hanna Bekele", "Dawit Tesfaye", "Selamawit Kebede"},
-		namesRU:  []string{"Abebe Tadesse", "Hanna Bekele", "Dawit Tesfaye", "Selamawit Kebede"},
-		age18Key: "modern.cohort_peer.low.age18",
-		age35Key: "modern.cohort_peer.low.age35",
-		age60Key: "modern.cohort_peer.low.age60",
-		eolKey:   "modern.cohort_peer.low.eol",
+		tier:       "low_income",
+		iso3:       "ETH",
+		countryKey: "modern.cohort_peer.country.eth",
+		namesEN:    []string{"Abebe Tadesse", "Hanna Bekele", "Dawit Tesfaye", "Selamawit Kebede"},
+		nameKeyPfx: "modern.cohort_peer.low.name.",
+		age18Key:   "modern.cohort_peer.low.age18",
+		age35Key:   "modern.cohort_peer.low.age35",
+		age60Key:   "modern.cohort_peer.low.age60",
+		eolKey:     "modern.cohort_peer.low.eol",
 	},
 	{
-		tier:     "middle_income",
-		iso3:     "BRA",
-		namesEN:  []string{"Lucas Ferreira", "Camila Oliveira", "Mateus Santos", "Beatriz Costa"},
-		namesRU:  []string{"Lucas Ferreira", "Camila Oliveira", "Mateus Santos", "Beatriz Costa"},
-		age18Key: "modern.cohort_peer.mid.age18",
-		age35Key: "modern.cohort_peer.mid.age35",
-		age60Key: "modern.cohort_peer.mid.age60",
-		eolKey:   "modern.cohort_peer.mid.eol",
+		tier:       "middle_income",
+		iso3:       "BRA",
+		countryKey: "modern.cohort_peer.country.bra",
+		namesEN:    []string{"Lucas Ferreira", "Camila Oliveira", "Mateus Santos", "Beatriz Costa"},
+		nameKeyPfx: "modern.cohort_peer.mid.name.",
+		age18Key:   "modern.cohort_peer.mid.age18",
+		age35Key:   "modern.cohort_peer.mid.age35",
+		age60Key:   "modern.cohort_peer.mid.age60",
+		eolKey:     "modern.cohort_peer.mid.eol",
 	},
 	{
-		tier:     "high_income",
-		iso3:     "NOR",
-		namesEN:  []string{"Henrik Solberg", "Ingrid Lindholm", "Oskar Nystrom", "Astrid Berg"},
-		namesRU:  []string{"Henrik Solberg", "Ingrid Lindholm", "Oskar Nystrom", "Astrid Berg"},
-		age18Key: "modern.cohort_peer.high.age18",
-		age35Key: "modern.cohort_peer.high.age35",
-		age60Key: "modern.cohort_peer.high.age60",
-		eolKey:   "modern.cohort_peer.high.eol",
+		tier:       "high_income",
+		iso3:       "NOR",
+		countryKey: "modern.cohort_peer.country.nor",
+		namesEN:    []string{"Henrik Solberg", "Ingrid Lindholm", "Oskar Nystrom", "Astrid Berg"},
+		nameKeyPfx: "modern.cohort_peer.high.name.",
+		age18Key:   "modern.cohort_peer.high.age18",
+		age35Key:   "modern.cohort_peer.high.age35",
+		age60Key:   "modern.cohort_peer.high.age60",
+		eolKey:     "modern.cohort_peer.high.eol",
 	},
 }
 
 // GenerateCohortPeers deterministically derives 3 offline contemporaries (Low / Middle / High income)
 // anchored to the world seed and current protagonist age.
-func GenerateCohortPeers(worldSeed uint64, actorID kernel.EntityID, ageYears int, lang string) []CohortPeerSummary {
+func GenerateCohortPeers(worldSeed uint64, actorID kernel.EntityID, ageYears int, _ string) []CohortPeerSummary {
 	out := make([]CohortPeerSummary, 0, 3)
 	for i, tpl := range cohortPeerTemplates {
 		rng := kernel.SplitRNG(worldSeed, fmt.Sprintf("cohort_peer_%d", i), actorID, 0)
 		idx := rng.IntN(len(tpl.namesEN))
 		name := tpl.namesEN[idx]
-		if lang == "ru" && idx < len(tpl.namesRU) {
-			name = tpl.namesRU[idx]
-		}
 		mKey := tpl.eolKey
 		switch {
 		case ageYears < 25:
@@ -98,7 +103,9 @@ func GenerateCohortPeers(worldSeed uint64, actorID kernel.EntityID, ageYears int
 			ID:           fmt.Sprintf("peer_%s_%d", tpl.tier, i+1),
 			IncomeTier:   tpl.tier,
 			Name:         name,
+			NameKey:      fmt.Sprintf("%s%d", tpl.nameKeyPfx, idx),
 			CountryISO3:  tpl.iso3,
+			CountryKey:   tpl.countryKey,
 			AgeYears:     ageYears,
 			MilestoneKey: mKey,
 		})
@@ -116,12 +123,12 @@ type NGOMatchContext struct {
 }
 
 var offlineNGODirectory = []HumanitarianNGO{
-	{ID: "unhcr", Name: "UNHCR", FocusKey: "modern.ngo.unhcr.focus", MatchedFor: "statelessness", DomainHint: "unhcr.org"},
-	{ID: "unicef", Name: "UNICEF", FocusKey: "modern.ngo.unicef.focus", MatchedFor: "unregistered_birth", DomainHint: "unicef.org"},
-	{ID: "msf", Name: "Médecins Sans Frontières (MSF)", FocusKey: "modern.ngo.msf.focus", MatchedFor: "health_crisis", DomainHint: "msf.org"},
-	{ID: "wateraid", Name: "WaterAid", FocusKey: "modern.ngo.wateraid.focus", MatchedFor: "wash_poverty", DomainHint: "wateraid.org"},
-	{ID: "irc", Name: "International Rescue Committee (IRC)", FocusKey: "modern.ngo.irc.focus", MatchedFor: "war_disaster", DomainHint: "rescue.org"},
-	{ID: "givedirectly", Name: "GiveDirectly", FocusKey: "modern.ngo.givedirectly.focus", MatchedFor: "wash_poverty", DomainHint: "givedirectly.org"},
+	{ID: "unhcr", Name: "UNHCR", NameKey: "modern.ngo.unhcr.name", FocusKey: "modern.ngo.unhcr.focus", MatchedFor: "statelessness", DomainHint: "unhcr.org"},
+	{ID: "unicef", Name: "UNICEF", NameKey: "modern.ngo.unicef.name", FocusKey: "modern.ngo.unicef.focus", MatchedFor: "unregistered_birth", DomainHint: "unicef.org"},
+	{ID: "msf", Name: "Médecins Sans Frontières (MSF)", NameKey: "modern.ngo.msf.name", FocusKey: "modern.ngo.msf.focus", MatchedFor: "health_crisis", DomainHint: "msf.org"},
+	{ID: "wateraid", Name: "WaterAid", NameKey: "modern.ngo.wateraid.name", FocusKey: "modern.ngo.wateraid.focus", MatchedFor: "wash_poverty", DomainHint: "wateraid.org"},
+	{ID: "irc", Name: "International Rescue Committee (IRC)", NameKey: "modern.ngo.irc.name", FocusKey: "modern.ngo.irc.focus", MatchedFor: "war_disaster", DomainHint: "rescue.org"},
+	{ID: "givedirectly", Name: "GiveDirectly", NameKey: "modern.ngo.givedirectly.name", FocusKey: "modern.ngo.givedirectly.focus", MatchedFor: "wash_poverty", DomainHint: "givedirectly.org"},
 }
 
 // MatchHumanitarianNGOs returns 2..4 verified international humanitarian organizations contextually matched

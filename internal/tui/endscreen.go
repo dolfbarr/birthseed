@@ -131,8 +131,10 @@ func (m *Model) RestartNewLife() {
 	m.ShowDrawer = false
 	m.GlobalSearchQuery = ""
 	m.GlobalSearchCursor = 0
-	m.DecisionQueue = nil
 	m.SeenOppIDs = nil
+	m.NotificationLog = nil
+	m.seenPanelsInitialized = false
+	m.seenPanels = nil
 	m.LastDelta = TurnDelta{}
 	m.MortCityID = 0
 	m.MortCityDefID = ""
@@ -289,7 +291,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			if civLbl == "" {
 				civLbl = m.tr(fmt.Sprintf("modern.civic.track.%s", civ.CivicTrack))
 			}
-			civBio := fmt.Sprintf("%s: R%d · %s", pickLang(ru, "Civic Office", "Госслужба"), maxInt(civ.Rung, civ.PeakRung), civLbl)
+			civBio := fmt.Sprintf("%s: %s · %s", pickLang(ru, "Civic Office", "Госслужба"),
+				m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(maxInt(civ.Rung, civ.PeakRung)))}), civLbl)
 			lines = append(lines, WrapStyledLines(civBio, colW, m.Theme.Positive)...)
 		}
 		if chBio := m.client().QueryCharacter(m.Lang); chBio.FoundationActive || chBio.HasPhilanthropistTrait {
@@ -313,12 +316,20 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		}
 		maxBioLines := maxInt(height-10, 14)
 		if rf := m.client().QueryLifeReflection(m.Lang); rf.BirthCountryISO3 != "" || len(rf.Metrics) > 0 || rf.MemoryAnchorsTotal > 0 || rf.CreativeWorksCount > 0 || rf.LocalHallRunsCount > 0 || len(rf.Farewells) > 0 || len(rf.UnachievedDreams) > 0 || len(rf.EstrangedKin) > 0 {
-			refLine := fmt.Sprintf("%s: %s (LE %.0fy, Gini %.2f) · %s %d/%d",
+			cohortPlace := rf.BirthCountryISO3
+			if cohortPlace == "" {
+				cohortPlace = rf.BirthCountryName
+			}
+			cohortMeta := m.trParams("ui.tui.eol_cohort_meta", map[string]kernel.ParamValue{
+				"LE":   kernel.StrParam(fmt.Sprintf("%.0f", rf.BirthLifeExpectancy)),
+				"Gini": kernel.StrParam(fmt.Sprintf("%.2f", rf.BirthIncomeGini)),
+			})
+			refLine := fmt.Sprintf("%s: %s (%s) · %s %d/%d",
 				m.tr("ui.end.cohort_label"),
-				rf.BirthCountryISO3, rf.BirthLifeExpectancy, rf.BirthIncomeGini,
+				cohortPlace, cohortMeta,
 				m.tr("ui.end.echoes_label"), rf.MemoryAnchorsEchoed, rf.MemoryAnchorsTotal)
 			if rf.LocalHallRunsCount > 0 {
-				refLine += fmt.Sprintf(" · HoF P%.0f", rf.LocalHallWealthPct)
+				refLine += " · " + m.trParams("ui.tui.hof_pct", map[string]kernel.ParamValue{"Pct": kernel.StrParam(fmt.Sprintf("%.0f", rf.LocalHallWealthPct))})
 			}
 			lines = append(lines, m.Theme.Badge.Render(TruncateTail(refLine, colW, m.Theme.ASCII)))
 			if len(rf.Metrics) > 0 && len(lines) < maxBioLines-2 {
@@ -536,7 +547,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			if it.IsHeirloom {
 				lbl := it.Name
 				if it.HeirloomGenCount > 1 {
-					lbl = fmt.Sprintf("%s (G%d)", it.Name, it.HeirloomGenCount)
+					lbl = fmt.Sprintf("%s (%s)", it.Name, m.trParams("ui.tui.gen_short", map[string]kernel.ParamValue{"Gen": kernel.IntParam(int64(it.HeirloomGenCount))}))
 				}
 				heirloomNames = append(heirloomNames, lbl)
 			}

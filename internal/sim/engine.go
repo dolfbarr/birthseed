@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.23.2"
+const SimVersion = "3.0.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -452,11 +452,11 @@ func (e *Engine) StepUntilBoundary(maxTicks int64) (AdvanceResult, error) {
 		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
 		postAlive, postAge := e.activeActorSnapshot()
 		if preAlive && !postAlive {
-			res.PausedByInterrupt = tr.TriggeredInterrupt
+			res.PausedByInterrupt = tr.TriggeredInterrupt && len(e.State.PendingInterrupts) > 0
 			res.PausedReason = "death"
 			break
 		}
-		if tr.TriggeredInterrupt {
+		if tr.TriggeredInterrupt && len(e.State.PendingInterrupts) > 0 {
 			res.PausedByInterrupt = true
 			res.PausedReason = "interrupt"
 			break
@@ -475,6 +475,9 @@ func (e *Engine) StepUntilBoundary(maxTicks int64) (AdvanceResult, error) {
 				break
 			}
 		}
+	}
+	if !res.PausedByInterrupt && !res.PausedByMilestone && res.PausedReason == "" && res.TicksExecuted >= maxTicks {
+		res.PausedReason = "cap_reached"
 	}
 	return res, nil
 }
@@ -727,6 +730,7 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 		AutopilotPausedNote: apPausedNote,
 		PendingInterrupts:   len(e.State.PendingInterrupts),
 		NewChronicle:        chron,
+		NewChronicleEntries: e.WireChronicleEntries(lang, adv.NewChronicle),
 		NetWorthUSD:         wire.NewMoneyDTO(e.NetWorthUSD(e.State.ActiveActorID), kernel.ReserveCurrency, e.currencySymbol(kernel.ReserveCurrency)),
 		Health:              hp,
 		Stress:              stress,

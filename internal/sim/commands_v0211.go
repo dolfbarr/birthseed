@@ -89,12 +89,25 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
 	}
 	hasParent := false
+	hasEligibleParent := false
 	var targetParentEnt *kernel.Entity
+	targetParentEligible := false
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		if modern.IsEstrangedEdge(edge) {
+			continue
+		}
 		if pEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
 			hasParent = true
+			ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, h.eng.Components, modern.CompPerson)
+			phc, _, _ := kernel.GetComponent[modern.HealthComponent](pEnt, h.eng.Components, modern.CompHealth)
+			curMode := modern.GetParentCareMode(pc, pEnt.ID)
+			eligible := okP && modern.IsParentElderCareEligible(ppc, phc, curMode)
+			if eligible {
+				hasEligibleParent = true
+			}
 			if p.ParentID != 0 && pEnt.ID == p.ParentID {
 				targetParentEnt = pEnt
+				targetParentEligible = eligible
 			}
 		}
 	}
@@ -104,6 +117,14 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			PrereqTextEN: "Living parent",
 			PrereqTextRU: "Живой родитель",
 			Detail:       "parent_care_requires_living_parent",
+		}
+	}
+	if mode != modern.ParentCareNone && ((!hasEligibleParent) || (p.ParentID != 0 && !targetParentEligible)) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			Code:      "modern.err.parent_not_elder_eligible",
+			PrereqKey: "modern.v2230.prereq.aging_parent",
+			Detail:    "parent_not_elder_eligible",
 		}
 	}
 	if mode == modern.ParentCareHandsOn && targetParentEnt != nil {

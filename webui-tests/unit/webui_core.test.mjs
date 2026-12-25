@@ -35,12 +35,15 @@ test('formatMoney prefers display.formatted over native formatted', () => {
   assert.equal(formatMoney(null), '--');
 });
 
-test('meter4 clamps to [0..4] blocks', () => {
-  assert.equal(meter4(0), '░░░░');
-  assert.equal(meter4(50), '██░░');
-  assert.equal(meter4(100), '████');
-  assert.equal(meter4(150), '████');
-  assert.equal(meter4(-10), '░░░░');
+test('meter4 clamps to [0..4] CSS segment bars with zero raw Unicode dingbats', () => {
+  const m0 = meter4(0);
+  const m50 = meter4(50);
+  const m100 = meter4(100);
+  assert.ok(m0.includes('data-filled="0"') && !/[█░]/.test(m0));
+  assert.ok(m50.includes('data-filled="2"') && !/[█░]/.test(m50));
+  assert.ok(m100.includes('data-filled="4"') && !/[█░]/.test(m100));
+  assert.ok(meter4(150).includes('data-filled="4"'));
+  assert.ok(meter4(-10).includes('data-filled="0"'));
 });
 
 test('esc neutralizes HTML injection characters', () => {

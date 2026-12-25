@@ -7,6 +7,7 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // SurvivalCurvePoint holds one age point S(age) in [0..1] on a country's Gompertz survival curve (v2.14.0 D2).
@@ -52,11 +53,17 @@ type MigrationOverlayView struct {
 
 // OnThisDayEntry represents a Chronicle flash from 10, 20, or 30 years ago.
 type OnThisDayEntry struct {
-	YearsAgo int         `json:"years_ago"`
-	Tick     kernel.Tick `json:"tick"`
-	Date     string      `json:"date"`
-	Category string      `json:"category"`
-	Text     string      `json:"text"`
+	YearsAgo   int              `json:"years_ago"`
+	Tick       kernel.Tick      `json:"tick"`
+	Date       string           `json:"date"`
+	Category   string           `json:"category"`
+	Text       string           `json:"text"`
+	Scope      string           `json:"scope,omitempty"`
+	Sentiment  string           `json:"sentiment,omitempty"`
+	Importance string           `json:"importance,omitempty"`
+	Domain     string           `json:"domain,omitempty"`
+	WorldNews  bool             `json:"world_news,omitempty"`
+	CountryID  wire.EntityIDStr `json:"country_id,omitempty"`
 }
 
 // SeasonalWeatherDTO provides a hemisphere-aware seasonal climate/weather HUD badge.
@@ -256,6 +263,7 @@ func (e *Engine) QueryOnThisDay(lang string) []OnThisDayEntry {
 		tpy = 12
 	}
 	cur := ws.Clock.Tick
+	newsCtx := e.buildActorNewsContext()
 	var out []OnThisDayEntry
 	for _, yearsAgo := range []int{10, 20, 30} {
 		delta := kernel.Tick(yearsAgo) * tpy
@@ -265,16 +273,33 @@ func (e *Engine) QueryOnThisDay(lang string) []OnThisDayEntry {
 		targetTick := cur - delta
 		for i := len(ws.Chronicle) - 1; i >= 0; i-- {
 			entry := ws.Chronicle[i]
-			if entry.Tick == targetTick {
-				out = append(out, OnThisDayEntry{
-					YearsAgo: yearsAgo,
-					Tick:     entry.Tick,
-					Date:     e.FormatTickDate(entry.Tick, lang),
-					Category: entry.Category,
-					Text:     e.RenderTextRef(lang, entry.Text),
-				})
-				break
+			if entry.Tick != targetTick {
+				continue
 			}
+			if kernel.IsWorldNewsEntry(entry) {
+				continue
+			}
+			if ws.ActiveActorID != 0 && entry.ActorID != 0 && entry.ActorID != ws.ActiveActorID {
+				continue
+			}
+			cls := e.ClassifyChronicleEntryForActor(entry, newsCtx)
+			item := OnThisDayEntry{
+				YearsAgo:   yearsAgo,
+				Tick:       entry.Tick,
+				Date:       e.FormatTickDate(entry.Tick, lang),
+				Category:   entry.Category,
+				Text:       e.RenderTextRef(lang, entry.Text),
+				Scope:      cls.Scope,
+				Sentiment:  cls.Sentiment,
+				Importance: cls.Importance,
+				Domain:     cls.Domain,
+				WorldNews:  cls.WorldNews,
+			}
+			if cls.CountryID != 0 {
+				item.CountryID = wire.NewEntityIDStr(cls.CountryID)
+			}
+			out = append(out, item)
+			break
 		}
 	}
 	return out

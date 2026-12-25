@@ -65,6 +65,8 @@ func checkSBLOCCollateralSellGuard(ws *kernel.WorldState, comps *kernel.Componen
 	if ws == nil || comps == nil || actorID == 0 || soldVal <= 0 {
 		return nil
 	}
+	// E-P0-7: Sum ALL active SBLOC debt across ALL currencies in USD before checking remaining LTV.
+	var totalSBLOCDebtUSD kernel.Amount
 	for _, lid := range modern.SortedLoanIDsForActor(ws, actorID) {
 		lEnt := ws.Entities.Get(lid)
 		if lEnt == nil || !lEnt.Alive {
@@ -74,16 +76,19 @@ func checkSBLOCCollateralSellGuard(ws *kernel.WorldState, comps *kernel.Componen
 		if !okL || lc.LoanKind != modern.LoanKindSBLOC || lc.RemainingPrincipal <= 0 {
 			continue
 		}
-		collatLocal, _, _ := modern.ComputeEligibleSBLOCCollateral(ws, comps, actorID, lc.Currency)
-		soldInLoanCcy := modern.ConvertCurrencyFX(ws, soldVal, soldCcy, lc.Currency)
-		remCollat := max(0, collatLocal-soldInLoanCcy)
-		if modern.ComputeSBLOCLTV(lc.RemainingPrincipal, remCollat) > modern.SBLOCMaxDrawLTV+0.0001 {
-			return &ActionBlockedError{
-				Status:       wire.ActionStatusBlocked,
-				PrereqTextEN: "SBLOC collateral",
-				PrereqTextRU: "Залог портфеля",
-				Detail:       "sbloc_collateral_locked",
-			}
+		totalSBLOCDebtUSD += modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+	}
+	if totalSBLOCDebtUSD <= 0 {
+		return nil
+	}
+	collatUSD, _, _ := modern.ComputeEligibleSBLOCCollateral(ws, comps, actorID, kernel.ReserveCurrency)
+	soldUSD := modern.ConvertCurrencyFX(ws, soldVal, soldCcy, kernel.ReserveCurrency)
+	remCollatUSD := max(0, collatUSD-soldUSD)
+	if modern.ComputeSBLOCLTV(totalSBLOCDebtUSD, remCollatUSD) > modern.SBLOCMaxDrawLTV+0.0001 {
+		return &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.sbloc_collateral",
+			Detail:    "sbloc_collateral_locked",
 		}
 	}
 	return nil
@@ -126,6 +131,18 @@ func (h *donateCharityHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	if err := checkPhilanthropyConveyanceGuard(state, pc, "charity"); err != nil {
 		return ActionPlan{}, err
+	}
+	minCharityLocal := modern.ConvertCurrencyFX(state, 5_000, kernel.ReserveCurrency, cc.Currency) // $50 USD min
+	if minCharityLocal < 100 {
+		minCharityLocal = 100
+	}
+	if p.Amount < minCharityLocal {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: minCharityLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "charity_min_amount",
+		}
 	}
 	cash := state.Ledger.Balance(actor.ID, cc.Currency)
 	if cash < p.Amount {
@@ -216,8 +233,13 @@ func (h *donateCharityHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	pc.YTDCharityResetYear = p.CurYear
 	pc.YTDCharitableGivingLocal = p.NewYTD
 
-	actor.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(actor.BaseStats["core:stat:reputation"], 1.5, 1.0, 92.0)
-	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2.0, 0, 100)
+	// AUD-11: Prevent rapid-fire charity stress/reputation farming; gate relief bonus on 3m cooldown & scale by amount.
+	if pc.LastCharityBenefitTick == 0 || ws.Clock.Tick >= pc.LastCharityBenefitTick+3 {
+		scale := clampFloat(float64(p.AmountUSD)/100_000.0, 0.15, 1.0)
+		actor.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(actor.BaseStats["core:stat:reputation"], 1.5*scale, 1.0, 92.0)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2.0*scale, 0, 100)
+		pc.LastCharityBenefitTick = ws.Clock.Tick
+	}
 
 	earnedNow := false
 	if pc.TotalCharityDonatedUSD >= modern.PhilanthropistThresholdUSD && pc.CharityDonationCount >= modern.PhilanthropistMinGifts {
@@ -294,6 +316,20 @@ func (h *createFoundationHandler) Plan(state *kernel.WorldState, payload json.Ra
 			PrereqTextEN:  fmt.Sprintf("Min %s", h.eng.FormatDisplayMoney(minLocal, cc.Currency)),
 			PrereqTextRU:  fmt.Sprintf("Мин. %s", h.eng.FormatDisplayMoney(minLocal, cc.Currency)),
 			Detail:        "foundation_min_corpus",
+		}
+	}
+	if !isNew {
+		minTopUp := modern.ConvertCurrencyFX(state, 100_000, kernel.ReserveCurrency, cc.Currency) // $1,000 USD min top-up
+		if minTopUp < 100 {
+			minTopUp = 100
+		}
+		if p.Amount < minTopUp {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: minTopUp,
+				RequiredCcy:   cc.Currency,
+				Detail:        "foundation_min_topup",
+			}
 		}
 	}
 	cash := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -444,25 +480,28 @@ func (h *createFoundationHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	pc.YTDCharityResetYear = p.CurYear
 	pc.YTDCharitableGivingLocal = p.NewYTD
 
-	repDelta := 2.0
-	if p.IsNew {
-		repDelta = 5.0
-	}
-	actor.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(actor.BaseStats["core:stat:reputation"], repDelta, 1.0, 95.0)
-	if ws.Graph != nil {
-		for _, kind := range []string{kernel.RelInvestor, kernel.RelClient, kernel.RelMentor, kernel.RelColleague} {
-			for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
-				rel := ws.Graph.Get(edge.ID)
-				if rel == nil || modern.CircleForRelation(rel) != modern.CircleUseful {
-					continue
+	if p.IsNew || pc.Foundation.LastTopUpBonusTick == 0 || ws.Clock.Tick >= pc.Foundation.LastTopUpBonusTick+6 {
+		repDelta := 2.0
+		if p.IsNew {
+			repDelta = 5.0
+		}
+		actor.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(actor.BaseStats["core:stat:reputation"], repDelta, 1.0, 95.0)
+		if ws.Graph != nil {
+			for _, kind := range []string{kernel.RelInvestor, kernel.RelClient, kernel.RelMentor, kernel.RelColleague} {
+				for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
+					rel := ws.Graph.Get(edge.ID)
+					if rel == nil || modern.CircleForRelation(rel) != modern.CircleUseful {
+						continue
+					}
+					rel.Strength = math.Min(100, rel.Strength+3.0)
+					if rel.Meta == nil {
+						rel.Meta = map[string]float64{}
+					}
+					rel.Meta[modern.MetaInfluence] = math.Min(0.98, rel.Meta[modern.MetaInfluence]+0.03)
 				}
-				rel.Strength = math.Min(100, rel.Strength+3.0)
-				if rel.Meta == nil {
-					rel.Meta = map[string]float64{}
-				}
-				rel.Meta[modern.MetaInfluence] = math.Min(0.98, rel.Meta[modern.MetaInfluence]+0.03)
 			}
 		}
+		pc.Foundation.LastTopUpBonusTick = ws.Clock.Tick
 	}
 
 	earnedNow := modern.GrantEarnedTrait(&pc, modern.EarnedPhilanthropist)
@@ -1080,16 +1119,22 @@ func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	limit := modern.ComputeSBLOCMaxLimit(collatLocal)
 	var existingID kernel.EntityID
 	var currentDrawn kernel.Amount
+	var totalAllCcyDrawnUSD kernel.Amount
 	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
 		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindSBLOC && lc.Currency == cc.Currency {
-				existingID = lid
-				currentDrawn = lc.RemainingPrincipal
-				break
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindSBLOC {
+				if lc.RemainingPrincipal > 0 {
+					totalAllCcyDrawnUSD += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+				}
+				if lc.Currency == cc.Currency && existingID == 0 {
+					existingID = lid
+					currentDrawn = lc.RemainingPrincipal
+				}
 			}
 		}
 	}
-	if currentDrawn+p.Amount > limit {
+	totalAllCcyDrawnLocal := modern.ConvertCurrencyFX(state, totalAllCcyDrawnUSD, kernel.ReserveCurrency, cc.Currency)
+	if totalAllCcyDrawnLocal+p.Amount > limit {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusPrereq, PrereqTextEN: "Max 50% LTV", PrereqTextRU: "Лимит залога 50%",
 			Detail: "sbloc_ltv_50_exceeded",

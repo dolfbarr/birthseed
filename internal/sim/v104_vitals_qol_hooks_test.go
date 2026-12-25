@@ -229,7 +229,7 @@ func TestV104PartnerRelocateParentCareHobbiesPetsAndMemorial(t *testing.T) {
 		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Victor Vance"), "ru": kernel.StrParam("Виктор Вэнс")}),
 	})
 	_ = kernel.SetComponent(parent, eng.Components, modern.CompPerson, modern.PersonComponent{
-		FullNameEN: "Victor Vance", FullNameRU: "Виктор Вэнс", AgeYears: 64, BiologicalSex: modern.BioSexMale,
+		FullNameEN: "Victor Vance", FullNameRU: "Виктор Вэнс", AgeYears: 68, BiologicalSex: modern.BioSexMale,
 		ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID,
 	})
 	ws.Graph.Add(kernel.Relation{From: actor.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 85, CreatedAt: ws.Clock.Tick})

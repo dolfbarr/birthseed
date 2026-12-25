@@ -379,7 +379,8 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 
 func matchesCredentialDomain(pc modern.PersonComponent, car *modern.CareerComponent, def kernel.ItemDef) bool {
 	if def.CivicPermit {
-		return true
+		minAge := max(16, def.EffectiveMinAge())
+		return pc.AgeYears >= minAge
 	}
 	for _, maj := range def.RequiredMajors {
 		if pc.EnrolledMajor == maj || pc.EnrolledMinorMajor == maj {
@@ -575,6 +576,7 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 			RecertFeePct:       recertPct,
 			RecertFeeText:      recertTxt,
 			ValidInCurrentISO:  validLocal,
+			Relevant:           relevant,
 			NonResellable:      true,
 		}
 		if def.JurisdictionScoped || def.CivicPermit {

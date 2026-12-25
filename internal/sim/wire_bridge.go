@@ -415,6 +415,9 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			if pc.ChildhoodActivity != "" {
 				out.ChildhoodActivity = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
 			}
+			if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+				out.YouthAllowancePolicy = modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy)
+			}
 			if pc.RetirementPursuit != "" {
 				out.RetirementPursuit = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
 			}
@@ -561,8 +564,25 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 			out = append(out, wire.VitalContributorDTO{
 				Label:     wire.LocalizedText{Key: d.DriverKey, Text: d.Label},
 				Category:  d.Category,
+				Unit:      d.Unit,
+				Group:     d.GroupKey,
 				Delta:     d.Delta,
 				Direction: dir,
+			})
+		}
+		return out
+	}
+	toMods := func(mods []VitalModRow) []wire.VitalModDTO {
+		if len(mods) == 0 {
+			return nil
+		}
+		out := make([]wire.VitalModDTO, 0, len(mods))
+		for _, m := range mods {
+			out = append(out, wire.VitalModDTO{
+				SourceText:  m.SourceText,
+				Op:          string(m.Op),
+				Value:       m.Value,
+				ExpiresText: m.ExpiresText,
 			})
 		}
 		return out
@@ -600,6 +620,8 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 		habRows = append(habRows, wire.VitalContributorDTO{
 			Label:     wire.LocalizedText{Key: "modern.vital.relief." + h.Channel, Text: h.Label},
 			Category:  "habituation",
+			Unit:      "pct",
+			Group:     "habituation",
 			Delta:     h.EffectPct,
 			Direction: dir,
 		})
@@ -613,7 +635,36 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 			CommandType: r.CommandType,
 			PayloadJSON: r.PayloadJSON,
 			Available:   r.Available,
+			Urgent:      r.Urgent,
 			Reason:      r.Reason,
+		})
+	}
+	var traumas []wire.VitalTraumaDTO
+	for _, tr := range v.ActiveTraumas {
+		traumas = append(traumas, wire.VitalTraumaDTO{
+			Label:           tr.Label,
+			RemainingLoad:   tr.RemainingLoad,
+			RemainingMonths: tr.RemainingMonths,
+			BWPenalty:       tr.BWPenalty,
+		})
+	}
+	var afterglows []wire.VitalAfterglowDTO
+	for _, ag := range v.ActiveAfterglows {
+		afterglows = append(afterglows, wire.VitalAfterglowDTO{
+			Label:           ag.Label,
+			Delta:           ag.Delta,
+			RemainingMonths: ag.RemainingMonths,
+		})
+	}
+	var shocks []wire.VitalShockDTO
+	for _, sh := range v.RecentShocks {
+		shocks = append(shocks, wire.VitalShockDTO{
+			Tick:     sh.Tick,
+			Date:     sh.Date,
+			Category: sh.Category,
+			Tone:     sh.Tone,
+			Text:     sh.Text,
+			Cause:    sh.Cause,
 		})
 	}
 	var copingText wire.LocalizedText
@@ -621,24 +672,57 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 		copingText = wire.LocalizedText{Key: "modern.vital.coping_summary", Text: v.CopingSummaryText}
 	}
 	return wire.VitalStatusDTO{
-		Tick:                ws.Clock.Tick,
-		Date:                ws.Clock.FormatLang(ws.Clock.Tick, lang),
-		AgeYears:            v.AgeYears,
-		Alive:               alive,
-		LifeStage:           lifeStageKey(v.AgeYears),
-		BioAge:              v.EffectiveBioAge,
-		BioAgeOffset:        v.BioAgeOffsetYears,
-		StressEquilibrium:   v.StressEquilibrium,
-		NextStressThreshold: v.NextStressThreshold,
-		CopingSummary:       copingText,
-		ResilienceScore:     v.ResilienceScore,
-		ReliefHabituation:   habRows,
-		Remediations:        rems,
+		Tick:                  ws.Clock.Tick,
+		Date:                  ws.Clock.FormatLang(ws.Clock.Tick, lang),
+		AgeYears:              v.AgeYears,
+		Alive:                 alive,
+		LifeStage:             lifeStageKey(v.AgeYears),
+		BioAge:                v.EffectiveBioAge,
+		BioAgeOffset:          v.BioAgeOffsetYears,
+		BioAgeDelta:           v.BioAgeDelta,
+		HabitBioAgeYears:      v.HabitBioAgeYears,
+		ChronicBioAgeYears:    v.ChronicBioAgeYears,
+		PhysiqueWearMult:      v.PhysiqueWearMult,
+		HealthRegimeText:      v.HealthRegimeText,
+		HasHomeMedicalMonitor: v.HasHomeMedicalMonitor,
+		HealthNetMonthly:      v.HealthNetMonthly,
+		StressNetMonthly:      v.StressNetMonthly,
+		StressEquilibrium:     v.StressEquilibrium,
+		WorkLifeAmbient:       v.WorkLifeAmbient,
+		NonSuppressibleFloor:  v.NonSuppressibleFloor,
+		RecoveryFloor:         v.RecoveryFloor,
+		IsRecoveryMode:        v.IsRecoveryMode,
+		PassiveAttenPct:       v.PassiveAttenPct,
+		MainReliefPerMonth:    v.MainReliefPerMonth,
+		StressGainMult:        v.StressGainMult,
+		StressRecoverMult:     v.StressRecoverMult,
+		CrisisAdaptation:      v.CrisisAdaptation,
+		StrainLevel:           v.StrainLevel,
+		ChronicBurnout:        v.ChronicBurnout,
+		OverloadStressMonthly: v.OverloadStressMonthly,
+		EfficiencyMult:        v.EfficiencyMult,
+		NextStressThreshold:   v.NextStressThreshold,
+		CopingSummary:         copingText,
+		CopingTraits:          v.CopingTraitsText,
+		ResilienceScore:       v.ResilienceScore,
+		FloorDrivers:          toContribs(v.FloorDrivers),
+		StressMonthlyDrivers:  toContribs(v.StressMonthlyDrivers),
+		BufferSources:         toContribs(v.BufferSources),
+		EfficiencyDrivers:     toContribs(v.EfficiencyDrivers),
+		HealthModifiers:       toMods(v.HealthModifiers),
+		StressModifiers:       toMods(v.StressModifiers),
+		ActiveTraumas:         traumas,
+		ActiveAfterglows:      afterglows,
+		RecentShocks:          shocks,
+		ReliefHabituation:     habRows,
+		Remediations:          rems,
 		Bars: []wire.VitalBarDTO{
 			{
 				ID:           "health",
 				Label:        wire.LocalizedText{Key: "hud.hp", Text: e.RenderTextRef(lang, kernel.NewTextRef("hud.hp", nil))},
 				Value:        v.HealthEffective,
+				BaseValue:    v.HealthBase,
+				NetMonthly:   v.HealthNetMonthly,
 				Max:          100,
 				Status:       healthStatus,
 				Contributors: toContribs(v.HealthDrivers),
@@ -647,6 +731,9 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 				ID:           "stress",
 				Label:        wire.LocalizedText{Key: "hud.stress", Text: e.RenderTextRef(lang, kernel.NewTextRef("hud.stress", nil))},
 				Value:        v.StressEffective,
+				BaseValue:    v.StressBase,
+				NetMonthly:   v.StressNetMonthly,
+				TargetValue:  v.StressEquilibrium,
 				Max:          100,
 				Status:       stressStatus,
 				Contributors: toContribs(v.StressDrivers),
@@ -655,6 +742,7 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 				ID:           "bandwidth",
 				Label:        wire.LocalizedText{Key: "modern.delta.bandwidth", Text: e.RenderTextRef(lang, kernel.NewTextRef("modern.delta.bandwidth", nil))},
 				Value:        float64(v.BandwidthUsed),
+				BaseValue:    float64(v.BandwidthUsed),
 				Max:          float64(max(1, v.BandwidthCap)),
 				Status:       bwStatus,
 				Contributors: toContribs(v.BWDrivers),
@@ -879,17 +967,85 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 	sv := e.QuerySocial(lang)
 	appendRows := func(dst []wire.SocialContactDTO, rows []SocialContactRow, alive bool) []wire.SocialContactDTO {
 		for _, r := range rows {
+			factors := make([]wire.CompatFactorDTO, 0, len(r.CompatFactors))
+			for _, f := range r.CompatFactors {
+				factors = append(factors, wire.CompatFactorDTO{
+					Key:       f.Key,
+					Label:     f.Label,
+					Delta:     f.Delta,
+					DeltaText: f.DeltaText,
+				})
+			}
+			actions := make([]wire.ContactActionDTO, 0, len(r.AvailableActions))
+			for _, a := range r.AvailableActions {
+				actions = append(actions, wire.ContactActionDTO{
+					CommandType: a.CommandType,
+					Label:       a.Title,
+					Detail:      a.BadgeText,
+				})
+			}
 			dst = append(dst, wire.SocialContactDTO{
 				EntityID:              wire.NewEntityIDStr(r.PersonID),
 				FullName:              r.Name,
 				Relation:              r.Relation,
 				RelationLabel:         r.RelationText,
+				Category:              r.Category,
+				CategoryText:          r.CategoryText,
+				Stage:                 r.Stage,
+				StageText:             r.StageText,
+				Origin:                r.Origin,
+				OriginText:            r.OriginText,
+				Nationality:           r.Nationality,
+				Gender:                r.Gender,
+				GenderText:            r.GenderText,
+				Orientation:           r.Orientation,
+				OrientationText:       r.OrientationText,
 				AgeYears:              r.AgeYears,
 				Alive:                 alive,
 				Affinity:              r.Strength,
 				Trust:                 r.Strength,
+				Romance:               r.Romance,
+				Strain:                r.Strain,
+				Compatibility:         r.Compatibility,
+				CompatUncertainty:     r.CompatUncertainty,
+				CompatTier:            r.CompatTier,
+				CompatTierText:        r.CompatTierText,
+				CompatFactors:         factors,
+				IsRomanticEligible:    r.IsRomanticEligible,
+				IsSameCity:            r.IsSameCity,
+				IsLDR:                 r.IsLDR,
+				StatedIntent:          r.StatedIntent,
+				StatedIntentText:      r.StatedIntentText,
+				MonthsInStage:         r.MonthsInStage,
+				MonthsInRomance:       r.MonthsInRomance,
+				CanMarryDirect:        r.CanMarryDirect,
+				HasPrenup:             r.HasPrenup,
+				InCounseling:          r.InCounseling,
+				HasActiveDispute:      r.HasActiveDispute,
+				DisputeTopic:          r.DisputeTopic,
+				DisputeTopicText:      r.DisputeTopicText,
+				RelMode:               r.RelMode,
+				RelModeText:           r.RelModeText,
+				Circle:                r.Circle,
+				PinLevel:              r.PinLevel,
+				PinLevelText:          r.PinLevelText,
+				ReachTier:             r.ReachTierKey,
+				ReachTierText:         r.ReachTierText,
+				Influence:             r.Influence,
+				FavorBalance:          r.FavorBalance,
+				RivalryScore:          r.RivalryScore,
+				Occupation:            r.OccupationText,
+				SchoolStatus:          r.SchoolStatusText,
+				Traits:                r.Traits,
+				TraitsText:            r.TraitsText,
+				FinancesText:          r.FinancesText,
+				HeritageInline:        r.HeritageInline,
+				BeliefSummary:         r.BeliefSummary,
+				HostLawChip:           r.HostLawChip,
+				CoParentName:          r.CoParentName,
 				CityName:              r.CityName,
 				DeathCause:            r.DeathCauseText,
+				DeathYear:             r.DeathYear,
 				IsHeirTarget:          r.Relation == "child" && alive,
 				TypologyFogTier:       r.TypologyFogTier,
 				TypologyBadge:         r.TypologyBadge,
@@ -897,6 +1053,7 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 				TypologyArchetype:     r.TypologyArchetype,
 				TypologyArchetypeName: r.TypologyArchetypeName,
 				TypologyAxes:          r.TypologyAxes,
+				AvailableActions:      actions,
 			})
 		}
 		return dst
@@ -1067,18 +1224,28 @@ func (e *Engine) WireChronicleEntries(lang string, entries []kernel.ChronicleEnt
 	if e == nil || e.State == nil {
 		return nil
 	}
+	newsCtx := e.buildActorNewsContext()
 	out := make([]wire.ChronicleEntryWireDTO, 0, len(entries))
 	for _, c := range entries {
+		cls := e.ClassifyChronicleEntryForActor(c, newsCtx)
 		row := wire.ChronicleEntryWireDTO{
-			Seq:      c.Seq,
-			Tick:     c.Tick,
-			Date:     e.State.Clock.FormatLang(c.Tick, lang),
-			Category: c.Category,
-			Key:      c.Text.Key,
-			Text:     e.RenderTextRef(lang, c.Text),
+			Seq:        c.Seq,
+			Tick:       c.Tick,
+			Date:       e.State.Clock.FormatLang(c.Tick, lang),
+			Category:   c.Category,
+			Key:        c.Text.Key,
+			Text:       e.RenderTextRef(lang, c.Text),
+			Scope:      cls.Scope,
+			Sentiment:  cls.Sentiment,
+			Importance: cls.Importance,
+			Domain:     cls.Domain,
+			WorldNews:  cls.WorldNews,
 		}
 		if c.ActorID != 0 {
 			row.ActorID = wire.NewEntityIDStr(c.ActorID)
+		}
+		if cls.CountryID != 0 {
+			row.CountryID = wire.NewEntityIDStr(cls.CountryID)
 		}
 		if c.Cause != nil {
 			row.Cause = e.RenderTextRef(lang, *c.Cause)
@@ -1092,6 +1259,8 @@ func (e *Engine) WireChronicleEntries(lang string, entries []kernel.ChronicleEnt
 type WorkstationBundleOptions struct {
 	IncludeCountries bool
 	MarketsLimit     int
+	ContentFilter    string
+	SeenPanels       []string
 }
 
 // WireWorkstationBundle composes the full multi-pane desktop snapshot in a single call.
@@ -1108,7 +1277,17 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 	if e == nil || e.State == nil {
 		return wire.WorkstationBundle{Timelines: timelines}
 	}
-	recent := e.State.Chronicle
+	personal := make([]kernel.ChronicleEntry, 0, 40)
+	for _, c := range e.State.Chronicle {
+		if kernel.IsWorldNewsEntry(c) {
+			continue
+		}
+		if e.State.ActiveActorID != 0 && c.ActorID != 0 && c.ActorID != e.State.ActiveActorID {
+			continue
+		}
+		personal = append(personal, c)
+	}
+	recent := personal
 	if len(recent) > 40 {
 		recent = recent[len(recent)-40:]
 	}
@@ -1121,19 +1300,22 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 	if opts.IncludeCountries {
 		countries = e.WireWorldCountries(lang)
 	}
+	vis := e.QueryUIVisibilityWithSeen(opts.ContentFilter, opts.SeenPanels)
 	return wire.WorkstationBundle{
-		Overview:      e.WireOverview(lang, timelineID),
-		VitalStatus:   e.WireVitalStatus(lang),
-		Portfolio:     e.wirePortfolioFromEquities(lang, allEquities),
-		Chronicle:     e.WireChronicleEntries(lang, recent),
-		Interrupts:    e.WireInterrupts(lang),
-		Opportunities: e.WireOpportunities(lang),
-		Markets:       e.wireMarketsFromEquities(mktSlice),
-		Countries:     countries,
-		Contacts:      e.WireSocialContacts(lang),
-		Balances:      e.WireLedgerBalances(),
-		Timelines:     timelines,
-		Scenarios:     e.WireScenarios(lang),
+		Overview:        e.WireOverview(lang, timelineID),
+		VitalStatus:     e.WireVitalStatus(lang),
+		Portfolio:       e.wirePortfolioFromEquities(lang, allEquities),
+		Chronicle:       e.WireChronicleEntries(lang, recent),
+		Interrupts:      e.WireInterrupts(lang),
+		Opportunities:   e.WireOpportunities(lang),
+		Markets:         e.wireMarketsFromEquities(mktSlice),
+		Countries:       countries,
+		Contacts:        e.WireSocialContacts(lang),
+		Balances:        e.WireLedgerBalances(),
+		Timelines:       timelines,
+		Scenarios:       e.WireScenarios(lang),
+		UIVisibility:    &vis,
+		ActiveProcesses: e.QueryActiveProcesses(lang),
 	}
 }
 
@@ -1294,12 +1476,33 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 	}
 	switch viewName {
 	case "query.cashflow":
-		cf := e.QueryCashflow(lang)
+		horizon := modern.HorizonMonth
+		if len(params) > 0 {
+			var hp struct {
+				Horizon string `json:"horizon"`
+			}
+			if json.Unmarshal(params, &hp) == nil && hp.Horizon != "" {
+				horizon = modern.NormalizeCashflowHorizon(hp.Horizon)
+			}
+		}
+		cf := e.QueryCashflowForHorizon(lang, horizon)
 		out.Meta["currency"] = cf.Currency
+		out.Meta["horizon"] = cf.Horizon
+		out.Meta["horizon_months"] = cf.HorizonMonths
+		out.Meta["is_heir"] = cf.IsHeir
+		out.Meta["birth_tick"] = cf.BirthTick
+		out.Meta["inherited_tick"] = cf.InheritedTick
+		out.Meta["housing_and_living_label"] = cf.HousingAndLivingLabel
 		out.Meta["total_income"] = e.WireMoney(cf.TotalGrossInflow, cf.Currency)
 		out.Meta["total_passive"] = e.WireMoney(cf.TotalPassiveInflow, cf.Currency)
 		out.Meta["total_expenses"] = e.WireMoney(cf.TotalOutflow, cf.Currency)
+		out.Meta["total_tax"] = e.WireMoney(cf.TotalTax, cf.Currency)
+		out.Meta["total_housing"] = e.WireMoney(cf.TotalHousing, cf.Currency)
+		out.Meta["total_living"] = e.WireMoney(cf.TotalLiving, cf.Currency)
 		out.Meta["total_debt_service"] = e.WireMoney(cf.TotalDebtService, cf.Currency)
+		out.Meta["total_debt"] = e.WireMoney(cf.TotalDebtLocal, cf.Currency)
+		out.Meta["total_debt_minor"] = cf.TotalDebtMinor
+		out.Meta["has_debt"] = cf.HasDebt
 		out.Meta["net_monthly"] = e.WireMoney(cf.NetMonthlySurplus, cf.Currency)
 		out.Meta["annual_income"] = e.WireMoney(cf.AnnualGrossInflow, cf.Currency)
 		out.Meta["annual_expenses"] = e.WireMoney(cf.AnnualOutflow, cf.Currency)
@@ -1323,13 +1526,56 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["passive_coverage_pct"] = cf.PassiveCoveragePct
 		out.Meta["dti_pct"] = cf.DTIPct
 		out.Meta["cash_runway_months"] = cf.CashRunwayMonths
+		mapLines := func(lines []CashflowLine) []map[string]any {
+			res := make([]map[string]any, 0, len(lines))
+			for _, ln := range lines {
+				res = append(res, map[string]any{
+					"key":      ln.Key,
+					"label":    ln.Label,
+					"category": ln.Category,
+					"amount":   e.WireMoney(ln.AmountLocal, cf.Currency),
+				})
+			}
+			return res
+		}
+		if len(cf.Horizons) > 0 {
+			horizonsWire := make(map[string]any, len(cf.Horizons))
+			for _, hk := range []string{modern.HorizonMonth, modern.HorizonYTD, modern.HorizonYear, modern.Horizon5Y, modern.HorizonBirth, modern.HorizonInheritance} {
+				hs, okH := cf.Horizons[hk]
+				if !okH {
+					continue
+				}
+				horizonsWire[hk] = map[string]any{
+					"horizon":            hs.Horizon,
+					"months":             hs.Months,
+					"total_income":       e.WireMoney(hs.GrossInflow, cf.Currency),
+					"total_passive":      e.WireMoney(hs.PassiveInflow, cf.Currency),
+					"total_expenses":     e.WireMoney(hs.TotalOutflow, cf.Currency),
+					"total_tax":          e.WireMoney(hs.TotalTax, cf.Currency),
+					"total_housing":      e.WireMoney(hs.TotalHousing, cf.Currency),
+					"total_living":       e.WireMoney(hs.TotalLiving, cf.Currency),
+					"total_debt_service": e.WireMoney(hs.TotalDebtService, cf.Currency),
+					"net_surplus":        e.WireMoney(hs.NetSurplus, cf.Currency),
+					"savings_rate_pct":   hs.SavingsRatePct,
+					"active_income":      mapLines(hs.ActiveIncome),
+					"passive_income":     mapLines(hs.PassiveIncome),
+					"tax_and_statutory":  mapLines(hs.TaxAndStatutory),
+					"housing":            mapLines(hs.HousingLines),
+					"living":             mapLines(hs.LivingLines),
+					"housing_and_living": mapLines(hs.HousingAndLiving),
+					"debt_service":       mapLines(hs.DebtService),
+				}
+			}
+			out.Meta["horizons"] = horizonsWire
+		}
 		appendLines := func(group string, lines []CashflowLine) {
 			for _, ln := range lines {
 				out.Items = append(out.Items, map[string]any{
-					"group":  group,
-					"key":    ln.Key,
-					"label":  ln.Label,
-					"amount": e.WireMoney(ln.AmountLocal, cf.Currency),
+					"group":    group,
+					"category": ln.Category,
+					"key":      ln.Key,
+					"label":    ln.Label,
+					"amount":   e.WireMoney(ln.AmountLocal, cf.Currency),
 				})
 			}
 		}
@@ -1338,6 +1584,8 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		appendLines("tax_and_statutory", cf.TaxAndStatutory)
 		appendLines("housing_and_living", cf.HousingAndLiving)
 		appendLines("debt_service", cf.DebtService)
+		out.Meta["housing_lines"] = mapLines(cf.HousingLines)
+		out.Meta["living_lines"] = mapLines(cf.LivingLines)
 	case "query.sfc_ledger":
 		ws := e.State
 		resCcy := ws.ReserveCurrency()
@@ -1509,47 +1757,54 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["count"] = len(b)
 		for _, row := range b {
 			out.Items = append(out.Items, map[string]any{
-				"entity_id":           wire.NewEntityIDStr(row.BusinessID),
-				"name":                row.Name,
-				"sector":              row.SectorID,
-				"archetype":           row.Archetype,
-				"archetype_text":      row.ArchetypeText,
-				"city":                row.CityName,
-				"headcount":           row.Headcount,
-				"has_gm":              row.HasGM,
-				"valuation":           e.WireMoney(row.EstimatedEquityValue, row.Currency),
-				"owner_equity":        e.WireMoney(row.EstimatedOwnerEquity, row.Currency),
-				"revenue":             e.WireMoney(row.MonthlyRevenue, row.Currency),
-				"payroll":             e.WireMoney(row.MonthlyPayroll, row.Currency),
-				"debt":                e.WireMoney(row.DebtPrincipal, row.Currency),
-				"trailing_ebitda":     e.WireMoney(row.TrailingEBITDA, row.Currency),
-				"founder_equity_bps":  row.FounderEquityBps,
-				"funding_stage":       row.FundingStageText,
-				"rd_alloc_bps":        row.RDAllocBps,
-				"rd_programs_count":   row.RDProgramsCount,
-				"debt_tranches_count": row.DebtTranchesCount,
-				"dividend_payout_bps": row.DividendPayoutBps,
-				"executive_role":      row.ExecutiveRole,
-				"can_ipo":             row.CanIPO,
-				"can_raise_round":     row.CanRaiseRound,
-				"ticker":              row.Ticker,
-				"frozen":              row.FrozenByCountryID != 0,
-				"is_hospitality":      row.IsHospitality,
-				"venue_count":         row.VenueCount,
-				"can_expand_venue":    row.CanExpandVenue,
-				"expand_venue_cost":   e.WireMoney(row.ExpandVenueCost, row.Currency),
-				"menu_tier":           row.MenuTier,
-				"menu_tier_text":      row.MenuTierText,
-				"origin_cuisine_iso3": row.OriginCuisineISO3,
-				"kitchen_foh_ratio":   row.KitchenFOHRatio,
-				"hygiene_budget_tier": row.HygieneBudgetTier,
-				"hygiene_score":       math.Round(row.HygieneScore*10) / 10,
-				"star_rating":         row.StarRating,
-				"reputation_score":    math.Round(row.ReputationScore*10) / 10,
-				"review_trend":        math.Round(row.ReviewTrend*10) / 10,
-				"is_casino":           row.IsCasino,
-				"casino_compliance":   math.Round(row.CasinoCompliance*10) / 10,
-				"casino_suspended":    row.CasinoSuspended,
+				"entity_id":                wire.NewEntityIDStr(row.BusinessID),
+				"name":                     row.Name,
+				"sector":                   row.SectorID,
+				"archetype":                row.Archetype,
+				"archetype_text":           row.ArchetypeText,
+				"city":                     row.CityName,
+				"headcount":                row.Headcount,
+				"has_gm":                   row.HasGM,
+				"cash":                     e.WireMoney(row.Cash, row.Currency),
+				"onboarding_cost_per_hire": e.WireMoney(row.OnboardingCostPerHire, row.Currency),
+				"max_headcount":            row.MaxHeadcount,
+				"max_hire_step":            row.MaxHireStep,
+				"pricing_lever":            row.PricingLever,
+				"marketing_lever":          row.MarketingLever,
+				"reinvest_lever":           row.ReinvestLever,
+				"valuation":                e.WireMoney(row.EstimatedEquityValue, row.Currency),
+				"owner_equity":             e.WireMoney(row.EstimatedOwnerEquity, row.Currency),
+				"revenue":                  e.WireMoney(row.MonthlyRevenue, row.Currency),
+				"payroll":                  e.WireMoney(row.MonthlyPayroll, row.Currency),
+				"debt":                     e.WireMoney(row.DebtPrincipal, row.Currency),
+				"trailing_ebitda":          e.WireMoney(row.TrailingEBITDA, row.Currency),
+				"founder_equity_bps":       row.FounderEquityBps,
+				"funding_stage":            row.FundingStageText,
+				"rd_alloc_bps":             row.RDAllocBps,
+				"rd_programs_count":        row.RDProgramsCount,
+				"debt_tranches_count":      row.DebtTranchesCount,
+				"dividend_payout_bps":      row.DividendPayoutBps,
+				"executive_role":           row.ExecutiveRole,
+				"can_ipo":                  row.CanIPO,
+				"can_raise_round":          row.CanRaiseRound,
+				"ticker":                   row.Ticker,
+				"frozen":                   row.FrozenByCountryID != 0,
+				"is_hospitality":           row.IsHospitality,
+				"venue_count":              row.VenueCount,
+				"can_expand_venue":         row.CanExpandVenue,
+				"expand_venue_cost":        e.WireMoney(row.ExpandVenueCost, row.Currency),
+				"menu_tier":                row.MenuTier,
+				"menu_tier_text":           row.MenuTierText,
+				"origin_cuisine_iso3":      row.OriginCuisineISO3,
+				"kitchen_foh_ratio":        row.KitchenFOHRatio,
+				"hygiene_budget_tier":      row.HygieneBudgetTier,
+				"hygiene_score":            math.Round(row.HygieneScore*10) / 10,
+				"star_rating":              row.StarRating,
+				"reputation_score":         math.Round(row.ReputationScore*10) / 10,
+				"review_trend":             math.Round(row.ReviewTrend*10) / 10,
+				"is_casino":                row.IsCasino,
+				"casino_compliance":        math.Round(row.CasinoCompliance*10) / 10,
+				"casino_suspended":         row.CasinoSuspended,
 			})
 		}
 	case "query.education":

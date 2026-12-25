@@ -182,7 +182,7 @@ func (s *System) tickV2230AgencyRhythmSanctuary(
 			}
 			if spikeBps > 0 {
 				scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-				baseLiving := modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
+				baseLiving := modern.ComputeBaseLivingCostForCountry(scaledWage, city.CostOfLivingMult, cc.GDPPerCapitaUSD, pc.LifestyleTier)
 				// Utility slice ~12% of base living, scaled by seasonal spikeBps (0..18% -> ~0..2.2% of base living).
 				if utilSlice, errU := kernel.MulDiv(baseLiving, 1200, 10_000); errU == nil && utilSlice > 0 {
 					if extraUtil, errE := kernel.MulDiv(utilSlice, spikeBps, 10_000); errE == nil && extraUtil > 0 {
@@ -238,6 +238,21 @@ func (s *System) tickV2230AgencyRhythmSanctuary(
 		}
 		typ := modern.ComputeLiveTypology(ws, ctx.Components, ent.ID)
 		pc.Whims = modern.RollWhimsAndFear(pc.Whims, pc.AgeYears, employed, hasContacts, primaryContactID, typ, ws.Seed, pc.ResidenceCityID, tick)
+		// AUD-12: Stamp baseline progress on newly spawned whims so metric-based whims require fresh progress since spawn.
+		var curBooks int64
+		if pc.LifetimeMetrics != nil {
+			curBooks = int64(pc.LifetimeMetrics.BooksRead)
+		}
+		for i := range pc.Whims {
+			if pc.Whims[i].CreatedTick == tick && pc.Whims[i].BaselineValue == 0 {
+				switch pc.Whims[i].TemplateID {
+				case "read_classic_novel":
+					pc.Whims[i].BaselineValue = curBooks
+				case "explore_neighbor_town":
+					pc.Whims[i].BaselineValue = int64(pc.TripsTaken)
+				}
+			}
+		}
 	}
 
 	// 5. Self-Authored Custom Goals evaluation (O1, zero cash minting).
@@ -343,13 +358,13 @@ func (s *System) tickV2230AgencyRhythmSanctuary(
 				continue
 			}
 			if def.MonthlyCostUSD > 0 {
-				localCost := modern.ConvertCurrencyFX(ws, def.MonthlyCostUSD, ws.ReserveCurrency(), cc.Currency)
+				localCost := modern.ScaleUSD2026LocalPPP(ws, ctx.Components, &city, &cc, def.MonthlyCostUSD)
 				if localCost > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) >= localCost {
 					_ = ws.Ledger.Transfer(tick, ent.ID, cc.HouseholdPoolID, cc.Currency, localCost, "ritual:upkeep:"+rid, false)
 				}
 			}
-			if def.HealthDelta > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
-				ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+def.HealthDelta, 0, 100)
+			if def.HealthDelta > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && !pc.ChronicBurnout && ent.BaseStats[statStress] < 75.0 && ent.BaseStats[statHealth] < 88.0 {
+				ent.BaseStats[statHealth] = math.Min(88.0, kernel.Clamp(ent.BaseStats[statHealth]+def.HealthDelta, 0, 100))
 			}
 			if def.SocialDelta > 0 {
 				ent.BaseStats["core:stat:social_capital"] = kernel.Clamp(ent.BaseStats["core:stat:social_capital"]+def.SocialDelta, 0, 100)
@@ -523,7 +538,14 @@ func (s *System) isWhimFulfilled(ws *kernel.WorldState, ctx *kernel.TickContext,
 	case "handwrite_letter":
 		return slices.Contains(pc.Rituals, "letter_writing_kin")
 	case "read_classic_novel":
-		return slices.Contains(pc.Rituals, "evening_journaling") || (pc.LifetimeMetrics != nil && pc.LifetimeMetrics.BooksRead >= 3)
+		// AUD-12: Require reading at least 1 new book since the whim spawned (prevents infinite completion loop once BooksRead >= 3).
+		if ws.Clock.Tick <= w.CreatedTick {
+			return false
+		}
+		if pc.LifetimeMetrics == nil {
+			return false
+		}
+		return int64(pc.LifetimeMetrics.BooksRead) >= w.BaselineValue+1
 	case "stargaze_night":
 		for _, pp := range pc.PassionProjects {
 			if pp.Kind == modern.PassionBackyardObserv {
@@ -538,7 +560,7 @@ func (s *System) isWhimFulfilled(ws *kernel.WorldState, ctx *kernel.TickContext,
 			}
 		}
 	case "explore_neighbor_town":
-		return pc.HousingMode == modern.HousingCamperVan || pc.TripsTaken > 0
+		return pc.HousingMode == modern.HousingCamperVan || int64(pc.TripsTaken) >= w.BaselineValue+1
 	case "visit_botanical_garden":
 		return pc.Homestead != nil || slices.Contains(pc.Rituals, "weekly_farmers_market")
 	case "learn_a_song":

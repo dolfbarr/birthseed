@@ -46,8 +46,8 @@ test('v2.23.0 release version parity across Electron, site, and wire TS SDK', ()
   const siteHtml = fs.readFileSync(path.join(repoRoot, 'site/index.html'), 'utf8');
   const wireDts = fs.readFileSync(path.join(repoRoot, 'sdk/ts/birthseed-wire.d.ts'), 'utf8');
 
-  assert.match(pkg.version, /^2\.23\.\d+$/);
-  assert.match(siteApp, /DEFAULT_TAG = 'v2\.23\.\d+'/);
-  assert.match(siteHtml, /"softwareVersion": "2\.23\.\d+"/);
+  assert.match(pkg.version, /^(?:2\.2[3-9]|[3-9]\.\d+)\.\d+$/);
+  assert.match(siteApp, /DEFAULT_TAG = 'v(?:2\.2[3-9]|[3-9]\.\d+)\.\d+'/);
+  assert.match(siteHtml, /"softwareVersion": "(?:2\.2[3-9]|[3-9]\.\d+)\.\d+"/);
   assert.match(wireDts, /export interface MoodletChipDTO/);
 });

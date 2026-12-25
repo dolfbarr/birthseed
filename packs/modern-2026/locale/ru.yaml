@@ -401,6 +401,8 @@ strings:
     text: "Открыто собственное дело: {{.Business}}."
   modern.chron.business_levers:
     text: "Изменены стратегия и штат компании: {{.Business}}."
+  modern.chron.business_capital_injected:
+    text: "Внесено {{.Amount}} личного капитала в оборот компании {{.Firm}}."
   modern.chron.business_debt:
     text: "Открыта кредитная линия для бизнеса: {{.Business}}."
   modern.chron.business_exit:
@@ -666,17 +668,17 @@ strings:
   modern.workload.demanding:
     text: "Высокая нагрузка"
   modern.trait.curious:
-    text: "Любознательный"
+    text: "{{g:Любознательный|Любознательная|Любознательные}}"
   modern.trait.ambitious:
-    text: "Амбициозный"
+    text: "{{g:Амбициозный|Амбициозная|Амбициозные}}"
   modern.trait.risk_taker:
-    text: "Смелый"
+    text: "{{g:Смелый|Смелая|Смелые}}"
   modern.trait.frugal:
-    text: "Бережливый"
+    text: "{{g:Бережливый|Бережливая|Бережливые}}"
   modern.trait.loyal:
-    text: "Надёжный"
+    text: "{{g:Надёжный|Надёжная|Надёжные}}"
   modern.trait.connected:
-    text: "Общительный"
+    text: "{{g:Общительный|Общительная|Общительные}}"
   modern.rel.friend:
     text: "{{g:Друг|Подруга|Друг}}"
   modern.rel.mentor:
@@ -842,19 +844,19 @@ strings:
   modern.chron.talent_discovered:
     text: "По мере взросления проявилась природная черта: {{.Trait}}."
   modern.trait.content:
-    text: "Уравновешенный"
+    text: "{{g:Уравновешенный|Уравновешенная|Уравновешенные}}"
   modern.trait.cautious:
-    text: "Осторожный"
+    text: "{{g:Осторожный|Осторожная|Осторожные}}"
   modern.trait.diligent:
-    text: "Усердный"
+    text: "{{g:Усердный|Усердная|Усердные}}"
   modern.trait.relaxed:
-    text: "Спокойный"
+    text: "{{g:Спокойный|Спокойная|Спокойные}}"
   modern.trait.practical:
-    text: "Практичный"
+    text: "{{g:Практичный|Практичная|Практичные}}"
   modern.trait.empathetic:
-    text: "Чуткий"
+    text: "{{g:Чуткий|Чуткая|Чуткие}}"
   modern.trait.calculating:
-    text: "Расчётливый"
+    text: "{{g:Расчётливый|Расчётливая|Расчётливые}}"
   modern.trait.gregarious:
     text: "Душа компании"
   modern.trait.introverted:
@@ -3375,6 +3377,18 @@ strings:
     text: "Мужчина"
   modern.gender.non_binary:
     text: "Небинарная персона"
+  modern.bio_sex.female:
+    text: "Женский"
+  modern.bio_sex.male:
+    text: "Мужской"
+  modern.orientation.straight:
+    text: "Гетеросексуальность"
+  modern.orientation.bi:
+    text: "Бисексуальность"
+  modern.orientation.gay:
+    text: "Гомосексуальность"
+  modern.orientation.aro:
+    text: "Аромантичность / Асексуальность"
   modern.orient.heteroromantic:
     text: "Гетероромантичность"
   modern.orient.homoromantic:
@@ -4498,7 +4512,7 @@ strings:
   modern.err.will_age_18:
     text: "Оформление завещания доступно с 18 лет."
   modern.err.term_life_age_window:
-    text: "Оформление срочного полиса открыто в возрасте 18-60 лет."
+    text: "Оформление срочного полиса открыто в возрасте 18-75 лет."
   modern.err.term_life_not_active:
     text: "Нет активного полиса срочного страхования для отмены."
   modern.err.biz_heir_ineligible:
@@ -4514,7 +4528,7 @@ strings:
   modern.cmd.apply_naturalization:
     text: "Получение гражданства"
   modern.visa.citizen:
-    text: "Гражданин"
+    text: "{{g:Гражданин|Гражданка|Гражданство}}"
   modern.visa.free_movement:
     text: "Свободный въезд"
   modern.visa.permanent_res:
@@ -7605,7 +7619,7 @@ strings:
   modern.vital.driver.bw_civic_ops:
     text: "Политика, синдикат, тайны и учёба"
   modern.vital.driver.bw_biz_property:
-    text: "Бизнес и управление недвижимостью"
+    text: "Управление недвижимостью"
   modern.vital.driver.bw_remote_save:
     text: "Экономия удалённого рабочего места"
   modern.vital.driver.bw_admin:
@@ -9286,6 +9300,130 @@ strings:
     text: "Требуется: {{.Label}}."
   modern.err.unavailable:
     text: "Действие сейчас недоступно."
+  modern.err.invalid_input:
+    text: "Некорректные или неполные параметры действия."
+  modern.err.cooldown_months:
+    text: "Действие на перезарядке (осталось {{.Months}} мес.)."
+  modern.err.in_progress:
+    text: "Это действие уже выполняется."
+  modern.err.already_completed:
+    text: "Это действие уже выполнено."
+  modern.err.server.invalid_params:
+    text: "Некорректные параметры запроса."
+  modern.err.server.persistence_failed:
+    text: "Не удалось сохранить или загрузить данные линии времени."
+  modern.err.server.internal:
+    text: "Произошла внутренняя ошибка сервера."
+  modern.err.cmd.unknown_transition_step:
+    text: "Выберите корректный шаг смены идентичности."
+  modern.err.cmd.civic_party_not_found_or_banned:
+    text: "Политическая партия не найдена или запрещена."
+  modern.err.cmd.civic_party_founding_banned:
+    text: "Создание новых партий запрещено при текущем режиме."
+  modern.err.cmd.civic_party_limit_reached:
+    text: "Достигнут лимит политических партий."
+  modern.err.cmd.civic_already_voted_cycle:
+    text: "Вы уже проголосовали в этом избирательном цикле."
+  modern.err.cmd.civic_no_public_ballot:
+    text: "При текущем режиме открытое голосование недоступно."
+  modern.err.cmd.civic_not_party_leader:
+    text: "Это действие доступно только лидеру партии."
+  modern.err.cmd.civic_bill_already_active:
+    text: "На рассмотрении уже находится законопроект."
+  modern.err.cmd.civic_no_active_draft_bill:
+    text: "Сейчас нет активного законопроекта."
+  modern.err.cmd.civic_primary_required:
+    text: "Сначала необходимо выиграть внутрипартийные праймериз."
+  modern.err.cmd.civic_post_office_locked:
+    text: "Действия экс-лидера открываются после завершения срока на высшем посту."
+  modern.err.cmd.civic_found_party_standing:
+    text: "Для создания партии требуется более высокая репутация."
+  modern.err.cmd.civic_legislation_rung:
+    text: "Для внесения законопроектов нужен мандат законодателя."
+  modern.err.cmd.civic_exec_sign_veto:
+    text: "Подписывать или ветировать законы может только глава государства."
+  modern.err.cmd.civic_budget_requires_role:
+    text: "Для формирования бюджета нужны полномочия главы государства или министра финансов."
+  modern.err.cmd.biz_not_owned:
+    text: "Вы не владеете этим бизнесом."
+  modern.err.cmd.biz_inactive:
+    text: "Этот бизнес больше не активен."
+  modern.err.cmd.mobility_incompatible:
+    text: "Полевая работа с физической нагрузкой недоступна при ограничениях подвижности."
+  ui.cmd.inject_business_capital:
+    text: "Внести капитал в бизнес"
+  modern.proc.interview:
+    text: "Собеседование"
+  modern.proc.exam_retake:
+    text: "Подготовка к пересдаче экзамена"
+  modern.proc.semester_exchange:
+    text: "Учебный обмен"
+  modern.proc.apprenticeship:
+    text: "Профстажировка"
+  modern.proc.clinical_training:
+    text: "Клиническая ординатура"
+  modern.proc.legal_training:
+    text: "Юридическая стажировка"
+  modern.proc.license_adaptation:
+    text: "Подтверждение лицензии"
+  modern.proc.visa_asylum:
+    text: "Заявление на убежище"
+  modern.proc.relative_sponsorship:
+    text: "Семейное спонсорство"
+  modern.proc.us_priority_queue:
+    text: "Очередь на визу США"
+  modern.proc.property_renovation:
+    text: "Ремонт недвижимости"
+  modern.proc.land_development:
+    text: "Застройка участка"
+  modern.proc.firm_rd:
+    text: "Корпоративный НИОКР"
+  modern.proc.self_build:
+    text: "Самостоятельная стройка"
+  modern.proc.stage:
+    text: "Этап"
+  modern.proc.prototype:
+    text: "Прототип"
+  modern.proc.creative_project:
+    text: "Творческий проект"
+  modern.proc.covert_op:
+    text: "Скрытая операция"
+  modern.proc.ivf:
+    text: "Цикл ЭКО"
+  modern.proc.surrogacy:
+    text: "Суррогатное материнство"
+  modern.proc.adoption:
+    text: "Усыновление"
+  modern.proc.pregnancy:
+    text: "Беременность"
+  modern.proc.parental_leave:
+    text: "Отпуск по уходу за ребёнком"
+  modern.proc.medical_leave:
+    text: "Больничный отпуск"
+  modern.proc.sabbatical:
+    text: "Творческий отпуск"
+  modern.proc.conscription:
+    text: "Военная служба"
+  modern.proc.campaign:
+    text: "Избирательная кампания"
+  modern.proc.memoir:
+    text: "Политические мемуары"
+  modern.proc.prison:
+    text: "Заключение"
+  modern.proc.gap_year:
+    text: "Академический год"
+  modern.preview.role.deceased:
+    text: "Завершено"
+  modern.preview.role.retired:
+    text: "На пенсии"
+  modern.preview.role.youth:
+    text: "Детство / Учёба"
+  modern.preview.role.student:
+    text: "Студент"
+  modern.ftree.tier.great_grandparents:
+    text: "Прабабушки и прадедушки (Пок. -3)"
+  modern.ftree.tier.great_grandchildren:
+    text: "Правнуки и правнучки (Пок. +3)"
   modern.err.unavailable_detail:
     text: "Действие сейчас недоступно: {{.Detail}}"
   modern.err.cash.generic:
@@ -10676,3 +10814,143 @@ strings:
     text: "Сначала выберите пресет перед удалением"
   ui.v2232.preset_deleted:
     text: "Удалён пресет: %s"
+  ui.cmd.set_youth_allowance_policy:
+    text: "Настроить карманные деньги"
+  modern.action.youth_allowance_policy:
+    text: "Правило карманных денег (6–17 лет)"
+  modern.delta.youth_allowance_policy:
+    text: "Правило карманных денег"
+  modern.chron.youth_allowance_policy_set:
+    text: "Изменено правило карманных денег: {{.Policy}}."
+  modern.youth_allowance_policy.save:
+    text: "Копить (траты 10%)"
+  modern.youth_allowance_policy.balanced:
+    text: "Сбалансированно (траты 50%)"
+  modern.youth_allowance_policy.fun_friends:
+    text: "Друзья и досуг (траты 85%)"
+  modern.youth_allowance_policy.books_hobbies:
+    text: "Книги и хобби (траты 75%)"
+  ui.cashflow.youth_pocket_spend:
+    text: "Карманные траты"
+  ui.cashflow.group_living_housing:
+    text: "Быт и жильё"
+  ui.cashflow.church_tax:
+    text: "Церковный налог"
+  ui.cashflow.childcare_upkeep:
+    text: "Дети и уход"
+  ui.cashflow.commute_cost:
+    text: "Дорога на работу"
+  ui.cashflow.therapy_meds:
+    text: "Терапия, лекарства и уход"
+  ui.cashflow.pet_upkeep:
+    text: "Содержание питомцев"
+  ui.cashflow.hobby_upkeep:
+    text: "Хобби и клубы"
+  ui.cashflow.ritual_upkeep:
+    text: "Личные ритуалы"
+  ui.cashflow.social_circles:
+    text: "Социальные круги и община"
+  ui.cashflow.elder_care:
+    text: "Уход за пожилыми"
+  modern.vital.driver.bw_youth_base:
+    text: "Детство и школьная нагрузка"
+  modern.vital.driver.bw_floor_clamp:
+    text: "Ограничение минимальной нагрузки"
+  modern.vital.driver.hp_moodlets:
+    text: "Эмоциональный фон"
+  modern.vital.driver.hp_routine:
+    text: "Ритм недели"
+  modern.vital.driver.hp_rituals:
+    text: "Личные ритуалы"
+  modern.vital.driver.hp_child_pursuit:
+    text: "Детский спорт"
+  modern.vital.driver.hp_retire_pursuit:
+    text: "Оздоровление на пенсии"
+  modern.vital.driver.hp_military_academy:
+    text: "Подготовка в военной академии"
+  modern.vital.driver.hp_cardiac_rehab:
+    text: "Кардиореабилитация"
+  modern.vital.driver.hp_pretrial_detention:
+    text: "Содержание под стражей"
+  modern.vital.driver.mh_ambient:
+    text: "Психоэмоциональное состояние"
+  modern.vital.driver.medical_leave_relief:
+    text: "Больничный отпуск"
+  modern.vital.driver.parental_leave_relief:
+    text: "Отпуск по уходу за ребёнком"
+  modern.vital.driver.property_stress:
+    text: "Ремонт и отдых на даче"
+  modern.vital.driver.relationship_stress:
+    text: "Напряжение в отношениях"
+  modern.vital.driver.rival_stress:
+    text: "Конфликты и соперники"
+  modern.vital.driver.identity_stress:
+    text: "Социальное давление"
+  modern.vital.driver.hobby_competition:
+    text: "Соревновательная нагрузка хобби"
+  modern.vital.driver.elder_care_stress:
+    text: "Нагрузка ухода за пожилыми"
+  modern.vital.driver.moodlet_stress:
+    text: "Ситуативные переживания"
+  modern.vital.driver.stress_ou_recovery:
+    text: "Восстановление в режиме отдыха"
+  modern.vital.driver.stress_ou_drift:
+    text: "Дрейф к базовому стрессу"
+  modern.vital.driver.stress_floor_clamp:
+    text: "Минимальный порог стресса"
+  modern.vital.driver.stress_social_network:
+    text: "Поддержка близких и друзей"
+  modern.vital.driver.stress_child_pursuit:
+    text: "Внешкольный кружок"
+  modern.vital.driver.stress_retire_pursuit:
+    text: "Занятие на пенсии"
+  modern.vital.driver.stress_commute:
+    text: "Напряжение дороги"
+  modern.vital.driver.stress_habits:
+    text: "Привычки и тяга"
+  modern.vital.driver.stress_pretrial_detention:
+    text: "Стресс в СИЗО"
+  modern.vital.driver.buf_partner:
+    text: "Поддержка партнёра"
+  modern.vital.driver.buf_social:
+    text: "Близкие друзья и семья"
+  modern.vital.driver.buf_hobby:
+    text: "Хобби и ритуалы"
+  modern.vital.driver.buf_pet:
+    text: "Питомец"
+  modern.vital.driver.buf_housing:
+    text: "Свой дом и уют"
+  modern.vital.driver.buf_therapy:
+    text: "Психотерапия"
+  modern.vital.driver.buf_trait:
+    text: "Черты стойкости"
+  modern.vital.driver.buf_congregation:
+    text: "Поддержка общины"
+  modern.item.youth_skateboard_scooter:
+    text: "Самокат / скейтборд"
+  modern.item.youth_book_club_shelf:
+    text: "Полка книг и учебников"
+  modern.item.youth_sketch_music_pack:
+    text: "Набор для рисования и музыки"
+  modern.item.youth_handheld_console:
+    text: "Портативная игровая консоль"
+  modern.prereq.sanctions_deposit_frozen:
+    text: "Депозит заморожен санкциями"
+  modern.prereq.sanctions_asset_frozen:
+    text: "Актив заморожен санкциями"
+  modern.prereq.post_bankruptcy_lock:
+    text: "Ограничение банкротства"
+  modern.prereq.credit_score_350:
+    text: "Кредитный рейтинг 350+"
+  modern.prereq.moneylender_arrears:
+    text: "Просрочка по займу"
+  modern.prereq.moneylender_max_one:
+    text: "Максимум 1 активный займ"
+  modern.prereq.dti_cap_85:
+    text: "Лимит долговой нагрузки (85%)"
+  modern.prereq.co_owner_cash:
+    text: "Совладельцу не хватает средств на выкуп доли"
+  modern.prereq.sbloc_collateral:
+    text: "Залог портфеля"
+  modern.prereq.fo_gp_skin_in_game:
+    text: "Требуется минимальная доля управляющего при наличии внешних инвесторов"

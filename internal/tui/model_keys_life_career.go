@@ -165,9 +165,42 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				m.OpenLifestyleModal()
 				return m, nil
 			}
+		case "d":
+			if !hasIntr {
+				m.OpenIdentityModal()
+				return m, nil
+			}
+		case "y":
+			if !hasIntr {
+				m.OpenAgencyRhythmModal(0)
+				return m, nil
+			}
+		case "u":
+			if !hasIntr {
+				m.OpenSanctuaryModal(0)
+				return m, nil
+			}
+		case "o":
+			if !hasIntr {
+				m.OpenActiveProcessesModal()
+				return m, nil
+			}
+		case "t":
+			if !hasIntr {
+				m.OpenHallOfFameModal()
+				return m, nil
+			}
+		case "a":
+			if !hasIntr {
+				age := m.cachedHUD().AgeYears
+				if age >= 6 && age < 18 {
+					m.cycleYouthAllowancePolicy()
+					return m, nil
+				}
+			}
 		case "x", "backspace":
-			if len(m.DecisionQueue) > 0 {
-				m.RemoveQueuedDecision(m.DecisionQueue[0].ID)
+			if procs := m.queryActiveProcesses(); len(procs) > 0 {
+				m.OpenActiveProcessesModal()
 				return m, nil
 			}
 		case "n":
@@ -178,6 +211,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				m.clearHits()
 				return m, nil
 			}
+			m.OpenNotificationLogModal()
+			return m, nil
 		case "[":
 			m.cycleTabPaneFocus(-1)
 			return m, nil
@@ -202,6 +237,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 			m.FocusedPaneIdx = 0
 			m.clearHits()
+			m.markActiveTabPanelsSeen()
 			return m, nil
 		}
 		if key == "shift+tab" {
@@ -219,6 +255,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 			m.FocusedPaneIdx = 0
 			m.clearHits()
+			m.markActiveTabPanelsSeen()
 			return m, nil
 		}
 		if m.activeActorExists() && m.cachedHUD().AgeYears < 18 {
@@ -265,6 +302,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 			m.FocusedPaneIdx = 0
 			m.clearHits()
+			m.markActiveTabPanelsSeen()
 			return m, nil
 		}
 		if m.ActiveTab == TabWorld {
@@ -277,6 +315,32 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 
 func isBloodRelativeRelation(rel string) bool {
 	return sim.IsBloodRelativeKind(rel) || rel == kernel.RelInLaw
+}
+
+// cycleYouthAllowancePolicy cycles ages 6-17 pocket money stance via CmdSetYouthAllowancePolicy (UP-16).
+func (m *Model) cycleYouthAllowancePolicy() {
+	if m.client() == nil {
+		return
+	}
+	order := []string{"save", "balanced", "fun_friends", "books_hobbies"}
+	cur := m.cachedCharacter().YouthAllowancePolicy
+	if cur == "" {
+		cur = "balanced"
+	}
+	next := cycleOptionIndex(order, cur, 1)
+	raw, _ := sim.MarshalPayload(sim.SetYouthAllowancePolicyPayload{Policy: next})
+	env := kernel.CommandEnvelope{Type: sim.CmdSetYouthAllowancePolicy, Payload: raw}
+	if _, err := m.client().Apply(env); err != nil {
+		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
+		return
+	}
+	m.syncActiveTimelineHead()
+	ch := m.cachedCharacter()
+	lbl := ch.YouthAllowancePolicyText
+	if lbl == "" {
+		lbl = next
+	}
+	m.SetToast(m.tr("ui.tui.pocket_money_toast")+lbl, ToastSuccess)
 }
 
 func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {

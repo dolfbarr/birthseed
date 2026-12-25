@@ -279,8 +279,7 @@ func synthesizeHeirPreHistoryChapter(lang string, voice VoiceMode, clock kernel.
 	}
 	title := pickText(ru, "Before the Mantle", "До принятия эстафеты")
 	highlights := []StatDelta{
-		{Label: pickText(ru, "Ages", "Возраст"), Value: fmt.Sprintf("0–%d", pre.SuccessionAge)},
-		{Label: pickText(ru, "Origin", "Истоки"), Value: nonEmpty(pre.BirthCity, pickText(ru, "Family Home", "Родной дом"))},
+		{Kind: "stat_delta", Label: pickText(ru, "Origin", "Истоки"), Value: nonEmpty(pre.BirthCity, pickText(ru, "Family Home", "Родной дом"))},
 	}
 	return Chapter{
 		Number:       num,
@@ -343,9 +342,9 @@ func synthesizeAncestorSummaryChapter(lang string, clock kernel.Clock, m Dynasty
 			IsBridge: true,
 		}},
 		Highlights: []StatDelta{
-			{Label: pickText(ru, "Generation", "Поколение"), Value: fmt.Sprintf("%d", m.Generation)},
-			{Label: pickText(ru, "Peak Role", "Вершина"), Value: role},
-			{Label: pickText(ru, "Legacy", "Наследие"), Value: nw},
+			{Kind: "stat_delta", Label: pickText(ru, "Generation", "Поколение"), Value: fmt.Sprintf("%d", m.Generation)},
+			{Kind: "stat_delta", Label: pickText(ru, "Peak Role", "Вершина"), Value: role},
+			{Kind: "stat_delta", Label: pickText(ru, "Legacy", "Наследие"), Value: nw},
 		},
 	}
 }

@@ -26,6 +26,22 @@ export interface ActionPreviewDTO {
   on_failure?: DeltaLineDTO[];
 }
 
+export interface ActiveProcessDTO {
+  id: string;
+  kind: string;
+  domain: string;
+  title: string;
+  subtitle?: string;
+  months_elapsed: number;
+  months_total: number;
+  months_remaining: number;
+  eta_date?: string;
+  cancellable?: boolean;
+  cancel_cmd?: string;
+  cancel_payload?: Record<string, unknown>;
+  route_tab: string;
+}
+
 export interface AdvanceRequestDTO {
   timeline_id?: string;
   idempotency_key?: string;
@@ -60,6 +76,12 @@ export interface ChronicleEntryWireDTO {
   key: string;
   text: string;
   cause?: string;
+  scope?: string;
+  sentiment?: string;
+  importance?: string;
+  domain?: string;
+  world_news?: boolean;
+  country_id?: EntityIDStr;
 }
 
 export interface ChroniclePageDTO {
@@ -122,6 +144,19 @@ export interface CommandSchemaDTO {
   lock_reason?: string;
   min_age?: number;
   fields?: CommandFieldSchemaDTO[];
+}
+
+export interface CompatFactorDTO {
+  key: string;
+  label: string;
+  delta: number;
+  delta_text: string;
+}
+
+export interface ContactActionDTO {
+  command_type: string;
+  label: string;
+  detail?: string;
 }
 
 export interface DeltaLineDTO {
@@ -314,6 +349,7 @@ export interface LifeBookParagraphDTO {
 }
 
 export interface LifeBookStatDeltaDTO {
+  kind?: string;
   label: string;
   value: string;
 }
@@ -405,6 +441,7 @@ export interface OverviewDTO {
   romantic_orientation?: string;
   pronoun_policy?: string;
   childhood_activity?: string;
+  youth_allowance_policy?: string;
   retirement_pursuit?: string;
   alive: boolean;
   tick: Tick;
@@ -602,6 +639,7 @@ export interface SessionPrefsDTO {
   autopilot_default?: boolean | null;
   autopilot_preset?: string;
   autopilot_milestone_mode?: string;
+  autopilot_milestones?: AutopilotMilestonesDTO | null;
   pronoun_policy?: string;
 }
 
@@ -610,12 +648,63 @@ export interface SocialContactDTO {
   full_name: string;
   relation: string;
   relation_label?: string;
+  category?: string;
+  category_text?: string;
+  stage?: string;
+  stage_text?: string;
+  origin?: string;
+  origin_text?: string;
+  nationality?: string;
+  gender?: string;
+  gender_text?: string;
+  orientation?: string;
+  orientation_text?: string;
   age_years: number;
   alive: boolean;
   affinity: number;
   trust: number;
+  romance?: number;
+  strain?: number;
+  compatibility?: number;
+  compat_uncertainty?: number;
+  compat_tier?: string;
+  compat_tier_text?: string;
+  compat_factors?: CompatFactorDTO[];
+  is_romantic_eligible?: boolean;
+  is_same_city?: boolean;
+  is_ldr?: boolean;
+  stated_intent?: string;
+  stated_intent_text?: string;
+  months_in_stage?: number;
+  months_in_romance?: number;
+  can_marry_direct?: boolean;
+  has_prenup?: boolean;
+  in_counseling?: boolean;
+  has_active_dispute?: boolean;
+  dispute_topic?: string;
+  dispute_topic_text?: string;
+  rel_mode?: string;
+  rel_mode_text?: string;
+  circle?: string;
+  pin_level?: string;
+  pin_level_text?: string;
+  reach_tier?: string;
+  reach_tier_text?: string;
+  influence?: number;
+  favor_balance?: number;
+  rivalry_score?: number;
+  occupation?: string;
+  school_status?: string;
+  traits?: string[];
+  traits_text?: string[];
+  finances_text?: string;
+  heritage_inline?: string;
+  belief_summary?: string;
+  host_law_chip?: string;
+  co_parent_name?: string;
   city_name?: string;
   death_cause?: string;
+  death_year?: number;
   is_heir_target?: boolean;
   typology_fog_tier?: number;
   typology_badge?: string;
@@ -623,6 +712,7 @@ export interface SocialContactDTO {
   typology_archetype?: string;
   typology_archetype_name?: string;
   typology_axes?: number[];
+  available_actions?: ContactActionDTO[];
 }
 
 export interface TelemetryPointDTO {
@@ -656,6 +746,7 @@ export interface TickDeltaDTO {
   autopilot_paused_note?: string;
   pending_interrupts: number;
   new_chronicle?: LocalizedText[];
+  new_chronicle_entries?: ChronicleEntryWireDTO[];
   net_worth_usd: MoneyDTO;
   cash_local?: MoneyDTO | null;
   age_years?: number;
@@ -703,6 +794,17 @@ export interface TimelineMetaDTO {
   scenario_id?: string;
   quick_start_preset?: string;
   world_epoch_year?: number;
+  character_name?: string;
+  age_years?: number;
+  year?: number;
+  month?: number;
+  city?: string;
+  country?: string;
+  role?: string;
+  net_worth_display?: string;
+  generation?: number;
+  save_kind?: string;
+  updated_at?: number;
 }
 
 export interface TimelineMetricDiffDTO {
@@ -723,10 +825,30 @@ export interface TrajectoryPt {
   debt_usd?: number;
 }
 
+export interface UIVisibilityDTO {
+  unlocked_panels: string[];
+  seen_panels: string[];
+  new_unlocks: string[];
+  is_adult: boolean;
+  show_finance_sidebar: boolean;
+  show_elder_care: boolean;
+  show_parenting: boolean;
+  show_dating: boolean;
+  show_university: boolean;
+  show_homestead: boolean;
+  show_joint_budget: boolean;
+  show_secrets: boolean;
+  show_total_debt: boolean;
+  secrets_count: number;
+}
+
 export interface VitalBarDTO {
   id: string;
   label: LocalizedText;
   value: number;
+  base_value?: number;
+  net_monthly?: number;
+  target_value?: number;
   max: number;
   status: string;
   contributors?: VitalContributorDTO[];
@@ -735,6 +857,8 @@ export interface VitalBarDTO {
 export interface VitalContributorDTO {
   label: LocalizedText;
   category: string;
+  unit?: string;
+  group?: string;
   delta: number;
   direction: string;
   mitigation?: string;
@@ -748,11 +872,42 @@ export interface VitalStatusDTO {
   life_stage: string;
   bio_age?: number;
   bio_age_offset?: number;
+  bio_age_delta?: number;
+  habit_bio_age_years?: number;
+  chronic_bio_age_years?: number;
+  physique_wear_mult?: number;
+  health_regime_text?: string;
+  has_home_medical_monitor?: boolean;
+  health_net_monthly?: number;
+  stress_net_monthly?: number;
   stress_equilibrium?: number;
+  work_life_ambient?: number;
+  non_suppressible_floor?: number;
+  recovery_floor?: number;
+  is_recovery_mode?: boolean;
+  passive_atten_pct?: number;
+  main_relief_per_month?: number;
+  stress_gain_mult?: number;
+  stress_recover_mult?: number;
+  crisis_adaptation?: number;
+  strain_level?: number;
+  chronic_burnout?: boolean;
+  overload_stress_monthly?: number;
+  efficiency_mult?: number;
   next_stress_threshold?: number;
   coping_summary?: LocalizedText;
+  coping_traits?: string[];
   bars: VitalBarDTO[];
   conditions?: string[];
+  floor_drivers?: VitalContributorDTO[];
+  stress_monthly_drivers?: VitalContributorDTO[];
+  buffer_sources?: VitalContributorDTO[];
+  efficiency_drivers?: VitalContributorDTO[];
+  health_modifiers?: VitalModDTO[];
+  stress_modifiers?: VitalModDTO[];
+  active_traumas?: VitalTraumaDTO[];
+  active_afterglows?: VitalAfterglowDTO[];
+  recent_shocks?: VitalShockDTO[];
   resilience_score?: number;
   relief_habituation?: VitalContributorDTO[];
   remediations?: VitalRemediationDTO[];
@@ -771,6 +926,8 @@ export interface WorkstationBundle {
   balances?: LedgerRowDTO[];
   timelines?: TimelineMetaDTO[];
   scenarios?: ScenarioRowDTO[];
+  ui_visibility?: UIVisibilityDTO | null;
+  active_processes?: ActiveProcessDTO[];
 }
 
 export interface WorldCountryRowDTO {

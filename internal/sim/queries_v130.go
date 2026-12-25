@@ -188,6 +188,9 @@ func (e *Engine) QueryElderCareOverview(lang string) ElderCareOverviewView {
 	}
 
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		if modern.IsEstrangedEdge(edge) {
+			continue
+		}
 		pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID))
 		if pEnt == nil || !pEnt.Alive {
 			continue
@@ -197,6 +200,10 @@ func (e *Engine) QueryElderCareOverview(lang string) ElderCareOverviewView {
 			continue
 		}
 		phc, _, _ := kernel.GetComponent[modern.HealthComponent](pEnt, e.Components, modern.CompHealth)
+		mode := modern.GetParentCareMode(pc, pEnt.ID)
+		if !modern.IsParentElderCareEligible(ppc, phc, mode) {
+			continue
+		}
 		var mob, cog int
 		var qual float64
 		if phc.ElderAutonomy != nil {
@@ -205,7 +212,6 @@ func (e *Engine) QueryElderCareOverview(lang string) ElderCareOverviewView {
 			qual = phc.ElderAutonomy.ActiveCareQuality
 		}
 		need := modern.CareNeedTier(phc.ElderAutonomy)
-		mode := modern.GetParentCareMode(pc, pEnt.ID)
 		if qual == 0 {
 			qual = modern.ParentCareQuality(mode)
 		}

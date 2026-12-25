@@ -683,9 +683,54 @@ func (h *borrowMoneylenderHandler) Plan(state *kernel.WorldState, payload json.R
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
+	if state.Clock.Tick < pc.BankruptUntilTick {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.post_bankruptcy_lock",
+			Detail:    "moneylender unavailable during bankruptcy",
+		}
+	}
+	cs := actor.BaseStats["core:stat:credit_score"]
+	if cs > 0 && cs < 350 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.credit_score_350",
+			Detail:    "credit score too low for moneylender",
+		}
+	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	maxPrin := modern.ComputeMoneylenderMaxPrincipal(scaledWage)
-	if p.AmountLocal > maxPrin {
+	var activeMoneylenderCount int
+	var existingMoneylenderLocal kernel.Amount
+	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+		lEnt := state.Entities.Get(lid)
+		if lEnt == nil || !lEnt.Alive {
+			continue
+		}
+		lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan)
+		if !okL || lc.LoanKind != modern.LoanKindMoneylender || lc.RemainingPrincipal <= 0 {
+			continue
+		}
+		activeMoneylenderCount++
+		existingMoneylenderLocal += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, cc.Currency)
+		if lc.ContractID != 0 && state.Contracts != nil {
+			if mc := state.Contracts.Get(lc.ContractID); mc != nil && (mc.ArrearsAmount > 0 || mc.MissedStreak > 0) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:    wire.ActionStatusBlocked,
+					PrereqKey: "modern.prereq.moneylender_arrears",
+					Detail:    "cannot borrow while in moneylender arrears",
+				}
+			}
+		}
+	}
+	if activeMoneylenderCount >= 1 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.moneylender_max_one",
+			Detail:    "active moneylender loan limit reached",
+		}
+	}
+	if p.AmountLocal+existingMoneylenderLocal > maxPrin {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
 			Detail: "amount exceeds informal moneylender ceiling (3x monthly median wage)",
@@ -706,8 +751,18 @@ func (h *borrowMoneylenderHandler) Plan(state *kernel.WorldState, payload json.R
 	if cEnt != nil {
 		infl = cEnt.BaseStats["modern:stat:inflation"]
 	}
-	apr := modern.ComputeMoneylenderAPR(infl, actor.BaseStats["core:stat:credit_score"], modern.EffectiveBankingTier(pc))
+	apr := modern.ComputeMoneylenderAPR(infl, cs, modern.EffectiveBankingTier(pc))
 	monthlyPay := modern.AmortizedMonthlyPayment(p.AmountLocal, apr, term)
+	qualInc := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
+	dtiBase := max(qualInc, scaledWage)
+	ins := modern.ComputeInsolvencyMetrics(state, h.eng.Components, actor.ID, scaledWage, cc.Currency)
+	if dtiBase > 0 && ins.MonthlyDebtServiceLocal+monthlyPay > (dtiBase*85)/100 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.dti_cap_85",
+			Detail:    "debt-to-income ratio too high for moneylender",
+		}
+	}
 	return ActionPlan{
 		CommandType: CmdBorrowMoneylender,
 		GuaranteedDeltas: []PlanDelta{{
@@ -741,11 +796,14 @@ func (h *borrowMoneylenderHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	}
 	contract := ws.Contracts.Add(kernel.Contract{
 		Kind:      "moneylender",
+		Direction: kernel.DirectionOutflow,
 		Payer:     p.ActorID,
 		Payee:     p.HHPoolID,
 		Resource:  p.Currency,
 		Amount:    p.MonthlyPay,
 		Priority:  kernel.PriorityUnsecuredDebt,
+		OnDefault: kernel.DefaultAccrueArrears,
+		Source:    kernel.NewTextRef("modern.loan.moneylender_name", nil),
 		Active:    true,
 		CreatedAt: ws.Clock.Tick,
 		ExpiresAt: ws.Clock.Tick + kernel.Tick(p.TermMonths),
@@ -816,16 +874,30 @@ func (h *directFoundationGrantHandler) Plan(state *kernel.WorldState, payload js
 	if pc.Foundation == nil || pc.Foundation.EscrowEntityID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "requires an active Private Foundation"}
 	}
+	if pc.Foundation.LastDirectedGrantTick > 0 && state.Clock.Tick < pc.Foundation.LastDirectedGrantTick+3 {
+		left := int(pc.Foundation.LastDirectedGrantTick + 3 - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			Detail:         "foundation_grant_cooldown",
+		}
+	}
 	kind := modern.NormalizeFoundationGrantKind(p.Kind)
 	corpus := state.Ledger.Balance(pc.Foundation.EscrowEntityID, pc.Foundation.Currency)
 	amt := p.AmountLocal
 	if amt <= 0 {
 		amt, _ = kernel.MulDiv(corpus, 500, 10_000) // default 5% grant
 	}
-	if amt <= 0 || amt > corpus/2 {
+	minGrant := modern.ConvertCurrencyFX(state, 100_000, kernel.ReserveCurrency, pc.Foundation.Currency) // $1,000 USD min
+	if minGrant < 100 {
+		minGrant = 100
+	}
+	if amt < minGrant || amt > corpus/2 {
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusNeedCash,
-			Detail: "directed grant must be positive and <= 50% of foundation corpus",
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: minGrant,
+			RequiredCcy:   pc.Foundation.Currency,
+			Detail:        "directed grant must be >= $1,000 equivalent and <= 50% of foundation corpus",
 		}
 	}
 	return ActionPlan{
@@ -1386,14 +1458,41 @@ func (h *coOwnPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "co-owner must be a trusted kin, friend, partner, or roommate (trust 35+)"}
 	}
 	equity := prop.CurrentValue
-	if prop.LoanEntityID != 0 {
-		if lEnt := state.Entities.Get(prop.LoanEntityID); lEnt != nil && lEnt.Alive {
+	seenLiens := make(map[kernel.EntityID]struct{})
+	deductLien := func(lid kernel.EntityID) {
+		if lid == 0 {
+			return
+		}
+		if _, dup := seenLiens[lid]; dup {
+			return
+		}
+		seenLiens[lid] = struct{}{}
+		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
 			if lc, okL, _ := kernel.BorrowComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
-				equity = max(0, equity-lc.RemainingPrincipal)
+				lienInPropCcy := modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, prop.Currency)
+				equity = max(0, equity-lienInPropCcy)
+			}
+		}
+	}
+	deductLien(prop.LoanEntityID)
+	deductLien(prop.HELOCLoanID)
+	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+			if lc, okL, _ := kernel.BorrowComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == p.PropertyID {
+				deductLien(lid)
 			}
 		}
 	}
 	buyIn, _ := kernel.MulDiv(equity, p.ShareBps, 10_000)
+	if buyIn > 0 && state.Ledger.Balance(p.CoOwnerID, prop.Currency) < buyIn {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: buyIn,
+			RequiredCcy:   prop.Currency,
+			PrereqKey:     "modern.prereq.co_owner_cash",
+			Detail:        "co_owner_insufficient_funds",
+		}
+	}
 	return ActionPlan{
 		CommandType: CmdCoOwnProperty,
 		GuaranteedDeltas: []PlanDelta{{
@@ -1427,14 +1526,8 @@ func (h *coOwnPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		return fmt.Errorf("%w: property missing", ErrInvalidCommand)
 	}
 	if p.BuyInAmount > 0 {
-		// Pay co-owner equity buy-in from co-owner ledger balance if funded, else via household pool (100% SFC).
-		payer := p.HHPoolID
-		allowOD := true
-		if ws.Ledger.Balance(p.CoOwnerID, p.Currency) >= p.BuyInAmount {
-			payer = p.CoOwnerID
-			allowOD = false
-		}
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, payer, p.ActorID, p.Currency, p.BuyInAmount, "property:co_owner_buyin", allowOD); err != nil {
+		// E-P0-10: Co-owner buy-in must come strictly from the co-owner's own funded ledger balance (no HHPool overdraft).
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.CoOwnerID, p.ActorID, p.Currency, p.BuyInAmount, "property:co_owner_buyin", false); err != nil {
 			return err
 		}
 	}

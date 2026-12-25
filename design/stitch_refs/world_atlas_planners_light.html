@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — World Atlas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "canvas": "#F7F5F0",
+            "surface": "#FFFFFF",
+            "surface-2": "#EFECE4",
+            "surface-3": "#E5E1D6",
+            "ink": "#141413",
+            "muted": "#4A4944",
+            "primary": "#1B5E3C",
+            "primary-hover": "#154A2F",
+            "terracotta": "#B44B2A",
+            "positive": "#166534",
+            "warning": "#92400E",
+            "negative": "#B91C1C",
+            "chart-1": "#0F5C8C",
+            "border-subtle": "#DDD8CC"
+          },
+          fontFamily: {
+            "serif": ["Newsreader", "Georgia", "serif"],
+            "sans": ["Inter", "system-ui", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F7F5F0;
+      color: #141413;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .country-path {
+      transition: fill 150ms ease, stroke 150ms ease, opacity 150ms ease;
+      cursor: pointer;
+    }
+    .country-path:hover {
+      opacity: 0.88;
+      stroke: #141413;
+      stroke-width: 1.2;
+    }
+    .country-selected {
+      stroke: #141413 !important;
+      stroke-width: 1.6 !important;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink min-h-screen flex flex-col overflow-x-hidden">
+<!-- UNIFIED 48PX HEADER BAR -->
+<header class="sticky top-0 z-30 bg-surface border-b border-border-subtle flex items-center justify-between w-full px-4 h-12 shrink-0">
+<!-- Left: Character Identity & Date -->
+<div class="flex items-center gap-2 text-xs">
+<span class="font-semibold text-ink tracking-tight text-sm">Elena Moretti</span>
+<span class="text-muted/60">·</span>
+<span class="font-mono tabular-nums text-muted">Age 34</span>
+<span class="text-muted/60">·</span>
+<span class="text-muted">Milan, Italy</span>
+<span class="text-border-subtle">|</span>
+<span class="font-mono tabular-nums font-medium text-ink bg-surface-2 px-2 py-0.5 rounded border border-border-subtle">2060-04</span>
+</div>
+<!-- Center: Transport Controls -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium px-3 py-1.5 rounded transition-colors duration-150 active:scale-95" id="play-btn" type="button">
+<svg class="w-3.5 h-3.5" fill="currentColor" viewbox="0 0 24 24">
+<polygon points="6 4 20 12 6 20 6 4"></polygon>
+</svg>
+<span>Play</span>
+</button>
+<div class="flex items-center bg-surface-2 border border-border-subtle rounded p-0.5 text-xs font-mono tabular-nums">
+<button class="speed-pill px-2 py-1 rounded bg-surface text-primary font-semibold shadow-sm" type="button">1x</button>
+<button class="speed-pill px-2 py-1 rounded text-muted hover:text-ink" type="button">2x</button>
+<button class="speed-pill px-2 py-1 rounded text-muted hover:text-ink" type="button">4x</button>
+<span class="text-border-subtle px-1">|</span>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface" type="button">+1m</button>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface" type="button">+3m</button>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface" type="button">+12m</button>
+<span class="text-border-subtle px-1">|</span>
+<button class="px-2 py-1 rounded text-muted hover:text-ink hover:bg-surface font-sans" type="button">Next Event</button>
+</div>
+<button class="w-[104px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-muted transition-colors" id="autopilot-btn" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-muted/60"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Actions, Save, Settings, Window Controls -->
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1.5 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink transition-colors" type="button">
+        Actions <span class="font-mono text-[10px] text-muted ml-1">(Ctrl+K)</span>
+</button>
+<button class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium px-3 py-1.5 rounded transition-colors duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[15px]">save</span>
+<span>Save</span>
+</button>
+<button aria-label="Settings" class="p-1.5 rounded text-muted hover:text-ink hover:bg-surface-2 transition-colors flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+<div class="flex items-center gap-1 pl-1.5 border-l border-border-subtle text-muted">
+<button aria-label="Minimize" class="p-1 rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<button aria-label="Maximize" class="p-1 rounded hover:bg-surface-2 hover:text-ink transition-colors" type="button">
+<span class="material-symbols-outlined text-[14px]">crop_square</span>
+</button>
+<button aria-label="Close" class="p-1 rounded hover:bg-surface-2 hover:text-negative transition-colors" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</div>
+</div>
+</header>
+<!-- 3-COLUMN WORKSTATION SHELL -->
+<div class="flex-1 flex w-full max-w-[1600px] mx-auto px-4 py-4 gap-4 items-start">
+<!-- LEFT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 flex flex-col gap-3">
+<!-- 1. Character Identity Card (Avatar hidden) -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-start justify-between gap-2 mb-1">
+<div>
+<h2 class="font-serif text-base font-semibold text-ink leading-tight">Elena Moretti</h2>
+<p class="text-xs text-muted mt-0.5">Age 34 · Milan, Italy</p>
+</div>
+<span class="font-mono tabular-nums text-[10px] font-medium px-1.5 py-0.5 rounded bg-surface-2 text-muted border border-border-subtle">IT · EU</span>
+</div>
+<div class="space-y-1.5 pt-2.5 mt-2.5 border-t border-border-subtle/70 text-xs">
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Role</span>
+<span class="font-medium text-ink">Senior Systems Architect</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Education</span>
+<span class="font-medium text-ink">M.Sc. Politecnico di Milano</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Housing</span>
+<span class="font-medium text-ink">Brera Loft (Owned)</span>
+</div>
+</div>
+</section>
+<!-- 2. Finances & 24m Sparkline -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="font-serif text-sm font-semibold text-ink">Finances &amp; 24m</h3>
+<span class="font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#ECFDF5] text-positive">+€24,800</span>
+</div>
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div class="bg-surface-2/60 rounded p-2 border border-border-subtle/70">
+<div class="text-[11px] text-muted">Cash</div>
+<div class="font-mono tabular-nums text-sm font-semibold text-ink mt-0.5">€42,600</div>
+</div>
+<div class="bg-surface-2/60 rounded p-2 border border-border-subtle/70">
+<div class="text-[11px] text-muted">Net Worth</div>
+<div class="font-mono tabular-nums text-sm font-semibold text-ink mt-0.5">€318,450</div>
+</div>
+</div>
+<div>
+<svg class="w-full h-11 overflow-visible" fill="none" viewbox="0 0 220 44">
+<defs>
+<lineargradient id="sparkGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#166534" stop-opacity="0.18"></stop>
+<stop offset="100%" stop-color="#166534" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<path d="M0 38 L20 35 L40 34 L60 30 L80 27 L100 25 L120 20 L140 18 L160 14 L180 11 L200 8 L220 4 L220 44 L0 44 Z" fill="url(#sparkGrad)"></path>
+<path d="M0 38 L20 35 L40 34 L60 30 L80 27 L100 25 L120 20 L140 18 L160 14 L180 11 L200 8 L220 4" stroke="#166534" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path>
+<circle cx="220" cy="4" fill="#166534" r="2.5"></circle>
+</svg>
+<div class="flex items-center justify-between text-[10px] font-mono tabular-nums text-muted mt-1">
+<span>2058-04</span>
+<span>2060-04</span>
+</div>
+</div>
+</section>
+<!-- 3. Monthly Focus 6-slot Grid -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="font-serif text-sm font-semibold text-ink">Monthly Focus</h3>
+<span class="text-[11px] text-muted">Active</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 mb-2.5" id="focus-grid">
+<button class="focus-btn text-left px-2.5 py-2 rounded border-2 border-primary bg-primary/10 text-xs font-semibold text-primary" type="button">Career</button>
+<button class="focus-btn text-left px-2.5 py-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink" type="button">Family</button>
+<button class="focus-btn text-left px-2.5 py-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink" type="button">Rest</button>
+<button class="focus-btn text-left px-2.5 py-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink" type="button">Social</button>
+<button class="focus-btn text-left px-2.5 py-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink" type="button">Health</button>
+<button class="focus-btn text-left px-2.5 py-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink" type="button">Projects</button>
+</div>
+<div class="pt-2 border-t border-border-subtle/70 text-[11px] font-mono tabular-nums text-muted">
+          +14% Career XP · +6% Load
+        </div>
+</section>
+</aside>
+<!-- CENTER PANE -->
+<main class="flex-1 min-w-0 flex flex-col gap-3">
+<!-- Primary Tabs + World Sub-Nav -->
+<div class="bg-surface border border-border-subtle rounded-lg px-4 pt-2.5 pb-2.5">
+<nav class="flex items-center gap-6 border-b border-border-subtle/70 pb-2 text-sm">
+<a class="text-muted hover:text-ink font-medium pb-2 -mb-2.5 transition-colors" href="#">Story</a>
+<a class="text-muted hover:text-ink font-medium pb-2 -mb-2.5 transition-colors" href="#">Life</a>
+<a class="text-muted hover:text-ink font-medium pb-2 -mb-2.5 transition-colors" href="#">Money</a>
+<a class="text-primary font-semibold border-b-2 border-primary pb-2 -mb-2.5" href="#">World</a>
+<a class="text-muted hover:text-ink font-medium pb-2 -mb-2.5 transition-colors" href="#">People &amp; Power</a>
+</nav>
+<div class="flex items-center gap-1.5 pt-2.5 flex-wrap">
+<button class="px-3 py-1 rounded-full bg-primary text-white text-xs font-medium" type="button">World Atlas</button>
+<button class="px-3 py-1 rounded-full text-muted hover:bg-surface-2 text-xs font-medium transition-colors" type="button">Planners (Visa · City · Tax &amp; FIRE)</button>
+<button class="px-3 py-1 rounded-full text-muted hover:bg-surface-2 text-xs font-medium transition-colors" type="button">World News &amp; Affairs</button>
+</div>
+</div>
+<!-- 1. UNIFIED ATLAS TOP BAR (UP-32 / UP-33) -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3 flex flex-wrap items-center justify-between gap-2.5">
+<!-- Search Input -->
+<div class="relative flex-1 min-w-[260px]">
+<span class="material-symbols-outlined text-[18px] text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded border border-border-subtle bg-canvas/70 text-xs text-ink placeholder:text-muted/80 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Search 186 countries or 1,116 cities by name, ISO3, or region…" type="text"/>
+</div>
+<!-- View Toggle + Choropleth Lens Selector -->
+<div class="flex items-center gap-2">
+<div class="flex items-center bg-surface-2 border border-border-subtle rounded p-0.5 text-xs">
+<button class="px-2.5 py-1 rounded bg-surface text-primary font-semibold shadow-sm" type="button">Map View</button>
+<button class="px-2.5 py-1 rounded text-muted hover:text-ink font-medium" type="button">186-Country Table</button>
+</div>
+<div class="relative">
+<select aria-label="Choropleth Lens" class="h-8 pl-3 pr-8 rounded border border-border-subtle bg-surface text-xs font-medium text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
+<option value="gdp">Economy / GDP</option>
+<option value="col">Cost of Living</option>
+<option value="visa">Visa Access</option>
+<option value="geo">Geopolitics &amp; Exposure</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-muted absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+</div>
+</section>
+<!-- 2. INTERACTIVE VECTOR WORLD MAP + 3. CONTEXTUAL INSPECTOR SIDE PANEL -->
+<section class="bg-surface border border-border-subtle rounded-lg p-4">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+<!-- Left: Vector World Map + Geopolitics Exposure Strip -->
+<div class="lg:col-span-8 flex flex-col gap-2.5">
+<div class="relative bg-canvas border border-border-subtle rounded-lg overflow-hidden min-h-[300px] flex items-center justify-center">
+<!-- Zoom/Pan Controls -->
+<div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 bg-surface/95 border border-border-subtle rounded p-0.5 text-xs font-mono tabular-nums shadow-sm">
+<button class="px-2 py-0.5 rounded hover:bg-surface-2 text-ink" id="zoom-in" title="Zoom In" type="button">+</button>
+<button class="px-2 py-0.5 rounded hover:bg-surface-2 text-ink" id="zoom-out" title="Zoom Out" type="button">−</button>
+<button class="px-2 py-0.5 rounded hover:bg-surface-2 text-muted font-sans" id="zoom-reset" type="button">Reset</button>
+</div>
+<!-- Editorial SVG Choropleth World Map -->
+<svg class="w-full h-full transition-transform duration-200 origin-center" id="world-map-svg" viewbox="0 0 800 380">
+<defs>
+<clippath id="globe-clip">
+<path d="M 110,20 C 260,8 540,8 690,20 C 775,85 785,295 690,360 C 540,372 260,372 110,360 C 15,295 25,85 110,20 Z"></path>
+</clippath>
+</defs>
+<path d="M 110,20 C 260,8 540,8 690,20 C 775,85 785,295 690,360 C 540,372 260,372 110,360 C 15,295 25,85 110,20 Z" fill="#F2EFE8" stroke="#D5CFC2" stroke-width="1"></path>
+<g clip-path="url(#globe-clip)">
+<g fill="none" stroke="#E2DDD1" stroke-dasharray="2 2" stroke-width="0.6">
+<path d="M 20,95 Q 400,88 780,95"></path>
+<line x1="10" x2="790" y1="190" y2="190"></line>
+<path d="M 20,285 Q 400,292 780,285"></path>
+<path d="M 200,15 Q 165,190 200,365"></path>
+<line x1="400" x2="400" y1="10" y2="370"></line>
+<path d="M 600,15 Q 635,190 600,365"></path>
+</g>
+<!-- Countries -->
+<path class="country-path" d="M 86,56 L 104,48 L 136,42 L 178,36 L 214,34 L 242,46 L 254,62 L 236,78 L 244,90 L 222,98 L 198,95 L 182,102 L 154,98 L 122,96 L 102,88 L 90,74 Z M 234,36 L 266,24 L 296,26 L 284,48 L 256,56 Z" data-col="109" data-country="Canada · Toronto" data-gdp="$61,400" data-health="89/100" data-safety="86/100" data-tax="29.4%" data-visa="eTA · 180 Days" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 106,96 L 154,98 L 182,102 L 198,95 L 226,102 L 238,112 L 224,128 L 206,144 L 194,152 L 188,142 L 166,142 L 150,150 L 132,140 L 112,130 L 102,114 Z M 66,64 L 90,62 L 92,78 L 72,76 Z" data-col="126" data-country="United States · New York" data-gdp="$88,200" data-health="78/100" data-safety="72/100" data-tax="31.2%" data-visa="ESTA · 90 Days" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 118,136 L 148,146 L 164,156 L 176,174 L 162,184 L 144,174 L 128,158 Z" data-col="62" data-country="Mexico · Mexico City" data-gdp="$15,800" data-health="68/100" data-safety="54/100" data-tax="22.0%" data-visa="Visa-Free · 180 Days" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 186,188 L 214,184 L 224,202 L 212,222 L 192,216 L 184,202 Z" data-col="48" data-country="Colombia · Bogotá" data-gdp="$8,400" data-health="65/100" data-safety="51/100" data-tax="19.5%" data-visa="Visa-Free · 90 Days" fill="#A7F3D0" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 214,202 L 254,204 L 284,224 L 294,244 L 274,274 L 254,286 L 236,272 L 222,250 L 208,226 Z" data-col="56" data-country="Brazil · São Paulo" data-gdp="$12,900" data-health="69/100" data-safety="52/100" data-tax="24.5%" data-visa="Visa-Free · 90 Days" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 224,276 L 254,286 L 246,324 L 234,348 L 220,342 L 216,304 Z" data-col="51" data-country="Argentina · Buenos Aires" data-gdp="$14,900" data-health="72/100" data-safety="60/100" data-tax="26.0%" data-visa="Visa-Free · 90 Days" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 352,78 L 364,74 L 368,88 L 372,100 L 356,102 L 354,90 Z M 344,86 L 350,86 L 350,96 L 344,96 Z" data-col="119" data-country="United Kingdom · London" data-gdp="$54,600" data-health="85/100" data-safety="79/100" data-tax="33.0%" data-visa="ETA · 180 Days" fill="#1B5E3C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 366,104 L 390,100 L 396,116 L 388,128 L 368,126 L 364,114 Z" data-col="108" data-country="France · Paris" data-gdp="$49,200" data-health="90/100" data-safety="78/100" data-tax="36.5%" data-visa="Visa-Free · EU" fill="#1B5E3C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 392,92 L 414,90 L 418,112 L 404,118 L 392,114 Z" data-col="106" data-country="Germany · Berlin" data-gdp="$58,900" data-health="91/100" data-safety="84/100" data-tax="37.2%" data-visa="Visa-Free · EU" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 396,120 L 412,122 L 424,142 L 418,150 L 408,138 L 398,132 Z" data-col="96" data-country="Italy · Milan" data-gdp="$43,100" data-health="89/100" data-safety="81/100" data-tax="35.8%" data-visa="Citizenship · Home" fill="#1B5E3C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 348,126 L 374,126 L 376,144 L 352,146 L 346,136 Z" data-col="86" data-country="Spain · Madrid" data-gdp="$37,400" data-health="88/100" data-safety="83/100" data-tax="31.5%" data-visa="Visa-Free · EU" fill="#34D399" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 388,116 L 400,116 L 400,124 L 388,124 Z" data-col="148" data-country="Switzerland · Zurich" data-gdp="$104,200" data-health="94/100" data-safety="92/100" data-tax="22.4%" data-visa="Visa-Free · Schengen" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 394,54 L 414,44 L 434,48 L 436,78 L 418,86 L 402,82 Z" data-col="112" data-country="Sweden · Stockholm" data-gdp="$61,800" data-health="92/100" data-safety="88/100" data-tax="39.0%" data-visa="Visa-Free · EU" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 352,156 L 382,154 L 384,172 L 354,174 Z" data-col="44" data-country="Morocco · Casablanca" data-gdp="$4,600" data-health="62/100" data-safety="66/100" data-tax="18.0%" data-visa="Visa-Free · 90 Days" fill="#D1FAE5" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 432,160 L 460,160 L 464,188 L 432,188 Z" data-col="39" data-country="Egypt · Cairo" data-gdp="$4,100" data-health="60/100" data-safety="59/100" data-tax="17.5%" data-visa="e-Visa · 30 Days" fill="#D1FAE5" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 386,202 L 416,202 L 414,228 L 386,226 Z" data-col="41" data-country="Nigeria · Lagos" data-gdp="$2,300" data-health="52/100" data-safety="46/100" data-tax="15.0%" data-visa="Visa Required" fill="#D1FAE5" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 424,284 L 462,280 L 460,318 L 430,322 Z" data-col="51" data-country="South Africa · Cape Town" data-gdp="$7,100" data-health="64/100" data-safety="49/100" data-tax="24.0%" data-visa="Visa-Free · 90 Days" fill="#A7F3D0" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 468,154 L 508,154 L 520,182 L 488,194 L 468,176 Z" data-col="92" data-country="Saudi Arabia · Riyadh" data-gdp="$36,200" data-health="79/100" data-safety="82/100" data-tax="5.0%" data-visa="e-Visa · 90 Days" fill="#34D399" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 538,162 L 578,160 L 594,186 L 568,226 L 552,216 L 542,186 Z" data-col="36" data-country="India · Bengaluru" data-gdp="$3,850" data-health="64/100" data-safety="65/100" data-tax="19.0%" data-visa="e-Visa · 30 Days" fill="#D1FAE5" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 556,104 L 622,96 L 656,112 L 662,144 L 634,164 L 594,164 L 562,144 Z" data-col="68" data-country="China · Shanghai" data-gdp="$16,400" data-health="78/100" data-safety="84/100" data-tax="23.5%" data-visa="Visa-Free · 15 Days" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path country-selected" d="M 680,114 L 696,110 L 698,136 L 678,148 L 672,140 Z" data-col="98" data-country="Japan · Tokyo" data-gdp="$41,800" data-health="93/100" data-safety="94/100" data-tax="31.5%" data-visa="Visa-Free · 90 Days" fill="#1B5E3C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 656,122 L 668,122 L 668,138 L 656,138 Z" data-col="102" data-country="South Korea · Seoul" data-gdp="$38,900" data-health="91/100" data-safety="90/100" data-tax="28.0%" data-visa="K-ETA · 90 Days" fill="#34D399" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 614,218 L 624,218 L 624,226 L 614,226 Z" data-col="138" data-country="Singapore · Singapore" data-gdp="$91,400" data-health="95/100" data-safety="96/100" data-tax="14.5%" data-visa="Visa-Free · 90 Days" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 624,264 L 674,256 L 708,268 L 716,302 L 686,322 L 642,312 L 622,292 Z" data-col="122" data-country="Australia · Sydney" data-gdp="$68,500" data-health="90/100" data-safety="87/100" data-tax="32.0%" data-visa="eVisitor · 90 Days" fill="#0F5C8C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<path class="country-path" d="M 738,308 L 754,304 L 752,334 L 732,336 Z" data-col="114" data-country="New Zealand · Auckland" data-gdp="$51,900" data-health="89/100" data-safety="89/100" data-tax="28.5%" data-visa="NZeTA · 90 Days" fill="#1B5E3C" stroke="#FFFFFF" stroke-width="0.7"></path>
+<!-- Geopolitical Alert Markers -->
+<circle cx="445" cy="148" fill="#B44B2A" r="3.5" stroke="#FFFFFF" stroke-width="1"></circle>
+<circle cx="478" cy="166" fill="#B44B2A" r="3.5" stroke="#FFFFFF" stroke-width="1"></circle>
+</g>
+</svg>
+<!-- Docked Legend -->
+<div class="absolute bottom-2.5 left-2.5 bg-surface/95 border border-border-subtle rounded px-2.5 py-1.5 shadow-sm">
+<div class="text-[10px] font-medium text-muted mb-1">Economy / GDP per Capita</div>
+<div class="flex items-center gap-1.5">
+<span class="font-mono tabular-nums text-[10px] text-muted">$1k</span>
+<div class="w-24 h-2 rounded-sm" style="background: linear-gradient(to right, #D1FAE5, #34D399, #1B5E3C, #0F5C8C);"></div>
+<span class="font-mono tabular-nums text-[10px] text-muted">$90k+</span>
+<span class="ml-2 inline-flex items-center gap-1 text-[10px] text-muted">
+<span class="w-2 h-2 rounded-full bg-terracotta"></span>Alert
+                  </span>
+</div>
+</div>
+</div>
+<!-- Compact Plain-Language "Your Global Exposure" Strip -->
+<div class="bg-surface-2/70 border border-border-subtle rounded px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink">
+<span class="font-semibold text-primary">Your Global Exposure:</span>
+<span>Passport Strength: <strong class="font-medium">Italian · 189 Visa-Free</strong></span>
+<span class="text-border-subtle">|</span>
+<span>Active Sanctions/Travel Alerts: <strong class="font-medium text-positive">0 affecting your assets</strong></span>
+<span class="text-border-subtle">|</span>
+<span>Active Trade/Alliance Blocs: <strong class="font-medium">EU / Schengen</strong></span>
+</div>
+</div>
+<!-- Right: Contextual Country & City Inspector Side Panel -->
+<div class="lg:col-span-4 bg-surface-2/50 border border-border-subtle rounded-lg p-3.5 flex flex-col justify-between">
+<div>
+<div class="flex items-start justify-between gap-2 pb-2.5 border-b border-border-subtle">
+<div>
+<h4 class="font-serif text-base font-semibold text-ink leading-tight" id="inspector-name">Japan · Tokyo</h4>
+<p class="text-[11px] font-mono text-muted mt-0.5">1,116-City Atlas</p>
+</div>
+<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#ECFDF5] text-positive border border-positive/20 whitespace-nowrap" id="inspector-visa">Visa-Free · 90 Days</span>
+</div>
+<!-- Crisp Economy KPIs -->
+<div class="space-y-2 py-3 text-xs">
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">GDP / cap</span>
+<span class="font-mono tabular-nums font-semibold text-ink" id="inspector-gdp">$41,800</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">CoL Index</span>
+<span class="font-mono tabular-nums font-medium text-ink" id="inspector-col">98</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Effective Tax</span>
+<span class="font-mono tabular-nums font-medium text-ink" id="inspector-tax">31.5%</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Healthcare</span>
+<span class="font-mono tabular-nums font-medium text-positive" id="inspector-health">93/100</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-muted">Safety</span>
+<span class="font-mono tabular-nums font-medium text-positive" id="inspector-safety">94/100</span>
+</div>
+</div>
+</div>
+<!-- Context-Valid Action Buttons -->
+<div class="grid grid-cols-1 gap-1.5 pt-2.5 border-t border-border-subtle">
+<button class="w-full h-8 px-3 rounded bg-primary hover:bg-primary-hover text-white text-xs font-medium transition-colors" type="button">
+                Study Japanese
+              </button>
+<button class="w-full h-8 px-3 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink transition-colors" type="button">
+                Book Trip / Tourism
+              </button>
+<div class="grid grid-cols-2 gap-1.5">
+<button class="h-8 px-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink transition-colors whitespace-nowrap" type="button">
+                  Check / Apply Visa
+                </button>
+<button class="h-8 px-2 rounded border border-border-subtle bg-surface hover:bg-surface-2 text-xs font-medium text-ink transition-colors whitespace-nowrap" type="button">
+                  Plan Relocation
+                </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. RELOCATED PLANNERS QUICK STRIP (UP-28) -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3">
+<div class="flex items-center justify-between mb-2">
+<h3 class="font-serif text-sm font-semibold text-ink">Relocated Planners</h3>
+<span class="text-[11px] text-muted">Quick Links</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+<a class="group flex items-center justify-between p-2.5 rounded border border-border-subtle bg-canvas/60 hover:bg-surface-2 transition-colors" href="#">
+<div>
+<div class="text-xs font-semibold text-ink group-hover:text-primary transition-colors">Visa Matrix</div>
+<div class="text-[11px] text-muted">189 Visa-Free · Work &amp; Residency</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-muted group-hover:text-primary">arrow_forward</span>
+</a>
+<a class="group flex items-center justify-between p-2.5 rounded border border-border-subtle bg-canvas/60 hover:bg-surface-2 transition-colors" href="#">
+<div>
+<div class="text-xs font-semibold text-ink group-hover:text-primary transition-colors">City Compare</div>
+<div class="text-[11px] text-muted">Milan vs Tokyo vs Zurich</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-muted group-hover:text-primary">arrow_forward</span>
+</a>
+<a class="group flex items-center justify-between p-2.5 rounded border border-border-subtle bg-canvas/60 hover:bg-surface-2 transition-colors" href="#">
+<div>
+<div class="text-xs font-semibold text-ink group-hover:text-primary transition-colors">Cross-Country Tax &amp; FIRE</div>
+<div class="text-[11px] text-muted">Treaties · Effective Rates</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-muted group-hover:text-primary">arrow_forward</span>
+</a>
+</div>
+</section>
+</main>
+<!-- RIGHT SIDEBAR (272px) -->
+<aside class="w-[272px] shrink-0 flex flex-col gap-3">
+<!-- 1. Active Opportunities (2) -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="font-serif text-sm font-semibold text-ink">Active Opportunities</h3>
+<span class="font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded bg-surface-2 text-ink border border-border-subtle">2</span>
+</div>
+<div class="space-y-2">
+<div class="p-2.5 rounded border border-border-subtle bg-canvas/60">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-ink">Tokyo Architecture Summit</span>
+<span class="font-mono text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded">2060-06</span>
+</div>
+<p class="text-[11px] text-muted mt-1">Keynote invite · +18% Network</p>
+</div>
+<div class="p-2.5 rounded border border-border-subtle bg-canvas/60">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-ink">Zurich Advisory Seat</span>
+<span class="font-mono text-[10px] text-warning bg-[#FEF3C7] px-1.5 py-0.5 rounded">14d left</span>
+</div>
+<p class="text-[11px] text-muted mt-1">Part-time board · +€1,400/mo</p>
+</div>
+</div>
+</section>
+<!-- 2. Tier-1 Vitals (3-bar: Health, Stress, Load — NO Resilience, NO Switch-Focus) -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="font-serif text-sm font-semibold text-ink">Tier-1 Vitals</h3>
+<span class="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Live
+          </span>
+</div>
+<div class="space-y-3">
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="text-muted">Health</span>
+<span class="font-mono tabular-nums font-medium text-ink">92%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-positive rounded-full" style="width: 92%;"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="text-muted">Stress</span>
+<span class="font-mono tabular-nums font-medium text-ink">21%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-chart-1 rounded-full" style="width: 21%;"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-1">
+<span class="text-muted">Load</span>
+<span class="font-mono tabular-nums font-medium text-ink">34/95</span>
+</div>
+<div class="w-full h-1.5 bg-surface-2 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 36%;"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Close Bonds -->
+<section class="bg-surface border border-border-subtle rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<h3 class="font-serif text-sm font-semibold text-ink">Close Bonds</h3>
+<span class="font-mono tabular-nums text-[11px] text-muted">4</span>
+</div>
+<div class="divide-y divide-border-subtle/70">
+<div class="py-2 first:pt-0 flex items-center justify-between gap-2">
+<div>
+<div class="text-xs font-medium text-ink">Matteo Conti</div>
+<div class="text-[11px] text-muted">Partner · Age 35</div>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive">94%</span>
+</div>
+<div class="py-2 flex items-center justify-between gap-2">
+<div>
+<div class="text-xs font-medium text-ink">Chiara Moretti</div>
+<div class="text-[11px] text-muted">Mother · Age 62</div>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive">89%</span>
+</div>
+<div class="py-2 flex items-center justify-between gap-2">
+<div>
+<div class="text-xs font-medium text-ink">Kenji Sato</div>
+<div class="text-[11px] text-muted">Mentor · Age 48</div>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-positive">83%</span>
+</div>
+<div class="py-2 last:pb-0 flex items-center justify-between gap-2">
+<div>
+<div class="text-xs font-medium text-ink">Giulia Ferri</div>
+<div class="text-[11px] text-muted">Best Friend · Age 34</div>
+</div>
+<span class="font-mono tabular-nums text-xs font-semibold text-muted">78%</span>
+</div>
+</div>
+</section>
+</aside>
+</div>
+<!-- 32PX CLEAN FOOTER -->
+<footer class="sticky bottom-0 z-30 bg-surface border-t border-border-subtle flex items-center justify-between w-full px-4 h-8 text-xs shrink-0">
+<!-- Left: Keyboard Shortcut Hints -->
+<div class="flex items-center gap-3 font-mono tabular-nums text-muted">
+<button class="hover:text-ink transition-colors flex items-center gap-1" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-subtle rounded">Space</kbd>
+<span class="font-sans text-[11px]">+1m</span>
+</button>
+<button class="hover:text-ink transition-colors flex items-center gap-1" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-subtle rounded">/</kbd>
+<span class="font-sans text-[11px]">Actions</span>
+</button>
+<button class="hover:text-ink transition-colors flex items-center gap-1" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-subtle rounded">F5</kbd>
+<span class="font-sans text-[11px]">New Life</span>
+</button>
+<button class="hover:text-ink transition-colors flex items-center gap-1" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-subtle rounded">B</kbd>
+<span class="font-sans text-[11px]">Book/Log</span>
+</button>
+<button class="hover:text-ink transition-colors flex items-center gap-1" type="button">
+<kbd class="px-1.5 py-0.5 text-[10px] bg-surface-2 border border-border-subtle rounded">F2</kbd>
+<span class="font-sans text-[11px]">Settings</span>
+</button>
+</div>
+<!-- Right: In Progress (2), Notifications (3), Quiet Version Stamp -->
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-[11px] font-medium text-ink hover:bg-surface-3 transition-colors" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>In Progress (2)</span>
+</button>
+<button class="relative inline-flex items-center gap-1 text-muted hover:text-ink transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">notifications</span>
+<span class="font-mono text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-terracotta text-white leading-tight">3</span>
+</button>
+<span class="text-border-subtle">|</span>
+<span class="font-mono tabular-nums text-[11px] text-muted">Birthseed v2.24.0</span>
+</div>
+</footer>
+<script>
+    // Country selection on SVG map
+    const countryPaths = document.querySelectorAll('.country-path');
+    const inspectorName = document.getElementById('inspector-name');
+    const inspectorGdp = document.getElementById('inspector-gdp');
+    const inspectorCol = document.getElementById('inspector-col');
+    const inspectorTax = document.getElementById('inspector-tax');
+    const inspectorHealth = document.getElementById('inspector-health');
+    const inspectorSafety = document.getElementById('inspector-safety');
+    const inspectorVisa = document.getElementById('inspector-visa');
+
+    countryPaths.forEach(path => {
+      path.addEventListener('click', () => {
+        countryPaths.forEach(p => p.classList.remove('country-selected'));
+        path.classList.add('country-selected');
+        inspectorName.textContent = path.dataset.country;
+        inspectorGdp.textContent = path.dataset.gdp;
+        inspectorCol.textContent = path.dataset.col;
+        inspectorTax.textContent = path.dataset.tax;
+        inspectorHealth.textContent = path.dataset.health;
+        inspectorSafety.textContent = path.dataset.safety;
+        inspectorVisa.textContent = path.dataset.visa;
+      });
+    });
+
+    // Zoom controls
+    const mapSvg = document.getElementById('world-map-svg');
+    let currentScale = 1;
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      currentScale = Math.min(2.5, currentScale + 0.25);
+      mapSvg.style.transform = `scale(${currentScale})`;
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      currentScale = Math.max(1, currentScale - 0.25);
+      mapSvg.style.transform = `scale(${currentScale})`;
+    });
+    document.getElementById('zoom-reset').addEventListener('click', () => {
+      currentScale = 1;
+      mapSvg.style.transform = 'scale(1)';
+    });
+
+    // Monthly Focus interactive grid
+    const focusBtns = document.querySelectorAll('.focus-btn');
+    focusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        focusBtns.forEach(b => {
+          b.classList.remove('border-2', 'border-primary', 'bg-primary/10', 'font-semibold', 'text-primary');
+          b.classList.add('border', 'border-border-subtle', 'bg-surface', 'font-medium', 'text-ink');
+        });
+        btn.classList.remove('border', 'border-border-subtle', 'bg-surface', 'font-medium', 'text-ink');
+        btn.classList.add('border-2', 'border-primary', 'bg-primary/10', 'font-semibold', 'text-primary');
+      });
+    });
+
+    // Speed pills interactive state
+    const speedPills = document.querySelectorAll('.speed-pill');
+    speedPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        speedPills.forEach(p => {
+          p.classList.remove('bg-surface', 'text-primary', 'font-semibold', 'shadow-sm');
+          p.classList.add('text-muted');
+        });
+        pill.classList.remove('text-muted');
+        pill.classList.add('bg-surface', 'text-primary', 'font-semibold', 'shadow-sm');
+      });
+    });
+  </script>
+</body></html>

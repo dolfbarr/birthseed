@@ -4,7 +4,7 @@ storylets:
     title_key: "modern.story.v2230_flea_market.title"
     body_key: "modern.story.v2230_flea_market.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 18
     max_age: 88
@@ -29,7 +29,8 @@ storylets:
     title_key: "modern.story.v2230_first_frost.title"
     body_key: "modern.story.v2230_first_frost.body"
     category: "life"
-    critical: false
+    critical: true
+    required_tags: ["climate_temperate_cold"]
     cooldown_ticks: 60
     min_age: 14
     max_age: 95
@@ -55,7 +56,7 @@ storylets:
     title_key: "modern.story.v2230_cohousing_potluck.title"
     body_key: "modern.story.v2230_cohousing_potluck.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 90
@@ -81,7 +82,7 @@ storylets:
     title_key: "modern.story.v2230_liveaboard_squall.title"
     body_key: "modern.story.v2230_liveaboard_squall.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 85
@@ -106,7 +107,7 @@ storylets:
     title_key: "modern.story.v2230_homestead_harvest.title"
     body_key: "modern.story.v2230_homestead_harvest.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 95
@@ -133,7 +134,7 @@ storylets:
     title_key: "modern.story.v2230_craft_breakthrough.title"
     body_key: "modern.story.v2230_craft_breakthrough.body"
     category: "life"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 18
     max_age: 95

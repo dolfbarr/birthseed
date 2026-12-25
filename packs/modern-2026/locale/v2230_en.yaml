@@ -150,6 +150,8 @@ strings:
     text: "Sanctuary Calm"
   modern.v2230.moodlet.magnum_opus_pride:
     text: "Magnum Opus Pride"
+  modern.v2230.moodlet.youth_pocket_joy:
+    text: "Pocket Money Treat"
 
   # Signature Personal Rituals (O2)
   modern.v2230.ritual.dawn_5k_run.name:
@@ -618,3 +620,13 @@ strings:
     text: "Decor"
   ui.v2230.housing.homestead:
     text: "Homestead"
+  modern.err.requires_coastal_city:
+    text: "Requires living in a coastal city with direct sea or marina access."
+  modern.err.parent_not_elder_eligible:
+    text: "Elder care arrangements apply to parents age 65+ or with an active care need."
+  modern.v2230.prereq.coastal_city:
+    text: "Coastal city"
+  modern.v2230.prereq.aging_parent:
+    text: "Aging parent (65+)"
+  ui.mob.citizen_status_line:
+    text: "Passports: {{.Passports}} · Tax: {{.Tax}} · 12m Stay: {{.Stay}}/6m · Status: Citizen"

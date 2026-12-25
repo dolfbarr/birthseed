@@ -339,6 +339,13 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			menuTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.hosp.menu."+opsNorm.MenuTier, nil))
 		}
 
+		maxHC := archSpec.MaxHeadcount
+		if maxHC <= 0 {
+			maxHC = 250
+		}
+		maxHireStep := max(12, fc.Headcount)
+		onboardingPerHire, _ := kernel.MulDiv(scaledWage, 50, 100)
+
 		out = append(out, BusinessRow{
 			BusinessID:             ent.ID,
 			Name:                   e.RenderTextRef(lang, ent.NameRef),
@@ -358,6 +365,10 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			CityName:               cityName,
 			Currency:               fc.Currency,
 			Symbol:                 e.currencySymbol(fc.Currency),
+			Cash:                   bizCash,
+			OnboardingCostPerHire:  onboardingPerHire,
+			MaxHeadcount:           maxHC,
+			MaxHireStep:            maxHireStep,
 			Headcount:              fc.Headcount,
 			HasGM:                  fc.HasGM,
 			PricingLever:           fc.PricingLever,

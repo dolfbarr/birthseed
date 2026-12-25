@@ -90,31 +90,32 @@ type ActionPreviewDTO struct {
 // TickDeltaDTO is a sequenced incremental update returned by Advance/Step for reactive clients.
 // Clients detecting a gap (FromSeq != lastSeenSeq) trigger a full paginated resync.
 type TickDeltaDTO struct {
-	WireVersion         int             `json:"wire_version,omitempty"`
-	TimelineID          string          `json:"timeline_id,omitempty"`
-	ActiveActorID       EntityIDStr     `json:"active_actor_id,omitempty"`
-	FromSeq             uint64          `json:"from_seq"`
-	ToSeq               uint64          `json:"to_seq"`
-	Tick                kernel.Tick     `json:"tick"`
-	Date                string          `json:"date"`
-	TicksExecuted       int64           `json:"ticks_executed"`
-	PausedByInterrupt   bool            `json:"paused_by_interrupt"`
-	PausedByMilestone   bool            `json:"paused_by_milestone,omitempty"`
-	PausedReason        string          `json:"paused_reason,omitempty"`
-	Notice              *LocalizedText  `json:"notice,omitempty"`
-	HeadInterrupt       *InterruptDTO   `json:"head_interrupt,omitempty"`
-	OpportunitiesCount  int             `json:"opportunities_count,omitempty"`
-	AutopilotEnabled    bool            `json:"autopilot_enabled,omitempty"`
-	AutopilotPreset     string          `json:"autopilot_preset,omitempty"`
-	AutopilotPausedNote string          `json:"autopilot_paused_note,omitempty"`
-	PendingInterrupts   int             `json:"pending_interrupts"`
-	NewChronicle        []LocalizedText `json:"new_chronicle,omitempty"`
-	NetWorthUSD         MoneyDTO        `json:"net_worth_usd"`
-	CashLocal           *MoneyDTO       `json:"cash_local,omitempty"`
-	AgeYears            int             `json:"age_years,omitempty"`
-	Alive               bool            `json:"alive"`
-	Health              float64         `json:"health"`
-	Stress              float64         `json:"stress"`
+	WireVersion         int                     `json:"wire_version,omitempty"`
+	TimelineID          string                  `json:"timeline_id,omitempty"`
+	ActiveActorID       EntityIDStr             `json:"active_actor_id,omitempty"`
+	FromSeq             uint64                  `json:"from_seq"`
+	ToSeq               uint64                  `json:"to_seq"`
+	Tick                kernel.Tick             `json:"tick"`
+	Date                string                  `json:"date"`
+	TicksExecuted       int64                   `json:"ticks_executed"`
+	PausedByInterrupt   bool                    `json:"paused_by_interrupt"`
+	PausedByMilestone   bool                    `json:"paused_by_milestone,omitempty"`
+	PausedReason        string                  `json:"paused_reason,omitempty"`
+	Notice              *LocalizedText          `json:"notice,omitempty"`
+	HeadInterrupt       *InterruptDTO           `json:"head_interrupt,omitempty"`
+	OpportunitiesCount  int                     `json:"opportunities_count,omitempty"`
+	AutopilotEnabled    bool                    `json:"autopilot_enabled,omitempty"`
+	AutopilotPreset     string                  `json:"autopilot_preset,omitempty"`
+	AutopilotPausedNote string                  `json:"autopilot_paused_note,omitempty"`
+	PendingInterrupts   int                     `json:"pending_interrupts"`
+	NewChronicle        []LocalizedText         `json:"new_chronicle,omitempty"`
+	NewChronicleEntries []ChronicleEntryWireDTO `json:"new_chronicle_entries,omitempty"`
+	NetWorthUSD         MoneyDTO                `json:"net_worth_usd"`
+	CashLocal           *MoneyDTO               `json:"cash_local,omitempty"`
+	AgeYears            int                     `json:"age_years,omitempty"`
+	Alive               bool                    `json:"alive"`
+	Health              float64                 `json:"health"`
+	Stress              float64                 `json:"stress"`
 }
 
 // LocaleEntryDTO exposes full plural and morphological metadata for a single i18n entry.
@@ -136,6 +137,7 @@ type LocaleCatalogDTO struct {
 
 // LifeBookStatDeltaDTO pairs a chapter summary label with a formatted value.
 type LifeBookStatDeltaDTO struct {
+	Kind  string `json:"kind,omitempty"`
 	Label string `json:"label"`
 	Value string `json:"value"`
 }

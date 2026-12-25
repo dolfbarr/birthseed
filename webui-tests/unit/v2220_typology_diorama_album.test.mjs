@@ -134,7 +134,7 @@ test('v2.22.0 Electron PDF IPC bridge and release version parity', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'desktop/electron/package.json'), 'utf8'));
   const siteApp = fs.readFileSync(path.join(repoRoot, 'site/app.js'), 'utf8');
   const siteHtml = fs.readFileSync(path.join(repoRoot, 'site/index.html'), 'utf8');
-  assert.match(pkg.version, /^2\.(22|23)\.\d+$/);
-  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(22|23)\.\d+'/);
-  assert.match(siteHtml, /"softwareVersion": "2\.(22|23)\.\d+"/);
+  assert.match(pkg.version, /^(?:2\.2[2-9]|[3-9]\.\d+)\.\d+$/);
+  assert.match(siteApp, /DEFAULT_TAG = 'v(?:2\.2[2-9]|[3-9]\.\d+)\.\d+'/);
+  assert.match(siteHtml, /"softwareVersion": "(?:2\.2[2-9]|[3-9]\.\d+)\.\d+"/);
 });

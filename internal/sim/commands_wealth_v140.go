@@ -298,11 +298,15 @@ type FundFamilyOfficePayload struct {
 }
 
 type fundFOPlan struct {
-	ActorID  kernel.EntityID
-	FOID     kernel.EntityID
-	Currency kernel.ResourceID
-	Amount   kernel.Amount
-	Withdraw bool
+	ActorID      kernel.EntityID
+	FOID         kernel.EntityID
+	Currency     kernel.ResourceID
+	Amount       kernel.Amount
+	Withdraw     bool
+	HostCGT      kernel.Amount
+	TreasuryID   kernel.EntityID
+	USCGT        kernel.Amount
+	USTreasuryID kernel.EntityID
 }
 
 type fundFamilyOfficeHandler struct{ eng *Engine }
@@ -331,12 +335,39 @@ func (h *fundFamilyOfficeHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: amount must be > 0", ErrInvalidCommand)
 	}
+	var hostCGT, usCGT kernel.Amount
+	var treasuryID, usTreasuryID kernel.EntityID
 	if p.Withdraw {
 		nav, liquid := modern.ComputeFamilyOfficeNAV(state, h.eng.Components, foID, fo.Currency)
 		gpEq := modern.ComputeFamilyOfficeGPEquity(nav, fo)
 		maxW := min(liquid, gpEq)
+		// E-P0-8: Enforce GP minimum skin-in-the-game floor whenever external LPs are invested.
+		if fo.ExternalLPCapital > 0 {
+			minGPRequired := fo.ExternalLPCapital / modern.FOMaxLPToGPRatio
+			minFloorLocal := modern.ConvertCurrencyFX(state, 10_000_000, kernel.ReserveCurrency, fo.Currency) // $100K USD floor
+			if minGPRequired < minFloorLocal {
+				minGPRequired = minFloorLocal
+			}
+			availAboveFloor := max(kernel.Amount(0), gpEq-minGPRequired)
+			if p.Amount > availAboveFloor {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:    wire.ActionStatusBlocked,
+					PrereqKey: "modern.prereq.fo_gp_skin_in_game",
+					Detail:    "fo_gp_skin_in_game_floor",
+				}
+			}
+		}
 		if p.Amount > maxW {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: p.Amount, RequiredCcy: fo.Currency, Detail: "fo_insufficient_gp_liquidity"}
+		}
+		// Tax realized profit portion exceeding contributed GP capital as capital gain.
+		if p.Amount > fo.GPCapital {
+			gain := p.Amount - fo.GPCapital
+			hostCGT, treasuryID, usCGT, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, fo.CountryID, gain, 12, false)
+			if hostCGT+usCGT > p.Amount {
+				hostCGT = min(hostCGT, p.Amount)
+				usCGT = p.Amount - hostCGT
+			}
 		}
 	} else {
 		if !canAffordWithAutoFX(state, actor.ID, fo.Currency, cc.Currency, p.Amount) {
@@ -347,8 +378,9 @@ func (h *fundFamilyOfficeHandler) Plan(state *kernel.WorldState, payload json.Ra
 	after := bal - p.Amount
 	delta := "-" + h.eng.FormatDisplayMoney(p.Amount, fo.Currency)
 	if p.Withdraw {
-		after = bal + p.Amount
-		delta = "+" + h.eng.FormatDisplayMoney(p.Amount, fo.Currency)
+		netW := p.Amount - hostCGT - usCGT
+		after = bal + netW
+		delta = "+" + h.eng.FormatDisplayMoney(netW, fo.Currency)
 	}
 	return ActionPlan{
 		CommandType: CmdFundFamilyOffice,
@@ -358,8 +390,11 @@ func (h *fundFamilyOfficeHandler) Plan(state *kernel.WorldState, payload json.Ra
 			After:  h.eng.FormatDisplayMoney(after, fo.Currency),
 			Delta:  delta,
 		}},
-		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: fundFOPlan{ActorID: actor.ID, FOID: foID, Currency: fo.Currency, Amount: p.Amount, Withdraw: p.Withdraw},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: fundFOPlan{
+			ActorID: actor.ID, FOID: foID, Currency: fo.Currency, Amount: p.Amount, Withdraw: p.Withdraw,
+			HostCGT: hostCGT, TreasuryID: treasuryID, USCGT: usCGT, USTreasuryID: usTreasuryID,
+		},
 	}, nil
 }
 
@@ -377,6 +412,16 @@ func (h *fundFamilyOfficeHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	if p.Withdraw {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.FOID, p.ActorID, p.Currency, p.Amount, "fo:gp_withdrawal", false); err != nil {
 			return err
+		}
+		if p.HostCGT > 0 && p.TreasuryID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCGT, "tax:fo_gp_cgt", false); err != nil {
+				return err
+			}
+		}
+		if p.USCGT > 0 && p.USTreasuryID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCGT, "tax:us_cbt_cap_gains", false); err != nil {
+				return err
+			}
 		}
 		fo.GPCapital = max(kernel.Amount(0), fo.GPCapital-p.Amount)
 	} else {
@@ -526,15 +571,20 @@ type FOAllocatePayload struct {
 }
 
 type foAllocatePlan struct {
-	ActorID    kernel.EntityID
-	FOID       kernel.EntityID
-	MarketID   kernel.EntityID
-	Currency   kernel.ResourceID
-	BuyAmount  kernel.Amount
-	BuyMillis  int64
-	SellMillis int64
-	SellGross  kernel.Amount
-	RelID      kernel.RelationID
+	ActorID            kernel.EntityID
+	FOID               kernel.EntityID
+	MarketID           kernel.EntityID
+	Currency           kernel.ResourceID
+	BuyAmount          kernel.Amount
+	BuyMillis          int64
+	SellMillis         int64
+	SellGross          kernel.Amount
+	FlowUSD            kernel.Amount
+	HostCapGainsTax    kernel.Amount
+	USCapGainsResidual kernel.Amount
+	TreasuryID         kernel.EntityID
+	USTreasuryID       kernel.EntityID
+	RelID              kernel.RelationID
 }
 
 type foAllocateHandler struct{ eng *Engine }
@@ -565,15 +615,22 @@ func (h *foAllocateHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if !okM || mc.Price <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: invalid market", ErrInvalidCommand)
 	}
+	fx := state.Ledger.FXRates[mc.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
 	if p.BuyAmount > 0 {
-		if !canAffordWithAutoFX(state, foID, mc.Currency, fo.Currency, p.BuyAmount) {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: p.BuyAmount, RequiredCcy: mc.Currency, Detail: "fo_insufficient_cash"}
-		}
 		millis, _ := kernel.MulDiv(p.BuyAmount, 1000, int64(mc.Price))
 		if millis <= 0 {
 			return ActionPlan{}, fmt.Errorf("%w: buy amount too small", ErrInvalidCommand)
 		}
-		actualCost, _ := kernel.MulDiv(mc.Price, int64(millis), 1000)
+		baseCost, _ := kernel.MulDiv(mc.Price, int64(millis), 1000)
+		flowUSD := kernel.Amount(math.Round(float64(baseCost) / fx))
+		slipBps := 10_000 + computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, mc.MarketDepthUSD, true)
+		actualCost, _ := kernel.MulDiv(baseCost, slipBps, 10_000)
+		if !canAffordWithAutoFX(state, foID, mc.Currency, fo.Currency, actualCost) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: actualCost, RequiredCcy: mc.Currency, Detail: "fo_insufficient_cash"}
+		}
 		return ActionPlan{
 			CommandType: CmdFOAllocate,
 			GuaranteedDeltas: []PlanDelta{{
@@ -582,8 +639,11 @@ func (h *foAllocateHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 				After:  h.eng.FormatDisplayMoney(state.Ledger.Balance(foID, mc.Currency)-actualCost, mc.Currency),
 				Delta:  "-" + h.eng.FormatDisplayMoney(actualCost, mc.Currency),
 			}},
-			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-			InternalData: foAllocatePlan{ActorID: actor.ID, FOID: foID, MarketID: p.MarketID, Currency: mc.Currency, BuyAmount: actualCost, BuyMillis: int64(millis)},
+			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+			InternalData: foAllocatePlan{
+				ActorID: actor.ID, FOID: foID, MarketID: p.MarketID, Currency: mc.Currency,
+				BuyAmount: actualCost, BuyMillis: int64(millis), FlowUSD: flowUSD,
+			},
 		}, nil
 	}
 	if p.SellMillis > 0 {
@@ -592,22 +652,78 @@ func (h *foAllocateHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{}, fmt.Errorf("%w: FO does not hold market %d", ErrInvalidCommand, p.MarketID)
 		}
 		rel := state.Graph.Get(rels[0])
+		if rel.Meta["frozen_by"] > 0 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusBlocked,
+				PrereqKey: "modern.prereq.sanctions_asset_frozen",
+				Detail:    "sanctions_asset_frozen",
+			}
+		}
+		if mc.IsCompanyListing && mc.FounderID == actor.ID && state.Clock.Tick < mc.FounderLockupUntil {
+			left := int(mc.FounderLockupUntil - state.Clock.Tick)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: left,
+				Detail:         "ipo_lockup",
+			}
+		}
 		owned := int64(rel.Meta["qty_millis"])
 		sellM := min(p.SellMillis, owned)
 		if sellM <= 0 {
 			return ActionPlan{}, fmt.Errorf("%w: nothing to sell", ErrInvalidCommand)
 		}
-		gross, _ := kernel.MulDiv(mc.Price, sellM, 1000)
+		baseGross, _ := kernel.MulDiv(mc.Price, sellM, 1000)
+		flowUSD := kernel.Amount(math.Round(float64(baseGross) / fx))
+		sellSlipBps := computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, mc.MarketDepthUSD, false)
+		gross, _ := kernel.MulDiv(baseGross, 10_000-sellSlipBps, 10_000)
+		if gross <= 0 {
+			return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
+		}
+		// E-P0-8: Enforce Capital Gains Tax on realized FO equity gains.
+		var capTax, hostCapTax, usResidual kernel.Amount
+		var treasuryID, usTreasuryID kernel.EntityID
+		basisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(sellM) / math.Max(1, float64(owned)))))
+		if gross > basisPortion {
+			gain := gross - basisPortion
+			if fo.TaxLedger != nil {
+				availLoss := fo.TaxLedger.YTDRealizedLoss[mc.Currency] + fo.TaxLedger.LossCarryforward[mc.Currency]
+				if availLoss >= gain {
+					gain = 0
+				} else {
+					gain -= availLoss
+				}
+			}
+			if gain > 0 {
+				acqTick := rel.Meta["acquired_tick"]
+				if acqTick <= 0 {
+					acqTick = float64(rel.CreatedAt)
+				}
+				heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
+				hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
+				capTax = hostCapTax + usResidual
+				if capTax > gross {
+					capTax = gross
+					hostCapTax = min(hostCapTax, capTax)
+					usResidual = capTax - hostCapTax
+				}
+			}
+		}
+		netProceeds := gross - capTax
 		return ActionPlan{
 			CommandType: CmdFOAllocate,
 			GuaranteedDeltas: []PlanDelta{{
 				Label:  kernel.NewTextRef("modern.delta.fo_aum", nil),
 				Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(foID, mc.Currency), mc.Currency),
-				After:  h.eng.FormatDisplayMoney(state.Ledger.Balance(foID, mc.Currency)+gross, mc.Currency),
-				Delta:  "+" + h.eng.FormatDisplayMoney(gross, mc.Currency),
+				After:  h.eng.FormatDisplayMoney(state.Ledger.Balance(foID, mc.Currency)+netProceeds, mc.Currency),
+				Delta:  "+" + h.eng.FormatDisplayMoney(netProceeds, mc.Currency),
 			}},
-			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-			InternalData: foAllocatePlan{ActorID: actor.ID, FOID: foID, MarketID: p.MarketID, Currency: mc.Currency, SellMillis: sellM, SellGross: gross, RelID: rels[0]},
+			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+			InternalData: foAllocatePlan{
+				ActorID: actor.ID, FOID: foID, MarketID: p.MarketID, Currency: mc.Currency,
+				SellMillis: sellM, SellGross: gross, FlowUSD: flowUSD,
+				HostCapGainsTax: hostCapTax, USCapGainsResidual: usResidual,
+				TreasuryID: treasuryID, USTreasuryID: usTreasuryID, RelID: rels[0],
+			},
 		}, nil
 	}
 	return ActionPlan{}, fmt.Errorf("%w: specify buy_amount or sell_millis", ErrInvalidCommand)
@@ -632,12 +748,28 @@ func (h *foAllocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.FOID, capPool, p.Currency, fo.Currency, p.BuyAmount, 10_000_000_000, "fo:buy_market"); err != nil {
 			return err
 		}
+		if mEnt := ws.Entities.Get(p.MarketID); mEnt != nil {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
+				mc.TickSignedFlowUSD += p.FlowUSD
+				_ = kernel.SetComponent(mEnt, ctx.Components, modern.CompMarket, mc)
+			}
+		}
 		disallowed := modern.ApplyWashSaleOnBuy(fo.TaxLedger, ws.Clock.Tick, p.Currency, p.MarketID, p.BuyAmount)
 		existing := ws.Graph.FindBetween(p.FOID, p.MarketID, kernel.RelOwns)
 		if len(existing) > 0 {
 			rel := ws.Graph.Get(existing[0])
-			rel.Meta["qty_millis"] += float64(p.BuyMillis)
+			prevMillis := rel.Meta["qty_millis"]
+			prevAcq := rel.Meta["acquired_tick"]
+			if prevAcq <= 0 && prevMillis > 0 {
+				prevAcq = float64(rel.CreatedAt)
+			}
+			nextMillis := prevMillis + float64(p.BuyMillis)
+			if nextMillis > 0 {
+				rel.Meta["acquired_tick"] = (prevAcq*prevMillis + float64(ws.Clock.Tick)*float64(p.BuyMillis)) / nextMillis
+			}
+			rel.Meta["qty_millis"] = nextMillis
 			rel.Meta["cost_basis"] += float64(p.BuyAmount + disallowed)
+			rel.Meta["last_buy_tick"] = float64(ws.Clock.Tick)
 		} else {
 			ws.Graph.Add(kernel.Relation{
 				From:      p.FOID,
@@ -648,6 +780,7 @@ func (h *foAllocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 					"qty_millis":    float64(p.BuyMillis),
 					"cost_basis":    float64(p.BuyAmount + disallowed),
 					"acquired_tick": float64(ws.Clock.Tick),
+					"last_buy_tick": float64(ws.Clock.Tick),
 				},
 			})
 		}
@@ -663,6 +796,22 @@ func (h *foAllocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		basisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(p.SellMillis) / math.Max(1, float64(owned)))))
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, capPool, p.FOID, p.Currency, p.SellGross, "fo:sell_market", true); err != nil {
 			return err
+		}
+		if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.FOID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:fo_cap_gains", false); err != nil {
+				return err
+			}
+		}
+		if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.FOID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
+				return err
+			}
+		}
+		if mEnt := ws.Entities.Get(p.MarketID); mEnt != nil {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
+				mc.TickSignedFlowUSD -= p.FlowUSD
+				_ = kernel.SetComponent(mEnt, ctx.Components, modern.CompMarket, mc)
+			}
 		}
 		modern.BookCapitalGainOrLoss(&fo.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, p.Currency, p.MarketID, p.SellGross, basisPortion)
 		if p.SellMillis >= owned {
@@ -1179,7 +1328,27 @@ func (h *harvestTaxLossHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if !okM || mc.Price <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: invalid market", ErrInvalidCommand)
 	}
-	gross, _ := kernel.MulDiv(mc.Price, millis, 1000)
+	if mc.IsCompanyListing && mc.FounderID == actor.ID && state.Clock.Tick < mc.FounderLockupUntil {
+		left := int(mc.FounderLockupUntil - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			Detail:         "ipo_lockup",
+		}
+	}
+	baseGross, _ := kernel.MulDiv(mc.Price, millis, 1000)
+	if p.SwapTargetMarketID == 0 {
+		if err := checkSBLOCCollateralSellGuard(state, h.eng.Components, actor.ID, baseGross, mc.Currency); err != nil {
+			return ActionPlan{}, err
+		}
+	}
+	fxTLH := state.Ledger.FXRates[mc.Currency]
+	if fxTLH <= 0 {
+		fxTLH = 1.0
+	}
+	flowUSD := kernel.Amount(math.Round(float64(baseGross) / fxTLH))
+	sellSlipBps := computeEquitySlippageBps(mc.TickSignedFlowUSD, flowUSD, mc.MarketDepthUSD, false)
+	gross, _ := kernel.MulDiv(baseGross, 10_000-sellSlipBps, 10_000)
 	basisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(millis) / math.Max(1, float64(owned)))))
 	if gross >= basisPortion {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Position is not underwater", PrereqTextRU: "Позиция не в убытке", Detail: "tlh_not_underwater"}
@@ -1195,10 +1364,18 @@ func (h *harvestTaxLossHandler) Plan(state *kernel.WorldState, payload json.RawM
 		if !okS || smc.Price <= 0 || smc.Currency != mc.Currency {
 			return ActionPlan{}, fmt.Errorf("%w: invalid swap target market", ErrInvalidCommand)
 		}
-		m, _ := kernel.MulDiv(gross, 1000, int64(smc.Price))
+		buySlipBps := computeEquitySlippageBps(smc.TickSignedFlowUSD, flowUSD, smc.MarketDepthUSD, true)
+		effBuyPrice, _ := kernel.MulDiv(smc.Price, 10_000+buySlipBps, 10_000)
+		if effBuyPrice <= 0 {
+			effBuyPrice = smc.Price
+		}
+		m, _ := kernel.MulDiv(gross, 1000, int64(effBuyPrice))
 		swapMillis = int64(m)
 		if swapMillis > 0 {
-			swapCost, _ = kernel.MulDiv(smc.Price, swapMillis, 1000)
+			swapCost, _ = kernel.MulDiv(effBuyPrice, swapMillis, 1000)
+			if swapCost > gross {
+				swapCost = gross
+			}
 		}
 	}
 	loss := basisPortion - gross

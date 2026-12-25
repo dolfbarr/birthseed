@@ -284,17 +284,25 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		imShort := "[" + m.tr("ui.ironman.badge_short") + "]"
 		addPill(imRaw, m.Theme.PillWarn, m.Theme.Warning, 3, imShort, true, nil)
 	}
+	procs := m.queryActiveProcesses()
 	if m.IsSandboxMode() {
 		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
-		addPill(sbRaw, m.Theme.PillMuted, m.Theme.Muted, 0, pickLang(ru, "[SB]", "[Пс.]"), true, nil)
+		if compact && len(procs) > 0 {
+			sbRaw = m.tr("ui.tui.pill_sandbox_short")
+		}
+		addPill(sbRaw, m.Theme.PillMuted, m.Theme.Muted, 0, m.tr("ui.tui.pill_sandbox_short"), true, nil)
 	}
-	if len(m.DecisionQueue) > 0 {
-		qRaw := fmt.Sprintf("[%s: %d]", pickLang(ru, "Queue", "Очередь"), len(m.DecisionQueue))
-		addPill(qRaw, m.Theme.PillMuted, m.Theme.Badge, 1, fmt.Sprintf("[%s:%d]", pickLang(ru, "Q", "О"), len(m.DecisionQueue)), true, func(mod *Model) tea.Cmd {
-			mod.ActiveTab = TabDesk
-			mod.FocusedPaneIdx = 0
-			mod.clearHits()
-			mod.SetToast(pickLang(mod.Lang == "ru", "Planned Queue: press [X] or click a row to cancel.", "Очередь решений: нажмите [X] или кликните строку для отмены."), ToastInfo)
+	if len(procs) > 0 {
+		cntParam := map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(procs)))}
+		pRaw := m.trParams("ui.tui.pill_in_progress_full", cntParam)
+		pCompact := m.trParams("ui.tui.pill_in_progress_short", cntParam)
+		if compact {
+			pRaw = pCompact
+		} else if len(pills) >= 2 && width <= 122 {
+			pRaw = m.trParams("ui.tui.pill_in_progress_mid", cntParam)
+		}
+		addPill(pRaw, m.Theme.Badge, m.Theme.Badge, 0, pCompact, true, func(mod *Model) tea.Cmd {
+			mod.OpenActiveProcessesModal()
 			return nil
 		})
 	}
@@ -327,7 +335,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	openCrime := func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil }
 	switch hud.LegalStatus {
 	case sim.LegalStatusIncarcerated:
-		addPill(m.tr("ui.status.incarcerated"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
+		incLbl := m.tr("ui.status.incarcerated")
+		if hud.IncarceratedUntilTick > hud.Tick {
+			incLbl = fmt.Sprintf("%s %d%s", incLbl, int(hud.IncarceratedUntilTick-hud.Tick), m.tr("ui.tui.month_short"))
+		}
+		addPill(incLbl, m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
 	case sim.LegalStatusArrested:
 		addPill(m.tr("modern.legal.arrested"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
 	case sim.LegalStatusFugitive:
@@ -339,6 +351,16 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		addPill(m.tr("ui.status.indicted"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
 	case sim.LegalStatusUnderAudit:
 		addPill(m.tr("ui.status.audit"), m.Theme.PillWarn, m.Theme.Warning, 2, "", false, openCrime)
+	}
+	if chHUD := m.cachedCharacter(); chHUD.ConscriptionStatus == "active" {
+		cLbl := m.tr("ui.tui.pill_conscription")
+		if chHUD.ConscriptionMonthsLeft > 0 {
+			cLbl = fmt.Sprintf("%s %d%s", cLbl, chHUD.ConscriptionMonthsLeft, m.tr("ui.tui.month_short"))
+		}
+		addPill(cLbl, m.Theme.PillWarn, m.Theme.Warning, 3, m.tr("ui.tui.pill_draft"), true, func(mod *Model) tea.Cmd {
+			mod.ActiveTab = TabDesk
+			return nil
+		})
 	}
 	if hud.IllicitHeat >= 35 {
 		ht := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
@@ -354,7 +376,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	openCivic := func(mod *Model) tea.Cmd { mod.OpenCivicModal(); return nil }
 	if hud.CivicRung > 0 && hud.CivicTitleText != "" {
 		cPill := fmt.Sprintf("%s %.0f%%", hud.CivicTitleText, hud.CivicApproval)
-		addPill(cPill, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf("R%d", hud.CivicRung), true, openCivic)
+		addPill(cPill, m.Theme.PillOK, m.Theme.Positive, 1, m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(hud.CivicRung))}), true, openCivic)
 	} else if hud.CivicCampaignActive {
 		cPill := pickLang(ru, "Running", "Выборы")
 		addPill(cPill, m.Theme.PillMuted, m.Theme.Badge, 1, "", false, openCivic)
@@ -388,13 +410,13 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		addPill(tp, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	if !hud.BirthRegistered {
-		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, "DOC", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, m.tr("ui.tui.pill_doc"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
 	}
 	if hud.StatelessCohortID != "" {
-		addPill(m.tr("ui.badge.stateless"), m.Theme.PillCrit, m.Theme.Critical, 1, "STL", true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
+		addPill(m.tr("ui.badge.stateless"), m.Theme.PillCrit, m.Theme.Critical, 1, m.tr("ui.tui.pill_stl"), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	if hud.ActiveWarKind != "" {
-		addPill(m.tr("ui.badge.active_war"), m.Theme.PillCrit, m.Theme.Critical, 2, "WAR", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+		addPill(m.tr("ui.badge.active_war"), m.Theme.PillCrit, m.Theme.Critical, 2, m.tr("ui.tui.pill_war"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
 	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
@@ -682,16 +704,30 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		}
 	}
 
-	// Line 3 (Y=2): Simplified 3-view navigation bar with clickable hit-boxes!
+	// Line 3 (Y=2): Simplified 3-view navigation bar with UIVisibilityDTO + green unlock dots (UP-15, UP-46)!
+	vis := m.queryUIVisibility()
+	lifeNew := hasAnyPanelKey(vis.NewUnlocks, sim.PanelLifeHealthAdult, sim.PanelLifeHousing, sim.PanelLifeHousingHomestead)
+	moneyNew := hasAnyPanelKey(vis.NewUnlocks,
+		sim.PanelLifeCareer, sim.PanelLifeEducationUniversity, sim.PanelMoney,
+		sim.PanelMoneyCashflow, sim.PanelMoneyBalance, sim.PanelMoneyMarkets,
+		sim.PanelMoneyBusinesses, sim.PanelMoneyFO, sim.PanelMoneyPlanners, sim.PanelPeopleItems)
+	worldNew := hasAnyPanelKey(vis.NewUnlocks,
+		sim.PanelWorldMobility, sim.PanelWorldGeo, sim.PanelWorldRemit,
+		sim.PanelPeopleSocialDating, sim.PanelPeopleSocialJointBudget,
+		sim.PanelPeopleKinshipParenting, sim.PanelPeopleKinshipElderCare,
+		sim.PanelPeopleSecrets, sim.PanelPeopleCrime, sim.PanelPeopleCivic,
+		sim.PanelPeopleLegacyEstate, sim.PanelPeopleLegacyRetirement)
+
 	activeV := m.normalizedView()
 	navDefs := []struct {
-		v     topView
-		label string
-		lock  bool
+		v      topView
+		label  string
+		lock   bool
+		hasNew bool
 	}{
-		{viewLife, "[1] " + m.Icons.TabLife + m.tr("ui.nav.life"), false},
-		{viewCareerMoney, "[2] " + m.Icons.TabMoney + m.tr("ui.nav.career_money"), hud.AgeYears < 18},
-		{viewPeopleWorld, "[3] " + m.Icons.TabWorld + m.tr("ui.nav.people_world"), false},
+		{viewLife, "[1] " + m.Icons.TabLife + m.tr("ui.nav.life"), false, lifeNew},
+		{viewCareerMoney, "[2] " + m.Icons.TabMoney + m.tr("ui.nav.career_money"), !vis.IsAdult, moneyNew},
+		{viewPeopleWorld, "[3] " + m.Icons.TabWorld + m.tr("ui.nav.people_world"), false, worldNew},
 	}
 	var tabs []string
 	sep := "   "
@@ -704,19 +740,21 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		if nd.lock {
 			lbl += " " + m.Icons.Lock + "(18+)"
 		}
-		wTab := ansi.StringWidth(lbl)
+		dotPlain := m.unlockDotPlain(nd.hasNew && !nd.lock)
+		wTab := ansi.StringWidth(lbl) + ansi.StringWidth(dotPlain)
 		targetView := nd.v
 		m.addHit(tx, 2, tx+wTab-1, 2, func(mod *Model) tea.Cmd {
 			mod.switchTopView(targetView)
 			return nil
 		})
+		dotStyled := m.unlockDot(nd.hasNew && !nd.lock)
 		switch {
 		case nd.v == activeV:
-			tabs = append(tabs, m.Theme.TabActive.Render(lbl))
+			tabs = append(tabs, m.Theme.TabActive.Render(lbl)+dotStyled)
 		case nd.lock:
 			tabs = append(tabs, m.Theme.Locked.Render(lbl))
 		default:
-			tabs = append(tabs, m.Theme.TabIdle.Render(lbl))
+			tabs = append(tabs, m.Theme.TabIdle.Render(lbl)+dotStyled)
 		}
 		tx += wTab + len(sep)
 	}

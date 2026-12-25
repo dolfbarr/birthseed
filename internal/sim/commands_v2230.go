@@ -612,7 +612,7 @@ func (h *toggleRitualHandler) Plan(state *kernel.WorldState, raw json.RawMessage
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown ritual %q", ErrInvalidCommand, p.RitualID)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -625,7 +625,7 @@ func (h *toggleRitualHandler) Plan(state *kernel.WorldState, raw json.RawMessage
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "maximum active rituals reached (4)"}
 		}
 		if def.MonthlyCostUSD > 0 {
-			costLoc := h.eng.ScaleUSD2026ToLocal(def.MonthlyCostUSD, cc.Currency)
+			costLoc := modern.ScaleUSD2026LocalPPP(state, h.eng.Components, &city, &cc, def.MonthlyCostUSD)
 			liquid := state.Ledger.Balance(actor.ID, cc.Currency)
 			if costLoc > 0 && liquid < costLoc {
 				return ActionPlan{}, &ActionBlockedError{
@@ -1650,6 +1650,21 @@ func (h *switchAlternativeDwellingHandler) Plan(state *kernel.WorldState, raw js
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot switch dwelling while incarcerated"}
+	}
+	if spec.RequiresCoastal {
+		var cityDefID, cityNameEN string
+		if cityEnt := state.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			cityDefID = cityEnt.DefID
+			cityNameEN = h.eng.RenderTextRef("en", cityEnt.NameRef)
+		}
+		if !modern.IsCoastalCity(cityDefID, cityNameEN, cc.ISO3, city.CoastalTsunamiRisk) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				Code:      "modern.err.requires_coastal_city",
+				PrereqKey: "modern.v2230.prereq.coastal_city",
+				Detail:    "requires_coastal_city",
+			}
+		}
 	}
 	costLocal := h.eng.ScaleUSD2026ToLocal(spec.PurchaseCostUSD, cc.Currency)
 	var oldLeaseID kernel.ContractID

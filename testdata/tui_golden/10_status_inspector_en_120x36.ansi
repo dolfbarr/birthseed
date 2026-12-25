@@ -3,33 +3,33 @@
   │  Vital & Status Causality Inspector                                  [Focus: Rest & Recharge] [Tab: Minimize]    │  
   │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────    │  
   │  Health & Bio             │ Stress -> Eq.            │ Bandwidth                │ Efficiency                     │  
-  │  89/100 (+0.5/mo) ▼-1.5   │ 2 -> 19 ▲+3.0            │ 25/100 (Str 0)           │ 1.00x (100%)                   │  
-  │  Bio 32.0 (Age 32)        │ Next 55 · Buf -9%        │ OK                       │ Work & Focus                   │  
+  │  89/100 (+0.5/mo) ▼-1.5   │ 6 -> 20 ▲+3.0            │ 25/100 (Str 0)           │ 1.00x (100%)                   │  
+  │  Bio 32.0 (Age 32)        │ Next 55 · Buf -6%        │ OK                       │ Work & Focus                   │  
   │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────    │  
   │  [1] All Pillars [2] Health & Bio [3] Stress & Eq. [4] Bandwidth [5] Eff. & Care                                 │  
   │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────    │  
-  │  Work & Promotion Odds                                                                                      ┃    │  
-  │    Not currently employed in a salaried role.                                                               ┃    │  
-  │                                                                                                             ┃    │  
-  │  Top Health Drivers                                                                                         ┃    │  
-  │    Biological Aging Wear (45+)                                                                      -0.00/mo┃    │  
-  │    Recover Focus Regeneration                                                                       +0.50/mo┃    │  
-  │    Physique Wear Multiplier                                                                            1.02x┃    │  
-  │                                                                                                             ┃    │  
-  │  Top Stress Drivers                                                                                         ┃    │  
-  │    Adult Life Administration                                                                          +12.00┃    │  
-  │    Prolonged Unemployment Strain                                                                       +7.00┃    │  
-  │    Housing Quality Effect                                                                              +2.50┃    │  
-  │    Close Social Support Buffer                                                                         -2.25┃    │  
-  │                                                                                                             ┃    │  
-  │  Top Bandwidth Load                                                                                         ┃    │  
-  │    Lifestyle Maintenance                                                                               +5 BW┃    │  
-  │    Active Focus Allocation                                                                             +5 BW┃    │  
-  │    Social Circles & Apprenticeship                                                                     +6 BW│    │  
-  │    Domestic Life Administration                                                                        +9 BW│    │  
-  │                                                                                                             │    │  
-  │  Active Conditions & Recent Shocks                                                                          │    │  
-  │    • 2026-03 (Q1): Adult Neurodivergence Insight                                                            │    │  
+  │  Work & Promotion Odds                                                                                           │  
+  │    Not currently employed in a salaried role.                                                                    │  
+  │                                                                                                                  │  
+  │  Top Health Drivers                                                                                              │  
+  │    Recover Focus Regeneration                                                                        +0.50/mo    │  
+  │    Biological Aging Wear (45+)                                                                       -0.00/mo    │  
+  │                                                                                                                  │  
+  │  Top Stress Drivers                                                                                              │  
+  │    Adult Life Administration                                                                           +12.00    │  
+  │    Prolonged Unemployment Strain                                                                        +7.00    │  
+  │    Housing Quality Effect                                                                               +2.50    │  
+  │    Close Social Support Buffer                                                                          -1.50    │  
+  │                                                                                                                  │  
+  │  Top Bandwidth Load                                                                                              │  
+  │    Lifestyle Maintenance                                                                                +5 BW    │  
+  │    Active Focus Allocation                                                                              +5 BW    │  
+  │    Social Circles & Apprenticeship                                                                      +6 BW    │  
+  │    Domestic Life Administration                                                                         +9 BW    │  
+  │                                                                                                                  │  
+  │  1-Click Remediations (Enter / Click)                                                                            │  
+  │    No corrective actions currently needed.                                                                       │  
+  │                                                                                                                  │  
   │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────    │  
   │  [1-5 / <-/->: Tabs] [Up/Down: Scroll] [Tab: Dock]                                               [Esc: Close]    │  
   │                                                                                                                  │  

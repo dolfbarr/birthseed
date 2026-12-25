@@ -13,13 +13,19 @@ import (
 )
 
 // OpenCredentialsModal opens the dedicated Surface 2 modal for Statutory Licenses,
-// Civic Permits, and Industry Certifications (RTM #64).
+// Civic Permits, and Industry Certifications (RTM #64 + UP-14 3-bucket parity).
 func (m *Model) OpenCredentialsModal() {
 	m.pauseForModal()
 	m.openModal("credentials")
 	m.CredModalNotice = ""
+	if m.CredTab < 0 || m.CredTab > 2 {
+		m.CredTab = 1
+	}
+	if m.CredShowAll {
+		m.CredTab = 2
+	}
 	if m.client() != nil {
-		rows := credentialModalRows(m.client().QueryCredentials(m.Lang, m.CredShowAll))
+		rows := m.credentialBucketRows(m.client().QueryCredentials(m.Lang, true))
 		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
 	}
 }
@@ -31,9 +37,36 @@ func credentialModalRows(cv sim.CredentialsView) []sim.CatalogItemRow {
 	return rows
 }
 
+func (m *Model) credentialBucketRows(cvAll sim.CredentialsView) []sim.CatalogItemRow {
+	all := credentialModalRows(cvAll)
+	switch m.CredTab {
+	case 0: // Earned
+		var out []sim.CatalogItemRow
+		for _, r := range all {
+			if r.AlreadyOwned {
+				out = append(out, r)
+			}
+		}
+		return out
+	case 2: // Browse All (18)
+		return all
+	default: // 1: Eligible Now (relevant or ready/recert, unowned or needing recert)
+		var out []sim.CatalogItemRow
+		for _, r := range all {
+			if r.AlreadyOwned && !r.NeedsRecert {
+				continue
+			}
+			if r.Relevant || !r.EligibilityBlocked || r.NeedsRecert {
+				out = append(out, r)
+			}
+		}
+		return out
+	}
+}
+
 func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
-	cv := m.client().QueryCredentials(m.Lang, m.CredShowAll)
-	rows := credentialModalRows(cv)
+	cv := m.client().QueryCredentials(m.Lang, true)
+	rows := m.credentialBucketRows(cv)
 	ru := m.Lang == "ru"
 
 	switch key {
@@ -44,6 +77,36 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		m.popModal("credentials")
 		m.CredModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
+	case "1":
+		m.CredTab = 0
+		m.CredShowAll = false
+		m.CredCursor = 0
+		m.CredModalNotice = ""
+		return m, nil
+	case "2":
+		m.CredTab = 1
+		m.CredShowAll = false
+		m.CredCursor = 0
+		m.CredModalNotice = ""
+		return m, nil
+	case "3":
+		m.CredTab = 2
+		m.CredShowAll = true
+		m.CredCursor = 0
+		m.CredModalNotice = ""
+		return m, nil
+	case "left":
+		m.CredTab = (m.CredTab + 2) % 3
+		m.CredShowAll = m.CredTab == 2
+		m.CredCursor = 0
+		m.CredModalNotice = ""
+		return m, nil
+	case "right":
+		m.CredTab = (m.CredTab + 1) % 3
+		m.CredShowAll = m.CredTab == 2
+		m.CredCursor = 0
+		m.CredModalNotice = ""
+		return m, nil
 	case "up":
 		if m.CredCursor > 0 {
 			m.CredCursor--
@@ -74,7 +137,12 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "a":
 		m.CredShowAll = !m.CredShowAll
-		nextRows := credentialModalRows(m.client().QueryCredentials(m.Lang, m.CredShowAll))
+		if m.CredShowAll {
+			m.CredTab = 2
+		} else {
+			m.CredTab = 1
+		}
+		nextRows := m.credentialBucketRows(m.client().QueryCredentials(m.Lang, true))
 		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(nextRows)-1, 0))
 		m.CredModalNotice = ""
 		return m, nil
@@ -123,8 +191,21 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	cv := m.client().QueryCredentials(m.Lang, m.CredShowAll)
-	rows := credentialModalRows(cv)
+	cv := m.client().QueryCredentials(m.Lang, true)
+	allRows := credentialModalRows(cv)
+	earnedCnt, eligCnt := 0, 0
+	for _, r := range allRows {
+		if r.AlreadyOwned {
+			earnedCnt++
+		}
+		if (!r.AlreadyOwned || r.NeedsRecert) && (r.Relevant || !r.EligibilityBlocked || r.NeedsRecert) {
+			eligCnt++
+		}
+	}
+	if m.CredShowAll && m.CredTab != 2 {
+		m.CredTab = 2
+	}
+	rows := m.credentialBucketRows(cv)
 	m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
 
 	boxW := minInt(width-4, 94)
@@ -159,29 +240,49 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		},
 	})
 
-	// Toolbar row: Cash balance + [A] Relevant Only / Show All (N hidden)
-	var toggleTxt string
-	if cv.ShowAll {
-		toggleTxt = m.tr("ui.credentials_modal.all_paths")
-	} else {
-		toggleTxt = m.trParams("ui.credentials_modal.relevant_only", map[string]kernel.ParamValue{
-			"Hidden": kernel.IntParam(int64(cv.HiddenCount)),
-		})
+	// Toolbar row: 3-bucket tabs ([1] Earned | [2] Eligible Now | [3] Browse All) + Cash (UP-14).
+	bucketTabs := []string{
+		m.trParams("ui.tui.cred.tab_earned", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(earnedCnt))}),
+		m.trParams("ui.tui.cred.tab_elig", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(eligCnt))}),
+		m.trParams("ui.tui.cred.tab_all", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(allRows)))}),
 	}
-	cashTxt := fmt.Sprintf("%s: %s", pickLang(ru, "Cash", "Деньги"), m.formatMoney(cv.CashLocal, cv.CashCurrency))
+	if compact {
+		bucketTabs = []string{
+			m.trParams("ui.tui.cred.tab_earned_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(earnedCnt))}),
+			m.trParams("ui.tui.cred.tab_elig_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(eligCnt))}),
+			m.trParams("ui.tui.cred.tab_all_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(allRows)))}),
+		}
+	}
+	var tabParts []string
 	toolRelY := len(lines)
+	tx := 0
+	for ti, lbl := range bucketTabs {
+		st := m.Theme.Muted
+		if ti == m.CredTab {
+			st = m.Theme.Selected
+		}
+		tabParts = append(tabParts, st.Render(lbl))
+		tw := ansi.StringWidth(lbl)
+		tCopy := ti
+		if tx < innerW {
+			hits = append(hits, hitSpec{
+				relX: tx, relY: toolRelY, w: minInt(tw, innerW-tx),
+				cb: func(mod *Model) tea.Cmd {
+					mod.CredTab = tCopy
+					mod.CredShowAll = tCopy == 2
+					mod.CredCursor = 0
+					mod.CredModalNotice = ""
+					return nil
+				},
+			})
+		}
+		tx += tw + 2
+	}
+	cashTxt := fmt.Sprintf("%s: %s", m.tr("ui.tui.cred.cash"), m.formatMoney(cv.CashLocal, cv.CashCurrency))
 	lines = append(lines,
-		joinLeftRightOpt(m.Theme.Muted.Render(cashTxt), m.Theme.Badge.Render(toggleTxt), innerW, m.Theme.ASCII),
+		joinLeftRightOpt(strings.Join(tabParts, "  "), m.Theme.Muted.Render(cashTxt), innerW, m.Theme.ASCII),
 		m.Theme.RuleLine(innerW),
 	)
-	tw := ansi.StringWidth(toggleTxt)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-tw, 0), relY: toolRelY, w: tw,
-		cb: func(mod *Model) tea.Cmd {
-			_, cmd := mod.handleCredentialsModalKey("a")
-			return cmd
-		},
-	})
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {
 		var b []string
@@ -271,12 +372,19 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 			}
 		}
 
-		renderSection(m.tr("ui.credentials_modal.licenses_hdr"), cv.Licenses, 0)
-		renderSection(m.tr("ui.credentials_modal.certs_hdr"), cv.Certifications, len(cv.Licenses))
+		var bucketLic, bucketCert []sim.CatalogItemRow
+		for _, r := range rows {
+			if r.Category == "license" {
+				bucketLic = append(bucketLic, r)
+			} else {
+				bucketCert = append(bucketCert, r)
+			}
+		}
+		renderSection(m.tr("ui.credentials_modal.licenses_hdr"), bucketLic, 0)
+		renderSection(m.tr("ui.credentials_modal.certs_hdr"), bucketCert, len(bucketLic))
 		if len(rows) == 0 {
-			b = append(b, WrapStyledLines(pickLang(ru,
-				"No licenses or certifications match your current background. Press [A] to inspect all paths.",
-				"Нет подходящих лицензий для вашего профиля. Нажмите [A], чтобы показать все отрасли."), w, m.Theme.Muted)...)
+			emptyMsg := m.tr("ui.tui.cred.empty_tab")
+			b = append(b, WrapStyledLines(emptyMsg, w, m.Theme.Muted)...)
 		}
 		b = append(b, "")
 		b = append(b, WrapStyledLines(m.tr("ui.tip.reciprocity"), w, m.Theme.Muted)...)

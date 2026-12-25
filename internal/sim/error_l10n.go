@@ -2,6 +2,8 @@ package sim
 
 import (
 	"errors"
+	"fmt"
+	"os"
 	"strings"
 
 	"birthseed/internal/domain/modern"
@@ -47,14 +49,27 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				"Min": kernel.IntParam(int64(b.MinAge)),
 			}))
 		}
+		if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cooldown_months", map[string]kernel.ParamValue{
+				"Months": kernel.IntParam(int64(b.CooldownMonths)),
+			}))
+		}
+		if b.Status == wire.ActionStatusInProgress {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.in_progress", nil))
+		}
+		if b.Status == wire.ActionStatusCompleted {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_completed", nil))
+		}
+		if b.Status == wire.ActionStatusSandboxOnly {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.sandbox_only", nil))
+		}
 		if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.requires_prereq", map[string]kernel.ParamValue{
 				"Label": kernel.StrParam(lbl),
 			}))
 		}
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable_detail", map[string]kernel.ParamValue{
-			"Detail": kernel.StrParam(stripSimErrorPrefixes(b.Detail)),
-		}))
+		logUnmappedCommandError("blocked", b.Detail)
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
 	}
 	if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
 		if b.MaxAge > 0 {
@@ -67,6 +82,20 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 			"Min": kernel.IntParam(int64(b.MinAge)),
 		}))
 	}
+	if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cooldown_months", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(b.CooldownMonths)),
+		}))
+	}
+	if b.Status == wire.ActionStatusInProgress {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.in_progress", nil))
+	}
+	if b.Status == wire.ActionStatusCompleted {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_completed", nil))
+	}
+	if b.Status == wire.ActionStatusSandboxOnly {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.sandbox_only", nil))
+	}
 	if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.requires_prereq", map[string]kernel.ParamValue{
 			"Label": kernel.StrParam(lbl),
@@ -77,10 +106,15 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 
 func (e *Engine) resolveBlockedPrereqLabel(lang string, b *ActionBlockedError) string {
 	if b.PrereqKey != "" {
-		return e.RenderTextRef(lang, kernel.NewTextRef(b.PrereqKey, nil))
+		if rendered := e.RenderTextRef(lang, kernel.NewTextRef(b.PrereqKey, b.PrereqParams)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+			return rendered
+		}
 	}
-	if lang == "ru" && b.PrereqTextRU != "" {
-		return b.PrereqTextRU
+	if lang == "ru" {
+		if b.PrereqTextRU != "" {
+			return b.PrereqTextRU
+		}
+		return ""
 	}
 	return b.PrereqTextEN
 }
@@ -158,13 +192,32 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 }
 
 // FormatCommandErrorText converts raw error text into a clean, pack-localized player message.
+// Unmapped internal/developer errors NEVER pass raw Go strings through to the UI (UP-71);
+// technical details are logged to os.Stderr and a localized friendly fallback is returned.
 func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 	if formatted, ok := e.lookupCommandErrorText(lang, raw); ok {
 		return formatted
 	}
-	return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable_detail", map[string]kernel.ParamValue{
-		"Detail": kernel.StrParam(stripSimErrorPrefixes(raw)),
-	}))
+	clean := stripSimErrorPrefixes(raw)
+	if clean != "" {
+		logUnmappedCommandError("raw", clean)
+	}
+	if isInvalidInputRawError(clean) {
+		if rendered := e.RenderTextRef(lang, kernel.NewTextRef("modern.err.invalid_input", nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+			return rendered
+		}
+	}
+	if rendered := e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+		return rendered
+	}
+	return "Action currently unavailable."
+}
+
+func logUnmappedCommandError(kind, detail string) {
+	if strings.TrimSpace(detail) == "" {
+		return
+	}
+	_, _ = fmt.Fprintf(os.Stderr, "[birthseed:error_contract:%s] %s\n", kind, detail)
 }
 
 func (e *Engine) lookupCommandErrorText(lang, raw string) (string, bool) {

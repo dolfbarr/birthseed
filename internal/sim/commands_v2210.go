@@ -1331,6 +1331,16 @@ func (h *attendClubMatchHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if ticketLocal > 0 && bal < ticketLocal {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: ticketLocal, RequiredCcy: cc.Currency, Detail: "insufficient cash for match ticket"}
 	}
+	// AUD-13: Elo win-probability model replacing hardcoded 0.52 magic float.
+	clubElo := 1500.0 + float64(min(pc.FavoriteClub.MatchesAttended, 40))*2.0 + float64(pc.FavoriteClub.ChampionshipsWitnessed)*18.0
+	if p.WithFriends {
+		clubElo += 12.0 // home-crowd morale boost
+	}
+	oppElo := 1500.0
+	if kind == "championship" {
+		oppElo = 1560.0
+	}
+	winProb := clampFloat(1.0/(1.0+math.Pow(10.0, (oppElo-clubElo)/400.0)), 0.25, 0.78)
 	return ActionPlan{
 		CommandType: CmdAttendClubMatch,
 		GuaranteedDeltas: []PlanDelta{{
@@ -1339,7 +1349,7 @@ func (h *attendClubMatchHandler) Plan(state *kernel.WorldState, payload json.Raw
 			After:  formatMoneyShort(bal-ticketLocal, cc.Currency),
 			Delta:  "-" + formatMoneyShort(ticketLocal, cc.Currency),
 		}},
-		Odds: &wire.OddsBreakdownDTO{Deterministic: false, BaseRate: 0.52, FinalOdds: 0.52},
+		Odds: &wire.OddsBreakdownDTO{Deterministic: false, BaseRate: winProb, FinalOdds: winProb},
 		InternalData: attendClubMatchPlan{
 			ActorID:     actor.ID,
 			HHPoolID:    cc.HouseholdPoolID,
@@ -1371,10 +1381,19 @@ func (h *attendClubMatchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		}
 	}
 	fc := pc.FavoriteClub
+	clubElo := 1500.0 + float64(min(fc.MatchesAttended, 40))*2.0 + float64(fc.ChampionshipsWitnessed)*18.0
+	if p.WithFriends {
+		clubElo += 12.0
+	}
+	oppElo := 1500.0
+	if p.MatchKind == "championship" {
+		oppElo = 1560.0
+	}
+	winProb := clampFloat(1.0/(1.0+math.Pow(10.0, (oppElo-clubElo)/400.0)), 0.25, 0.78)
 	fc.MatchesAttended++
 	fc.LastMatchTick = ws.Clock.Tick
 	rng := kernel.SplitRNG(ws.Seed, "fandom:match", p.ActorID, ws.Clock.Tick)
-	won := rng.Float64() < 0.52
+	won := rng.Float64() < winProb
 	if won {
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6.0, 0, 100)
 		if p.MatchKind == "championship" {

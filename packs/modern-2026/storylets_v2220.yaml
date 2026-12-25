@@ -5,7 +5,7 @@ storylets:
     title_key: "modern.story.v2220_apple_tree_horizon.title"
     body_key: "modern.story.v2220_apple_tree_horizon.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 96
     min_age: 16
     max_age: 28
@@ -32,7 +32,7 @@ storylets:
     title_key: "modern.story.v2220_apple_tree_venture.title"
     body_key: "modern.story.v2220_apple_tree_venture.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 96
     min_age: 16
     max_age: 28
@@ -59,7 +59,7 @@ storylets:
     title_key: "modern.story.v2220_apple_tree_devotion.title"
     body_key: "modern.story.v2220_apple_tree_devotion.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 96
     min_age: 16
     max_age: 28
@@ -86,7 +86,7 @@ storylets:
     title_key: "modern.story.v2220_apple_tree_purpose.title"
     body_key: "modern.story.v2220_apple_tree_purpose.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 96
     min_age: 16
     max_age: 28

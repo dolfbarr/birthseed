@@ -401,6 +401,8 @@ strings:
     text: "Founded a new venture: {{.Business}}."
   modern.chron.business_levers:
     text: "Adjusted strategy and staffing for {{.Business}}."
+  modern.chron.business_capital_injected:
+    text: "Injected {{.Amount}} of personal capital into {{.Firm}}."
   modern.chron.business_debt:
     text: "Took a business credit line for {{.Business}}."
   modern.chron.business_exit:
@@ -3373,6 +3375,18 @@ strings:
     text: "Man"
   modern.gender.non_binary:
     text: "Non-Binary"
+  modern.bio_sex.female:
+    text: "Female"
+  modern.bio_sex.male:
+    text: "Male"
+  modern.orientation.straight:
+    text: "Heterosexual"
+  modern.orientation.bi:
+    text: "Bisexual"
+  modern.orientation.gay:
+    text: "Gay / Lesbian"
+  modern.orientation.aro:
+    text: "Aromantic / Asexual"
   modern.orient.heteroromantic:
     text: "Heteroromantic"
   modern.orient.homoromantic:
@@ -4496,7 +4510,7 @@ strings:
   modern.err.will_age_18:
     text: "Registering a formal will requires age 18 or older."
   modern.err.term_life_age_window:
-    text: "New Term Life policies open only between ages 18 and 60."
+    text: "New Term Life policies open only between ages 18 and 75."
   modern.err.term_life_not_active:
     text: "No active Term Life policy contract to cancel."
   modern.err.biz_heir_ineligible:
@@ -7603,7 +7617,7 @@ strings:
   modern.vital.driver.bw_civic_ops:
     text: "Civic, Syndicate, Secrets & Ops"
   modern.vital.driver.bw_biz_property:
-    text: "Businesses & Self-Managed Properties"
+    text: "Self-Managed Properties"
   modern.vital.driver.bw_remote_save:
     text: "Remote Work Setup Savings"
   modern.vital.driver.bw_admin:
@@ -9284,6 +9298,130 @@ strings:
     text: "Requires: {{.Label}}."
   modern.err.unavailable:
     text: "Action currently unavailable."
+  modern.err.invalid_input:
+    text: "Invalid or incomplete parameters for this action."
+  modern.err.cooldown_months:
+    text: "Action is on cooldown ({{.Months}}m remaining)."
+  modern.err.in_progress:
+    text: "This action is already in progress."
+  modern.err.already_completed:
+    text: "This action has already been completed."
+  modern.err.server.invalid_params:
+    text: "Invalid request parameters."
+  modern.err.server.persistence_failed:
+    text: "Could not save or load timeline data."
+  modern.err.server.internal:
+    text: "An unexpected internal error occurred."
+  modern.err.cmd.unknown_transition_step:
+    text: "Select a valid identity transition step."
+  modern.err.cmd.civic_party_not_found_or_banned:
+    text: "Political party was not found or is banned."
+  modern.err.cmd.civic_party_founding_banned:
+    text: "Founding new political parties is banned under this regime."
+  modern.err.cmd.civic_party_limit_reached:
+    text: "Maximum number of political parties reached."
+  modern.err.cmd.civic_already_voted_cycle:
+    text: "You have already voted in this election cycle."
+  modern.err.cmd.civic_no_public_ballot:
+    text: "No open public ballot is available under this regime."
+  modern.err.cmd.civic_not_party_leader:
+    text: "Only a party leader can perform this action."
+  modern.err.cmd.civic_bill_already_active:
+    text: "A legislative bill is already active on the docket."
+  modern.err.cmd.civic_no_active_draft_bill:
+    text: "No active draft bill is currently open."
+  modern.err.cmd.civic_primary_required:
+    text: "Party primary nomination is required first."
+  modern.err.cmd.civic_post_office_locked:
+    text: "Post-office legacy actions unlock after leaving senior office."
+  modern.err.cmd.civic_found_party_standing:
+    text: "Higher public standing is required to found a party."
+  modern.err.cmd.civic_legislation_rung:
+    text: "A legislative seat is required to draft legislation."
+  modern.err.cmd.civic_exec_sign_veto:
+    text: "Only the head of government can sign or veto bills."
+  modern.err.cmd.civic_budget_requires_role:
+    text: "Executive or finance portfolio authority is required to set the budget."
+  modern.err.cmd.biz_not_owned:
+    text: "You do not own this business."
+  modern.err.cmd.biz_inactive:
+    text: "This business is no longer active."
+  modern.err.cmd.mobility_incompatible:
+    text: "Physical field role is incompatible with current mobility condition."
+  ui.cmd.inject_business_capital:
+    text: "Inject Business Capital"
+  modern.proc.interview:
+    text: "Job Interview"
+  modern.proc.exam_retake:
+    text: "National Exam Retake Prep"
+  modern.proc.semester_exchange:
+    text: "Semester Exchange"
+  modern.proc.apprenticeship:
+    text: "Trade Apprenticeship"
+  modern.proc.clinical_training:
+    text: "Clinical Residency"
+  modern.proc.legal_training:
+    text: "Legal Traineeship"
+  modern.proc.license_adaptation:
+    text: "License Bridging"
+  modern.proc.visa_asylum:
+    text: "Asylum Application"
+  modern.proc.relative_sponsorship:
+    text: "Family Sponsorship"
+  modern.proc.us_priority_queue:
+    text: "US Visa Priority Queue"
+  modern.proc.property_renovation:
+    text: "Property Renovation"
+  modern.proc.land_development:
+    text: "Land Development"
+  modern.proc.firm_rd:
+    text: "Corporate R&D"
+  modern.proc.self_build:
+    text: "Self-Build Home"
+  modern.proc.stage:
+    text: "Stage"
+  modern.proc.prototype:
+    text: "R&D Prototype"
+  modern.proc.creative_project:
+    text: "Creative Production"
+  modern.proc.covert_op:
+    text: "Covert Operation"
+  modern.proc.ivf:
+    text: "IVF Cycle"
+  modern.proc.surrogacy:
+    text: "Surrogacy"
+  modern.proc.adoption:
+    text: "Adoption Process"
+  modern.proc.pregnancy:
+    text: "Pregnancy"
+  modern.proc.parental_leave:
+    text: "Parental Leave"
+  modern.proc.medical_leave:
+    text: "Medical Leave"
+  modern.proc.sabbatical:
+    text: "Sabbatical"
+  modern.proc.conscription:
+    text: "Military Service"
+  modern.proc.campaign:
+    text: "Electoral Campaign"
+  modern.proc.memoir:
+    text: "Political Memoir"
+  modern.proc.prison:
+    text: "Incarceration"
+  modern.proc.gap_year:
+    text: "Gap Year"
+  modern.preview.role.deceased:
+    text: "Deceased"
+  modern.preview.role.retired:
+    text: "Retired"
+  modern.preview.role.youth:
+    text: "Youth / Student"
+  modern.preview.role.student:
+    text: "Student"
+  modern.ftree.tier.great_grandparents:
+    text: "Great-Grandparents (Tier -3)"
+  modern.ftree.tier.great_grandchildren:
+    text: "Great-Grandchildren (Tier +3)"
   modern.err.unavailable_detail:
     text: "{{.Detail}}"
   modern.err.cash.generic:
@@ -10674,3 +10812,143 @@ strings:
     text: "Select a preset [F6] before deleting"
   ui.v2232.preset_deleted:
     text: "Deleted preset: %s"
+  ui.cmd.set_youth_allowance_policy:
+    text: "Set Pocket Money Policy"
+  modern.action.youth_allowance_policy:
+    text: "Pocket Money Save/Spend Policy (Ages 6–17)"
+  modern.delta.youth_allowance_policy:
+    text: "Pocket Money Policy"
+  modern.chron.youth_allowance_policy_set:
+    text: "Updated monthly pocket money policy to {{.Policy}}."
+  modern.youth_allowance_policy.save:
+    text: "Save (10% spend)"
+  modern.youth_allowance_policy.balanced:
+    text: "Balanced (50% spend)"
+  modern.youth_allowance_policy.fun_friends:
+    text: "Fun & Friends (85% spend)"
+  modern.youth_allowance_policy.books_hobbies:
+    text: "Books & Hobbies (75% spend)"
+  ui.cashflow.youth_pocket_spend:
+    text: "Youth Pocket Money Spend"
+  ui.cashflow.group_living_housing:
+    text: "Living & Housing"
+  ui.cashflow.church_tax:
+    text: "Church Tax"
+  ui.cashflow.childcare_upkeep:
+    text: "Children & Childcare"
+  ui.cashflow.commute_cost:
+    text: "Daily Commute"
+  ui.cashflow.therapy_meds:
+    text: "Therapy, Meds & Care"
+  ui.cashflow.pet_upkeep:
+    text: "Pets Care & Upkeep"
+  ui.cashflow.hobby_upkeep:
+    text: "Hobbies & Clubs"
+  ui.cashflow.ritual_upkeep:
+    text: "Personal Rituals"
+  ui.cashflow.social_circles:
+    text: "Social Circles & Community"
+  ui.cashflow.elder_care:
+    text: "Elder Care"
+  modern.vital.driver.bw_youth_base:
+    text: "Childhood & School Load"
+  modern.vital.driver.bw_floor_clamp:
+    text: "Load Floor Adjustment"
+  modern.vital.driver.hp_moodlets:
+    text: "Emotional Weather & Moodlets"
+  modern.vital.driver.hp_routine:
+    text: "Weekly Life Rhythm"
+  modern.vital.driver.hp_rituals:
+    text: "Daily Personal Rituals"
+  modern.vital.driver.hp_child_pursuit:
+    text: "Childhood Sports Activity"
+  modern.vital.driver.hp_retire_pursuit:
+    text: "Active Retirement Wellness"
+  modern.vital.driver.hp_military_academy:
+    text: "Military Academy Conditioning"
+  modern.vital.driver.hp_cardiac_rehab:
+    text: "Cardiac Rehabilitation"
+  modern.vital.driver.hp_pretrial_detention:
+    text: "Pretrial Detention Strain"
+  modern.vital.driver.mh_ambient:
+    text: "Mental Health Conditions"
+  modern.vital.driver.medical_leave_relief:
+    text: "Protected Medical Leave"
+  modern.vital.driver.parental_leave_relief:
+    text: "Parental Leave Relief"
+  modern.vital.driver.property_stress:
+    text: "Property Renovations & Retreats"
+  modern.vital.driver.relationship_stress:
+    text: "Relationship Dynamics"
+  modern.vital.driver.rival_stress:
+    text: "Active Rivals & Friction"
+  modern.vital.driver.identity_stress:
+    text: "Identity & Social Pressure"
+  modern.vital.driver.hobby_competition:
+    text: "Competitive Hobby Pressure"
+  modern.vital.driver.elder_care_stress:
+    text: "Elder Care Strain"
+  modern.vital.driver.moodlet_stress:
+    text: "Situational Moodlets"
+  modern.vital.driver.stress_ou_recovery:
+    text: "Rest & Recovery Drift"
+  modern.vital.driver.stress_ou_drift:
+    text: "Baseline Equilibrium Drift"
+  modern.vital.driver.stress_floor_clamp:
+    text: "Stress Floor Constraint"
+  modern.vital.driver.stress_social_network:
+    text: "Supportive Network Relief"
+  modern.vital.driver.stress_child_pursuit:
+    text: "After-School Activity"
+  modern.vital.driver.stress_retire_pursuit:
+    text: "Retirement Pursuit"
+  modern.vital.driver.stress_commute:
+    text: "Daily Commute Strain"
+  modern.vital.driver.stress_habits:
+    text: "Habits & Cravings"
+  modern.vital.driver.stress_pretrial_detention:
+    text: "Pretrial Detention Stress"
+  modern.vital.driver.buf_partner:
+    text: "Supportive Partner"
+  modern.vital.driver.buf_social:
+    text: "Close Friends & Kin"
+  modern.vital.driver.buf_hobby:
+    text: "Hobbies & Rituals"
+  modern.vital.driver.buf_pet:
+    text: "Companion Pet"
+  modern.vital.driver.buf_housing:
+    text: "Owned Home & Sanctuary"
+  modern.vital.driver.buf_therapy:
+    text: "Psychotherapy Buffer"
+  modern.vital.driver.buf_trait:
+    text: "Resilient / Disciplined Traits"
+  modern.vital.driver.buf_congregation:
+    text: "Community Congregation"
+  modern.item.youth_skateboard_scooter:
+    text: "Kick Scooter / Skateboard"
+  modern.item.youth_book_club_shelf:
+    text: "Paperback & Study Shelf"
+  modern.item.youth_sketch_music_pack:
+    text: "Sketchpad & Practice Pack"
+  modern.item.youth_handheld_console:
+    text: "Pocket Handheld Console"
+  modern.prereq.sanctions_deposit_frozen:
+    text: "Deposit frozen by sanctions"
+  modern.prereq.sanctions_asset_frozen:
+    text: "Asset frozen by sanctions"
+  modern.prereq.post_bankruptcy_lock:
+    text: "Post-bankruptcy lock"
+  modern.prereq.credit_score_350:
+    text: "Credit score 350+"
+  modern.prereq.moneylender_arrears:
+    text: "Existing moneylender arrears"
+  modern.prereq.moneylender_max_one:
+    text: "Max 1 active moneylender loan"
+  modern.prereq.dti_cap_85:
+    text: "DTI cap (85%)"
+  modern.prereq.co_owner_cash:
+    text: "Co-owner needs cash for equity buy-in"
+  modern.prereq.sbloc_collateral:
+    text: "SBLOC collateral"
+  modern.prereq.fo_gp_skin_in_game:
+    text: "GP skin-in-the-game minimum required while external LPs are invested"

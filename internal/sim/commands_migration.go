@@ -1331,6 +1331,8 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 	if len(activeCourses) >= modern.MaxActiveLanguageCourses {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.max_lang_courses",
+			PrereqParams: map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxActiveLanguageCourses)},
 			PrereqTextEN: fmt.Sprintf("Max %d courses", modern.MaxActiveLanguageCourses),
 			Detail:       fmt.Sprintf("maximum %d concurrent language courses reached", modern.MaxActiveLanguageCourses),
 		}
@@ -1347,6 +1349,7 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.bw_ceiling",
 			PrereqTextEN: "Mental Bandwidth Ceiling",
 			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 		}

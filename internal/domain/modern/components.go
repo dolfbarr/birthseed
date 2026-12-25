@@ -518,6 +518,7 @@ type FirmComponent struct {
 	PublicMarketID                kernel.EntityID `json:"public_market_id,omitempty"`
 	Ticker                        string          `json:"ticker,omitempty"`
 	IPOLockupUntil                kernel.Tick     `json:"ipo_lockup_until,omitempty"`
+	LastTakePrivateTick           kernel.Tick     `json:"last_take_private_tick,omitempty"`
 
 	// v1.4.0 Post-IPO governance, capital allocation, R&D tracks, debt tranches, and sanctions freeze (omitempty for snapshot compat).
 	ExecutiveRole            string            `json:"executive_role,omitempty"` // founder_ceo | exec_chair | non_exec_chair | ousted
@@ -876,6 +877,7 @@ type PersonComponent struct {
 	FiredOneShotStorylets      []string                 `json:"fired_one_shot_storylets,omitempty"`
 	PendingStoryletChains      []ScheduledStoryletChain `json:"pending_storylet_chains,omitempty"`
 	ChildhoodActivity          string                   `json:"childhood_activity,omitempty"`
+	YouthAllowancePolicy       string                   `json:"youth_allowance_policy,omitempty"`
 	RetirementPursuit          string                   `json:"retirement_pursuit,omitempty"`
 	ComingOfAgeGiftPaid        bool                     `json:"coming_of_age_gift_paid,omitempty"`
 	HealthNeglectUntilTick     kernel.Tick              `json:"health_neglect_until_tick,omitempty"`
@@ -971,12 +973,13 @@ type PersonComponent struct {
 	Conscription ConscriptionState `json:"conscription,omitempty"`
 
 	// v0.15.0 Decoupled housing arrangement & primary lease state (omitempty for snapshot compat).
-	HousingMode            string            `json:"housing_mode,omitempty"`
-	HousingTier            string            `json:"housing_tier,omitempty"`
-	PrimaryLeaseContractID kernel.ContractID `json:"primary_lease_contract_id,omitempty"`
-	LeaseDepositHeld       kernel.Amount     `json:"lease_deposit_held,omitempty"`
-	LeaseLockUntilTick     kernel.Tick       `json:"lease_lock_until_tick,omitempty"`
-	LeaseSignedRentIndex   float64           `json:"lease_signed_rent_index,omitempty"`
+	HousingMode             string            `json:"housing_mode,omitempty"`
+	HousingTier             string            `json:"housing_tier,omitempty"`
+	PrimaryLeaseContractID  kernel.ContractID `json:"primary_lease_contract_id,omitempty"`
+	LeaseSharedSplitApplied bool              `json:"lease_shared_split_applied,omitempty"`
+	LeaseDepositHeld        kernel.Amount     `json:"lease_deposit_held,omitempty"`
+	LeaseLockUntilTick      kernel.Tick       `json:"lease_lock_until_tick,omitempty"`
+	LeaseSignedRentIndex    float64           `json:"lease_signed_rent_index,omitempty"`
 
 	// v0.16.0 Trade Union & Professional Association membership (omitempty for snapshot compat).
 	UnionActive     bool        `json:"union_active,omitempty"`
@@ -1030,6 +1033,7 @@ type PersonComponent struct {
 	CharityDonationCount     int                       `json:"charity_donation_count,omitempty"`
 	YTDCharitableGivingLocal kernel.Amount             `json:"ytd_charitable_giving_local,omitempty"`
 	YTDCharityResetYear      int                       `json:"ytd_charity_reset_year,omitempty"`
+	LastCharityBenefitTick   kernel.Tick               `json:"last_charity_benefit_tick,omitempty"`
 	LastChildTrustTick       kernel.Tick               `json:"last_child_trust_tick,omitempty"`
 	Foundation               *PrivateFoundationAccount `json:"foundation,omitempty"`
 	AngelInvestments         []AngelInvestment         `json:"angel_investments,omitempty"`
@@ -1209,6 +1213,11 @@ type PersonComponent struct {
 	YTDInflowLocal             kernel.Amount                       `json:"ytd_inflow_local,omitempty"`
 	YTDOutflowLocal            kernel.Amount                       `json:"ytd_outflow_local,omitempty"`
 	YTDResetYear               int                                 `json:"ytd_reset_year,omitempty"`
+	InheritedTick              kernel.Tick                         `json:"inherited_tick,omitempty"`
+	LifetimeInflowUSD          kernel.Amount                       `json:"lifetime_inflow_usd,omitempty"`
+	LifetimeOutflowUSD         kernel.Amount                       `json:"lifetime_outflow_usd,omitempty"`
+	PostInheritInflowUSD       kernel.Amount                       `json:"post_inherit_inflow_usd,omitempty"`
+	PostInheritOutflowUSD      kernel.Amount                       `json:"post_inherit_outflow_usd,omitempty"`
 
 	// v2.19.0 Wave J: Consolidated disability/neurodivergence, Vaupel frailty, local alumni,
 	// US EB-2/EB-3 priority queue, irregular entry/PRK defection, civic duties, wrongful conviction & deportation (omitempty).

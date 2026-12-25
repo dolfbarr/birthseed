@@ -54,6 +54,8 @@ type CharacterView struct {
 	LifeStage                  string
 	LifeStageText              string
 	ChildhoodActivityText      string
+	YouthAllowancePolicy       string
+	YouthAllowancePolicyText   string
 	RetirementPursuitText      string
 	AgeYears                   int
 	TraitsText                 []string
@@ -549,6 +551,10 @@ type BusinessRow struct {
 	CityName               string
 	Currency               kernel.ResourceID
 	Symbol                 string
+	Cash                   kernel.Amount
+	OnboardingCostPerHire  kernel.Amount
+	MaxHeadcount           int
+	MaxHireStep            int
 	Headcount              int
 	HasGM                  bool
 	PricingLever           float64

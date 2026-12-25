@@ -316,11 +316,14 @@ func TestV102GlobalSearchActionsHubJCUKENAndSecondaryPanes(t *testing.T) {
 		t.Fatalf("expected '[' to cycle FocusedPaneIdx back to 0, got %d", m.FocusedPaneIdx)
 	}
 
-	// [X] cancels top item in DecisionQueue without requiring mouse.
-	m.DecisionQueue = []QueuedDecision{{ID: 1, TitleEN: "MBA Prep", RemainingMonths: 3}}
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
-	if len(m.DecisionQueue) != 0 {
-		t.Fatalf("expected [X] to cancel queued decision, remaining=%d", len(m.DecisionQueue))
+	// [O] opens persisted ActiveProcesses viewer without requiring mouse (UP-68).
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'o'}})
+	if !m.HasModal("active_processes") {
+		t.Fatal("expected [O] to open active_processes modal")
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.HasModal("active_processes") {
+		t.Fatal("expected [Esc] to close active_processes modal")
 	}
 }
 

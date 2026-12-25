@@ -6,7 +6,7 @@
 [![Go](https://img.shields.io/badge/Go-1.27%2B%20%7C%20CGO__ENABLED%3D0-00ADD8)](go.mod)
 [![License](https://img.shields.io/badge/license-Source--Available%20%2B%20MIT%20SDK-slate)](EULA.txt)
 
-A deterministic, offline, pure-Go economic and life simulation platform (`v2.1.1`, `SimVersion = "2.1.1"`) spanning **186 countries**, **1,116 cities**, **175+ careers**, double-entry **Stock-Flow-Consistent (SFC)** monthly accounting, Age-0-to-Dynasty succession, curated scenarios, decision planners, and branching SQLite timelines — playable via both a bilingual (`en`/`ru`) **Bubble Tea TUI** and an embedded **`1440×900` Desktop Companion GUI** (`--web`), plus a headless **JSON-RPC 2.0 / WebSocket / Stdio** server (`--serve`) and **Mod Pack SDK** (`--pack-dir`).
+A deterministic, offline, pure-Go economic and life simulation platform (`v3.0.0`, `SimVersion = "3.0.0"`) spanning **186 countries**, **1,116 cities**, **175+ careers**, double-entry **Stock-Flow-Consistent (SFC)** monthly accounting, Age-0-to-Dynasty succession, curated scenarios, decision planners, and branching SQLite timelines — playable via a native **Electron Desktop Workstation**, an embedded **Desktop Companion GUI** (`--web`), and a bilingual (`en`/`ru`) **Bubble Tea TUI**, plus a headless **JSON-RPC 2.0 / WebSocket / Stdio** server (`--serve`) and **Mod Pack SDK** (`--pack-dir`).
 
 <p align="center">
   <img src="site/assets/shots/desktop_obsidian_en.png" alt="Birthseed Desktop Companion GUI (1440x900 Obsidian Dark)" width="49%">
@@ -54,7 +54,7 @@ Birthseed supports sandboxed (`os.OpenRoot`) external data, translation, and mul
 - **TypeScript Wire Definitions (MIT):** [`sdk/ts/birthseed-wire.d.ts`](sdk/ts/birthseed-wire.d.ts)
 
 ```bash
-./birthseed packcheck examples/packs/mod-starter --json
+./birthseed packcheck --json examples/packs/mod-starter
 ./birthseed --pack-dir ./examples/packs --packs scifi-sol-starter --headless-sim=24
 ```
 
@@ -63,9 +63,9 @@ Birthseed supports sandboxed (`os.OpenRoot`) external data, translation, and mul
 ## Key Capabilities
 
 - **Global 186-Country / 1,116-City Simulation:** Macro shocks, FX/redenomination conservation, inflation, sovereign bonds, 4 business archetypes + M&A/IPO + 2/20 Family Office, real estate/HELOC/SBLOC, regulated Medicine/Surgery/Law, organized crime/syndicates, civic elections, secrets/espionage, and 6-channel natural disasters.
-- **Full Lifecycle & Dynasty Saga:** Latent predispositions, schooling & 18 university faculties, romance/family/fertility/custody/parenting, aging-parent care, wills & 186-country forced heirship, multi-generation succession, and bilingual EN/RU morphologically inflected Literary Life Books.
-- **Replayability & Planners:** 4 curated scenarios with Bronze/Silver/Gold medals, Adult Quick-Starts, Ironman permadeath, Legacy Hall of Fame, Evolved World `2070+`, and 3 read-only Decision Planners (Visa Matrix, Multi-City Compare, Tax & FIRE Simulator).
-- **Accessibility & Determinism:** Bit-exact PCG determinism (`-count=5`), Okabe-Ito colorblind palettes, High Contrast AAA, `NO_COLOR`, `--ascii`, `--no-mouse`, and full Russian ЙЦУКЕН hotkey parity.
+- **Full Lifecycle & Dynasty Saga:** Latent predispositions, schooling & 19 university faculties, romance/family/fertility/custody/parenting, aging-parent care, wills & 186-country forced heirship, 4-axis behavioral typology & botanical emblems, multi-generation succession, and bilingual EN/RU morphologically inflected Literary Life Books.
+- **Editorial-Analytics Desktop Workstation & Terminal TUI (`v3.0.0`):** Single unified 48px Topbar, Editorial Main Menu & Save/Load Manager (`F9`), `Ctrl+K` Action Command Palette, 5-tab Vitals Inspector (`W`), fixed `780×620` Settings (`F2`), SVG Cashflow Sankey, Natural Earth 110m 186-country Unified World Atlas, Interactive SVG Family Tree & Person Dossier, Graded Chronicle, and full Bubble Tea TUI parity.
+- **Security, Determinism & Verification:** Bit-exact PCG determinism (`-count=5`), 10 closed P0 economy exploits, sandboxed `os.OpenRoot` packs, Electron loopback-only CSP + bearer auth + automatic sidecar recovery, 6 WCAG AA/AAA themes (`check_design_system.mjs` zero-violation gate), 5-gate EN/RU localization ratchet, and independent `>=80%` WebUI + Electron V8 coverage with live Chromium & Electron Playwright E2E suites.
 
 ---
 
@@ -92,7 +92,7 @@ Run `./bin/birthseed --licenses` anytime to display the bundled EULA, repository
 
 ## Documentation Index
 
-- [Multi-Version Roadmap (`v0.4.0` – `v2.5.0+`)](docs/architecture/ROADMAP.md) · [Post-`v2.1.0` ADR & Wave Plan (`v2.1.1`–`v2.5.0`)](docs/design/V211_TO_V250_ROADMAP_ADR.md)
+- [Multi-Version Roadmap (`v0.4.0` – `v5.0.0+`)](docs/architecture/ROADMAP.md) · [Post-`v2.1.0` ADR & Wave Plan](docs/design/V211_TO_V250_ROADMAP_ADR.md)
 - [Design Specifications & Audit Index (59 docs)](docs/design/INDEX.md) · [Changelog](CHANGELOG.md)
 - [Platform Wire, Mod SDK & Multi-Era Spec (`v2.0.0`)](docs/design/V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md) · [Desktop Architecture Research (`v2.1.0`)](docs/design/V210_DESKTOP_ARCHITECTURE_RESEARCH.md)
 - [ADRs](docs/architecture/ADR-0001-universal-kernel.md): [ADR-0001 Kernel](docs/architecture/ADR-0001-universal-kernel.md) · [ADR-0002 Storage/i18n/Wire](docs/architecture/ADR-0002-storage-i18n-wire.md) · [ADR-0003 Hardening Waves](docs/architecture/ADR-0003-architecture-hardening-waves.md)

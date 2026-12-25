@@ -1,11 +1,11 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v2.23.1';
+  var DEFAULT_TAG = 'v3.0.0';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
 
-  // Paired Light Editorial & Obsidian Dark v2.23.1 screenshots.
+  // Paired Light Editorial & Obsidian Dark v3.0.0 screenshots.
   // Swaps cleanly on BOTH OS prefers-color-scheme changes and manual theme toggle clicks.
   var SHOTS = {
     story: {
@@ -13,8 +13,8 @@
       dark: './assets/shots/desktop_story_dark.png',
       w: 1280,
       h: 800,
-      altEn: 'Birthseed v2.23.1 Desktop Workstation Life Book and Monthly Focus view',
-      altRu: 'Рабочая станция Birthseed v2.23.1 — Книга жизни и ежемесячный фокус',
+      altEn: 'Birthseed v3.0.0 Desktop Workstation Life Book and Monthly Focus view',
+      altRu: 'Рабочая станция Birthseed v3.0.0 — Книга жизни и ежемесячный фокус',
       captionEn: 'Workstation Story & Monthly Focus · Editorial Life Book, 24-month trend delta, and five-pillar vital causality.',
       captionRu: 'Книга жизни и фокус месяца · Редакционная хроника, 24-месячный тренд и диагностика здоровья и стресса.'
     },
@@ -94,7 +94,7 @@
       'hero.lead': 'Simulate an entire human lifespan and multi-generation dynasty inside the offline Birthseed Desktop App. Powered by a deterministic pure-Go engine with double-entry Stock-Flow-Consistent monthly accounting, progressive taxes, 175+ careers, and branching SQLite timelines.',
       'cta.playDemo': 'Try Live Browser Demo',
       'hero.allInstallers': 'All platforms & SHA-256',
-      'hero.previewTitle': 'Birthseed Desktop Workstation · v2.23.1',
+      'hero.previewTitle': 'Birthseed Desktop Workstation · v3.0.0',
       'hero.autoAdapt': 'Auto-adapts to Light & Dark',
       'm1.kicker': 'WORLD COVERAGE',
       'm1.val': '186 Countries',
@@ -133,7 +133,7 @@
       'f4.t3': 'Full EN / RU Parity',
       's1.kicker': 'LIVE ENGINE CAPTURES',
       's1.title': 'Desktop Workstation & Terminal TUI',
-      's1.sub': 'Captured directly from Birthseed v2.23.1. Toggle Light or Dark mode in the navigation bar to preview paired Editorial Light and Obsidian Dark themes.',
+      's1.sub': 'Captured directly from Birthseed v3.0.0. Toggle Light or Dark mode in the navigation bar to preview paired Editorial Light and Obsidian Dark themes.',
       'tab.story': 'Chronicle & Focus',
       'tab.world': 'Natural Earth Map',
       'tab.money': 'Cashflow & Taxes',
@@ -167,7 +167,7 @@
       'cli.tokenEnv': 'Read loopback bearer token from environment variable without argv exposure',
       'cli.pack': 'Validate or mount sandboxed external mod, locale, and multi-era packs',
       'cli.scenario': 'Start an adult preset or curated medal scenario directly from CLI',
-      'footer.copy': '© 2026 Birthseed · Dolf Barr · MIT License · Open data from Natural Earth, World Bank & UN WPP',
+      'footer.copy': '© 2026 Birthseed · Dolf Barr · EULA / Source-Available · Open data from Natural Earth, World Bank & UN WPP',
       'footer.demo': 'Live Demo',
       'footer.privacy': 'Privacy',
       'footer.releases': 'Releases',
@@ -178,9 +178,9 @@
       'notfound.body': 'The requested path does not exist in this static Birthseed release portal. Return to the main download portal or open the offline Privacy Policy.',
       'notfound.portal': 'Return to Portal',
       'notfound.privacy': 'Privacy Policy',
-      'priv.badge': 'v2.23.1 Clean-Room · Zero Outbound Telemetry',
+      'priv.badge': 'v3.0.0 Clean-Room · Zero Outbound Telemetry',
       'priv.title': 'Privacy Policy — Birthseed Offline Desktop & Terminal App',
-      'priv.meta': 'Effective 2026-12-22 · Pure-Go Deterministic Binary · Outbound Network: None',
+      'priv.meta': 'Effective 2026-12-25 · Pure-Go Deterministic Binary · Outbound Network: None',
       'priv.s1.title': '01. Strict Offline Execution, Opt-In Loopback & Zero Telemetry',
       'priv.s1.body': 'Birthseed is engineered as a local-first, deterministic simulation binary. Once downloaded and verified, both the Electron Desktop App and the Terminal TUI operate strictly locally without an internet connection or user account.',
       'priv.s1.calloutTitle': 'Zero Outbound Telemetry Guarantee',
@@ -230,7 +230,7 @@
       'hero.lead': 'Пройдите полную человеческую жизнь и династию в офлайн-приложении Birthseed Desktop. Внутри — детерминированный чистый Go-движок со строгой двойной записью SFC, прогрессивными налогами, 175+ карьерами и ветвящимися таймлайнами SQLite.',
       'cta.playDemo': 'Открыть демо в браузере',
       'hero.allInstallers': 'Все платформы и SHA-256',
-      'hero.previewTitle': 'Рабочая станция Birthseed · v2.23.1',
+      'hero.previewTitle': 'Рабочая станция Birthseed · v3.0.0',
       'hero.autoAdapt': 'Автоадаптация светлой и тёмной темы',
       'm1.kicker': 'ОХВАТ МИРА',
       'm1.val': '186 стран',
@@ -269,7 +269,7 @@
       'f4.t3': 'Полный паритет EN / RU',
       's1.kicker': 'СНИМКИ РАБОЧЕГО ДВИЖКА',
       's1.title': 'Десктопная станция и терминальный TUI',
-      's1.sub': 'Реальные снимки Birthseed v2.23.1. Переключайте светлую и тёмную тему в шапке, чтобы увидеть парные палитры Light Editorial и Obsidian Dark.',
+      's1.sub': 'Реальные снимки Birthseed v3.0.0. Переключайте светлую и тёмную тему в шапке, чтобы увидеть парные палитры Light Editorial и Obsidian Dark.',
       'tab.story': 'Хроника и фокус',
       'tab.world': 'Карта Natural Earth',
       'tab.money': 'Финансы и налоги',
@@ -303,7 +303,7 @@
       'cli.tokenEnv': 'Чтение Bearer-токена из переменной окружения без утечки в argv',
       'cli.pack': 'Проверка и подключение изолированных модов, локализаций и исторических эпох',
       'cli.scenario': 'Запуск взрослого пресета или кураторского сценария напрямую из CLI',
-      'footer.copy': '© 2026 Birthseed · Dolf Barr · Лицензия MIT · Открытые данные Natural Earth, World Bank и UN WPP',
+      'footer.copy': '© 2026 Birthseed · Dolf Barr · EULA / Исходно-доступная лицензия · Открытые данные Natural Earth, World Bank и UN WPP',
       'footer.demo': 'Живое демо',
       'footer.privacy': 'Приватность',
       'footer.releases': 'Релизы',
@@ -314,9 +314,9 @@
       'notfound.body': 'Запрошенный путь отсутствует на портале релизов Birthseed. Вернитесь на главную страницу загрузок или откройте политику приватности.',
       'notfound.portal': 'На главную',
       'notfound.privacy': 'Политика приватности',
-      'priv.badge': 'v2.23.1 Чистые данные · Ноль исходящей телеметрии',
+      'priv.badge': 'v3.0.0 Чистые данные · Ноль исходящей телеметрии',
       'priv.title': 'Политика приватности — Офлайн-приложение Birthseed',
-      'priv.meta': 'Действует с 2026-12-22 · Чистый Go-бинарник · Исходящая сеть: отсутствует',
+      'priv.meta': 'Действует с 2026-12-25 · Чистый Go-бинарник · Исходящая сеть: отсутствует',
       'priv.s1.title': '01. Строго локальный запуск, локальный loopback и ноль телеметрии',
       'priv.s1.body': 'Birthseed спроектирован как локальный детерминированный симулятор. После загрузки и проверки и десктопное приложение Electron, и терминальный TUI работают полностью офлайн без аккаунтов и доступа в интернет.',
       'priv.s1.calloutTitle': 'Гарантия нулевой исходящей телеметрии',
@@ -882,7 +882,7 @@
         state.assets = map;
         updateDownloads();
       })
-      .catch(function () { /* keep static v2.23.1 fallback cleanly */ });
+      .catch(function () { /* keep static v3.0.0 fallback cleanly */ });
   }
 
   updateLangControls();

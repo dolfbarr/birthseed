@@ -5,7 +5,7 @@ kind: scenario
 name: "Sol Belt 2240 (Starter Scenario)"
 author: "Birthseed Community"
 license: "MIT"
-engine_compat: ">=2.0.0 <3.0.0"
+engine_compat: ">=2.0.0 <4.0.0"
 depends_on:
   - id: core
     version: ">=1.0.0"

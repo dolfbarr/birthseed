@@ -738,9 +738,9 @@ type InterviewOddsInput struct {
 }
 
 // RemoteGeoLocalizationMult computes realistic Employer-of-Record / geographic pay localization
-// for cross-border remote offers (v2.2.0 B4): blends employer-city benchmark with residence-city wage
-// within [0.45, 0.90] so high-CoL pairs (e.g. Berlin->NYC ~0.78x) remain viable while extreme arbitrage
-// (e.g. Lagos->NYC) is bounded at 0.45x instead of 1.00x/0.85x.
+// for cross-border remote offers (v2.2.0 B4 / AUD-11): geometric wage blend within [0.15, 0.90]
+// so high-CoL pairs (e.g. Berlin->NYC ~0.79x) remain viable while extreme geo-arbitrage
+// (e.g. Lagos->NYC) is grounded at 0.15x rather than 0.45x.
 func RemoteGeoLocalizationMult(remoteTier string, resWageUSD, empWageUSD float64) float64 {
 	if remoteTier != RemoteRegional && remoteTier != RemoteGlobal {
 		return 1.0
@@ -748,8 +748,8 @@ func RemoteGeoLocalizationMult(remoteTier string, resWageUSD, empWageUSD float64
 	if empWageUSD <= 0 {
 		return 0.85
 	}
-	ratio := resWageUSD / empWageUSD
-	return clampApt(0.45+0.55*ratio, 0.45, 0.90)
+	ratio := math.Max(resWageUSD/empWageUSD, 0.001)
+	return clampApt(math.Pow(ratio, 0.65), 0.15, 0.90)
 }
 
 // InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.03, 0.95].
@@ -830,34 +830,51 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 	if in.ExpMatch.RecentGradDelta > 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.recent_grad", Delta: in.ExpMatch.RecentGradDelta})
 	}
-	if in.PrepBonus != 0 {
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.exam_prep", Delta: in.PrepBonus})
-	}
-	if in.PitchDelta != 0 {
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.pitch_style", Delta: in.PitchDelta})
-	}
 
+	// UP-79: Competitive rung ceiling & diminishing log-odds for prep/pitch so matched jobs don't trivially saturate at 95%.
+	maxCeiling := 0.88
+	switch {
+	case in.Career.Rung >= 5:
+		maxCeiling = 0.76
+	case in.Career.Rung == 4:
+		maxCeiling = 0.80
+	case in.Career.Rung == 3:
+		maxCeiling = 0.85
+	}
+	preCap := maxCeiling - 0.03
 	sum := baseRate
 	for _, f := range factors {
 		if !math.IsNaN(f.Delta) && !math.IsInf(f.Delta, 0) {
 			sum += f.Delta
 		}
 	}
-	p := clampApt(sum, 0.05, 0.95)
+	p := clampApt(sum, 0.05, preCap)
+	if in.PrepBonus != 0 {
+		eta := math.Log(p/(1.0-p)) + in.PrepBonus*3.2
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.04, maxCeiling)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.exam_prep", Delta: pNew - p})
+		p = pNew
+	}
+	if in.PitchDelta != 0 {
+		eta := math.Log(p/(1.0-p)) + in.PitchDelta*3.0
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.04, maxCeiling)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.pitch_style", Delta: pNew - p})
+		p = pNew
+	}
 	if in.CriminalLogDelta != 0 {
 		eta := math.Log(p/(1.0-p)) + in.CriminalLogDelta
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, maxCeiling)
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.criminal_record", Delta: pNew - p})
 		p = pNew
 	}
 	if in.LanguageLogDelta < 0 {
 		eta := math.Log(p/(1.0-p)) + in.LanguageLogDelta
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, maxCeiling)
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.lang_barrier", Delta: pNew - p})
 		p = pNew
 	}
 	if in.UnionBonus > 0 {
-		pNew := clampApt(p+in.UnionBonus, 0.03, 0.95)
+		pNew := clampApt(p+in.UnionBonus, 0.03, maxCeiling)
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.union_member", Delta: pNew - p})
 		p = pNew
 	}
@@ -866,6 +883,34 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 		Factors:   factors,
 		FinalOdds: p,
 	}
+}
+
+// ComputeOfferNegotiationOdds computes balanced win / hold / rescind probabilities for asking +12% pay (UP-79).
+// Unemployment slack and lack of current employment meaningfully raise rescind risk so counteroffering is a genuine trade-off.
+func ComputeOfferNegotiationOdds(employed bool, unempRate float64, rung int, rep, chaBias, luckBias float64) (pWin, pHold, pRescind float64) {
+	unempSlack := clampApt((unempRate-0.04)*2.2, -0.04, 0.20)
+	employedWin := 0.0
+	employedRescind := 0.0
+	if employed {
+		employedWin = 0.12
+		employedRescind = -0.09
+	}
+	rungRescind := 0.0
+	switch {
+	case rung <= 1:
+		rungRescind = 0.08
+	case rung >= 4:
+		rungRescind = -0.03
+	}
+	pWin = clampApt(0.38+employedWin+rep*0.0025+chaBias*0.80+luckBias*0.60-unempSlack*0.60, 0.12, 0.72)
+	pRescind = clampApt(0.24+employedRescind+rungRescind+unempSlack-chaBias*0.45, 0.08, 0.48)
+	if pWin+pRescind > 0.90 {
+		excess := (pWin + pRescind) - 0.90
+		pWin = math.Max(0.10, pWin-excess*0.5)
+		pRescind = math.Max(0.08, 0.90-pWin)
+	}
+	pHold = math.Max(0.0, 1.0-pWin-pRescind)
+	return pWin, pHold, pRescind
 }
 
 func degreeTierRank(tier string) int {

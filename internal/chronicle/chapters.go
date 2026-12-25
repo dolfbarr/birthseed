@@ -168,7 +168,7 @@ func Build(input BuildInput) LifeBook {
 				milestoneCount++
 			}
 		}
-		highlights := buildChapterHighlights(input, lang, startTick, endTick, startAge, endAge, chapterCity, len(paras), milestoneCount)
+		highlights := buildChapterHighlights(input, lang, startTick, endTick, len(paras), milestoneCount)
 		// v2.14.0 D1: Weave starred beats into chapter highlights and player notes into chapter paragraphs.
 		if len(input.StarredSeqs) > 0 {
 			starSet := make(map[uint64]bool, len(input.StarredSeqs))
@@ -183,6 +183,7 @@ func Build(input BuildInput) LifeBook {
 					}
 					if txt != "" {
 						highlights = append(highlights, StatDelta{
+							Kind:  "milestone",
 							Label: "★ " + input.Clock.FormatLang(entry.Tick, lang),
 							Value: txt,
 						})
@@ -481,7 +482,22 @@ func dominantArchetype(units []narrativeUnit) ChapterArchetype {
 		}
 	}
 	if bestScore <= 0 {
-		return ArchEarlyCareer
+		// AUD-12: Age-aware fallback chapter archetype instead of unconditional ArchEarlyCareer.
+		avgAge := units[len(units)/2].age
+		switch {
+		case avgAge < 13:
+			return ArchChildhood
+		case avgAge < 22:
+			return ArchYouthEducation
+		case avgAge < 32:
+			return ArchEarlyCareer
+		case avgAge < 50:
+			return ArchCareerAscent
+		case avgAge < 65:
+			return ArchLoveFamily
+		default:
+			return ArchAutumnWisdom
+		}
 	}
 	return best
 }
@@ -651,20 +667,9 @@ func renderEpilogueSentence(r *proseRenderer, input BuildInput, lastCity, lastCo
 	return fmt.Sprintf("By age %d, %s stood at the latest horizon of an unfinished story.", input.Actor.CurrentAge, fullName)
 }
 
-func buildChapterHighlights(input BuildInput, lang string, startTick, endTick kernel.Tick, startAge, endAge int, city string, paraCount, milestoneCount int) []StatDelta {
+func buildChapterHighlights(input BuildInput, lang string, startTick, endTick kernel.Tick, paraCount, milestoneCount int) []StatDelta {
 	ru := lang == "ru"
-	out := []StatDelta{
-		{
-			Label: pickText(ru, "Ages", "Возраст"),
-			Value: fmt.Sprintf("%d–%d", startAge, endAge),
-		},
-	}
-	if city != "" {
-		out = append(out, StatDelta{
-			Label: pickText(ru, "Setting", "Город"),
-			Value: city,
-		})
-	}
+	var out []StatDelta
 	if len(input.Journal) >= 2 {
 		startSnap, endSnap, peakStress, ok := chapterJournalWindow(input.Journal, startTick, endTick)
 		if ok {
@@ -682,24 +687,28 @@ func buildChapterHighlights(input BuildInput, lang string, startTick, endTick ke
 					valStr = fmt.Sprintf("%s$%d", sign, absAmt/100)
 				}
 				out = append(out, StatDelta{
+					Kind:  "stat_delta",
 					Label: pickText(ru, "Liquid Δ", "Капитал Δ"),
 					Value: valStr,
 				})
 			}
 			if dHP := endSnap.Health - startSnap.Health; dHP >= 2 || dHP <= -2 {
 				out = append(out, StatDelta{
+					Kind:  "stat_delta",
 					Label: pickText(ru, "Health Δ", "Здоровье Δ"),
 					Value: fmt.Sprintf("%.0f→%.0f (%+.0f)", startSnap.Health, endSnap.Health, dHP),
 				})
 			}
 			if dEdu := endSnap.Education - startSnap.Education; dEdu >= 2 {
 				out = append(out, StatDelta{
+					Kind:  "stat_delta",
 					Label: pickText(ru, "Education Δ", "Образование Δ"),
 					Value: fmt.Sprintf("%.0f→%.0f (+%.0f)", startSnap.Education, endSnap.Education, dEdu),
 				})
 			}
 			if peakStress > 0 {
 				out = append(out, StatDelta{
+					Kind:  "stat_delta",
 					Label: pickText(ru, "Stress", "Стресс"),
 					Value: fmt.Sprintf(pickText(ru, "Peak %.0f · End %.0f", "Пик %.0f · Финал %.0f"), peakStress, endSnap.Stress),
 				})
@@ -708,11 +717,13 @@ func buildChapterHighlights(input BuildInput, lang string, startTick, endTick ke
 	}
 	if milestoneCount > 0 {
 		out = append(out, StatDelta{
+			Kind:  "stat_delta",
 			Label: pickText(ru, "Milestones", "Вехи"),
 			Value: fmt.Sprintf("%d", milestoneCount),
 		})
 	} else {
 		out = append(out, StatDelta{
+			Kind:  "stat_delta",
 			Label: pickText(ru, "Passages", "Фрагменты"),
 			Value: fmt.Sprintf("%d", paraCount),
 		})

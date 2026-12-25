@@ -102,6 +102,11 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				if pc.ChildhoodActivity != "" {
 					out.Meta["childhood_activity_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
 				}
+				if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+					yap := modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy)
+					out.Meta["youth_allowance_policy_id"] = yap
+					out.Meta["youth_allowance_policy_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.youth_allowance_policy."+yap, nil))
+				}
 				out.Meta["retirement_pursuit_id"] = pc.RetirementPursuit
 				if pc.RetirementPursuit != "" {
 					out.Meta["retirement_pursuit_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
@@ -366,6 +371,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["stay_months"] = mob.StayMonthsInTarget
 		out.Meta["pr_req_months"] = mob.PRReqMonths
 		out.Meta["nat_req_months"] = mob.NatReqMonths
+		out.Meta["is_citizen"] = mob.IsCitizen
 		out.Meta["dual_allowed"] = mob.DualAllowed
 		out.Meta["mnc_group"] = mob.MNCGroupName
 		out.Meta["active_course_lang"] = mob.ActiveCourseLangName
@@ -454,15 +460,36 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 		out.Meta["ancestors"] = ancs
+		ftEdges := make([]map[string]any, 0, len(ft.Edges))
+		for _, ed := range ft.Edges {
+			ftEdges = append(ftEdges, map[string]any{
+				"from_id": wire.NewEntityIDStr(ed.FromID),
+				"to_id":   wire.NewEntityIDStr(ed.ToID),
+				"kind":    ed.Kind,
+				"stage":   ed.Stage,
+				"tags":    ed.Tags,
+			})
+		}
+		out.Meta["edges"] = ftEdges
 		for _, n := range ft.Nodes {
+			parentStrs := make([]wire.EntityIDStr, 0, len(n.ParentIDs))
+			for _, pid := range n.ParentIDs {
+				parentStrs = append(parentStrs, wire.NewEntityIDStr(pid))
+			}
 			out.Items = append(out.Items, map[string]any{
 				"entity_id":               wire.NewEntityIDStr(n.PersonID),
+				"parent_ids":              parentStrs,
 				"tier":                    n.Tier,
 				"tier_label":              n.TierLabel,
 				"name":                    n.Name,
 				"relation":                n.Relation,
 				"relation_text":           n.RelationText,
+				"stage":                   n.Stage,
 				"stage_text":              n.StageText,
+				"bio_sex":                 n.BioSex,
+				"birth_year":              n.BirthYear,
+				"death_year":              n.DeathYear,
+				"death_cause":             n.DeathCause,
 				"age_years":               n.AgeYears,
 				"alive":                   n.Alive,
 				"is_active":               n.IsActiveActor,
@@ -470,6 +497,8 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"occupation":              n.OccupationText,
 				"spouse_name":             n.SpouseName,
 				"children_count":          n.ChildrenCount,
+				"trust":                   math.Round(n.Trust),
+				"traits":                  n.Traits,
 				"typology_fog_tier":       n.TypologyFogTier,
 				"typology_badge":          n.TypologyBadge,
 				"typology_color_hex":      n.TypologyColorHex,
@@ -559,9 +588,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 	case "query.elder_care":
 		ev := e.QueryElderCareOverview(lang)
 		out.Meta["actor_age"] = ev.ActorAge
-		out.Meta["self_care_mode"] = ev.SelfCareModeText
+		out.Meta["self_care_mode"] = ev.SelfCareMode
+		out.Meta["self_care_mode_text"] = ev.SelfCareModeText
 		out.Meta["self_care_cost"] = ev.SelfCareCostText
-		out.Meta["self_care_quality"] = ev.SelfCareQuality
+		out.Meta["self_care_quality"] = math.Round(ev.SelfCareQuality * 100)
 		out.Meta["physio_active"] = ev.PhysioActive
 		for _, p := range ev.Parents {
 			out.Items = append(out.Items, map[string]any{
@@ -572,7 +602,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"care_need":    p.CareNeedText,
 				"care_mode":    p.CareMode,
 				"care_mode_tx": p.CareModeText,
-				"care_quality": math.Round(p.CareQuality),
+				"care_quality": math.Round(p.CareQuality * 100),
 				"monthly_cost": p.MonthlyCostText,
 			})
 		}
@@ -634,11 +664,27 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 					"payload":         payloadObj,
 				})
 			}
+			factors := make([]map[string]any, 0, len(r.CompatFactors))
+			for _, f := range r.CompatFactors {
+				factors = append(factors, map[string]any{
+					"key":        f.Key,
+					"label":      f.Label,
+					"delta":      f.Delta,
+					"delta_text": f.DeltaText,
+				})
+			}
 			return map[string]any{
 				"group":                   group,
 				"person_id":               uint64(r.PersonID),
+				"entity_id":               wire.NewEntityIDStr(r.PersonID),
 				"name":                    r.Name,
 				"nationality":             r.Nationality,
+				"gender":                  r.Gender,
+				"gender_text":             r.GenderText,
+				"orientation":             r.Orientation,
+				"orientation_text":        r.OrientationText,
+				"origin":                  r.Origin,
+				"origin_text":             r.OriginText,
 				"relation":                r.Relation,
 				"relation_text":           r.RelationText,
 				"category":                r.Category,
@@ -651,19 +697,52 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"romance":                 math.Round(r.Romance),
 				"strain":                  math.Round(r.Strain),
 				"compatibility":           math.Round(r.Compatibility),
+				"compat_uncertainty":      math.Round(r.CompatUncertainty),
+				"compat_tier":             r.CompatTier,
 				"compat_tier_text":        r.CompatTierText,
+				"compat_factors":          factors,
 				"is_romantic_eligible":    r.IsRomanticEligible,
+				"is_same_city":            r.IsSameCity,
 				"is_ldr":                  r.IsLDR,
+				"stated_intent":           r.StatedIntent,
+				"stated_intent_text":      r.StatedIntentText,
+				"months_in_stage":         r.MonthsInStage,
+				"months_in_romance":       r.MonthsInRomance,
+				"can_marry_direct":        r.CanMarryDirect,
+				"has_prenup":              r.HasPrenup,
+				"in_counseling":           r.InCounseling,
+				"has_active_dispute":      r.HasActiveDispute,
+				"dispute_topic":           r.DisputeTopic,
+				"dispute_topic_text":      r.DisputeTopicText,
 				"rel_mode":                r.RelMode,
 				"rel_mode_text":           r.RelModeText,
 				"is_secret_affair":        r.IsSecretAffair,
+				"circle":                  r.Circle,
+				"pin_level":               r.PinLevel,
+				"pin_level_text":          r.PinLevelText,
+				"reach_tier":              r.ReachTierKey,
+				"reach_tier_text":         r.ReachTierText,
+				"influence":               math.Round(r.Influence),
+				"favor_balance":           math.Round(r.FavorBalance),
+				"rivalry_score":           math.Round(r.RivalryScore),
 				"occupation":              r.OccupationText,
+				"school_status":           r.SchoolStatusText,
+				"traits":                  r.Traits,
+				"traits_text":             r.TraitsText,
 				"finances_text":           r.FinancesText,
+				"heritage_inline":         r.HeritageInline,
+				"belief_summary":          r.BeliefSummary,
+				"host_law_chip":           r.HostLawChip,
+				"co_parent_name":          r.CoParentName,
 				"alive":                   r.Alive,
 				"death_cause":             r.DeathCauseText,
 				"death_year":              r.DeathYear,
+				"typology_fog_tier":       r.TypologyFogTier,
 				"typology_badge":          r.TypologyBadge,
+				"typology_color_hex":      r.TypologyColorHex,
+				"typology_archetype":      r.TypologyArchetype,
 				"typology_archetype_name": r.TypologyArchetypeName,
+				"typology_axes":           r.TypologyAxes,
 				"available_actions":       acts,
 			}
 		}
@@ -686,22 +765,77 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["active_cases"] = cl.ActiveCases
 		out.Meta["file_options"] = cl.FileOptions
 
+	case "query.social_person_detail":
+		return e.wireQuerySocialPersonDetail(lang, params, out)
+
+	case "query.in_progress":
+		procs := e.QueryActiveProcesses(lang)
+		out.Meta["count"] = len(procs)
+		for _, p := range procs {
+			out.Items = append(out.Items, map[string]any{
+				"id":               p.ID,
+				"kind":             p.Kind,
+				"domain":           p.Domain,
+				"title":            p.Title,
+				"subtitle":         p.Subtitle,
+				"months_elapsed":   p.MonthsElapsed,
+				"months_total":     p.MonthsTotal,
+				"months_remaining": p.MonthsRemaining,
+				"eta_date":         p.ETADate,
+				"cancellable":      p.Cancellable,
+				"cancel_cmd":       p.CancelCmd,
+				"cancel_payload":   p.CancelPayload,
+				"route_tab":        p.RouteTab,
+			})
+		}
+
 	case "query.credentials":
 		cv := e.QueryCredentials(lang, true)
 		out.Meta["country_iso3"] = cv.CountryISO3
 		for _, o := range cv.OwnedCredentials {
 			out.Items = append(out.Items, map[string]any{
-				"group": "owned", "def_id": o.DefID, "name": o.Name, "category": o.CategoryText,
+				"group":           "owned",
+				"def_id":          o.DefID,
+				"name":            o.Name,
+				"category":        o.CategoryText,
+				"owned":           true,
+				"eligible_now":    false,
+				"exam_odds":       0.0,
+				"cooldown_months": 0,
+				"needs_recert":    false,
+				"relevant":        true,
 			})
 		}
 		for _, l := range cv.Licenses {
 			out.Items = append(out.Items, map[string]any{
-				"group": "license", "def_id": l.DefID, "name": l.Name, "price": e.WireMoney(l.PriceLocal, cv.CashCurrency), "owned": l.AlreadyOwned, "blocked": l.EligibilityBlocked, "reason": l.EligibilityReason,
+				"group":           "license",
+				"def_id":          l.DefID,
+				"name":            l.Name,
+				"price":           e.WireMoney(l.PriceLocal, cv.CashCurrency),
+				"owned":           l.AlreadyOwned,
+				"blocked":         l.EligibilityBlocked,
+				"reason":          l.EligibilityReason,
+				"eligible_now":    !l.AlreadyOwned && !l.EligibilityBlocked && l.CooldownMonths == 0,
+				"exam_odds":       l.ExamOdds,
+				"cooldown_months": l.CooldownMonths,
+				"needs_recert":    l.NeedsRecert,
+				"relevant":        l.Relevant,
 			})
 		}
 		for _, c := range cv.Certifications {
 			out.Items = append(out.Items, map[string]any{
-				"group": "cert", "def_id": c.DefID, "name": c.Name, "price": e.WireMoney(c.PriceLocal, cv.CashCurrency), "owned": c.AlreadyOwned, "blocked": c.EligibilityBlocked, "reason": c.EligibilityReason,
+				"group":           "cert",
+				"def_id":          c.DefID,
+				"name":            c.Name,
+				"price":           e.WireMoney(c.PriceLocal, cv.CashCurrency),
+				"owned":           c.AlreadyOwned,
+				"blocked":         c.EligibilityBlocked,
+				"reason":          c.EligibilityReason,
+				"eligible_now":    !c.AlreadyOwned && !c.EligibilityBlocked && c.CooldownMonths == 0,
+				"exam_odds":       c.ExamOdds,
+				"cooldown_months": c.CooldownMonths,
+				"needs_recert":    c.NeedsRecert,
+				"relevant":        c.Relevant,
 			})
 		}
 
@@ -751,9 +885,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}
 
 	case "query.world_news":
+		newsCtx := e.buildActorNewsContext()
 		var news []kernel.ChronicleEntry
 		for _, ce := range ws.Chronicle {
-			if ce.WorldNews {
+			if kernel.IsWorldNewsEntry(ce) {
 				news = append(news, ce)
 			}
 		}
@@ -763,13 +898,25 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}
 		for i := len(news) - 1; i >= 0; i-- {
 			ce := news[i]
-			out.Items = append(out.Items, map[string]any{
-				"seq":      ce.Seq,
-				"tick":     ce.Tick,
-				"date":     ws.Clock.FormatLang(ce.Tick, lang),
-				"category": ce.Category,
-				"text":     e.RenderTextRef(lang, ce.Text),
-			})
+			cls := e.ClassifyChronicleEntryForActor(ce, newsCtx)
+			item := map[string]any{
+				"seq":           ce.Seq,
+				"tick":          ce.Tick,
+				"date":          ws.Clock.FormatLang(ce.Tick, lang),
+				"category":      ce.Category,
+				"key":           ce.Text.Key,
+				"text":          e.RenderTextRef(lang, ce.Text),
+				"scope":         cls.Scope,
+				"sentiment":     cls.Sentiment,
+				"importance":    cls.Importance,
+				"domain":        cls.Domain,
+				"world_news":    cls.WorldNews,
+				"affects_actor": e.isWorldNewsRelevantToActor(ce, newsCtx),
+			}
+			if cls.CountryID != 0 {
+				item["country_id"] = wire.NewEntityIDStr(cls.CountryID)
+			}
+			out.Items = append(out.Items, item)
 		}
 
 	case "query.creative_studio":
@@ -1075,10 +1222,27 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		if e.State != nil && e.State.ActiveActorID != 0 {
 			if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 				if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
-					out.Meta["count"] = len(pc.JournalHistory)
+					horizon := "all"
+					if len(params) > 0 {
+						var hp struct {
+							Horizon string `json:"horizon"`
+						}
+						if json.Unmarshal(params, &hp) == nil && hp.Horizon != "" {
+							horizon = hp.Horizon
+						}
+					}
+					pts := modern.FilterJournalByHorizon(pc.JournalHistory, e.State.Clock.Tick, pc.BirthTick, pc.InheritedTick, horizon)
+					out.Meta["count"] = len(pts)
+					out.Meta["total_count"] = len(pc.JournalHistory)
+					out.Meta["horizon"] = horizon
+					out.Meta["current_tick"] = e.State.Clock.Tick
+					out.Meta["birth_tick"] = pc.BirthTick
+					out.Meta["inherited_tick"] = pc.InheritedTick
+					out.Meta["is_heir"] = pc.InheritedTick > 0 || pc.DynastyGeneration >= 2
+					out.Meta["sample_cadence_months"] = 3
 					out.Meta["player_notes"] = pc.PlayerNotes
 					out.Meta["starred_chronicle_seqs"] = pc.StarredChronicleSeqs
-					for _, jp := range pc.JournalHistory {
+					for _, jp := range pts {
 						out.Items = append(out.Items, map[string]any{
 							"tick":               jp.Tick,
 							"date":               e.FormatTickDate(jp.Tick, lang),

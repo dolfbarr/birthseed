@@ -35,12 +35,12 @@ test('v2.23.1 buildShareableLifeCardSVG respects Light Editorial vs Obsidian Dar
   try {
     state.theme = 'light';
     const lightSVG = buildShareableLifeCardSVG({ meta: { full_name: 'Elena Rossi', age_years: 82 } }, {}, 'en');
-    assert.ok(lightSVG.includes('#faf9f6'), 'light life card must use alabaster #faf9f6 canvas');
-    assert.ok(!lightSVG.includes('#0b1120'), 'light life card must not hardcode dark obsidian navy');
+    assert.ok(lightSVG.includes('#f7f5f0'), 'light life card must use Stitch v2.24.0 paper canvas #f7f5f0');
+    assert.ok(!lightSVG.includes('#0d1117'), 'light life card must not hardcode dark obsidian canvas');
 
     state.theme = 'obsidian';
     const darkSVG = buildShareableLifeCardSVG({ meta: { full_name: 'Elena Rossi', age_years: 82 } }, {}, 'en');
-    assert.ok(darkSVG.includes('#0b1120'), 'obsidian life card must use dark palette');
+    assert.ok(darkSVG.includes('#0d1117'), 'obsidian life card must use Stitch v2.24.0 dark canvas #0d1117');
   } finally {
     state.theme = prevTheme;
   }

@@ -89,9 +89,32 @@ func isKinOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) string {
 	if ws == nil || ws.Graph == nil || ws.ActiveActorID == 0 || pid == 0 || pid == ws.ActiveActorID {
 		return ""
 	}
-	for _, rk := range append(modern.AllKinRelKinds(), kernel.RelSpouse, kernel.RelCivilPartner) {
-		if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, rk)) > 0 || len(ws.Graph.FindBetween(pid, ws.ActiveActorID, rk)) > 0 {
+	kinds := append(modern.AllKinRelKinds(), kernel.RelSpouse, kernel.RelCivilPartner)
+	// AUD-12: Inspect directed outgoing edge (active -> pid) FIRST so asymmetric kinship
+	// (e.g. active -> sibling's newborn = RelNieceNephew) is never inverted by the reverse edge (baby -> active = RelAuntUncle).
+	for _, rk := range kinds {
+		if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, rk)) > 0 {
 			return rk
+		}
+	}
+	for _, rk := range kinds {
+		if len(ws.Graph.FindBetween(pid, ws.ActiveActorID, rk)) > 0 {
+			switch rk {
+			case kernel.RelAuntUncle:
+				return kernel.RelNieceNephew
+			case kernel.RelNieceNephew:
+				return kernel.RelAuntUncle
+			case kernel.RelParent:
+				return kernel.RelChild
+			case kernel.RelChild:
+				return kernel.RelParent
+			case kernel.RelGrandparent:
+				return kernel.RelGrandchild
+			case kernel.RelGrandchild:
+				return kernel.RelGrandparent
+			default:
+				return rk
+			}
 		}
 	}
 	return ""

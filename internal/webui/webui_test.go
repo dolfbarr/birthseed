@@ -104,6 +104,23 @@ func TestV210WebUIHandlerSecurityAssetsAndRPCProxy(t *testing.T) {
 		t.Fatalf("unexpected workstation_bundle RPC body: %s", string(rpcRaw))
 	}
 
+	// 3b. UP-60: Frame-0 HTML renders persisted lang & theme attributes before initial paint (zero flash).
+	rPrefs, err := http.Post(ts.URL+"/rpc", "application/json", strings.NewReader(`{"jsonrpc":"2.0","id":2,"method":"session.set_prefs","params":{"lang":"ru","theme":"obsidian","font_scale":115}}`))
+	if err != nil || rPrefs.StatusCode != http.StatusOK {
+		t.Fatalf("POST /rpc session.set_prefs failed: err=%v status=%v", err, rPrefs.StatusCode)
+	}
+	_ = rPrefs.Body.Close()
+	rRoot, err := http.Get(ts.URL + "/")
+	if err != nil || rRoot.StatusCode != http.StatusOK {
+		t.Fatalf("GET / after set_prefs failed: err=%v status=%v", err, rRoot.StatusCode)
+	}
+	rootHTMLBytes, _ := io.ReadAll(rRoot.Body)
+	_ = rRoot.Body.Close()
+	rootHTML := string(rootHTMLBytes)
+	if !strings.Contains(rootHTML, `<html lang="ru" data-theme="obsidian" style="font-size: 115%;">`) {
+		t.Fatalf("UP-60: expected frame-0 HTML to carry persisted lang/theme/font-scale, got prefix: %s", rootHTML[:min(240, len(rootHTML))])
+	}
+
 	// 4. Live RFC 6455 WebSocket upgrade & sim.advance push through webui.Handler /ws proxy.
 	wsAddr := strings.TrimPrefix(ts.URL, "http://")
 	conn, err := net.DialTimeout("tcp", wsAddr, 3*time.Second)

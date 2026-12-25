@@ -52,10 +52,11 @@ var (
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
 		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "AssetClass": true, "IPOBlockReason": true,
 		"Strategy": true, "FoundationFocus": true, "Stipulation": true,
-		"DeathCauseKey": true, "DriverKey": true, "Severity": true, "Unit": true,
+		"DeathCauseKey": true, "DriverKey": true, "GroupKey": true, "Severity": true, "Unit": true,
 		"LockReason": true, "FocusKey": true, "ConditionKind": true, "PayloadJSON": true,
 		"EthnicityID": true, "NextCareerID": true, "PresetKey": true,
 		"BankingTier": true, "PriceBasis": true, "CommuteMode": true, "ShelterStage": true, "PaymentRail": true,
+		"YouthAllowancePolicy": true, "Horizon": true,
 	}
 )
 

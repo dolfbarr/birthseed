@@ -68,8 +68,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err != nil || !ok {
 		return err
 	}
-	if pc.AgeYears < 10 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return nil // young children and incarcerated actors do not receive routine deal cards
+	if pc.AgeYears < 6 || pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return nil // toddlers (<6) and incarcerated actors do not receive routine opportunity cards
 	}
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)

@@ -111,7 +111,7 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.tax_fire.title"), innerW)))
 	kpi := fmt.Sprintf(
 		pickLang(ru, "FI Number: %s (%d%%) | FIRE Age: %d | Wrapper Alpha: +%s",
-			"Цель FI: %s (%d%%) | Возраст FI: %d | Выгода льгот: +%s"),
+			"Цель ФН: %s (%d%%) | Возраст ФН: %d | Выгода льгот: +%s"),
 		fmtUSD(view.FINumberUSD), view.FIProgressPct, view.ProjectedFIREAge, fmtUSD(view.WrapperTaxAlphaUSD),
 	)
 	lines = append(lines, m.Theme.Positive.Render(ClampLine(kpi, innerW)))

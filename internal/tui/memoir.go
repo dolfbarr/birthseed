@@ -147,17 +147,17 @@ func matchesDeskChronicleCategory(entry kernel.ChronicleEntry, cat string) bool 
 	case "everything":
 		return true
 	case "career":
-		return entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech" || entry.Category == "creative")
 	case "finance":
-		return entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot" || entry.Category == "housing" || entry.Category == "wealth")
 	case "family":
-		return entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby"
+		return !kernel.IsWorldNewsEntry(entry) && (entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby" || entry.Category == "culture")
 	case "health":
-		return entry.Category == "health"
+		return !kernel.IsWorldNewsEntry(entry) && entry.Category == "health"
 	case "world":
 		return kernel.IsWorldNewsEntry(entry)
 	default:
-		return entry.Category == cat
+		return !kernel.IsWorldNewsEntry(entry) && entry.Category == cat
 	}
 }
 
@@ -465,15 +465,25 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			lines = append(lines, "")
 			for _, p := range sel.Paragraphs {
 				style := m.Theme.Value
+				toneMark := ""
 				switch {
 				case p.IsBridge:
 					style = m.Theme.Muted
-				case p.Tone == "good":
+				case p.Tone == "good" || p.Tone == "positive":
 					style = m.Theme.Positive
-				case p.Tone == "bad":
+					toneMark = m.Icons.Good
+				case p.Tone == "bad" || p.Tone == "negative":
 					style = m.Theme.Negative
+					toneMark = m.Icons.Bad
+				case p.Tone == "warning":
+					style = m.Theme.Warning
+					toneMark = "! "
 				}
-				lines = append(lines, WrapStyledLines(p.Text, w, style)...)
+				if toneMark != "" {
+					lines = append(lines, RenderWrappedBullet(toneMark, p.Text, w, style, style)...)
+				} else {
+					lines = append(lines, WrapStyledLines(p.Text, w, style)...)
+				}
 				lines = append(lines, "")
 			}
 			if m.BookChapterIdx == totalChap-1 && book.Epilogue != "" {

@@ -84,10 +84,23 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 				Detail:         elig.RawErr,
 			}
 		default:
+			var code ErrorCode
+			if elig.RawErr == "requires_coastal_city" {
+				code = "modern.err.requires_coastal_city"
+			}
+			en := elig.ReasonEN
+			if en == "" {
+				en = "Prereq"
+			}
+			ru := elig.ReasonRU
+			if ru == "" {
+				ru = "Условие"
+			}
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
-				PrereqTextEN: "Prereq",
-				PrereqTextRU: "Условие",
+				Code:         code,
+				PrereqTextEN: en,
+				PrereqTextRU: ru,
 				Detail:       elig.RawErr,
 			}
 		}
@@ -225,7 +238,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		maxDebt, _ := kernel.MulDiv(qualIncome, 45, 100)
 		if monthlyPmt+existingDebt > maxDebt {
 			return ActionPlan{}, &ActionBlockedError{
-				Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/DTI",
+				Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/ПДН",
 				Detail: "auto loan fails 45% DTI underwriting",
 			}
 		}

@@ -543,7 +543,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Category: ActionCatCareer,
 		Order:    56,
 		Kind:     ActionKindCommand,
-		Title:    pick("Negotiate Inflation COLA Raise", "Добиться индексации зарплаты (COLA)"),
+		Title:    pick("Negotiate Inflation COLA Raise", "Добиться индексации зарплаты"),
 		Subtitle: colaSub,
 		Keywords: "cola inflation raise salary negotiate wage индексация инфляция зарплата прибавка",
 		Command:  hubCmd(CmdNegotiateCOLARaise, NegotiateCOLARaisePayload{}),
@@ -551,7 +551,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 
 	// 5c. Trade Union / Professional Association Membership.
 	unionTitle := pick("Join Trade Union", "Вступить в профсоюз")
-	unionSub := pick("-30% layoff risk, +15% COLA & +4% interview", "-30% риск увольнения, +15% COLA и +4% найм")
+	unionSub := pick("-30% layoff risk, +15% COLA & +4% interview", "-30% риск увольнения, +15% индексация и +4% найм")
 	if ch.UnionActive {
 		unionTitle = pick("Leave Trade Union ("+ch.UnionSectorLabel+")", "Выйти из профсоюза ("+ch.UnionSectorLabel+")")
 		unionSub = pick("Active dues: ", "Взнос: ") + ch.UnionDuesText + pick("/mo", "/мес.")
@@ -2168,13 +2168,24 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, careSpec)
 
-	hasLivingParent := false
+	hasEligibleParent := false
 	hasLivingSibling := false
 	if e.State != nil && e.State.ActiveActorID != 0 {
+		var actorPC modern.PersonComponent
+		if actorEnt := e.State.Entities.Get(e.State.ActiveActorID); actorEnt != nil {
+			actorPC, _, _ = kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson)
+		}
 		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelParent) {
+			if modern.IsEstrangedEdge(edge) {
+				continue
+			}
 			if pEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); pEnt != nil && pEnt.Alive {
-				hasLivingParent = true
-				break
+				ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson)
+				phc, _, _ := kernel.GetComponent[modern.HealthComponent](pEnt, e.Components, modern.CompHealth)
+				if okP && modern.IsParentElderCareEligible(ppc, phc, modern.GetParentCareMode(actorPC, pEnt.ID)) {
+					hasEligibleParent = true
+					break
+				}
 			}
 		}
 		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelSibling) {
@@ -2211,11 +2222,14 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdSetParentCare, SetParentCarePayload{Mode: nextParentCare}),
 		MinAge:   18,
 	}
-	if !hasLivingParent {
-		parentCareSpec.Subtitle = pick("Requires at least one living parent", "Требуется хотя бы один живой родитель")
+	if !hasEligibleParent {
+		parentCareSpec.Subtitle = pick("Requires an aging parent (65+ or care need)", "Требуется пожилой родитель (65+ или потребность в уходе)")
 		parentCareSpec.OverrideBlocked = &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent", PrereqTextRU: "Живой родитель",
-			Detail: "parent_care_requires_living_parent",
+			Status:       wire.ActionStatusPrereq,
+			Code:         "modern.err.parent_not_elder_eligible",
+			PrereqTextEN: "Aging parent (65+)",
+			PrereqTextRU: "Пожилой родитель (65+)",
+			Detail:       "parent_not_elder_eligible",
 		}
 	}
 	specs = append(specs, parentCareSpec)
@@ -2232,10 +2246,13 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Keywords: "elder care parents senior autonomy aide assisted living уход пожилые родители сиделка пансионат",
 		MinAge:   18,
 	}
-	if !hasLivingParent && chCare.AgeYears < 65 {
+	if !hasEligibleParent && chCare.AgeYears < 65 {
 		elderSpec.OverrideBlocked = &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent or Age 65+", PrereqTextRU: "Родитель или возраст 65+",
-			Detail: "requires a living parent or age 65+",
+			Status:       wire.ActionStatusPrereq,
+			Code:         "modern.err.parent_not_elder_eligible",
+			PrereqTextEN: "Aging parent (65+) or Age 65+",
+			PrereqTextRU: "Пожилой родитель (65+) или возраст 65+",
+			Detail:       "parent_not_elder_eligible",
 		}
 	}
 	specs = append(specs, elderSpec)
@@ -2798,7 +2815,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Category: ActionCatBusinessMoney,
 		Order:    30,
 		Kind:     ActionKindCommand,
-		Title:    pick("Deep-Tech Patent Spinout (1.35x Prod)", "Deep-Tech спин-аут по патенту (1.35x)"),
+		Title:    pick("Deep-Tech Patent Spinout (1.35x Prod)", "Наукоёмкий спин-аут по патенту (1.35x)"),
 		Subtitle: pick("Commercialize granted patent (-35% seed)", "Коммерциализация патента (-35% капитала)"),
 		Keywords: "spinout deep tech patent startup venture спин-аут патент стартап",
 		Command:  hubCmd(CmdSpinoutDeepTech, SpinoutDeepTechPayload{}),
@@ -3221,6 +3238,15 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.childhood_activity", nil)),
 			Keywords: "childhood school club sports olympiad arts coding volunteer",
 			Command:  hubCmd(CmdSetChildhoodActivity, SetChildhoodActivityPayload{Activity: modern.ChildActOlympiad}),
+		},
+		ActionSpec{
+			ID:       "biz:youth_allowance_policy",
+			Category: ActionCatBusinessMoney,
+			Order:    13,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.youth_allowance_policy", nil)),
+			Keywords: "youth pocket money allowance save spend friends books hobbies",
+			Command:  hubCmd(CmdSetYouthAllowancePolicy, SetYouthAllowancePolicyPayload{Policy: modern.YouthAllowanceBalanced}),
 		},
 		ActionSpec{
 			ID:       "wellness:retirement_pursuit",
@@ -4170,7 +4196,7 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			Category: ActionCatSystem,
 			Order:    80,
 			Kind:     ActionKindIntent,
-			Title:    pick("Cycle Visual Style (Unicode / ASCII / Nerd)", "Сменить стиль иконок (Unicode / ASCII / Nerd)"),
+			Title:    pick("Cycle Visual Style (Unicode / ASCII / Nerd)", "Сменить стиль иконок (стандарт / ASCII / значки)"),
 			Subtitle: pick("Session toggle (save permanently in [F2])", "Для текущей сессии (сохранение в [F2])"),
 			Keywords: "icons visual style ascii unicode nerd borders стиль иконки графика",
 			Shortcut: "[V]",

@@ -22,10 +22,53 @@ export function renderStudioPreview(poolInfo) {
   if (enEl) enEl.textContent = ru && fullNameRU ? fullNameRU : fullNameEN;
   if (ruEl) ruEl.textContent = ru ? (fullNameEN !== fullNameRU ? fullNameEN : '') : (fullNameRU ? `RU · ${fullNameRU}` : '');
   if (badgeEl && poolInfo) {
-    const parts = [poolInfo.pool_id || 'anglo', poolInfo.display_order || 'given_first'];
-    if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') parts.push(poolInfo.declension_class);
-    if (poolInfo.dual_surname) parts.push(`dual:${poolInfo.dual_surname}`);
-    if (poolInfo.wife_retains) parts.push('retain_own');
+    const orderMap = {
+      given_first: ru ? 'Имя Фамилия' : 'Given · Family',
+      family_first: ru ? 'Фамилия Имя' : 'Family · Given',
+      patronymic: ru ? 'Имя Отчество Фамилия' : 'Given · Patronymic · Family',
+      dual_surname: ru ? 'Двойная фамилия' : 'Dual Surname',
+    };
+    const declMap = {
+      slavic: ru ? 'склонение' : 'Slavic inflection',
+      baltic: ru ? 'балт. склонение' : 'Baltic inflection',
+      icelandic: ru ? 'отчество-патроним' : 'Patronymic',
+    };
+    const poolLabels = {
+      anglo: ru ? 'англосакс.' : 'Anglo',
+      slavic: ru ? 'славян.' : 'Slavic',
+      east_slavic: ru ? 'вост.-славян.' : 'East Slavic',
+      west_slavic: ru ? 'зап.-славян.' : 'West Slavic',
+      south_slavic: ru ? 'юж.-славян.' : 'South Slavic',
+      germanic: ru ? 'герман.' : 'Germanic',
+      nordic: ru ? 'сканд.' : 'Nordic',
+      french: ru ? 'франц.' : 'French',
+      iberian: ru ? 'иберийск.' : 'Iberian',
+      hispanic: ru ? 'испанояз.' : 'Hispanic',
+      lusophone: ru ? 'португалояз.' : 'Lusophone',
+      italian: ru ? 'итал.' : 'Italian',
+      greek: ru ? 'греч.' : 'Greek',
+      arabic: ru ? 'араб.' : 'Arabic',
+      turkic: ru ? 'тюрк.' : 'Turkic',
+      persian: ru ? 'перс.' : 'Persian',
+      south_asian: ru ? 'южноазиат.' : 'South Asian',
+      east_asian: ru ? 'вост.-азиат.' : 'East Asian',
+      chinese: ru ? 'китайск.' : 'Chinese',
+      japanese: ru ? 'японск.' : 'Japanese',
+      korean: ru ? 'корейск.' : 'Korean',
+      southeast_asian: ru ? 'юго-вост. Азия' : 'SE Asian',
+      sub_saharan: ru ? 'африкан.' : 'Sub-Saharan',
+    };
+    const rawPool = String(poolInfo.pool_id || 'anglo');
+    const rawOrder = String(poolInfo.display_order || 'given_first');
+    const parts = [
+      poolLabels[rawPool] || humanizeEnum(rawPool),
+      orderMap[rawOrder] || humanizeEnum(rawOrder),
+    ];
+    if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') {
+      parts.push(declMap[poolInfo.declension_class] || humanizeEnum(poolInfo.declension_class));
+    }
+    if (poolInfo.dual_surname) parts.push(ru ? 'двойная фамилия' : 'Dual surname');
+    if (poolInfo.wife_retains) parts.push(ru ? 'своя фамилия в браке' : 'Retains birth surname');
     badgeEl.textContent = parts.join(' · ');
   }
 
@@ -44,18 +87,11 @@ export function renderStudioPreview(poolInfo) {
     fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: ru ? 'Как основной' : 'Same / None' }].concat(opts.slice(1)));
   }
 
+  // UP-20: Simplistic SVG avatar hidden pending dedicated Avatar System update.
   if (portraitEl) {
-    const ageVal = Number(($('launch-age-input') && $('launch-age-input').value) || 0);
-    const genderVal = ($('launch-gender') && $('launch-gender').value)
-      || (($('launch-bio-sex') && $('launch-bio-sex').value) === 'female' ? 'woman' : 'man');
-    portraitEl.innerHTML = buildAgingPortraitSVG({
-      full_name: fullNameEN,
-      age_years: ageVal,
-      health: 95,
-      stress: 10,
-      alive: true,
-      gender_identity: genderVal,
-    }, state.lang);
+    portraitEl.innerHTML = '';
+    portraitEl.classList.add('hidden');
+    portraitEl.setAttribute('aria-hidden', 'true');
   }
 }
 
@@ -114,7 +150,7 @@ function fillSelectOptions(id, opts) {
 
 export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handlers) {
   const ru = state.lang === 'ru';
-  const mode = state.launchMode || 'custom_birth';
+  const mode = state.launchMode || 'random_birth';
   document.querySelectorAll('[data-launch-tab]').forEach((b) => {
     const active = b.dataset.launchTab === mode;
     b.classList.toggle('active', active);
@@ -129,10 +165,11 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     if (el) el.classList.toggle('hidden', m !== mode);
   });
 
-  // 1. Random Birth Regions
+  // 1. Random Birth Regions (UP-76: exclude legacy core_6 region completely)
   const regWrap = $('launch-regions-list');
   if (regWrap && catalog && Array.isArray(catalog.regions)) {
-    regWrap.innerHTML = catalog.regions.map((r) => `
+    const cleanRegions = catalog.regions.filter((r) => r && r.key !== 'core_6');
+    regWrap.innerHTML = cleanRegions.map((r) => `
       <button type="button" class="launch-region-card ${state.launchRegion === r.key ? 'selected' : ''}" data-region-key="${esc(r.key)}">
         <div class="bold">${esc(r.label)}</div>
         <div class="muted small-note">${esc(String(r.country_count))} ${esc(ru ? 'стран' : 'countries')} · ${esc(String(r.city_count))} ${esc(ru ? 'городов' : 'cities')}</div>
@@ -224,11 +261,32 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     });
   }
 
-  // 4. Right Column: Weekly Challenge Card
+  // 4. Right Column: Weekly Challenge Card (clean short summary + Copy Code button instead of 160-char raw dump)
   const wkSum = $('launch-weekly-summary');
   if (wkSum && weekly) {
-    wkSum.textContent = `${weekly.title || (ru ? 'Испытание недели' : 'Weekly Challenge')} · ${weekly.code || ''} · ${ru ? 'Сид' : 'Seed'} #${weekly.seed || ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
+    const wkTag = weekly.week_id ? `<code>${esc(weekly.week_id)}</code> · ` : '';
+    const shortCode = weekly.code && weekly.code.length > 22 ? `${weekly.code.slice(0, 18)}…` : (weekly.code || '');
+    const rawTitle = String(weekly.title || '');
+    const cleanTitle = /^[a-z0-9_]+$/.test(rawTitle)
+      ? (ru ? 'Испытание недели' : rawTitle.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+      : (rawTitle || (ru ? 'Испытание недели' : 'Weekly Challenge'));
+    const formattedTitle = esc(cleanTitle).replace(/\b(\d{4}W\d{2})\b/g, '<code>$1</code>');
+    wkSum.innerHTML = `${wkTag}${formattedTitle}${shortCode ? ` · <code>${esc(shortCode)}</code>` : ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
+    wkSum.title = ru ? 'Код испытания недели' : (weekly.code || '');
   }
+
+  const locTlName = (name) => {
+    const s = String(name || '');
+    if (ru) {
+      return s
+        .replace(/^Studio\s*·\s*/, 'Конструктор · ')
+        .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
+        .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
+        .replace(/^Random\s*·\s*/, 'Случайная · ')
+        .replace(/^Main$/, 'Основная');
+    }
+    return s;
+  };
 
   // 5. Right Column: Continue Saved Life
   const tlWrap = $('launch-saved-list');
@@ -237,7 +295,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     tlWrap.innerHTML = list.slice(0, 6).map((tl) => `
       <div class="kv-row">
         <div>
-          <div class="bold">${esc(tl.name || tl.id)}</div>
+          <div class="bold">${esc(locTlName(tl.name || tl.id))}</div>
           <div class="muted small-note">${esc(formatMonths(tl.head_tick || 0, state.lang))} · ${ru ? 'сид' : 'seed'} ${esc(String(tl.seed || ''))}${tl.is_ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}</div>
         </div>
         <button type="button" class="cmd-btn" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
@@ -263,10 +321,19 @@ export function renderPackManagerCard(packsInfo, handlers) {
   const activeSet = new Set(packsInfo.active_order || []);
   const packs = Array.isArray(packsInfo.packs) ? packsInfo.packs : [];
   if (metaEl) {
-    metaEl.textContent = ru
-      ? `${activeSet.size} акт. · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`
-      : `${activeSet.size} active · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`;
+    const hashShort = (packsInfo.sim_pack_hash || '').slice(0, 8);
+    metaEl.innerHTML = ru
+      ? `${activeSet.size} акт.${hashShort ? ` · <code>${esc(hashShort)}</code>` : ''}`
+      : `${activeSet.size} active${hashShort ? ` · <code>${esc(hashShort)}</code>` : ''}`;
   }
+  const locKind = (k) => {
+    const low = String(k || 'pack').toLowerCase();
+    if (!ru) return low;
+    if (low === 'scenario') return 'сценарий';
+    if (low === 'mod') return 'мод';
+    if (low === 'locale') return 'язык';
+    return 'пакет';
+  };
   wrap.innerHTML = packs.map((p) => {
     const isActive = activeSet.has(p.id);
     const isCore = Boolean(p.builtin);
@@ -274,7 +341,7 @@ export function renderPackManagerCard(packsInfo, handlers) {
       <div class="kv-row pack-row">
         <div>
           <span class="bold">${esc(p.id)}</span>
-          <span class="meta-inline">${esc(p.kind || 'pack')} v${esc(p.version || '1.0')}</span>
+          <span class="meta-inline">${esc(locKind(p.kind))} v${esc(p.version || '1.0')}</span>
         </div>
         <div class="footer-btn-group">
           <span class="pill ${isActive ? 'pos' : ''}">${esc(isCore ? (ru ? 'Базовый' : 'Core') : (isActive ? (ru ? 'Вкл.' : 'Enabled') : (ru ? 'Выкл.' : 'Disabled')))}</span>

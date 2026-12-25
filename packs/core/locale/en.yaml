@@ -1025,6 +1025,10 @@ strings:
     text: "Bio-Age Longevity"
   ui.bench.social_capital:
     text: "Social Capital"
+  ui.bench.bio_age_short:
+    text: "Bio-Age"
+  ui.bench.age_unit_short:
+    text: "y"
   ui.vitals.resilience_header:
     text: "Resilience & Relief Habituation"
   ui.vitals.resilience_label:
@@ -1077,3 +1081,437 @@ strings:
     text: "CORE"
   ui.packmgr.invalid:
     text: "Invalid pack"
+  core.resource.usd:
+    text: "US Dollar"
+  ui.currency.local:
+    text: "Local"
+  ui.challenge.weekly_community:
+    text: "Weekly Community Challenge"
+  ui.challenge.weekly_prefix:
+    text: "Weekly Challenge"
+  ui.packmgr.kind.core:
+    text: "core"
+  ui.packmgr.kind.expansion:
+    text: "expansion"
+  ui.packmgr.kind.scenario:
+    text: "scenario"
+  ui.packmgr.kind.locale:
+    text: "locale"
+  ui.packmgr.kind.mod:
+    text: "mod"
+  ui.tui.rung_short:
+    text: "R{{.Rung}}"
+  ui.tui.rung_plus:
+    text: "R{{.Rung}}+"
+  ui.tui.gen_short:
+    text: "G{{.Gen}}"
+  ui.tui.ironman_short:
+    text: "IM"
+  ui.tui.pill_doc:
+    text: "DOC"
+  ui.tui.pill_stl:
+    text: "STL"
+  ui.tui.pill_war:
+    text: "WAR"
+  ui.tui.pill_draft:
+    text: "DRAFT"
+  ui.tui.pill_sandbox_short:
+    text: "[SB]"
+  ui.tui.pill_in_progress_short:
+    text: "[P:{{.Count}}]"
+  ui.tui.pill_in_progress_mid:
+    text: "[Proc:{{.Count}}]"
+  ui.tui.pill_in_progress_full:
+    text: "[In Progress ({{.Count}})]"
+  ui.tui.pill_conscription:
+    text: "Conscription"
+  ui.tui.month_short:
+    text: "m"
+  ui.tui.attrs_short:
+    text: "INT {{.Int}} · PHY {{.Phy}} · CHA {{.Cha}} · WIL {{.Wil}} · LCK {{.Lck}}"
+  ui.tui.soft_caps_line:
+    text: "Soft Caps: Edu {{.Edu}} · Soc {{.Soc}}"
+  ui.tui.dti_label:
+    text: "DTI:"
+  ui.tui.debt_label:
+    text: "Debt: "
+  ui.tui.eol_cohort_meta:
+    text: "LE {{.LE}}y, Gini {{.Gini}}"
+  ui.tui.hof_pct:
+    text: "HoF P{{.Pct}}"
+  ui.tui.angel_row_meta:
+    text: "Min {{.Min}} · {{.Dur}}"
+  ui.tui.medals_gsb:
+    text: "G{{.G}}/S{{.S}}/B{{.B}}"
+  ui.tui.chess_elo:
+    text: "Elo {{.Elo}} {{.Title}}"
+  ui.tui.go_prefix:
+    text: "Go"
+  ui.tui.officer_grade:
+    text: "O-{{.Grade}}"
+  ui.tui.mil_pension_20y:
+    text: "20y DB"
+  ui.tui.col_mult:
+    text: "COL {{.Mult}}x"
+  ui.tui.lca_branch:
+    text: "LCA: {{.Branch}} @ t={{.Tick}} ({{.Date}})"
+  ui.tui.lca_tick:
+    text: "LCA: t={{.Tick}}"
+  ui.tui.timeline_meta_tick:
+    text: "t{{.N}}"
+  ui.tui.timeline_meta_seq:
+    text: "seq {{.N}}"
+  ui.tui.timeline_meta_seed:
+    text: "seed {{.N}}"
+  ui.tui.preset_default_name:
+    text: "Preset {{.Era}} #{{.Num}}"
+  ui.tui.bw_unit:
+    text: "BW"
+  ui.tui.close_esc:
+    text: "[Esc: Close]"
+  ui.tui.in_progress.title:
+    text: "In Progress"
+  ui.tui.in_progress.empty:
+    text: "No multi-month processes are currently in progress. Degrees, interviews, renovations, R&D, passion projects, and visas appear here automatically."
+  ui.tui.in_progress.cannot_cancel:
+    text: "This ongoing process cannot be canceled directly."
+  ui.tui.in_progress.cannot_cancel_now:
+    text: "Cannot cancel this process right now."
+  ui.tui.in_progress.cancel_tag:
+    text: " [X:Cancel]"
+  ui.tui.in_progress.footer:
+    text: "[Enter] Open View · [X] Cancel (if cancellable) · [Esc] Close"
+  ui.tui.notif.title:
+    text: "Notification Log"
+  ui.tui.notif.tab_all:
+    text: "[1] All"
+  ui.tui.notif.tab_milestones:
+    text: "[2] Milestones"
+  ui.tui.notif.tab_warnings:
+    text: "[3] Warnings"
+  ui.tui.notif.tab_unlocks:
+    text: "[4] Unlocks"
+  ui.tui.notif.empty:
+    text: "No notifications recorded yet. Milestones, warnings, unlocks, and action results appear here chronologically."
+  ui.tui.notif.footer:
+    text: "[1-4 / Tab] Filter · [Up/Down] Scroll · [C] Clear · [Esc] Close"
+  ui.tui.domain.autopilot:
+    text: "Autopilot"
+  ui.tui.domain.life:
+    text: "Life"
+  ui.tui.domain.career:
+    text: "Career"
+  ui.tui.domain.education:
+    text: "Education"
+  ui.tui.domain.finance:
+    text: "Finance"
+  ui.tui.domain.health:
+    text: "Health"
+  ui.tui.domain.family:
+    text: "Family"
+  ui.tui.domain.legal:
+    text: "Legal"
+  ui.tui.domain.civic:
+    text: "Civic"
+  ui.tui.domain.world:
+    text: "World"
+  ui.tui.regime.incarcerated_rem:
+    text: "INCARCERATED ({{.Rem}} left) — Civilian jobs, travel & investments are paused. Press [K] for Legal & Prison options."
+  ui.tui.regime.incarcerated:
+    text: "INCARCERATED — Civilian jobs, travel & investments are paused. Press [K] for Legal & Prison options."
+  ui.tui.regime.conscription_rem:
+    text: "CONSCRIPTION ACTIVE ({{.Rem}} left) — Civilian career & relocation paused during mandatory military service."
+  ui.tui.regime.conscription:
+    text: "CONSCRIPTION ACTIVE — Civilian career & relocation paused during mandatory military service."
+  ui.tui.regime.pretrial:
+    text: "PRETRIAL DETENTION — Civilian actions restricted pending hearing. Press [K] for Legal Defense."
+  ui.tui.biz_levers.title:
+    text: "Business Staffing, Levers & Capital"
+  ui.tui.biz_levers.title_short:
+    text: "Business Levers"
+  ui.tui.biz_levers.title_suffix:
+    text: "Levers & Capital"
+  ui.tui.biz_levers.none_selected:
+    text: "No owned business selected."
+  ui.tui.biz_levers.none_avail:
+    text: "No owned business available."
+  ui.tui.biz_levers.franchise_locked:
+    text: "Brand pricing is locked by franchise agreement."
+  ui.tui.biz_levers.firm_cash:
+    text: "Firm Cash"
+  ui.tui.biz_levers.your_cash:
+    text: "Your Cash"
+  ui.tui.biz_levers.staff:
+    text: "Staff"
+  ui.tui.biz_levers.onboarding:
+    text: "Onboarding / Hire"
+  ui.tui.biz_levers.max_step:
+    text: "Max Hire Step"
+  ui.tui.biz_levers.gm_off:
+    text: "Self-Managed (OFF)"
+  ui.tui.biz_levers.gm_on:
+    text: "General Manager (ON)"
+  ui.tui.biz_levers.locked_suffix:
+    text: " (Locked)"
+  ui.tui.biz_levers.row_hc:
+    text: "Headcount"
+  ui.tui.biz_levers.row_gm:
+    text: "General Manager"
+  ui.tui.biz_levers.row_pricing:
+    text: "Pricing Lever"
+  ui.tui.biz_levers.row_marketing:
+    text: "Marketing Lever"
+  ui.tui.biz_levers.row_reinvest:
+    text: "Reinvest Lever"
+  ui.tui.biz_levers.row_inject:
+    text: "Inject Capital"
+  ui.tui.biz_levers.hint_hc:
+    text: "[←/→ ±1] [</ > ±5]"
+  ui.tui.biz_levers.hint_gm:
+    text: "[Space/←/→]"
+  ui.tui.biz_levers.hint_inject:
+    text: "[←/→ Amount] [Enter/C: Inject]"
+  ui.tui.biz_levers.footer:
+    text: "[Enter] Apply Levers / Inject · [C] Inject Capital · [Esc] Close"
+  ui.tui.sanctuary.title:
+    text: "Passion Projects, Collections & Sanctuary"
+  ui.tui.sanctuary.title_short:
+    text: "Passion & Sanctuary"
+  ui.tui.sanctuary.tab_passion:
+    text: "[1] Passion Projects"
+  ui.tui.sanctuary.tab_collections:
+    text: "[2] Collections"
+  ui.tui.sanctuary.tab_home:
+    text: "[3] Sanctuary & Homestead"
+  ui.tui.sanctuary.tab_passion_c:
+    text: "[1]Passion"
+  ui.tui.sanctuary.tab_collections_c:
+    text: "[2]Collect"
+  ui.tui.sanctuary.tab_home_c:
+    text: "[3]Home"
+  ui.tui.sanctuary.advance_desc:
+    text: "Advance active passion project"
+  ui.tui.sanctuary.badge_advance:
+    text: "[Advance]"
+  ui.tui.sanctuary.badge_start:
+    text: "[Start]"
+  ui.tui.sanctuary.museum_desc:
+    text: "Loan completed collection to museum"
+  ui.tui.sanctuary.badge_museum:
+    text: "[Museum Loan]"
+  ui.tui.sanctuary.badge_tend:
+    text: "[Tend]"
+  ui.tui.sanctuary.badge_tended:
+    text: "[Tended]"
+  ui.tui.sanctuary.soil:
+    text: "Soil"
+  ui.tui.sanctuary.homestead_detail:
+    text: "Grocery offset -{{.Offset}}% · Harvests: {{.Harvests}}"
+  ui.tui.sanctuary.room:
+    text: "Room"
+  ui.tui.sanctuary.decor:
+    text: "Decor"
+  ui.tui.sanctuary.badge_set_decor:
+    text: "[Set Decor]"
+  ui.tui.sanctuary.badge_active:
+    text: "[Active]"
+  ui.tui.sanctuary.homestead:
+    text: "Homestead"
+  ui.tui.sanctuary.property:
+    text: "Property"
+  ui.tui.sanctuary.rooms:
+    text: "Rooms"
+  ui.tui.sanctuary.empty:
+    text: "No actions available in this section yet."
+  ui.tui.sanctuary.empty_home:
+    text: "Buy a residential home or land first to customize Sanctuary rooms, decor, or establish a Homestead."
+  ui.tui.sanctuary.footer:
+    text: "[Enter] Execute · [1-3 / Tab] Tabs · [P] Next Property · [Esc] Close"
+  ui.tui.agency.title:
+    text: "Wishes, Goals, Vows & Life Rhythm"
+  ui.tui.agency.title_short:
+    text: "Goals & Rhythm"
+  ui.tui.agency.tab_goals:
+    text: "[1] Wishes & Goals"
+  ui.tui.agency.tab_vows:
+    text: "[2] Vows"
+  ui.tui.agency.tab_rhythm:
+    text: "[3] 40-Block Rhythm"
+  ui.tui.agency.tab_rituals:
+    text: "[4] Rituals"
+  ui.tui.agency.tab_goals_c:
+    text: "[1]Goals"
+  ui.tui.agency.tab_vows_c:
+    text: "[2]Vows"
+  ui.tui.agency.tab_rhythm_c:
+    text: "[3]Rhythm"
+  ui.tui.agency.tab_rituals_c:
+    text: "[4]Rituals"
+  ui.tui.agency.goal_builder_hdr:
+    text: "Add Custom Goal (10 Metrics)"
+  ui.tui.agency.no_deadline:
+    text: "No deadline"
+  ui.tui.agency.deadline:
+    text: "Deadline"
+  ui.tui.agency.target:
+    text: "Target"
+  ui.tui.agency.create_goal:
+    text: "Create Goal"
+  ui.tui.agency.active_whims:
+    text: "Active Wishes & Fears"
+  ui.tui.agency.no_whims:
+    text: "  No active wishes or fears right now."
+  ui.tui.agency.tag_wish:
+    text: "[Wish]"
+  ui.tui.agency.hint_dismiss:
+    text: "[D: Dismiss]"
+  ui.tui.agency.tag_fear:
+    text: "[Fear]"
+  ui.tui.agency.hint_confront:
+    text: "[C: Confront]"
+  ui.tui.agency.custom_goals:
+    text: "Personal Custom Goals"
+  ui.tui.agency.no_goals:
+    text: "  None yet. Press [A] to create a custom goal."
+  ui.tui.agency.vows_hdr:
+    text: "Personal Life Vows"
+  ui.tui.agency.vow_take:
+    text: "[Enter: Take Vow]"
+  ui.tui.agency.vow_crossroads:
+    text: "[Enter: Amends | R: Renounce]"
+  ui.tui.agency.vow_breached:
+    text: "[Breached]"
+  ui.tui.agency.vow_active:
+    text: "[Active {{.Months}}m]"
+  ui.tui.agency.rhythm_hdr:
+    text: "40-Block Weekly Life Rhythm"
+  ui.tui.agency.rituals_hdr:
+    text: "Signature Daily Rituals"
+  ui.tui.agency.foot_goals:
+    text: "[A] Add Goal · [D] Dismiss Wish · [C] Confront Fear · [1-4/Tab] Tabs · [Esc] Close"
+  ui.tui.agency.foot_vows:
+    text: "[Enter] Take Vow / Amends · [R] Renounce Crossroads · [1-4/Tab] Tabs · [Esc] Close"
+  ui.tui.agency.foot_rhythm:
+    text: "[←/→] Adjust Blocks · [Enter] Apply Rhythm · [0] Reset to Focus · [Esc] Close"
+  ui.tui.agency.foot_rituals:
+    text: "[Enter/Space] Toggle Ritual · [1-4/Tab] Tabs · [Esc] Close"
+  ui.tui.goal_default.net_worth_usd:
+    text: "Reach Net Worth Milestone"
+  ui.tui.goal_default.education:
+    text: "Master Higher Learning"
+  ui.tui.goal_default.health:
+    text: "Peak Health & Vitality"
+  ui.tui.goal_default.reputation:
+    text: "Earn Public Standing"
+  ui.tui.goal_default.countries_visited:
+    text: "Explore the World"
+  ui.tui.goal_default.books_read:
+    text: "Read Great Books"
+  ui.tui.goal_default.savings_usd:
+    text: "Build Safety Cushion"
+  ui.tui.goal_default.hobby_skill:
+    text: "Master a Craft"
+  ui.tui.goal_default.whims_fulfilled:
+    text: "Live with Intention"
+  ui.tui.goal_default.vow_months:
+    text: "Keep a Life Vow"
+  ui.tui.cf.period_1m:
+    text: "1M Net"
+  ui.tui.cf.period_ytd:
+    text: "YTD Net"
+  ui.tui.cf.period_1y:
+    text: "1Y Net"
+  ui.tui.cf.period_5y:
+    text: "5Y Net"
+  ui.tui.cf.period_birth:
+    text: "Since Birth"
+  ui.tui.cf.period_heir:
+    text: "Since Heir"
+  ui.tui.cf.living_housing:
+    text: "Living & Housing"
+  ui.tui.cf.rent_housing:
+    text: "Rent / Housing"
+  ui.tui.cf.daily_living:
+    text: "Daily Living"
+  ui.tui.cf.debt_service:
+    text: "Debt Service"
+  ui.tui.cred.tab_earned:
+    text: "[1] Earned ({{.Count}})"
+  ui.tui.cred.tab_elig:
+    text: "[2] Eligible Now ({{.Count}})"
+  ui.tui.cred.tab_all:
+    text: "[3] Browse All ({{.Count}})"
+  ui.tui.cred.tab_earned_c:
+    text: "[1]Own({{.Count}})"
+  ui.tui.cred.tab_elig_c:
+    text: "[2]Elig({{.Count}})"
+  ui.tui.cred.tab_all_c:
+    text: "[3]All({{.Count}})"
+  ui.tui.cred.cash:
+    text: "Cash"
+  ui.tui.cred.empty_tab:
+    text: "No credentials in this tab yet. Press [1-3] or [A] to browse all paths."
+  ui.tui.housing.sanctuary_btn:
+    text: "[R: Sanctuary]"
+  ui.tui.housing.sanctuary_btn_c:
+    text: "[R:Home]"
+  ui.tui.pocket_money_toast:
+    text: "Pocket Money: "
+  ui.tui.world.travel_btn:
+    text: "[P: Travel]"
+  ui.tui.world.remit_btn:
+    text: "[F: Remit]"
+  ui.tui.world.travel_btn_c:
+    text: "[P:Trip]"
+  ui.tui.world.remit_btn_c:
+    text: "[F:Rem]"
+  ui.tui.biz.levers_btn:
+    text: "[S: Levers]"
+  ui.tui.biz.cap_btn:
+    text: "[C: Inject $]"
+  ui.tui.biz.levers_btn_c:
+    text: "[S:Lev]"
+  ui.tui.biz.cap_btn_c:
+    text: "[C:Cap]"
+  ui.tui.biz.eq_lbl:
+    text: "Eq:"
+  ui.tui.biz.cash_lbl:
+    text: "Cash:"
+  ui.tui.biz.mkt_lbl:
+    text: "Mkt"
+  ui.tui.biz.reinv_lbl:
+    text: "Reinv"
+  ui.tui.biz.hire_cost_lbl:
+    text: "Hire Cost"
+  ui.tui.biz.max_step_lbl:
+    text: "Max Step"
+  ui.tui.social.kids_btn:
+    text: "[C: Kids]"
+  ui.tui.social.elders_btn:
+    text: "[F: Elders]"
+  ui.tui.per_mo:
+    text: "/mo"
+  ui.tui.seed_word:
+    text: "Seed"
+  ui.tui.bps_unit:
+    text: "bps"
+  ui.tui.slot.youth_books:
+    text: "Youth Books"
+  ui.tui.slot.youth_console:
+    text: "Game Console"
+  ui.tui.slot.youth_craft:
+    text: "Craft Kit"
+  ui.tui.slot.youth_wheels:
+    text: "Youth Bike"
+  ui.tui.slot.assistive_aac:
+    text: "AAC Communication"
+  ui.tui.slot.assistive_cochlear:
+    text: "Cochlear Implant"
+  ui.tui.slot.assistive_hearing_aid:
+    text: "Hearing Aid"
+  ui.tui.slot.assistive_mobility_manual:
+    text: "Manual Wheelchair"
+  ui.tui.slot.assistive_mobility_power:
+    text: "Power Mobility"
+  ui.tui.slot.assistive_vision_braille:
+    text: "Braille & Vision Aid"

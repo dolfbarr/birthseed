@@ -2,9 +2,15 @@
 
 import { state, $, showToast, setTheme, applyFontScale } from './state.js';
 import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
-import { rpc, connectWS, setPushHandler } from './rpc.js';
+import { rpc, connectWS, setPushHandler, setReconnectHandler } from './rpc.js';
+import { bindInfoPopovers } from './ui_kit.js';
 import { renderBook, renderChronicle } from './render_center.js';
-import { renderCommandCatalog, renderDynamicSettingsOptions, renderShortcutsHelpModal } from './render_panels.js';
+import {
+  renderCommandCatalog,
+  renderDynamicSettingsOptions,
+  renderShortcutsHelpModal,
+  renderNotificationsDrawer,
+} from './render_panels.js';
 import { audioEngine } from './audio_engine.js';
 import { TutorialController, renderTutorialOverlay } from './tutorial.js';
 import {
@@ -15,6 +21,7 @@ import {
   advanceTicks,
   stepUntilBoundary,
   cyclePlaySpeed,
+  setPlaySpeed,
   forkActive,
   createTimeline,
   startDemoPreset,
@@ -55,6 +62,17 @@ import {
   verifyReplayJSON,
   loadBundledLicenses,
   runTimelineDiff,
+  openMainMenu,
+  closeMainMenu,
+  openSaveLoadModal,
+  openVitalsModal,
+  openIdentityModal,
+  submitBusinessLaunchForm,
+  submitBusinessLeversForm,
+  submitBusinessCapitalForm,
+  handleIntentAction,
+  openNotificationsDrawer,
+  openAuditLedgerModal,
   renderAll,
 } from './actions.js';
 import { renderLaunchModal, renderStudioAttributeSummary } from './render_launch.js';
@@ -70,7 +88,9 @@ const tutorialCtrl = new TutorialController({
 });
 
 async function bootstrap() {
+  bindInfoPopovers(() => state.lang);
   setPushHandler(handleTickDeltaPush);
+  setReconnectHandler(() => { resync().catch(() => {}); });
   const hello = await rpc('session.hello');
   state.headSeq = hello.head_seq || 0;
   state.timelineId = hello.active_timeline_id || 'main';
@@ -78,24 +98,47 @@ async function bootstrap() {
   state.displayCurrencies = (Array.isArray(hello.display_currencies) && hello.display_currencies.length)
     ? hello.display_currencies
     : ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'];
-  state.lang = (hello.prefs && hello.prefs.lang) || state.languages[0] || 'en';
-  state.displayCurrency = (hello.prefs && hello.prefs.display_currency) || 'local';
+  const hp = hello.prefs || {};
+  state.lang = hp.lang || state.languages[0] || 'en';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = state.lang;
+  }
+  if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+    window.birthseedDesktop.setLang(state.lang);
+  }
+  state.displayCurrency = hp.display_currency || 'local';
   const basisOrder = ['nominal', 'real_2026', 'ppp_2026'];
-  const prefBasis = hello.prefs && hello.prefs.display_price_basis;
+  const prefBasis = hp.display_price_basis;
   state.displayPriceBasis = basisOrder.includes(prefBasis) ? prefBasis : 'nominal';
-  state.playSpeed = (hello.prefs && hello.prefs.default_play_speed) || 1;
-  state.units = (hello.prefs && hello.prefs.units) || 'metric';
-  state.contentFilter = (hello.prefs && hello.prefs.content_filter) || 'standard';
-  if (hello.prefs && typeof hello.prefs.tutorial_hints_enabled === 'boolean') {
-    state.tutorialHintsEnabled = hello.prefs.tutorial_hints_enabled;
+  state.playSpeed = hp.default_play_speed || 1;
+  state.units = hp.units || 'metric';
+  state.contentFilter = hp.content_filter || 'standard';
+  if (typeof hp.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = hp.leave_out_frightening_scenes;
+  if (typeof hp.pause_and_reflect === 'boolean') state.pauseAndReflect = hp.pause_and_reflect;
+  if (typeof hp.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = hp.hide_decision_cards_auto;
+  if (typeof hp.break_reminder_minutes === 'number') state.breakReminderMinutes = hp.break_reminder_minutes;
+  if (typeof hp.tutorial_completed === 'boolean') state.tutorialCompleted = hp.tutorial_completed;
+  if (typeof hp.tutorial_hints_enabled === 'boolean') {
+    state.tutorialHintsEnabled = hp.tutorial_hints_enabled;
   } else {
     state.tutorialHintsEnabled = false;
   }
-  if (hello.prefs && hello.prefs.font_scale) applyFontScale(hello.prefs.font_scale);
-  if (hello.prefs && typeof hello.prefs.audio_enabled === 'boolean') {
-    state.audioEnabled = hello.prefs.audio_enabled;
-    audioEngine.setConfig({ enabled: state.audioEnabled, playSpeed: state.playSpeed });
+  if (hp.auto_invest_mode) state.autoInvestMode = hp.auto_invest_mode;
+  if (hp.auto_invest_basis) state.autoInvestBasis = hp.auto_invest_basis;
+  if (hp.auto_invest_pct) state.autoInvestPct = hp.auto_invest_pct;
+  if (hp.auto_invest_reserve_months) state.autoInvestReserveMonths = hp.auto_invest_reserve_months;
+  if (hp.default_cadence) state.defaultCadence = hp.default_cadence;
+  if (hp.storyteller_preset) state.storytellerPreset = hp.storyteller_preset;
+  if (hp.pronoun_policy) state.pronounPolicy = hp.pronoun_policy;
+  if (hp.autopilot_preset) state.autopilotPreset = hp.autopilot_preset;
+  if (hp.autopilot_milestones && typeof hp.autopilot_milestones === 'object') {
+    state.autopilotMilestones = { ...state.autopilotMilestones, ...hp.autopilot_milestones };
   }
+  if (hp.font_scale) applyFontScale(hp.font_scale);
+  // UP-02: Legacy procedural WebAudio disabled until dedicated Soundscape update ships.
+  state.audioEnabled = false;
+  audioEngine.setConfig({ enabled: false, playSpeed: state.playSpeed });
+  if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed}x`;
   applyContentFilterUI();
   renderDynamicSettingsOptions();
 
@@ -107,7 +150,7 @@ async function bootstrap() {
   const reqTab = qp.get('tab');
   const reqSub = qp.get('sub') || '';
   const reqTutorial = qp.get('tutorial') === '1';
-  setTheme(reqTheme || savedTheme || (hello.prefs && hello.prefs.theme) || 'auto');
+  setTheme(reqTheme || hp.theme || savedTheme || 'auto');
   if (typeof window !== 'undefined' && window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     const onSysChange = () => { if (state.theme === 'auto') setTheme('auto'); };
@@ -115,6 +158,12 @@ async function bootstrap() {
   }
   if (reqLang && state.languages.includes(reqLang) && reqLang !== state.lang) {
     state.lang = reqLang;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = state.lang;
+    }
+    if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+      window.birthseedDesktop.setLang(state.lang);
+    }
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
   if (reqTab) {
@@ -130,6 +179,8 @@ async function bootstrap() {
   refreshLocaleCatalog().then(() => renderAll()).catch(() => {});
   if (reqTutorial) {
     tutorialCtrl.start(0);
+  } else if (qp.get('menu') === '1' || (typeof window !== 'undefined' && window.birthseedDesktop && qp.get('autostart') !== '1' && !reqTab && !state.mainMenuDismissed)) {
+    openMainMenu();
   }
 }
 
@@ -153,7 +204,8 @@ function wireRovingTablist(containerId, onSelect) {
 }
 
 function switchSettingsTab(tabKey) {
-  state.settingsTab = tabKey || 'appearance';
+  // UP-02: Audio tab hidden pending dedicated Soundscape update.
+  state.settingsTab = (tabKey && tabKey !== 'audio') ? tabKey : 'appearance';
   document.querySelectorAll('[data-settings-tab]').forEach((b) => {
     const on = b.dataset.settingsTab === state.settingsTab;
     b.classList.toggle('active', on);
@@ -169,7 +221,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -228,6 +280,7 @@ function wireEvents() {
   wireChronicleInfiniteScroll();
 
   // Topbar Transport & CTA controls
+  if ($('btn-main-menu')) $('btn-main-menu').addEventListener('click', () => openMainMenu());
   if ($('btn-play')) $('btn-play').addEventListener('click', () => { audioEngine.unlockFromGesture(); toggleAutoPlay(); });
   if ($('btn-speed')) $('btn-speed').addEventListener('click', () => { audioEngine.unlockFromGesture(); cyclePlaySpeed(); });
   if ($('btn-step-1')) $('btn-step-1').addEventListener('click', () => { audioEngine.unlockFromGesture(); audioEngine.playSFX('tick'); advanceTicks(1); });
@@ -235,19 +288,139 @@ function wireEvents() {
   if ($('btn-step-12')) $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
   if ($('btn-autopilot')) $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
+  if ($('btn-actions')) $('btn-actions').addEventListener('click', () => openActionInHub());
   if ($('btn-save')) $('btn-save').addEventListener('click', () => saveActiveTimeline());
-  if ($('btn-launch')) $('btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
   if ($('btn-settings')) $('btn-settings').addEventListener('click', () => openSettingsModal());
-  if ($('btn-resync')) $('btn-resync').addEventListener('click', () => resync());
   if ($('btn-intr-minimize')) $('btn-intr-minimize').addEventListener('click', () => minimizeInterrupt());
   if ($('btn-reopen-interrupt')) $('btn-reopen-interrupt').addEventListener('click', () => reopenInterrupt());
+  if ($('btn-open-vitals')) $('btn-open-vitals').addEventListener('click', () => openVitalsModal('overview'));
 
-  // Clickable <kbd> Footer Shortcut Pills
+  // Main Menu Overlay wiring (UP-05)
+  if ($('btn-menu-close')) $('btn-menu-close').addEventListener('click', () => closeMainMenu());
+  if ($('btn-menu-continue')) $('btn-menu-continue').addEventListener('click', () => closeMainMenu());
+  if ($('btn-menu-new-life')) $('btn-menu-new-life').addEventListener('click', () => { closeMainMenu(); openLaunchModal(); });
+  if ($('btn-menu-load')) $('btn-menu-load').addEventListener('click', () => { closeMainMenu(); openSaveLoadModal(); });
+  if ($('btn-menu-settings')) $('btn-menu-settings').addEventListener('click', () => { closeMainMenu(); openSettingsModal(); });
+
+  // Save / Load Manager wiring (UP-59)
+  if ($('btn-sl-quick-save')) $('btn-sl-quick-save').addEventListener('click', async () => { await saveActiveTimeline(); openSaveLoadModal(); });
+  if ($('btn-sl-new-life')) $('btn-sl-new-life').addEventListener('click', () => { if ($('dlg-save-load')) $('dlg-save-load').close(); openLaunchModal(); });
+
+  // 5-Tab Vitals Inspector wiring (UP-06)
+  document.querySelectorAll('[data-vitals-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => openVitalsModal(btn.dataset.vitalsTab));
+  });
+
+  // Dedicated Identity & Transition Modal wiring (UP-71)
+  if ($('btn-id-transition-apply')) {
+    $('btn-id-transition-apply').addEventListener('click', async () => {
+      const step = ($('id-transition-step') && $('id-transition-step').value) || 'social';
+      const target_gender = ($('id-target-gender') && $('id-target-gender').value) || 'woman';
+      const ok = await applyCommand('transition_step', { step, target_gender });
+      if (ok && $('dlg-identity') && $('dlg-identity').open) $('dlg-identity').close();
+    });
+  }
+  if ($('btn-id-nickname-save')) {
+    $('btn-id-nickname-save').addEventListener('click', async () => {
+      const custom_nickname = (($('id-nickname-input') && $('id-nickname-input').value) || '').trim();
+      const ok = await applyCommand('set_nickname_epitaph', { custom_nickname });
+      if (ok && $('dlg-identity') && $('dlg-identity').open) $('dlg-identity').close();
+    });
+  }
+
+  // Business Launch & Levers Modals wiring (P0-1 / P0-2)
+  if ($('btn-biz-launch-submit')) $('btn-biz-launch-submit').addEventListener('click', () => submitBusinessLaunchForm());
+  if ($('btn-biz-levers-apply')) $('btn-biz-levers-apply').addEventListener('click', () => submitBusinessLeversForm());
+  if ($('btn-biz-inject-submit')) $('btn-biz-inject-submit').addEventListener('click', () => submitBusinessCapitalForm());
+  const adjustHC = (delta) => {
+    const inp = $('biz-lev-hc');
+    if (!inp) return;
+    inp.value = String(Math.max(0, Number(inp.value || 0) + delta));
+  };
+  if ($('btn-biz-hc-m5')) $('btn-biz-hc-m5').addEventListener('click', () => adjustHC(-5));
+  if ($('btn-biz-hc-m1')) $('btn-biz-hc-m1').addEventListener('click', () => adjustHC(-1));
+  if ($('btn-biz-hc-p1')) $('btn-biz-hc-p1').addEventListener('click', () => adjustHC(1));
+  if ($('btn-biz-hc-p5')) $('btn-biz-hc-p5').addEventListener('click', () => adjustHC(5));
+
+  // Weekly Challenge Copy Code button
+  if ($('btn-launch-copy-weekly')) {
+    $('btn-launch-copy-weekly').addEventListener('click', async () => {
+      const code = (state.weeklySummary && state.weeklySummary.code) || '';
+      if (!code) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+        }
+        showToast(state.lang === 'ru' ? 'Код испытания скопирован' : 'Challenge code copied');
+      } catch {
+        if ($('launch-code-input')) $('launch-code-input').value = code;
+      }
+    });
+  }
+
+  // Clickable <kbd> Footer Shortcut Pills (UP-08)
+  if ($('foot-btn-play')) $('foot-btn-play').addEventListener('click', () => { audioEngine.unlockFromGesture(); toggleAutoPlay(); });
   if ($('foot-btn-step')) $('foot-btn-step').addEventListener('click', () => { audioEngine.unlockFromGesture(); advanceTicks(1); });
+  if ($('foot-btn-actions')) $('foot-btn-actions').addEventListener('click', () => openActionInHub());
+  if ($('foot-btn-save')) $('foot-btn-save').addEventListener('click', () => saveActiveTimeline());
+  if ($('foot-btn-load')) $('foot-btn-load').addEventListener('click', () => openSaveLoadModal());
   if ($('foot-btn-help')) $('foot-btn-help').addEventListener('click', () => openShortcutsModal());
-  if ($('foot-btn-launch')) $('foot-btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
-  if ($('foot-btn-log')) $('foot-btn-log').addEventListener('click', () => switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'));
-  if ($('foot-btn-settings')) $('foot-btn-settings').addEventListener('click', () => openSettingsModal());
+
+  // Footer In Progress Popover & Notification History Drawer (UP-68 / UP-44)
+  if ($('btn-in-progress')) {
+    $('btn-in-progress').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('in-progress-popover');
+      if (!pop) return;
+      const opening = pop.classList.contains('hidden');
+      if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
+      pop.classList.toggle('hidden', !opening);
+      $('btn-in-progress').setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
+  if ($('btn-close-in-progress')) {
+    $('btn-close-in-progress').addEventListener('click', () => {
+      if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+      if ($('btn-in-progress')) $('btn-in-progress').setAttribute('aria-expanded', 'false');
+    });
+  }
+  if ($('btn-notifications')) {
+    $('btn-notifications').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNotificationsDrawer();
+    });
+  }
+  if ($('btn-close-notif')) {
+    $('btn-close-notif').addEventListener('click', () => {
+      if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
+      if ($('btn-notifications')) $('btn-notifications').setAttribute('aria-expanded', 'false');
+    });
+  }
+  if ($('btn-notif-clear')) {
+    $('btn-notif-clear').addEventListener('click', () => {
+      state.notifications = [];
+      state.unreadNotifications = 0;
+      renderNotificationsDrawer(state.notifications, state.notifFilter);
+    });
+  }
+  document.querySelectorAll('[data-notif-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.notifFilter = btn.dataset.notifFilter || 'all';
+      renderNotificationsDrawer(state.notifications, state.notifFilter);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    const ip = $('in-progress-popover');
+    if (ip && !ip.classList.contains('hidden') && !ip.contains(e.target) && e.target !== $('btn-in-progress')) {
+      ip.classList.add('hidden');
+      if ($('btn-in-progress')) $('btn-in-progress').setAttribute('aria-expanded', 'false');
+    }
+    const nd = $('notif-drawer');
+    if (nd && !nd.classList.contains('hidden') && !nd.contains(e.target) && e.target !== $('btn-notifications')) {
+      nd.classList.add('hidden');
+      if ($('btn-notifications')) $('btn-notifications').setAttribute('aria-expanded', 'false');
+    }
+  });
 
   // Coaching tip dismiss
   if ($('btn-coaching-dismiss')) {
@@ -391,6 +564,12 @@ function wireEvents() {
     $('btn-settings-packs').addEventListener('click', () => {
       $('dlg-settings').close();
       openLaunchModal();
+    });
+  }
+  if ($('btn-settings-ledger')) {
+    $('btn-settings-ledger').addEventListener('click', () => {
+      $('dlg-settings').close();
+      openAuditLedgerModal();
     });
   }
   if ($('btn-settings-tutorial')) {
@@ -544,7 +723,7 @@ function wireEvents() {
     btn.addEventListener('click', async () => { await hydrateMoneySub(btn.dataset.moneySub); renderAll(); });
   });
   document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateMoneySub('planners'); renderAll(); });
+    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateWorldSub('planners'); renderAll(); });
   });
   document.querySelectorAll('[data-world-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateWorldSub(btn.dataset.worldSub); renderAll(); });
@@ -633,7 +812,7 @@ function wireEvents() {
   if ($('btn-replay-verify')) {
     $('btn-replay-verify').addEventListener('click', () => {
       const raw = (($('replay-json-input') && $('replay-json-input').value) || '').trim();
-      if (!raw) { showToast(state.lang === 'ru' ? 'Вставьте или загрузите replay.json' : 'Paste or load a replay.json file first.', true); return; }
+      if (!raw) { showToast(state.lang === 'ru' ? 'Вставьте или загрузите файл повтора (JSON).' : 'Paste or load a replay.json file first.', true); return; }
       verifyReplayJSON(raw);
     });
   }
@@ -658,7 +837,7 @@ function wireEvents() {
     btn.addEventListener('click', () => $(btn.dataset.close).close());
   });
 
-  // Actions Command Center wiring
+  // Actions Command Palette wiring (UP-09 / UP-52)
   if ($('cmd-search')) $('cmd-search').addEventListener('input', (e) => renderCommandCatalog(e.target.value, previewSelectedCommand));
   if ($('btn-cmd-toggle-locked')) {
     $('btn-cmd-toggle-locked').addEventListener('click', () => {
@@ -666,13 +845,17 @@ function wireEvents() {
       renderCommandCatalog(($('cmd-search') && $('cmd-search').value) || '', previewSelectedCommand);
     });
   }
-  if ($('btn-cmd-preview')) $('btn-cmd-preview').addEventListener('click', () => previewSelectedCommand());
   if ($('btn-cmd-apply')) {
     $('btn-cmd-apply').addEventListener('click', async () => {
+      const item = state.selectedHubItem;
+      if (item && !item.cmdType && item.intentId) {
+        await handleIntentAction(item.intentId);
+        return;
+      }
       if (!state.selectedCmd) return;
-      let payload = {};
-      try { payload = JSON.parse($('cmd-payload').value || '{}'); }
-      catch (e) { showToast(`${state.lang === 'ru' ? 'Некорректные параметры' : 'Invalid parameters'}: ${e.message}`, true); return; }
+      const payload = (state.selectedCmdPayload && typeof state.selectedCmdPayload === 'object')
+        ? state.selectedCmdPayload
+        : {};
       const btn = $('btn-cmd-apply');
       setButtonLoading(btn, true);
       try {
@@ -694,7 +877,7 @@ function wireEvents() {
     });
   }
 
-  // Global keyboard shortcuts (100% layout-independent via e.code for EN QWERTY + RU ЙЦУКЕН!)
+  // Global keyboard shortcuts — Standard PC Strategy Keymap (UP-08, layout-independent via e.code!)
   document.addEventListener('keydown', (e) => {
     const intrDlg = $('dlg-interrupt');
     if (intrDlg && intrDlg.open) {
@@ -717,24 +900,47 @@ function wireEvents() {
       if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
     const openDlg = document.querySelector('dialog[open]');
-    if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(openDlg))) return;
+    if (!openDlg && state.mainMenuOpen && e.key === 'Escape') {
+      e.preventDefault();
+      closeMainMenu();
+      return;
+    }
+    if ((e.code === 'KeyK' || e.key.toLowerCase() === 'k') && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (openDlg && openDlg.id === 'dlg-actions') openDlg.close();
+      else if (!openDlg && !state.mainMenuOpen) openActionInHub();
+      return;
+    }
+    if ((e.code === 'KeyS' || e.key.toLowerCase() === 's') && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      saveActiveTimeline();
+      return;
+    }
+    if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(openDlg) || state.mainMenuOpen)) return;
 
     const isSpace = e.code === 'Space' || e.key === ' ';
     if (isSpace) {
       e.preventDefault();
-      // Prevent Space from re-activating a previously clicked <button>
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
         document.activeElement.blur();
       }
-      if (state.playing) {
-        stopAutoPlay(false);
-      } else {
-        audioEngine.unlockFromGesture();
-        advanceTicks(1);
-      }
-    } else if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey) {
-      audioEngine.toggleMute();
-      renderAll();
+      audioEngine.unlockFromGesture();
+      toggleAutoPlay();
+    } else if (e.code === 'Period' || e.key === '.') {
+      e.preventDefault();
+      audioEngine.unlockFromGesture();
+      advanceTicks(1);
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' || e.code === 'Digit5')) {
+      e.preventDefault();
+      const idx = Number(e.code.slice(5)) - 1;
+      const speeds = [1, 2, 4, 8, 16];
+      if (speeds[idx]) setPlaySpeed(speeds[idx]);
+    } else if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      openActionInHub();
+    } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      openVitalsModal('overview');
     } else if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
       e.preventDefault();
       openShortcutsModal();
@@ -744,16 +950,22 @@ function wireEvents() {
     } else if (e.code === 'F6' || e.key === 'F6' || (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey)) {
       e.preventDefault();
       openTimelinesModal();
-    } else if ((e.code === 'KeyS' || e.key.toLowerCase() === 's') && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      saveActiveTimeline();
     } else if (e.code === 'F5' || e.key === 'F5') {
       e.preventDefault();
-      stopAutoPlay(false);
-      openLaunchModal();
+      saveActiveTimeline();
+    } else if (e.code === 'F9' || e.key === 'F9') {
+      e.preventDefault();
+      openSaveLoadModal();
     } else if (e.code === 'F2' || e.key === 'F2') {
       e.preventDefault();
       openSettingsModal();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      const ip = $('in-progress-popover');
+      const nd = $('notif-drawer');
+      if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
+      else if (nd && !nd.classList.contains('hidden')) nd.classList.add('hidden');
+      else openMainMenu();
     }
   });
 }

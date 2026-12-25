@@ -150,6 +150,8 @@ strings:
     text: "Покой убежища"
   modern.v2230.moodlet.magnum_opus_pride:
     text: "Гордость за дело жизни"
+  modern.v2230.moodlet.youth_pocket_joy:
+    text: "Радость карманных денег"
 
   # Личные ритуалы (O2)
   modern.v2230.ritual.dawn_5k_run.name:
@@ -157,49 +159,49 @@ strings:
   modern.v2230.ritual.dawn_5k_run.desc:
     text: "Ранние пять километров по тихим утренним улицам."
   modern.v2230.ritual.dawn_5k_run.memoir:
-    text: "сохраняли привычку пробегать пять километров на рассвете"
+    text: "{{g:сохранял|сохраняла|сохраняли}} привычку пробегать пять километров на рассвете"
   modern.v2230.ritual.evening_journaling.name:
     text: "Вечерний дневник"
   modern.v2230.ritual.evening_journaling.desc:
     text: "Записи перед сном, обогащающие прозу мемуаров."
   modern.v2230.ritual.evening_journaling.memoir:
-    text: "исписали целые стопки вечерних дневников при свете лампы"
+    text: "{{g:исписал|исписала|исписали}} целые стопки вечерних дневников при свете лампы"
   modern.v2230.ritual.sunday_family_dinner.name:
     text: "Воскресный семейный ужин"
   modern.v2230.ritual.sunday_family_dinner.desc:
     text: "Неторопливый еженедельный стол, скрепляющий семью."
   modern.v2230.ritual.sunday_family_dinner.memoir:
-    text: "собирали близких за тёплым воскресным столом"
+    text: "{{g:собирал|собирала|собирали}} близких за тёплым воскресным столом"
   modern.v2230.ritual.coffee_shop_regular.name:
     text: "Завсегдатай кофейни"
   modern.v2230.ritual.coffee_shop_regular.desc:
     text: "Любимый столик у окна, приносящий соседские знакомства."
   modern.v2230.ritual.coffee_shop_regular.memoir:
-    text: "имели свой столик в соседской кофейне, где их заказ знали без слов"
+    text: "{{g:имел|имела|имели}} свой столик в соседской кофейне, где заказ знали без слов"
   modern.v2230.ritual.weekly_farmers_market.name:
     text: "Фермерский рынок по выходным"
   modern.v2230.ritual.weekly_farmers_market.desc:
     text: "Сезонные прогулки за свежими продуктами и здоровьем."
   modern.v2230.ritual.weekly_farmers_market.memoir:
-    text: "в любой сезон ходили по субботам на фермерский рынок с холщовыми сумками"
+    text: "в любой сезон {{g:ходил|ходила|ходили}} по субботам на фермерский рынок с холщовыми сумками"
   modern.v2230.ritual.vinyl_listening_hour.name:
     text: "Час виниловых пластинок"
   modern.v2230.ritual.vinyl_listening_hour.desc:
     text: "Спокойный вечерний час для цельного прослушивания альбома."
   modern.v2230.ritual.vinyl_listening_hour.memoir:
-    text: "берегли тихий вечерний час для прослушивания пластинок от начала до конца"
+    text: "{{g:берёг|берегла|берегли}} тихий вечерний час для прослушивания пластинок от начала до конца"
   modern.v2230.ritual.letter_writing_kin.name:
     text: "Письма далёким родным"
   modern.v2230.ritual.letter_writing_kin.desc:
     text: "Тёплая переписка, сохраняющая связь через расстояния."
   modern.v2230.ritual.letter_writing_kin.memoir:
-    text: "поддерживали связь с далёкой роднёй неторопливыми письмами от руки"
+    text: "{{g:поддерживал|поддерживала|поддерживали}} связь с далёкой роднёй неторопливыми письмами от руки"
   modern.v2230.ritual.digital_sabbath.name:
     text: "Цифровой день тишины"
   modern.v2230.ritual.digital_sabbath.desc:
     text: "Один день в неделю без экранов ради ясности ума."
   modern.v2230.ritual.digital_sabbath.memoir:
-    text: "каждую неделю берегли день полной тишины без экранов"
+    text: "каждую неделю {{g:берёг|берегла|берегли}} день полной тишины без экранов"
 
   # Проекты Magnum Opus (O3)
   modern.v2230.passion.wooden_sailboat.name:
@@ -470,11 +472,11 @@ strings:
   modern.chron.v2230_alt_dwelling:
     text: "Выбран альтернативный уклад жилья: {{.Mode}}."
 
-  # Мемуарные фрагменты «Как они жили» (O1/O2/O3)
+  # Мемуарные фрагменты «Как проходила жизнь» (O1/O2/O3)
   modern.v2230.memoir.how_they_lived_heading:
-    text: "Как они жили"
+    text: "Как {{g:он жил|она жила|они жили}}"
   modern.v2230.memoir.rituals_line:
-    text: "В обычные недели они {{.Rituals}}."
+    text: "В обычные недели {{g:он|она|они}} {{.Rituals}}."
   modern.v2230.memoir.vows_line:
     text: "Верность личным правилам оставила тихую память: {{.Titles}}."
   modern.v2230.memoir.artifacts_line:
@@ -618,3 +620,13 @@ strings:
     text: "Стиль"
   ui.v2230.housing.homestead:
     text: "Подворье"
+  modern.err.requires_coastal_city:
+    text: "Доступно только в приморском городе с выходом к морю или марине."
+  modern.err.parent_not_elder_eligible:
+    text: "Уход за пожилыми родителями доступен для родителей от 65 лет или при наличии потребности в уходе."
+  modern.v2230.prereq.coastal_city:
+    text: "Приморский город"
+  modern.v2230.prereq.aging_parent:
+    text: "Пожилой родитель (65+)"
+  ui.mob.citizen_status_line:
+    text: "Паспорта: {{.Passports}} · Налог: {{.Tax}} · 12м в стране: {{.Stay}}/6м · Статус: {{g:Гражданин|Гражданка|Гражданство}}"

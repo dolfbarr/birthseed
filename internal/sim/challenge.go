@@ -169,15 +169,38 @@ func LaunchOptionsForChallenge(spec ChallengeSpec) LaunchOptions {
 	return opts
 }
 
-// SummarizeChallenge builds a wire-safe summary for TUI/WebUI/CLI rendering.
+// SummarizeChallenge builds a wire-safe summary for TUI/WebUI/CLI rendering (EN default).
 func SummarizeChallenge(spec ChallengeSpec) WeeklyChallengeSummary {
-	title := "Weekly Community Challenge"
+	return SummarizeChallengeLocalized("en", spec, nil)
+}
+
+// SummarizeChallengeLocalized builds a localized wire-safe summary using an optional pack renderer.
+func SummarizeChallengeLocalized(lang string, spec ChallengeSpec, render func(key string) string) WeeklyChallengeSummary {
+	tr := func(key, fallback string) string {
+		if render != nil {
+			if s := render(key); s != "" && s != key && !strings.HasPrefix(s, "[missing:") {
+				return s
+			}
+		}
+		return fallback
+	}
+	title := tr("ui.challenge.weekly_community", "Weekly Community Challenge")
 	if spec.WeekCode != "" {
-		title = fmt.Sprintf("Weekly Challenge %s", spec.WeekCode)
+		title = fmt.Sprintf("%s %s", tr("ui.challenge.weekly_prefix", "Weekly Challenge"), spec.WeekCode)
 	}
 	if spec.ScenarioID != "" {
-		title += " · " + spec.ScenarioID
+		scenName := tr("modern.scenario."+spec.ScenarioID+".title", "")
+		if scenName == "" {
+			scenName = tr("modern.scenario."+spec.ScenarioID+".name", spec.ScenarioID)
+		}
+		title += " · " + scenName
+	} else if spec.BirthRegion != "" {
+		regName := tr("ui.launch.region."+spec.BirthRegion, "")
+		if regName != "" {
+			title += " · " + regName
+		}
 	}
+	_ = lang
 	return WeeklyChallengeSummary{
 		Code:           EncodeChallengeCode(spec),
 		Spec:           spec,
@@ -189,4 +212,14 @@ func SummarizeChallenge(spec ChallengeSpec) WeeklyChallengeSummary {
 		Seed:           fmt.Sprintf("%d", spec.Seed),
 		PackHashPrefix: spec.PackHashPrefix,
 	}
+}
+
+// SummarizeChallenge builds a localized wire-safe challenge summary using the engine's pack catalog.
+func (e *Engine) SummarizeChallenge(lang string, spec ChallengeSpec) WeeklyChallengeSummary {
+	return SummarizeChallengeLocalized(lang, spec, func(key string) string {
+		if e != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
+			return e.Bundle.Catalog.Render(lang, key, nil, nil)
+		}
+		return ""
+	})
 }

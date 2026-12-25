@@ -17,6 +17,7 @@ import (
 const (
 	CmdStartBusiness          = "start_business"
 	CmdSetBusinessLevers      = "set_business_levers"
+	CmdInjectBusinessCapital  = "inject_business_capital"
 	CmdTakeBusinessDebt       = "take_business_debt"
 	CmdExitBusiness           = "exit_business"
 	CmdTogglePropertyRental   = "toggle_property_rental"
@@ -27,6 +28,7 @@ const (
 func (e *Engine) registerBusinessCommands() {
 	e.RegisterCommand(CmdStartBusiness, &startBusinessHandler{eng: e})
 	e.RegisterCommand(CmdSetBusinessLevers, &setBusinessLeversHandler{eng: e})
+	e.RegisterCommand(CmdInjectBusinessCapital, &injectBusinessCapitalHandler{eng: e})
 	e.RegisterCommand(CmdTakeBusinessDebt, &takeBusinessDebtHandler{eng: e})
 	e.RegisterCommand(CmdExitBusiness, &exitBusinessHandler{eng: e})
 	e.RegisterCommand(CmdTogglePropertyRental, &togglePropertyRentalHandler{eng: e})
@@ -1613,6 +1615,8 @@ func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel
 	if totalOwned >= modern.MaxOwnedBusinesses {
 		return &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.max_businesses",
+			PrereqParams: map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxOwnedBusinesses)},
 			PrereqTextEN: fmt.Sprintf("Max %d active businesses", modern.MaxOwnedBusinesses),
 			Detail:       fmt.Sprintf("active business portfolio cap reached (%d/%d)", totalOwned, modern.MaxOwnedBusinesses),
 		}

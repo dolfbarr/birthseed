@@ -168,6 +168,24 @@ func executeBusinessExitCore(
 				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcNow)
 			}
 		}
+		// P0-4: Exiting the last owned business restores job-market eligibility for working-age non-retired founders.
+		if pcNow, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC &&
+			pcNow.NotSeekingJob && !pcNow.Retired && pcNow.AgeYears >= 18 && pcNow.AgeYears < 65 {
+			hasOtherBiz := false
+			for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+				if edge.To == bid {
+					continue
+				}
+				if bEnt := ws.Entities.Get(edge.To); bEnt != nil && bEnt.Alive && bEnt.Kind == kernel.KindBusiness {
+					hasOtherBiz = true
+					break
+				}
+			}
+			if !hasOtherBiz {
+				pcNow.NotSeekingJob = false
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcNow)
+			}
+		}
 	}
 	if fc.SeedCapital > 0 && founderProceed >= (fc.SeedCapital*3)/2 {
 		ctx.Bus.Emit(kernel.Event{
@@ -911,6 +929,14 @@ func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.R
 			PrereqTextEN: fmt.Sprintf("18m lockup (%dm left)", left),
 			PrereqTextRU: fmt.Sprintf("Локап (%d мес.)", left),
 			Detail:       "investor_lockup",
+		}
+	}
+	if fc.LastTakePrivateTick > 0 && state.Clock.Tick < fc.LastTakePrivateTick+36 {
+		left := int(fc.LastTakePrivateTick + 36 - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			Detail:         "re_ipo_cooldown",
 		}
 	}
 	bizCash := state.Ledger.Balance(p.BusinessID, fc.Currency)

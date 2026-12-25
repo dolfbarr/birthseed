@@ -77,7 +77,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			rightTop,
 			innerW,
 		),
-		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed), innerW)),
+		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  %s #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.tr("ui.tui.seed_word"), m.Seed), innerW)),
 	}
 	if !compactH {
 		lines = append(lines, m.Theme.RuleLine(innerW))
@@ -137,8 +137,8 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	genRelY = -1
 	var customChipHits []customBirthChipHit
 
-	regions := m.client().QueryBirthRegions()
-	activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+	regions := m.tuiBirthRegions()
+	activeKey := normalizeTUIBirthRegion(m.LaunchBirthRegion)
 	matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 	m.LaunchCityCursor = clampInt(m.LaunchCityCursor, 0, maxInt(len(matches)-1, 0))
 
@@ -923,38 +923,25 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			return b
 		}
 
-		// Zone 2: Guaranteed Deltas
+		// Zone 2: Plain-Language Changes (UP-52: crisp summary instead of bulky 4-column delta grid)
 		b = append(b, m.Theme.SectionHeader.Render(m.tr("ui.preview.guaranteed")))
 		if len(prev.GuaranteedDeltas) == 0 {
 			b = append(b, "  "+m.Theme.Muted.Render(pickLang(ru, "(none)", "(нет)")))
-		} else if contentW < 42 {
-			for _, d := range prev.GuaranteedDeltas {
-				valTxt := fmt.Sprintf("%s -> %s (%s)", d.Before, d.After, d.Delta)
-				b = append(b, RenderWrappedKV(d.Label.Text, valTxt, contentW, m.Theme.Label, classifyDeltaStyle(d, m.Theme))...)
-			}
 		} else {
-			headers := []string{
-				m.tr("ui.preview.col_metric"),
-				m.tr("ui.preview.col_before"),
-				m.tr("ui.preview.col_after"),
-				m.tr("ui.preview.col_change"),
+			bul := "• "
+			if m.Theme.ASCII {
+				bul = "* "
 			}
-			rows := make([][]string, len(prev.GuaranteedDeltas))
-			for i, d := range prev.GuaranteedDeltas {
-				rows[i] = []string{d.Label.Text, d.Before, d.After, d.Delta}
-			}
-			tbl := NewBorderlessTable(headers, rows, contentW, m.Theme, map[int]bool{1: true, 2: true, 3: true}, func(row, col int) lipgloss.Style {
-				switch col {
-				case 1:
-					return m.Theme.Muted
-				case 3:
-					if row >= 0 && row < len(prev.GuaranteedDeltas) {
-						return classifyDeltaStyle(prev.GuaranteedDeltas[row], m.Theme)
-					}
+			for _, d := range prev.GuaranteedDeltas {
+				valTxt := d.Delta
+				if d.Before != "" && d.After != "" {
+					valTxt = fmt.Sprintf("%s -> %s (%s)", d.Before, d.After, d.Delta)
+				} else if d.After != "" {
+					valTxt = fmt.Sprintf("%s (%s)", d.After, d.Delta)
 				}
-				return m.Theme.Value
-			})
-			b = append(b, strings.Split(tbl, "\n")...)
+				dSt := classifyDeltaStyle(d, m.Theme)
+				b = append(b, RenderWrappedBullet(bul+d.Label.Text+": ", valTxt, contentW, m.Theme.Label, dSt)...)
+			}
 		}
 
 		// Zone 3: Transparent Odds Breakdown

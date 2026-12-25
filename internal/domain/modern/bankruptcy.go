@@ -13,7 +13,9 @@ const bankruptcyTermTicks = 36
 // InsolvencyMetrics captures FX-normalized household debt, arrears, and voluntary/involuntary bankruptcy eligibility.
 type InsolvencyMetrics struct {
 	LiquidUSD               kernel.Amount
+	LiquidLocal             kernel.Amount
 	MonthlyIncomeLocal      kernel.Amount
+	MonthlyUpkeepLocal      kernel.Amount
 	TotalDebtPrincipalLocal kernel.Amount
 	TotalArrearsLocal       kernel.Amount
 	MonthlyDebtServiceLocal kernel.Amount
@@ -83,6 +85,10 @@ func ComputeInsolvencyMetrics(
 	}
 	pc, hasPC, _ := kernel.BorrowComponent[PersonComponent](ent, comps, CompPerson)
 	m.LiquidUSD = ComputeLiquidUSD(ws, actorID)
+	m.LiquidLocal = ConvertCurrencyFX(ws, m.LiquidUSD, kernel.ReserveCurrency, localCcy)
+	if scaledMedianWage > 0 {
+		m.MonthlyUpkeepLocal = (scaledMedianWage * 30) / 100
+	}
 
 	var monthlyInc kernel.Amount
 	if cc, hasCar, _ := kernel.BorrowComponent[CareerComponent](ent, comps, CompCareer); hasCar && cc.EmployerID != 0 && cc.MonthlySalary > 0 {
@@ -118,8 +124,10 @@ func ComputeInsolvencyMetrics(
 				m.TotalArrearsLocal += ConvertCurrencyFX(ws, c.ArrearsAmount, c.Resource, localCcy)
 			}
 			if c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" ||
-				c.Kind == "sbloc" || c.Kind == "recourse_deficiency" || strings.HasPrefix(c.Kind, "student_loan") {
+				c.Kind == "sbloc" || c.Kind == "moneylender" || c.Kind == "recourse_deficiency" || strings.HasPrefix(c.Kind, "student_loan") {
 				m.MonthlyDebtServiceLocal += ConvertCurrencyFX(ws, c.Amount, c.Resource, localCcy)
+			} else if c.Kind == "rent" || c.Kind == "living" || c.Kind == "property_tax" || c.Kind == "child_support" || c.Kind == "alimony" {
+				m.MonthlyUpkeepLocal += ConvertCurrencyFX(ws, c.Amount, c.Resource, localCcy)
 			}
 		}
 	}
@@ -148,8 +156,12 @@ func ComputeInsolvencyMetrics(
 	if hasPC {
 		distressStreak = pc.DebtDistressStreak
 	}
-	if (m.TotalDebtPrincipalLocal > 0 || m.TotalArrearsLocal > 0) && m.LiquidUSD <= 0 &&
-		(m.TotalArrearsLocal >= scaledMedianWage*3 || (m.ArrearsContractCount >= 2 && m.TotalArrearsLocal >= scaledMedianWage) || distressStreak >= 3) {
+	cashCoverage := m.MonthlyDebtServiceLocal + m.MonthlyUpkeepLocal
+	if cashCoverage <= 0 {
+		cashCoverage = max(scaledMedianWage/4, 1)
+	}
+	if (m.TotalDebtPrincipalLocal > 0 || m.TotalArrearsLocal > 0) && m.LiquidLocal < cashCoverage &&
+		(m.TotalArrearsLocal >= scaledMedianWage*3 || (m.ArrearsContractCount >= 2 && m.TotalArrearsLocal >= scaledMedianWage) || (distressStreak >= 3 && (m.TotalArrearsLocal > 0 || m.MonthlyDebtServiceLocal > 0))) {
 		m.MeetsInvoluntary = true
 	}
 	return m
@@ -229,11 +241,11 @@ func ExecuteDeepBankruptcy(
 		}
 	}
 
-	loanByCollateral := make(map[kernel.EntityID]kernel.EntityID)
+	loansByCollateral := make(map[kernel.EntityID][]kernel.EntityID)
 	for _, lid := range SortedLoanIDsForActor(ws, actorID) {
 		if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
 			if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL && lc.CollateralEntityID != 0 {
-				loanByCollateral[lc.CollateralEntityID] = lid
+				loansByCollateral[lc.CollateralEntityID] = append(loansByCollateral[lc.CollateralEntityID], lid)
 			}
 		}
 	}
@@ -338,12 +350,11 @@ func ExecuteDeepBankruptcy(
 			if exempt || resale <= 0 {
 				continue
 			}
-			loanID := loanByCollateral[target.ID]
 			var payoff kernel.Amount
-			if loanID != 0 {
+			for _, loanID := range loansByCollateral[target.ID] {
 				if lEnt := ws.Entities.Get(loanID); lEnt != nil && lEnt.Alive {
 					if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL {
-						payoff = lc.RemainingPrincipal
+						payoff += lc.RemainingPrincipal
 						if lc.ContractID != 0 && ws.Contracts != nil {
 							if mc := ws.Contracts.Get(lc.ContractID); mc != nil {
 								payoff += mc.ArrearsAmount
@@ -368,37 +379,38 @@ func ExecuteDeepBankruptcy(
 			if !okP {
 				continue
 			}
-			loanID := prop.LoanEntityID
-			if loanID == 0 {
-				loanID = loanByCollateral[target.ID]
+			// E-P0-6: Collect ALL unique liens attached to this property (senior mortgage, HELOC, reverse mortgage, construction loan).
+			seenLiens := make(map[kernel.EntityID]struct{})
+			propLiens := make([]kernel.EntityID, 0, 3)
+			addLien := func(lid kernel.EntityID) {
+				if lid == 0 {
+					return
+				}
+				if _, dup := seenLiens[lid]; dup {
+					return
+				}
+				seenLiens[lid] = struct{}{}
+				propLiens = append(propLiens, lid)
 			}
+			addLien(prop.LoanEntityID)
+			addLien(prop.HELOCLoanID)
+			for _, lid := range loansByCollateral[target.ID] {
+				addLien(lid)
+			}
+
 			var payoff kernel.Amount
 			var missedStreak int
 			var mortArrears kernel.Amount
-			if loanID != 0 {
-				if lEnt := ws.Entities.Get(loanID); lEnt != nil && lEnt.Alive {
+			for _, lid := range propLiens {
+				if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
 					if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL {
-						payoff = lc.RemainingPrincipal
+						payoff += lc.RemainingPrincipal
 						if lc.ContractID != 0 && ws.Contracts != nil {
 							if mc := ws.Contracts.Get(lc.ContractID); mc != nil {
-								mortArrears = mc.ArrearsAmount
-								payoff += mortArrears
-								missedStreak = mc.MissedStreak
-							}
-						}
-					}
-				}
-			}
-			if prop.HELOCLoanID != 0 {
-				if hEnt := ws.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
-					if hlc, okH, _ := kernel.GetComponent[LoanComponent](hEnt, comps, CompLoan); okH {
-						payoff += hlc.RemainingPrincipal
-						if hlc.ContractID != 0 && ws.Contracts != nil {
-							if hc := ws.Contracts.Get(hlc.ContractID); hc != nil {
-								mortArrears += hc.ArrearsAmount
-								payoff += hc.ArrearsAmount
-								if hc.MissedStreak > missedStreak {
-									missedStreak = hc.MissedStreak
+								mortArrears += mc.ArrearsAmount
+								payoff += mc.ArrearsAmount
+								if mc.MissedStreak > missedStreak {
+									missedStreak = mc.MissedStreak
 								}
 							}
 						}
@@ -415,7 +427,7 @@ func ExecuteDeepBankruptcy(
 				continue
 			}
 
-			// Liquidate or cleanly surrender property + unlink attached CRE / loan without deficiency trap.
+			// Liquidate or cleanly surrender property + unlink attached CRE / all liens without deficiency trap.
 			if prop.OccupiedByBusinessID != 0 {
 				if bizEnt := ws.Entities.Get(prop.OccupiedByBusinessID); bizEnt != nil && bizEnt.Alive {
 					if fc, okF, _ := kernel.GetComponent[FirmComponent](bizEnt, comps, CompFirm); okF && fc.PremisesPropertyID == target.ID {
@@ -424,8 +436,8 @@ func ExecuteDeepBankruptcy(
 					}
 				}
 			}
-			if loanID != 0 {
-				if lEnt := ws.Entities.Get(loanID); lEnt != nil && lEnt.Alive {
+			for _, lid := range propLiens {
+				if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
 					if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL {
 						if lc.ContractID != 0 && ws.Contracts != nil {
 							if mc := ws.Contracts.Get(lc.ContractID); mc != nil {
@@ -433,26 +445,12 @@ func ExecuteDeepBankruptcy(
 								mc.ArrearsAmount = 0
 							}
 						}
+						lc.RemainingPrincipal = 0
 						lc.CoBorrowerID = 0
 						lc.CoBorrowerShareBps = 0
 						_ = kernel.SetComponent(lEnt, comps, CompLoan, lc)
 					}
 					lEnt.Alive = false
-				}
-			}
-			if prop.HELOCLoanID != 0 {
-				if hEnt := ws.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
-					if hlc, okH, _ := kernel.GetComponent[LoanComponent](hEnt, comps, CompLoan); okH {
-						if hlc.ContractID != 0 && ws.Contracts != nil {
-							if hc := ws.Contracts.Get(hlc.ContractID); hc != nil {
-								hc.Active = false
-								hc.ArrearsAmount = 0
-							}
-						}
-						hlc.RemainingPrincipal = 0
-						_ = kernel.SetComponent(hEnt, comps, CompLoan, hlc)
-					}
-					hEnt.Alive = false
 				}
 			}
 			if netEquity > 0 && hhPoolID != 0 {

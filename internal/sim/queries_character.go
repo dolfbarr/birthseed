@@ -34,6 +34,11 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if pc.ChildhoodActivity != "" {
 				v.ChildhoodActivityText = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
 			}
+			if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+				yap := modern.NormalizeYouthAllowancePolicy(pc.YouthAllowancePolicy)
+				v.YouthAllowancePolicy = yap
+				v.YouthAllowancePolicyText = e.RenderTextRef(lang, kernel.NewTextRef("modern.youth_allowance_policy."+yap, nil))
+			}
 			if pc.RetirementPursuit != "" {
 				v.RetirementPursuitText = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
 			}

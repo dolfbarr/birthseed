@@ -43,7 +43,7 @@ func writeMinimalOverlayPack(t *testing.T, rootDir, id, name string) {
 	if err := os.MkdirAll(filepath.Join(pDir, "locale"), 0o755); err != nil {
 		t.Fatalf("mkdir pack dir: %v", err)
 	}
-	manifest := "id: " + id + "\nname: " + name + "\nversion: 1.0.0\nmin_engine_version: 2.0.0\nkind: mod\ndepends_on: [modern-2026]\n"
+	manifest := "id: " + id + "\nname: " + name + "\nversion: 1.0.0\nengine_compat: \">=2.0.0\"\nkind: mod\ndepends_on: [modern-2026]\n"
 	if err := os.WriteFile(filepath.Join(pDir, "pack.yaml"), []byte(manifest), 0o644); err != nil {
 		t.Fatalf("write pack.yaml: %v", err)
 	}

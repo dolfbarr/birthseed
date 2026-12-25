@@ -2,9 +2,12 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 )
@@ -347,12 +350,34 @@ func insertWorldAttributions(ctx context.Context, tx *sql.Tx, attributions []Dat
 	return nil
 }
 
-// OpenWorldDataStore opens an immutable read-only worlddata.sqlite (mode=ro&immutable=1).
+// OpenWorldDataStore opens an immutable read-only worlddata.sqlite (mode=ro&immutable=1)
+// hardened with query_only(ON) and trusted_schema(OFF) (AUD-15).
 func OpenWorldDataStore(ctx context.Context, dbPath string) (*WorldDataStore, error) {
+	return OpenWorldDataStoreVerified(ctx, dbPath, "")
+}
+
+// OpenWorldDataStoreVerified verifies optional expectedSHA256 before opening an immutable read-only worlddata.sqlite.
+func OpenWorldDataStoreVerified(ctx context.Context, dbPath, expectedSHA256 string) (*WorldDataStore, error) {
 	if _, err := os.Stat(dbPath); err != nil {
 		return nil, fmt.Errorf("stat worlddata %s: %w", dbPath, err)
 	}
-	dsn := sqliteFileURI(dbPath, "mode=ro&immutable=1&_pragma=temp_store(MEMORY)")
+	if want := strings.ToLower(strings.TrimSpace(expectedSHA256)); want != "" {
+		f, err := os.Open(dbPath) // #nosec G304 -- path validated by pack loader / caller
+		if err != nil {
+			return nil, fmt.Errorf("open worlddata for hash %s: %w", dbPath, err)
+		}
+		h := sha256.New()
+		_, copyErr := io.Copy(h, f)
+		_ = f.Close()
+		if copyErr != nil {
+			return nil, fmt.Errorf("hash worlddata %s: %w", dbPath, copyErr)
+		}
+		got := hex.EncodeToString(h.Sum(nil))
+		if got != want {
+			return nil, fmt.Errorf("%w: worlddata SHA-256 mismatch (got %s, want %s)", ErrWorldDataSchema, got, want)
+		}
+	}
+	dsn := sqliteFileURI(dbPath, "mode=ro&immutable=1&_pragma=query_only(ON)&_pragma=trusted_schema(OFF)&_pragma=temp_store(MEMORY)")
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open immutable worlddata: %w", err)

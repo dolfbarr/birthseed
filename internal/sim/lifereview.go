@@ -559,12 +559,21 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 		})
 	}
 
-	total := len(ws.Chronicle)
-	start := 0
-	if total > 20 {
-		start = total - 20
+	personalEntries := make([]kernel.ChronicleEntry, 0, len(ws.Chronicle))
+	for _, entry := range ws.Chronicle {
+		if kernel.IsWorldNewsEntry(entry) {
+			continue
+		}
+		if ws.ActiveActorID != 0 && entry.ActorID != 0 && entry.ActorID != ws.ActiveActorID {
+			continue
+		}
+		personalEntries = append(personalEntries, entry)
 	}
-	for _, entry := range ws.Chronicle[start:] {
+	start := 0
+	if len(personalEntries) > 20 {
+		start = len(personalEntries) - 20
+	}
+	for _, entry := range personalEntries[start:] {
 		v.Highlights = append(v.Highlights, LifeReviewChronicleRow{
 			Date:     ws.Clock.FormatLang(entry.Tick, lang),
 			Category: entry.Category,

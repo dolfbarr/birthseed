@@ -181,7 +181,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 			hcChanged = true
 			if mh, okMH := modern.HasChronic(&hc, modern.MHKindLegacy); okMH && hc.TherapyStreakMonths >= 6 {
 				rng := kernel.SplitRNG(ws.Seed, "health_therapy_remit", pid, ws.Clock.Tick)
-				if rng.Float64() < 0.25 {
+				// AUD-13: Smooth Weibull mental-health remission hazard replacing hardcoded 0.25/mo magic float.
+				remitProb := modern.SmoothWeibullMHRemissionHazard(hc.TherapyActive, hc.PsychMedActive, ent.BaseStats[statStress], hc.AllostaticLoad, hc.TherapyStreakMonths)
+				if rng.Float64() < remitProb {
 					if mh.Stage == "uncontrolled" {
 						mh.Stage = "managed"
 						mh.DiagnosedAtTick = ws.Clock.Tick

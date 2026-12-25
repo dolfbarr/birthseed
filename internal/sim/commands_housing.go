@@ -233,6 +233,7 @@ type changeHousingPlan struct {
 	EarlyBreakFee       kernel.Amount
 	NewMonthlyRent      kernel.Amount
 	NewDeposit          kernel.Amount
+	SharedSplitApplied  bool
 	NetCashDue          kernel.Amount // >0 Actor->HHPool, <0 HHPool->Actor refund
 	RentIndex           float64
 	PrimaryPropertyID   kernel.EntityID
@@ -318,9 +319,24 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	shortStay := modern.IsShortStayNomadRent(pc, state.Clock.Tick)
 	newRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, mode, tier, false, false)
-	if shortStay && (mode == modern.HousingRent || mode == modern.HousingRoommates) && newRent > 0 {
-		if adj, errAdj := kernel.MulDiv(newRent, 118, 100); errAdj == nil && adj > 0 {
-			newRent = adj
+	if (mode == modern.HousingRent || mode == modern.HousingRoommates) && newRent > 0 {
+		if pc.CommuteZone != "" {
+			cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+			if cEff.RentMult > 0 && math.Abs(cEff.RentMult-1.0) > 0.001 {
+				newRent = kernel.Amount(math.Round(float64(newRent) * cEff.RentMult))
+			}
+		}
+		if shortStay {
+			if adj, errAdj := kernel.MulDiv(newRent, 118, 100); errAdj == nil && adj > 0 {
+				newRent = adj
+			}
+		}
+	}
+	sharedSplit := false
+	if mode == modern.HousingRent && newRent > 50 && modern.HasSharedHousingPartner(state, h.eng.Components, actor.ID, pc.ResidenceCityID) {
+		if splitRent, errS := kernel.MulDiv(newRent, 6500, 10_000); errS == nil {
+			newRent = max(splitRent, 50)
+			sharedSplit = true
 		}
 	}
 	var newDeposit kernel.Amount
@@ -397,6 +413,7 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			EarlyBreakFee:       earlyBreakFee,
 			NewMonthlyRent:      newRent,
 			NewDeposit:          newDeposit,
+			SharedSplitApplied:  sharedSplit,
 			NetCashDue:          netCashDue,
 			RentIndex:           city.RentIndex,
 			PrimaryPropertyID:   primaryPropID,
@@ -461,11 +478,13 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			Active:     true,
 		})
 		pc.PrimaryLeaseContractID = lease.ID
+		pc.LeaseSharedSplitApplied = p.SharedSplitApplied
 		pc.LeaseDepositHeld = p.NewDeposit
 		pc.LeaseLockUntilTick = ws.Clock.Tick + 12
 		pc.LeaseSignedRentIndex = p.RentIndex
 	} else {
 		pc.PrimaryLeaseContractID = 0
+		pc.LeaseSharedSplitApplied = false
 		pc.LeaseDepositHeld = 0
 		pc.LeaseLockUntilTick = 0
 	}
@@ -517,6 +536,14 @@ type SellPropertyPayload struct {
 	PropertyID kernel.EntityID `json:"property_id"`
 }
 
+type propertyLienPayoff struct {
+	LoanEntityID kernel.EntityID
+	ContractID   kernel.ContractID
+	LenderID     kernel.EntityID
+	Currency     kernel.ResourceID
+	PayoffAmount kernel.Amount
+}
+
 type sellPropertyPlan struct {
 	ActorID         kernel.EntityID
 	PropertyID      kernel.EntityID
@@ -537,12 +564,8 @@ type sellPropertyPlan struct {
 	CGTTreasuryID   kernel.EntityID
 	USCGTResidual   kernel.Amount
 	USCGTTreasuryID kernel.EntityID
-	LoanEntityID    kernel.EntityID
-	LoanContractID  kernel.ContractID
-	LenderID        kernel.EntityID
+	Liens           []propertyLienPayoff
 	LoanPayoff      kernel.Amount
-	HELOCEntityID   kernel.EntityID
-	HELOCContractID kernel.ContractID
 	CostBasis       kernel.Amount
 	WasPrimary      bool
 	OccupiedByBizID kernel.EntityID
@@ -607,58 +630,58 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	closingFee, _ := kernel.MulDiv(gross, 6, 100)
 	netProceeds := gross - closingFee
 
-	var loanEntID kernel.EntityID
-	var loanContractID kernel.ContractID
-	var lenderID kernel.EntityID
+	// E-P0-6: Scan ALL unique RelOwes liens attached to this property (senior mortgage, HELOC, reverse mortgage, construction loan).
+	seenLiens := make(map[kernel.EntityID]struct{})
+	var liens []propertyLienPayoff
 	var loanPayoff kernel.Amount
-	if prop.LoanEntityID != 0 {
-		loanEntID = prop.LoanEntityID
-	} else {
-		for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
-			if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == p.PropertyID {
-					loanEntID = lid
-					break
-				}
+	addLien := func(lid kernel.EntityID) {
+		if lid == 0 {
+			return
+		}
+		if _, dup := seenLiens[lid]; dup {
+			return
+		}
+		seenLiens[lid] = struct{}{}
+		lEnt := state.Entities.Get(lid)
+		if lEnt == nil || !lEnt.Alive {
+			return
+		}
+		lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan)
+		if !okL {
+			return
+		}
+		payoff := lc.RemainingPrincipal
+		if lc.ContractID != 0 && state.Contracts != nil {
+			if mc := state.Contracts.Get(lc.ContractID); mc != nil && mc.ArrearsAmount > 0 {
+				payoff += mc.ArrearsAmount
+			}
+		}
+		lender := lc.LenderID
+		if lender == 0 {
+			lender = hhPool
+		}
+		lienCcy := lc.Currency
+		if lienCcy == "" {
+			lienCcy = prop.Currency
+		}
+		liens = append(liens, propertyLienPayoff{
+			LoanEntityID: lid,
+			ContractID:   lc.ContractID,
+			LenderID:     lender,
+			Currency:     lienCcy,
+			PayoffAmount: payoff,
+		})
+		loanPayoff += modern.ConvertCurrencyFX(state, payoff, lienCcy, prop.Currency)
+	}
+	addLien(prop.LoanEntityID)
+	addLien(prop.HELOCLoanID)
+	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == p.PropertyID {
+				addLien(lid)
 			}
 		}
 	}
-	if loanEntID != 0 {
-		if lEnt := state.Entities.Get(loanEntID); lEnt != nil && lEnt.Alive {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL {
-				loanContractID = lc.ContractID
-				lenderID = lc.LenderID
-				loanPayoff = lc.RemainingPrincipal
-				if lc.ContractID != 0 {
-					if mc := state.Contracts.Get(lc.ContractID); mc != nil && mc.ArrearsAmount > 0 {
-						loanPayoff += mc.ArrearsAmount
-					}
-				}
-			}
-		}
-	}
-	if lenderID == 0 {
-		lenderID = hhPool
-	}
-	// v1.4.0 Dual-lien HELOC payoff on property sale alongside senior mortgage.
-	var helocEntID kernel.EntityID
-	var helocContractID kernel.ContractID
-	var helocPayoff kernel.Amount
-	if prop.HELOCLoanID != 0 {
-		if hEnt := state.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
-			if hlc, okH, _ := kernel.GetComponent[modern.LoanComponent](hEnt, h.eng.Components, modern.CompLoan); okH {
-				helocEntID = hEnt.ID
-				helocContractID = hlc.ContractID
-				helocPayoff = hlc.RemainingPrincipal
-				if hlc.ContractID != 0 {
-					if hc := state.Contracts.Get(hlc.ContractID); hc != nil && hc.ArrearsAmount > 0 {
-						helocPayoff += hc.ArrearsAmount
-					}
-				}
-			}
-		}
-	}
-	loanPayoff += helocPayoff
 
 	taxArrearsPayoff := prop.TaxArrears
 	distributableNet := netProceeds - loanPayoff - taxArrearsPayoff
@@ -751,12 +774,8 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			CGTTreasuryID:   hostCGTTreasury,
 			USCGTResidual:   usCGT,
 			USCGTTreasuryID: usCGTTreasury,
-			LoanEntityID:    loanEntID,
-			LoanContractID:  loanContractID,
-			LenderID:        lenderID,
+			Liens:           liens,
 			LoanPayoff:      loanPayoff,
-			HELOCEntityID:   helocEntID,
-			HELOCContractID: helocContractID,
 			CostBasis:       costBasis,
 			WasPrimary:      prop.IsPrimary,
 			OccupiedByBizID: prop.OccupiedByBusinessID,
@@ -800,44 +819,34 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			return err
 		}
 	}
-	if p.LoanPayoff > 0 && p.LenderID != 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.LoanPayoff, depth, "loan:property_sale_payoff"); err != nil {
-			return err
-		}
-	}
-	if p.LoanEntityID != 0 {
-		if lEnt := ws.Entities.Get(p.LoanEntityID); lEnt != nil {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL {
-				lc.RemainingPrincipal = 0
-				lc.CoBorrowerID = 0
-				lc.CoBorrowerShareBps = 0
-				_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+	needRebuild := false
+	for _, lien := range p.Liens {
+		if lien.PayoffAmount > 0 && lien.LenderID != 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, lien.LenderID, lien.Currency, p.Currency, lien.PayoffAmount, depth, "loan:property_sale_payoff"); err != nil {
+				return err
 			}
-			lEnt.Alive = false
 		}
-	}
-	if p.LoanContractID != 0 {
-		if c := ws.Contracts.Get(p.LoanContractID); c != nil {
-			c.Active = false
-			c.ArrearsAmount = 0
-			ws.Contracts.RebuildIndexes()
-		}
-	}
-	if p.HELOCEntityID != 0 {
-		if hEnt := ws.Entities.Get(p.HELOCEntityID); hEnt != nil {
-			if hlc, okH, _ := kernel.GetComponent[modern.LoanComponent](hEnt, ctx.Components, modern.CompLoan); okH {
-				hlc.RemainingPrincipal = 0
-				_ = kernel.SetComponent(hEnt, ctx.Components, modern.CompLoan, hlc)
+		if lien.LoanEntityID != 0 {
+			if lEnt := ws.Entities.Get(lien.LoanEntityID); lEnt != nil {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL {
+					lc.RemainingPrincipal = 0
+					lc.CoBorrowerID = 0
+					lc.CoBorrowerShareBps = 0
+					_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+				}
+				lEnt.Alive = false
 			}
-			hEnt.Alive = false
+		}
+		if lien.ContractID != 0 {
+			if c := ws.Contracts.Get(lien.ContractID); c != nil {
+				c.Active = false
+				c.ArrearsAmount = 0
+				needRebuild = true
+			}
 		}
 	}
-	if p.HELOCContractID != 0 {
-		if c := ws.Contracts.Get(p.HELOCContractID); c != nil {
-			c.Active = false
-			c.ArrearsAmount = 0
-			ws.Contracts.RebuildIndexes()
-		}
+	if needRebuild {
+		ws.Contracts.RebuildIndexes()
 	}
 	if !p.WasPrimary {
 		if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {

@@ -102,12 +102,21 @@ func TestV200ServerEdgeCasesWSFramesAndServeHTTP(t *testing.T) {
 	defer ts.Close()
 
 	optReq, _ := http.NewRequest(http.MethodOptions, ts.URL+"/rpc", nil)
-	optReq.Header.Set("Origin", "http://localhost:3000")
+	optReq.Header.Set("Origin", ts.URL)
 	rOpt, err := http.DefaultClient.Do(optReq)
 	if err != nil || rOpt.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected 204 on OPTIONS /rpc, got err=%v status=%v", err, rOpt.StatusCode)
 	}
 	_ = rOpt.Body.Close()
+
+	// Cross-port loopback Origin must be rejected to prevent cross-port CSRF (AUD-15).
+	crossPortReq, _ := http.NewRequest(http.MethodOptions, ts.URL+"/rpc", nil)
+	crossPortReq.Header.Set("Origin", "http://localhost:3000")
+	rCross, err := http.DefaultClient.Do(crossPortReq)
+	if err != nil || rCross.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 on cross-port loopback Origin, got err=%v status=%v", err, rCross.StatusCode)
+	}
+	_ = rCross.Body.Close()
 
 	getReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/rpc", nil)
 	rGet, err := http.DefaultClient.Do(getReq)

@@ -14,6 +14,13 @@ export interface ReadyEnvelope {
   wire_version: number;
 }
 
+export interface UnexpectedExitInfo {
+  code: number | null;
+  signal: NodeJS.Signals | null;
+  attempt: number;
+  maxRestarts: number;
+}
+
 export interface SidecarOptions {
   binaryPath: string;
   dataDir: string;
@@ -22,7 +29,18 @@ export interface SidecarOptions {
   extraArgs?: string[];
   startupTimeoutMs?: number;
   shutdownTimeoutMs?: number;
+  maxRestarts?: number;
+  restartBackoffMs?: number;
+  healthyResetMs?: number;
+  onUnexpectedExit?: (info: UnexpectedExitInfo) => void;
+  onRecovered?: (env: ReadyEnvelope, attempt: number) => void;
+  onRecoveryFailed?: (err: Error, attempts: number) => void;
 }
+
+export const DEFAULT_MAX_RESTARTS = 3;
+export const DEFAULT_RESTART_BACKOFF_MS = 400;
+export const MAX_RESTART_BACKOFF_MS = 4000;
+export const DEFAULT_HEALTHY_RESET_MS = 30_000;
 
 export function parseWorkshopDirsEnv(raw?: string): string[] {
   if (!raw) return [];
@@ -37,18 +55,29 @@ export function parseWorkshopDirsEnv(raw?: string): string[] {
   return out;
 }
 
-export function resolveSidecarBinaryPath(resourcesPath: string, devRepoRoot?: string): string {
+/**
+ * Resolves the Birthseed Go sidecar binary path.
+ * Security (AUD-19): When `isPackaged === true`, `BIRTHSEED_SIDECAR_BIN` and `devRepoRoot`
+ * are strictly ignored so an attacker cannot hijack the bundled sidecar via environment variables.
+ */
+export function resolveSidecarBinaryPath(
+  resourcesPath: string,
+  devRepoRoot?: string,
+  isPackaged: boolean = false,
+): string {
   const exe = process.platform === 'win32' ? 'birthseed.exe' : 'birthseed';
-  const candidates: string[] = [
-    join(resourcesPath, 'bin', exe),
-    join(resourcesPath, exe),
-  ];
-  if (process.env.BIRTHSEED_SIDECAR_BIN) {
-    candidates.unshift(process.env.BIRTHSEED_SIDECAR_BIN);
-  }
-  if (devRepoRoot) {
-    candidates.push(join(devRepoRoot, 'desktop', 'electron', 'resources', 'bin', exe));
-    candidates.push(join(devRepoRoot, exe));
+  const candidates: string[] = resourcesPath
+    ? [join(resourcesPath, 'bin', exe), join(resourcesPath, exe)]
+    : [];
+  if (!isPackaged) {
+    if (process.env.BIRTHSEED_SIDECAR_BIN) {
+      candidates.unshift(process.env.BIRTHSEED_SIDECAR_BIN);
+    }
+    if (devRepoRoot) {
+      candidates.push(join(devRepoRoot, 'desktop', 'electron', 'resources', 'bin', exe));
+      candidates.push(join(devRepoRoot, 'bin', exe));
+      candidates.push(join(devRepoRoot, exe));
+    }
   }
   for (const p of candidates) {
     if (p && existsSync(p)) return p;
@@ -89,6 +118,11 @@ export class SidecarSupervisor {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private readyInfo: ReadyEnvelope | null = null;
   private stopping = false;
+  private recovering = false;
+  private consecutiveRestarts = 0;
+  private restartTimer: ReturnType<typeof setTimeout> | null = null;
+  private cancelRestartWait: (() => void) | null = null;
+  private healthyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(opts: SidecarOptions) {
     this.opts = opts;
@@ -105,6 +139,10 @@ export class SidecarSupervisor {
 
   public getPid(): number | undefined {
     return this.proc?.pid;
+  }
+
+  public getConsecutiveRestarts(): number {
+    return this.consecutiveRestarts;
   }
 
   public buildLaunchArgs(): string[] {
@@ -133,6 +171,75 @@ export class SidecarSupervisor {
       args.push(...this.opts.extraArgs);
     }
     return args;
+  }
+
+  private clearHealthyTimer(): void {
+    if (this.healthyTimer) {
+      clearTimeout(this.healthyTimer);
+      this.healthyTimer = null;
+    }
+  }
+
+  private armHealthyResetTimer(): void {
+    this.clearHealthyTimer();
+    const resetMs = this.opts.healthyResetMs ?? DEFAULT_HEALTHY_RESET_MS;
+    if (resetMs <= 0) return;
+    this.healthyTimer = setTimeout(() => {
+      this.healthyTimer = null;
+      if (this.proc && this.readyInfo && !this.stopping) {
+        this.consecutiveRestarts = 0;
+      }
+    }, resetMs);
+    this.healthyTimer.unref();
+  }
+
+  private waitBackoff(ms: number): Promise<void> {
+    if (ms <= 0 || this.stopping) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const finish = () => {
+        if (this.restartTimer) {
+          clearTimeout(this.restartTimer);
+          this.restartTimer = null;
+        }
+        this.cancelRestartWait = null;
+        resolve();
+      };
+      this.cancelRestartWait = finish;
+      this.restartTimer = setTimeout(finish, ms);
+      this.restartTimer.unref();
+    });
+  }
+
+  private async handleUnexpectedExit(code: number | null, signal: NodeJS.Signals | null): Promise<void> {
+    if (this.stopping || this.recovering) return;
+    this.recovering = true;
+    const maxRestarts = Math.max(0, this.opts.maxRestarts ?? DEFAULT_MAX_RESTARTS);
+    const baseBackoffMs = Math.max(0, this.opts.restartBackoffMs ?? DEFAULT_RESTART_BACKOFF_MS);
+    let lastError = new Error(`Birthseed sidecar exited unexpectedly (code=${code}, signal=${signal})`);
+
+    try {
+      while (!this.stopping && this.consecutiveRestarts < maxRestarts) {
+        this.consecutiveRestarts += 1;
+        const attempt = this.consecutiveRestarts;
+        this.opts.onUnexpectedExit?.({ code, signal, attempt, maxRestarts });
+        const delayMs = Math.min(MAX_RESTART_BACKOFF_MS, baseBackoffMs * Math.pow(2, attempt - 1));
+        await this.waitBackoff(delayMs);
+        if (this.stopping) return;
+        try {
+          const recovered = await this.start();
+          if (this.stopping) return;
+          this.opts.onRecovered?.(recovered, attempt);
+          return;
+        } catch (err: unknown) {
+          lastError = err instanceof Error ? err : new Error(String(err));
+        }
+      }
+      if (!this.stopping) {
+        this.opts.onRecoveryFailed?.(lastError, this.consecutiveRestarts);
+      }
+    } finally {
+      this.recovering = false;
+    }
   }
 
   public async start(): Promise<ReadyEnvelope> {
@@ -175,6 +282,7 @@ export class SidecarSupervisor {
           clearTimeout(timer);
           rl.close();
           this.readyInfo = envObj;
+          this.armHealthyResetTimer();
           resolve(envObj);
         }
       });
@@ -190,14 +298,18 @@ export class SidecarSupervisor {
         settled = true;
         clearTimeout(timer);
         rl.close();
+        this.clearHealthyTimer();
         this.proc = null;
         reject(err);
       });
 
       child.once('exit', (code: number | null, signal: NodeJS.Signals | null) => {
         const wasStopping = this.stopping;
-        this.proc = null;
-        this.readyInfo = null;
+        this.clearHealthyTimer();
+        if (this.proc === child) {
+          this.proc = null;
+          this.readyInfo = null;
+        }
         if (!settled) {
           settled = true;
           clearTimeout(timer);
@@ -209,15 +321,20 @@ export class SidecarSupervisor {
           );
         } else if (!wasStopping) {
           process.stderr.write(`Birthseed sidecar exited unexpectedly (code=${code}, signal=${signal})\n`);
+          void this.handleUnexpectedExit(code, signal);
         }
       });
     });
   }
 
   public async stop(): Promise<void> {
+    this.stopping = true;
+    this.clearHealthyTimer();
+    if (this.cancelRestartWait) {
+      this.cancelRestartWait();
+    }
     const child = this.proc;
     if (!child) return;
-    this.stopping = true;
     const timeoutMs = this.opts.shutdownTimeoutMs ?? 5000;
 
     await new Promise<void>((resolve) => {
@@ -226,8 +343,10 @@ export class SidecarSupervisor {
         if (done) return;
         done = true;
         clearTimeout(killTimer);
-        this.proc = null;
-        this.readyInfo = null;
+        if (this.proc === child) {
+          this.proc = null;
+          this.readyInfo = null;
+        }
         resolve();
       };
 

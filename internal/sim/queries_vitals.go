@@ -15,8 +15,9 @@ type VitalDriverView struct {
 	DriverKey string
 	Label     string
 	Delta     float64
-	Category  string // "health" | "stress" | "bandwidth" | "efficiency"
-	Unit      string // "hp/mo" | "stress" | "bw" | "mult"
+	Category  string // "health" | "stress" | "bandwidth" | "efficiency" | "buffer"
+	Unit      string // "hp/mo" | "stress_eq" | "stress/mo" | "bw" | "mult" | "pct"
+	GroupKey  string // "monthly_hp" | "equilibrium" | "floor" | "monthly_drift" | "buffer" | "bandwidth" | "efficiency"
 	Severity  string // "positive" | "warning" | "negative" | "neutral"
 }
 
@@ -69,6 +70,7 @@ type VitalRemediationAction struct {
 	CommandType string
 	PayloadJSON string
 	Available   bool
+	Urgent      bool
 	Reason      string
 }
 
@@ -101,6 +103,7 @@ type VitalStatusBreakdownView struct {
 	AgeYears              int
 	EffectiveBioAge       float64
 	BioAgeOffsetYears     float64
+	BioAgeDelta           float64
 	HabitBioAgeYears      float64
 	ChronicBioAgeYears    float64
 	PhysiqueWearMult      float64
@@ -112,9 +115,12 @@ type VitalStatusBreakdownView struct {
 	// Pillar 2: Stress, Equilibrium & Resilience
 	StressBase           float64
 	StressEffective      float64
+	StressNetMonthly     float64
 	StressEquilibrium    float64
 	WorkLifeAmbient      float64
 	NonSuppressibleFloor float64
+	RecoveryFloor        float64
+	IsRecoveryMode       bool
 	SocialBuffer         float64
 	ItemStressOffset     float64
 	PassiveAttenPct      float64
@@ -127,6 +133,8 @@ type VitalStatusBreakdownView struct {
 	ActiveAfterglows     []VitalAfterglowRow
 	StressDrivers        []VitalDriverView
 	FloorDrivers         []VitalDriverView
+	StressMonthlyDrivers []VitalDriverView
+	BufferSources        []VitalDriverView
 	StressModifiers      []VitalModRow
 	StressBreakTiers     []VitalStressBreakTier
 	NextStressThreshold  float64
@@ -237,6 +245,7 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 	v.AgeYears = pc.AgeYears
 	v.EffectiveBioAge = modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr)
 	v.BioAgeOffsetYears = pc.BioAgeOffsetYears
+	v.BioAgeDelta = v.EffectiveBioAge - float64(pc.AgeYears)
 	v.HabitBioAgeYears = hc.HabitBioAgeYears
 	v.ChronicBioAgeYears = hc.ChronicBioAgeYears
 	v.PhysiqueWearMult = modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
@@ -245,7 +254,11 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 	v.ChronicBurnout = pc.ChronicBurnout
 	v.SocialIsolationMonths = hc.SocialIsolationMonths
 
-	inspect := household.InspectStressContext(ws, e.Components, e.Bundle, actor, &pc, hcPtr, city, cc, hasGeo)
+	var catalogRituals []modern.RitualDef
+	if e.Bundle != nil {
+		catalogRituals = e.Bundle.RitualList()
+	}
+	inspect := household.InspectStressContextWithRituals(ws, e.Components, e.Bundle, catalogRituals, actor, &pc, hcPtr, city, cc, hasGeo)
 	v.HasHomeMedicalMonitor = inspect.ItemAgg.HasHomeMedical
 	v.BandwidthUsed = inspect.BandwidthUsed
 	bwCap := pc.BandwidthCap
@@ -278,82 +291,101 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 	v.StressGainMult = modern.StressGainMultWithEarned(pc.Innate, pc.CongenitalTraits, pc.EarnedTraits) * inspect.Buffer.BufferMult()
 	v.StressRecoverMult = modern.EffectiveStressRecoverMult(pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CopingTraits)
 	v.ErgonomicReliefApplied = inspect.StressInput.ErgonomicOverloadRelief
+	isRecovery := ws.Focus == kernel.FocusRecover
+	if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
+		isRecovery = modern.RoutineAllocIsRecoveryMode(pc.RoutineAlloc)
+	}
+	v.IsRecoveryMode = isRecovery
+	v.RecoveryFloor = math.Min(28.0, math.Max(v.WorkLifeAmbient*0.60, 4.0)) + v.NonSuppressibleFloor
 
-	// Convert itemized Stress, Floor, and BW drivers into localized UI rows.
-	v.StressDrivers = make([]VitalDriverView, 0, len(bd.StressDrivers)+5)
-	for _, d := range bd.StressDrivers {
-		v.StressDrivers = append(v.StressDrivers, e.vitalDriverView(lang, d))
-	}
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		stopped := false
-		ws.Graph.ForEachOutgoing(actor.ID, kind, func(edge *kernel.Relation) bool {
-			if spEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
-				if sep := modern.SeparationStressLoad(modern.RelationStage(edge)); sep > 0 {
-					v.StressDrivers = append(v.StressDrivers, VitalDriverView{
-						DriverKey: "separation_stress",
-						Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.separation_stress", nil)),
-						Delta:     sep,
-						Category:  "stress",
-						Unit:      "stress",
-						Severity:  "warning",
-					})
-					stopped = true
-					return false
-				}
-			}
-			return true
-		})
-		if stopped {
-			break
+	// Layer 2: Stress Equilibrium Target Drivers (strictly unit="stress_eq", group="equilibrium"; decompose opaque health_ambient).
+	v.StressDrivers = make([]VitalDriverView, 0, len(bd.StressDrivers)+8)
+	appendEqDriver := func(key, labelKey string, delta float64) {
+		if math.Abs(delta) < 1e-6 {
+			return
 		}
-	}
-	if pc.NomadBurnoutActive && !inspect.ItemAgg.TravelLDRStressExempt {
+		sev := "positive"
+		if delta > 0 {
+			sev = "warning"
+			if delta >= 10 {
+				sev = "negative"
+			}
+		}
 		v.StressDrivers = append(v.StressDrivers, VitalDriverView{
-			DriverKey: "nomad_burnout",
-			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.nomad_burnout", nil)),
-			Delta:     1.0,
+			DriverKey: key,
+			Label:     e.RenderTextRef(lang, kernel.NewTextRef(labelKey, nil)),
+			Delta:     delta,
 			Category:  "stress",
-			Unit:      "stress",
-			Severity:  "warning",
+			Unit:      "stress_eq",
+			GroupKey:  "equilibrium",
+			Severity:  sev,
 		})
 	}
-	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.SchoolStatus == modern.SchoolStatusNightSchool {
-		v.StressDrivers = append(v.StressDrivers, VitalDriverView{
-			DriverKey: "night_school",
-			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.night_school", nil)),
-			Delta:     0.6,
-			Category:  "stress",
-			Unit:      "stress",
-			Severity:  "warning",
-		})
+	for _, d := range bd.StressDrivers {
+		if d.Key == "health_ambient" {
+			ap := inspect.HealthAmbientParts
+			appendEqDriver("mh_ambient", "modern.vital.driver.mh_ambient", ap.MentalHealth)
+			appendEqDriver("medical_leave_relief", "modern.vital.driver.medical_leave_relief", ap.MedicalLeave)
+			appendEqDriver("parental_leave_relief", "modern.vital.driver.parental_leave_relief", ap.ParentalLeave)
+			appendEqDriver("property_stress", "modern.vital.driver.property_stress", ap.PropertyAndVacation)
+			appendEqDriver("relationship_stress", "modern.vital.driver.relationship_stress", ap.Relationships)
+			appendEqDriver("rival_stress", "modern.vital.driver.rival_stress", ap.Rivals)
+			appendEqDriver("identity_stress", "modern.vital.driver.identity_stress", ap.IdentitySocial)
+			appendEqDriver("hobby_competition", "modern.vital.driver.hobby_competition", ap.HobbyCompetition)
+			appendEqDriver("elder_care_stress", "modern.vital.driver.elder_care_stress", ap.ElderCare)
+			appendEqDriver("moodlet_stress", "modern.vital.driver.moodlet_stress", ap.NegativeMoodlets)
+			continue
+		}
+		dv := e.vitalDriverView(lang, d)
+		dv.Unit = "stress_eq"
+		dv.GroupKey = "equilibrium"
+		v.StressDrivers = append(v.StressDrivers, dv)
 	}
 
 	v.FloorDrivers = make([]VitalDriverView, 0, len(bd.FloorDrivers))
 	for _, d := range bd.FloorDrivers {
-		v.FloorDrivers = append(v.FloorDrivers, e.vitalDriverView(lang, d))
+		dv := e.vitalDriverView(lang, d)
+		dv.Unit = "stress_eq"
+		dv.GroupKey = "floor"
+		v.FloorDrivers = append(v.FloorDrivers, dv)
 	}
 
-	v.BWDrivers = make([]VitalDriverView, 0, len(bd.BWDrivers)+6)
+	// Passive Buffer Sources for TUI [W] & Desktop Vital Inspector parity.
+	addBuf := func(key, labelKey string, atten float64) {
+		if atten <= 1e-6 {
+			return
+		}
+		v.BufferSources = append(v.BufferSources, VitalDriverView{
+			DriverKey: key,
+			Label:     e.RenderTextRef(lang, kernel.NewTextRef(labelKey, nil)),
+			Delta:     -atten * 100.0,
+			Category:  "buffer",
+			Unit:      "pct",
+			GroupKey:  "buffer",
+			Severity:  "positive",
+		})
+	}
+	addBuf("buf_partner", "modern.vital.driver.buf_partner", inspect.Buffer.PartnerAtten)
+	addBuf("buf_social", "modern.vital.driver.buf_social", inspect.Buffer.SocialAtten)
+	addBuf("buf_hobby", "modern.vital.driver.buf_hobby", inspect.Buffer.HobbyAtten)
+	addBuf("buf_pet", "modern.vital.driver.buf_pet", inspect.Buffer.PetAtten)
+	addBuf("buf_housing", "modern.vital.driver.buf_housing", inspect.Buffer.HousingAtten)
+	addBuf("buf_therapy", "modern.vital.driver.buf_therapy", inspect.Buffer.TherapyAtten)
+	addBuf("buf_trait", "modern.vital.driver.buf_trait", inspect.Buffer.TraitAtten)
+	addBuf("buf_congregation", "modern.vital.driver.buf_congregation", inspect.Buffer.CongregationAtten)
+
+	// Layer 3 (BW): Single-source BWDrivers directly from bd.BWDrivers + inspect.BWBreakdown (remBW == 0 always!).
+	v.BWDrivers = make([]VitalDriverView, 0, len(bd.BWDrivers)+12)
 	for _, d := range bd.BWDrivers {
-		v.BWDrivers = append(v.BWDrivers, e.vitalDriverView(lang, d))
+		dv := e.vitalDriverView(lang, d)
+		dv.Unit = "bw"
+		dv.GroupKey = "bandwidth"
+		v.BWDrivers = append(v.BWDrivers, dv)
 	}
 	e.appendRemainingBWDrivers(lang, ws, actor, &pc, hcPtr, inspect, &v)
 
-	if v.BandwidthUsed > v.BandwidthCap {
-		ov := modern.BandwidthOverloadStress(v.BandwidthUsed, v.BandwidthCap, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation) * inspect.Buffer.BufferMult()
-		if v.ErgonomicReliefApplied {
-			ov *= 0.90
-		}
-		v.OverloadStressMonthly = ov
-		v.StressDrivers = append(v.StressDrivers, VitalDriverView{
-			DriverKey: "overload_stress",
-			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.overload_stress", nil)),
-			Delta:     ov,
-			Category:  "stress",
-			Unit:      "stress",
-			Severity:  "negative",
-		})
-	}
+	// Layer 3 (Stress Monthly Drift): Exact 1-tick monthly stress projection (unit="stress/mo", sum == StressNetMonthly).
+	postOUStress := v.computeStressMonthlyDrivers(e, lang, ws, actor, &pc, hcPtr, inspect)
 
 	// Active traumas, decaying afterglows, coping traits, and 55/78/95 thresholds.
 	for _, tr := range pc.ActiveTraumas {
@@ -417,8 +449,8 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 		})
 	}
 
-	// Pillar 1: Itemized Monthly Net HP Drivers (matching HealthSystem & StressTick verbatim)
-	v.computeHealthDrivers(e, lang, ws, actor, &pc, hcPtr, cc, inspect)
+	// Pillar 1: Itemized Monthly Net HP Drivers (matching HealthSystem & StressTick verbatim, sum == HealthNetMonthly)
+	v.computeHealthDrivers(e, lang, ws, actor, &pc, hcPtr, cc, inspect, postOUStress)
 
 	// Pillar 4: Cognitive Efficiency, Somatic & Mental Conditions, Work/Promotion Odds & Shocks
 	v.computeEfficiencyAndConditions(e, lang, ws, scopes, actor, &pc, hcPtr, pick)
@@ -449,6 +481,9 @@ func (e *Engine) appendRemainingBWDrivers(
 	inspect household.StressInspectionContext,
 	v *VitalStatusBreakdownView,
 ) {
+	_ = ws
+	_ = actor
+	_ = hcPtr
 	appendBW := func(key, labelKey string, delta int, sev string) {
 		if delta == 0 {
 			return
@@ -459,91 +494,58 @@ func (e *Engine) appendRemainingBWDrivers(
 			Delta:     float64(delta),
 			Category:  "bandwidth",
 			Unit:      "bw",
+			GroupKey:  "bandwidth",
 			Severity:  sev,
 		})
 	}
 
-	employed := false
-	jobBW := 0
-	var carPtr *modern.CareerComponent
-	onSabbatical := hcPtr != nil && hcPtr.SabbaticalUntilTick > ws.Clock.Tick
-	onMedicalLeave := hcPtr != nil && hcPtr.MedicalLeaveUntilTick > ws.Clock.Tick
-	onParentalLeave := pc.ParentalLeaveUntilTick > ws.Clock.Tick
-	onServicePause := modern.IsInFullTimeConscription(pc.Conscription) || pc.LegalStatus == modern.LegalStatusIncarcerated
-	if car, okCar, _ := kernel.BorrowComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
-		employed = true
-		carPtr = car
-		onPause := onSabbatical || onMedicalLeave || onParentalLeave || onServicePause
-		if pc.AgeYears >= 18 && !onPause {
-			bw := car.BandwidthCost
-			if bw <= 0 {
-				bw = 45
-			}
-			jobBW = bw
-		}
-	}
-	if jobBW > 0 {
-		appendBW("bw_job", "modern.vital.driver.bw_job", jobBW, "warning")
-	}
-
-	isStudent := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
-	if isStudent && pc.AgeYears >= 18 && !onServicePause {
-		degBW := 0
-		if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
-			degBW += spec.BandwidthCost
-		}
-		if pc.EnrolledMinorMajor != "" {
-			degBW += 4
-		}
-		appendBW("bw_degree", "modern.vital.driver.bw_degree", degBW, "warning")
-	}
-	if pc.ActiveSideHustle != "" {
-		if sh, okSH := modern.LookupSideHustle(pc.ActiveSideHustle); okSH {
-			appendBW("bw_side_hustle", "modern.vital.driver.bw_side_hustle", sh.BWCost, "warning")
-		}
-	}
-	if pc.AgeYears >= 18 {
-		if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies); okH {
-			appendBW("bw_hobbies", "modern.vital.driver.bw_hobbies", modern.ActiveHobbiesBandwidth(hob), "neutral")
-		}
-		if cs, okCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](actor, e.Components, modern.CompCreative); okCS && cs != nil {
-			if cbw := modern.ActiveCreativeBandwidth(*cs); cbw > 0 {
-				appendBW("bw_creative_studio", "modern.vital.driver.bw_creative_studio", cbw, "neutral")
-			}
-		}
-		if invBW := modern.ActiveInventorBandwidth(pc.Prototypes); invBW > 0 {
-			appendBW("bw_inventor_lab", "modern.vital.driver.bw_inventor_lab", invBW, "neutral")
-		}
-		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
-			appendBW("bw_sports_career", "modern.vital.driver.bw_sports_career", spBW, "neutral")
-		}
-		if idBW := modern.ActiveIdolBandwidth(pc.IdolCareer); idBW > 0 {
-			appendBW("bw_idol_career", "modern.vital.driver.bw_idol_career", idBW, "neutral")
-		}
-		if symBW := modern.ActiveSymphonyBandwidth(pc.Symphony); symBW > 0 {
-			appendBW("bw_symphony", "modern.vital.driver.bw_symphony", symBW, "neutral")
-		}
-		if hcPtr != nil {
-			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
-				appendBW("bw_injuries", "modern.vital.driver.bw_injuries", hcPtr.Injury.BandwidthPen, "negative")
-			}
-			if mhBW := modern.MentalHealthBandwidthPenalty(hcPtr); mhBW > 0 {
-				appendBW("bw_mental_health", "modern.vital.driver.bw_mental_health", mhBW, "negative")
-			}
-		}
-		if lifeBW := lifestyleBandwidthCost(pc.LifestyleTier); lifeBW != 0 {
-			appendBW("bw_lifestyle", "modern.vital.driver.bw_lifestyle", lifeBW, "neutral")
-		}
-		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && inspect.ItemAgg.CommuteBWSave > 0 {
-			appendBW("bw_commute_save", "modern.vital.driver.bw_commute_save", -inspect.ItemAgg.CommuteBWSave, "positive")
-		}
-		if !onServicePause && inspect.ItemAgg.DomesticBWSave > 0 {
-			appendBW("bw_domestic_save", "modern.vital.driver.bw_domestic_save", -inspect.ItemAgg.DomesticBWSave, "positive")
-		}
-	}
-
-	// Itemize all 8 canonical household BW buckets directly from inspect.BWBreakdown (v2.3.0 S5).
+	// Emit single-source BWBreakdown computed inside computeStressContext for BOTH <18 and >=18 (UP-31, remBW == 0 always).
 	brk := inspect.BWBreakdown
+	if brk.YouthBaseBW != 0 {
+		appendBW("bw_youth_base", "modern.vital.driver.bw_youth_base", brk.YouthBaseBW, "neutral")
+	}
+	if brk.JobBW != 0 {
+		appendBW("bw_job", "modern.vital.driver.bw_job", brk.JobBW, "warning")
+	}
+	if brk.DegreeBW != 0 {
+		appendBW("bw_degree", "modern.vital.driver.bw_degree", brk.DegreeBW, "warning")
+	}
+	if brk.SideHustleBW != 0 {
+		appendBW("bw_side_hustle", "modern.vital.driver.bw_side_hustle", brk.SideHustleBW, "warning")
+	}
+	if brk.HobbiesBW != 0 {
+		appendBW("bw_hobbies", "modern.vital.driver.bw_hobbies", brk.HobbiesBW, "neutral")
+	}
+	if brk.CreativeBW != 0 {
+		appendBW("bw_creative_studio", "modern.vital.driver.bw_creative_studio", brk.CreativeBW, "neutral")
+	}
+	if brk.InventorBW != 0 {
+		appendBW("bw_inventor_lab", "modern.vital.driver.bw_inventor_lab", brk.InventorBW, "neutral")
+	}
+	if brk.SportsBW != 0 {
+		appendBW("bw_sports_career", "modern.vital.driver.bw_sports_career", brk.SportsBW, "neutral")
+	}
+	if brk.IdolBW != 0 {
+		appendBW("bw_idol_career", "modern.vital.driver.bw_idol_career", brk.IdolBW, "neutral")
+	}
+	if brk.SymphonyBW != 0 {
+		appendBW("bw_symphony", "modern.vital.driver.bw_symphony", brk.SymphonyBW, "neutral")
+	}
+	if brk.InjuriesBW != 0 {
+		appendBW("bw_injuries", "modern.vital.driver.bw_injuries", brk.InjuriesBW, "negative")
+	}
+	if brk.MentalHealthBW != 0 {
+		appendBW("bw_mental_health", "modern.vital.driver.bw_mental_health", brk.MentalHealthBW, "negative")
+	}
+	if brk.LifestyleBW != 0 {
+		appendBW("bw_lifestyle", "modern.vital.driver.bw_lifestyle", brk.LifestyleBW, "neutral")
+	}
+	if brk.CommuteSaveBW != 0 {
+		appendBW("bw_commute_save", "modern.vital.driver.bw_commute_save", brk.CommuteSaveBW, "positive")
+	}
+	if brk.DomesticSaveBW != 0 {
+		appendBW("bw_domestic_save", "modern.vital.driver.bw_domestic_save", brk.DomesticSaveBW, "positive")
+	}
 	if brk.FocusBW != 0 {
 		sev := "neutral"
 		if brk.FocusBW >= 20 {
@@ -587,19 +589,14 @@ func (e *Engine) appendRemainingBWDrivers(
 	if brk.AdminBW != 0 {
 		appendBW("bw_admin", "modern.vital.driver.bw_admin", brk.AdminBW, "neutral")
 	}
-	// Any remaining rounding/youth base BW stays transparently reconciled.
-	listedSum := 0
-	for _, d := range v.BWDrivers {
-		listedSum += int(math.Round(d.Delta))
+	if brk.EmergencyHousingBW != 0 {
+		appendBW("bw_emergency_housing", "modern.vital.driver.bw_emergency_housing", brk.EmergencyHousingBW, "negative")
 	}
-	if remBW := v.BandwidthUsed - listedSum; remBW != 0 {
-		sev := "neutral"
-		if remBW >= 12 {
-			sev = "warning"
-		} else if remBW < 0 {
-			sev = "positive"
-		}
-		appendBW("bw_social", "modern.vital.driver.bw_social", remBW, sev)
+	if brk.CongregationBW != 0 {
+		appendBW("bw_congregation", "modern.vital.driver.bw_congregation", brk.CongregationBW, "neutral")
+	}
+	if brk.FloorClampBW != 0 {
+		appendBW("bw_floor_clamp", "modern.vital.driver.bw_floor_clamp", brk.FloorClampBW, "neutral")
 	}
 
 	// Populate Pillar 5: Relief habituation & resilience score (v2.3.0 S5).
@@ -617,6 +614,193 @@ func (e *Engine) appendRemainingBWDrivers(
 	}
 	v.ResilienceScore = kernel.Clamp(50.0+v.PassiveAttenPct*0.8+(v.StressRecoverMult-1.0)*40.0-(v.StressGainMult-1.0)*35.0-float64(v.StrainLevel)*10.0, 0, 100)
 	v.CopingSummaryText = fmt.Sprintf("%.0f/100", v.ResilienceScore)
+}
+
+func (v *VitalStatusBreakdownView) computeStressMonthlyDrivers(
+	e *Engine,
+	lang string,
+	ws *kernel.WorldState,
+	actor *kernel.Entity,
+	pc *modern.PersonComponent,
+	hcPtr *modern.HealthComponent,
+	inspect household.StressInspectionContext,
+) float64 {
+	simStress := v.StressBase
+	addStressStep := func(key, labelKey string, nextStress float64) {
+		delta := nextStress - simStress
+		simStress = nextStress
+		if math.Abs(delta) < 1e-6 {
+			return
+		}
+		sev := "positive"
+		if delta > 0 {
+			sev = "warning"
+			if delta >= 2.0 {
+				sev = "negative"
+			}
+		}
+		v.StressMonthlyDrivers = append(v.StressMonthlyDrivers, VitalDriverView{
+			DriverKey: key,
+			Label:     e.RenderTextRef(lang, kernel.NewTextRef(labelKey, nil)),
+			Delta:     delta,
+			Category:  "stress",
+			Unit:      "stress/mo",
+			GroupKey:  "monthly_drift",
+			Severity:  sev,
+		})
+		v.StressNetMonthly += delta
+	}
+
+	// 1. ApplyV0102StressTick: Overload vs Recovery Mode vs OU Homeostasis + NonSuppressibleFloor clamp.
+	if v.BandwidthUsed > v.BandwidthCap {
+		ov := modern.BandwidthOverloadStress(v.BandwidthUsed, v.BandwidthCap, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation) * inspect.Buffer.BufferMult()
+		if v.ErgonomicReliefApplied {
+			ov *= 0.90
+		}
+		v.OverloadStressMonthly = ov
+		addStressStep("overload_stress", "modern.vital.driver.overload_stress", kernel.Clamp(simStress+ov, 0, 100))
+	} else if v.IsRecoveryMode {
+		if simStress > v.RecoveryFloor {
+			dec := math.Min(4.5, (1.8+0.025*(simStress-v.RecoveryFloor))*v.StressRecoverMult)
+			next := math.Max(v.RecoveryFloor, simStress-dec)
+			addStressStep("stress_ou_recovery", "modern.vital.driver.stress_ou_recovery", next)
+		}
+	} else {
+		if simStress > v.StressEquilibrium {
+			dec := (0.55 + 0.025*(simStress-v.StressEquilibrium)) * v.StressRecoverMult
+			if simStress > math.Max(0, v.WorkLifeAmbient-10.0) {
+				dec += v.MainReliefPerMonth
+			}
+			next := math.Max(v.StressEquilibrium, simStress-dec)
+			addStressStep("stress_ou_drift", "modern.vital.driver.stress_ou_drift", next)
+		} else if simStress < v.StressEquilibrium {
+			inc := (0.75 + 0.02*(v.StressEquilibrium-simStress)) * v.StressGainMult
+			next := math.Min(v.StressEquilibrium, simStress+inc)
+			addStressStep("stress_ou_drift", "modern.vital.driver.stress_ou_drift", next)
+		}
+	}
+	if clamped := kernel.Clamp(simStress, v.NonSuppressibleFloor, 100); math.Abs(clamped-simStress) > 1e-6 {
+		addStressStep("stress_floor_clamp", "modern.vital.driver.stress_floor_clamp", clamped)
+	}
+	postOUStress := simStress
+
+	// 2. Post-OU household direct writers (separation, nomad burnout, night school, childhood/retirement pursuits, commute).
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		stopped := false
+		ws.Graph.ForEachOutgoing(actor.ID, kind, func(edge *kernel.Relation) bool {
+			if spEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
+				if sep := modern.SeparationStressLoad(modern.RelationStage(edge)); sep > 0 {
+					addStressStep("separation_stress", "modern.vital.driver.separation_stress", kernel.Clamp(simStress+sep, 0, 100))
+					stopped = true
+					return false
+				}
+			}
+			return true
+		})
+		if stopped {
+			break
+		}
+	}
+	if pc.NomadBurnoutActive && !inspect.ItemAgg.TravelLDRStressExempt {
+		addStressStep("nomad_burnout", "modern.vital.driver.nomad_burnout", kernel.Clamp(simStress+1.0, 0, 100))
+	}
+	if pc.AgeYears >= 6 && pc.SchoolStatus == modern.SchoolStatusNightSchool {
+		addStressStep("night_school", "modern.vital.driver.night_school", kernel.Clamp(simStress+0.6, 0, 100))
+	}
+	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.ChildhoodActivity != "" {
+		var actDelta float64
+		switch pc.ChildhoodActivity {
+		case modern.ChildActSports:
+			actDelta = -0.35
+		case modern.ChildActOlympiad, modern.ChildActCoding:
+			actDelta = 0.20
+		case modern.ChildActArts:
+			actDelta = -0.40
+		case modern.ChildActVolunteer:
+			actDelta = -0.20
+		}
+		if actDelta != 0 {
+			addStressStep("stress_child_pursuit", "modern.vital.driver.stress_child_pursuit", kernel.Clamp(simStress+actDelta, 0, 100))
+		}
+	}
+	if (pc.Retired || pc.AgeYears >= 65) && pc.RetirementPursuit != "" {
+		var retDelta float64
+		switch pc.RetirementPursuit {
+		case modern.RetPursuitMentoring:
+			retDelta = -0.45
+		case modern.RetPursuitVolunteer:
+			retDelta = -0.35
+		case modern.RetPursuitMemoir:
+			retDelta = -0.50
+		case modern.RetPursuitWellness:
+			retDelta = -0.60
+		}
+		if retDelta != 0 {
+			addStressStep("stress_retire_pursuit", "modern.vital.driver.stress_retire_pursuit", kernel.Clamp(simStress+retDelta, 0, 100))
+		}
+	}
+	if pc.CommuteMode != "" && pc.AgeYears >= 18 && !pc.Retired {
+		if car, okCar, _ := kernel.BorrowComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.MonthlySalary > 0 {
+			cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+			if cEff.StressDelta != 0 {
+				addStressStep("stress_commute", "modern.vital.driver.stress_commute", kernel.Clamp(simStress+cEff.StressDelta*0.35, 0, 100))
+			}
+		}
+	}
+
+	// 3. SocialSystem passive support network relief (mirrors social/system.go:346-368: -0.15 * qualifying, capped at -0.60/mo).
+	support := 0.0
+	supportKinds := []string{
+		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild,
+		kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
+		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
+		kernel.RelColleague, kernel.RelAcquaintance,
+	}
+	for _, kind := range supportKinds {
+		ws.Graph.ForEachOutgoing(actor.ID, kind, func(edge *kernel.Relation) bool {
+			other := ws.Entities.Get(edge.OtherEnd(actor.ID))
+			if other == nil || !other.Alive {
+				return true
+			}
+			if kind == kernel.RelChild {
+				if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](other, e.Components, modern.CompPerson); okC && cpc.AgeYears < 18 {
+					return true
+				}
+			}
+			if edge.Strength >= 60 {
+				support += 0.15
+			}
+			return true
+		})
+	}
+	if support > 0 {
+		relief := math.Min(support, 0.60)
+		addStressStep("stress_social_network", "modern.vital.driver.stress_social_network", kernel.Clamp(simStress-relief, 0, 100))
+	}
+
+	// 4. HealthSystem habits & untreated gambling compulsion.
+	if hcPtr != nil {
+		var habStress float64
+		for _, h := range hcPtr.Habits {
+			if h.Stage == modern.HabitStageCasual || h.Stage == modern.HabitStageDependent {
+				sDelta, _, _, _ := modern.HabitToleranceStressAndWear(h)
+				habStress += sDelta
+			}
+		}
+		if hcPtr.Gambling != nil && hcPtr.Gambling.CompulsionActive && !hcPtr.Gambling.InTherapy && !hcPtr.TherapyActive && hcPtr.Gambling.SelfExcludedUntilTick <= ws.Clock.Tick {
+			habStress += 2.0
+		}
+		if habStress != 0 {
+			addStressStep("stress_habits", "modern.vital.driver.stress_habits", kernel.Clamp(simStress+habStress, 0, 100))
+		}
+	}
+
+	// 5. LegalSystem pretrial detention.
+	if pc.PendingCase != nil && pc.PendingCase.DetainedPretrial {
+		addStressStep("stress_pretrial_detention", "modern.vital.driver.stress_pretrial_detention", kernel.Clamp(simStress+2.0, 0, 100))
+	}
+
+	return postOUStress
 }
 
 func (v *VitalStatusBreakdownView) computeStressBreakState(e *Engine, lang string, tick kernel.Tick, pc *modern.PersonComponent) {
@@ -664,8 +848,12 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 	hcPtr *modern.HealthComponent,
 	cc modern.CountryComponent,
 	inspect household.StressInspectionContext,
+	postOUStress float64,
 ) {
-	addHP := func(key, labelKey string, delta float64) {
+	simHP := v.HealthBase
+	addHPStep := func(key, labelKey string, nextHP float64) {
+		delta := nextHP - simHP
+		simHP = nextHP
 		if math.Abs(delta) < 1e-6 {
 			return
 		}
@@ -682,80 +870,32 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 			Delta:     delta,
 			Category:  "health",
 			Unit:      "hp/mo",
+			GroupKey:  "monthly_hp",
 			Severity:  sev,
 		})
 		v.HealthNetMonthly += delta
 	}
 
+	// 1. ApplyV0102StressTick health mutations (exact execution order).
 	wearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
 	if pc.HealthNeglectUntilTick > ws.Clock.Tick {
-		negWearMult := wearMult * 1.50
-		addHP("hp_health_neglect", "modern.vital.driver.hp_health_neglect", -0.35*negWearMult)
-		wearMult = negWearMult
+		wearMult *= 1.50
+		addHPStep("hp_health_neglect", "modern.vital.driver.hp_health_neglect", kernel.Clamp(simHP-0.35*wearMult, 0, 100))
 	}
-
-	// Post-45 biological aging wear
-	if ageWear := modern.MonthlyAgingHealthWear(v.EffectiveBioAge, pc.Innate, pc.CongenitalTraits); ageWear > 0 {
-		addHP("hp_aging", "modern.vital.driver.hp_aging", -ageWear)
+	if v.BandwidthUsed > v.BandwidthCap && v.StrainLevel >= 2 {
+		addHPStep("hp_overload_strain", "modern.vital.driver.hp_overload_strain", kernel.Clamp(simHP-0.35*wearMult, 0, 100))
+	} else if v.BandwidthUsed <= v.BandwidthCap && v.IsRecoveryMode && postOUStress < 70.0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		addHPStep("hp_focus_recover", "modern.vital.driver.hp_focus_recover", kernel.Clamp(simHP+0.5, 0, 100))
 	}
-
-	// Acute episode penalty vs public/private care offset
-	if hcPtr != nil && hcPtr.Acute != nil {
-		hpDelta := -0.2
-		switch hcPtr.Acute.Severity {
-		case "moderate":
-			hpDelta = -0.6
-		case "severe":
-			hpDelta = -2.2
-		}
-		switch hcPtr.Acute.TreatedTier {
-		case "private":
-			hpDelta += 2.4
-		case "public":
-			hpDelta += 1.2
-		}
-		addHP("hp_acute", "modern.vital.driver.hp_acute", hpDelta)
-	}
-
-	// Uncontrolled somatic chronics (-0.30/mo each)
-	if hcPtr != nil {
-		uncDelta := 0.0
-		for _, c := range hcPtr.Chronics {
-			if c.Stage == "uncontrolled" && !modern.IsMentalHealthKind(c.Kind) {
-				uncDelta -= 0.30
-			}
-		}
-		addHP("hp_chronic_uncontrolled", "modern.vital.driver.hp_chronic_uncontrolled", uncDelta)
-
-		// Habit somatic wear
-		habWear := 0.0
-		for _, h := range hcPtr.Habits {
-			if h.Stage == modern.HabitStageCasual || h.Stage == modern.HabitStageDependent {
-				_, hDelta, _, _ := modern.HabitToleranceStressAndWear(h)
-				habWear += hDelta
-			}
-		}
-		addHP("hp_habits", "modern.vital.driver.hp_habits", habWear)
-
-		// Horse upkeep regen
-		for _, pet := range hcPtr.Pets {
-			if pet.Species == modern.PetSpeciesHorse && pet.ShortfallMonths == 0 && pet.Health >= 40 && v.HealthBase < 92.0 {
-				addHP("hp_horse", "modern.vital.driver.hp_horse", 0.25)
-				break
-			}
-		}
-	}
-
-	// Sustained high stress & Chronic Burnout wear
 	stressWear := 0.0
 	switch {
-	case v.StressBase >= 95:
+	case postOUStress >= 95:
 		w := 2.6
 		if pc.ChronicBurnout {
 			w += 1.0
 		}
 		stressWear = -w * wearMult
-	case v.StressBase >= 85:
+	case postOUStress >= 85:
 		w := 1.8
 		if pc.ChronicBurnout {
 			w += 0.8
@@ -763,34 +903,68 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 		stressWear = -w * wearMult
 	case pc.ChronicBurnout:
 		stressWear = -1.2 * wearMult
-	case v.StressBase >= 70:
+	case postOUStress >= 70:
 		stressWear = -0.6 * wearMult
 	}
-	addHP("hp_stress_burnout", "modern.vital.driver.hp_stress_burnout", stressWear)
-
-	// Sustained 3m+ BW overload strain wear
-	if v.BandwidthUsed > v.BandwidthCap && v.StrainLevel >= 2 {
-		addHP("hp_overload_strain", "modern.vital.driver.hp_overload_strain", -0.35*wearMult)
+	if stressWear != 0 {
+		addHPStep("hp_stress_burnout", "modern.vital.driver.hp_stress_burnout", kernel.Clamp(simHP+stressWear, 0, 100))
 	}
 
-	// Emergency housing wear
-	if pc.HousingMode == modern.HousingEmergency {
+	// 2. tickV2230AgencyRhythmSanctuary (moodlets, 40-block routine, personal rituals).
+	if pc.LegalStatus != modern.LegalStatusIncarcerated {
+		if _, _, moodHP := modern.PruneAndSumMoodlets(pc.Moodlets, ws.Clock.Tick); moodHP != 0 {
+			addHPStep("hp_moodlets", "modern.vital.driver.hp_moodlets", kernel.Clamp(simHP+moodHP, 0, 100))
+		}
+		if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
+			if rHP := modern.RoutineAllocHealthDelta(pc.RoutineAlloc); rHP != 0 {
+				addHPStep("hp_routine", "modern.vital.driver.hp_routine", kernel.Clamp(simHP+rHP, 0, 100))
+			}
+		}
+		if len(pc.Rituals) > 0 && e.Bundle != nil {
+			ritHP := 0.0
+			for _, rid := range pc.Rituals {
+				if rdef, okR := e.Bundle.Rituals[rid]; okR && rdef.HealthDelta > 0 {
+					ritHP += rdef.HealthDelta
+				}
+			}
+			if ritHP > 0 {
+				addHPStep("hp_rituals", "modern.vital.driver.hp_rituals", kernel.Clamp(simHP+ritHP, 0, 100))
+			}
+		}
+	}
+
+	// 3. Owned item HealthRegenMonthly (capped at 95).
+	if inspect.ItemAgg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && simHP < 95.0 {
+		addHPStep("hp_item_regen", "modern.vital.driver.hp_item_regen", kernel.Clamp(simHP+inspect.ItemAgg.HealthRegenMonthly, 0, 95.0))
+	}
+
+	// 4. Childhood & Retirement Pursuits (sports +0.45, active_wellness +0.50).
+	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.ChildhoodActivity == modern.ChildActSports {
+		addHPStep("hp_child_pursuit", "modern.vital.driver.hp_child_pursuit", kernel.Clamp(simHP+0.45, 0, 100))
+	}
+	if (pc.Retired || pc.AgeYears >= 65) && pc.RetirementPursuit == modern.RetPursuitWellness {
+		addHPStep("hp_retire_pursuit", "modern.vital.driver.hp_retire_pursuit", kernel.Clamp(simHP+0.50, 0, 100))
+	}
+
+	// 5. Emergency housing wear (floor 12.0).
+	if pc.HousingMode == modern.HousingEmergency && pc.AgeYears >= 18 {
 		pol := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
-		addHP("hp_emergency_housing", "modern.vital.driver.hp_emergency_housing", -0.8*(1.0-pol.HealthDecayCushion))
+		wear := 0.8 * (1.0 - pol.HealthDecayCushion)
+		if simHP > 12.0 && wear > 0 {
+			addHPStep("hp_emergency_housing", "modern.vital.driver.hp_emergency_housing", math.Max(12.0, simHP-wear))
+		}
 	}
 
-	// Recover focus (+0.5/mo when stress < 70 and not incarcerated)
-	if v.BandwidthUsed <= v.BandwidthCap && ws.Focus == kernel.FocusRecover && v.StressBase < 70.0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
-		addHP("hp_focus_recover", "modern.vital.driver.hp_focus_recover", 0.5)
+	// 6. Military academy & Conscription conditioning.
+	if pc.Military != nil && pc.Military.AcademyActive && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		addHPStep("hp_military_academy", "modern.vital.driver.hp_military_academy", kernel.Clamp(simHP+0.15, 0, 100))
+	}
+	if modern.IsInAnyActiveConscription(pc.Conscription) && pc.Conscription.Status == modern.ConscriptionStatusActive && !pc.Conscription.WeekendOnlyActive && simHP < 95.0 {
+		addHPStep("hp_conscription", "modern.vital.driver.hp_conscription", math.Min(95.0, simHP+0.5))
 	}
 
-	// Owned item HealthRegenMonthly
-	if inspect.ItemAgg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && v.HealthBase < 95.0 {
-		addHP("hp_item_regen", "modern.vital.driver.hp_item_regen", inspect.ItemAgg.HealthRegenMonthly)
-	}
-
-	// Active hobbies regen (+0.20 sports / +0.15 hiking / +0.10 gardening max)
-	if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies); okH && v.HealthBase < 92.0 {
+	// 7. Active hobbies regen (capped at 92.0).
+	if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies); okH && simHP < 92.0 {
 		sportsOrOutdoor := 0.0
 		garden := 0.0
 		for _, hr := range hob.Hobbies {
@@ -808,50 +982,88 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 			}
 		}
 		if sportsOrOutdoor >= garden && sportsOrOutdoor > 0 {
-			addHP("hp_hobbies", "modern.vital.driver.hp_hobbies", sportsOrOutdoor)
+			addHPStep("hp_hobbies", "modern.vital.driver.hp_hobbies", math.Min(92.0, simHP+sportsOrOutdoor))
 		} else if garden > 0 {
-			addHP("hp_gardening", "modern.vital.driver.hp_gardening", garden)
+			addHPStep("hp_gardening", "modern.vital.driver.hp_gardening", math.Min(92.0, simHP+garden))
 		}
 	}
 
-	// Prison custody & Conscription conditioning
+	// 8. HealthSystem: Horse regen (<92), Acute episode, Uncontrolled chronics, Habits (with hpFloor), Cardiac Rehab, Post-45 Aging (with ElderCare wear mult).
+	if hcPtr != nil {
+		for _, pet := range hcPtr.Pets {
+			if pet.Species == modern.PetSpeciesHorse && pet.ShortfallMonths == 0 && pet.Health >= 40 && simHP < 92.0 {
+				addHPStep("hp_horse", "modern.vital.driver.hp_horse", math.Min(92.0, simHP+0.25))
+				break
+			}
+		}
+		if hcPtr.Acute != nil {
+			hpDelta := -0.2
+			switch hcPtr.Acute.Severity {
+			case "moderate":
+				hpDelta = -0.6
+			case "severe":
+				hpDelta = -2.2
+			}
+			switch hcPtr.Acute.TreatedTier {
+			case "private":
+				hpDelta += 2.4
+			case "public":
+				hpDelta += 1.2
+			}
+			addHPStep("hp_acute", "modern.vital.driver.hp_acute", kernel.Clamp(simHP+hpDelta, 0, 100))
+		}
+		uncDelta := 0.0
+		for _, c := range hcPtr.Chronics {
+			if c.Stage == "uncontrolled" && !modern.IsMentalHealthKind(c.Kind) {
+				uncDelta -= 0.30
+			}
+		}
+		if uncDelta != 0 {
+			addHPStep("hp_chronic_uncontrolled", "modern.vital.driver.hp_chronic_uncontrolled", kernel.Clamp(simHP+uncDelta, 0, 100))
+		}
+		habNext := simHP
+		for _, h := range hcPtr.Habits {
+			if h.Stage == modern.HabitStageCasual || h.Stage == modern.HabitStageDependent {
+				_, hDelta, hpFloor, _ := modern.HabitToleranceStressAndWear(h)
+				if hDelta < 0 && habNext > hpFloor {
+					cand := habNext + hDelta
+					if cand < hpFloor {
+						cand = hpFloor
+					}
+					habNext = kernel.Clamp(cand, 0, 100)
+				}
+			}
+		}
+		if math.Abs(habNext-simHP) > 1e-6 {
+			addHPStep("hp_habits", "modern.vital.driver.hp_habits", habNext)
+		}
+		if hcPtr.CardiacRehab != nil && hcPtr.CardiacRehab.Active && hcPtr.CardiacRehab.MonthsLeft > 0 {
+			addHPStep("hp_cardiac_rehab", "modern.vital.driver.hp_cardiac_rehab", kernel.Clamp(simHP+1.2, 0, 100))
+		}
+	}
+	if ageWear := modern.MonthlyAgingHealthWear(v.EffectiveBioAge, pc.Innate, pc.CongenitalTraits); ageWear > 0 {
+		if pc.AgeYears >= 65 && hcPtr != nil && hcPtr.ElderAutonomy != nil {
+			ageWear *= modern.ElderCareHealthWearMult(hcPtr.ElderAutonomy.ActiveCareQuality, modern.CareNeedTier(hcPtr.ElderAutonomy))
+		}
+		if ageWear > 0 {
+			addHPStep("hp_aging", "modern.vital.driver.hp_aging", kernel.Clamp(simHP-ageWear, 0, 100))
+		}
+	}
+
+	// 9. LegalSystem: Pretrial detention (-0.35 floor 5) & Prison custody wear.
+	if pc.PendingCase != nil && pc.PendingCase.DetainedPretrial && simHP > 5.0 {
+		addHPStep("hp_pretrial_detention", "modern.vital.driver.hp_pretrial_detention", math.Max(5.0, simHP-0.35))
+	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated && pc.PrisonState != nil {
 		gov := modern.EffectiveCountryGovernance(cc)
 		wear := modern.PrisonDailyWear(gov.RuleOfLaw)
 		if modern.NormalizePrisonRoutine(pc.PrisonState.Routine) == modern.PrisonRoutineYardPT {
 			wear += 0.65
 		}
-		addHP("hp_prison", "modern.vital.driver.hp_prison", wear)
+		addHPStep("hp_prison", "modern.vital.driver.hp_prison", kernel.Clamp(simHP+wear, 0, 100))
 	}
-	if modern.IsInAnyActiveConscription(pc.Conscription) && pc.Conscription.Status == modern.ConscriptionStatusActive && !pc.Conscription.WeekendOnlyActive && v.HealthBase < 95.0 {
-		addHP("hp_conscription", "modern.vital.driver.hp_conscription", 0.5)
-	}
-
-	// Informational context rows for Physique wear mult / BioAge longevity cushion
-	if pc.BioAgeOffsetYears < 0 {
-		v.HealthDrivers = append(v.HealthDrivers, VitalDriverView{
-			DriverKey: "hp_biotech",
-			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.hp_biotech", nil)),
-			Delta:     pc.BioAgeOffsetYears,
-			Category:  "health",
-			Unit:      "yrs",
-			Severity:  "positive",
-		})
-	}
-	if math.Abs(v.PhysiqueWearMult-1.0) > 0.01 {
-		sev := "warning"
-		if v.PhysiqueWearMult < 1.0 {
-			sev = "positive"
-		}
-		v.HealthDrivers = append(v.HealthDrivers, VitalDriverView{
-			DriverKey: "hp_wear_mult",
-			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.vital.driver.hp_wear_mult", nil)),
-			Delta:     v.PhysiqueWearMult,
-			Category:  "health",
-			Unit:      "mult",
-			Severity:  sev,
-		})
-	}
+	// Note: BioAgeDelta / BioAgeOffsetYears and PhysiqueWearMult stay in VitalStatusBreakdownView metadata
+	// (NOT in HealthDrivers) so every HealthDriver is strictly hp/mo and sum(HealthDrivers) == HealthNetMonthly.
 }
 
 func (v *VitalStatusBreakdownView) computeEfficiencyAndConditions(
@@ -1052,7 +1264,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 	hcPtr *modern.HealthComponent,
 	pick func(en, ru string) string,
 ) {
-	addRem := func(id, label, sub, cmdType string, payload any) {
+	addRem := func(id, label, sub, cmdType string, payload any, urgent bool) {
 		raw, err := MarshalPayload(payload)
 		if err != nil {
 			return
@@ -1070,26 +1282,31 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 			CommandType: cmdType,
 			PayloadJSON: string(raw),
 			Available:   prev.Valid,
+			Urgent:      urgent,
 			Reason:      reason,
 		})
 	}
 
+	hasMH := len(modern.ActiveMentalHealthConditions(hcPtr)) > 0
 	if ws.Focus != kernel.FocusRecover {
+		// UP-45: Keep focus_recover in DTO for TUI StatusInspectorModal parity while marking Urgent strictly on distress.
 		addRem(
 			"focus_recover",
 			pick("Switch Focus -> Recover & Rest", "Сменить фокус -> Отдых и восстановление"),
 			pick("-7/mo stress target, +0.5/mo HP while stress < 70", "-7/мес. к цели стресса, +0.5/мес. HP при стрессе < 70"),
 			CmdSetFocus,
 			SetFocusPayload{Focus: kernel.FocusRecover},
+			v.StressEffective >= 65.0 || v.HealthEffective <= 45.0,
 		)
 	}
-	if hcPtr != nil && !hcPtr.TherapyActive && pc.AgeYears >= 16 {
+	if hcPtr != nil && !hcPtr.TherapyActive && pc.AgeYears >= 16 && (v.StressEffective >= 50.0 || hasMH || pc.ChronicBurnout) {
 		addRem(
 			"start_therapy",
 			pick("Start Regular Psychotherapy", "Начать курс психотерапии"),
 			pick("-12% incoming stress & remits depression/anxiety", "-12% входящего стресса и лечение тревоги/депрессии"),
 			CmdAttendTherapy,
 			struct{}{},
+			v.StressEffective >= 65.0 || hasMH || pc.ChronicBurnout,
 		)
 	}
 	if hcPtr != nil {
@@ -1102,6 +1319,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 					pick("Stabilizes cravings for 12m while keeping employment", "Снижает риск срыва на 12 мес. без увольнения"),
 					CmdRehabProgram,
 					RehabProgramPayload{Kind: h.Kind, Mode: "outpatient"},
+					h.Stage == modern.HabitStageDependent,
 				)
 				break
 			}
@@ -1116,15 +1334,19 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 					pick("Pauses work stress & load while receiving paid sick pay", "Снимает рабочую нагрузку с сохранением пособия"),
 					CmdTakeMedicalLeave,
 					MedicalLeavePayload{Months: 2},
+					true,
 				)
 			}
-			addRem(
-				"sabbatical_3m",
-				pick("Take 3-Month Career Sabbatical", "Взять саббатикал (3 мес.)"),
-				pick("Zero work load/stress & shields career ladder role", "Обнуляет рабочую нагрузку и сохраняет должность"),
-				CmdStartSabbatical,
-				SabbaticalPayload{Months: 3},
-			)
+			if v.StressEffective >= 60.0 || v.BandwidthUsed > v.BandwidthCap || pc.ChronicBurnout {
+				addRem(
+					"sabbatical_3m",
+					pick("Take 3-Month Career Sabbatical", "Взять саббатикал (3 мес.)"),
+					pick("Zero work load/stress & shields career ladder role", "Обнуляет рабочую нагрузку и сохраняет должность"),
+					CmdStartSabbatical,
+					SabbaticalPayload{Months: 3},
+					v.StressEffective >= 75.0 || pc.ChronicBurnout,
+				)
+			}
 		}
 	}
 	if pc.ActiveSideHustle != "" && v.BandwidthUsed > v.BandwidthCap {
@@ -1134,6 +1356,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 			pick("Frees bandwidth slots immediately without penalties", "Мгновенно освобождает ментальный ресурс"),
 			CmdToggleSideHustle,
 			ToggleSideHustlePayload{HustleID: ""},
+			true,
 		)
 	}
 	if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies); okH && v.BandwidthUsed > v.BandwidthCap {
@@ -1146,25 +1369,11 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 					pick("Frees hobby load slots while preserving skill", "Освобождает нагрузку с сохранением навыка"),
 					CmdDropHobby,
 					DropHobbyPayload{Discipline: hr.Discipline},
+					true,
 				)
 				break
 			}
 		}
-	}
-}
-
-func lifestyleBandwidthCost(tier string) int {
-	switch tier {
-	case modern.LifestyleFrugal:
-		return 8
-	case modern.LifestyleComfortable:
-		return 6
-	case modern.LifestyleLuxury:
-		return 12
-	case modern.LifestyleUltra:
-		return 15
-	default:
-		return 5
 	}
 }
 

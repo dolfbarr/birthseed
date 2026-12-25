@@ -67,25 +67,25 @@ strings:
   modern.chron.birth_registered:
     text: "Завершена поздняя регистрация рождения и получены официальные документы."
   modern.chron.foster_parent_placed:
-    text: "Вы приняли в семью приёмного ребёнка {{.Child}} с ежемесячным государственным пособием."
+    text: "Вы приняли в семью приёмного ребёнка ({{.Child}}) с ежемесячным государственным пособием."
   modern.chron.kinship_guardian_accepted:
-    text: "Вы оформили законную родственную опеку над осиротевшим несовершеннолетним родственником {{.Child}}."
+    text: "Вы оформили законную родственную опеку над {{.Child:ins}}."
   modern.chron.kafala_guardianship:
-    text: "Оформлена законная опека кафала над {{.Child}} с сохранением родной фамилии и родословной."
+    text: "Оформлена законная опека кафала над {{.Child:ins}} с сохранением родной фамилии и родословной."
   modern.chron.relative_estranged:
-    text: "Вы официально прекратили общение и семейные обязательства в отношении {{.Target}}."
+    text: "Вы официально прекратили общение и семейные обязательства {{prep:с:.Target:ins}}."
   modern.chron.relative_reconciled:
-    text: "Вы возобновили общение и завершили официальный разрыв с {{.Target}}."
+    text: "Вы возобновили общение и завершили официальный разрыв {{prep:с:.Target:ins}}."
   modern.chron.orphan_kinship_guardian:
     text: "После потери родителей родственник {{.Guardian}} взял вас под родственную опеку."
   modern.chron.entered_foster_care:
     text: "При отсутствии взрослых родственников вы перешли под государственную фостер-опеку до совершеннолетия."
   modern.chron.regional_war_shock:
-    text: "Региональный вооружённый конфликт с участием {{.Country}} вызвал нормирование, рост цен и волну беженцев."
+    text: "Региональный вооружённый конфликт с участием {{.Country:gen}} вызвал нормирование, рост цен и волну беженцев."
   modern.chron.pm25_haze_episode:
-    text: "Сезонный мелкодисперсный смог (~{{.PM25}} мкг/м³) накрыл {{.City}}."
+    text: "Сезонный мелкодисперсный смог (~{{.PM25}} мкг/м³) накрыл {{.City:acc}}."
   modern.chron.power_outage_wave:
-    text: "Веерные отключения электричества нарушили работу и быт в {{.City}}."
+    text: "Веерные отключения электричества нарушили работу и быт {{prep:в:.City:pre}}."
   modern.chron.cohort_peers_checkin:
     text: "Сверстники по миру (возраст {{.Age}}): рождённые в тот же месяц — {{.Peer1}}, {{.Peer2}}, {{.Peer3}}."
   modern.chron.mh_crisis_support_warning:
@@ -136,6 +136,38 @@ strings:
     text: "Отложить помощь на потом"
 
   # === Cohort Peers & Offline NGO Directory ===
+  modern.cohort_peer.entry:
+    text: "{{.Name}} ({{.Country}})"
+  modern.cohort_peer.country.eth:
+    text: "Эфиопия"
+  modern.cohort_peer.country.bra:
+    text: "Бразилия"
+  modern.cohort_peer.country.nor:
+    text: "Норвегия"
+  modern.cohort_peer.low.name.0:
+    text: "Абебе Тадессе"
+  modern.cohort_peer.low.name.1:
+    text: "Ханна Бекеле"
+  modern.cohort_peer.low.name.2:
+    text: "Давит Тесфайе"
+  modern.cohort_peer.low.name.3:
+    text: "Селамавит Кебеде"
+  modern.cohort_peer.mid.name.0:
+    text: "Лукас Феррейра"
+  modern.cohort_peer.mid.name.1:
+    text: "Камила Оливейра"
+  modern.cohort_peer.mid.name.2:
+    text: "Матеус Сантос"
+  modern.cohort_peer.mid.name.3:
+    text: "Беатрис Коста"
+  modern.cohort_peer.high.name.0:
+    text: "Хенрик Сольберг"
+  modern.cohort_peer.high.name.1:
+    text: "Ингрид Линдхольм"
+  modern.cohort_peer.high.name.2:
+    text: "Оскар Нюстрём"
+  modern.cohort_peer.high.name.3:
+    text: "Астрид Берг"
   modern.cohort_peer.low.age18:
     text: "Совмещает раннюю подработку и завершение школы в стране с низким доходом."
   modern.cohort_peer.low.age35:
@@ -161,6 +193,18 @@ strings:
   modern.cohort_peer.high.eol:
     text: "Прожил долгую благополучную жизнь в условиях развитой социальной инфраструктуры."
 
+  modern.ngo.unhcr.name:
+    text: "УВКБ ООН"
+  modern.ngo.unicef.name:
+    text: "ЮНИСЕФ"
+  modern.ngo.msf.name:
+    text: "Врачи без границ"
+  modern.ngo.wateraid.name:
+    text: "УотерЭйд"
+  modern.ngo.irc.name:
+    text: "Международный комитет спасения"
+  modern.ngo.givedirectly.name:
+    text: "ГивДиректли"
   modern.ngo.unhcr.focus:
     text: "Агентство ООН по делам беженцев — помощь лицам без гражданства и правовая защита."
   modern.ngo.unicef.focus:

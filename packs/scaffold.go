@@ -78,7 +78,7 @@ version: "1.0.0"
 kind: locale
 author: %q
 license: "MIT"
-engine_compat: ">=2.0.0 <3.0.0"
+engine_compat: ">=2.0.0 <4.0.0"
 depends_on:
   - id: modern-2026
     version: ">=1.0.0"
@@ -100,7 +100,7 @@ version: "1.0.0"
 kind: scenario
 author: %q
 license: "MIT"
-engine_compat: ">=2.0.0 <3.0.0"
+engine_compat: ">=2.0.0 <4.0.0"
 depends_on:
   - id: core
     version: ">=1.0.0"
@@ -237,7 +237,7 @@ version: "1.0.0"
 kind: mod
 author: %q
 license: "MIT"
-engine_compat: ">=2.0.0 <3.0.0"
+engine_compat: ">=2.0.0 <4.0.0"
 depends_on:
   - id: modern-2026
     version: ">=1.0.0"

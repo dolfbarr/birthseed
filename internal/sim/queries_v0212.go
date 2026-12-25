@@ -11,16 +11,30 @@ import (
 	"birthseed/internal/statsdb"
 )
 
+// FamilyTreeEdge represents one pairwise genealogical or partnership link between two FamilyTreeNodes (UP-40).
+type FamilyTreeEdge struct {
+	FromID kernel.EntityID
+	ToID   kernel.EntityID
+	Kind   string   // "parent_child" | "spouse" | "partner" | "ex_partner" | "sibling"
+	Stage  string   // raw relationship stage when applicable
+	Tags   []string // e.g. "adoptive", "foster", "twin", "estranged"
+}
+
 // FamilyTreeNode projects one living or deceased relative across the multi-generation Family Tree.
 type FamilyTreeNode struct {
 	PersonID              kernel.EntityID
-	Tier                  int // -2 Grandparents, -1 Parents/Aunts-Uncles, 0 Actor/Spouse/Siblings/Cousins/InLaws, +1 Children/Nieces-Nephews, +2 Grandchildren
+	ParentIDs             []kernel.EntityID
+	Tier                  int // -3 Great-Grandparents, -2 Grandparents, -1 Parents/Aunts-Uncles, 0 Actor/Spouse/Siblings/Cousins/InLaws, +1 Children/Nieces-Nephews, +2 Grandchildren, +3 Great-Grandchildren
 	TierLabel             string
 	Name                  string
 	Relation              string
 	RelationText          string
 	Stage                 string
 	StageText             string
+	BioSex                string
+	BirthYear             int
+	DeathYear             int
+	DeathCause            string
 	AgeYears              int
 	Alive                 bool
 	StatusText            string
@@ -29,6 +43,8 @@ type FamilyTreeNode struct {
 	OccupationText        string
 	SpouseName            string
 	ChildrenCount         int
+	Trust                 float64
+	Traits                []string
 	TypologyFogTier       int
 	TypologyBadge         string
 	TypologyColorHex      string
@@ -61,7 +77,20 @@ type FamilyTreeView struct {
 	MaxHeirloomGen     int
 	HeirloomResaleText string
 	Nodes              []FamilyTreeNode
+	Edges              []FamilyTreeEdge
 	Ancestors          []AncestorView
+}
+
+func (e *Engine) familyTreeTierLabel(tier int, lang string) (int, string) {
+	ru := lang == "ru"
+	switch {
+	case tier <= -3:
+		return -3, e.RenderTextRef(lang, kernel.NewTextRef("modern.ftree.tier.great_grandparents", nil))
+	case tier >= 3:
+		return 3, e.RenderTextRef(lang, kernel.NewTextRef("modern.ftree.tier.great_grandchildren", nil))
+	default:
+		return familyTreeTierInfo(tier, ru)
+	}
 }
 
 func familyTreeTierInfo(tier int, ru bool) (int, string) {
@@ -96,6 +125,8 @@ func familyTreeTierInfo(tier int, ru bool) (int, string) {
 
 func tierForRelationKind(kind string) int {
 	switch kind {
+	case kernel.RelGreatGrandparent:
+		return -3
 	case kernel.RelGrandparent:
 		return -2
 	case kernel.RelParent, kernel.RelAuntUncle:
@@ -104,6 +135,8 @@ func tierForRelationKind(kind string) int {
 		return 1
 	case kernel.RelGrandchild:
 		return 2
+	case kernel.RelGreatGrandchild:
+		return 3
 	default:
 		return 0
 	}
@@ -205,8 +238,44 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		return cityName, occ, spName, chCount
 	}
 
+	tpy := ws.Clock.Calendar.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	resolveTraits := func(pc modern.PersonComponent) []string {
+		limit := min(len(pc.Traits), 3)
+		if limit == 0 {
+			return nil
+		}
+		out := make([]string, 0, limit)
+		for i := 0; i < limit; i++ {
+			out = append(out, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+pc.Traits[i], nil)))
+		}
+		return out
+	}
+	resolveBirthDeath := func(ent *kernel.Entity, pc modern.PersonComponent) (int, int, string) {
+		birthYr := ws.Clock.Calendar.StartYear + int(int64(pc.BirthTick)/tpy)
+		if pc.BirthTick == 0 && pc.AgeYears > 0 {
+			birthYr = ws.Clock.Year(ws.Clock.Tick) - pc.AgeYears
+		}
+		var deathYr int
+		var deathCause string
+		if !ent.Alive {
+			if pc.DeathTick > 0 {
+				deathYr = ws.Clock.Calendar.StartYear + int(int64(pc.DeathTick)/tpy)
+			}
+			key := pc.DeathCauseKey
+			if key == "" {
+				key = modern.DeathCauseUnknown
+			}
+			deathCause = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+key, nil))
+		}
+		return birthYr, deathYr, deathCause
+	}
+
 	seen := map[kernel.EntityID]bool{actor.ID: true}
 	city0, occ0, sp0, ch0 := resolvePersonOcc(actor, apc)
+	bYr0, dYr0, dCause0 := resolveBirthDeath(actor, apc)
 	_, tLbl0 := familyTreeTierInfo(0, ru)
 	selfRelText := "You"
 	if ru {
@@ -222,6 +291,10 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		Name:                  e.RenderTextRef(lang, actor.NameRef),
 		Relation:              "self",
 		RelationText:          selfRelText,
+		BioSex:                apc.BiologicalSex,
+		BirthYear:             bYr0,
+		DeathYear:             dYr0,
+		DeathCause:            dCause0,
 		AgeYears:              apc.AgeYears,
 		Alive:                 actor.Alive,
 		StatusText:            e.ResolveLivingStatus(lang, actor.Alive, actor.ID),
@@ -230,6 +303,8 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		OccupationText:        occ0,
 		SpouseName:            sp0,
 		ChildrenCount:         ch0,
+		Trust:                 100,
+		Traits:                resolveTraits(apc),
 		TypologyFogTier:       3,
 		TypologyBadge:         modern.TypologyTUIBadge(selfTyp),
 		TypologyColorHex:      selfPal.DarkPrimary,
@@ -245,9 +320,10 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 
 	kinOrder := []string{
 		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner,
-		kernel.RelParent, kernel.RelChild, kernel.RelGrandchild,
-		kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
-		kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
+		kernel.RelExSpouse, kernel.RelExPartner,
+		kernel.RelParent, kernel.RelChild, kernel.RelGrandchild, kernel.RelGreatGrandchild,
+		kernel.RelSibling, kernel.RelGrandparent, kernel.RelGreatGrandparent,
+		kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
 	}
 	for _, rk := range kinOrder {
 		edges := ws.Graph.Outgoing(actor.ID, rk)
@@ -285,11 +361,12 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			}
 			stage := modern.RelationStage(rel)
 			stageText := ""
-			if stage != "" && (rk == kernel.RelSpouse || rk == kernel.RelCivilPartner || rk == kernel.RelPartner || stage != modern.StageAcquaintance) {
+			if stage != "" && (rk == kernel.RelSpouse || rk == kernel.RelCivilPartner || rk == kernel.RelPartner || rk == kernel.RelExSpouse || rk == kernel.RelExPartner || stage != modern.StageAcquaintance) {
 				stageText = e.RenderTextRef(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil))
 			}
-			tier, tierLbl := familyTreeTierInfo(tierForRelationKind(rk), ru)
+			tier, tierLbl := e.familyTreeTierLabel(tierForRelationKind(rk), lang)
 			cName, oText, sName, cCount := resolvePersonOcc(ent, pc)
+			bYr, dYr, dCause := resolveBirthDeath(ent, pc)
 			nTyp := e.ProjectNPCTypology(lang, pc, rel.Strength, false, true)
 			nodes = append(nodes, FamilyTreeNode{
 				PersonID:              otherID,
@@ -300,6 +377,10 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				RelationText:          e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
 				Stage:                 stage,
 				StageText:             stageText,
+				BioSex:                pc.BiologicalSex,
+				BirthYear:             bYr,
+				DeathYear:             dYr,
+				DeathCause:            dCause,
 				AgeYears:              pc.AgeYears,
 				Alive:                 ent.Alive,
 				StatusText:            e.ResolveLivingStatus(lang, ent.Alive, otherID),
@@ -307,6 +388,8 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				OccupationText:        oText,
 				SpouseName:            sName,
 				ChildrenCount:         cCount,
+				Trust:                 rel.Strength,
+				Traits:                resolveTraits(pc),
 				TypologyFogTier:       nTyp.FogTier,
 				TypologyBadge:         nTyp.Badge,
 				TypologyColorHex:      nTyp.ColorHex,
@@ -316,6 +399,98 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			})
 		}
 	}
+
+	// Build pairwise genealogical Edges & populate ParentIDs across all included nodes (UP-40).
+	parentMap := make(map[kernel.EntityID][]kernel.EntityID, len(nodes))
+	type edgeKey struct {
+		from, to kernel.EntityID
+		kind     string
+	}
+	edgeSeen := make(map[edgeKey]bool)
+	var treeEdges []FamilyTreeEdge
+	addTreeEdge := func(from, to kernel.EntityID, kind, stage string, tags []string, undirected bool) {
+		if from == 0 || to == 0 || from == to || !seen[from] || !seen[to] {
+			return
+		}
+		if undirected && from > to {
+			from, to = to, from
+		}
+		ek := edgeKey{from: from, to: to, kind: kind}
+		if edgeSeen[ek] {
+			return
+		}
+		edgeSeen[ek] = true
+		var cleanTags []string
+		for _, t := range tags {
+			switch t {
+			case "adoptive", "foster", "twin", "estranged", "civil_union":
+				if !slices.Contains(cleanTags, t) {
+					cleanTags = append(cleanTags, t)
+				}
+			}
+		}
+		treeEdges = append(treeEdges, FamilyTreeEdge{
+			FromID: from,
+			ToID:   to,
+			Kind:   kind,
+			Stage:  stage,
+			Tags:   cleanTags,
+		})
+	}
+	for _, n := range nodes {
+		pid := n.PersonID
+		for _, pe := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+			if seen[pe.To] {
+				if !slices.Contains(parentMap[pid], pe.To) {
+					parentMap[pid] = append(parentMap[pid], pe.To)
+				}
+				addTreeEdge(pe.To, pid, "parent_child", modern.RelationStage(pe), pe.Tags, false)
+			}
+		}
+		for _, ce := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+			if seen[ce.To] {
+				if !slices.Contains(parentMap[ce.To], pid) {
+					parentMap[ce.To] = append(parentMap[ce.To], pid)
+				}
+				addTreeEdge(pid, ce.To, "parent_child", modern.RelationStage(ce), ce.Tags, false)
+			}
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
+			addTreeEdge(pid, se.To, "spouse", modern.RelationStage(se), se.Tags, true)
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelCivilPartner) {
+			tags := append(slices.Clone(se.Tags), "civil_union")
+			addTreeEdge(pid, se.To, "spouse", modern.RelationStage(se), tags, true)
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
+			addTreeEdge(pid, se.To, "partner", modern.RelationStage(se), se.Tags, true)
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelExSpouse) {
+			addTreeEdge(pid, se.To, "ex_partner", modern.RelationStage(se), se.Tags, true)
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelExPartner) {
+			addTreeEdge(pid, se.To, "ex_partner", modern.RelationStage(se), se.Tags, true)
+		}
+		for _, se := range ws.Graph.Outgoing(pid, kernel.RelSibling) {
+			addTreeEdge(pid, se.To, "sibling", modern.RelationStage(se), se.Tags, true)
+		}
+	}
+	for i := range nodes {
+		if pids := parentMap[nodes[i].PersonID]; len(pids) > 0 {
+			slices.Sort(pids)
+			nodes[i].ParentIDs = pids
+		}
+	}
+	slices.SortFunc(treeEdges, func(a, b FamilyTreeEdge) int {
+		if a.FromID != b.FromID {
+			return cmp.Compare(a.FromID, b.FromID)
+		}
+		if a.ToID != b.ToID {
+			return cmp.Compare(a.ToID, b.ToID)
+		}
+		return cmp.Compare(a.Kind, b.Kind)
+	})
+	v.Edges = treeEdges
 
 	slices.SortFunc(nodes, func(a, b FamilyTreeNode) int {
 		if a.Tier != b.Tier {
@@ -339,11 +514,6 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		return cmp.Compare(a.PersonID, b.PersonID)
 	})
 	v.Nodes = nodes
-
-	tpy := ws.Clock.Calendar.TicksPerYear
-	if tpy <= 0 {
-		tpy = 12
-	}
 	for _, anc := range apc.DynastyLineage {
 		name := anc.FullNameEN
 		if ru && anc.FullNameRU != "" {

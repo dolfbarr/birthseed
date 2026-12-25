@@ -503,6 +503,7 @@ type MobilityOverviewDTO struct {
 	StayMonthsInTarget   int
 	PRReqMonths          int
 	NatReqMonths         int
+	IsCitizen            bool
 	IsSameOrBloc         bool
 	DualAllowed          bool
 	ClimateTPSActive     bool
@@ -641,7 +642,13 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	}
 	hasCit := modern.HasCitizenship(pc, citISO, iso)
 	hasBloc, _ := modern.SharesMobilityBloc(out.Passports, iso)
+	out.IsCitizen = hasCit
 	out.IsSameOrBloc = hasCit || hasBloc
+	if hasCit {
+		// UP-32: Citizens never have a PR or naturalization clock for a country where they already hold citizenship.
+		out.PRReqMonths = 0
+		out.NatReqMonths = 0
+	}
 
 	for _, v := range pc.ActiveVisas {
 		if v.ExpiresAtTick > 0 && ws.Clock.Tick >= v.ExpiresAtTick {
@@ -708,15 +715,17 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
 	_ = tSanc
 	dnvPol := modern.DigitalNomadPolicyForISO(iso, kernel.Amount(math.Round(tGDP/12.0*100.0)))
-	out.Pathways = []MobilityVisaPathwayDTO{
-		buildPath(CmdApplyVisa, modern.VisaSkilledWork, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.skilled_work", nil)), mobProf.SkilledVisaFeeUSD, 0, av != nil && av.Kind == modern.VisaSkilledWork, false),
-		buildPath(CmdApplyVisa, modern.VisaWorkingHoliday, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.working_holiday", nil)), 35_000, 0, av != nil && av.Kind == modern.VisaWorkingHoliday, false),
-		buildPath(CmdApplyVisa, modern.VisaSpouseFamily, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.spouse_family", nil)), 90_000, 0, av != nil && av.Kind == modern.VisaSpouseFamily, false),
-		buildPath(CmdApplyVisa, modern.VisaDigitalNomad, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.digital_nomad", nil)), dnvPol.VisaFeeUSD, dnvPol.MinSavingsUSD, av != nil && av.Kind == modern.VisaDigitalNomad, !dnvPol.Eligible),
-		buildPath(CmdApplyVisa, modern.VisaInvestor, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.investor", nil)), mobProf.GoldenVisaFeeUSD, mobProf.GoldenVisaMinUSD, av != nil && av.Kind == modern.VisaInvestor, mobProf.GoldenVisaMinUSD == 0),
-		buildPath(CmdApplyVisa, modern.VisaPermanentRes, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.permanent_res", nil)), mobProf.PRFeeUSD, 0, av != nil && av.Kind == modern.VisaPermanentRes, false),
-		buildPath(CmdApplyNaturalization, modern.VisaCitizen, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_naturalization", nil)), mobProf.NaturalizationFeeUSD, 0, hasCit, false),
-		buildPath(CmdApplyVisa, modern.VisaAsylum, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.asylum", nil)), 0, 0, av != nil && av.Kind == modern.VisaAsylum, false),
+	if !hasCit {
+		out.Pathways = []MobilityVisaPathwayDTO{
+			buildPath(CmdApplyVisa, modern.VisaSkilledWork, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.skilled_work", nil)), mobProf.SkilledVisaFeeUSD, 0, av != nil && av.Kind == modern.VisaSkilledWork, false),
+			buildPath(CmdApplyVisa, modern.VisaWorkingHoliday, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.working_holiday", nil)), 35_000, 0, av != nil && av.Kind == modern.VisaWorkingHoliday, false),
+			buildPath(CmdApplyVisa, modern.VisaSpouseFamily, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.spouse_family", nil)), 90_000, 0, av != nil && av.Kind == modern.VisaSpouseFamily, false),
+			buildPath(CmdApplyVisa, modern.VisaDigitalNomad, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.digital_nomad", nil)), dnvPol.VisaFeeUSD, dnvPol.MinSavingsUSD, av != nil && av.Kind == modern.VisaDigitalNomad, !dnvPol.Eligible),
+			buildPath(CmdApplyVisa, modern.VisaInvestor, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.investor", nil)), mobProf.GoldenVisaFeeUSD, mobProf.GoldenVisaMinUSD, av != nil && av.Kind == modern.VisaInvestor, mobProf.GoldenVisaMinUSD == 0),
+			buildPath(CmdApplyVisa, modern.VisaPermanentRes, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.permanent_res", nil)), mobProf.PRFeeUSD, 0, av != nil && av.Kind == modern.VisaPermanentRes, false),
+			buildPath(CmdApplyNaturalization, modern.VisaCitizen, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_naturalization", nil)), mobProf.NaturalizationFeeUSD, 0, hasCit, false),
+			buildPath(CmdApplyVisa, modern.VisaAsylum, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.asylum", nil)), 0, 0, av != nil && av.Kind == modern.VisaAsylum, false),
+		}
 	}
 
 	// Build language rows deterministically prioritized with target primary languages first.

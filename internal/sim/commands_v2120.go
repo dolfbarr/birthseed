@@ -433,6 +433,8 @@ func (h *startPrototypeHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if edu < spec.MinEducation {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
+			PrereqKey:    "modern.prereq.min_education",
+			PrereqParams: map[string]kernel.ParamValue{"Min": kernel.IntParam(int64(spec.MinEducation))},
 			PrereqTextEN: fmt.Sprintf("Education >= %.0f", spec.MinEducation),
 			Detail:       fmt.Sprintf("prototype domain %q requires education >= %.0f", spec.Domain, spec.MinEducation),
 		}

@@ -84,6 +84,34 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				fc.TrailingEBITDA[i] = v
 			}
 		}
+		for i := range fc.Trailing4QtrEBITDA {
+			if v, mErr := kernel.MulDiv(fc.Trailing4QtrEBITDA[i], 1, p.Factor); mErr == nil {
+				fc.Trailing4QtrEBITDA[i] = v
+			}
+		}
+		for i := range fc.DebtTranches {
+			if v, mErr := kernel.MulDiv(fc.DebtTranches[i].Principal, 1, p.Factor); mErr == nil {
+				fc.DebtTranches[i].Principal = v
+			}
+			if v, mErr := kernel.MulDiv(fc.DebtTranches[i].OriginalPrincipal, 1, p.Factor); mErr == nil {
+				fc.DebtTranches[i].OriginalPrincipal = v
+			}
+		}
+		for i := range fc.RDPrograms {
+			if v, mErr := kernel.MulDiv(fc.RDPrograms[i].MonthlyBudget, 1, p.Factor); mErr == nil {
+				fc.RDPrograms[i].MonthlyBudget = v
+			}
+		}
+		if fc.ExternalCEOSalary > 0 {
+			if v, mErr := kernel.MulDiv(fc.ExternalCEOSalary, 1, p.Factor); mErr == nil {
+				fc.ExternalCEOSalary = v
+			}
+		}
+		if fc.PayrollArrears > 0 {
+			if v, mErr := kernel.MulDiv(fc.PayrollArrears, 1, p.Factor); mErr == nil {
+				fc.PayrollArrears = v
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
 			return err
 		}
@@ -559,6 +587,24 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			maybeTriggerPracticeMalpractice(ctx, ws, bid, &fc, cc, scaledWage, revenue, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 		}
 
+		// AUD-11: Reserve statutory corporate tax on positive EBITDA BEFORE discretionary R&D drain so R&D cannot evade tax.
+		var prePaidCorpTax kernel.Amount
+		if ebitda > 0 && cc.TreasuryID != 0 {
+			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
+			reinvEstBps := int64(math.Round(kernel.Clamp(fc.ReinvestLever, 0, 0.50) * 10_000))
+			reinvEst, _ := kernel.MulDiv(ebitda, reinvEstBps, 10_000)
+			taxableEst := maxAmount(0, ebitda-reinvEst)
+			if taxAmt, tErr := kernel.MulDiv(taxableEst, taxBps, 10_000); tErr == nil && taxAmt > 0 {
+				avail := ws.Ledger.Balance(bid, fc.Currency)
+				payTax := minAmount(taxAmt, avail)
+				if payTax > 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payTax, "business:corp_tax", false); err == nil {
+						prePaidCorpTax = payTax
+					}
+				}
+			}
+		}
+
 		// v1.4.0 / v2.11.0 Advance active R&D programs (monthly budget, concurrent DR >3 tracks, & completion roll).
 		if len(fc.RDPrograms) > 0 && cc.HouseholdPoolID != 0 {
 			activeRDCount := 0
@@ -658,10 +704,19 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			taxable := ebitda - actualReinv
 			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
 			taxAmt, _ := kernel.MulDiv(taxable, taxBps, 10_000)
-			if taxAmt > 0 && cc.TreasuryID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= taxAmt {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, taxAmt, "business:corp_tax", false)
+			remTax := maxAmount(0, taxAmt-prePaidCorpTax)
+			paidRemTax := kernel.Amount(0)
+			if remTax > 0 && cc.TreasuryID != 0 {
+				avail := ws.Ledger.Balance(bid, fc.Currency)
+				payNow := minAmount(remTax, avail)
+				if payNow > 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payNow, "business:corp_tax", false); err == nil {
+						paidRemTax = payNow
+					}
+				}
 			}
-			netProfit := taxable - taxAmt
+			totalTaxPaid := prePaidCorpTax + paidRemTax
+			netProfit := taxable - totalTaxPaid
 			payoutBps := modern.EffectiveDividendPayoutBps(fc)
 			if fc.PublicMarketID != 0 {
 				// Public firms pay quarterly dividends pro-rata to KindMarket shareholders from retained earnings.
@@ -810,6 +865,22 @@ func (s *System) liquidatePlayerBusiness(
 				BWExpiresTick: ws.Clock.Tick + 2,
 			}, ws.Clock.Tick)
 			ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
+			// P0-4: Losing the last owned business restores job-market eligibility for working-age non-retired founders.
+			if ownerPC.NotSeekingJob && !ownerPC.Retired && ownerPC.AgeYears >= 18 && ownerPC.AgeYears < 65 {
+				hasOtherBiz := false
+				for _, edge := range ws.Graph.Outgoing(ownerID, kernel.RelOwns) {
+					if edge.To == bid {
+						continue
+					}
+					if bEnt := ws.Entities.Get(edge.To); bEnt != nil && bEnt.Alive && bEnt.Kind == kernel.KindBusiness {
+						hasOtherBiz = true
+						break
+					}
+				}
+				if !hasOtherBiz {
+					ownerPC.NotSeekingJob = false
+				}
+			}
 			_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
 		} else {
 			ownerEnt.BaseStats["core:stat:stress"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
@@ -860,8 +931,8 @@ func computeArchetypeRevMult(
 		extraAdd += kernel.Clamp((ownerEdu-60.0)/120.0, -0.08, 0.30)
 		extraAdd += kernel.Clamp((ownerRep-20.0)/200.0, 0.0, 0.25)
 	case modern.BizArchetypeSaaSDigital:
-		maxClamp = 3.60
-		effProd = math.Pow(kernel.Clamp(fc.Productivity, 0.5, 2.5), 1.20)
+		maxClamp = 3.40
+		effProd = math.Pow(kernel.Clamp(fc.Productivity, 0.5, 2.5), 1.08)
 		waveBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, fc.SectorID)
 		if fc.SectorID != "tech" {
 			techBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech")
@@ -870,6 +941,11 @@ func computeArchetypeRevMult(
 			}
 		}
 		extraAdd += waveBoost * 0.85
+		// AUD-11: Rule-of-40 CAC/churn drag as SaaS scales into high market share (>15%).
+		if fc.MarketShare > 0.15 {
+			churnDrag := kernel.Clamp(1.0-(fc.MarketShare-0.15)*0.65, 0.55, 1.0)
+			extraMult *= churnDrag
+		}
 	case modern.BizArchetypeAgencyConsultancy:
 		maxClamp = 3.80
 		extraAdd += kernel.Clamp((ownerRep-15.0)/200.0, -0.05, 0.35)

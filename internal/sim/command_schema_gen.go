@@ -5,7 +5,7 @@ import "birthseed/internal/sim/wire"
 
 var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"accept_envoy_mission": {
-		{Name: "mission_kind", Type: "string", Required: true},
+		{Name: "mission_kind", Type: "string", Required: true, Enum: []string{"scar_mediation", "trade_pact", "global_summit"}},
 		{Name: "target_iso3", Type: "string"},
 	},
 	"accept_illicit_campaign_funds": {
@@ -26,7 +26,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "buyer_business_id", Type: "entity_id", Required: true},
 		{Name: "target_firm_id", Type: "entity_id", Required: true},
 		{Name: "leverage_pct", Type: "int"},
-		{Name: "funding_mix", Type: "string"},
+		{Name: "funding_mix", Type: "string", Enum: []string{"cash", "debt", "stock_swap"}},
 		{Name: "stock_consideration_bps", Type: "int"},
 	},
 	"add_custom_goal": {
@@ -43,13 +43,13 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_id", Type: "entity_id", Required: true},
 	},
 	"adopt_favorite_club": {
-		{Name: "sport", Type: "string"},
+		{Name: "sport", Type: "string", Enum: []string{"football", "basketball", "baseball", "ice_hockey"}},
 		{Name: "inherited_from_family", Type: "bool"},
 		{Name: "season_ticket", Type: "bool"},
 	},
 	"adopt_pet": {
-		{Name: "species", Type: "string"},
-		{Name: "origin", Type: "string"},
+		{Name: "species", Type: "string", Enum: []string{"dog", "cat", "bird", "small_pet", "horse"}},
+		{Name: "origin", Type: "string", Enum: []string{"shelter", "breeder"}},
 	},
 	"advance_passion_project": {
 		{Name: "project_id", Type: "string", Required: true},
@@ -91,7 +91,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"ask_recommendation": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "category", Type: "string", Required: true},
+		{Name: "category", Type: "string", Required: true, Enum: []string{"undergrad", "grad_phd", "career"}},
 	},
 	"assign_business_heir": {
 		{Name: "business_id", Type: "entity_id", Required: true},
@@ -109,16 +109,16 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"attend_club_match": {
 		{Name: "with_friends", Type: "bool"},
-		{Name: "match_kind", Type: "string"},
+		{Name: "match_kind", Type: "string", Enum: []string{"home", "derby", "championship"}},
 	},
 	"attend_hobby_club": {
 		{Name: "discipline", Type: "string"},
 	},
 	"audition_idol": {
-		{Name: "agency_tier", Type: "string"},
+		{Name: "agency_tier", Type: "string", Enum: []string{"indie", "mid_tier", "big_agency"}},
 	},
 	"audition_symphony": {
-		{Name: "instrument", Type: "string"},
+		{Name: "instrument", Type: "string", Enum: []string{"violin", "cello", "piano", "flute", "horn", "conducting"}},
 	},
 	"borrow_moneylender": {
 		{Name: "amount_local", Type: "money_minor", Required: true},
@@ -157,13 +157,13 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "def_id", Type: "string"},
 	},
 	"cancer_screening": {
-		{Name: "program", Type: "string"},
+		{Name: "program", Type: "string", Enum: []string{"mammography", "cervical_pap", "colonoscopy", "psa", "ldct"}},
 	},
 	"cast_election_vote": {
 		{Name: "party_id", Type: "string"},
 	},
 	"change_belief": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"deepen_practice", "step_back", "convert", "disaffiliate"}},
 		{Name: "target_religion", Type: "string"},
 	},
 	"change_housing": {
@@ -184,7 +184,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"commercialize_prototype": {
 		{Name: "prototype_id", Type: "string", Required: true},
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"license", "product_launch"}},
 	},
 	"commit_lp_fund": {
 		{Name: "offer_slot", Type: "int", Required: true},
@@ -195,8 +195,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "stake_usd", Type: "money_minor"},
 	},
 	"compete_board_tournament": {
-		{Name: "game", Type: "string"},
-		{Name: "tier", Type: "string"},
+		{Name: "game", Type: "string", Enum: []string{"chess", "go_baduk"}},
+		{Name: "tier", Type: "string", Enum: []string{"local", "national", "international", "title_match"}},
 	},
 	"compete_olympics": {
 		{Name: "discipline_id", Type: "string"},
@@ -216,11 +216,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"corporate_espionage": {
 		{Name: "target_firm_id", Type: "entity_id"},
 		{Name: "market_id", Type: "entity_id"},
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"insider_tip", "trade_secret", "competitor_dirt"}},
 		{Name: "beneficiary_biz_id", Type: "entity_id"},
 	},
 	"counter_intel": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"sweep_leaks", "shred_evidence"}},
 		{Name: "secret_id", Type: "string"},
 	},
 	"create_child_trust": {
@@ -235,7 +235,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"dating_message": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"casual_chat", "values_check", "verify_video", "unmatch"}},
 	},
 	"declare_candidacy": {
 		{Name: "target_rung", Type: "int", Required: true},
@@ -248,7 +248,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"demand_blackmail": {
 		{Name: "secret_id", Type: "string", Required: true},
-		{Name: "demand_kind", Type: "string"},
+		{Name: "demand_kind", Type: "string", Enum: []string{"cash", "civic_favor", "career_leverage"}},
 		{Name: "demand_amount_local", Type: "money_minor"},
 	},
 	"deposit_savings": {
@@ -259,7 +259,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "designate", Type: "bool"},
 	},
 	"direct_foundation_grant": {
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"scholarship", "clinic", "civic"}},
 		{Name: "amount_local", Type: "money_minor", Required: true},
 	},
 	"dismiss_whim": {
@@ -298,7 +298,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "policy_id", Type: "string", Required: true},
 	},
 	"enroll_apprenticeship": {
-		{Name: "trade_spec", Type: "string", Required: true},
+		{Name: "trade_spec", Type: "string", Required: true, Enum: []string{"elec_hvac", "industrial_cnc", "it_field_ops"}},
 	},
 	"enroll_education": {
 		{Name: "kind", Type: "string", Required: true},
@@ -318,21 +318,21 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"enter_circuit_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
-		{Name: "tier", Type: "string", Required: true},
+		{Name: "tier", Type: "string", Required: true, Enum: []string{"amateur", "pro"}},
 	},
 	"enter_civil_union": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "prenup", Type: "bool"},
-		{Name: "surname_choice", Type: "string"},
+		{Name: "surname_choice", Type: "string", Enum: []string{"keep", "take_partner", "partner_takes_actor", "both_hyphenate"}},
 	},
 	"enter_competition": {
 		{Name: "discipline", Type: "string"},
 	},
 	"enter_pro_draft": {
-		{Name: "league_id", Type: "string", Required: true},
+		{Name: "league_id", Type: "string", Required: true, Enum: []string{"mlb", "npb", "kbo", "nfl", "nba", "euroleague", "nhl", "khl", "soccer_pyramid"}},
 	},
 	"enter_shelter": {
-		{Name: "target_stage", Type: "string", Required: true},
+		{Name: "target_stage", Type: "string", Required: true, Enum: []string{"public_shelter", "transitional_housing"}},
 	},
 	"enter_street_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
@@ -343,7 +343,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "kind", Type: "string", Required: true},
 	},
 	"establish_presidential_foundation": {
-		{Name: "focus", Type: "string", Required: true},
+		{Name: "focus", Type: "string", Required: true, Enum: []string{"scholarships", "public_health", "diplomacy"}},
 		{Name: "endowment_local", Type: "money_minor"},
 	},
 	"estrange_relative": {
@@ -381,7 +381,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"gamble_session": {
 		{Name: "stake_usd", Type: "money_minor", Required: true},
-		{Name: "game_profile", Type: "string", Required: true},
+		{Name: "game_profile", Type: "string", Required: true, Enum: []string{"table_low_edge", "slots_standard", "high_roller"}},
 		{Name: "business_id", Type: "entity_id"},
 	},
 	"handover_business": {
@@ -393,14 +393,18 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "tier", Type: "int"},
 	},
 	"idol_lifecycle_action": {
-		{Name: "mode", Type: "string", Required: true},
-		{Name: "post_idol_track", Type: "string"},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"debut_eval", "comeback_tour", "renew_contract", "solo_pivot", "disband_transition"}},
+		{Name: "post_idol_track", Type: "string", Enum: []string{"acting", "producing", "business"}},
 	},
 	"incorporate_creator_channel": {
 		{Name: "hire_manager", Type: "bool"},
 	},
 	"incorporate_side_hustle": {
 		{Name: "hire_manager", Type: "bool"},
+	},
+	"inject_business_capital": {
+		{Name: "business_id", Type: "entity_id", Required: true},
+		{Name: "amount", Type: "money_minor", Required: true},
 	},
 	"invest_angel": {
 		{Name: "offer_slot", Type: "int", Required: true},
@@ -414,7 +418,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "business_id", Type: "entity_id", Required: true},
 	},
 	"launder_proceeds": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"business_front", "offshore"}},
 		{Name: "amount_usd", Type: "money_minor"},
 		{Name: "front_firm_id", Type: "entity_id"},
 	},
@@ -436,7 +440,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "vehicle_id", Type: "string", Required: true},
 	},
 	"manage_dating_profile": {
-		{Name: "action", Type: "string", Required: true},
+		{Name: "action", Type: "string", Required: true, Enum: []string{"toggle", "configure", "toggle_boost"}},
 		{Name: "platform_style", Type: "string"},
 		{Name: "intent", Type: "string"},
 		{Name: "min_age", Type: "int"},
@@ -449,7 +453,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"manage_special_needs_care": {
 		{Name: "child_id", Type: "int"},
-		{Name: "plan", Type: "string"},
+		{Name: "plan", Type: "string", Enum: []string{"early_intervention", "iep_advocacy", "respite_care", "guardianship_trust"}},
 		{Name: "hikikomori_reentry", Type: "bool"},
 	},
 	"manage_syndicate_racket": {
@@ -458,8 +462,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "stop", Type: "bool"},
 	},
 	"manage_term_life": {
-		{Name: "action", Type: "string", Required: true},
-		{Name: "tier", Type: "string"},
+		{Name: "action", Type: "string", Required: true, Enum: []string{"enroll", "change_tier", "cancel"}},
+		{Name: "tier", Type: "string", Enum: []string{"2x", "5x", "10x"}},
 	},
 	"manage_union": {
 		{Name: "join", Type: "bool", Required: true},
@@ -468,9 +472,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"marry": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "prenup", Type: "bool"},
-		{Name: "wedding_tier", Type: "string"},
+		{Name: "wedding_tier", Type: "string", Enum: []string{"courthouse", "modest", "lavish"}},
 		{Name: "honeymoon", Type: "bool"},
-		{Name: "surname_choice", Type: "string"},
+		{Name: "surname_choice", Type: "string", Enum: []string{"keep", "take_partner", "partner_takes_actor", "both_hyphenate", "matrilineal"}},
 		{Name: "pay_cultural_transfer", Type: "bool"},
 		{Name: "mahr_deferred_local", Type: "money_minor"},
 		{Name: "first_wife_consent", Type: "bool"},
@@ -512,7 +516,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"modern:cmd:launch_rd_program": {
 		{Name: "business_id", Type: "entity_id", Required: true},
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"rd_efficiency", "rd_adjacent_sku", "rd_breakthrough_ip"}},
 	},
 	"modern:cmd:raise_fo_lp_capital": {
 		{Name: "fo_id", Type: "entity_id"},
@@ -528,7 +532,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "business_id", Type: "entity_id", Required: true},
 		{Name: "tranche_id", Type: "string"},
 		{Name: "amount", Type: "money_minor", Required: true},
-		{Name: "source", Type: "string"},
+		{Name: "source", Type: "string", Enum: []string{"business_cash", "owner_injection"}},
 	},
 	"modern:cmd:repay_heloc": {
 		{Name: "loan_id", Type: "entity_id", Required: true},
@@ -544,7 +548,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"modern:cmd:set_child_heritage_plan": {
 		{Name: "child_id", Type: "entity_id", Required: true},
-		{Name: "plan", Type: "string", Required: true},
+		{Name: "plan", Type: "string", Required: true, Enum: []string{"none", "home_only", "weekend_school", "bilingual_immersion"}},
 	},
 	"modern:cmd:set_childhood_activity": {
 		{Name: "activity", Type: "string", Required: true},
@@ -563,6 +567,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"modern:cmd:set_retirement_pursuit": {
 		{Name: "pursuit", Type: "string", Required: true},
 	},
+	"modern:cmd:set_youth_allowance_policy": {
+		{Name: "policy", Type: "string", Required: true, Enum: []string{"save", "balanced", "fun_friends", "books_hobbies"}},
+	},
 	"modern:cmd:sponsor_relative_visa": {
 		{Name: "relative_id", Type: "entity_id", Required: true},
 	},
@@ -577,34 +584,34 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "leverage_pct", Type: "int"},
 	},
 	"modern:family_plan": {
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"toggle_ttc", "set_prenatal_prep", "preserve_fertility", "start_ivf", "start_surrogacy", "start_adoption"}},
 		{Name: "partner_id", Type: "entity_id"},
-		{Name: "prep_tier", Type: "string"},
+		{Name: "prep_tier", Type: "string", Enum: []string{"standard", "comprehensive"}},
 		{Name: "use_donor_egg", Type: "bool"},
 		{Name: "use_donor_sperm", Type: "bool"},
 		{Name: "cross_border", Type: "bool"},
-		{Name: "adopt_bracket", Type: "string"},
+		{Name: "adopt_bracket", Type: "string", Enum: []string{"infant", "young", "older"}},
 		{Name: "international", Type: "bool"},
 	},
 	"modern:sell_all_assets": {
 		{Name: "sector_id", Type: "string"},
 	},
 	"negotiate_amendment": {
-		{Name: "tactic", Type: "string", Required: true},
+		{Name: "tactic", Type: "string", Required: true, Enum: []string{"fiscal_concession", "union_backing", "party_whip", "bipartisan_compromise", "call_floor_vote"}},
 		{Name: "finalize_vote", Type: "bool"},
 	},
 	"negotiate_nda": {
 		{Name: "secret_id", Type: "string", Required: true},
 		{Name: "counterparty_id", Type: "entity_id"},
-		{Name: "payment_mode", Type: "string", Required: true},
+		{Name: "payment_mode", Type: "string", Required: true, Enum: []string{"lump_sum", "monthly_retainer"}},
 		{Name: "duration_months", Type: "int"},
 	},
 	"negotiate_sports_contract": {
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"renew", "transfer", "playoff_push"}},
 	},
 	"network_give": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"help_project", "write_reference", "offer_intro", "mentor_guidance", "gift_support"}},
 	},
 	"offshore_transfer": {
 		{Name: "direction", Type: "string", Required: true},
@@ -660,8 +667,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "discipline", Type: "string"},
 	},
 	"quit_habit": {
-		{Name: "kind", Type: "string", Required: true},
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"smoking", "alcohol", "substance"}},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"cold_turkey", "med_assisted"}},
 	},
 	"raise_funding_round": {
 		{Name: "business_id", Type: "entity_id", Required: true},
@@ -692,8 +699,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "use_legal_aid", Type: "bool"},
 	},
 	"rehab_program": {
-		{Name: "kind", Type: "string", Required: true},
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"smoking", "alcohol", "substance"}},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"outpatient", "inpatient"}},
 	},
 	"relocate": {
 		{Name: "target_city_id", Type: "entity_id", Required: true},
@@ -724,7 +731,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "amount", Type: "money_minor", Required: true},
 	},
 	"request_accommodation": {
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"workplace_iep", "late_diagnosis"}},
 	},
 	"request_ict": {
 		{Name: "target_city_id", Type: "entity_id"},
@@ -733,17 +740,17 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"request_intro": {
 		{Name: "broker_id", Type: "entity_id", Required: true},
-		{Name: "target_kind", Type: "string"},
+		{Name: "target_kind", Type: "string", Enum: []string{"mentor", "investor", "client", "boss"}},
 	},
 	"resolve_child_milestone": {
 		{Name: "child_id", Type: "entity_id", Required: true},
-		{Name: "milestone", Type: "string", Required: true},
+		{Name: "milestone", Type: "string", Required: true, Enum: []string{"secondary_track", "teen_crossroads"}},
 		{Name: "choice", Type: "string", Required: true},
 		{Name: "cofund_mode", Type: "string"},
 	},
 	"resolve_dispute": {
 		{Name: "partner_id", Type: "entity_id"},
-		{Name: "action_kind", Type: "string", Required: true},
+		{Name: "action_kind", Type: "string", Required: true, Enum: []string{"talk_it_out", "compromise", "apologize", "couples_counseling", "trial_separation", "ultimatum_or_escalate"}},
 	},
 	"resolve_interrupt": {
 		{Name: "interrupt_id", Type: "string", Required: true},
@@ -751,24 +758,24 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"resolve_vow_crossroads": {
 		{Name: "vow_id", Type: "string", Required: true},
-		{Name: "resolution", Type: "string", Required: true},
+		{Name: "resolution", Type: "string", Required: true, Enum: []string{"renounce", "make_amends"}},
 	},
 	"respond_reciprocal_care": {
 		{Name: "child_id", Type: "entity_id", Required: true},
 		{Name: "accept", Type: "bool", Required: true},
 	},
 	"retire_from_sport": {
-		{Name: "transition_role", Type: "string"},
+		{Name: "transition_role", Type: "string", Enum: []string{"coach", "commentator"}},
 	},
 	"romance_action": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "kind", Type: "string", Required: true},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"ask_out", "date_night", "shared_trip", "become_exclusive", "cohabit", "propose", "break_up", "rekindle", "counseling", "reconcile", "toggle_ldr_travel"}},
 	},
 	"run_campaign": {
 		{Name: "kind", Type: "string", Required: true},
 	},
 	"sandbox_adjust_stat": {
-		{Name: "stat_id", Type: "string", Required: true},
+		{Name: "stat_id", Type: "string", Required: true, Enum: []string{"core:stat:health", "stress", "education", "reputation", "credit_score"}},
 		{Name: "value", Type: "float", Required: true},
 	},
 	"sandbox_grant_cash": {
@@ -829,15 +836,15 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "plan", Type: "string", Required: true},
 	},
 	"set_commute_mode": {
-		{Name: "mode", Type: "string", Required: true},
-		{Name: "zone", Type: "string"},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"walk", "transit", "car", "remote"}},
+		{Name: "zone", Type: "string", Enum: []string{"downtown", "suburb"}},
 	},
 	"set_contact_pin": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "pin", Type: "string", Required: true},
+		{Name: "pin", Type: "string", Required: true, Enum: []string{"pin_high", "pin_normal", "pin_low"}},
 	},
 	"set_contraception": {
-		{Name: "stance", Type: "string", Required: true},
+		{Name: "stance", Type: "string", Required: true, Enum: []string{"none", "barrier_pill", "larc"}},
 	},
 	"set_creator_channel_policy": {
 		{Name: "policy", Type: "string", Required: true},
@@ -847,7 +854,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "focus", Type: "string", Required: true},
 	},
 	"set_household_finance": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"separate", "proportional_split", "joint_pool", "partner_supported"}},
 		{Name: "supporter_id", Type: "entity_id"},
 		{Name: "allowance_frac", Type: "float"},
 	},
@@ -872,10 +879,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "custom_epitaph", Type: "string"},
 	},
 	"set_organ_donor_status": {
-		{Name: "status", Type: "string", Required: true},
+		{Name: "status", Type: "string", Required: true, Enum: []string{"opt_in", "opt_out", "declined"}},
 	},
 	"set_parent_care": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"none", "family_hands_on", "sibling_split", "in_home_aide", "assisted_facility"}},
 		{Name: "parent_id", Type: "entity_id"},
 	},
 	"set_party_platform": {
@@ -887,7 +894,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "routine", Type: "string", Required: true},
 	},
 	"set_pronoun_policy": {
-		{Name: "policy", Type: "string", Required: true},
+		{Name: "policy", Type: "string", Required: true, Enum: []string{"current", "historical"}},
 	},
 	"set_property_decor": {
 		{Name: "property_id", Type: "entity_id", Required: true},
@@ -899,18 +906,18 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"set_restaurant_ops": {
 		{Name: "business_id", Type: "entity_id", Required: true},
-		{Name: "menu_tier", Type: "string"},
+		{Name: "menu_tier", Type: "string", Enum: []string{"casual", "bistro", "fine_dining"}},
 		{Name: "origin_cuisine_iso3", Type: "string"},
 		{Name: "kitchen_foh_ratio", Type: "float"},
-		{Name: "hygiene_budget_tier", Type: "string"},
+		{Name: "hygiene_budget_tier", Type: "string", Enum: []string{"minimal", "standard", "strict"}},
 	},
 	"set_school_option": {
-		{Name: "action", Type: "string", Required: true},
+		{Name: "action", Type: "string", Required: true, Enum: []string{"entry_timing", "apply_magnet", "bridge_evening", "homeschool", "futoko_recovery", "club_tournament"}},
 		{Name: "kind", Type: "string"},
 		{Name: "child_id", Type: "entity_id"},
 	},
 	"set_self_elder_care": {
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"independent", "in_home_aide", "assisted_living", "family_co_residence"}},
 		{Name: "toggle_physio", Type: "bool"},
 	},
 	"set_social_priority": {
@@ -982,7 +989,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_person_id", Type: "entity_id", Required: true},
 	},
 	"switch_alternative_dwelling": {
-		{Name: "mode", Type: "string", Required: true},
+		{Name: "mode", Type: "string", Required: true, Enum: []string{"camper_van", "liveaboard_sailboat", "off_grid_cabin", "intentional_cohousing"}},
 		{Name: "name", Type: "string"},
 	},
 	"take_business_debt": {
@@ -1005,11 +1012,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "purchase_price", Type: "money_minor", Required: true},
 		{Name: "down_payment", Type: "money_minor", Required: true},
 		{Name: "is_primary", Type: "bool", Required: true},
-		{Name: "use_mode", Type: "string"},
-		{Name: "property_class", Type: "string"},
+		{Name: "use_mode", Type: "string", Enum: []string{"primary", "rental", "vacation"}},
+		{Name: "property_class", Type: "string", Enum: []string{"residential", "residential_multifamily", "land_agri_timber", "commercial_retail", "commercial_office", "commercial_warehouse"}},
 		{Name: "property_tier", Type: "string"},
-		{Name: "rate_type", Type: "string"},
-		{Name: "term_months", Type: "int"},
+		{Name: "rate_type", Type: "string", Enum: []string{"fixed", "variable"}},
+		{Name: "term_months", Type: "int", Enum: []string{"180", "240", "360"}},
 		{Name: "cash_purchase", Type: "bool"},
 		{Name: "joint_with_spouse", Type: "bool"},
 		{Name: "distressed", Type: "bool"},
@@ -1051,7 +1058,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"toggle_property_rental": {
 		{Name: "property_id", Type: "entity_id", Required: true},
 		{Name: "is_primary", Type: "bool", Required: true},
-		{Name: "use_mode", Type: "string"},
+		{Name: "use_mode", Type: "string", Enum: []string{"primary", "rental", "vacation", "commercial_rental"}},
 		{Name: "managed_by_agency", Type: "bool", Required: true},
 	},
 	"toggle_psych_med": {
@@ -1072,10 +1079,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"train_pet": {
 		{Name: "pet_id", Type: "string"},
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"obedience", "therapy_cert", "enter_show"}},
 	},
 	"transition_step": {
-		{Name: "step", Type: "string", Required: true},
+		{Name: "step", Type: "string", Required: true, Enum: []string{"social", "clinical_care", "legal_marker"}},
 		{Name: "target_gender", Type: "string"},
 	},
 	"tune_vehicle": {
@@ -1089,10 +1096,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "discipline", Type: "string"},
 	},
 	"veto_legislation": {
-		{Name: "action", Type: "string", Required: true},
+		{Name: "action", Type: "string", Required: true, Enum: []string{"sign", "veto", "override_veto"}},
 	},
 	"visit_clinic_workup": {
-		{Name: "mode", Type: "string"},
+		{Name: "mode", Type: "string", Enum: []string{"symptom_workup", "dental_checkup", "glasses", "lasik"}},
 	},
 	"withdraw_retirement": {
 		{Name: "country_iso3", Type: "string"},

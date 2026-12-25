@@ -22,24 +22,43 @@ func TestV270WireGenericViewsRichActorCoverage(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
 
-	// Buy a bond, buy an item, start a hobby, start a business, take a mortgage, advance a few ticks.
+	// Buy an equity, bond, mortgage, and start a hobby with valid typed payloads and asserted error checks (AUD-14).
 	mkts := eng.QueryMarkets("en", 0, 5)
 	if len(mkts.Equities) > 0 {
 		raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[0].MarketID, Millis: 5000})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}); err != nil {
+			t.Fatalf("CmdBuyAsset: %v", err)
+		}
 	}
 	if len(mkts.Bonds) > 0 {
-		raw, _ := json.Marshal(map[string]any{"country_id": mkts.Bonds[0].CountryID, "tenor_months": 60, "amount": 500_000})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
+		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: mkts.Bonds[0].CountryID, TenorMonths: 60, Principal: 500_000})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}); err != nil {
+			t.Fatalf("CmdBuyBond: %v", err)
+		}
 	}
-	rawMort, _ := json.Marshal(map[string]any{"property_tier": "family_home", "down_pct": 25})
-	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: rawMort})
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	rawMort, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+		CityID:        pc.ResidenceCityID,
+		PurchasePrice: 40_000_000,
+		DownPayment:   10_000_000,
+		IsPrimary:     true,
+		PropertyTier:  "family_home",
+		TermMonths:    360,
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: rawMort}); err != nil {
+		t.Fatalf("CmdTakeMortgage: %v", err)
+	}
 
-	rawHobby, _ := json.Marshal(map[string]any{"discipline": "running"})
-	_, _ = eng.Apply(kernel.CommandEnvelope{Type: "start_hobby", Payload: rawHobby})
+	rawHobby, _ := json.Marshal(map[string]any{"discipline": modern.HobbyChess})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: "start_hobby", Payload: rawHobby}); err != nil {
+		t.Fatalf("start_hobby: %v", err)
+	}
 
 	for i := 0; i < 6; i++ {
-		_, _ = eng.StepOneTick()
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("StepOneTick %d: %v", i, err)
+		}
 		if len(eng.State.PendingInterrupts) > 0 {
 			intr := eng.State.PendingInterrupts[0]
 			cid := ""
@@ -47,7 +66,9 @@ func TestV270WireGenericViewsRichActorCoverage(t *testing.T) {
 				cid = intr.Choices[0].ID
 			}
 			raw, _ := json.Marshal(map[string]any{"interrupt_id": intr.ID, "choice_id": cid})
-			_, _ = eng.Apply(kernel.CommandEnvelope{Type: "resolve_interrupt", Payload: raw})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: "resolve_interrupt", Payload: raw}); err != nil {
+				t.Fatalf("resolve_interrupt: %v", err)
+			}
 		}
 	}
 

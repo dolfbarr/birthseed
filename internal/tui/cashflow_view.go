@@ -31,15 +31,23 @@ func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
 	case "f":
 		m.OpenTaxFIRESimModal()
 		return m, nil
+	case "o":
+		m.OpenFamilyOfficeModal()
+		return m, nil
 	case "a":
-		switch m.CashflowPeriodMode {
-		case "annual":
-			m.CashflowPeriodMode = "ytd"
-		case "ytd":
-			m.CashflowPeriodMode = "monthly"
-		default:
-			m.CashflowPeriodMode = "annual"
+		cf := m.queryCashflowForHorizon(m.CashflowPeriodMode)
+		horizons := []string{"monthly", "annual", "ytd", "5y", "birth"}
+		if cf.IsHeir {
+			horizons = append(horizons, "inheritance")
 		}
+		cur := m.CashflowPeriodMode
+		switch cur {
+		case "", "month":
+			cur = "monthly"
+		case "year":
+			cur = "annual"
+		}
+		m.CashflowPeriodMode = cycleOptionIndex(horizons, cur, 1)
 		return m, nil
 	case "up":
 		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")-1, 0))
@@ -63,7 +71,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	mBtn := pickLang(ru, "[M: Buy Property]", "[M: Недвижимость]")
 	pBtn := m.tr("ui.items.plans_btn")
 	rBtn := "[" + m.tr("ui.cashflow.pension_btn") + "]"
-	fBtn := pickLang(ru, "[F: Tax & FIRE]", "[F: Налоги/FI]")
+	fBtn := pickLang(ru, "[F: Tax & FIRE]", "[F: Налоги/ФН]")
 	sep := "  "
 	if compact {
 		hBtn = pickLang(ru, "[H:Housing]", "[H:Жильё]")
@@ -71,7 +79,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		mBtn = pickLang(ru, "[M:Property]", "[M:Ипотека]")
 		pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
 		rBtn = pickLang(ru, "[R:Pen]", "[R:Пен]")
-		fBtn = pickLang(ru, "[F:FI]", "[F:FI]")
+		fBtn = pickLang(ru, "[F:FI]", "[F:ФН]")
 		sep = " "
 	} else {
 		totalW := ansi.StringWidth(hBtn) + ansi.StringWidth(cBtn) + ansi.StringWidth(mBtn) + ansi.StringWidth(pBtn) + ansi.StringWidth(rBtn) + ansi.StringWidth(fBtn) + 10
@@ -79,7 +87,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 			sep = " "
 			if ansi.StringWidth(hBtn)+ansi.StringWidth(cBtn)+ansi.StringWidth(mBtn)+ansi.StringWidth(pBtn)+ansi.StringWidth(rBtn)+ansi.StringWidth(fBtn)+5 > width {
 				pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
-				fBtn = pickLang(ru, "[F:FI]", "[F:FI]")
+				fBtn = pickLang(ru, "[F:FI]", "[F:ФН]")
 			}
 		}
 	}
@@ -163,39 +171,45 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 	sepDot := m.Theme.Muted.Render(" · ")
 	var netSeg, savSeg, passSeg, dtiSeg, runSeg string
-	// Period scaling for Monthly / Annual (x12) / YTD toggle (v2.18.0 H2).
+	// Period scaling for all 6 canonical horizons (1M/YTD/1Y/5Y/Birth/Inheritance, UP-22/UP-23).
+	horizon := normalizeCashflowHorizon(m.CashflowPeriodMode)
 	displayNet := cf.NetMonthlySurplus
-	displayIn := cf.TotalGrossInflow
-	periodLbl := m.tr("ui.cashflow.mode_monthly")
-	switch m.CashflowPeriodMode {
-	case "annual":
-		displayNet = cf.AnnualNetSurplus
-		displayIn = cf.AnnualGrossInflow
-		periodLbl = m.tr("ui.cashflow.mode_annual")
+	periodLbl := m.tr("ui.tui.cf.period_1m")
+	switch horizon {
 	case "ytd":
-		displayNet = cf.YTDRealizedInflow - cf.YTDRealizedOutflow
-		displayIn = cf.YTDRealizedInflow
-		periodLbl = m.tr("ui.cashflow.mode_ytd")
+		periodLbl = m.tr("ui.tui.cf.period_ytd")
+	case "year":
+		periodLbl = m.tr("ui.tui.cf.period_1y")
+	case "5y":
+		periodLbl = m.tr("ui.tui.cf.period_5y")
+	case "birth":
+		periodLbl = m.tr("ui.tui.cf.period_birth")
+	case "inheritance":
+		periodLbl = m.tr("ui.tui.cf.period_heir")
 	}
-	_ = displayIn
+	showDebtKPI := cf.HasDebt || cf.TotalDebtService > 0 || len(cf.DebtService) > 0
 	if compact {
 		netSeg = m.Theme.Label.Render(pickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
 		savSeg = m.Theme.Label.Render(pickLang(ru, "Sav:", "Сбер.:")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
 		passSeg = m.Theme.Label.Render(pickLang(ru, "Pass:", "Пасс.:")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
-		dtiSeg = m.Theme.Label.Render("DTI:") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
+		if showDebtKPI {
+			dtiSeg = sepDot + m.Theme.Label.Render(m.tr("ui.tui.dti_label")) + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
+		}
 		runSeg = m.Theme.Label.Render(pickLang(ru, "Run:", "Запас:")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 	} else {
 		netSeg = m.Theme.Label.Render(periodLbl+": ") + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
 		savSeg = m.Theme.Label.Render(pickLang(ru, "Savings: ", "Сбережения: ")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
 		passSeg = m.Theme.Label.Render(pickLang(ru, "Passive Cov.: ", "Пассив.: ")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
-		dtiSeg = m.Theme.Label.Render("DTI: ") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
+		if showDebtKPI {
+			dtiSeg = sepDot + m.Theme.Label.Render(m.tr("ui.tui.debt_label")) + dtiStyle.Render(fmt.Sprintf("%s (%.0f%%%s)", m.formatMoney(cf.TotalDebtLocal, cf.Currency), cf.DTIPct, dtiCue))
+		}
 		runSeg = m.Theme.Label.Render(pickLang(ru, "Runway: ", "Запас: ")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 		if cf.BankingTier != "" {
 			tierKey := "ui.banking_tier." + cf.BankingTier
 			runSeg += sepDot + m.Theme.Badge.Render(m.tr("ui.banking_tier.label")+": "+m.tr(tierKey))
 		}
 	}
-	kpiLine := m.Theme.PaintChromeLine(ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+sepDot+dtiSeg+sepDot+runSeg, width), width)
+	kpiLine := m.Theme.PaintChromeLine(ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+dtiSeg+sepDot+runSeg, width), width)
 
 	panelH := maxInt(bodyHeight-2, 6)
 	buildInflowPane := func(innerW, innerH int) ([]string, int) {
@@ -282,11 +296,49 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 				b = append(b, "")
 			}
 			appendGroup(pickLang(ru, "Taxes & Statutory", "Налоги и взносы"), cf.TaxAndStatutory, m.Theme.Warning)
-			appendGroup(pickLang(ru, "Housing & Living", "Жильё и жизнь"), cf.HousingAndLiving, m.Theme.Value)
-			appendGroup(
-				fmt.Sprintf("%s (%s)", pickLang(ru, "Debt Service", "Обслуживание долга"), m.formatMoney(cf.TotalDebtService, cf.Currency)),
-				cf.DebtService, m.Theme.Negative,
-			)
+			if len(cf.HousingLines) > 0 || len(cf.LivingLines) > 0 {
+				livingHdr := cf.HousingAndLivingLabel
+				if livingHdr == "" {
+					livingHdr = m.tr("ui.tui.cf.living_housing")
+				}
+				if len(b) > 0 {
+					b = append(b, m.Theme.RuleLine(w))
+				}
+				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(livingHdr, w, m.Theme.ASCII)))
+				if len(cf.HousingLines) > 0 {
+					b = append(b, m.Theme.Label.Render(TruncateTail("  "+m.tr("ui.tui.cf.rent_housing"), w, m.Theme.ASCII)))
+					for _, ln := range cf.HousingLines {
+						row := joinLeftRightOpt("    "+ln.Label, "-"+m.formatMoney(ln.AmountLocal, cf.Currency), w, m.Theme.ASCII)
+						b = append(b, m.Theme.Value.Render(FitWidth(row, w)))
+					}
+				}
+				if len(cf.LivingLines) > 0 {
+					b = append(b, m.Theme.Label.Render(TruncateTail("  "+m.tr("ui.tui.cf.daily_living"), w, m.Theme.ASCII)))
+					for _, ln := range cf.LivingLines {
+						amtTxt := "-" + m.formatMoney(ln.AmountLocal, cf.Currency)
+						rowStyle := m.Theme.Value
+						if ln.Category == "info" {
+							amtTxt = "+" + m.formatMoney(ln.AmountLocal, cf.Currency)
+							rowStyle = m.Theme.Positive
+						}
+						row := joinLeftRightOpt("    "+ln.Label, amtTxt, w, m.Theme.ASCII)
+						b = append(b, rowStyle.Render(FitWidth(row, w)))
+					}
+				}
+				b = append(b, "")
+			} else {
+				livingHdr := cf.HousingAndLivingLabel
+				if livingHdr == "" {
+					livingHdr = m.tr("ui.tui.cf.living_housing")
+				}
+				appendGroup(livingHdr, cf.HousingAndLiving, m.Theme.Value)
+			}
+			if cf.HasDebt || cf.TotalDebtService > 0 || len(cf.DebtService) > 0 {
+				appendGroup(
+					fmt.Sprintf("%s (%s)", m.tr("ui.tui.cf.debt_service"), m.formatMoney(cf.TotalDebtService, cf.Currency)),
+					cf.DebtService, m.Theme.Negative,
+				)
+			}
 			if len(b) == 0 {
 				b = append(b, WrapStyledLines(pickLang(ru, "No monthly outflows recorded.", "Ежемесячные расходы отсутствуют."), w, m.Theme.Muted)...)
 			}

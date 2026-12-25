@@ -107,7 +107,11 @@ func generateTS() string {
 		wire.CharacterBenchmarksDTO{},
 		wire.HallOfFameRowDTO{},
 		wire.WorldCountryRowDTO{},
+		wire.CompatFactorDTO{},
+		wire.ContactActionDTO{},
 		wire.SocialContactDTO{},
+		wire.UIVisibilityDTO{},
+		wire.ActiveProcessDTO{},
 		wire.LedgerRowDTO{},
 		wire.ScenarioRowDTO{},
 		wire.WorkstationBundle{},
@@ -218,7 +222,7 @@ func generateCommandSchemas(simDir string) (string, error) {
 		if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".go") || strings.HasSuffix(ent.Name(), "_test.go") || ent.Name() == "command_schema_gen.go" {
 			continue
 		}
-		f, pErr := parser.ParseFile(fset, filepath.Join(simDir, ent.Name()), nil, 0)
+		f, pErr := parser.ParseFile(fset, filepath.Join(simDir, ent.Name()), nil, parser.ParseComments)
 		if pErr != nil {
 			return "", fmt.Errorf("parse %s: %w", ent.Name(), pErr)
 		}
@@ -262,10 +266,12 @@ func generateCommandSchemas(simDir string) (string, error) {
 							}
 							req := !slices.Contains(parts[1:], "omitempty")
 							fType := astExprToWireFieldType(fld.Type, jName)
+							enumVals := extractFieldEnums(tagRaw, fld.Comment)
 							fields = append(fields, wire.CommandFieldSchemaDTO{
 								Name:     jName,
 								Type:     fType,
 								Required: req,
+								Enum:     enumVals,
 							})
 						}
 						structFields[s.Name.Name] = fields
@@ -359,11 +365,20 @@ func generateCommandSchemas(simDir string) (string, error) {
 	for _, k := range keys {
 		fmt.Fprintf(&buf, "\t%q: {\n", k)
 		for _, f := range resolved[k] {
+			var parts []string
+			parts = append(parts, fmt.Sprintf("Name: %q", f.Name))
+			parts = append(parts, fmt.Sprintf("Type: %q", f.Type))
 			if f.Required {
-				fmt.Fprintf(&buf, "\t\t{Name: %q, Type: %q, Required: true},\n", f.Name, f.Type)
-			} else {
-				fmt.Fprintf(&buf, "\t\t{Name: %q, Type: %q},\n", f.Name, f.Type)
+				parts = append(parts, "Required: true")
 			}
+			if len(f.Enum) > 0 {
+				qVals := make([]string, len(f.Enum))
+				for i, ev := range f.Enum {
+					qVals[i] = strconv.Quote(ev)
+				}
+				parts = append(parts, fmt.Sprintf("Enum: []string{%s}", strings.Join(qVals, ", ")))
+			}
+			fmt.Fprintf(&buf, "\t\t{%s},\n", strings.Join(parts, ", "))
 		}
 		buf.WriteString("\t},\n")
 	}
@@ -424,4 +439,61 @@ func astExprToWireFieldType(e ast.Expr, jsonName string) string {
 	default:
 		return "string"
 	}
+}
+
+// extractFieldEnums extracts declared enum options from an explicit `enum:"a,b,c"` struct tag
+// or a pipe-delimited inline field comment (e.g. `// "a" | "b" | "c"` or `// a | b | c`).
+func extractFieldEnums(tagRaw string, comment *ast.CommentGroup) []string {
+	if rawEnum := strings.TrimSpace(reflect.StructTag(tagRaw).Get("enum")); rawEnum != "" {
+		var out []string
+		for _, part := range strings.Split(rawEnum, ",") {
+			if v := strings.TrimSpace(part); v != "" && !slices.Contains(out, v) {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	if comment == nil {
+		return nil
+	}
+	txt := strings.TrimSpace(comment.Text())
+	if !strings.Contains(txt, "|") {
+		return nil
+	}
+	// Strip leading/trailing annotations like `(optional)` or `e.g.` before parsing pipe tokens.
+	if idx := strings.Index(txt, "("); idx > 0 {
+		txt = strings.TrimSpace(txt[:idx])
+	}
+	parts := strings.Split(txt, "|")
+	if len(parts) < 2 {
+		return nil
+	}
+	var out []string
+	for _, p := range parts {
+		tok := strings.TrimSpace(p)
+		tok = strings.Trim(tok, `"'`+"`")
+		if tok == "" || strings.ContainsAny(tok, " \t,;") {
+			return nil
+		}
+		if !isEnumToken(tok) {
+			return nil
+		}
+		if !slices.Contains(out, tok) {
+			out = append(out, tok)
+		}
+	}
+	return out
+}
+
+func isEnumToken(s string) bool {
+	if s == "" || len(s) > 48 {
+		return false
+	}
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' || r == ':' {
+			continue
+		}
+		return false
+	}
+	return true
 }

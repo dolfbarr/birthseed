@@ -363,7 +363,7 @@ func TestV200ServerHTTPWebSocketStdioAndSecurity(t *testing.T) {
 		"Sec-WebSocket-Version: 13\r\n" +
 		"Sec-WebSocket-Key: " + wsKey + "\r\n" +
 		"Sec-WebSocket-Protocol: birthseed-v1, bearer.tok-secret-99\r\n" +
-		"Origin: http://127.0.0.1\r\n\r\n"
+		"Origin: http://" + wsAddr + "\r\n\r\n"
 	if _, err := conn.Write([]byte(handshake)); err != nil {
 		t.Fatalf("write ws handshake: %v", err)
 	}

@@ -108,7 +108,7 @@ strings:
       other: "Следующие {{.Years}} лет будни шли ровной чередой, незаметно ведя к рубежу {{.Age}} {{pl:Age:года|лет|лет}}."
   chron.book.bridge.steady.v0:
     forms:
-      one: "Размеренный {{.Years}} год {{prep:в:.City:pre}} заложил прочную основу к {{.Age}} годам."
+      one: "Размеренный {{.Years}} год {{prep:в:.City:pre}} заложил прочную основу к {{.Age}} {{pl:Age:году|годам|годам}}."
       few: "Размеренные {{.Years}} года {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
       many: "Размеренные {{.Years}} лет {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
       other: "Размеренные {{.Years}} лет {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
@@ -496,17 +496,17 @@ strings:
   chron.book.passed_to_heir.v0:
     text: "Передав семейную эстафету новому поколению, {{.Actor}} {{g:передал|передала|передали}} наследие {{.Heir:dat}}."
   chron.book.cofounder_recruited.v0:
-    text: "{{.Actor}} {{g:принял|приняла|приняли}} {{.Cofounder:acc}} сооснователем в {{.Business}} с графиком вестинга доли."
+    text: "{{.Actor}} {{g:принял|приняла|приняли}} {{.Cofounder:acc}} сооснователем в компании «{{.Business}}» с графиком вестинга доли."
   chron.book.cofounder_dispute_compromise.v0:
-    text: "Сгладив разногласия в {{.Business}}, {{.Actor}} и {{.Cofounder}} выработали общий план."
+    text: "Сгладив разногласия в компании «{{.Business}}», {{.Actor}} и {{.Cofounder}} выработали общий план."
   chron.book.cofounder_dispute_buyout.v0:
-    text: "{{.Actor}} {{g:выкупил|выкупила|выкупили}} долю сооснователя {{.Cofounder:gen}} в {{.Business}}."
+    text: "{{.Actor}} {{g:выкупил|выкупила|выкупили}} долю сооснователя {{.Cofounder:gen}} в компании «{{.Business}}»."
   chron.book.cofounder_dispute_departed.v0:
-    text: "Партнёр {{.Cofounder}} {{g:Cofounder:вышел|вышла|вышли}} из операционной работы в {{.Business}}, сохранив вестинговую долю."
+    text: "Партнёр {{.Cofounder}} {{g:Cofounder:вышел|вышла|вышли}} из операционной работы в компании «{{.Business}}», сохранив вестинговую долю."
   chron.book.funding_round_closed.v0:
-    text: "Закрыв этап финансирования ({{.Round}}), {{.Actor}} {{g:привлёк|привлекла|привлекли}} капитал в {{.Business}} по оценке {{.Valuation}}."
+    text: "Закрыв этап финансирования ({{.Round}}), {{.Actor}} {{g:привлёк|привлекла|привлекли}} капитал в компанию «{{.Business}}» по оценке {{.Valuation}}."
   chron.book.board_pressure_resolved.v0:
-    text: "{{.Actor}} {{g:согласовал|согласовала|согласовали}} новый план действий с советом директоров {{.Business}}."
+    text: "{{.Actor}} {{g:согласовал|согласовала|согласовали}} новый план действий с советом директоров компании «{{.Business}}»."
   chron.book.firm_acquired.v0:
     text: "Компания {{.Business}} поглотила {{.Target}} в сделке на {{.Amount}}, расширив команду и долю рынка."
   chron.book.strategic_buyout_accepted.v0:
@@ -536,7 +536,7 @@ strings:
   chron.book.foundation_endowed.v0:
     text: "{{.Actor}} {{g:пополнил|пополнила|пополнили}} капитал семейного фонда на {{.Amount}}."
   chron.book.child_trust_created.v0:
-    text: "{{.Actor}} {{g:открыл|открыла|открыли}} детский траст на {{.Amount}} для {{.Child:gen}} с раскрытием в {{.Age}} лет."
+    text: "{{.Actor}} {{g:открыл|открыла|открыли}} детский траст на {{.Amount}} для {{.Child:gen}} с раскрытием в {{.Age}} {{pl:Age:год|года|лет}}."
   chron.book.child_trust_clawback.v0:
     text: "Правило 36 месяцев удержало {{.Amount}} наследственного налога с недавних детских трастов."
   chron.book.charity_legacy_bequest.v0:

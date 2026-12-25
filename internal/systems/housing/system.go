@@ -72,6 +72,23 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				pc.RenovationCostBasis = v
 			}
 		}
+		if pc.Development != nil {
+			if pc.Development.HardBudget > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.HardBudget, 1, p.Factor); mErr == nil {
+					pc.Development.HardBudget = maxAmount(v, 1)
+				}
+			}
+			if pc.Development.SpentSoFar > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.SpentSoFar, 1, p.Factor); mErr == nil {
+					pc.Development.SpentSoFar = v
+				}
+			}
+			if pc.Development.MonthlyDraw > 0 {
+				if v, mErr := kernel.MulDiv(pc.Development.MonthlyDraw, 1, p.Factor); mErr == nil {
+					pc.Development.MonthlyDraw = v
+				}
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, pc); err != nil {
 			return err
 		}
@@ -172,7 +189,27 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				pc.LeaseLockUntilTick = 0
 				pc.PrimaryLeaseContractID = 0
 				changed = true
-			} else if contract.ExpiresAt > 0 && ws.Clock.Tick >= contract.ExpiresAt {
+			} else if pc.HousingMode == modern.HousingRent && contract.Kind == "rent" {
+				// UP-17: Sync spousal/cohabiting rent splitting (-35%) dynamically onto active signed leases.
+				sharedNow := modern.HasSharedHousingPartner(ws, ctx.Components, pid, pc.ResidenceCityID)
+				if sharedNow && !pc.LeaseSharedSplitApplied && contract.Amount > 50 {
+					if splitAmt, errS := kernel.MulDiv(contract.Amount, 6500, 10_000); errS == nil {
+						if splitAmt < 50 {
+							splitAmt = 50
+						}
+						contract.Amount = splitAmt
+						pc.LeaseSharedSplitApplied = true
+						changed = true
+					}
+				} else if !sharedNow && pc.LeaseSharedSplitApplied && contract.Amount > 0 {
+					if fullAmt, errF := kernel.MulDiv(contract.Amount, 10_000, 6500); errF == nil && fullAmt > contract.Amount {
+						contract.Amount = fullAmt
+						pc.LeaseSharedSplitApplied = false
+						changed = true
+					}
+				}
+			}
+			if contract != nil && contract.Active && contract.ExpiresAt > 0 && ws.Clock.Tick >= contract.ExpiresAt {
 				cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 				var ctryEnt *kernel.Entity
 				var city modern.CityComponent
@@ -194,9 +231,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 					shortStay := modern.IsShortStayNomadRent(pc, ws.Clock.Tick)
 					marketRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+					if pc.CommuteZone != "" && marketRent > 0 {
+						cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, false)
+						if cEff.RentMult > 0 && math.Abs(cEff.RentMult-1.0) > 0.001 {
+							marketRent = kernel.Amount(math.Round(float64(marketRent) * cEff.RentMult))
+						}
+					}
 					if shortStay && (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && marketRent > 0 {
 						if adj, errAdj := kernel.MulDiv(marketRent, 118, 100); errAdj == nil && adj > 0 {
 							marketRent = adj
+						}
+					}
+					sharedRenew := modern.HasSharedHousingPartner(ws, ctx.Components, pid, pc.ResidenceCityID)
+					if sharedRenew && marketRent > 50 {
+						if splitRent, errS := kernel.MulDiv(marketRent, 6500, 10_000); errS == nil {
+							marketRent = max(splitRent, 50)
 						}
 					}
 					if cc.RulingCoalition == modern.CoalitionPopulist || cc.RulingCoalition == modern.CoalitionStateCap {
@@ -211,6 +260,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 					if marketRent > 0 {
 						contract.Amount = marketRent
+						pc.LeaseSharedSplitApplied = sharedRenew
 					}
 					pc.LeaseSignedRentIndex = city.RentIndex
 				}
@@ -492,7 +542,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					prop.TaxArrears = 0
 				}
 			}
-			propTax, insCost := modern.ComputeMonthlyPropertyCarry(prop.CurrentValue, cc.IncomeTaxRate, prop.PropertyClass)
+			propTax, insCost := modern.ComputeMonthlyPropertyCarryForCountry(prop.CurrentValue, cc.ISO3, cc.Region, cc.IncomeTaxRate, prop.PropertyClass)
 			if propTax > 0 && cc.TreasuryID != 0 {
 				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.TreasuryID, prop.Currency, resCcy, propTax, depthUSD, "property:tax"); err != nil {
 					prop.TaxArrears += propTax

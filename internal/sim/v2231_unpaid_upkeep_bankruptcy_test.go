@@ -20,7 +20,7 @@ func TestV2231UnpaidUpkeepDrainsCashAccruesArrearsAndForcesBankruptcy(t *testing
 		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "CHE",
 		StartingAge:     49,
-		StartingCashUSD: 2_000_000, // $20,000: covers only a few months of Swiss living costs
+		StartingCashUSD: 800_000, // $8,000: covers only a few months of Swiss living costs
 	})
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)

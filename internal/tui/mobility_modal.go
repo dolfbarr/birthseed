@@ -304,14 +304,23 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if ov.NomadBurnoutActive {
 		burnoutSeg = " · [" + m.tr("ui.world.nomad_burnout_tag") + "]"
 	}
-	summary1 := fmt.Sprintf(
-		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
-			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
-		pickLang(ru, "Passports", "Паспорта"), passStr,
-		pickLang(ru, "Tax", "Налог"), taxStr,
-		pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
-		pickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
-	)
+	var summary1 string
+	if ov.IsCitizen {
+		summary1 = m.trParams("ui.mob.citizen_status_line", map[string]kernel.ParamValue{
+			"Passports": kernel.StrParam(passStr),
+			"Tax":       kernel.StrParam(taxStr),
+			"Stay":      kernel.IntParam(int64(ov.PresenceInTarget)),
+		})
+	} else {
+		summary1 = fmt.Sprintf(
+			pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
+				"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
+			pickLang(ru, "Passports", "Паспорта"), passStr,
+			pickLang(ru, "Tax", "Налог"), taxStr,
+			pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
+			pickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
+		)
+	}
 	lines = append(lines, WrapStyledLines(summary1, innerW, m.Theme.Muted)...)
 
 	visaParts := make([]string, 0, len(ov.ActiveVisas))

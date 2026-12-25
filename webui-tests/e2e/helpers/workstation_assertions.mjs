@@ -37,6 +37,23 @@ const ENGLISH_LEAK_PHRASES_IN_RU = [
   'New Life',
 ];
 
+export async function openLaunchStudio(page, tab = 'custom_birth', expandAdvanced = false) {
+  await page.locator('#btn-main-menu').click();
+  await expect(page.locator('#main-menu-overlay')).toBeVisible({ timeout: 5_000 });
+  await page.locator('#btn-menu-new-life').click();
+  await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
+  if (tab) {
+    await page.locator(`[data-launch-tab="${tab}"]`).click();
+    await expect(page.locator(`#launch-pane-${tab}`)).toBeVisible({ timeout: 5_000 });
+  }
+  if (tab === 'custom_birth' && expandAdvanced) {
+    const adv = page.locator('#launch-pane-custom_birth .studio-adv-details').first();
+    if (!(await adv.evaluate((el) => el.open))) {
+      await adv.locator('summary').click();
+    }
+  }
+}
+
 export async function waitForWorkstationReady(page) {
   await expect(page.locator('#dossier-name')).not.toHaveText('--', { timeout: 15_000 });
   await expect(page.locator('#footer-version')).toContainText(/Birthseed v\d+\.\d+\.\d+/, { timeout: 15_000 });
@@ -112,19 +129,128 @@ export async function assertNoRawErrorsOrCodes(page, label) {
 }
 
 export async function assertNoEnglishLeaksInRU(page, label) {
-  const visible = await page.evaluate(() => {
+  const report = await page.evaluate((phrases) => {
+    const htmlLang = document.documentElement.getAttribute('lang') || '';
     const parts = [];
-    const header = document.querySelector('header.topbar');
-    const main = document.querySelector('main.workstation');
-    const footer = document.querySelector('footer.bottombar');
-    if (header) parts.push(header.innerText);
-    if (main) parts.push(main.innerText);
-    if (footer) parts.push(footer.innerText);
-    document.querySelectorAll('dialog[open]').forEach((d) => parts.push(d.innerText));
-    return parts.join('\n');
-  });
-  const leaks = ENGLISH_LEAK_PHRASES_IN_RU.filter((phrase) => visible.includes(phrase));
-  expect(leaks, `${label}: English leaks detected in RU view`).toEqual([]);
+    const containers = [
+      document.getElementById('desktop-titlebar'),
+      document.querySelector('header.topbar'),
+      document.querySelector('main.workstation'),
+      document.querySelector('footer.bottombar'),
+      ...Array.from(document.querySelectorAll('dialog[open]')),
+    ].filter(Boolean);
+
+    for (const c of containers) {
+      parts.push(c.innerText || '');
+    }
+    const visible = parts.join('\n');
+    const phraseLeaks = phrases.filter((phrase) => visible.includes(phrase));
+
+    // UP-61 Gate 4: General TreeWalker + attribute (aria-label/title/placeholder) + SVG <text> Latin-token detector.
+    const ALLOWED_TOKENS = new Set([
+      'birthseed', 'en', 'ru', 'ok', 'esc', 'enter', 'tab', 'space', 'ctrl', 'alt', 'shift',
+      'pgup', 'pgdn', 'home', 'end', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12',
+      'pdf', 'json', 'svg', 'png', 'csv', 'txt', 'md', 'markdown', 'utf', 'ascii', 'yaml', 'sql',
+      'okabe', 'ito', 'webaudio', 'fire', 'it', 'ai', 'saas', 'etf', 'ipo', 'reit', 'vc', 'pe',
+      'ceo', 'cto', 'cfo', 'vp', 'gm', 'mba', 'phd', 'md', 'jd', 'mbbs', 'ba', 'bs', 'ma', 'ms',
+      'cpa', 'cfa', 'atpl', 'cefr', 'stem', 'ects', 'kyc', 'aml', 'esg', 'ngo', 'vip', 'fx',
+      'cpi', 'gdp', 'ppp', 'ebitda', 'roi', 'kpi', 'rsu', 'ux', 'hr', 'pr', 'ip', 'eu', 'un',
+      'us', 'uk', 'ie', 'oecd', 'wpp', 'who', 'imf', 'iso', 'iso3', 'mnc', 'ict', 'whv', 'dnv',
+      'lgr', 'nda', 'llp', 'llc', 'ag', 'gmbh', 'plc', 'inc', 'iq', 'sim', 'nd', 'bl',
+      'usd', 'eur', 'gbp', 'jpy', 'rub', 'chf', 'cad', 'aud', 'cny', 'rmb', 'inr', 'pln', 'krw',
+      'brl', 'mxn', 'try', 'ngn', 'sgd', 'hkd', 'nzd', 'sek', 'nok', 'aed', 'zar', 'kzt', 'ron',
+      'bgn', 'huf', 'clp', 'myr', 'afn', 'bdt', 'irr', 'khr', 'amd', 'cn', 'rp', 'wrld',
+      'aaa', 'aa', 'bbb', 'bb', 'ccc', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'q1', 'q2', 'q3', 'q4',
+      'l1', 'l2', 'l3', 'l4', 'l5', 't1', 't2', 't3', 't4', 'core', 'modern', 'main', 'fork',
+      'rskm', 'rskc', 'rsam', 'rsac', 'rbkm', 'rbkc', 'rbam', 'rbac',
+      'gskm', 'gskc', 'gsam', 'gsac', 'gbkm', 'gbkc', 'gbam', 'gbac',
+    ]);
+    const urlRe = /(?:https?:\/\/\S+|[a-zA-Z0-9.-]+\.(?:org|com|de|gov|net|io|uk|eu|ru)\b\S*|--[a-z0-9-]+)/g;
+    const tokenRe = /[A-Za-z][A-Za-z0-9]*/g;
+
+    const isAllowedToken = (tok) => {
+      if (tok.length < 2) return true;
+      const low = tok.toLowerCase();
+      if (ALLOWED_TOKENS.has(low)) return true;
+      // 3-letter all-caps ISO3 country codes or market tickers (e.g. USA, DEU, JPNREIT, US500, US10Y)
+      if (/^[A-Z]{3}$/.test(tok)) return true;
+      if (/^[A-Z]{2,8}[0-9]{1,3}[A-Z]?$/.test(tok)) return true;
+      // Version strings (v3, v2232) or multiplier/tick codes (x1, x2, t12, P50, BS25)
+      if (/^(?:v\d+|x\d+|t\d+|P\d+|BS\d+|Rp\d+)$/.test(tok)) return true;
+      return false;
+    };
+
+    const collectLeaks = (raw, source) => {
+      let cleaned = String(raw || '').replace(urlRe, ' ');
+      // Allow official exchange index ticker suffixes inside Cyrillic instrument names, e.g. "(BIST)", "(FTSE)", "(MOEX)"
+      if (/[А-Яа-яЁё]/.test(cleaned)) {
+        cleaned = cleaned.replace(/\([A-Z]{2,8}[0-9]{0,4}\)/g, ' ');
+      }
+      const found = [];
+      for (const tok of cleaned.match(tokenRe) || []) {
+        if (!isAllowedToken(tok)) {
+          found.push(tok);
+        }
+      }
+      if (found.length > 0) {
+        const uniq = Array.from(new Set(found)).slice(0, 5);
+        return `${source}: [${uniq.join(', ')}] in "${String(raw || '').trim().slice(0, 64)}"`;
+      }
+      return null;
+    };
+
+    const tokenLeaks = [];
+    for (const root of containers) {
+      // 1. Visible text nodes via TreeWalker
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        if (parent.closest('script, style, code, pre, datalist, [data-ticker="1"], #set-lang, #studio-name-preview-ru, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
+        const st = getComputedStyle(parent);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const txt = (node.nodeValue || '').trim();
+        if (!txt) continue;
+        const hit = collectLeaks(txt, `text(${parent.id || parent.tagName.toLowerCase()})`);
+        if (hit) tokenLeaks.push(hit);
+      }
+
+      // 2. SVG <text> & <tspan> nodes
+      for (const svgTxt of root.querySelectorAll('svg text, svg tspan')) {
+        if (svgTxt.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(svgTxt);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const txt = (svgTxt.textContent || '').trim();
+        if (!txt) continue;
+        const hit = collectLeaks(txt, `svg(${svgTxt.closest('svg')?.id || svgTxt.closest('svg')?.className?.baseVal || 'svg'})`);
+        if (hit) tokenLeaks.push(hit);
+      }
+
+      // 3. aria-label, title, placeholder attributes on visible elements
+      for (const el of root.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        if (el.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        for (const attr of ['aria-label', 'title', 'placeholder']) {
+          const val = el.getAttribute(attr);
+          if (!val) continue;
+          const hit = collectLeaks(val, `${attr}(${el.id || el.tagName.toLowerCase()})`);
+          if (hit) tokenLeaks.push(hit);
+        }
+      }
+    }
+
+    return {
+      htmlLang,
+      phraseLeaks,
+      tokenLeaks: Array.from(new Set(tokenLeaks)).slice(0, 20),
+    };
+  }, ENGLISH_LEAK_PHRASES_IN_RU);
+
+  expect(report.htmlLang, `${label}: <html lang> must be "ru" in RU mode`).toBe('ru');
+  expect(report.phraseLeaks, `${label}: English phrases detected in RU view`).toEqual([]);
+  expect(report.tokenLeaks, `${label}: non-allowlisted Latin tokens detected in RU DOM/SVG/attributes`).toEqual([]);
 }
 
 export async function assertNoRawSnakeCase(page, label) {
@@ -196,7 +322,7 @@ export async function assertNoOverlapOrClip(page, label) {
 
 export async function assertSingleVersionIndicator(page, label) {
   const report = await page.evaluate(() => {
-    const verRe = /\bv2\.\d+\.\d+\b/g;
+    const verRe = /\bv\d+\.\d+\.\d+\b/g;
     const footerVer = (document.getElementById('footer-version')?.textContent || '').trim();
     const titlebar = (document.getElementById('desktop-titlebar')?.innerText || '').match(verRe) || [];
     const topbar = (document.querySelector('header.topbar')?.innerText || '').match(verRe) || [];
@@ -213,4 +339,103 @@ export async function assertNoTofuGlyphs(page, label) {
   const bodyText = await page.evaluate(() => document.body.innerText || '');
   const found = FORBIDDEN_TOFU_CHARS.filter((ch) => bodyText.includes(ch));
   expect(found, `${label}: Linux zero-coverage currency glyph or tofu found`).toEqual([]);
+}
+
+/**
+ * UP-21 / AUD-20: Detects clipped horizontal text overflow and accidental mid-word/letter-by-letter
+ * vertical wrapping on buttons, pills, tabs, badges, and modal headings (critical in Russian locale).
+ */
+export async function assertNoTextOverflowOrMidWordBreak(page, label) {
+  const issues = await page.evaluate(() => {
+    const bad = [];
+    const selectors = [
+      'header.topbar button',
+      '#primary-tablist .center-tab',
+      '.sub-nav .sub-pill',
+      '.sub-nav-inline .filter-pill',
+      '.focus-pill',
+      'aside .pill',
+      'dialog[open] .modal-header strong',
+      'dialog[open] .settings-tab',
+      'dialog[open] .cmd-btn',
+    ];
+    const seen = new Set();
+    for (const sel of selectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (el.closest('.hidden, dialog:not([open])')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) continue;
+        const txt = (el.innerText || '').trim();
+        if (!txt) continue;
+
+        // 1. Mid-word break-all check
+        if (st.wordBreak === 'break-all') {
+          bad.push(`word-break:break-all on ${el.id || sel} ("${txt.slice(0, 32)}")`);
+        }
+        // 2. Horizontal text clip on non-ellipsized, non-scrollable controls
+        const allowsClip = st.textOverflow === 'ellipsis' || st.overflowX === 'auto' || st.overflowX === 'scroll';
+        if (!allowsClip && el.scrollWidth > el.clientWidth + 3) {
+          bad.push(`overflowX(${el.scrollWidth}>${el.clientWidth}) on ${el.id || sel} ("${txt.slice(0, 32)}")`);
+        }
+        // 3. Letter-by-letter vertical squeeze (narrow box < 38px with tall multi-line text > 48px)
+        if (rect.width < 38 && rect.height > 48 && txt.length >= 4) {
+          bad.push(`vertical-squeeze(${Math.round(rect.width)}x${Math.round(rect.height)}) on ${el.id || sel} ("${txt.slice(0, 24)}")`);
+        }
+      }
+    }
+    return bad.slice(0, 15);
+  });
+  expect(issues, `${label}: text overflow or mid-word break violations`).toEqual([]);
+}
+
+/**
+ * UP-10 / UP-70: Verifies #dlg-settings maintains fixed 780x620 geometry (clamped to viewport)
+ * with zero layout shift (bounding-box delta <= 1px, CLS <= 0.01) across every visible settings tab.
+ */
+export async function assertSettingsModalZeroTabJump(page, label) {
+  const dlg = page.locator('#dlg-settings');
+  await expect(dlg).toBeVisible({ timeout: 5_000 });
+  const visibleTabs = [];
+  for (const tab of ['appearance', 'money', 'gameplay', 'tools']) {
+    const btn = page.locator(`[data-settings-tab="${tab}"]`);
+    if (await btn.isVisible()) visibleTabs.push(tab);
+  }
+  expect(visibleTabs.length, `${label}: expected >= 4 visible Settings tabs`).toBeGreaterThanOrEqual(4);
+
+  const boxes = [];
+  for (const tab of visibleTabs) {
+    await page.locator(`[data-settings-tab="${tab}"]`).click();
+    await page.waitForTimeout(50);
+    await assertNoDoubleScrollbars(page, `${label} Settings/${tab}`);
+    const box = await dlg.boundingBox();
+    expect(box, `${label}: #dlg-settings must have boundingBox on tab ${tab}`).not.toBeNull();
+    boxes.push({ tab, ...box });
+  }
+
+  const vp = page.viewportSize() || { width: 1280, height: 800 };
+  const expectedW = Math.min(780, vp.width * 0.94);
+  const expectedH = Math.min(620, vp.height * 0.84);
+  const base = boxes[0];
+  expect(Math.abs(base.width - expectedW), `${label}: Settings width ${base.width} vs expected ${expectedW}`).toBeLessThanOrEqual(4);
+  expect(Math.abs(base.height - expectedH), `${label}: Settings height ${base.height} vs expected ${expectedH}`).toBeLessThanOrEqual(4);
+
+  let maxShiftFraction = 0;
+  for (const b of boxes.slice(1)) {
+    const dx = Math.abs(b.x - base.x);
+    const dy = Math.abs(b.y - base.y);
+    const dw = Math.abs(b.width - base.width);
+    const dh = Math.abs(b.height - base.height);
+    expect(dw, `${label}: Settings width jumped on tab ${b.tab} (${b.width} vs ${base.width})`).toBeLessThanOrEqual(1);
+    expect(dh, `${label}: Settings height jumped on tab ${b.tab} (${b.height} vs ${base.height})`).toBeLessThanOrEqual(1);
+    expect(dx, `${label}: Settings X jumped on tab ${b.tab}`).toBeLessThanOrEqual(1);
+    expect(dy, `${label}: Settings Y jumped on tab ${b.tab}`).toBeLessThanOrEqual(1);
+    const dist = Math.max(dx, dy, dw, dh);
+    const cls = (b.width * b.height) / (vp.width * vp.height) * (dist / Math.max(vp.width, vp.height));
+    if (cls > maxShiftFraction) maxShiftFraction = cls;
+  }
+  expect(maxShiftFraction, `${label}: Settings tab-switch CLS must be <= 0.01`).toBeLessThanOrEqual(0.01);
 }

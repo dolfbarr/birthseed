@@ -147,7 +147,7 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 	var customWDCountries []storage.WorldCountryRecord
 	var customWDCities []storage.WorldCityRecord
 	if bundle.WorldDataSQLitePath != "" {
-		wstore, wErr := storage.OpenWorldDataStore(context.Background(), bundle.WorldDataSQLitePath)
+		wstore, wErr := storage.OpenWorldDataStoreVerified(context.Background(), bundle.WorldDataSQLitePath, bundle.WorldDataSQLiteSHA256)
 		if wErr != nil {
 			return nil, fmt.Errorf("open pack worlddata sqlite %q: %w", bundle.WorldDataSQLitePath, wErr)
 		}
@@ -1174,6 +1174,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		FamilyStructure:          famStructure,
 		IsFosterChild:            famStructure == modern.FamilyStructOrphanFoster && startAge < 18,
 		AgeYears:                 startAge,
+		LastMilestoneAge:         startAge,
 		LastBirthdayMilestoneAge: startAge,
 		CitizenshipCountryID:     countryID,
 		CitizenshipISO3s:         initCitISO3s,

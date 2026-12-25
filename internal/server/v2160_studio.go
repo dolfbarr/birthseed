@@ -18,7 +18,7 @@ func (s *Server) handleNamePoolLocked(params json.RawMessage) (any, *wire.RPCErr
 	var req wire.NamePoolRequestDTO
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	req.Lang = s.effectiveLangLocked(req.Lang)
@@ -29,7 +29,7 @@ func (s *Server) handleWildcardRollLocked(params json.RawMessage) (any, *wire.RP
 	var req wire.WildcardRollRequestDTO
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
 	req.Lang = s.effectiveLangLocked(req.Lang)
@@ -81,7 +81,7 @@ func (s *Server) handlePresetsListLocked() (any, *wire.RPCError, *wire.RPCNotifi
 func (s *Server) handlePresetsSaveLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
 	var req wire.CharacterPresetDTO
 	if err := json.Unmarshal(params, &req); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 	}
 	req.Name = strings.TrimSpace(req.Name)
 	req.ID = strings.TrimSpace(req.ID)
@@ -109,7 +109,7 @@ func (s *Server) handlePresetsSaveLocked(params json.RawMessage) (any, *wire.RPC
 		list = append([]wire.CharacterPresetDTO{req}, list...)
 	}
 	if err := s.savePresetsLocked(list); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodePersistenceFailed, err), nil
 	}
 	return wire.PresetsListDTO{Presets: s.loadPresetsLocked()}, nil, nil
 }
@@ -119,7 +119,7 @@ func (s *Server) handlePresetsDeleteLocked(params json.RawMessage) (any, *wire.R
 		ID string `json:"id"`
 	}
 	if err := json.Unmarshal(params, &req); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 	}
 	id := strings.TrimSpace(req.ID)
 	if id == "" {
@@ -134,7 +134,7 @@ func (s *Server) handlePresetsDeleteLocked(params json.RawMessage) (any, *wire.R
 		next = append(next, p)
 	}
 	if err := s.savePresetsLocked(next); err != nil {
-		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		return nil, s.rpcError(wire.CodePersistenceFailed, err), nil
 	}
 	return wire.PresetsListDTO{Presets: s.loadPresetsLocked()}, nil, nil
 }

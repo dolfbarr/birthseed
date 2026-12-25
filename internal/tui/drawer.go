@@ -778,13 +778,20 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		lines = append(lines, WrapStyledLines(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW, m.Theme.Badge)...)
 	}
 	if ch.IsSandbox {
-		lines = append(lines, WrapStyledLines(fmt.Sprintf("INT %d · PHY %d · CHA %d · WIL %d · LCK %d",
-			ch.Innate.Intellect, ch.Innate.Physique, ch.Innate.Charisma, ch.Innate.Willpower, ch.Innate.Luck), innerW, m.Theme.Muted)...)
+		lines = append(lines, WrapStyledLines(m.trParams("ui.tui.attrs_short", map[string]kernel.ParamValue{
+			"Int": kernel.IntParam(int64(ch.Innate.Intellect)),
+			"Phy": kernel.IntParam(int64(ch.Innate.Physique)),
+			"Cha": kernel.IntParam(int64(ch.Innate.Charisma)),
+			"Wil": kernel.IntParam(int64(ch.Innate.Willpower)),
+			"Lck": kernel.IntParam(int64(ch.Innate.Luck)),
+		}), innerW, m.Theme.Muted)...)
 		if ch.SandboxAptitudeSummary != "" {
 			lines = append(lines, WrapStyledLines(ch.SandboxAptitudeSummary, innerW, m.Theme.Muted)...)
 		}
-		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: Edu %.0f · Soc %.0f",
-			pickLang(ru, "Soft Caps", "Мягк. пороги"), ch.EduSoftCap, ch.SocialSoftCap), innerW, m.Theme.Muted)...)
+		lines = append(lines, WrapStyledLines(m.trParams("ui.tui.soft_caps_line", map[string]kernel.ParamValue{
+			"Edu": kernel.StrParam(fmt.Sprintf("%.0f", ch.EduSoftCap)),
+			"Soc": kernel.StrParam(fmt.Sprintf("%.0f", ch.SocialSoftCap)),
+		}), innerW, m.Theme.Muted)...)
 	} else {
 		if len(ch.AptitudeClues) > 0 {
 			lines = append(lines, WrapStyledLines(pickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(ch.AptitudeClues, "; "), innerW, m.Theme.Badge)...)

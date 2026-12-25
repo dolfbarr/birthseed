@@ -35,7 +35,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 	case PresetCalm:
 		return StorytellerConfig{
 			Preset:               PresetCalm,
-			NarrativeGapTicks:    18,
+			NarrativeGapTicks:    12,
 			StoryletCooldownMult: 1.35,
 			StoryletWeightMult:   0.75,
 			OppNormalSpawnChance: 0.09,
@@ -47,7 +47,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 	case PresetIntense:
 		return StorytellerConfig{
 			Preset:               PresetIntense,
-			NarrativeGapTicks:    7,
+			NarrativeGapTicks:    4,
 			StoryletCooldownMult: 0.70,
 			StoryletWeightMult:   1.35,
 			OppNormalSpawnChance: 0.24,
@@ -59,7 +59,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 	default:
 		return StorytellerConfig{
 			Preset:               PresetBalanced,
-			NarrativeGapTicks:    12,
+			NarrativeGapTicks:    6,
 			StoryletCooldownMult: 1.0,
 			StoryletWeightMult:   1.0,
 			OppNormalSpawnChance: 0.15,

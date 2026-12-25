@@ -92,6 +92,24 @@ func (e *Engine) evaluateItemEligibility(
 		res.RawErr = fmt.Sprintf("basic_health_plan not offered in universal healthcare regime %q", cc.ISO3)
 		return res
 	}
+	if def.ID == "motor_yacht" || def.ID == "superyacht" {
+		var cityDefID, cityNameEN string
+		var tsunamiRisk bool
+		if cityEnt := state.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			cityDefID = cityEnt.DefID
+			cityNameEN = e.RenderTextRef("en", cityEnt.NameRef)
+			if ci, hasCI, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); hasCI {
+				tsunamiRisk = ci.CoastalTsunamiRisk
+			}
+		}
+		if !modern.IsCoastalCity(cityDefID, cityNameEN, cc.ISO3, tsunamiRisk) {
+			res.Eligible = false
+			res.ReasonEN = e.RenderTextRef("en", kernel.NewTextRef("modern.v2230.prereq.coastal_city", nil))
+			res.ReasonRU = e.RenderTextRef("ru", kernel.NewTextRef("modern.v2230.prereq.coastal_city", nil))
+			res.RawErr = "requires_coastal_city"
+			return res
+		}
+	}
 
 	// 1. Retake cooldown check for stochastic exams.
 	if pc.LicenseRetakeCooldown != nil {
@@ -1107,15 +1125,18 @@ func (e *Engine) resolveJobInterviewOffer(ctx *kernel.TickContext, choiceID stri
 		}), nil)
 
 	case "negotiate_comp":
-		employedBonus := 0.0
+		employed := false
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-			employedBonus = 1.0
+			employed = true
+		}
+		unemp := 0.05
+		if tCtryEnt := ws.Entities.Get(iv.TargetCountryID); tCtryEnt != nil {
+			unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
 		}
 		rep := actor.BaseStats["core:stat:reputation"]
 		cha := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits)
 		luck := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits)
-		pWin := clampFloat(0.45+employedBonus*0.15+rep*0.003+cha+luck, 0.15, 0.85)
-		pRescind := clampFloat(0.14-employedBonus*0.08-cha*0.5, 0.03, 0.25)
+		pWin, _, pRescind := modern.ComputeOfferNegotiationOdds(employed, unemp, cdef.Rung, rep, cha, luck)
 		r := ws.RNG.Float64()
 		switch {
 		case r < pWin:
@@ -1125,23 +1146,31 @@ func (e *Engine) resolveJobInterviewOffer(ctx *kernel.TickContext, choiceID stri
 			}
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
 			e.hireActorIntoCareer(ctx, actor, &pc, cdef, iv.FirmID, iv.TargetCityID, iv.TargetCountryID, iv.Currency, iv.RemoteTier, boosted)
-			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.offer_negotiated_win", map[string]kernel.ParamValue{
+			ref := kernel.NewTextRef("modern.chron.offer_negotiated_win", map[string]kernel.ParamValue{
 				"Role":   kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
 				"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+iv.RemoteTier, nil)),
-			}), nil)
+			})
+			ctx.RecordChronicle("career", ref, nil)
+			e.SetNotice(ref)
 		case r < 1.0-pRescind:
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2, 0, 100)
 			e.hireActorIntoCareer(ctx, actor, &pc, cdef, iv.FirmID, iv.TargetCityID, iv.TargetCountryID, iv.Currency, iv.RemoteTier, iv.EstSalary)
-			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.offer_negotiated_hold", map[string]kernel.ParamValue{
+			ref := kernel.NewTextRef("modern.chron.offer_negotiated_hold", map[string]kernel.ParamValue{
 				"Role":   kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
 				"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+iv.RemoteTier, nil)),
-			}), nil)
+			})
+			ctx.RecordChronicle("career", ref, nil)
+			e.SetNotice(ref)
 		default:
-			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
 			pc.ActiveInterview = nil
+			pc.JobSearchCooldownTick = ws.Clock.Tick + 1
 			_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
-			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.offer_rescinded", map[string]kernel.ParamValue{
+			ref := kernel.NewTextRef("modern.chron.offer_rescinded", map[string]kernel.ParamValue{
 				"Role": kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
-			}), nil)
+			})
+			ctx.RecordChronicle("career", ref, nil)
+			e.SetNotice(ref)
 		}
 
 	default: // decline_offer
@@ -1686,6 +1715,8 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		if len(activeHustles) >= modern.MaxActiveSideHustles {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.max_hustles",
+				PrereqParams: map[string]kernel.ParamValue{"Max": kernel.IntParam(modern.MaxActiveSideHustles)},
 				PrereqTextEN: fmt.Sprintf("Max %d hustles", modern.MaxActiveSideHustles),
 				Detail:       fmt.Sprintf("maximum %d active side hustles reached", modern.MaxActiveSideHustles),
 			}
@@ -1780,6 +1811,7 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.bw_ceiling",
 				PrereqTextEN: "Mental Bandwidth Ceiling",
 				Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 			}

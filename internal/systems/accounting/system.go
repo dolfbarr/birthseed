@@ -61,6 +61,16 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				lc.CreditLimit = maxAmount(v, 1)
 			}
 		}
+		if lc.ReverseMonthlyDraw > 0 {
+			if v, mErr := kernel.MulDiv(lc.ReverseMonthlyDraw, 1, p.Factor); mErr == nil {
+				lc.ReverseMonthlyDraw = maxAmount(v, 1)
+			}
+		}
+		if lc.ReverseMaxPrincipal > 0 {
+			if v, mErr := kernel.MulDiv(lc.ReverseMaxPrincipal, 1, p.Factor); mErr == nil {
+				lc.ReverseMaxPrincipal = maxAmount(v, 1)
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc); err != nil {
 			return err
 		}
@@ -77,6 +87,11 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if bond.Principal > 0 {
 			if v, mErr := kernel.MulDiv(bond.Principal, 1, p.Factor); mErr == nil {
 				bond.Principal = maxAmount(v, 1)
+			}
+		}
+		if bond.OriginalPrincipal > 0 {
+			if v, mErr := kernel.MulDiv(bond.OriginalPrincipal, 1, p.Factor); mErr == nil {
+				bond.OriginalPrincipal = maxAmount(v, 1)
 			}
 		}
 		if bond.PurchaseCost > 0 {
@@ -108,6 +123,29 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompDeposit, dep); err != nil {
+			return err
+		}
+	}
+	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
+		ent := ws.Entities.Get(itemID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		sav, has, err := kernel.GetComponent[modern.SavingsAccountComponent](ent, ctx.Components, modern.CompSavings)
+		if err != nil || !has || sav.Currency != p.Currency {
+			continue
+		}
+		if sav.Balance > 0 {
+			if v, mErr := kernel.MulDiv(sav.Balance, 1, p.Factor); mErr == nil {
+				sav.Balance = maxAmount(v, 1)
+			}
+		}
+		if sav.AccruedInterest > 0 {
+			if v, mErr := kernel.MulDiv(sav.AccruedInterest, 1, p.Factor); mErr == nil {
+				sav.AccruedInterest = v
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompSavings, sav); err != nil {
 			return err
 		}
 	}
@@ -926,7 +964,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 		if nextArr, err := kernel.SafeAdd(c.ArrearsAmount, c.Amount); err == nil {
 			c.ArrearsAmount = nextArr
 		}
-		if c.Kind == "credit_line" || c.Kind == "sbloc" {
+		if c.Kind == "credit_line" || c.Kind == "sbloc" || c.Kind == "moneylender" {
 			if payer := ws.Entities.Get(c.Payer); payer != nil {
 				payer.BaseStats[statCreditScore] = kernel.Clamp(payer.BaseStats[statCreditScore]-25, 300, 850)
 			}
@@ -934,7 +972,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 	}
 
 	ws.Contracts.RebuildIndexes()
-	isDebt := c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || c.Kind == "sbloc" || strings.HasPrefix(c.Kind, "student_loan")
+	isDebt := c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || c.Kind == "sbloc" || c.Kind == "moneylender" || strings.HasPrefix(c.Kind, "student_loan")
 	if payer := ws.Entities.Get(c.Payer); payer != nil && payer.Alive && payer.Kind == kernel.KindPerson && (foreclosed || isDebt) {
 		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson)
 		if foreclosed {

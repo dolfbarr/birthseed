@@ -1,72 +1,73 @@
-/* Thin Electron Desktop Chrome Bridge — completely inert in standard browser / WASM mode */
+/* Thin Electron Desktop Chrome Bridge — integrates into single unified 48px .topbar (UP-03/UP-10) */
 
 import { state, setTheme } from './state.js';
 
 export function updateDesktopChromeLang(lang = state.lang) {
-  const folderBtn = document.getElementById('desktop-folder-btn');
-  if (folderBtn) {
-    const ru = lang === 'ru';
-    folderBtn.textContent = ru ? 'Сохранения' : 'Saves';
-    folderBtn.title = ru ? 'Открыть папку локальных сохранений SQLite' : 'Open local SQLite save directory';
-  }
+  const ru = lang === 'ru';
+  const setTip = (id, enTxt, ruTxt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const lbl = ru ? ruTxt : enTxt;
+    el.title = lbl;
+    el.setAttribute('aria-label', lbl);
+  };
+  setTip('desktop-folder-btn', 'Open local SQLite save directory', 'Открыть папку локальных сохранений SQLite');
+  setTip('desktop-win-min', 'Minimize window', 'Свернуть окно');
+  setTip('desktop-win-max', 'Toggle maximize', 'Развернуть / восстановить окно');
+  setTip('desktop-win-close', 'Close window', 'Закрыть окно');
 }
 
-function mountDesktopChrome() {
+export function mountDesktopChrome() {
   if (typeof window === 'undefined' || !window.birthseedDesktop) return;
   const api = window.birthseedDesktop;
   document.documentElement.classList.add('is-electron-desktop');
   if (api.platform) document.documentElement.dataset.platform = String(api.platform);
 
-  // 1. Mount 32px frameless desktop titlebar (zero duplicate version string — version lives strictly in #footer-version)
-  if (!document.getElementById('desktop-titlebar')) {
-    const bar = document.createElement('div');
-    bar.id = 'desktop-titlebar';
-    bar.className = 'desktop-titlebar';
-    bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Desktop Window Controls');
-
-    const title = document.createElement('div');
-    title.className = 'desktop-titlebar-drag';
-    title.textContent = 'Birthseed';
-
-    const actions = document.createElement('div');
-    actions.className = 'desktop-titlebar-actions';
+  // Mount native window controls inside the single 48px .topbar (#topbar-win-controls) — zero 32px CLS prepend, zero duplicate "Birthseed" wordmark.
+  const host = document.getElementById('topbar-win-controls');
+  if (host && !host.dataset.mounted) {
+    host.dataset.mounted = '1';
+    host.classList.remove('hidden');
 
     if (typeof api.openSaveFolder === 'function') {
       const folderBtn = document.createElement('button');
       folderBtn.id = 'desktop-folder-btn';
       folderBtn.type = 'button';
-      folderBtn.className = 'desktop-win-btn desktop-folder-btn';
-      folderBtn.textContent = state.lang === 'ru' ? 'Сохранения' : 'Saves';
-      folderBtn.title = state.lang === 'ru' ? 'Открыть папку локальных сохранений SQLite' : 'Open local SQLite save directory';
+      folderBtn.className = 'desktop-win-btn';
+      folderBtn.innerHTML = '<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>';
       folderBtn.addEventListener('click', () => { api.openSaveFolder(); });
-      actions.appendChild(folderBtn);
+      host.appendChild(folderBtn);
     }
 
     if (api.platform !== 'darwin') {
-      const mkBtn = (label, iconId, fn, cls = '') => {
+      const mkBtn = (id, iconId, fn, cls = '') => {
         const b = document.createElement('button');
+        b.id = id;
         b.type = 'button';
         b.className = `desktop-win-btn ${cls}`.trim();
-        b.setAttribute('aria-label', label);
-        b.title = label;
         b.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
         b.addEventListener('click', fn);
         return b;
       };
-      actions.appendChild(mkBtn('Minimize window', 'win-min', () => api.windowMinimize && api.windowMinimize()));
-      actions.appendChild(mkBtn('Toggle maximize', 'win-max', () => api.windowToggleMaximize && api.windowToggleMaximize()));
-      actions.appendChild(mkBtn('Close window', 'x', () => api.windowClose && api.windowClose(), 'desktop-win-close'));
+      host.appendChild(mkBtn('desktop-win-min', 'win-min', () => api.windowMinimize && api.windowMinimize()));
+      host.appendChild(mkBtn('desktop-win-max', 'win-max', () => api.windowToggleMaximize && api.windowToggleMaximize()));
+      host.appendChild(mkBtn('desktop-win-close', 'x', () => api.windowClose && api.windowClose(), 'desktop-win-close'));
     }
-
-    bar.appendChild(title);
-    bar.appendChild(actions);
-    document.body.insertBefore(bar, document.body.firstChild);
+    updateDesktopChromeLang(state.lang);
   }
 
-  // 2. Sync Electron OS nativeTheme Dark/Light updates when theme === 'auto'
+  // Sync Electron OS nativeTheme Dark/Light immediately and on OS updates when theme === 'auto'
+  if (typeof api.getNativeTheme === 'function') {
+    Promise.resolve(api.getNativeTheme()).then((t) => {
+      if (t === 'dark' || t === 'light') {
+        state.electronNativeTheme = t;
+        if (state.theme === 'auto') setTheme('auto');
+      }
+    }).catch(() => {});
+  }
   if (typeof api.onNativeThemeChanged === 'function') {
-    api.onNativeThemeChanged(() => {
+    api.onNativeThemeChanged((t) => {
+      if (t === 'dark' || t === 'light') state.electronNativeTheme = t;
       if (state.theme === 'auto') setTheme('auto');
     });
   }

@@ -118,6 +118,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	kernel.SplitRNGInto(mktRNG, ws.Seed, "mkt_glob", 0, ws.Clock.Tick)
 	zGlobal := mktRNG.NormFloat64()
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
+	popByCountry := make(map[kernel.EntityID]int64, len(countryIDs))
+	for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
+		if cEnt := ws.Entities.Get(cityID); cEnt != nil && cEnt.Alive {
+			if ci, hasCI, _ := kernel.BorrowComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasCI && ci.Population > 0 {
+				popByCountry[ci.CountryID] += ci.Population
+			}
+		}
+	}
 	countryZ := make(map[kernel.EntityID]float64, len(countryIDs))
 	var globalGDPSum, globalCPISum, globalDeltaRateSum float64
 	var globalMacroWeight float64
@@ -127,7 +135,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		countryZ[cid] = mktRNG.NormFloat64()
 		if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.Alive {
 			if cc, hasCC, cErr := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
-				w := math.Max(1.0, cc.PotentialGDP)
+				pop := float64(popByCountry[cid])
+				if pop <= 0 {
+					pop = float64(max(cc.AnnualBirths*60, 1_000_000))
+				}
+				gdpPC := cc.GDPPerCapitaUSD
+				if gdpPC <= 0 {
+					gdpPC = 5_000.0
+				}
+				w := math.Max(1.0, (gdpPC*pop)/1e9)
 				cGDP := cEnt.BaseStats[statGDPGrowth]
 				cCPI := cEnt.BaseStats[statInflation]
 				cRate := cEnt.BaseStats[statPolicyRate]
@@ -331,7 +347,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		case modern.AssetClassCrypto:
 			noiseFactor = 0.55*zGlobal + 0.80*zIdio
 			noiseCap = 0.42
-			retMin, retMax = -0.45, 0.55
+			retMin, retMax = -0.55, 0.55
 		}
 		noise := kernel.Clamp(sigmaEff*noiseFactor, -noiseCap, noiseCap)
 
@@ -417,7 +433,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		if mc.TickSignedFlowUSD != 0 && mc.MarketDepthUSD > 0 {
 			flowRatio := float64(mc.TickSignedFlowUSD) / float64(mc.MarketDepthUSD)
-			flowImpact = kernel.Clamp(flowRatio*0.18, -0.06, 0.06)
+			flowImpact = kernel.Clamp(flowRatio*0.08, -0.04, 0.04)
 		}
 
 		// Two-factor macro return + asset-class ERP + Leontief/firm/flow/era couplings + idiosyncratic vol.
@@ -441,66 +457,74 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				issuerAlive = true
 			}
 		}
-		if !modern.IsNonDividendAssetClass(ac) && !issuerAlive && isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick {
+		if !modern.IsNonDividendAssetClass(ac) && !issuerAlive && isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick && mc.Price > minEquityPrice {
 			div := mc.QuarterlyDividend
 			if div > mc.Price/10 {
 				div = mc.Price / 10
 			}
-			for _, edge := range ws.Graph.Incoming(mid, kernel.RelOwns) {
-				// Record-date rule: shares acquired before current tick qualify for dividend.
-				if edge.CreatedAt >= ws.Clock.Tick {
-					continue
-				}
-				millis := int64(edge.Meta["qty_millis"])
-				if millis <= 0 {
-					millis = int64(edge.Meta["qty"]) * 1000
-				}
-				if millis <= 0 {
-					continue
-				}
-				payout, mErr := kernel.MulDiv(div, millis, 1000)
-				if mErr == nil && payout > 0 && s.CapitalMarketsPoolID > 0 {
-					if edge.Meta["frozen_by"] > 0 {
-						// v1.4.0: Frozen dividends stay escrowed in CapitalMarketsPoolID and accrue on PersonComponent.
-						if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive {
-							if opc, okP, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
-								if opc.FrozenEscrowByCcy == nil {
-									opc.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount)
+			// AUD-11: Never pay dividends that cannot drop ex-dividend price below minEquityPrice (prevents floor free-lunch).
+			if maxDroppable := mc.Price - minEquityPrice; div > maxDroppable {
+				div = maxDroppable
+			}
+			if div <= 0 {
+				mc.LastDividendTick = ws.Clock.Tick
+			} else {
+				for _, edge := range ws.Graph.Incoming(mid, kernel.RelOwns) {
+					// Record-date rule: shares (including add-on lots) acquired on the current tick do not qualify.
+					if edge.CreatedAt >= ws.Clock.Tick || kernel.Tick(math.Round(edge.Meta["last_buy_tick"])) >= ws.Clock.Tick {
+						continue
+					}
+					millis := int64(edge.Meta["qty_millis"])
+					if millis <= 0 {
+						millis = int64(edge.Meta["qty"]) * 1000
+					}
+					if millis <= 0 {
+						continue
+					}
+					payout, mErr := kernel.MulDiv(div, millis, 1000)
+					if mErr == nil && payout > 0 && s.CapitalMarketsPoolID > 0 {
+						if edge.Meta["frozen_by"] > 0 {
+							// v1.4.0: Frozen dividends stay escrowed in CapitalMarketsPoolID and accrue on PersonComponent.
+							if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive {
+								if opc, okP, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+									if opc.FrozenEscrowByCcy == nil {
+										opc.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount)
+									}
+									opc.FrozenEscrowByCcy[mc.Currency] += payout
+									_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, opc)
 								}
-								opc.FrozenEscrowByCcy[mc.Currency] += payout
-								_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, opc)
+							}
+							continue
+						}
+						// Guard against multi-century compounding int64 overflow on CapitalMarketsPoolID/owner balances while preserving strict SFC conservation.
+						const maxSafeAbs = kernel.Amount(math.MaxInt64 / 4)
+						poolBal := ws.Ledger.Balance(s.CapitalMarketsPoolID, mc.Currency)
+						ownerBal := ws.Ledger.Balance(edge.From, mc.Currency)
+						if poolBal <= -maxSafeAbs || ownerBal >= maxSafeAbs {
+							continue
+						}
+						if maxDebit := poolBal + maxSafeAbs; payout > maxDebit {
+							payout = maxDebit
+						}
+						if maxCredit := maxSafeAbs - ownerBal; payout > maxCredit {
+							payout = maxCredit
+						}
+						if payout <= 0 {
+							continue
+						}
+						if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
+							return tErr
+						}
+						if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
+							if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+								modern.WithholdCapitalDividendTax(ws, ctx.Components, edge.From, *opc, mc.Currency, payout, mc.CountryID)
 							}
 						}
-						continue
-					}
-					// Guard against multi-century compounding int64 overflow on CapitalMarketsPoolID/owner balances while preserving strict SFC conservation.
-					const maxSafeAbs = kernel.Amount(math.MaxInt64 / 4)
-					poolBal := ws.Ledger.Balance(s.CapitalMarketsPoolID, mc.Currency)
-					ownerBal := ws.Ledger.Balance(edge.From, mc.Currency)
-					if poolBal <= -maxSafeAbs || ownerBal >= maxSafeAbs {
-						continue
-					}
-					if maxDebit := poolBal + maxSafeAbs; payout > maxDebit {
-						payout = maxDebit
-					}
-					if maxCredit := maxSafeAbs - ownerBal; payout > maxCredit {
-						payout = maxCredit
-					}
-					if payout <= 0 {
-						continue
-					}
-					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
-						return tErr
-					}
-					if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
-						if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
-							modern.WithholdCapitalDividendTax(ws, ctx.Components, edge.From, *opc, mc.Currency, payout, mc.CountryID)
-						}
 					}
 				}
+				mc.Price = maxAmount(mc.Price-div, minEquityPrice)
+				mc.LastDividendTick = ws.Clock.Tick
 			}
-			mc.Price = maxAmount(mc.Price-div, minEquityPrice)
-			mc.LastDividendTick = ws.Clock.Tick
 		}
 
 		// Re-anchor annual dividend yield (cut 40% during contraction or Credit Crisis).

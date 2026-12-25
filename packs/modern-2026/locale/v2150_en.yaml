@@ -136,6 +136,38 @@ strings:
     text: "Defer help for now"
 
   # === Cohort Peers & Offline NGO Directory ===
+  modern.cohort_peer.entry:
+    text: "{{.Name}} ({{.Country}})"
+  modern.cohort_peer.country.eth:
+    text: "Ethiopia"
+  modern.cohort_peer.country.bra:
+    text: "Brazil"
+  modern.cohort_peer.country.nor:
+    text: "Norway"
+  modern.cohort_peer.low.name.0:
+    text: "Abebe Tadesse"
+  modern.cohort_peer.low.name.1:
+    text: "Hanna Bekele"
+  modern.cohort_peer.low.name.2:
+    text: "Dawit Tesfaye"
+  modern.cohort_peer.low.name.3:
+    text: "Selamawit Kebede"
+  modern.cohort_peer.mid.name.0:
+    text: "Lucas Ferreira"
+  modern.cohort_peer.mid.name.1:
+    text: "Camila Oliveira"
+  modern.cohort_peer.mid.name.2:
+    text: "Mateus Santos"
+  modern.cohort_peer.mid.name.3:
+    text: "Beatriz Costa"
+  modern.cohort_peer.high.name.0:
+    text: "Henrik Solberg"
+  modern.cohort_peer.high.name.1:
+    text: "Ingrid Lindholm"
+  modern.cohort_peer.high.name.2:
+    text: "Oskar Nystrom"
+  modern.cohort_peer.high.name.3:
+    text: "Astrid Berg"
   modern.cohort_peer.low.age18:
     text: "Balancing youth work and secondary completion in a low-income economy."
   modern.cohort_peer.low.age35:
@@ -161,6 +193,18 @@ strings:
   modern.cohort_peer.high.eol:
     text: "Enjoyed a long, well-supported life shaped by high-income social infrastructure."
 
+  modern.ngo.unhcr.name:
+    text: "UNHCR"
+  modern.ngo.unicef.name:
+    text: "UNICEF"
+  modern.ngo.msf.name:
+    text: "Médecins Sans Frontières (MSF)"
+  modern.ngo.wateraid.name:
+    text: "WaterAid"
+  modern.ngo.irc.name:
+    text: "International Rescue Committee (IRC)"
+  modern.ngo.givedirectly.name:
+    text: "GiveDirectly"
   modern.ngo.unhcr.focus:
     text: "UN Refugee Agency — statelessness reduction, legal identity & asylum protection."
   modern.ngo.unicef.focus:

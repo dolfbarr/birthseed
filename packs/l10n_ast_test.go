@@ -108,6 +108,60 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 					if len(call.Args) >= 1 {
 						keyArg = call.Args[0]
 					}
+				case "launchOptionLabel":
+					if len(call.Args) >= 2 {
+						keyArg = call.Args[1]
+					}
+				case "Render":
+					// Catalog.Render(lang, key, params, ctx) takes 4 args (distinguishes from lipgloss.Style.Render(s)).
+					if len(call.Args) >= 3 {
+						keyArg, paramArg = call.Args[1], call.Args[2]
+					}
+				case "lookupLocaleFirst":
+					// lookupLocaleFirst(lang, key1, key2, ...): verify literal key arguments exist in EN & RU.
+					var litKeys []string
+					for _, arg := range call.Args[1:] {
+						if l, okL := arg.(*ast.BasicLit); okL && l.Kind == token.STRING {
+							if kv, uErr := strconv.Unquote(l.Value); uErr == nil && kv != "" {
+								litKeys = append(litKeys, kv)
+							}
+						}
+					}
+					if len(litKeys) == 1 {
+						checkKeyExistsAndParams(fset.Position(call.Pos()), litKeys[0], nil, false)
+					} else if len(litKeys) > 1 {
+						foundAny := false
+						for _, lk := range litKeys {
+							if bundle.Catalog.HasKey("en", lk) && bundle.Catalog.HasKey("ru", lk) {
+								foundAny = true
+								break
+							}
+						}
+						if !foundAny {
+							issues = append(issues, fset.Position(call.Pos()).String()+": none of lookupLocaleFirst literal keys exist in both EN & RU: "+strings.Join(litKeys, ", "))
+						}
+					}
+					return true
+				case "RenderTextRef", "RenderTextRefAtTick", "RenderTextRefForEntity":
+					// Check inline TextRef{Key: "...", Params: ...} passed directly as arg 1.
+					if len(call.Args) >= 2 {
+						if comp, okC := call.Args[1].(*ast.CompositeLit); okC {
+							var kExpr, pExpr ast.Expr
+							for _, elt := range comp.Elts {
+								if kv, okKV := elt.(*ast.KeyValueExpr); okKV {
+									if id, okID := kv.Key.(*ast.Ident); okID {
+										switch id.Name {
+										case "Key":
+											kExpr = kv.Value
+										case "Params":
+											pExpr = kv.Value
+										}
+									}
+								}
+							}
+							keyArg, paramArg = kExpr, pExpr
+						}
+					}
 				default:
 					return true
 				}
@@ -140,6 +194,80 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 					}
 				}
 				checkKeyExistsAndParams(fset.Position(call.Pos()), keyVal, paramKeys, nilParams)
+				return true
+			})
+
+			// Gate 1 (UP-61): Enforce ActionBlockedError prereq localization & validate PrereqKey literals.
+			ast.Inspect(fileAST, func(n ast.Node) bool {
+				comp, ok := n.(*ast.CompositeLit)
+				if !ok {
+					return true
+				}
+				typeName := ""
+				switch tp := comp.Type.(type) {
+				case *ast.Ident:
+					typeName = tp.Name
+				case *ast.SelectorExpr:
+					typeName = tp.Sel.Name
+				}
+				if typeName != "ActionBlockedError" {
+					return true
+				}
+				var hasPrereqEN, hasPrereqRU, hasPrereqKey bool
+				var prereqKeyLit *ast.BasicLit
+				var prereqParamsExpr ast.Expr
+				for _, elt := range comp.Elts {
+					kv, okKV := elt.(*ast.KeyValueExpr)
+					if !okKV {
+						continue
+					}
+					id, okID := kv.Key.(*ast.Ident)
+					if !okID {
+						continue
+					}
+					switch id.Name {
+					case "PrereqTextEN":
+						if lit, okL := kv.Value.(*ast.BasicLit); !okL || lit.Value != `""` {
+							hasPrereqEN = true
+						}
+					case "PrereqTextRU":
+						if lit, okL := kv.Value.(*ast.BasicLit); !okL || lit.Value != `""` {
+							hasPrereqRU = true
+						}
+					case "PrereqKey":
+						if lit, okL := kv.Value.(*ast.BasicLit); okL && lit.Kind == token.STRING {
+							if lit.Value != `""` {
+								hasPrereqKey = true
+								prereqKeyLit = lit
+							}
+						} else {
+							hasPrereqKey = true
+						}
+					case "PrereqParams":
+						prereqParamsExpr = kv.Value
+					}
+				}
+				if hasPrereqEN && !hasPrereqRU && !hasPrereqKey {
+					issues = append(issues, fset.Position(comp.Pos()).String()+": ActionBlockedError sets PrereqTextEN without PrereqTextRU or PrereqKey")
+				}
+				if prereqKeyLit != nil {
+					if keyVal, uErr := strconv.Unquote(prereqKeyLit.Value); uErr == nil && keyVal != "" {
+						var paramKeys []string
+						nilParams := prereqParamsExpr == nil
+						if pComp, okPC := prereqParamsExpr.(*ast.CompositeLit); okPC {
+							for _, elt := range pComp.Elts {
+								if kv, okKV := elt.(*ast.KeyValueExpr); okKV {
+									if kl, okK := kv.Key.(*ast.BasicLit); okK && kl.Kind == token.STRING {
+										if ks, errK := strconv.Unquote(kl.Value); errK == nil {
+											paramKeys = append(paramKeys, ks)
+										}
+									}
+								}
+							}
+						}
+						checkKeyExistsAndParams(fset.Position(prereqKeyLit.Pos()), keyVal, paramKeys, nilParams)
+					}
+				}
 				return true
 			})
 			return nil

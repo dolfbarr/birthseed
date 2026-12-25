@@ -15,9 +15,16 @@ import (
 // RenderPeopleWorldView renders View 3 ([3] People & World) with clickable sub-tabs:
 // People & Family | World & Cities.
 func (m *Model) RenderPeopleWorldView(_ sim.HUDView, width, bodyHeight int, compact bool) string {
+	vis := m.queryUIVisibility()
+	pplDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks,
+		sim.PanelPeopleSocialDating, sim.PanelPeopleSocialJointBudget,
+		sim.PanelPeopleKinshipParenting, sim.PanelPeopleKinshipElderCare,
+		sim.PanelPeopleLegacyEstate, sim.PanelPeopleLegacyRetirement))
+	wldDot := m.unlockDotPlain(hasAnyPanelKey(vis.NewUnlocks,
+		sim.PanelWorldMobility, sim.PanelWorldGeo, sim.PanelWorldRemit, sim.PanelPeopleCivic))
 	subBar := m.renderSubTabs(3, width, []subTabItem{
-		{label: m.tr("ui.sub.people"), active: m.ActiveTab == TabSocial, onClick: func(mod *Model) { mod.ActiveTab = TabSocial }},
-		{label: m.tr("ui.sub.world"), active: m.ActiveTab == TabWorld, onClick: func(mod *Model) { mod.ActiveTab = TabWorld }},
+		{label: m.tr("ui.sub.people") + pplDot, active: m.ActiveTab == TabSocial, onClick: func(mod *Model) { mod.ActiveTab = TabSocial; mod.markActiveTabPanelsSeen() }},
+		{label: m.tr("ui.sub.world") + wldDot, active: m.ActiveTab == TabWorld, onClick: func(mod *Model) { mod.ActiveTab = TabWorld; mod.markActiveTabPanelsSeen() }},
 	})
 	subBodyH := maxInt(bodyHeight-1, 8)
 	var content string
@@ -49,6 +56,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
 	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
+	leversBtn := m.tr("ui.tui.biz.levers_btn")
+	capBtn := m.tr("ui.tui.biz.cap_btn")
 	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
 	premBtn := pickLang(ru, "[P: Premises]", "[P: Помещение]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
@@ -58,6 +67,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		sep = " "
 		startBtn = pickLang(ru, "[Enter:Start]", "[Enter:Старт]")
 		mgrStartBtn = pickLang(ru, "[M:+Mgr]", "[M:+Дир]")
+		leversBtn = m.tr("ui.tui.biz.levers_btn_c")
+		capBtn = m.tr("ui.tui.biz.cap_btn_c")
 		gmBtn = pickLang(ru, "[G:Mgr]", "[G:Дир]")
 		premBtn = pickLang(ru, "[P:Prem]", "[P:Пом]")
 		loanBtn = pickLang(ru, "[T:Debt]", "[T:Кред]")
@@ -76,7 +87,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	if !compact {
 		totalW := ansi.StringWidth(startBtn) + ansi.StringWidth(mgrStartBtn) + 2
 		if len(bizList) > 0 {
-			totalW += ansi.StringWidth(gmBtn) + ansi.StringWidth(premBtn) + ansi.StringWidth(loanBtn) + ansi.StringWidth(sellBtn) + 8
+			totalW += ansi.StringWidth(leversBtn) + ansi.StringWidth(capBtn) + ansi.StringWidth(gmBtn) + ansi.StringWidth(premBtn) + ansi.StringWidth(loanBtn) + ansi.StringWidth(sellBtn) + 12
 		}
 		if totalW > width {
 			sep = " "
@@ -84,7 +95,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 	bar := startStyle.Render(startBtn) + sep + mgrStyle.Render(mgrStartBtn)
 	if len(bizList) > 0 {
-		bar += sep + m.Theme.Badge.Render(gmBtn) + sep + m.Theme.Badge.Render(premBtn) + sep + m.Theme.Badge.Render(loanBtn) + sep + m.Theme.Warning.Render(sellBtn)
+		bar += sep + m.Theme.Positive.Render(leversBtn) + sep + m.Theme.Positive.Render(capBtn) + sep + m.Theme.Badge.Render(gmBtn) + sep + m.Theme.Badge.Render(premBtn) + sep + m.Theme.Badge.Render(loanBtn) + sep + m.Theme.Warning.Render(sellBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -101,17 +112,35 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 	if len(bizList) > 0 {
 		ax += mw + sepW
+		levw := ansi.StringWidth(leversBtn)
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+levw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("s"); return cmd })
+		}
+		ax += levw + sepW
+		capw := ansi.StringWidth(capBtn)
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+capw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("c"); return cmd })
+		}
+		ax += capw + sepW
 		gw := ansi.StringWidth(gmBtn)
-		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+gw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
+		}
 		ax += gw + sepW
 		pw := ansi.StringWidth(premBtn)
-		m.addHit(ax, topY, ax+pw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+pw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
+		}
 		ax += pw + sepW
 		lw := ansi.StringWidth(loanBtn)
-		m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+lw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
+		}
 		ax += lw + sepW
 		xw := ansi.StringWidth(sellBtn)
-		m.addHit(ax, topY, minInt(ax+xw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
+		if ax < width {
+			m.addHit(ax, topY, minInt(ax+xw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
+		}
 	}
 
 	panelH := maxInt(bodyHeight-1, 8)
@@ -154,19 +183,32 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					mgr = pickLang(ru, "Manager Hired", "С директором")
 				}
 				cardTitle := fmt.Sprintf("%s%s · %s%s", prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo)
+				maxHCTxt := fmt.Sprintf("%d", bz.Headcount)
+				if bz.MaxHeadcount > 0 {
+					maxHCTxt = fmt.Sprintf("%d/%d", bz.Headcount, bz.MaxHeadcount)
+				}
 				cardBody := []string{
-					fmt.Sprintf("%s · %s %s", bz.ArchetypeText, pickLang(ru, "Eq:", "Оценка:"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency)),
+					fmt.Sprintf("%s · %s %s · %s %s",
+						bz.ArchetypeText,
+						m.tr("ui.tui.biz.eq_lbl"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency),
+						m.tr("ui.tui.biz.cash_lbl"), m.formatMoney(bz.Cash, bz.Currency)),
 					fmt.Sprintf("%s · %s %.0f%% · %s: %d",
 						bz.FundingStageText,
 						pickLang(ru, "You", "Доля"), float64(bz.FounderEquityBps)/100.0,
 						pickLang(ru, "Co-Founders", "Соосн."), bz.CofounderCount),
-					fmt.Sprintf("%s %d · %s · %s %.1f%%",
-						pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr,
+					fmt.Sprintf("%s %s · %s · %s %.1f%%",
+						pickLang(ru, "Staff", "Штат"), maxHCTxt, mgr,
 						pickLang(ru, "Share", "Рынок"), bz.MarketShare*100),
-					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %s",
+					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %.0f%% · %s %s",
 						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
-						pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
+						m.tr("ui.tui.biz.mkt_lbl"), bz.MarketingLever*100,
+						m.tr("ui.tui.biz.reinv_lbl"), bz.ReinvestLever*100,
 						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
+				}
+				if bz.OnboardingCostPerHire > 0 {
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s: +%d",
+						m.tr("ui.tui.biz.hire_cost_lbl"), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
+						m.tr("ui.tui.biz.max_step_lbl"), maxInt(bz.MaxHireStep, 1)))
 				}
 				if bz.HasBoardSeat {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %.0f/100",
@@ -592,7 +634,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		}
 		pinLbl := pickLang(ru, "[N: Pin]", "[N: Пин]")
 		if compact {
-			pinLbl = "[N:Pin]"
+			pinLbl = pickLang(ru, "[N:Pin]", "[N:Пин]")
 		}
 		canPin := selPerson != nil && selPerson.Alive && !selPerson.IsPeer
 		pinStyle := m.Theme.Badge
@@ -607,6 +649,15 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			socialBtn{circLbl, "o", m.Theme.Badge, true},
 			socialBtn{pinLbl, "n", pinStyle, canPin},
 		)
+		visSoc := m.queryUIVisibility()
+		if visSoc.ShowParenting {
+			parLbl := m.tr("ui.tui.social.kids_btn")
+			btns = append(btns, socialBtn{parLbl, "c", m.Theme.Badge, true})
+		}
+		if visSoc.ShowElderCare {
+			eldLbl := m.tr("ui.tui.social.elders_btn")
+			btns = append(btns, socialBtn{eldLbl, "f", m.Theme.Badge, true})
+		}
 		if len(soc.ActiveDisputes) > 0 {
 			dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
 			if compact {

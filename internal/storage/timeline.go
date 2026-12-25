@@ -836,6 +836,19 @@ func (s *TimelineStore) QueryChroniclePage(
 	beforeSeq uint64,
 	limit int,
 ) ([]kernel.ChronicleEntry, bool, error) {
+	return s.QueryChroniclePageScoped(ctx, timelineID, actorID, beforeSeq, limit, "all")
+}
+
+// QueryChroniclePageScoped returns cursor-paginated chronicle entries filtered by scope:
+// "personal_feed" (world_news = 0), "world" (world_news = 1), or "all" (unfiltered).
+func (s *TimelineStore) QueryChroniclePageScoped(
+	ctx context.Context,
+	timelineID string,
+	actorID *kernel.EntityID,
+	beforeSeq uint64,
+	limit int,
+	scope string,
+) ([]kernel.ChronicleEntry, bool, error) {
 	if limit <= 0 {
 		limit = 50
 	}
@@ -844,6 +857,12 @@ func (s *TimelineStore) QueryChroniclePage(
 	}
 	clauses := ""
 	args := []any{timelineID}
+	switch strings.ToLower(strings.TrimSpace(scope)) {
+	case "personal_feed", "personal":
+		clauses += "\n  AND ca.world_news = 0"
+	case "world":
+		clauses += "\n  AND ca.world_news = 1"
+	}
 	if actorID != nil {
 		clauses += "\n  AND ca.actor_id IN (?, 0)"
 		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64

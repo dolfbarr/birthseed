@@ -4,7 +4,7 @@ storylets:
     title_key: "modern.story.v213_track_day_charity.title"
     body_key: "modern.story.v213_track_day_charity.body"
     category: "hobby"
-    critical: false
+    critical: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 75
@@ -26,7 +26,7 @@ storylets:
     title_key: "modern.story.v213_collector_concours.title"
     body_key: "modern.story.v213_collector_concours.body"
     category: "hobby"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 22
     max_age: 85

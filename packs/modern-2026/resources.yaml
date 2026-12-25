@@ -1,31 +1,37 @@
 resources:
   - id: usd
     name: US Dollar
+    name_key: core.resource.usd
     symbol: "$"
     kind: currency
     base_fx: 1.0
   - id: eur
     name: Euro
+    name_key: modern.resource.eur
     symbol: "€"
     kind: currency
     base_fx: 0.92
   - id: jpy
     name: Japanese Yen
+    name_key: modern.resource.jpy
     symbol: "¥"
     kind: currency
     base_fx: 150.0
   - id: sgd
     name: Singapore Dollar
+    name_key: modern.resource.sgd
     symbol: "S$"
     kind: currency
     base_fx: 1.34
   - id: try
     name: Turkish Lira
+    name_key: modern.resource.try
     symbol: "₺"
     kind: currency
     base_fx: 35.0
   - id: ngn
     name: Nigerian Naira
+    name_key: modern.resource.ngn
     symbol: "₦"
     kind: currency
     base_fx: 1550.0

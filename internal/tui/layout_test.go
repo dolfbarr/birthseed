@@ -1044,7 +1044,8 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m.Update(keyRune('b')) // buy catalog item preview (item 0 used_laptop is already owned)
+	m.Update(tea.KeyMsg{Type: tea.KeyDown}) // skip owned used_laptop (item 0 is youth_handheld_console, item 1 is used_laptop)
+	m.Update(keyRune('b'))                  // buy catalog item preview
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdBuyItem {
 		t.Fatalf("expected buy_item preview on Items tab, got %+v", m.ActivePreview)
 	}
@@ -1056,25 +1057,21 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.Update(tea.MouseMsg{X: 80, Y: 10, Button: tea.MouseButtonWheelDown})
-	// Also test Launch Business with Manager [M] shortcut and Planned Queue cancel!
+	// Also test Launch Business with Manager [M] shortcut — executes immediately through Apply (UP-68)!
 	m.ActiveTab = tui.TabBusiness
+	bizBefore := len(eng.QueryBusinesses("en"))
 	m.Update(keyRune('m'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdStartBusiness {
 		t.Fatalf("expected [M] on Business tab to open Start w/ Manager preview, got %+v", m.ActivePreview)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // queues it!
-	if len(m.DecisionQueue) != 1 {
-		t.Fatalf("expected queued start_business, got %d", len(m.DecisionQueue))
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // executes immediately via Apply!
+	if len(eng.QueryBusinesses("en")) != bizBefore+1 {
+		t.Fatalf("expected start_business applied immediately (UP-68), got %d businesses (was %d)", len(eng.QueryBusinesses("en")), bizBefore)
 	}
-	// Render Desk showing Planned Queue strip and cancel via RemoveQueuedDecision.
 	m.ActiveTab = tui.TabDesk
-	assertFrameGeometry(t, "desk_with_queue", m.View(), 120, 36)
-	m.RemoveQueuedDecision(m.DecisionQueue[0].ID)
-	if len(m.DecisionQueue) != 0 {
-		t.Fatalf("expected empty queue after cancel, got %d", len(m.DecisionQueue))
-	}
+	assertFrameGeometry(t, "desk_after_apply", m.View(), 120, 36)
 
-	// Schedule a relocation (takes 2 months — NOT instant!).
+	// Relocate executes immediately on confirmation (zero unpersisted client-side DecisionQueue delay, UP-68).
 	m.ActiveTab = tui.TabWorld
 	worldCities := eng.QueryWorld("en").Cities
 	relocIdx := -1
@@ -1113,35 +1110,8 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	}
 	origCity := eng.QueryHUD("en", "main").CityName
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 2 {
-		t.Fatalf("expected relocate queued with 2 months implementation time, got %+v", m.DecisionQueue)
-	}
-	if eng.QueryHUD("en", "main").CityName != origCity {
-		t.Fatal("expected relocation NOT to happen instantaneously before months elapse")
-	}
-	// Step 1 month -> still in queue (1 month left), still in original city.
-	m.StepOneMonth()
-	m.ActiveOppID = ""
-	for len(eng.State.PendingInterrupts) > 0 {
-		intr := eng.State.PendingInterrupts[0]
-		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
-	}
-	m.CloseModal("interrupt")
-	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 1 {
-		t.Fatalf("expected 1 month remaining after 1 tick, got %+v", m.DecisionQueue)
-	}
-	// Step 2nd month -> resolve any interrupting storylet via UI so flushReadyDecision executes relocation!
-	m.StepOneMonth()
-	m.ActiveOppID = ""
-	for len(eng.State.PendingInterrupts) > 0 {
-		m.OpenModal("interrupt")
-		m.InterruptCursor = 0
-		m.Update(keyRune('1'))
-	}
-	m.CloseModal("interrupt")
-	if len(m.DecisionQueue) != 0 || eng.QueryHUD("en", "main").CityName == origCity {
-		t.Fatalf("expected relocation executed after 2 months, queue=%d city=%s", len(m.DecisionQueue), eng.QueryHUD("en", "main").CityName)
+	if eng.QueryHUD("en", "main").CityName == origCity {
+		t.Fatalf("expected relocation applied immediately on confirm (UP-68), city still %s", origCity)
 	}
 
 	// 3. Brand-new Opportunity auto-opens as modal (pausing playback with auto-resume) and auto-resumes on choice!
@@ -3438,21 +3408,10 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdBuyItem || m.ActivePreview == nil || !m.ActivePreview.Valid {
 		t.Fatalf("expected valid CmdBuyItem preview from PlansModal, got cmd=%+v prev=%+v status=%q", m.PendingCmd, m.ActivePreview, m.StatusMsg)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm enrollment (queues 1-month decision)
-	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].Cmd.Type != sim.CmdBuyItem {
-		t.Fatalf("expected CmdBuyItem queued in DecisionQueue, got %+v", m.DecisionQueue)
-	}
-	m.StepOneMonth()
-	m.ActiveOppID = ""
-	for len(eng.State.PendingInterrupts) > 0 {
-		m.OpenModal("interrupt")
-		m.InterruptCursor = 0
-		m.Update(keyRune('1'))
-	}
-	m.CloseModal("interrupt")
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm enrollment (executes immediately via Apply, UP-68)
 	svAfter := eng.QuerySubscriptions("en")
 	if len(svAfter.ActivePlans) != 1 {
-		t.Fatalf("expected 1 active plan after 1-month PlansModal enroll, got %d", len(svAfter.ActivePlans))
+		t.Fatalf("expected 1 active plan immediately after PlansModal enroll, got %d", len(svAfter.ActivePlans))
 	}
 
 	m.OpenPlansModal()

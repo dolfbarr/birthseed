@@ -173,6 +173,11 @@ func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.popModal("housing")
 		m.HousingNotice = ""
 		return m, m.queuePreview(env)
+	case "r":
+		m.popModal("housing")
+		m.HousingNotice = ""
+		m.OpenSanctuaryModal(2)
+		return m, nil
 	case "w":
 		raw, _ := sim.MarshalPayload(sim.ApplyWelfarePayload{Program: sim.WelfareProgramBasicAid})
 		env := kernel.CommandEnvelope{Type: sim.CmdApplyWelfare, Payload: raw}
@@ -355,6 +360,11 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		bx += w + 1
 	}
 	addBarBtn(confirmBtn, confirmSt, "enter")
+	sancBtn := m.tr("ui.tui.housing.sanctuary_btn")
+	if compact {
+		sancBtn = m.tr("ui.tui.housing.sanctuary_btn_c")
+	}
+	addBarBtn(sancBtn, m.Theme.Badge, "r")
 	if hs.CanFamilyShelter {
 		shBtn := pickLang(ru, "[S: Family Shelter]", "[S: К родителям]")
 		if compact {

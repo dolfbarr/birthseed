@@ -74,3 +74,28 @@ Never violate the unidirectional dependency graph:
 - **Explicit Allowlist Only for Platform-Native Exceptions**: Only strictly platform-native capabilities (e.g., terminal ASCII/Nerd-Font/mouse toggles in TUI; WebAudio procedural soundscape, Electron native file/PDF dialogs, and Steamworks bridge in Desktop) may exist in a single client, and each exception MUST be documented in `docs/engineering/TUI_DESKTOP_PARITY_AND_PLAYTEST_MASTER_LOG.md` (and the automated parity test allowlist once `v2.23.2` lands).
 - **No Read-Only Stubs or Raw JSON Fallbacks**: Never ship a feature as interactive controls in one client and a read-only summary or raw `{}` JSON textarea in the other. Every actionable domain panel must expose direct, localized, form-driven controls in both clients.
 - **Dual-Client Verification Gate**: Any PR adding or modifying player-facing mechanics MUST pass Go tests (`make check`), TUI tests/screenshots, WebUI JS unit + Chromium E2E (`>= 80%` V8 line coverage), and real-Electron Desktop E2E tests before merging.
+
+---
+
+## 7. Human-Readable Errors & Pre-Click Availability Contract (`UP-71`)
+
+- **Zero Developer Error Leaks in Player UI**: Never surface raw Go `fmt.Errorf` strings, `err.Error()`, `sim:` prefixes, snake_case internal IDs (e.g. `unknown transition step`, `civic_party_not_found_or_banned`), or unlocalized English messages in player-facing UI (Desktop, WebUI, or TUI). Unexpected internal or protocol failures MUST return a friendly localized message to the UI while logging technical details strictly to `os.Stderr` or diagnostics logs.
+- **Structured `ActionBlockedError` Codes**: Every `ActionBlockedError` MUST carry a pack-backed `Code` (`modern.err.*` present in both `en` and `ru` locale packs) or structured metadata (`Status`, `MinAge`/`MaxAge`, `RequiredMinor`/`RequiredCcy`, `CooldownMonths`, `PrereqKey` / bilingual `PrereqTextEN`+`PrereqTextRU`). Never rely on raw passthrough `unavailable_detail` strings.
+- **Pre-Click Availability Gating (`T1` / `T2`)**: Gate interactive buttons and actions before the player clicks using `Engine.Preview` / shared availability projections:
+  - **T1 (Hide)**: Hide structurally irrelevant controls (e.g., underage adult actions, inapplicable regimes, zero-land homestead controls).
+  - **T2 (Disable + Localized Reason)**: When an action is relevant but blocked by an actionable resource, cooldown, or prerequisite, render it disabled with the exact localized reason (`Need $X`, `Retake in 4m`, `Coastal city required`) rather than letting the user click into an error toast.
+
+---
+
+## 8. Bidirectional Action Reachability Rule (`UP-69`)
+
+- **Universal Command Palette / Action Center Discovery**: Every non-sandbox player-facing simulation command (`sim.Cmd*`) MUST be discoverable and executable through the Action Center / Command Palette in both Desktop and TUI (with typed, localized controls — never raw JSON payloads).
+- **Semantic Direct-UI Home**: Every Action Center / Command Palette item MUST also have a semantic direct-UI home in its domain panel or modal (where reasonable) across BOTH Desktop and TUI so players never have to hunt through a flat command list for core life, finance, world, or social interactions.
+- **Zero Orphan Drift**: Adding a new player command requires wiring both its Action Center entry and its direct-UI home (plus dual-client parity test coverage) in the same PR.
+
+---
+
+## 9. Stitch-First 1:1 Design & Display-First Modal Forms (`UP-19`, `UP-72`)
+
+- **Stitch-First 1:1 Workflow**: Every new or redesigned Desktop screen, panel, modal, or control primitive MUST be designed and approved in **Google Stitch** for BOTH **Light Editorial** and **Obsidian Dark** themes using the canonical `design/tokens.json` / `design/DESIGN.md` design system BEFORE writing production CSS/HTML/JS, and then implemented 1:1 using shared `ui_kit.js` primitives (zero raw hexes, zero ad-hoc inline styles, zero layout shift).
+- **Display-First Canvas, Modal/Drawer Forms**: Primary workspace panels are strictly for scannable status display, KPIs, and clear primary CTAs — NEVER permanently embed sprawling multi-field input forms (e.g. University Enrollment, Mortgage / Property Purchase Calculator, Business Launch, Custom Goal Builder, Dating Profile Editor) inline inside display panels. Open multi-field input forms on demand inside focused, fixed-height modals or drawers (`scrollbar-gutter: stable`, right-aligned `[Cancel] [Primary]` footer).

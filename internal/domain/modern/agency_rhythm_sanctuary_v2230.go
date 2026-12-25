@@ -15,11 +15,11 @@ import (
 const (
 	MaxActiveWhims          = 4
 	MaxRollingWishes        = 3
-	MaxCustomGoals          = 6
-	MaxLifeVows             = 3
+	MaxCustomGoals          = 12
+	MaxLifeVows             = 12
 	MaxMoodlets             = 8
-	MaxActiveRituals        = 4
-	MaxPassionProjects      = 4
+	MaxActiveRituals        = 12
+	MaxPassionProjects      = 12
 	MaxCustomTitleRunes     = 80
 	MaxInscriptionRunes     = 120
 	WeeklyRhythmTotalBlocks = 40
@@ -95,6 +95,7 @@ const (
 	MoodletVowGuilt            = "vow_guilt"
 	MoodletSanctuaryCalm       = "sanctuary_calm"
 	MoodletMagnumOpusPride     = "magnum_opus_pride"
+	MoodletYouthPocketJoy      = "youth_pocket_joy"
 )
 
 // Canonical Magnum Opus Passion Project kinds.
@@ -133,14 +134,15 @@ const (
 
 // ActiveWhim stores one rolling short/medium-term character wish or active fear on PersonComponent (v2.23.0 O1).
 type ActiveWhim struct {
-	ID          string          `json:"id"`
-	Kind        string          `json:"kind"` // "whim" | "fear"
-	TemplateID  string          `json:"template_id"`
-	TargetID    kernel.EntityID `json:"target_id,omitempty"`
-	CreatedTick kernel.Tick     `json:"created_tick"`
-	ExpiresTick kernel.Tick     `json:"expires_tick"`
-	Confronted  bool            `json:"confronted,omitempty"`
-	Fulfilled   bool            `json:"fulfilled,omitempty"`
+	ID            string          `json:"id"`
+	Kind          string          `json:"kind"` // "whim" | "fear"
+	TemplateID    string          `json:"template_id"`
+	TargetID      kernel.EntityID `json:"target_id,omitempty"`
+	CreatedTick   kernel.Tick     `json:"created_tick"`
+	ExpiresTick   kernel.Tick     `json:"expires_tick"`
+	BaselineValue int64           `json:"baseline_value,omitempty"`
+	Confronted    bool            `json:"confronted,omitempty"`
+	Fulfilled     bool            `json:"fulfilled,omitempty"`
 }
 
 // CustomGoal stores a self-authored player goal with target metric and optional deadline (v2.23.0 O1).

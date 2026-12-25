@@ -26,6 +26,11 @@ func Handler(srv *server.Server) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	indexBytes, err := fs.ReadFile(sub, "index.html")
+	if err != nil {
+		return nil, err
+	}
+	indexHTML := string(indexBytes)
 	fileSrv := http.FileServer(http.FS(sub))
 	rpcHandler := srv.Handler()
 
@@ -42,9 +47,17 @@ func Handler(srv *server.Server) (http.Handler, error) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:")
+		w.Header().Set("Content-Security-Policy", buildSameOriginCSP(r.Host))
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			rendered := renderInitialIndexHTML(indexHTML, srv)
+			if r.Method == http.MethodHead {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			_, _ = w.Write([]byte(rendered))
+			return
 		}
 		if strings.HasSuffix(r.URL.Path, ".js") {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -55,6 +68,78 @@ func Handler(srv *server.Server) (http.Handler, error) {
 		}
 		fileSrv.ServeHTTP(w, r)
 	}), nil
+}
+
+func renderInitialIndexHTML(tmpl string, srv *server.Server) string {
+	prefs := srv.CurrentPrefs()
+	lang := "en"
+	if strings.EqualFold(strings.TrimSpace(prefs.Lang), "ru") {
+		lang = "ru"
+	}
+	theme := "light"
+	switch strings.ToLower(strings.TrimSpace(prefs.Theme)) {
+	case "obsidian", "dark":
+		theme = "obsidian"
+	case "light":
+		theme = "light"
+	case "warm-sepia":
+		theme = "warm-sepia"
+	case "midnight-slate":
+		theme = "midnight-slate"
+	case "okabe-ito":
+		theme = "okabe-ito"
+	case "okabe-ito-light":
+		theme = "okabe-ito-light"
+	case "high_contrast":
+		theme = "high_contrast"
+	case "high_contrast_light":
+		theme = "high_contrast_light"
+	}
+	styleAttr := ""
+	if prefs.FontScale >= 90 && prefs.FontScale <= 130 && prefs.FontScale != 100 {
+		switch prefs.FontScale {
+		case 90:
+			styleAttr = ` style="font-size: 90%;"`
+		case 115:
+			styleAttr = ` style="font-size: 115%;"`
+		case 130:
+			styleAttr = ` style="font-size: 130%;"`
+		}
+	}
+	repl := `<html lang="` + lang + `" data-theme="` + theme + `"` + styleAttr + `>`
+	return strings.Replace(tmpl, `<html lang="en" data-theme="light">`, repl, 1)
+}
+
+func buildSameOriginCSP(reqHost string) string {
+	connectSrc := "'self'"
+	if h := sanitizeCSPHost(reqHost); h != "" {
+		connectSrc = "'self' ws://" + h + " wss://" + h
+	}
+	return "default-src 'self'; connect-src " + connectSrc + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; frame-ancestors 'none'; object-src 'none'"
+}
+
+func sanitizeCSPHost(raw string) string {
+	h := strings.TrimSpace(raw)
+	if h == "" || strings.ContainsAny(h, " \t\r\n;,'\"\\/@") {
+		return ""
+	}
+	host, port, err := net.SplitHostPort(h)
+	if err != nil {
+		// Host without port
+		if strings.Contains(h, ":") {
+			return ""
+		}
+		return h
+	}
+	if host == "" || port == "" {
+		return ""
+	}
+	for i := 0; i < len(port); i++ {
+		if port[i] < '0' || port[i] > '9' {
+			return ""
+		}
+	}
+	return net.JoinHostPort(host, port)
 }
 
 // Serve binds addr (enforcing server.ValidateBindConfig loopback/auth rules) and serves the Desktop Companion GUI.

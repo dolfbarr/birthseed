@@ -7,6 +7,7 @@ directories:
   buildResources: build
 files:
   - dist/**/*
+  - build/icon.png
   - package.json
 extraResources:
   - from: resources/bin
@@ -25,9 +26,18 @@ extraResources:
     to: NOTICE
 linux:
   maintainer: "Dolf Barr <dolfbarr@users.noreply.github.com>"
+  icon: build/icons
   category: Game
   synopsis: Deterministic Offline Life & Economic Simulation
   description: Offline, deterministic pure-Go life and economic simulation spanning 186 countries, double-entry SFC accounting, and branching SQLite timelines.
+  desktop:
+    entry:
+      Name: Birthseed
+      GenericName: Life & Economic Simulation
+      Comment: Deterministic Offline Life & Economic Simulation
+      StartupWMClass: Birthseed
+      Categories: Game;Simulation;
+      Keywords: simulation;life;economics;strategy;offline;
   target:
     - target: AppImage
       arch:
@@ -43,6 +53,7 @@ linux:
         - arm64
   artifactName: "birthseed_v${version}_linux_${arch}.${ext}"
 mac:
+  icon: build/icon.png
   category: public.app-category.simulation-games
   # Unsigned / ad-hoc default; CI sets CSC_LINK & APPLE_ID when signing credentials are configured.
   identity: null
@@ -57,6 +68,7 @@ mac:
         - x64
   artifactName: "birthseed_v${version}_macos_${arch}.${ext}"
 win:
+  icon: build/icon.ico
   # Unsigned default; CI sets CSC_LINK when Authenticode signing credentials are configured.
   signAndEditExecutable: false
   target:

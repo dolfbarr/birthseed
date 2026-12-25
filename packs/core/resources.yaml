@@ -1,6 +1,7 @@
 resources:
   - id: usd
     name: US Dollar
+    name_key: core.resource.usd
     symbol: "$"
     kind: currency
     base_fx: 1.0

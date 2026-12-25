@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed v2.24.0 — Launch Hub &amp; Save Manager</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#1B5E3C",
+            "background-light": "#f6f8f7",
+            "background-dark": "#131f19",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #EFECE4;
+      --bg-surface-3: #E5E1D6;
+      --ink: #141413;
+      --muted: #4A4944;
+      --tertiary: #5F5D56;
+      --border-hairline: rgba(148, 143, 132, 0.34);
+      --primary-hover: #14482D;
+      --terracotta: #B44B2A;
+      --positive: #166534;
+      --positive-bg: #ECFDF5;
+      --positive-border: #86EFAC;
+      --negative: #B91C1C;
+      --negative-bg: #FEF2F2;
+      --negative-border: #FCA5A5;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+
+    .font-mono-tabular {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .surface-recessed {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .ink-muted {
+      color: var(--muted);
+    }
+
+    .ink-tertiary {
+      color: var(--tertiary);
+    }
+
+    .btn-primary-editorial {
+      background-color: #1B5E3C;
+      color: #FFFFFF;
+      transition: background-color 150ms ease, transform 150ms ease;
+    }
+    .btn-primary-editorial:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-primary-editorial:active {
+      transform: scale(0.98);
+    }
+
+    .badge-terracotta {
+      background-color: rgba(180, 75, 42, 0.1);
+      color: var(--terracotta);
+      border: 1px solid rgba(180, 75, 42, 0.25);
+    }
+
+    .badge-positive {
+      background-color: var(--positive-bg);
+      color: var(--positive);
+      border: 1px solid var(--positive-border);
+    }
+
+    .btn-danger-ghost {
+      color: var(--negative);
+    }
+    .btn-danger-ghost:hover {
+      background-color: var(--negative-bg);
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+
+    /* Custom subtle scrollbar */
+    .editorial-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .editorial-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 143, 132, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 lg:p-6">
+<!-- 1280x800 Editorial Desktop Showcase Frame -->
+<div class="w-full max-w-[1280px] min-h-[800px] surface-card rounded-xl shadow-sm flex flex-col overflow-hidden" style="background-color: var(--bg-canvas);">
+<!-- Minimal Top Window Chrome (48px, ZERO stacked titlebars, ZERO audio toggles) -->
+<header class="h-12 px-5 flex items-center justify-between border-b shrink-0" style="background-color: var(--bg-surface); border-color: var(--border-hairline);">
+<div class="flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
+<span class="text-xs font-medium tracking-wide ink-muted">Birthseed Workstation</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded flex items-center justify-center ink-muted hover:bg-black/5 transition-colors" title="Minimize" type="button">
+<span class="material-symbols-outlined text-[18px]">minimize</span>
+</button>
+<button class="w-8 h-8 rounded flex items-center justify-center ink-muted hover:bg-black/5 transition-colors" title="Maximize" type="button">
+<span class="material-symbols-outlined text-[16px]">crop_square</span>
+</button>
+<button class="w-8 h-8 rounded flex items-center justify-center ink-muted hover:bg-red-50 hover:text-red-700 transition-colors" title="Close" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</header>
+<!-- Main Split Composition -->
+<div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+<!-- 1. TOP / LEFT — APPLICATION MAIN MENU VIEW (UP-05) -->
+<section class="lg:col-span-6 p-6 lg:p-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r overflow-y-auto editorial-scroll" style="border-color: var(--border-hairline);">
+<div class="space-y-5">
+<!-- Brand Wordmark -->
+<div>
+<h1 class="font-serif-editorial text-4xl font-semibold tracking-tight" style="color: var(--ink);">Birthseed</h1>
+<p class="text-xs mt-1 ink-muted tracking-wide">Deterministic 186-Country Life &amp; Macro Simulation</p>
+</div>
+<!-- Featured Continue Latest Life Card -->
+<div class="surface-card rounded-lg p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider ink-tertiary">Continue Latest Life</span>
+<span class="badge-positive text-[11px] font-mono-tabular font-medium px-2 py-0.5 rounded-full">Gen 2</span>
+</div>
+<div class="mb-3.5">
+<h2 class="font-serif-editorial text-xl font-medium" style="color: var(--ink);">Elena Moretti</h2>
+<p class="font-mono-tabular text-xs ink-muted mt-1 leading-relaxed">
+                Age 34 · 2060-04 · Milan, Italy · Senior Architect · <span class="font-semibold" style="color: var(--ink);">€248,400</span>
+</p>
+</div>
+<button class="btn-primary-editorial w-full py-2.5 px-4 rounded-lg text-sm font-medium flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+<span>Continue Life</span>
+</button>
+</div>
+<!-- Vertical Navigation Buttons -->
+<nav class="space-y-1">
+<button class="w-full text-left px-3 py-2.5 rounded-lg flex items-start gap-3 hover:bg-black/[0.04] transition-colors group" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary mt-0.5">add_circle</span>
+<div>
+<div class="text-sm font-medium" style="color: var(--ink);">New Life</div>
+<div class="text-[11px] ink-tertiary">Random Birth / Constructor / Scenarios / Weekly Challenge</div>
+</div>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 bg-primary/[0.07] text-primary font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+<span class="text-sm">Saved Lives &amp; Load</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 hover:bg-black/[0.04] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px] ink-muted">emoji_events</span>
+<span class="text-sm font-medium" style="color: var(--ink);">Hall of Fame &amp; Past Lives</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 hover:bg-black/[0.04] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px] ink-muted">settings</span>
+<span class="text-sm font-medium" style="color: var(--ink);">Settings</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 hover:bg-black/[0.04] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px] ink-muted">translate</span>
+<span class="text-sm font-medium" style="color: var(--ink);">Mods &amp; Language Packs</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 hover:bg-black/[0.04] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px] ink-muted">menu_book</span>
+<span class="text-sm font-medium" style="color: var(--ink);">Tutorial &amp; Guide</span>
+</button>
+</nav>
+</div>
+<!-- Quiet Ghost Exit -->
+<div class="pt-4 mt-4 border-t flex items-center justify-between" style="border-color: var(--border-hairline);">
+<button class="px-3 py-1.5 rounded text-xs font-medium ink-muted hover:text-red-700 hover:bg-red-50/60 transition-colors flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">logout</span>
+<span>Exit</span>
+</button>
+<span class="font-mono-tabular text-[11px] ink-tertiary">186 Countries · Macro v4</span>
+</div>
+</section>
+<!-- RIGHT COLUMN: Editorial Showcase + Attached Save & Load Manager Modal (UP-59) -->
+<section class="lg:col-span-6 p-6 lg:p-7 flex flex-col gap-5 overflow-y-auto editorial-scroll" style="background-color: var(--bg-surface-2);">
+<!-- Right Editorial Showcase Panel (Weekly Challenge + Dynasty Legacy Ledger) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 shrink-0">
+<!-- Live Weekly Challenge Card -->
+<div class="surface-card rounded-lg p-4 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] font-semibold uppercase tracking-wider ink-tertiary">Weekly Challenge</span>
+<span class="badge-terracotta font-mono-tabular text-[11px] font-medium px-2 py-0.5 rounded-full">2026-W52</span>
+</div>
+<h3 class="font-serif-editorial text-base font-medium leading-snug" style="color: var(--ink);">The Lisbon Maritime Revival</h3>
+<p class="text-xs ink-muted mt-1.5 leading-relaxed">
+                Born in 1998 Portugal during euro convergence. Build a €1.2M logistics &amp; clean-port endowment before age 60.
+              </p>
+</div>
+<div class="mt-3 pt-2.5 border-t flex items-center justify-between" style="border-color: var(--border-hairline);">
+<span class="font-mono-tabular text-[11px] ink-tertiary">Seed: PT-98-W52</span>
+<button class="px-2.5 py-1 rounded border text-xs font-medium hover:bg-black/5 transition-colors flex items-center gap-1" id="copy-challenge-btn" style="border-color: var(--border-hairline); color: var(--ink);" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span id="copy-challenge-label">Copy Code</span>
+</button>
+</div>
+</div>
+<!-- Dynasty Legacy Ledger -->
+<div class="surface-card rounded-lg p-4 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2.5">
+<span class="text-[11px] font-semibold uppercase tracking-wider ink-tertiary">Dynasty Legacy Ledger</span>
+<span class="font-mono-tabular text-[11px] ink-tertiary">3 Recent</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center justify-between text-xs py-1 border-b" style="border-color: var(--border-hairline);">
+<div>
+<div class="font-medium" style="color: var(--ink);">Matteo Moretti</div>
+<div class="text-[11px] ink-tertiary font-mono-tabular">1948–2029 (81y)</div>
+</div>
+<div class="text-right">
+<div class="font-mono-tabular font-medium" style="color: var(--positive);">€612,000</div>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-black/5 ink-muted">Civic Builder</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs py-1 border-b" style="border-color: var(--border-hairline);">
+<div>
+<div class="font-medium" style="color: var(--ink);">Kenji Takahashi</div>
+<div class="text-[11px] ink-tertiary font-mono-tabular">1972–2056 (84y)</div>
+</div>
+<div class="text-right">
+<div class="font-mono-tabular font-medium" style="color: var(--positive);">¥148.2M</div>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-black/5 ink-muted">Industrialist</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs py-1">
+<div>
+<div class="font-medium" style="color: var(--ink);">Amara Okafor</div>
+<div class="text-[11px] ink-tertiary font-mono-tabular">1990–2051 (61y)</div>
+</div>
+<div class="text-right">
+<div class="font-mono-tabular font-medium" style="color: var(--positive);">$420,500</div>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-black/5 ink-muted">Diplomat</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. BOTTOM / RIGHT — ATTACHED SAVE & LOAD MANAGER MODAL (UP-59) -->
+<div class="surface-card rounded-xl shadow-sm flex-1 flex flex-col overflow-hidden">
+<!-- Modal Header -->
+<div class="px-4 py-3 border-b flex items-center justify-between gap-2" style="border-color: var(--border-hairline);">
+<h2 class="font-serif-editorial text-base font-medium" style="color: var(--ink);">
+              Saved Lives &amp; Timelines <span class="ink-tertiary font-sans text-xs font-normal">· Auto-Discovered on Disk</span>
+</h2>
+<button class="btn-primary-editorial px-2.5 py-1.5 rounded-lg text-xs font-medium shrink-0 flex items-center gap-1" type="button">
+<span>+ New Manual Save</span>
+</button>
+</div>
+<!-- Search & Filter Pills -->
+<div class="px-4 py-2.5 border-b space-y-2.5" style="background-color: var(--bg-canvas); border-color: var(--border-hairline);">
+<div class="relative">
+<span class="material-symbols-outlined text-[16px] ink-tertiary absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border bg-white focus:outline-none focus:ring-1 focus:ring-primary" id="save-search" placeholder="Filter by name, city, or career..." style="border-color: var(--border-hairline);" type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-1.5" id="filter-pills">
+<button class="filter-pill active-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-primary text-white transition-colors" data-filter="All" type="button">All</button>
+<button class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border ink-muted hover:bg-black/5 transition-colors" data-filter="Quicksave" style="border-color: var(--border-hairline);" type="button">Quicksaves F5</button>
+<button class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border ink-muted hover:bg-black/5 transition-colors" data-filter="Autosave" style="border-color: var(--border-hairline);" type="button">Autosaves</button>
+<button class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border ink-muted hover:bg-black/5 transition-colors" data-filter="Manual" style="border-color: var(--border-hairline);" type="button">Manual</button>
+<button class="filter-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border ink-muted hover:bg-black/5 transition-colors" data-filter="Ironman" style="border-color: var(--border-hairline);" type="button">Ironman</button>
+</div>
+</div>
+<!-- Save Cards List -->
+<div class="p-3 space-y-2.5 overflow-y-auto editorial-scroll flex-1" id="save-cards-list">
+<!-- Card 1 -->
+<div class="save-card surface-card rounded-lg p-3 transition-colors hover:border-black/25" data-search="elena moretti milan italy senior architect" data-type="Quicksave">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-medium text-sm" style="color: var(--ink);">Elena Moretti</span>
+<span class="badge-positive text-[10px] font-mono-tabular px-1.5 py-0.5 rounded">Gen 2</span>
+<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-black/5 ink-muted">Quicksave</span>
+</div>
+<div class="text-xs ink-muted mt-0.5">
+                    Milan, Italy · Senior Architect
+                  </div>
+<div class="font-mono-tabular text-[11px] ink-tertiary mt-1">
+                    Age 34 · 2060-04 · <span class="font-semibold" style="color: var(--ink);">€248,400</span> · Saved 2m ago
+                  </div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="btn-primary-editorial px-2.5 py-1 rounded text-xs font-medium" type="button">Load</button>
+<button class="px-2 py-1 rounded border text-xs font-medium ink-muted hover:bg-black/5" style="border-color: var(--border-hairline);" type="button">Rename</button>
+<button class="trash-btn btn-danger-ghost p-1 rounded transition-colors" title="Delete Save" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="save-card surface-card rounded-lg p-3 transition-colors hover:border-black/25" data-search="lukas lindqvist stockholm sweden biotech researcher" data-type="Autosave">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-medium text-sm" style="color: var(--ink);">Lukas Lindqvist</span>
+<span class="badge-positive text-[10px] font-mono-tabular px-1.5 py-0.5 rounded">Gen 1</span>
+<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-black/5 ink-muted">Autosave</span>
+</div>
+<div class="text-xs ink-muted mt-0.5">
+                    Stockholm, Sweden · Biotech Researcher
+                  </div>
+<div class="font-mono-tabular text-[11px] ink-tertiary mt-1">
+                    Age 47 · 2049-11 · <span class="font-semibold" style="color: var(--ink);">kr 4,120,000</span> · Saved 1h ago
+                  </div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="btn-primary-editorial px-2.5 py-1 rounded text-xs font-medium" type="button">Load</button>
+<button class="px-2 py-1 rounded border text-xs font-medium ink-muted hover:bg-black/5" style="border-color: var(--border-hairline);" type="button">Rename</button>
+<button class="trash-btn btn-danger-ghost p-1 rounded transition-colors" title="Delete Save" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="save-card surface-card rounded-lg p-3 transition-colors hover:border-black/25" data-search="mateo silva lisbon portugal maritime logistics" data-type="Manual">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-medium text-sm" style="color: var(--ink);">Mateo Silva</span>
+<span class="badge-positive text-[10px] font-mono-tabular px-1.5 py-0.5 rounded">Gen 1</span>
+<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-black/5 ink-muted">Manual</span>
+</div>
+<div class="text-xs ink-muted mt-0.5">
+                    Lisbon, Portugal · Maritime Logistics
+                  </div>
+<div class="font-mono-tabular text-[11px] ink-tertiary mt-1">
+                    Age 52 · 2050-08 · <span class="font-semibold" style="color: var(--ink);">€895,200</span> · Saved yesterday
+                  </div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="btn-primary-editorial px-2.5 py-1 rounded text-xs font-medium" type="button">Load</button>
+<button class="px-2 py-1 rounded border text-xs font-medium ink-muted hover:bg-black/5" style="border-color: var(--border-hairline);" type="button">Rename</button>
+<button class="trash-btn btn-danger-ghost p-1 rounded transition-colors" title="Delete Save" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="save-card surface-card rounded-lg p-3 transition-colors hover:border-black/25" data-search="claire dubois lyon france civil magistrate" data-type="Ironman">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-medium text-sm" style="color: var(--ink);">Claire Dubois</span>
+<span class="badge-positive text-[10px] font-mono-tabular px-1.5 py-0.5 rounded">Gen 3</span>
+<span class="badge-terracotta text-[10px] font-medium px-1.5 py-0.5 rounded">Ironman</span>
+</div>
+<div class="text-xs ink-muted mt-0.5">
+                    Lyon, France · Civil Magistrate
+                  </div>
+<div class="font-mono-tabular text-[11px] ink-tertiary mt-1">
+                    Age 61 · 2074-02 · <span class="font-semibold" style="color: var(--ink);">€512,900</span> · Saved 3d ago
+                  </div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="btn-primary-editorial px-2.5 py-1 rounded text-xs font-medium" type="button">Load</button>
+<button class="px-2 py-1 rounded border text-xs font-medium ink-muted hover:bg-black/5" style="border-color: var(--border-hairline);" type="button">Rename</button>
+<button class="trash-btn btn-danger-ghost p-1 rounded transition-colors" title="Delete Save" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Clean Quiet Footer (32px) with single version stamp -->
+<footer class="h-8 px-5 flex items-center justify-between border-t shrink-0" style="background-color: var(--bg-surface); border-color: var(--border-hairline);">
+<div class="flex items-center gap-3 text-[11px] ink-tertiary">
+<span><kbd class="font-mono-tabular px-1 py-0.5 rounded border text-[10px]" style="border-color: var(--border-hairline);">F5</kbd> Quicksave</span>
+<span><kbd class="font-mono-tabular px-1 py-0.5 rounded border text-[10px]" style="border-color: var(--border-hairline);">Ctrl+K</kbd> Command Palette</span>
+</div>
+<div class="font-mono-tabular text-[11px] ink-tertiary">Birthseed v2.24.0</div>
+</footer>
+</div>
+<script>
+    // Copy Weekly Challenge Code feedback
+    const copyBtn = document.getElementById('copy-challenge-btn');
+    const copyLabel = document.getElementById('copy-challenge-label');
+    if (copyBtn && copyLabel) {
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText('PT-98-W52').catch(() => {});
+        }
+        copyLabel.textContent = 'Copied';
+        setTimeout(() => {
+          copyLabel.textContent = 'Copy Code';
+        }, 1600);
+      });
+    }
+
+    // Filter pills & Search logic for Save & Load Manager
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const searchInput = document.getElementById('save-search');
+    const saveCards = document.querySelectorAll('.save-card');
+    let currentFilter = 'All';
+
+    function applyFilters() {
+      const query = (searchInput.value || '').trim().toLowerCase();
+      saveCards.forEach(card => {
+        const type = card.getAttribute('data-type');
+        const haystack = card.getAttribute('data-search') || '';
+        const matchesType = currentFilter === 'All' || type === currentFilter;
+        const matchesSearch = !query || haystack.includes(query);
+        card.style.display = (matchesType && matchesSearch) ? '' : 'none';
+      });
+    }
+
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        filterPills.forEach(p => {
+          p.classList.remove('bg-primary', 'text-white');
+          p.classList.add('bg-white', 'border', 'ink-muted');
+        });
+        pill.classList.add('bg-primary', 'text-white');
+        pill.classList.remove('bg-white', 'border', 'ink-muted');
+        currentFilter = pill.getAttribute('data-filter');
+        applyFilters();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilters);
+    }
+
+    // Trash confirmation guard
+    document.querySelectorAll('.trash-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.confirming === 'true') {
+          const card = btn.closest('.save-card');
+          if (card) card.remove();
+        } else {
+          btn.dataset.confirming = 'true';
+          btn.innerHTML = '<span class="text-[11px] font-medium px-1">Confirm?</span>';
+          setTimeout(() => {
+            if (document.body.contains(btn)) {
+              btn.dataset.confirming = 'false';
+              btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">delete</span>';
+            }
+          }, 2500);
+        }
+      });
+    });
+  </script>
+</body></html>

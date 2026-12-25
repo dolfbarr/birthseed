@@ -327,10 +327,16 @@ func TestV0112ScholarshipsProAthleteSenescenceCreativeAndChess(t *testing.T) {
 	pcAth.AgeYears = 44
 	pcAth.BirthTick = ws.Clock.Tick - 44*12
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcAth)
-	v0112StepTicks(t, eng, 1)
-	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
+	var carAfter modern.CareerComponent
+	for step := 0; step < 36; step++ {
+		v0112StepTicks(t, eng, 1)
+		carAfter, _, _ = kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
+		if carAfter.EmployerID == 0 {
+			break
+		}
+	}
 	if carAfter.EmployerID != 0 {
-		t.Fatalf("expected Age 37 pro athlete to retire automatically, got employer=%d", carAfter.EmployerID)
+		t.Fatalf("expected Age 44+ pro athlete to retire organically via senescence curve, got employer=%d", carAfter.EmployerID)
 	}
 	rawCoach, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "youth_coach"})
 	if prevCoach := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawCoach}); !prevCoach.Valid {

@@ -127,8 +127,8 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 	if m.ElderCareTab == 0 {
 		if len(ov.Parents) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
-				"No living parents on record.",
-				"Живых родителей в семейном списке нет.",
+				"No aging parents currently need elder care.",
+				"Пожилых родителей, нуждающихся в уходе, сейчас нет.",
 			)))
 		} else {
 			m.ElderCareParentCursor = clampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)
@@ -160,8 +160,8 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 				pickLang(ru, "Age", "Возраст"), ov.ActorAge,
 				pickLang(ru, "Care Need", "Потребность"), ov.CareNeedText,
 				pickLang(ru, "Quality", "Качество"), ov.SelfCareQuality*100)),
-			m.Theme.Value.Render(fmt.Sprintf("%s: %s (%s/mo)",
-				pickLang(ru, "Current Arrangement", "Текущий режим"), ov.SelfCareModeText, ov.SelfCareCostText)),
+			m.Theme.Value.Render(fmt.Sprintf("%s: %s (%s%s)",
+				pickLang(ru, "Current Arrangement", "Текущий режим"), ov.SelfCareModeText, ov.SelfCareCostText, m.tr("ui.tui.per_mo"))),
 			m.Theme.Value.Render(fmt.Sprintf("%s: %s ([R] %s)",
 				pickLang(ru, "Physio & Cognitive Rehab", "ЛФК и когнитивная терапия"),
 				pickLang(ru, boolText(ov.PhysioActive, "Active", "Inactive"), boolText(ov.PhysioActive, "Активна", "Выкл.")),

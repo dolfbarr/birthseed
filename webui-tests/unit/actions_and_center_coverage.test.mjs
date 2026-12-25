@@ -369,7 +369,9 @@ test('render_center.js exercises education studio, housing owned properties/sanc
     },
     credentials: { items: [{ group: 'available', def_id: 'cfa', name: 'CFA', price: M(120000), owned: false, blocked: false }] },
   }, onApply, () => {}, { onRefreshEducation: () => {} });
-  assert.ok(lifeWrap.innerHTML.includes('education-enrollment-studio'));
+  assert.ok(lifeWrap.innerHTML.includes('education-overview-card'));
+  assert.ok(lifeWrap.innerHTML.includes('career-roadmap-card'));
+  assert.ok(lifeWrap.innerHTML.includes('credentials-3tab-card'));
 
   // Housing with owned property, loan, lease options, mortgage presets, sanctuary rooms & homestead
   renderLifeGroup('housing', {
@@ -401,7 +403,8 @@ test('render_center.js exercises education studio, housing owned properties/sanc
       },
     },
   }, onApply, () => {}, { onRefreshPropertyQuote: () => {} });
-  assert.ok(lifeWrap.innerHTML.includes('property-mortgage-studio'));
+  assert.ok(lifeWrap.innerHTML.includes('property-acquisition-card'));
+  assert.ok(lifeWrap.innerHTML.includes('btn-open-property-buy'));
 
   // Benchmarks
   renderLifeGroup('benchmarks', {
@@ -774,10 +777,23 @@ test('render_profile identity view covers typology aspiration pairs, child activ
       }, (c, p) => applied.push([c, p]), (k) => opened.push(k), {
         lang, typology, aspiration_pairs: pairs, darkMode: age % 2 === 0, onSaveAspiration: () => {},
       });
+      assert.ok(wrap.innerHTML.includes('Swiss German'), `profile (${lang}, age ${age}) must render heritage`);
+      assert.ok(wrap.innerHTML.includes('German') && wrap.innerHTML.includes('English'), `profile (${lang}, age ${age}) must render languages`);
+      assert.ok(wrap.innerHTML.includes('GBKC'), `profile (${lang}, age ${age}) must render typology archetype code`);
+      if (age === 10) {
+        assert.ok(wrap.innerHTML.includes('data-child-act='), `age 10 (${lang}) must render childhood activity controls`);
+      }
+      if (age === 40) {
+        assert.ok(wrap.innerHTML.includes('data-prof-act="opt_out_church_tax"'), `age 40 (${lang}) must render church tax opt-out control`);
+      }
+      if (age === 70) {
+        assert.ok(wrap.innerHTML.includes('data-ret-pursuit='), `age 70 (${lang}) must render retirement pursuit controls`);
+      }
     }
     renderProfileIdentityView(wrap, null, () => {}, () => {}, { lang });
+    assert.ok(wrap.innerHTML.length > 0, `null profile fallback (${lang}) must render safe empty card`);
   }
-  assert.ok(opened.length + applied.length >= 0);
+  assert.ok(Array.isArray(opened) && Array.isArray(applied), 'callbacks must remain valid arrays');
 });
 
 test('tutorial coaching tips cover overload, debt, job search & investing rules plus inactive controller guards', () => {

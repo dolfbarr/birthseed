@@ -75,6 +75,7 @@ func LoadLayered(opts LoadOptions) (*LoadedBundle, error) {
 
 	// 2. Discover disk packs inside each --pack-dir jailed via os.OpenRoot (Go 1.24+ symlink jail).
 	var diskIDs []string
+	var manifestBytes int64
 	for _, rawDir := range opts.PackDirs {
 		dir := strings.TrimSpace(rawDir)
 		if dir == "" {
@@ -94,8 +95,11 @@ func LoadLayered(opts LoadOptions) (*LoadedBundle, error) {
 		// Check if root itself is a single pack (contains pack.yaml).
 		if st, statErr := fs.Stat(rootFS, "pack.yaml"); statErr == nil && st.Mode().IsRegular() {
 			var m PackManifest
-			if err := decodeStrictYAMLWithLimit(rootFS, "pack.yaml", &m, limits.MaxSingleFileBytes, nil); err != nil {
+			if err := decodeStrictYAMLWithLimit(rootFS, "pack.yaml", &m, limits.MaxSingleFileBytes, &manifestBytes); err != nil {
 				return nil, fmt.Errorf("load disk pack manifest %s: %w", dir, err)
+			}
+			if manifestBytes > limits.MaxTotalBundleBytes {
+				return nil, fmt.Errorf("pack manifests exceed maximum byte budget (%d > %d)", manifestBytes, limits.MaxTotalBundleBytes)
 			}
 			if err := registerDiskPack(sources, &diskIDs, PackSource{
 				ID: m.ID, FS: rootFS, SubDir: ".", Origin: "disk", DiskPath: absDir, Manifest: m,
@@ -124,8 +128,11 @@ func LoadLayered(opts LoadOptions) (*LoadedBundle, error) {
 				return nil, fmt.Errorf("%w: %s is not a regular file", ErrPathEscape, manifestPath)
 			}
 			var m PackManifest
-			if err := decodeStrictYAMLWithLimit(rootFS, manifestPath, &m, limits.MaxSingleFileBytes, nil); err != nil {
+			if err := decodeStrictYAMLWithLimit(rootFS, manifestPath, &m, limits.MaxSingleFileBytes, &manifestBytes); err != nil {
 				return nil, fmt.Errorf("load disk pack manifest %s/%s: %w", dir, sub, err)
+			}
+			if manifestBytes > limits.MaxTotalBundleBytes {
+				return nil, fmt.Errorf("pack manifests exceed maximum byte budget (%d > %d)", manifestBytes, limits.MaxTotalBundleBytes)
 			}
 			if err := registerDiskPack(sources, &diskIDs, PackSource{
 				ID: m.ID, FS: rootFS, SubDir: sub, Origin: "disk", DiskPath: filepath.Join(absDir, sub), Manifest: m,
@@ -348,8 +355,12 @@ func loadFromSources(sources map[string]PackSource, engineVersion string, limits
 				applyTombstones(bundle, m.Tombstones)
 			}
 			if m.Ruleset != "" {
+				cleanRuleset, rErr := sanitizePackRelativePath(m.Ruleset)
+				if rErr != nil {
+					return nil, fmt.Errorf("pack %s ruleset %q: %w", id, m.Ruleset, rErr)
+				}
 				var rs modern.WorldRuleset
-				if err := decodeStrictYAMLWithLimit(fsys, joinPackPath(dir, m.Ruleset), &rs, limits.MaxSingleFileBytes, &totalBytes); err != nil {
+				if err := decodeStrictYAMLWithLimit(fsys, joinPackPath(dir, cleanRuleset), &rs, limits.MaxSingleFileBytes, &totalBytes); err != nil {
 					return nil, fmt.Errorf("pack %s ruleset %s: %w", id, m.Ruleset, err)
 				}
 				bundle.RulesetDef = &rs
@@ -785,6 +796,60 @@ func checkCollectionCap(name string, count, capLimit int) error {
 	return nil
 }
 
+const (
+	maxYAMLNodes   = 250_000
+	maxYAMLAliases = 256
+	maxYAMLDepth   = 64
+)
+
+func sanitizePackRelativePath(rel string) (string, error) {
+	trimmed := strings.TrimSpace(rel)
+	if trimmed == "" || strings.Contains(trimmed, "\\") {
+		return "", fmt.Errorf("%w: invalid relative path %q", ErrPathEscape, rel)
+	}
+	cleaned := path.Clean(trimmed)
+	if path.IsAbs(cleaned) || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+		return "", fmt.Errorf("%w: path traversal %q", ErrPathEscape, rel)
+	}
+	return cleaned, nil
+}
+
+func validateYAMLAliasBudget(root *yaml.Node) error {
+	if root == nil {
+		return nil
+	}
+	nodes := 0
+	aliases := 0
+	var walk func(n *yaml.Node, depth int) error
+	walk = func(n *yaml.Node, depth int) error {
+		if n == nil {
+			return nil
+		}
+		if depth > maxYAMLDepth {
+			return fmt.Errorf("yaml nesting depth exceeds %d", maxYAMLDepth)
+		}
+		nodes++
+		if nodes > maxYAMLNodes {
+			return fmt.Errorf("yaml node count exceeds %d", maxYAMLNodes)
+		}
+		if n.Kind == yaml.AliasNode {
+			aliases++
+			if aliases > maxYAMLAliases {
+				return fmt.Errorf("yaml alias count exceeds %d (possible alias bomb)", maxYAMLAliases)
+			}
+			// Do not recurse into n.Alias target to avoid exponential traversal while still bounding alias expansion.
+			return nil
+		}
+		for _, child := range n.Content {
+			if err := walk(child, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return walk(root, 0)
+}
+
 func decodeStrictYAMLWithLimit(fsys fs.FS, filePath string, out any, maxBytes int64, totalBytes *int64) error {
 	st, err := fs.Stat(fsys, filePath)
 	if err != nil {
@@ -808,6 +873,13 @@ func decodeStrictYAMLWithLimit(fsys fs.FS, filePath string, out any, maxBytes in
 	}
 	if totalBytes != nil {
 		*totalBytes += int64(len(raw))
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal(raw, &root); err != nil {
+		return fmt.Errorf("decode %s: %w", filePath, err)
+	}
+	if err := validateYAMLAliasBudget(&root); err != nil {
+		return fmt.Errorf("decode %s: %w", filePath, err)
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)

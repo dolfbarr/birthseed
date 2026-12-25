@@ -336,7 +336,7 @@ jobs:
               exit 1
             fi
           done
-          (cd release-assets && LC_ALL=C sha256sum birthseed_${tag}_*.tar.gz birthseed_${tag}_*.zip birthseed_${tag}_*.AppImage birthseed_${tag}_*.deb birthseed_${tag}_*.dmg birthseed_${tag}_*.exe "birthseed_${tag}.cdx.json" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd release-assets && LC_ALL=C sha256sum birthseed_${tag}_*.tar.gz birthseed_${tag}_*.zip birthseed_${tag}_*.AppImage birthseed_${tag}_*.deb birthseed_${tag}_*.rpm birthseed_${tag}_*.dmg birthseed_${tag}_*.exe "birthseed_${tag}.cdx.json" > SHA256SUMS.txt && cat SHA256SUMS.txt)
           python3 .ci-scripts/scripts/extract_changelog.py "$version" target-repo/CHANGELOG.md release-notes.md
           if [ ! -s release-notes.md ]; then
             echo "Automated release build for Birthseed \`$tag\`." > release-notes.md
@@ -373,6 +373,7 @@ jobs:
             release-assets/birthseed_*.zip
             release-assets/birthseed_*.AppImage
             release-assets/birthseed_*.deb
+            release-assets/birthseed_*.rpm
             release-assets/birthseed_*.dmg
             release-assets/birthseed_*.exe
             release-assets/birthseed_*.cdx.json

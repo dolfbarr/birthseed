@@ -75,38 +75,51 @@ type SessionHelloDTO struct {
 	Capabilities      []string          `json:"capabilities"`
 }
 
+// AutopilotMilestonesDTO mirrors config.AutopilotMilestones over JSON-RPC.
+type AutopilotMilestonesDTO struct {
+	MarriageOrProposal      bool `json:"marriage_or_proposal"`
+	ChildBirthOrAdoption    bool `json:"child_birth_or_adoption"`
+	UniversityGraduation    bool `json:"university_graduation"`
+	LayoffOrTermination     bool `json:"layoff_or_termination"`
+	ArrestIndictmentAudit   bool `json:"arrest_indictment_audit"`
+	InternationalRelocation bool `json:"international_relocation"`
+	ChronicIllnessOrCrisis  bool `json:"chronic_illness_or_crisis"`
+	DeathOrHeirSelection    bool `json:"death_or_heir_selection"`
+}
+
 // SessionPrefsDTO mirrors user presentation preferences negotiated for the session.
 type SessionPrefsDTO struct {
-	Lang                      string `json:"lang"`
-	DisplayCurrency           string `json:"display_currency"`
-	DisplayPriceBasis         string `json:"display_price_basis,omitempty"` // "nominal" | "real_2026"
-	Units                     string `json:"units"`
-	Theme                     string `json:"theme,omitempty"`
-	ContentFilter             string `json:"content_filter,omitempty"`
-	LeaveOutFrighteningScenes *bool  `json:"leave_out_frightening_scenes,omitempty"`
-	PauseAndReflect           *bool  `json:"pause_and_reflect,omitempty"`
-	HideDecisionCardsAuto     *bool  `json:"hide_decision_cards_auto,omitempty"`
-	DefaultPlaySpeed          int    `json:"default_play_speed,omitempty"`
-	BreakReminderMinutes      int    `json:"break_reminder_minutes,omitempty"`
-	FontScale                 int    `json:"font_scale,omitempty"`
-	TutorialCompleted         *bool  `json:"tutorial_completed,omitempty"`
-	TutorialHintsEnabled      *bool  `json:"tutorial_hints_enabled,omitempty"`
-	AudioEnabled              *bool  `json:"audio_enabled,omitempty"`
-	MasterVolume              *int   `json:"master_volume,omitempty"`
-	MusicVolume               *int   `json:"music_volume,omitempty"`
-	SFXVolume                 *int   `json:"sfx_volume,omitempty"`
-	AutoInvestMode            string `json:"auto_invest_mode,omitempty"`
-	AutoInvestBasis           string `json:"auto_invest_basis,omitempty"`
-	AutoInvestPct             int    `json:"auto_invest_pct,omitempty"`
-	AutoInvestReserveMonths   int    `json:"auto_invest_reserve_months,omitempty"`
-	DefaultCadence            string `json:"default_cadence,omitempty"`
-	StorytellerPreset         string `json:"storyteller_preset,omitempty"`
-	DefaultBirthRegion        string `json:"default_birth_region,omitempty"`
-	ProMarketsMode            *bool  `json:"pro_markets_mode,omitempty"`
-	AutopilotDefault          *bool  `json:"autopilot_default,omitempty"`
-	AutopilotPreset           string `json:"autopilot_preset,omitempty"`
-	AutopilotMilestoneMode    string `json:"autopilot_milestone_mode,omitempty"`
-	PronounPolicy             string `json:"pronoun_policy,omitempty"`
+	Lang                      string                  `json:"lang"`
+	DisplayCurrency           string                  `json:"display_currency"`
+	DisplayPriceBasis         string                  `json:"display_price_basis,omitempty"` // "nominal" | "real_2026"
+	Units                     string                  `json:"units"`
+	Theme                     string                  `json:"theme,omitempty"`
+	ContentFilter             string                  `json:"content_filter,omitempty"`
+	LeaveOutFrighteningScenes *bool                   `json:"leave_out_frightening_scenes,omitempty"`
+	PauseAndReflect           *bool                   `json:"pause_and_reflect,omitempty"`
+	HideDecisionCardsAuto     *bool                   `json:"hide_decision_cards_auto,omitempty"`
+	DefaultPlaySpeed          int                     `json:"default_play_speed,omitempty"`
+	BreakReminderMinutes      int                     `json:"break_reminder_minutes,omitempty"`
+	FontScale                 int                     `json:"font_scale,omitempty"`
+	TutorialCompleted         *bool                   `json:"tutorial_completed,omitempty"`
+	TutorialHintsEnabled      *bool                   `json:"tutorial_hints_enabled,omitempty"`
+	AudioEnabled              *bool                   `json:"audio_enabled,omitempty"`
+	MasterVolume              *int                    `json:"master_volume,omitempty"`
+	MusicVolume               *int                    `json:"music_volume,omitempty"`
+	SFXVolume                 *int                    `json:"sfx_volume,omitempty"`
+	AutoInvestMode            string                  `json:"auto_invest_mode,omitempty"`
+	AutoInvestBasis           string                  `json:"auto_invest_basis,omitempty"`
+	AutoInvestPct             int                     `json:"auto_invest_pct,omitempty"`
+	AutoInvestReserveMonths   int                     `json:"auto_invest_reserve_months,omitempty"`
+	DefaultCadence            string                  `json:"default_cadence,omitempty"`
+	StorytellerPreset         string                  `json:"storyteller_preset,omitempty"`
+	DefaultBirthRegion        string                  `json:"default_birth_region,omitempty"`
+	ProMarketsMode            *bool                   `json:"pro_markets_mode,omitempty"`
+	AutopilotDefault          *bool                   `json:"autopilot_default,omitempty"`
+	AutopilotPreset           string                  `json:"autopilot_preset,omitempty"`
+	AutopilotMilestoneMode    string                  `json:"autopilot_milestone_mode,omitempty"`
+	AutopilotMilestones       *AutopilotMilestonesDTO `json:"autopilot_milestones,omitempty"`
+	PronounPolicy             string                  `json:"pronoun_policy,omitempty"`
 }
 
 // CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.

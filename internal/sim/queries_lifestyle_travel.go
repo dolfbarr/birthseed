@@ -189,8 +189,13 @@ func (e *Engine) QueryLifestyleOptions(lang string) []LifestyleOptionRow {
 		},
 	}
 
-	out := make([]LifestyleOptionRow, 0, len(tiers))
-	for _, spec := range tiers {
+	curTier := pc.LifestyleTier
+	if curTier == "" {
+		curTier = modern.LifestyleModest
+	}
+	costs := make([]kernel.Amount, len(tiers))
+	var currentCost kernel.Amount
+	for i, spec := range tiers {
 		probePC := pc
 		probePC.LifestyleTier = spec.tier
 		_, livEst, totEst := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, probePC, ownsPrimary, sharedHousing, agg)
@@ -201,6 +206,19 @@ func (e *Engine) QueryLifestyleOptions(lang string) []LifestyleOptionRow {
 		if leaseRent > 0 {
 			totEst = leaseRent + adjLiv
 		}
+		costs[i] = totEst
+		if spec.tier == curTier {
+			currentCost = totEst
+		}
+	}
+
+	out := make([]LifestyleOptionRow, 0, len(tiers))
+	for i, spec := range tiers {
+		totEst := costs[i]
+		isCurrent := spec.tier == curTier
+		// P0-3: Switching to Frugal or any cheaper tier than current is always allowed even at $0 cash / negative net worth.
+		isCheaperOrFrugal := spec.tier == modern.LifestyleFrugal || (currentCost > 0 && totEst < currentCost)
+		unaffordable := cashLocal < totEst && !isCheaperOrFrugal
 		out = append(out, LifestyleOptionRow{
 			Tier:             spec.tier,
 			Label:            e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+spec.tier, nil)),
@@ -210,8 +228,8 @@ func (e *Engine) QueryLifestyleOptions(lang string) []LifestyleOptionRow {
 			StressDelta:      spec.stress,
 			HealthCueText:    spec.hpCue,
 			RepCueText:       spec.repCue,
-			Current:          pc.LifestyleTier == spec.tier || (pc.LifestyleTier == "" && spec.tier == modern.LifestyleModest),
-			Unaffordable:     cashLocal < totEst,
+			Current:          isCurrent,
+			Unaffordable:     unaffordable,
 			AgeLocked:        pc.AgeYears < 18,
 		})
 	}

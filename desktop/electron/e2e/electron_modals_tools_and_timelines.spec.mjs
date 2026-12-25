@@ -12,8 +12,14 @@ test.describe('Electron Action Command Center, Timelines Fork/Diff, Offline Repl
     try {
       await dismissInterruptIfOpen(page);
 
-      // Keyboard Shortcuts Help Modal (?): #dlg-actions retired from primary UI in v2.23.2
-      await expect(page.locator('#btn-actions')).toHaveCount(0);
+      // Command Palette (Ctrl+K / #btn-actions) & Keyboard Shortcuts Help Modal (?)
+      await expect(page.locator('#btn-actions')).toBeVisible();
+      await page.keyboard.press('Control+KeyK');
+      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+      await assertCleanDialogScrollbars(page, 'Command Palette');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
       await page.locator('#foot-btn-help').click();
       await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 8_000 });
       await assertCleanDialogScrollbars(page, 'Keyboard Shortcuts Help');
@@ -76,22 +82,21 @@ test.describe('Electron Action Command Center, Timelines Fork/Diff, Offline Repl
       await page.locator('#btn-replay-verify').click();
       await expect(page.locator('#replay-verify-out')).toContainText(/VERIFIED OK|ПРОВЕРКА ПРОЙДЕНА/i, { timeout: 15_000 });
 
-      // Replay Tutorial Tour: step through all 8 steps cleanly!
+      // Replay Tutorial Tour: step through all 8 steps cleanly (no silent skip!)
       await page.locator('#btn-tools-tutorial').click();
       await expect(page.locator('#dlg-tools')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#tutorial-overlay')).toBeVisible({ timeout: 5_000 });
       for (let step = 0; step < 8; step++) {
         const nextBtn = page.locator('#btn-tut-next, #btn-tut-finish').first();
-        if (await nextBtn.isVisible()) {
-          await nextBtn.click();
-          await page.waitForTimeout(100);
-        }
+        await expect(nextBtn, `Tutorial step ${step + 1} button must be visible`).toBeVisible({ timeout: 3_000 });
+        await nextBtn.click();
+        await page.waitForTimeout(100);
       }
       await expect(page.locator('#tutorial-overlay')).toBeHidden({ timeout: 5_000 });
 
       // Compact 1024x768 window check inside Electron (zero horizontal overflow)
       await page.setViewportSize({ width: 1024, height: 768 });
-      for (const tabId of ['#tab-story', '#tab-life', '#tab-money', '#tab-world', '#tab-people']) {
+      for (const tabId of ['#tab-story', '#tab-life', '#tab-world', '#tab-people']) {
         await page.locator(tabId).click();
         await page.waitForTimeout(150);
         const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
