@@ -967,7 +967,7 @@
           <div class="tools-grid">
             <button id="btn-settings-timelines" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-git-branch"></use></svg> <span id="lbl-set-open-timelines">Timeline Branches &amp; Challenges</span></button>
             <button id="btn-settings-tools" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg> <span id="lbl-set-open-tools">Replays &amp; Offline Verification</span></button>
-            <button id="btn-settings-ledger" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-receipt"></use></svg> <span id="lbl-set-open-ledger">SFC Audit Ledger</span></button>
+            <button id="btn-settings-ledger" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-receipt"></use></svg> <span id="lbl-set-open-ledger">Audit Ledger</span></button>
             <button id="btn-settings-packs" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg> <span id="lbl-set-open-packs">Mod &amp; Locale Packs</span></button>
             <button id="btn-settings-tutorial" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-compass"></use></svg> <span id="lbl-set-replay-tut">Replay Tutorial Tour</span></button>
           </div>
@@ -1339,14 +1339,135 @@
     </div>
   </dialog>
 
-  <!-- Relocated SFC Audit Ledger Diagnostics Modal (#dlg-audit-ledger · UP-29) -->
+  <!-- Relocated Double-Entry Audit Ledger Diagnostics Modal (#dlg-audit-ledger · UP-29) -->
   <dialog id="dlg-audit-ledger" class="modal-dialog" aria-labelledby="dlg-audit-ledger-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-audit-ledger-title" class="modal-title-text">SFC Double-Entry Audit Ledger</strong>
+        <strong id="dlg-audit-ledger-title" class="modal-title-text">Double-Entry Audit Ledger</strong>
         <button class="cmd-btn icon-only" data-close="dlg-audit-ledger" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="audit-ledger-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Wave 3B Display-First Modals: World Atlas, Career, Markets, Politics, Legacy & Family Planning -->
+  <dialog id="dlg-relocate-country" class="modal-dialog" aria-labelledby="dlg-relocate-country-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-relocate-country-title" class="modal-title-text">Relocation &amp; Visas</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-relocate-country" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="relocate-country-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-city-compare" class="modal-dialog" aria-labelledby="dlg-city-compare-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-city-compare-title" class="modal-title-text">Compare With Current City</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-city-compare" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="city-compare-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-trip" class="modal-dialog modal-narrow" aria-labelledby="dlg-trip-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-trip-title" class="modal-title-text">Trip &amp; Vacation Planner</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-trip" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="trip-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-lang-course" class="modal-dialog modal-narrow" aria-labelledby="dlg-lang-course-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-lang-course-title" class="modal-title-text">Language Courses</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-lang-course" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="lang-course-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-career-guide" class="modal-dialog" aria-labelledby="dlg-career-guide-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-career-guide-title" class="modal-title-text">Career Guide</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-career-guide" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="career-guide-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-career-modal" class="modal-dialog" aria-labelledby="dlg-career-modal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-career-modal-title" class="modal-title-text">Career Options</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-career-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="career-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-auto-invest" class="modal-dialog modal-narrow" aria-labelledby="dlg-auto-invest-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-auto-invest-title" class="modal-title-text">Automated Investing</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-auto-invest" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="auto-invest-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-hospitality-modal" class="modal-dialog modal-narrow" aria-labelledby="dlg-hospitality-modal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-hospitality-modal-title" class="modal-title-text">Hospitality Operations</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-hospitality-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="hospitality-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-will-modal" class="modal-dialog modal-narrow" aria-labelledby="dlg-will-modal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-will-modal-title" class="modal-title-text">Will &amp; Estate Distribution</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-will-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="will-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-election-ballot" class="modal-dialog modal-narrow" aria-labelledby="dlg-election-ballot-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-election-ballot-title" class="modal-title-text">Election Ballot</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-election-ballot" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="election-ballot-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-fire-calculator" class="modal-dialog" aria-labelledby="dlg-fire-calculator-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-fire-calculator-title" class="modal-title-text">FIRE &amp; Tax Calculator</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-fire-calculator" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="fire-calculator-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-family-planning" class="modal-dialog" aria-labelledby="dlg-family-planning-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-family-planning-title" class="modal-title-text">Family Planning</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-family-planning" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="family-planning-modal-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 

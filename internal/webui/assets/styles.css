@@ -2531,7 +2531,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   color: var(--text);
 }
 
-.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; align-items: stretch; }
 .trophy-card { border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; background: var(--surface-2); }
 .trophy-card.unlocked { border-color: var(--positive-border); background: var(--positive-bg); }
 
@@ -3179,9 +3179,68 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .seg-chart-5 { background: var(--chart-5); }
 .seg-chart-6 { background: var(--chart-6); }
 
-.ach-ring-card { display: flex; align-items: flex-start; gap: 10px; }
+.ach-ring-card { display: flex; align-items: flex-start; gap: 10px; height: 100%; }
 .ach-ring-svg { flex: 0 0 40px; }
-.ach-ring-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.ach-ring-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 auto; height: 100%; }
+.ach-ring-copy .ach-ring-foot { margin-top: auto; padding-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cmd-btn, .cmd-btn.cmd-locked { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cmd-primary svg { color: var(--brand-fg); stroke: currentColor; }
+
+/* Wave 3B: Nuclear-Couple Family Tree, Stitch World Atlas & Display-First Modals */
+.ftree-band-bg { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+.ftree-gen-lbl { fill: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+.ftree-marriage-line { stroke-linecap: round; }
+.ftree-branch-line { stroke-linecap: round; stroke-linejoin: round; }
+.map-alert-marker { cursor: pointer; }
+.leg-dot-alert { background: var(--secondary); }
+.world-passport-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+.world-passport-strip-title { font-weight: 700; color: var(--accent); }
+.world-passport-item { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.world-passport-sep { color: var(--border-control); }
+.world-table-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.relocate-city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.relocate-city-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.city-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ballot-list { display: flex; flex-direction: column; gap: 8px; }
+.ballot-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.ballot-radio-card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--selected-bg);
+}
+.planned-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.planned-queue-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.auto-invest-summary { border-color: var(--border); background: var(--surface); margin-top: 10px; }
+.auto-invest-summary.is-active { border-color: var(--accent); }
+.fp-action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.fp-action-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
 .secrets-count-badge {
   display: inline-flex;
   align-items: center;
