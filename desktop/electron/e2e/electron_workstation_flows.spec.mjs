@@ -159,14 +159,11 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
       await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
       await page.locator('#markets-full-table table tbody tr button').first().click();
-      await expect(page.locator('#dlg-auto-invest')).toBeVisible({ timeout: 5_000 });
-      const buyBtn = page.locator('#dlg-auto-invest #btn-trade-buy').first();
+      await expect(page.locator('#dlg-trade-ticket')).toBeVisible({ timeout: 5_000 });
+      const buyBtn = page.locator('#dlg-trade-ticket #btn-trade-buy').first();
       await expect(buyBtn, 'Trade ticket modal must expose BUY button').toBeVisible({ timeout: 5_000 });
       await buyBtn.click();
-      await page.waitForTimeout(350);
-      if (await page.locator('#dlg-auto-invest').isVisible()) {
-        await page.keyboard.press('Escape');
-      }
+      await expect(page.locator('#dlg-trade-ticket')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
       // Businesses
@@ -226,10 +223,8 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await page.locator('#dating-platform-sel').selectOption('serious_site');
       await page.locator('#dating-intent-sel').selectOption('long_term');
       await page.locator('#btn-dating-save').click();
+      await expect(page.locator('#dlg-social-modal')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
-      if (await page.locator('#dlg-social-modal').isVisible()) {
-        await page.keyboard.press('Escape');
-      }
 
       // Guard against vertical 1-letter-per-line dossier name wrap and right-edge topbar/sidebar clipping at 1280x800
       await page.setViewportSize({ width: 1280, height: 800 });
