@@ -1,9 +1,17 @@
-/* Profile & Identity, Split Health & Lifestyle, Mobility, Structured Relationships, Person Dossier & Interactive SVG Family Tree */
+/* Profile & Identity, Split Health & Lifestyle, Mobility, Structured Relationships, Person Dossier & Family Tree */
 
 import { $, state } from './state.js';
 import { esc, formatMoney, formatAge, formatMonths, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, infoTip, explainTypologyCode } from './i18n_ui.js';
-import { infoPopover, confirmDialog } from './ui_kit.js';
+import {
+  infoPopover,
+  confirmDialog,
+  gatedActionButton,
+  lockedAction,
+  segmentedControl,
+  emptyState,
+  resolveText,
+} from './ui_kit.js';
 import { buildFamilyTreeHTML, buildTypologyEmblemSVG } from './render_viz.js';
 
 // Dynamic 10-Metric Custom Goal Definitions (100% aligned with Go modern.AllGoalMetricKinds)
@@ -21,26 +29,164 @@ const GOAL_METRIC_SPECS = [
 ];
 
 const POPULAR_HOBBIES = [
-  { id: 'running', en: 'Running', ru: 'Бег' },
-  { id: 'painting', en: 'Painting', ru: 'Живопись' },
-  { id: 'guitar', en: 'Guitar', ru: 'Гитара' },
-  { id: 'chess', en: 'Chess', ru: 'Шахматы' },
-  { id: 'cooking', en: 'Cooking', ru: 'Кулинария' },
-  { id: 'photography', en: 'Photography', ru: 'Фотография' },
-  { id: 'creative_writing', en: 'Creative Writing', ru: 'Писательство' },
-  { id: 'coding_oss', en: 'Open-Source Coding', ru: 'Программирование' },
-  { id: 'gardening', en: 'Gardening', ru: 'Садоводство' },
-  { id: 'cycling', en: 'Cycling', ru: 'Велоспорт' },
-  { id: 'swimming', en: 'Swimming', ru: 'Плавание' },
-  { id: 'piano', en: 'Piano', ru: 'Фортепиано' },
-  { id: 'yoga', en: 'Yoga', ru: 'Йога' },
-  { id: 'woodworking', en: 'Woodworking', ru: 'Столярное дело' },
-  { id: 'martial_arts', en: 'Martial Arts', ru: 'Единоборства' },
+  { id: 'running', en: 'Running', ru: 'Бег', minAge: 6 },
+  { id: 'painting', en: 'Painting', ru: 'Живопись', minAge: 6 },
+  { id: 'guitar', en: 'Guitar', ru: 'Гитара', minAge: 8 },
+  { id: 'chess', en: 'Chess', ru: 'Шахматы', minAge: 6 },
+  { id: 'cooking', en: 'Cooking', ru: 'Кулинария', minAge: 12 },
+  { id: 'photography', en: 'Photography', ru: 'Фотография', minAge: 10 },
+  { id: 'creative_writing', en: 'Creative Writing', ru: 'Писательство', minAge: 10 },
+  { id: 'coding_oss', en: 'Open-Source Coding', ru: 'Программирование', minAge: 12 },
+  { id: 'gardening', en: 'Gardening', ru: 'Садоводство', minAge: 12 },
+  { id: 'cycling', en: 'Cycling', ru: 'Велоспорт', minAge: 6 },
+  { id: 'swimming', en: 'Swimming', ru: 'Плавание', minAge: 6 },
+  { id: 'piano', en: 'Piano', ru: 'Фортепиано', minAge: 6 },
+  { id: 'yoga', en: 'Yoga', ru: 'Йога', minAge: 12 },
+  { id: 'woodworking', en: 'Woodworking', ru: 'Столярное дело', minAge: 16 },
+  { id: 'martial_arts', en: 'Martial Arts', ru: 'Единоборства', minAge: 8 },
 ];
 
+const CANONICAL_RELIGIONS = [
+  { id: 'catholic', en: 'Catholicism', ru: 'Католицизм' },
+  { id: 'protestant', en: 'Protestantism', ru: 'Протестантизм' },
+  { id: 'orthodox', en: 'Eastern Orthodoxy', ru: 'Православие' },
+  { id: 'sunni_islam', en: 'Sunni Islam', ru: 'Суннитский ислам' },
+  { id: 'shia_islam', en: 'Shia Islam', ru: 'Шиитский ислам' },
+  { id: 'hindu', en: 'Hinduism', ru: 'Индуизм' },
+  { id: 'buddhist', en: 'Buddhism', ru: 'Буддизм' },
+  { id: 'jewish', en: 'Judaism', ru: 'Иудаизм' },
+  { id: 'sikh', en: 'Sikhism', ru: 'Сикхизм' },
+  { id: 'shinto_folk', en: 'Shinto & Folk Traditions', ru: 'Синтоизм и народные традиции' },
+  { id: 'indigenous_traditional', en: 'Indigenous Traditions', ru: 'Традиционные верования' },
+];
+
+// Six strictly distinct semantic chart tokens (PT-38: verified unique across all 8 themes, zero hex literals)
+const RHYTHM_SLOT_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+];
+
+const MEDICAL_SUB_SLOTS = new Set(['health_plan', 'concierge_medicine']);
+const MEDICAL_SUB_RE = /health_plan|concierge_med|medical_ins|dental_ins|private_health/i;
+
+export function isMedicalSubscription(item) {
+  if (!item || typeof item !== 'object') return false;
+  const slot = String(item.slot || '').toLowerCase().trim();
+  if (slot) return MEDICAL_SUB_SLOTS.has(slot);
+  const defId = String(item.def_id || item.id || '').toLowerCase().trim();
+  if (defId && MEDICAL_SUB_RE.test(defId)) return true;
+  const cat = String(item.category || '').toLowerCase().trim();
+  if (cat === 'medical' || cat === 'health_insurance') return true;
+  return false;
+}
+
+function getAvailabilityMap(extra = {}) {
+  if (extra && extra.actionsAvailability) return extra.actionsAvailability;
+  if (state.actionsAvailability) return state.actionsAvailability;
+  if (state.actionsHubData) return state.actionsHubData;
+  if (state.bundle && state.bundle.actions) return state.bundle.actions;
+  return null;
+}
+
+function lookupHubEntry(cmd, availMap) {
+  if (!cmd || !availMap) return null;
+  if (availMap instanceof Map) return availMap.get(cmd) || null;
+  if (Array.isArray(availMap)) {
+    return availMap.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;
+  }
+  if (typeof availMap === 'object') {
+    if (Array.isArray(availMap.items)) {
+      return availMap.items.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;
+    }
+    return availMap[cmd] || null;
+  }
+  return null;
+}
+
+function isExplicitlyAvailable(cmd, availMap) {
+  const entry = lookupHubEntry(cmd, availMap);
+  if (!entry) return false;
+  if (typeof entry === 'boolean') return entry;
+  if (typeof entry === 'string') return entry === 'available' || entry === 'ready';
+  return entry.available === true || entry.status === 'available' || entry.status === 'ready';
+}
+
+function canMountInteractiveDialog(id) {
+  if (typeof document === 'undefined') return false;
+  if (document.getElementById(id)) return true;
+  return typeof globalThis.HTMLDialogElement !== 'undefined';
+}
+
+function ensureDynamicDialog(id, title, sizeClass = 'modal-narrow') {
+  if (typeof document === 'undefined') return null;
+  let dlg = document.getElementById(id);
+  const ru = state.lang === 'ru';
+  if (!dlg && typeof document.createElement === 'function' && document.body && typeof document.body.appendChild === 'function') {
+    dlg = document.createElement('dialog');
+    dlg.id = id;
+    dlg.className = sizeClass ? `modal-dialog ${sizeClass}` : 'modal-dialog';
+    dlg.setAttribute('aria-labelledby', `${id}-title`);
+    dlg.innerHTML = `<div class="modal-frame">
+      <div class="modal-head">
+        <strong id="${esc(id)}-title" class="modal-title-text">${esc(title)}</strong>
+        <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(ru ? 'Закрыть' : 'Close')}">${icon('x', 'ico')}</button>
+      </div>
+      <div id="${esc(id)}-body" class="modal-body form-stack"></div>
+    </div>`;
+    dlg.addEventListener('mousedown', (e) => {
+      if (e.target === dlg && typeof dlg.close === 'function') dlg.close();
+    });
+    document.body.appendChild(dlg);
+  }
+  if (!dlg || typeof dlg.showModal !== 'function') return null;
+  const titleEl = (dlg.querySelector && dlg.querySelector(`#${id}-title`)) || document.getElementById(`${id}-title`);
+  if (titleEl) titleEl.textContent = title;
+  const body = (dlg.querySelector && dlg.querySelector(`#${id}-body`)) || document.getElementById(`${id}-body`) || dlg;
+  if (dlg.querySelectorAll) {
+    dlg.querySelectorAll('[data-close]').forEach((b) => {
+      b.addEventListener('click', () => dlg.close());
+    });
+  }
+  return { dlg, body };
+}
+
+function normalizeRoutineScore(raw, fallback = 80) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  if (n <= 1.0) {
+    if (n >= 0.95) return 95;
+    if (n >= 0.7) return 80;
+    return 50;
+  }
+  if (n >= 90) return 95;
+  if (n >= 65) return 80;
+  return 50;
+}
+
+function routineTierLabels(sleepScore, dietScore, ru) {
+  const sScore = normalizeRoutineScore(sleepScore, 80);
+  const dScore = normalizeRoutineScore(dietScore, 80);
+  const sleepLabel = sScore >= 90
+    ? (ru ? 'Идеальный' : 'Optimal')
+    : sScore >= 65
+      ? (ru ? 'Хороший' : 'Healthy')
+      : (ru ? 'Средний' : 'Moderate');
+  const dietLabel = dScore >= 90
+    ? (ru ? 'Строгий ЗОЖ' : 'Optimal Nutrition')
+    : dScore >= 65
+      ? (ru ? 'Сбалансированное' : 'Balanced')
+      : (ru ? 'Обычное' : 'Standard');
+  return { sScore, dScore, sleepLabel, dietLabel };
+}
+
 function traitTipHtml(label, ru) {
+  const txt = resolveText(label, '');
   return infoPopover({
-    label,
+    label: txt,
     what: ru ? 'Личностная черта, влияющая на стресс, учёбу, отношения и случайные события.' : 'Personality trait shaping stress response, learning velocity, social warmth, and event outcomes.',
     formula: ru ? 'Активна постоянно и комбинируется с другими чертами и жизненным укладом.' : 'Applies continuously alongside innate attributes and lifestyle habits.',
     improve: ru ? 'Новые черты формируются через решения, обеты, хобби и длительный опыт.' : 'Earned traits develop organically through choices, vows, hobbies, and milestones.',
@@ -48,13 +194,128 @@ function traitTipHtml(label, ru) {
 }
 
 function hobbyTipHtml(hb, ru) {
-  const lbl = hb.label || humanizeEnum(hb.id);
+  const isObj = hb && typeof hb === 'object';
+  const lbl = resolveText(isObj ? (hb.label || hb.name || humanizeEnum(hb.id)) : hb, '');
+  const tier = isObj ? resolveText(hb.tier, ru ? 'базовый' : 'Casual') : (ru ? 'активно' : 'Active');
+  const skill = isObj ? Math.round(Number(hb.skill || 0)) : 0;
   return infoPopover({
     label: lbl,
-    what: ru ? `Увлечение (${hb.tier || 'базовый'} · мастерство ${Math.round(hb.skill || 0)}/100).` : `Active hobby (${hb.tier || 'Casual'} · mastery ${Math.round(hb.skill || 0)}/100).`,
+    what: ru ? `Увлечение (${tier} · мастерство ${skill}/100).` : `Active hobby (${tier} · mastery ${skill}/100).`,
     formula: ru ? 'Снижает стресс, даёт пассивное восстановление и открывает клубы, конкурсы и публикации.' : 'Eases monthly stress, builds mastery, and unlocks clubs, competitions, and published works.',
     improve: ru ? 'Повышайте уровень, посещайте клуб и участвуйте в соревнованиях в разделе «Образ жизни».' : 'Upgrade tier, attend hobby clubs, or enter competitions in the Lifestyle tab.',
   });
+}
+
+// Display-First Religion & Belief Modal (PT-36 · change_belief)
+export function openBeliefModal(idMeta, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-belief',
+    ru ? 'Убеждения и религия' : 'Belief & Religion',
+    'modal-narrow',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const curSummary = resolveText((idMeta && (idMeta.belief_summary || idMeta.religion_label)) || '', ru ? 'Не указано' : 'Not specified');
+
+  body.innerHTML = `
+    <div class="sub-card">
+      <div class="kv-row">
+        <span class="muted">${esc(t('prof.belief'))}</span>
+        <span class="bold">${esc(curSummary)}</span>
+      </div>
+      <div class="muted small-note">${esc(ru
+        ? 'Вы можете усилить практику, ослабить соблюдение, принять другую религию или полностью отказаться от религии и стать светским.'
+        : 'Deepen your observance, step back, convert to another tradition, or leave religion to become secular.')}</div>
+    </div>
+
+    <div class="sub-card form-stack">
+      <div class="section-title">${esc(ru ? 'Изменить глубину практики' : 'Adjust Observance')}</div>
+      <div class="action-row">
+        <button class="cmd-btn" data-belief-mode="deepen_practice" type="button">${esc(ru ? 'Углубить практику' : 'Deepen Practice')}</button>
+        <button class="cmd-btn" data-belief-mode="step_back" type="button">${esc(ru ? 'Стать менее религиозным' : 'Step Back Practice')}</button>
+        <button class="cmd-btn cmd-danger" data-belief-mode="disaffiliate" type="button">${esc(ru ? 'Отказаться от религии (светский)' : 'Leave Religion (Secular)')}</button>
+      </div>
+    </div>
+
+    <div class="sub-card form-stack">
+      <div class="section-title">${esc(ru ? 'Перейти в другую религию' : 'Convert to Another Religion')}</div>
+      <label class="field-label" for="belief-target-sel"><span>${esc(ru ? 'Новая традиция' : 'Target Religion')}</span>
+        <select id="belief-target-sel" class="select-input">
+          ${CANONICAL_RELIGIONS.map((r) => `<option value="${esc(r.id)}">${esc(ru ? r.ru : r.en)}</option>`).join('')}
+        </select>
+      </label>
+      <div class="modal-btn-row modal-btn-end">
+        <button class="cmd-btn" data-close="dlg-belief" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-belief-convert" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Принять веру' : 'Convert')}</button>
+      </div>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  body.querySelectorAll('[data-belief-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (onApply) onApply('change_belief', { mode: b.dataset.beliefMode });
+      dlg.close();
+    });
+  });
+  const convBtn = body.querySelector('#btn-belief-convert');
+  if (convBtn) {
+    convBtn.addEventListener('click', () => {
+      const target_religion = (body.querySelector('#belief-target-sel') || {}).value || 'catholic';
+      if (onApply) onApply('change_belief', { mode: 'convert', target_religion });
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+// Display-First Aspiration Reflection Modal (SYS-02 · 10 pairwise choices inside <dialog>)
+export function openAspirationReflectionModal(typ, aspPairs, onSaveAspiration, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-aspiration-reflection',
+    ru ? 'Парная рефлексия «Жизнь, которой я хочу»' : '"The Life I Wish For" Reflection',
+    '',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const pairs = Array.isArray(aspPairs) ? aspPairs : [];
+  body.innerHTML = `
+    <div class="muted small-note">${esc(ru
+      ? 'Выберите более близкий полюс в каждой из 10 пар — ваш цветок желаний наложится поверх прожитой типологии.'
+      : 'Choose the closer pole across 10 pairs to overlay your aspired flower on your lived typology.')}</div>
+    <div class="bt-pairs-list" id="bt-pairs-form">
+      ${pairs.map((p, idx) => {
+        const prev = (typ && typ.aspiration && Array.isArray(typ.aspiration.choices) && typ.aspiration.choices[idx]) || 0;
+        return `
+          <div class="bt-pair-row">
+            <div class="small-note bold">${idx + 1}. ${esc(resolveText(p.prompt, ''))}</div>
+            <div class="bt-pair-btns">
+              <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="-1" ${prev === -1 ? 'checked' : ''}><span>${esc(resolveText(p.left_label, ''))}</span></label>
+              <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="1" ${prev === 1 ? 'checked' : ''}><span>${esc(resolveText(p.right_label, ''))}</span></label>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="dlg-aspiration-reflection" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-bt-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const btBtn = body.querySelector('#btn-bt-submit');
+  if (btBtn) {
+    btBtn.addEventListener('click', () => {
+      const choices = [];
+      for (let i = 0; i < Math.max(10, pairs.length); i++) {
+        const sel = body.querySelector(`input[name="bt_pair_${i}"]:checked`);
+        choices.push(sel ? Number(sel.value) : 0);
+      }
+      if (typeof onSaveAspiration === 'function') onSaveAspiration(choices.slice(0, 10));
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
 }
 
 export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, extra = {}) {
@@ -66,8 +327,9 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   const m = idData.meta || {};
   const typ = extra.typology || null;
   const aspPairs = (extra.aspiration_pairs && extra.aspiration_pairs.pairs) || [];
-  const ru = extra.lang === 'ru';
+  const ru = (extra.lang || state.lang) === 'ru';
   const darkMode = extra.darkMode !== false;
+  const availMap = getAvailabilityMap(extra);
   const law = m.host_law || {};
   const innate = m.innate || {};
   const langs = (idData.items || []).filter((i) => i.kind === 'language');
@@ -77,10 +339,12 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   const hobbies = Array.isArray(m.hobbies) ? m.hobbies : [];
   const passports = Array.isArray(m.passports) ? m.passports : [];
 
-  const age = Number(m.age_years || 0);
+  const age = Number(m.age_years ?? extra.ageYears ?? 0);
   const showAdultIdentity = m.show_adult_identity !== undefined ? Boolean(m.show_adult_identity) : age >= 13;
   const canEditIdentity = m.can_edit_identity !== undefined ? Boolean(m.can_edit_identity) : age >= 13;
+  const canChangeBelief = age >= 16;
   const birthRegistered = m.birth_registered !== false;
+  const canRegisterBirth = !birthRegistered && (age >= 14 || Boolean(m.can_register_birth));
 
   const statBar = (lbl, val, cap, tipDesc) => {
     const v = Math.max(0, Math.round(Number(val || 0)));
@@ -99,7 +363,22 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 
   const childActs = ['sports', 'olympiad', 'arts', 'coding', 'volunteer'];
   const retPursuits = ['board_advisory', 'mentoring', 'civic_volunteering', 'memoir_craft', 'active_wellness'];
-  const typExplain = typ ? explainTypologyCode(typ.archetype_code, extra.lang) : '';
+  const typExplain = typ ? explainTypologyCode(typ.archetype_code, extra.lang || state.lang) : '';
+
+  const beliefBtnHTML = canChangeBelief
+    ? gatedActionButton({
+        cmd: 'change_belief',
+        label: ru ? 'Сменить убеждения / религию' : 'Change Belief / Religion',
+        availabilityMap: availMap,
+        id: 'btn-open-belief-modal',
+        attrs: 'data-open-belief="1"',
+        compact: true,
+      })
+    : '';
+
+  const regBirthBtnHTML = canRegisterBirth
+    ? `<button class="cmd-btn" data-prof-open="register_birth" type="button">${esc(t('prof.register_birth'))}</button>`
+    : '';
 
   wrap.innerHTML = `
     <div class="card-grid-2">
@@ -109,16 +388,22 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
           ${canEditIdentity ? `<button class="cmd-btn" data-prof-open="transition_step" type="button">${esc(t('prof.edit_identity'))}</button>` : ''}
         </div>
         <div class="kv-grid-2">
-          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.bio_sex'))}</span><span class="bold">${esc(m.bio_sex_label || humanizeEnum(m.bio_sex_id))}</span></div>
-          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.gender'))}</span><span class="bold">${esc(m.gender_label || humanizeEnum(m.gender_id))}</span></div>
-          ${showAdultIdentity ? `<div class="kv-block"><span class="kpi-lbl">${esc(t('prof.orientation'))}</span><span class="pill pill-accent">${esc(m.orientation_label || humanizeEnum(m.orientation_id))}</span></div>` : ''}
-          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.pronouns'))}</span><span>${esc(m.pronoun_policy_label || humanizeEnum(m.pronoun_policy))}</span></div>
+          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.bio_sex'))}</span><span class="bold">${esc(resolveText(m.bio_sex_label || humanizeEnum(m.bio_sex_id), '—'))}</span></div>
+          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.gender'))}</span><span class="bold">${esc(resolveText(m.gender_label || humanizeEnum(m.gender_id), '—'))}</span></div>
+          ${showAdultIdentity ? `<div class="kv-block"><span class="kpi-lbl">${esc(t('prof.orientation'))}</span><span class="pill pill-accent">${esc(resolveText(m.orientation_label || humanizeEnum(m.orientation_id), '—'))}</span></div>` : ''}
+          <div class="kv-block"><span class="kpi-lbl">${esc(t('prof.pronouns'))}</span><span>${esc(resolveText(m.pronoun_policy_label || humanizeEnum(m.pronoun_policy), '—'))}</span></div>
         </div>
-        ${showAdultIdentity && law.summary_chip ? `<div class="pill ${law.public_expr_restricted ? 'pill-crit' : 'pos'} legal-pill">${esc(t('prof.legal'))}: ${esc(law.summary_chip)}</div>` : ''}
-        <div class="kv-row divider-top"><span class="muted">${esc(t('prof.heritage'))}</span><span>${esc(m.heritage_inline || m.nationality || '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t('prof.belief'))}</span><span>${esc(m.belief_summary || m.religion_label || '—')}</span></div>
+        ${showAdultIdentity && law.summary_chip ? `<div class="pill ${law.public_expr_restricted ? 'pill-crit' : 'pos'} legal-pill">${esc(t('prof.legal'))}: ${esc(resolveText(law.summary_chip, ''))}</div>` : ''}
+        <div class="kv-row divider-top"><span class="muted">${esc(t('prof.heritage'))}</span><span>${esc(resolveText(m.heritage_inline || m.nationality, '—'))}</span></div>
+        <div class="kv-row" id="profile-belief-row">
+          <span class="muted">${esc(t('prof.belief'))}</span>
+          <span class="footer-btn-group">
+            <span class="bold">${esc(resolveText(m.belief_summary || m.religion_label, '—'))}</span>
+            ${beliefBtnHTML}
+          </span>
+        </div>
         ${m.church_tax_notice ? `
-          <div class="kv-row"><span class="warn small-note">${esc(m.church_tax_notice)}</span>
+          <div class="kv-row"><span class="warn small-note">${esc(resolveText(m.church_tax_notice, ''))}</span>
           ${m.can_church_tax_opt_out && age >= 16 ? `<button class="cmd-btn" data-prof-act="opt_out_church_tax" type="button">${esc(t('prof.opt_out_church'))}</button>` : ''}</div>` : ''}
       </div>
 
@@ -129,21 +414,21 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         ${statBar(t('prof.charisma'), innate.charisma, innate.social_soft_cap, ru ? 'Улучшает переговоры, социальные связи и политический успех.' : 'Boosts interviews, salary negotiations, relationships, and leadership.')}
         ${statBar(t('prof.willpower'), innate.willpower, 0, ru ? 'Повышает устойчивость к стрессу, привычкам и выгоранию.' : 'Strengthens stress buffer, habit recovery, and vow discipline.')}
         ${statBar(t('prof.luck'), innate.luck, 0, ru ? 'Влияет на редкие удачные события и неожиданные шансы.' : 'Subtly improves serendipitous opportunities and rare windfalls.')}
-        ${congenital.length ? `<div class="chip-row divider-top">${congenital.map((c) => `<span class="pill">${esc(c)}</span>`).join('')}</div>` : ''}
+        ${congenital.length ? `<div class="chip-row divider-top">${congenital.map((c) => `<span class="pill">${esc(resolveText(c, ''))}</span>`).join('')}</div>` : ''}
       </div>
 
       <div class="card">
         <div class="section-header-row">
           <strong class="card-title">${esc(t('prof.passports'))}</strong>
           <div class="action-row">
-            ${!birthRegistered ? `<button class="cmd-btn" data-prof-open="register_birth" type="button">${esc(t('prof.register_birth'))}</button>` : ''}
+            ${regBirthBtnHTML}
             ${age >= 6 ? `<button class="cmd-btn" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>` : ''}
           </div>
         </div>
-        <div class="kv-row"><span class="muted">${esc(t('prof.passports_lbl'))}</span><span class="bold">${esc(passports.join(', ') || m.nationality || '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t('prof.tax_residency'))}</span><span>${esc(m.tax_residency_iso3 || '—')}${m.tax_regime_text ? ` · ${esc(m.tax_regime_text)}` : ''}</span></div>
+        <div class="kv-row"><span class="muted">${esc(t('prof.passports_lbl'))}</span><span class="bold">${esc(passports.join(', ') || resolveText(m.nationality, '—'))}</span></div>
+        <div class="kv-row"><span class="muted">${esc(t('prof.tax_residency'))}</span><span>${esc(resolveText(m.tax_residency_iso3 || m.residence_country, '—'))}${m.tax_regime_text ? ` · ${esc(resolveText(m.tax_regime_text, ''))}` : ''}</span></div>
         <div class="chip-row divider-top">
-          ${langs.map((lg) => `<span class="pill ${lg.is_native ? 'pos' : lg.is_active ? 'pill-accent' : ''}">${esc(lg.name)}${lg.cefr ? `&nbsp;<strong>${esc(lg.cefr)}</strong>` : ''}</span>`).join('') || '<span class="muted">—</span>'}
+          ${langs.map((lg) => `<span class="pill ${lg.is_native ? 'pos' : lg.is_active ? 'pill-accent' : ''}">${esc(resolveText(lg.name, ''))}${lg.cefr ? `&nbsp;<strong>${esc(lg.cefr)}</strong>` : ''}</span>`).join('') || '<span class="muted">—</span>'}
         </div>
       </div>
 
@@ -155,16 +440,26 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         <div class="kv-row">
           <span class="muted">${esc(t('prof.lifestyle_lbl'))}</span>
           <span class="footer-btn-group">
-            <span class="bold">${esc(m.lifestyle_label || humanizeEnum(m.lifestyle_tier))}</span>
+            <span class="bold">${esc(resolveText(m.lifestyle_label || humanizeEnum(m.lifestyle_tier), '—'))}</span>
             ${age >= 18 ? `<button class="link-btn" data-jump-lifestyle="1" type="button">${esc(ru ? 'Сменить' : 'Change')}</button>` : ''}
           </span>
         </div>
         <div class="chip-row">
-          ${[...traits, ...earned].map((tr) => `<span class="trait-tip-chip"><span class="pill">${esc(tr)}</span>${traitTipHtml(tr, ru)}</span>`).join('') || `<span class="muted small-note">${esc(t('prof.no_traits'))}</span>`}
+          ${[...traits, ...earned].map((tr) => {
+            const trTxt = resolveText(tr, '');
+            return trTxt ? `<span class="trait-tip-chip"><span class="pill">${esc(trTxt)}</span>${traitTipHtml(trTxt, ru)}</span>` : '';
+          }).join('') || `<span class="muted small-note">${esc(t('prof.no_traits'))}</span>`}
         </div>
         <div class="divider-top">
           <div class="kpi-lbl">${esc(t('prof.hobbies_lbl'))}</div>
-          ${hobbies.map((hb) => `<div class="kv-row"><span class="kv-lbl-with-tip"><span>${esc(hb.label)}</span>${hobbyTipHtml(hb, ru)}</span><span class="muted">${esc(hb.tier)} · ${Math.round(hb.skill || 0)}</span></div>`).join('') || `<div class="muted small-note">${esc(t('prof.no_hobbies'))}</div>`}
+          ${hobbies.map((hb) => {
+            const hbObj = hb && typeof hb === 'object';
+            const hbLbl = resolveText(hbObj ? (hb.label || hb.name || humanizeEnum(hb.id)) : hb, '');
+            const hbTier = hbObj && hb.tier ? resolveText(hb.tier, '') : '';
+            const hbSkill = hbObj && hb.skill !== undefined ? Math.round(Number(hb.skill || 0)) : null;
+            const metaTxt = [hbTier, hbSkill !== null ? `${hbSkill}` : ''].filter(Boolean).join(' · ');
+            return `<div class="kv-row"><span class="kv-lbl-with-tip"><span>${esc(hbLbl)}</span>${hobbyTipHtml(hb, ru)}</span><span class="muted">${esc(metaTxt || (ru ? 'Активно' : 'Active'))}</span></div>`;
+          }).join('') || `<div class="muted small-note">${esc(t('prof.no_hobbies'))}</div>`}
         </div>
       </div>
     </div>
@@ -174,63 +469,48 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         <div class="section-header-row">
           <strong class="card-title">${esc(ru ? 'Поведенческая типология и эмблема' : 'Behavioral Typology & Botanical Emblem')}</strong>
           <span class="footer-btn-group">
-            <span class="pill pill-accent typo-code-badge" title="${esc(typExplain)}">${esc(typ.archetype_code || '')} · ${esc(typ.archetype_name || '')}</span>
-            ${infoPopover({ label: typ.archetype_name || typ.archetype_code || '', what: typExplain || typ.archetype_desc || '' })}
+            <span class="pill pill-accent typo-code-badge" title="${esc(typExplain)}">${esc(resolveText(typ.archetype_code, ''))} · ${esc(resolveText(typ.archetype_name, ''))}</span>
+            ${infoPopover({ label: resolveText(typ.archetype_name || typ.archetype_code, ''), what: typExplain || resolveText(typ.archetype_desc, '') })}
           </span>
         </div>
         ${typExplain ? `<div class="muted small-note">${esc(typExplain)}</div>` : ''}
         <div class="typology-layout">
           <div class="emblem-box">
             ${buildTypologyEmblemSVG(typ.axes, typ.aspiration ? typ.aspiration.axes : null, darkMode)}
-            <div class="muted small-note u-center">${esc(typ.aspiration ? (ru ? 'Сплошной: прожитое · Пунктир: желаемое' : 'Solid: Lived · Dashed: Aspired') : (typ.archetype_code || ''))}</div>
+            <div class="muted small-note u-center">${esc(typ.aspiration ? (ru ? 'Сплошной: прожитое · Пунктир: желаемое' : 'Solid: Lived · Dashed: Aspired') : resolveText(typ.archetype_code, ''))}</div>
           </div>
           <div class="typology-axes-col">
-            <div class="small-note">${esc(typ.archetype_desc || '')}</div>
+            <div class="small-note">${esc(resolveText(typ.archetype_desc, ''))}</div>
             ${(typ.axis_rows || []).map((ax) => {
               const v = Number(ax.value || 0);
               const pct = Math.max(0, Math.min(100, Math.round((v + 100) / 2)));
               return `
                 <div class="axis-bar-block">
                   <div class="kv-row">
-                    <span><strong>${esc(ax.name)}</strong><span class="meta-inline">${esc(ax.neg_label)} ↔ ${esc(ax.pos_label)}</span></span>
-                    <span class="num bold">${v >= 0 ? '+' : ''}${v} <span class="pill">${esc(ax.pole_code)}</span></span>
+                    <span><strong>${esc(resolveText(ax.name, ''))}</strong><span class="meta-inline">${esc(resolveText(ax.neg_label, ''))} ↔ ${esc(resolveText(ax.pos_label, ''))}</span></span>
+                    <span class="num bold">${v >= 0 ? '+' : ''}${v} <span class="pill">${esc(resolveText(ax.pole_code, ''))}</span></span>
                   </div>
                   <div class="axis-track"><div class="axis-center"></div><div class="axis-dot" style="left:${pct}%"></div></div>
                 </div>`;
             }).join('')}
             ${typ.aspiration ? `<div class="sub-card divider-top">
-              <div class="kv-row"><strong>${esc(ru ? 'Жизнь, которой я хочу' : 'The Life I Wish For')}</strong><span class="pill pos typo-code-badge" title="${esc(explainTypologyCode(typ.aspiration.archetype_code, extra.lang))}">${esc(typ.aspiration.archetype_code)} · ${esc(typ.aspiration.archetype_name)}</span></div>
-              <div class="small-note">${esc(typ.aspiration.delta_narrative || '')}</div>
+              <div class="kv-row"><strong>${esc(ru ? 'Жизнь, которой я хочу' : 'The Life I Wish For')}</strong><span class="pill pos typo-code-badge" title="${esc(explainTypologyCode(typ.aspiration.archetype_code, extra.lang || state.lang))}">${esc(resolveText(typ.aspiration.archetype_code, ''))} · ${esc(resolveText(typ.aspiration.archetype_name, ''))}</span></div>
+              <div class="small-note">${esc(resolveText(typ.aspiration.delta_narrative, ''))}</div>
             </div>` : ''}
           </div>
         </div>
         ${aspPairs.length ? (age >= 13 ? `
-          <details class="divider-top" id="bt-reflection-details">
-            <summary class="bold u-pointer">${esc(ru ? 'Пройти парную рефлексию «Жизнь, которой я хочу» · 10 пар' : 'Take "The Life I Wish For" Pairwise Reflection · 10 Pairs')}</summary>
-            <div class="bt-pairs-list" id="bt-pairs-form">
-              ${aspPairs.map((p, idx) => {
-                const prev = (typ.aspiration && Array.isArray(typ.aspiration.choices) && typ.aspiration.choices[idx]) || 0;
-                return `
-                  <div class="bt-pair-row">
-                    <div class="small-note bold">${idx + 1}. ${esc(p.prompt)}</div>
-                    <div class="bt-pair-btns">
-                      <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="-1" ${prev === -1 ? 'checked' : ''}><span>${esc(p.left_label)}</span></label>
-                      <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="1" ${prev === 1 ? 'checked' : ''}><span>${esc(p.right_label)}</span></label>
-                    </div>
-                  </div>`;
-              }).join('')}
-              <div class="action-row divider-top">
-                <button id="btn-bt-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>
-              </div>
-            </div>
-          </details>` : `<div class="muted small-note divider-top" id="bt-reflection-locked">${icon('lock', 'ico-xs')} ${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» открывается с 13 лет.' : '"The Life I Wish For" aspiration reflection unlocks at age 13.')}</div>`) : ''}
+          <div class="kv-row divider-top" id="bt-reflection-details">
+            <span class="muted small-note">${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» · 10 пар' : '"The Life I Wish For" Pairwise Reflection · 10 Pairs')}</span>
+            <button id="btn-open-bt-reflection" class="cmd-btn" type="button">${esc(ru ? 'Пройти / обновить рефлексию' : 'Take / Update Reflection')}</button>
+          </div>` : `<div class="muted small-note divider-top" id="bt-reflection-locked">${icon('lock', 'ico-xs')} ${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» открывается с 13 лет.' : '"The Life I Wish For" aspiration reflection unlocks at age 13.')}</div>`) : ''}
       </div>` : ''}
 
     ${age >= 6 && age < 18 ? `
       <div class="card">
         <div class="section-header-row">
           <strong class="card-title">${esc(t('prof.child_act'))}</strong>
-          <span class="pill pill-accent">${esc(m.childhood_activity_label || (ru ? 'Не выбрано' : 'None'))}</span>
+          <span class="pill pill-accent">${esc(resolveText(m.childhood_activity_label, ru ? 'Не выбрано' : 'None'))}</span>
         </div>
         <div class="action-row">
           ${childActs.map((a) => `<button class="cmd-btn ${m.childhood_activity_id === a ? 'cmd-primary' : ''}" data-child-act="${a}" type="button">${esc(humanizeEnum(a))}</button>`).join('')}
@@ -241,7 +521,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
       <div class="card">
         <div class="section-header-row">
           <strong class="card-title">${esc(t('prof.ret_pursuit'))}</strong>
-          <span class="pill pill-accent">${esc(m.retirement_pursuit_label || (ru ? 'Не выбрано' : 'None'))}</span>
+          <span class="pill pill-accent">${esc(resolveText(m.retirement_pursuit_label, ru ? 'Не выбрано' : 'None'))}</span>
         </div>
         <div class="action-row">
           ${retPursuits.map((p) => `<button class="cmd-btn ${m.retirement_pursuit_id === p ? 'cmd-primary' : ''}" data-ret-pursuit="${p}" type="button">${esc(humanizeEnum(p))}</button>`).join('')}
@@ -257,6 +537,14 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
       if (onOpenActions) onOpenActions(btn.dataset.profOpen);
     });
   });
+  const beliefBtn = wrap.querySelector('[data-open-belief]');
+  if (beliefBtn) {
+    beliefBtn.addEventListener('click', () => openBeliefModal(m, onApply, extra.lang || state.lang));
+  }
+  const openBtBtn = wrap.querySelector('#btn-open-bt-reflection');
+  if (openBtBtn) {
+    openBtBtn.addEventListener('click', () => openAspirationReflectionModal(typ, aspPairs, extra.onSaveAspiration, extra.lang || state.lang));
+  }
   wrap.querySelectorAll('[data-jump-lifestyle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (typeof extra.onOpenLifestyle === 'function') extra.onOpenLifestyle();
@@ -275,17 +563,6 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   wrap.querySelectorAll('[data-ret-pursuit]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('modern:cmd:set_retirement_pursuit', { pursuit: btn.dataset.retPursuit }));
   });
-  const btBtn = wrap.querySelector('#btn-bt-submit');
-  if (btBtn && extra.onSaveAspiration) {
-    btBtn.addEventListener('click', () => {
-      const choices = [];
-      for (let i = 0; i < 10; i++) {
-        const sel = wrap.querySelector(`input[name="bt_pair_${i}"]:checked`);
-        choices.push(sel ? Number(sel.value) : 0);
-      }
-      extra.onSaveAspiration(choices);
-    });
-  }
 }
 
 // Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72)
@@ -343,7 +620,56 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
   if (!dlg.open) dlg.showModal();
 }
 
-// A. Dedicated Health & Clinical Care Panel (UP-66 / UP-57 / UP-69)
+// Display-First Sleep & Diet Routine Modal (PT-06 / PT-51: canonical 0..100 integer scores 50/80/95!)
+export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-routine-habits',
+    ru ? 'Режим сна и питания' : 'Sleep & Diet Routine',
+    'modal-narrow',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const curSleep = normalizeRoutineScore(idMeta && (idMeta.sleep_quality ?? (idMeta.routine_habits && idMeta.routine_habits.sleep_quality)), 80);
+  const curDiet = normalizeRoutineScore(idMeta && (idMeta.diet_quality ?? (idMeta.routine_habits && idMeta.routine_habits.diet_quality)), 80);
+
+  body.innerHTML = `
+    <div class="muted small-note">${esc(ru
+      ? 'Регулярный сон и сбалансированное питание напрямую замедляют биовозраст и ускоряют восстановление после стресса.'
+      : 'Consistent sleep and balanced nutrition slow biological aging and accelerate stress recovery.')}</div>
+    <label class="field-label" for="health-sleep-sel"><span>${esc(ru ? 'Сон' : 'Sleep Routine')}</span>
+      <select id="health-sleep-sel" class="select-input">
+        <option value="50" ${curSleep === 50 ? 'selected' : ''}>${esc(ru ? 'Средний (50/100)' : 'Moderate (50/100)')}</option>
+        <option value="80" ${curSleep === 80 ? 'selected' : ''}>${esc(ru ? 'Хороший (80/100)' : 'Healthy (80/100)')}</option>
+        <option value="95" ${curSleep === 95 ? 'selected' : ''}>${esc(ru ? 'Идеальный (95/100)' : 'Optimal (95/100)')}</option>
+      </select>
+    </label>
+    <label class="field-label" for="health-diet-sel"><span>${esc(ru ? 'Питание' : 'Diet Routine')}</span>
+      <select id="health-diet-sel" class="select-input">
+        <option value="50" ${curDiet === 50 ? 'selected' : ''}>${esc(ru ? 'Обычное (50/100)' : 'Standard (50/100)')}</option>
+        <option value="80" ${curDiet === 80 ? 'selected' : ''}>${esc(ru ? 'Сбалансированное (80/100)' : 'Balanced (80/100)')}</option>
+        <option value="95" ${curDiet === 95 ? 'selected' : ''}>${esc(ru ? 'Строгий ЗОЖ (95/100)' : 'Optimal Nutrition (95/100)')}</option>
+      </select>
+    </label>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="dlg-routine-habits" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-save-routine-habits" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить режим' : 'Save Routine')}</button>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const saveBtn = body.querySelector('#btn-save-routine-habits');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const sleep_quality = normalizeRoutineScore((body.querySelector('#health-sleep-sel') || {}).value, 80);
+      const diet_quality = normalizeRoutineScore((body.querySelector('#health-diet-sel') || {}).value, 80);
+      if (onApply) onApply('update_routine_habits', { sleep_quality, diet_quality });
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+// A. Dedicated Health & Clinical Care Panel (UP-66 / UP-57 / PT-06 / PT-07 / PT-40 / PT-51 / SYS-02 / SYS-03)
 export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
   if (!wrap) return;
   const ru = (extra.lang || state.lang) === 'ru';
@@ -351,24 +677,249 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
     wrap.innerHTML = renderSkeleton('cards');
     return;
   }
+  const idMeta = (idData && idData.meta) || {};
   const ov = (state.bundle && state.bundle.overview) || {};
   const vs = (state.bundle && state.bundle.vital_status) || {};
-  const age = Number((idData && idData.meta && idData.meta.age_years) ?? ov.age_years ?? 0);
-  const hp = Math.round(Number(ov.health ?? 85));
-  const bioAge = Number(vs.bio_age || age || 0);
+  const availMap = getAvailabilityMap(extra);
+  const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+  const hp = Math.round(Number(ov.health ?? idMeta.health ?? 85));
+  const bioAge = Number(vs.bio_age ?? idMeta.biological_age ?? age ?? 0);
   const bioDelta = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
   const bioCls = bioDelta <= 0 ? 'pos' : bioDelta >= 4 ? 'neg' : 'warn';
-  const habits = (idData && idData.meta && idData.meta.habits) || [];
-  const subs = (subsData && subsData.items) || [];
-  const activePlans = subs.filter((s) => s.group === 'active');
-  const catPlans = subs.filter((s) => s.group === 'catalog');
-  const hcRegime = (subsData && subsData.meta && subsData.meta.healthcare_regime) || '';
+  const habits = Array.isArray(idMeta.habits) ? idMeta.habits : [];
+  const subs = (subsData && Array.isArray(subsData.items)) ? subsData.items : [];
+  // PT-07 / SYS-03: Strict medical-only subscription filtering (zero housing/transit/tax-lawyer/gym leaks!)
+  const activeMedicalPlans = subs.filter((s) => s.group === 'active' && isMedicalSubscription(s));
+  const catMedicalPlans = subs.filter((s) => s.group === 'catalog' && isMedicalSubscription(s) && !s.owned);
+  const hcRegime = resolveText((subsData && subsData.meta && subsData.meta.healthcare_regime) || '', ru ? 'Стандарт' : 'Standard');
 
   const hpStatusLabel = hp >= 80
     ? (ru ? 'Отличное' : 'Optimal')
     : hp >= 55
       ? (ru ? 'Стабильное' : 'Stable')
       : (ru ? 'Требует внимания' : 'Needs Care');
+
+  const { sleepLabel, dietLabel } = routineTierLabels(
+    idMeta.sleep_quality ?? (idMeta.routine_habits && idMeta.routine_habits.sleep_quality),
+    idMeta.diet_quality ?? (idMeta.routine_habits && idMeta.routine_habits.diet_quality),
+    ru,
+  );
+
+  // Live condition & state inference for deep zero-error gating (PT-06 / PT-40)
+  const conditions = [
+    ...(Array.isArray(idMeta.conditions) ? idMeta.conditions : []),
+    ...(Array.isArray(vs.conditions) ? vs.conditions : []),
+  ];
+  const condStr = conditions.map((c) => resolveText(c && (c.id || c.kind || c.name || c), '').toLowerCase()).join(' ');
+  const hasDisability = Boolean(
+    (Array.isArray(idMeta.disabilities) && idMeta.disabilities.length > 0)
+    || idMeta.has_disability
+    || idMeta.disability_id
+    || /autis|adhd|dyslex|deaf|blind|mobility|disab|neurodiv/.test(condStr)
+    || isExplicitlyAvailable('request_accommodation', availMap),
+  );
+  const hasPsychCondition = Boolean(
+    vs.chronic_burnout
+    || idMeta.has_psych_condition
+    || idMeta.psych_med_active
+    || /depress|burnout|ptsd|anxiety|bipolar|panic/.test(condStr)
+    || isExplicitlyAvailable('toggle_psych_med', availMap),
+  );
+  const genderId = String(idMeta.gender_id || '').toLowerCase();
+  const bioSexId = String(idMeta.bio_sex_id || '').toLowerCase();
+  const hasTransIdentity = Boolean(
+    idMeta.can_toggle_hrt
+    || idMeta.hrt_active
+    || idMeta.transition_id
+    || (genderId && bioSexId && ((genderId === 'woman' && bioSexId === 'male') || (genderId === 'man' && bioSexId === 'female') || genderId === 'non_binary'))
+    || isExplicitlyAvailable('toggle_hrt', availMap),
+  );
+  const onSabbatical = Boolean(
+    ov.on_sabbatical
+    || idMeta.on_sabbatical
+    || vs.on_sabbatical
+    || isExplicitlyAvailable('end_sabbatical_early', availMap),
+  );
+  const hasToxicPeer = Boolean(
+    idMeta.has_toxic_peer
+    || ov.has_toxic_peer
+    || isExplicitlyAvailable('distance_peer', availMap),
+  );
+
+  // Wire EVERY clinical & mental-health action through ui_kit.gatedActionButton (PT-40)
+  const clinicalButtons = [
+    age >= 18 ? gatedActionButton({
+      cmd: 'preventive_screening',
+      label: ru ? 'Годовой чекап' : 'Annual Physical',
+      availabilityMap: availMap,
+      primary: true,
+      attrs: 'data-health-cmd="preventive_screening"',
+    }) : '',
+    gatedActionButton({
+      cmd: 'visit_clinic_workup',
+      label: ru ? 'Диагностика симптомов' : 'Clinic Workup',
+      availabilityMap: availMap,
+      attrs: 'data-clinic-workup="symptom_workup"',
+    }),
+    gatedActionButton({
+      cmd: 'visit_clinic_workup',
+      label: ru ? 'Стоматолог' : 'Dental Checkup',
+      availabilityMap: availMap,
+      attrs: 'data-clinic-workup="dental_checkup"',
+    }),
+    gatedActionButton({
+      cmd: 'visit_clinic_workup',
+      label: ru ? 'Очки / зрение' : 'Vision / Glasses',
+      availabilityMap: availMap,
+      attrs: 'data-clinic-workup="glasses"',
+    }),
+    age >= 18 ? gatedActionButton({
+      cmd: 'visit_clinic_workup',
+      label: ru ? 'Лазерная коррекция' : 'LASIK Vision',
+      availabilityMap: availMap,
+      attrs: 'data-clinic-workup="lasik"',
+    }) : '',
+    age >= 30 ? gatedActionButton({
+      cmd: 'cancer_screening',
+      label: ru ? 'Онкоскрининг' : 'Cancer Screening',
+      availabilityMap: availMap,
+      attrs: 'data-cancer-screen="colonoscopy"',
+    }) : '',
+    age >= 25 ? gatedActionButton({
+      cmd: 'biotech_therapy',
+      label: ru ? 'Биотех-терапия долголетия' : 'Biotech Longevity Therapy',
+      availabilityMap: availMap,
+      attrs: 'data-health-cmd="biotech_therapy"',
+    }) : '',
+    gatedActionButton({
+      cmd: 'request_accommodation',
+      label: ru ? 'Адаптация на работе / учёбе' : 'Request Accommodation',
+      availabilityMap: availMap,
+      status: hasDisability ? '' : 'blocked',
+      attrs: 'data-health-cmd="request_accommodation"',
+    }),
+    gatedActionButton({
+      cmd: 'toggle_psych_med',
+      label: ru ? 'Психотерапевтические препараты' : 'Toggle Psych Meds',
+      availabilityMap: availMap,
+      status: hasPsychCondition ? '' : 'blocked',
+      attrs: 'data-health-cmd="toggle_psych_med"',
+    }),
+    gatedActionButton({
+      cmd: 'toggle_hrt',
+      label: ru ? 'Гормональная терапия (HRT)' : 'Toggle HRT',
+      availabilityMap: availMap,
+      status: age >= 16 && hasTransIdentity ? '' : 'blocked',
+      attrs: 'data-health-cmd="toggle_hrt"',
+    }),
+    age >= 18 ? gatedActionButton({
+      cmd: 'set_organ_donor_status',
+      label: ru ? 'Донор органов: согласие' : 'Organ Donor: Opt In',
+      availabilityMap: availMap,
+      attrs: 'data-organ-donor="opt_in"',
+    }) : '',
+    age >= 65 ? gatedActionButton({
+      cmd: 'elect_palliative_care',
+      label: ru ? 'Паллиативная помощь' : 'Palliative Directive',
+      availabilityMap: availMap,
+      attrs: 'data-health-cmd="elect_palliative_care"',
+    }) : '',
+  ].filter(Boolean);
+
+  const mentalButtons = [
+    age >= 16 ? gatedActionButton({
+      cmd: 'attend_therapy',
+      label: ru ? 'Сеанс психотерапии' : 'Therapy Session',
+      availabilityMap: availMap,
+      primary: true,
+      attrs: 'data-health-cmd="attend_therapy"',
+    }) : '',
+    age >= 18 ? gatedActionButton({
+      cmd: 'take_vacation',
+      label: ru ? 'Восстановительный отпуск' : 'Restorative Vacation',
+      availabilityMap: availMap,
+      attrs: 'data-health-cmd="take_vacation"',
+    }) : '',
+    gatedActionButton({
+      cmd: 'end_sabbatical_early',
+      label: ru ? 'Выйти из саббатикала' : 'End Sabbatical Early',
+      availabilityMap: availMap,
+      status: age >= 18 && onSabbatical ? '' : 'blocked',
+      attrs: 'data-health-cmd="end_sabbatical_early"',
+    }),
+    gatedActionButton({
+      cmd: 'distance_peer',
+      label: ru ? 'Дистанцироваться от токсичного окружения' : 'Distance Toxic Peer',
+      availabilityMap: availMap,
+      status: age >= 12 && hasToxicPeer ? '' : 'blocked',
+      attrs: 'data-health-cmd="distance_peer"',
+    }),
+  ].filter(Boolean);
+
+  const insuranceBodyHTML = age < 18
+    ? `<p class="muted small-note" id="health-insurance-minor-note">${esc(ru
+        ? 'Покрывается семейной / государственной медициной до 18 лет.'
+        : 'Covered under family or public healthcare until age 18.')}</p>`
+    : `
+      ${activeMedicalPlans.map((p) => `
+        <div class="kv-row">
+          <span class="bold">${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(resolveText(p.upkeep, ''))}</span>
+            <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
+          </span>
+        </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Дополнительных частных медицинских планов пока нет.' : 'No active private health insurance plans.')}</p>`}
+      ${catMedicalPlans.slice(0, 5).map((p) => `
+        <div class="kv-row">
+          <span>${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
+            ${p.blocked
+              ? lockedAction({ label: ru ? 'Недоступно' : 'Unavailable', reason: resolveText(p.reason, '') })
+              : `<button class="cmd-btn cmd-primary" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>`}
+          </span>
+        </div>`).join('')}`;
+
+  const mentalAndHabitsHTML = (mentalButtons.length || habits.length) ? `
+    <div class="${mentalButtons.length && habits.length ? 'card-grid-2' : 'form-stack'}">
+      ${mentalButtons.length ? `
+        <div class="card" id="mental-health-card">
+          <div class="section-title">${esc(ru ? 'Ментальное здоровье и восстановление' : 'Mental Health & Restorative Leave')}</div>
+          <div class="action-row">${mentalButtons.join('')}</div>
+        </div>` : ''}
+
+      ${habits.length ? `
+        <div class="card" id="habits-rehab-card">
+          <div class="section-title">${esc(ru ? 'Привычки и программы реабилитации' : 'Habits & Rehab Recovery')}</div>
+          ${habits.map((h) => {
+            const hKind = esc(resolveText(h.kind || h.id, ''));
+            const quitBtn = gatedActionButton({
+              cmd: 'quit_habit',
+              label: ru ? 'Бросить' : 'Quit',
+              availabilityMap: availMap,
+              attrs: `data-quit-habit="${hKind}"`,
+            });
+            const outBtn = gatedActionButton({
+              cmd: 'rehab_program',
+              label: ru ? 'Амбулаторно' : 'Outpatient',
+              availabilityMap: availMap,
+              attrs: `data-rehab-kind="${hKind}" data-rehab-mode="outpatient"`,
+            });
+            const inBtn = gatedActionButton({
+              cmd: 'rehab_program',
+              label: ru ? 'Стационар' : 'Inpatient Rehab',
+              availabilityMap: availMap,
+              primary: true,
+              attrs: `data-rehab-kind="${hKind}" data-rehab-mode="inpatient"`,
+            });
+            return `
+            <div class="kv-row">
+              <span>${esc(resolveText(h.label, ''))}<span class="meta-inline">${esc(resolveText(h.stage_text, ''))}</span></span>
+              <div class="action-row">${quitBtn}${outBtn}${inBtn}</div>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+    </div>` : '';
 
   wrap.innerHTML = `
     <div class="card-grid-2" id="health-clinical-panel">
@@ -393,91 +944,36 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
         </div>
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${hp}/100</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стресс' : 'Stress')}</div><div class="kpi-val">${Math.round(Number(ov.stress ?? 20))}/100</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим медицины' : 'Health System')}</div><div class="kpi-val-text">${esc(hcRegime || (ru ? 'Стандарт' : 'Standard'))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стресс' : 'Stress')}</div><div class="kpi-val">${Math.round(Number(ov.stress ?? idMeta.stress ?? 20))}/100</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим медицины' : 'Health System')}</div><div class="kpi-val-text">${esc(hcRegime)}</div></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="health-insurance-card">
         <div class="section-header-row">
           <strong class="card-title">${icon('shield', 'ico-xs')} ${esc(ru ? 'Медицинская страховка и планы' : 'Health Insurance & Plans')}</strong>
-          <span class="pill">${activePlans.length} ${esc(ru ? 'акт.' : 'active')}</span>
+          ${age >= 18 ? `<span class="pill">${activeMedicalPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>` : ''}
         </div>
-        ${activePlans.map((p) => `
-          <div class="kv-row">
-            <span class="bold">${esc(p.name)}<span class="meta-inline">${esc(p.upkeep)}</span></span>
-            <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
-          </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Дополнительных частных планов пока нет.' : 'No active private plans or subscriptions.')}</p>`}
-        ${catPlans.filter((p) => !p.owned).slice(0, 5).map((p) => `
-          <div class="kv-row">
-            <span>${esc(p.name)}<span class="meta-inline">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span></span>
-            <button class="cmd-btn cmd-primary" data-buy-sub="${esc(p.def_id)}" ${p.blocked || age < 18 ? 'disabled' : ''} type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>
-          </div>`).join('')}
+        ${insuranceBodyHTML}
       </div>
     </div>
 
     <div class="card" id="clinical-checkups-card">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Клинические обследования, скрининги и терапия' : 'Clinical Checkups, Screenings & Interventions')}</strong>
+        <strong class="card-title">${esc(ru ? 'Клинические обследования, скрининги и режим' : 'Clinical Checkups, Screenings & Routine')}</strong>
         <span class="muted small-note">${esc(ru ? 'Профилактика, диагностика и уход' : 'Preventive & clinical interventions')}</span>
       </div>
-      <div class="action-row">
-        ${age >= 18 ? `<button class="cmd-btn cmd-primary" data-health-cmd="preventive_screening" type="button">${esc(ru ? 'Годовой чекап' : 'Annual Physical')}</button>` : ''}
-        <button class="cmd-btn" data-clinic-workup="symptom_workup" type="button">${esc(ru ? 'Диагностика симптомов' : 'Clinic Workup')}</button>
-        <button class="cmd-btn" data-clinic-workup="dental_checkup" type="button">${esc(ru ? 'Стоматолог' : 'Dental Checkup')}</button>
-        <button class="cmd-btn" data-clinic-workup="glasses" type="button">${esc(ru ? 'Очки / зрение' : 'Vision / Glasses')}</button>
-        ${age >= 18 ? `<button class="cmd-btn" data-clinic-workup="lasik" type="button">${esc(ru ? 'Лазерная коррекция' : 'LASIK Vision')}</button>` : ''}
-        ${age >= 30 ? `<button class="cmd-btn" data-cancer-screen="colonoscopy" type="button">${esc(ru ? 'Онкоскрининг' : 'Cancer Screening')}</button>` : ''}
-        ${age >= 25 ? `<button class="cmd-btn" data-health-cmd="biotech_therapy" type="button">${esc(ru ? 'Биотех-терапия долголетия' : 'Biotech Longevity Therapy')}</button>` : ''}
-        <button class="cmd-btn" data-health-cmd="request_accommodation" type="button">${esc(ru ? 'Адаптация на работе / учёбе' : 'Request Accommodation')}</button>
-        <button class="cmd-btn" data-health-cmd="toggle_psych_med" type="button">${esc(ru ? 'Психотерапевтические препараты' : 'Toggle Psych Meds')}</button>
-        ${age >= 16 ? `<button class="cmd-btn" data-health-cmd="toggle_hrt" type="button">${esc(ru ? 'Гормональная терапия (HRT)' : 'Toggle HRT')}</button>` : ''}
-        ${age >= 18 ? `<button class="cmd-btn" data-organ-donor="opt_in" type="button">${esc(ru ? 'Донор органов: согласие' : 'Organ Donor: Opt In')}</button>` : ''}
-        ${age >= 65 ? `<button class="cmd-btn" data-health-cmd="elect_palliative_care" type="button">${esc(ru ? 'Паллиативная помощь' : 'Palliative Directive')}</button>` : ''}
-      </div>
-      <div class="form-row divider-top">
-        <label class="field-label-inline" for="health-sleep-sel"><span>${esc(ru ? 'Качество сна' : 'Sleep Routine')}</span>
-          <select id="health-sleep-sel" class="compact-select">
-            <option value="0.5">${esc(ru ? 'Средний' : 'Moderate')}</option>
-            <option value="0.8" selected>${esc(ru ? 'Хороший' : 'Healthy')}</option>
-            <option value="1.0">${esc(ru ? 'Идеальный' : 'Optimal')}</option>
-          </select>
-        </label>
-        <label class="field-label-inline" for="health-diet-sel"><span>${esc(ru ? 'Питание' : 'Diet Routine')}</span>
-          <select id="health-diet-sel" class="compact-select">
-            <option value="0.5">${esc(ru ? 'Обычное' : 'Standard')}</option>
-            <option value="0.8" selected>${esc(ru ? 'Сбалансированное' : 'Balanced')}</option>
-            <option value="1.0">${esc(ru ? 'Строгое ЗОЖ' : 'Optimal Nutrition')}</option>
-          </select>
-        </label>
-        <button id="btn-save-routine-habits" class="cmd-btn" type="button">${esc(ru ? 'Обновить режим сна и питания' : 'Update Sleep & Diet')}</button>
+      ${clinicalButtons.length ? `<div class="action-row">${clinicalButtons.join('')}</div>` : ''}
+      <div class="kv-row divider-top" id="health-routine-summary">
+        <div class="chip-row">
+          <span class="pill">${esc(ru ? `Сон: ${sleepLabel}` : `Sleep: ${sleepLabel}`)}</span>
+          <span class="pill">${esc(ru ? `Питание: ${dietLabel}` : `Diet: ${dietLabel}`)}</span>
+        </div>
+        <button id="btn-open-routine-habits" class="cmd-btn" type="button">${esc(ru ? 'Изменить режим' : 'Edit Routine')}</button>
       </div>
     </div>
 
-    <div class="card-grid-2">
-      <div class="card">
-        <div class="section-title">${esc(ru ? 'Ментальное здоровье и восстановление' : 'Mental Health & Restorative Leave')}</div>
-        <div class="action-row">
-          ${age >= 16 ? `<button class="cmd-btn cmd-primary" data-health-cmd="attend_therapy" type="button">${esc(ru ? 'Сеанс психотерапии' : 'Therapy Session')}</button>` : ''}
-          ${age >= 18 ? `<button class="cmd-btn" data-health-cmd="take_vacation" type="button">${esc(ru ? 'Восстановительный отпуск' : 'Restorative Vacation')}</button>` : ''}
-          ${age >= 18 ? `<button class="cmd-btn" data-health-cmd="end_sabbatical_early" type="button">${esc(ru ? 'Выйти из саббатикала' : 'End Sabbatical Early')}</button>` : ''}
-          <button class="cmd-btn" data-health-cmd="distance_peer" type="button">${esc(ru ? 'Дистанцироваться от токсичного окружения' : 'Distance Toxic Peer')}</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="section-title">${esc(ru ? 'Привычки и программы реабилитации' : 'Habits & Rehab Recovery')}</div>
-        ${habits.map((h) => `
-          <div class="kv-row">
-            <span>${esc(h.label)}<span class="meta-inline">${esc(h.stage_text)}</span></span>
-            <div class="action-row">
-              <button class="cmd-btn" data-quit-habit="${esc(h.kind)}" type="button">${esc(ru ? 'Бросить' : 'Quit')}</button>
-              <button class="cmd-btn" data-rehab-kind="${esc(h.kind)}" data-rehab-mode="outpatient" type="button">${esc(ru ? 'Амбулаторно' : 'Outpatient')}</button>
-              <button class="cmd-btn cmd-primary" data-rehab-kind="${esc(h.kind)}" data-rehab-mode="inpatient" type="button">${esc(ru ? 'Стационар' : 'Inpatient Rehab')}</button>
-            </div>
-          </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Активных зависимостей нет.' : 'No active substance habits.')}</p>`}
-      </div>
-    </div>`;
+    ${mentalAndHabitsHTML}`;
 
   wrap.querySelectorAll('[data-health-cmd]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -502,13 +998,9 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
   wrap.querySelectorAll('[data-organ-donor]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('set_organ_donor_status', { status: btn.dataset.organDonor }));
   });
-  const habitSave = wrap.querySelector('#btn-save-routine-habits');
-  if (habitSave && onApply) {
-    habitSave.addEventListener('click', () => {
-      const sleep_quality = Number((wrap.querySelector('#health-sleep-sel') || {}).value || 0.8);
-      const diet_quality = Number((wrap.querySelector('#health-diet-sel') || {}).value || 0.8);
-      onApply('update_routine_habits', { sleep_quality, diet_quality });
-    });
+  const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
+  if (openRoutineBtn) {
+    openRoutineBtn.addEventListener('click', () => openRoutineHabitsModal(idMeta, onApply, extra.lang || state.lang));
   }
   wrap.querySelectorAll('[data-quit-habit]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('quit_habit', { kind: btn.dataset.quitHabit, mode: 'med_assisted' }));
@@ -524,7 +1016,296 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
   });
 }
 
-// B. Dedicated Lifestyle, Weekly Rhythm, Hobbies, Pets & Personal Goals Panel (UP-66 / UP-75 / UP-72 / UP-69 / UP-16)
+function buildVisualRhythmBlocks(arr, slotLabels) {
+  const out = [];
+  arr.forEach((cnt, idx) => {
+    for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) {
+      if (out.length < 40) {
+        out.push(`<div class="rhythm-cell" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}" title="${esc(resolveText(slotLabels[idx], ''))}"></div>`);
+      }
+    }
+  });
+  while (out.length < 40) out.push('<div class="rhythm-cell rhythm-cell-empty"></div>');
+  return out.join('');
+}
+
+// Display-First Weekly Life Rhythm Modal (PT-38 / SYS-02)
+export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-life-rhythm',
+    ru ? 'Настройка недельного ритма · 40 блоков' : 'Configure Weekly Life Rhythm · 40 Blocks',
+    '',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const meta = ar || {};
+  const blocks = Array.isArray(meta.routine_blocks) && meta.routine_blocks.length === 6 ? meta.routine_blocks.map(Number) : [10, 10, 6, 5, 5, 4];
+  const slotLabels = Array.isArray(meta.rhythm_slot_labels) && meta.rhythm_slot_labels.length === 6
+    ? meta.rhythm_slot_labels
+    : (ru
+      ? ['Работа / Учёба', 'Отдых / Сон', 'Семья / Общение', 'Хобби / Ремесло', 'Спорт / Природа', 'Проекты']
+      : ['Work / Study', 'Rest / Sleep', 'Family / Social', 'Hobbies / Craft', 'Fitness / Outdoors', 'Side Ventures']);
+  const loadWord = ru ? 'Нагрузка' : 'Load';
+  const curSum = blocks.reduce((a, b) => a + b, 0);
+
+  body.innerHTML = `
+    <div class="section-header-row">
+      <span class="muted small-note">${esc(ru ? 'Распределите ровно 40 блоков (1 блок ≈ 2 часа в неделю).' : 'Allocate exactly 40 blocks (1 block ≈ 2 hours/week).')}</span>
+      <span class="pill pill-accent" id="rhythm-modal-total-pill">${curSum}/40 · ${esc(loadWord)} ${meta.rhythm_bw || 14}</span>
+    </div>
+    <div class="rhythm-40-strip" id="rhythm-modal-40-strip" aria-hidden="true">${buildVisualRhythmBlocks(blocks, slotLabels)}</div>
+    <div class="sub-card form-stack">
+      <div class="kpi-lbl">${esc(ru ? 'Готовые пресеты' : 'Quick Presets')}</div>
+      <div class="action-row">
+        ${['grind_career', 'upskill', 'network', 'scout_deals', 'recover'].map((pf) => `<button class="cmd-btn" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
+        ${meta.custom_rhythm_active ? `<button class="cmd-btn" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Default Focus')}</button>` : ''}
+      </div>
+    </div>
+    <div class="rhythm-grid">
+      ${blocks.map((val, idx) => `
+        <label class="rhythm-row">
+          <span class="small-note"><i class="leg-dot u-dot-mr" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
+          <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
+          <span class="num bold" data-rhythm-val="${idx}">${val}</span>
+        </label>`).join('')}
+    </div>
+    <div id="rhythm-modal-budget-hint" class="muted small-note"></div>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="dlg-life-rhythm" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-apply-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить ритм' : 'Apply Weekly Rhythm')}</button>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const syncRhythmSum = () => {
+    const vals = [];
+    let sum = 0;
+    for (let i = 0; i < 6; i++) {
+      const inp = body.querySelector(`[data-rhythm-slot="${i}"]`);
+      const v = inp ? Number(inp.value || 0) : 0;
+      vals.push(v);
+      sum += v;
+      const lbl = body.querySelector(`[data-rhythm-val="${i}"]`);
+      if (lbl) lbl.textContent = String(v);
+    }
+    const strip = body.querySelector('#rhythm-modal-40-strip');
+    if (strip) strip.innerHTML = buildVisualRhythmBlocks(vals, slotLabels);
+    const estBW = Math.round(vals[0] * 0.5 + vals[5] * 0.4 + vals[2] * 0.25 + vals[3] * 0.2 + vals[4] * 0.2);
+    const pill = body.querySelector('#rhythm-modal-total-pill');
+    if (pill) pill.textContent = `${sum}/40 · ${loadWord} ${estBW}`;
+    const hint = body.querySelector('#rhythm-modal-budget-hint');
+    if (hint) {
+      const diff = 40 - sum;
+      hint.textContent = diff === 0
+        ? (ru ? 'Бюджет сбалансирован: 40 из 40 блоков.' : 'Budget balanced: 40 of 40 blocks.')
+        : diff > 0
+          ? (ru ? `Осталось распределить: ${diff} бл. (~${diff * 2} ч)` : `Remaining to allocate: ${diff} blocks (~${diff * 2}h)`)
+          : (ru ? `Превышение бюджета на ${Math.abs(diff)} бл. — уменьшите один из слотов.` : `Over budget by ${Math.abs(diff)} blocks — reduce a slot.`);
+    }
+    const btn = body.querySelector('#btn-apply-rhythm');
+    if (btn) btn.disabled = sum !== 40;
+    return vals;
+  };
+  body.querySelectorAll('[data-rhythm-slot]').forEach((inp) => inp.addEventListener('input', syncRhythmSum));
+  syncRhythmSum();
+
+  const applyBtn = body.querySelector('#btn-apply-rhythm');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const vals = syncRhythmSum();
+      if (vals.reduce((a, b) => a + b, 0) === 40 && onApply) {
+        onApply('set_life_rhythm', { blocks: vals });
+        dlg.close();
+      }
+    });
+  }
+  body.querySelectorAll('[data-rhythm-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('set_life_rhythm', { preset_focus: btn.dataset.rhythmPreset });
+      dlg.close();
+    });
+  });
+  body.querySelectorAll('[data-rhythm-reset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('set_life_rhythm', { reset_legacy: true });
+      dlg.close();
+    });
+  });
+  if (!dlg.open) dlg.showModal();
+}
+
+// Display-First Living Standard Modal (PT-08 / SYS-02)
+export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-living-standard',
+    ru ? 'Уровень жизни и ежемесячный бюджет' : 'Living Standard & Monthly Tier',
+    '',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const loadWord = ru ? 'Нагрузка' : 'Load';
+  const list = Array.isArray(opts) ? opts : [];
+
+  body.innerHTML = `
+    <div class="card-grid-3">
+      ${list.map((o) => {
+        const tierId = o.tier || o.id || '';
+        const isCurrent = Boolean(o.current || o.active);
+        const unaffordable = Boolean(o.unaffordable) && tierId !== 'frugal';
+        const cleanCue = `${o.health_cue || ''} ${o.rep_cue || ''}`.replace(/^0\s+/g, '').trim();
+        const costStr = typeof o.monthly_cost === 'object' ? formatMoney(o.monthly_cost) : resolveText(o.monthly_cost || o.cost_text, '');
+        const actionBtn = isCurrent
+          ? `<button class="cmd-btn cmd-primary" disabled type="button">${esc(ru ? 'Активен' : 'Active')}</button>`
+          : unaffordable
+            ? lockedAction({ label: ru ? 'Недостаточно средств' : 'Insufficient funds', reason: ru ? 'Недостаточно наличных для этого уровня жизни' : 'Insufficient cash for this living standard' })
+            : `<button class="cmd-btn cmd-primary" data-set-lifestyle="${esc(tierId)}" type="button">${esc(ru ? 'Выбрать' : 'Select')}</button>`;
+        return `
+        <div class="sub-card ${isCurrent ? 'selected-card' : ''}">
+          <div class="kv-row"><strong class="${isCurrent ? 'accent' : ''}">${esc(resolveText(o.label, humanizeEnum(tierId)))}</strong><span class="pill num">${esc(costStr)}</span></div>
+          ${o.bw_cost !== undefined ? `<div class="muted small-note">${esc(loadWord)} ${o.bw_cost} · ${esc(ru ? 'Стресс' : 'Stress')} ${o.stress_delta >= 0 ? '+' : ''}${o.stress_delta}</div>` : ''}
+          ${cleanCue ? `<div class="small-note">${esc(cleanCue)}</div>` : ''}
+          ${actionBtn}
+        </div>`;
+      }).join('') || emptyState({ title: ru ? 'Уровни жизни не загружены' : 'No living standards loaded' })}
+    </div>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  body.querySelectorAll('[data-set-lifestyle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('set_lifestyle', { tier: btn.dataset.setLifestyle });
+      dlg.close();
+    });
+  });
+  if (!dlg.open) dlg.showModal();
+}
+
+// Display-First Start Hobby Modal (PT-09 / SYS-02)
+export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-hobbies',
+    ru ? 'Начать новое хобби' : 'Start a New Hobby',
+    'modal-narrow',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const activeIds = new Set((Array.isArray(hobbies) ? hobbies : []).map((h) => String((h && h.id) || h || '')));
+  const eligible = POPULAR_HOBBIES.filter((h) => age >= (h.minAge || 6) && !activeIds.has(h.id));
+  const list = eligible.length ? eligible : POPULAR_HOBBIES;
+
+  body.innerHTML = `
+    <div class="muted small-note">${esc(ru
+      ? 'Хобби снижают ежемесячный стресс, развивают мастерство и открывают клубы и конкурсы.'
+      : 'Hobbies lower monthly stress, build mastery, and unlock clubs and competitions.')}</div>
+    <label class="field-label" for="hobby-start-sel"><span>${esc(ru ? 'Выберите направление' : 'Choose Discipline')}</span>
+      <select id="hobby-start-sel" class="select-input">
+        ${list.map((h) => `<option value="${esc(h.id)}">${esc(ru ? h.ru : h.en)}</option>`).join('')}
+      </select>
+    </label>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-start-hobby" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const startBtn = body.querySelector('#btn-start-hobby');
+  if (startBtn) {
+    startBtn.addEventListener('click', () => {
+      const discipline = (body.querySelector('#hobby-start-sel') || {}).value || 'running';
+      if (onApply) onApply('start_hobby', { discipline });
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+// Display-First Pets Modal: Adopt OR Train/Rename (PT-09 / SYS-02 / SYS-03)
+export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
+  const ru = lang === 'ru';
+  const isManage = mode === 'manage';
+  const host = ensureDynamicDialog(
+    'dlg-pets',
+    isManage ? (ru ? 'Уход, дрессировка и кличка питомца' : 'Train & Rename Pet') : (ru ? 'Завести питомца' : 'Adopt a Pet'),
+    'modal-narrow',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+
+  if (!isManage) {
+    body.innerHTML = `
+      <label class="field-label" for="pet-species-sel"><span>${esc(ru ? 'Вид питомца' : 'Species')}</span>
+        <select id="pet-species-sel" class="select-input">
+          <option value="dog">${esc(ru ? 'Собака' : 'Dog')}</option>
+          <option value="cat">${esc(ru ? 'Кошка' : 'Cat')}</option>
+          <option value="bird">${esc(ru ? 'Птица' : 'Bird')}</option>
+          <option value="small_pet">${esc(ru ? 'Мелкий питомец' : 'Small Pet')}</option>
+          <option value="horse">${esc(ru ? 'Лошадь' : 'Horse')}</option>
+        </select>
+      </label>
+      <label class="field-label" for="pet-origin-sel"><span>${esc(ru ? 'Откуда взять' : 'Origin')}</span>
+        <select id="pet-origin-sel" class="select-input">
+          <option value="shelter">${esc(ru ? 'Приют' : 'Shelter')}</option>
+          <option value="breeder">${esc(ru ? 'Питомник' : 'Breeder')}</option>
+        </select>
+      </label>
+      <div class="modal-btn-row modal-btn-end divider-top">
+        <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-adopt-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
+      </div>`;
+    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const adoptBtn = body.querySelector('#btn-adopt-pet');
+    if (adoptBtn) {
+      adoptBtn.addEventListener('click', () => {
+        const species = (body.querySelector('#pet-species-sel') || {}).value || 'dog';
+        const origin = (body.querySelector('#pet-origin-sel') || {}).value || 'shelter';
+        if (onApply) onApply('adopt_pet', { species, origin });
+        dlg.close();
+      });
+    }
+  } else {
+    body.innerHTML = `
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Дрессировка и выставки' : 'Training & Shows')}</div>
+        <div class="action-row">
+          <button class="cmd-btn" data-train-pet="obedience" type="button">${esc(ru ? 'Дрессировка' : 'Train Obedience')}</button>
+          <button class="cmd-btn" data-train-pet="therapy_cert" type="button">${esc(ru ? 'Сертификат терапевта' : 'Therapy Cert')}</button>
+          <button class="cmd-btn" data-train-pet="enter_show" type="button">${esc(ru ? 'Выставка' : 'Enter Show')}</button>
+        </div>
+      </div>
+      <div class="sub-card form-stack">
+        <label class="field-label" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
+          <input id="pet-rename-input" class="text-input" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
+        </label>
+        <div class="modal-btn-row modal-btn-end">
+          <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+          <button id="btn-rename-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
+        </div>
+      </div>`;
+    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    body.querySelectorAll('[data-train-pet]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (onApply) onApply('train_pet', { mode: b.dataset.trainPet });
+        dlg.close();
+      });
+    });
+    const renameBtn = body.querySelector('#btn-rename-pet');
+    if (renameBtn) {
+      renameBtn.addEventListener('click', () => {
+        const custom_name = ((body.querySelector('#pet-rename-input') || {}).value || '').trim();
+        if (!custom_name) return;
+        if (onApply) onApply('rename_pet', { pet_id: 'active', custom_name });
+        dlg.close();
+      });
+    }
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+// B. Dedicated Lifestyle, Weekly Rhythm, Hobbies, Pets & Personal Goals Panel (PT-08 / PT-09 / PT-38 / SYS-02 / SYS-03)
 export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra = {}) {
   if (!wrap) return;
   const ru = (extra.lang || state.lang) === 'ru';
@@ -533,13 +1314,19 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
     return;
   }
   const idMeta = (idData && idData.meta) || {};
-  const age = Number(idMeta.age_years || (state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
-  const opts = (lifeOpts && lifeOpts.items) || [];
-  const subs = (subsData && subsData.items) || [];
-  const activePlans = subs.filter((s) => s.group === 'active');
-  const ar = (extra.agency_rhythm && extra.agency_rhythm.meta) || {};
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+  const opts = (lifeOpts && Array.isArray(lifeOpts.items)) ? lifeOpts.items : [];
+  const subs = (subsData && Array.isArray(subsData.items)) ? subsData.items : [];
+  // Non-medical subscriptions belong cleanly in Lifestyle (PT-07 / SYS-03)
+  const activeNonMedPlans = subs.filter((s) => s.group === 'active' && !isMedicalSubscription(s));
+  const catNonMedPlans = subs.filter((s) => s.group === 'catalog' && !isMedicalSubscription(s) && !s.owned);
+  const ar = (extra.agency_rhythm && extra.agency_rhythm.meta) || (extra.agency && extra.agency.meta) || {};
   const sanc = (extra.sanctuary && extra.sanctuary.meta) || {};
-  const blocks = Array.isArray(ar.routine_blocks) && ar.routine_blocks.length === 6 ? ar.routine_blocks.map(Number) : [10, 10, 6, 5, 5, 4];
+  const rawBlocks = Array.isArray(ar.routine_blocks) && ar.routine_blocks.length === 6
+    ? ar.routine_blocks
+    : (Array.isArray(ar.rhythm_blocks) && ar.rhythm_blocks.length === 6 ? ar.rhythm_blocks : [10, 10, 6, 5, 5, 4]);
+  const blocks = rawBlocks.map(Number);
   const slotLabels = Array.isArray(ar.rhythm_slot_labels) && ar.rhythm_slot_labels.length === 6
     ? ar.rhythm_slot_labels
     : (ru
@@ -550,44 +1337,40 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
   const vows = Array.isArray(ar.life_vows) ? ar.life_vows : [];
   const moodlets = Array.isArray(ar.moodlets) ? ar.moodlets : [];
   const rituals = Array.isArray(ar.rituals) ? ar.rituals : [];
+  // PT-09: Hide ALL age-locked / unavailable ritual cards; hide entire section when 0 eligible rituals exist
+  const eligibleRituals = rituals.filter((r) => Boolean(r.active) || r.available !== false);
   const passions = Array.isArray(sanc.passion_projects) ? sanc.passion_projects : [];
   const passionOpts = Array.isArray(sanc.passion_options) ? sanc.passion_options : [];
   const collections = Array.isArray(sanc.collections) ? sanc.collections : [];
   const hobbies = Array.isArray(idMeta.hobbies) ? idMeta.hobbies : [];
+  const petsList = Array.isArray(idMeta.pets) ? idMeta.pets : (Array.isArray(sanc.pets) ? sanc.pets : []);
+  const petCount = petsList.length || Number(idMeta.pet_count || ov.pet_count || 0);
   const loadWord = ru ? 'Нагрузка' : 'Load';
-  const curYouthPolicy = idMeta.youth_allowance_policy_id || 'balanced';
+  const curYouthPolicy = idMeta.youth_allowance_policy_id || idMeta.youth_allowance_policy || 'balanced';
 
-  // 1. Living Standard (18+) OR Youth Pocket Money Policy (6-17, UP-16)
+  // 1. Display-First Living Standard (18+) OR Youth Pocket Money Policy (6-17, UP-16 / PT-08)
+  const curTierObj = opts.find((o) => o.current || o.active || (o.tier || o.id) === idMeta.lifestyle_tier) || opts[0] || null;
+  const curTierCost = curTierObj
+    ? (typeof curTierObj.monthly_cost === 'object' ? formatMoney(curTierObj.monthly_cost) : resolveText(curTierObj.monthly_cost || curTierObj.cost_text, ''))
+    : '';
   const lifestyleCardHTML = age >= 18 ? `
     <div class="card" id="lifestyle-tier-card">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Уровень жизни и ежемесячный бюджет' : 'Living Standard & Monthly Lifestyle Tier')}</strong>
-        <span class="pill pill-accent">${esc(idMeta.lifestyle_label || humanizeEnum(idMeta.lifestyle_tier))}</span>
-      </div>
-      <div class="card-grid-3">
-        ${opts.map((o) => {
-          const unaffordable = Boolean(o.unaffordable) && o.tier !== 'frugal';
-          const disabled = o.current || unaffordable;
-          const btnLbl = o.current
-            ? (ru ? 'Активен' : 'Active')
-            : unaffordable
-              ? (ru ? 'Недостаточно средств' : 'Insufficient Cash')
-              : (ru ? 'Выбрать' : 'Select');
-          const cleanCue = `${o.health_cue || ''} ${o.rep_cue || ''}`.replace(/^0\s+/g, '').trim();
-          return `
-          <div class="sub-card ${o.current ? 'selected-card' : ''}">
-            <div class="kv-row"><strong class="${o.current ? 'accent' : ''}">${esc(o.label)}</strong><span class="num bold">${esc(o.monthly_cost)}</span></div>
-            <div class="muted small-note">${esc(loadWord)} ${o.bw_cost} ${infoTip('tip.bw')} · ${esc(ru ? 'Стресс' : 'Stress')} ${o.stress_delta >= 0 ? '+' : ''}${o.stress_delta}</div>
-            ${cleanCue ? `<div class="small-note">${esc(cleanCue)}</div>` : ''}
-            <button class="cmd-btn ${o.current ? 'cmd-primary' : ''}" data-set-lifestyle="${esc(o.tier)}" ${disabled ? 'disabled' : ''} type="button">${esc(btnLbl)}</button>
-          </div>`;
-        }).join('') || `<p class="muted small-note">${esc(ru ? 'Уровни жизни не загружены.' : 'No lifestyle tiers loaded.')}</p>`}
+        <div>
+          <strong class="card-title">${esc(ru ? 'Уровень жизни и ежемесячный бюджет' : 'Living Standard & Monthly Lifestyle Tier')}</strong>
+          <div class="muted small-note">
+            ${esc(resolveText(idMeta.lifestyle_label || (curTierObj && curTierObj.label) || humanizeEnum(idMeta.lifestyle_tier), ru ? 'Скромный' : 'Modest'))}
+            ${curTierCost ? ` · ${esc(curTierCost)}` : ''}
+            ${curTierObj && curTierObj.bw_cost !== undefined ? ` · ${esc(loadWord)} ${curTierObj.bw_cost} · ${esc(ru ? 'Стресс' : 'Stress')} ${curTierObj.stress_delta >= 0 ? '+' : ''}${curTierObj.stress_delta}` : ''}
+          </div>
+        </div>
+        <button id="btn-open-living-standard" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить уровень жизни' : 'Change Living Standard')}</button>
       </div>
     </div>` : (age >= 6 ? `
     <div class="card" id="youth-allowance-policy-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(ru ? 'Карманные деньги · стратегия (6–17 лет)' : 'Youth Pocket Money Policy (Ages 6–17)')}</strong>
-        <span class="pill pill-accent">${esc(idMeta.youth_allowance_policy_label || humanizeEnum(curYouthPolicy))}</span>
+        <span class="pill pill-accent">${esc(resolveText(idMeta.youth_allowance_policy_label || humanizeEnum(curYouthPolicy), ''))}</span>
       </div>
       <div class="card-grid-4">
         ${[
@@ -604,47 +1387,33 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
       </div>
     </div>` : '');
 
-  // 2. Interactive 40-Block Weekly Life Rhythm
-  const slotCols = ['var(--accent)', 'var(--secondary)', 'var(--warning)', 'var(--positive)', 'var(--chart-4)', 'var(--chart-6)'];
-  const buildVisualBlocks = (arr) => {
-    const out = [];
-    arr.forEach((cnt, idx) => {
-      for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) {
-        if (out.length < 40) out.push(`<div class="rhythm-cell" style="background:${slotCols[idx % slotCols.length]}" title="${esc(slotLabels[idx])}"></div>`);
-      }
-    });
-    while (out.length < 40) out.push('<div class="rhythm-cell rhythm-cell-empty"></div>');
-    return out.join('');
-  };
-
-  const rhythmCardHTML = `
+  // 2. Display-First 40-Block Weekly Life Rhythm (PT-08 / PT-38: Hidden for age < 14, 6 distinct colors, sliders in modal!)
+  const rhythmCardHTML = age >= 14 ? `
     <div class="card" id="life-rhythm-card">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Недельный ритм жизни · 40 блоков' : 'Weekly Life Rhythm · 40 Blocks')}</strong>
-        <span class="pill pill-accent" id="rhythm-total-pill">${blocks.reduce((a, b) => a + b, 0)}/40 · ${esc(loadWord)} ${ar.rhythm_bw || 14} ${infoTip('tip.bw')}</span>
+        <div>
+          <strong class="card-title">${esc(ru ? 'Недельный ритм жизни · 40 блоков' : 'Weekly Life Rhythm · 40 Blocks')}</strong>
+          <div class="muted small-note">${esc(ru ? 'Баланс времени на неделю (1 блок ≈ 2 ч)' : 'Weekly time allocation (1 block ≈ 2 hrs)')}</div>
+        </div>
+        <div class="footer-btn-group">
+          <span class="pill pill-accent" id="rhythm-total-pill">${blocks.reduce((a, b) => a + b, 0)}/40 · ${esc(loadWord)} ${ar.rhythm_bw || 14} ${infoTip('tip.bw')}</span>
+          <button id="btn-open-life-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Настроить ритм' : 'Configure Rhythm')}</button>
+        </div>
       </div>
-      <div class="rhythm-40-strip" id="rhythm-40-strip" aria-hidden="true">${buildVisualBlocks(blocks)}</div>
-      <div class="action-row">
-        ${['grind_career', 'upskill', 'network', 'scout_deals', 'recover'].map((pf) => `<button class="cmd-btn" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
-        ${ar.custom_rhythm_active ? `<button class="cmd-btn" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Default Focus')}</button>` : ''}
-      </div>
-      <div class="rhythm-grid">
+      <div class="rhythm-40-strip" id="rhythm-40-strip" aria-hidden="true">${buildVisualRhythmBlocks(blocks, slotLabels)}</div>
+      <div class="card-grid-3 divider-top">
         ${blocks.map((val, idx) => `
-          <label class="rhythm-row">
-            <span class="small-note"><i class="leg-dot u-dot-mr" style="background:${slotCols[idx % slotCols.length]}"></i>${esc(slotLabels[idx])}</span>
-            <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
-            <span class="num bold" data-rhythm-val="${idx}">${val}</span>
-          </label>`).join('')}
+          <div class="kv-row small-note">
+            <span><i class="leg-dot u-dot-mr" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
+            <span class="num bold">${val} ${esc(ru ? 'бл.' : 'bl.')}</span>
+          </div>`).join('')}
       </div>
-      <div class="action-row divider-top">
-        <button id="btn-apply-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить ритм · 40' : 'Apply Weekly Rhythm · 40')}</button>
-        ${moodlets.length ? `<div class="moodlet-strip">${moodlets.map((m) => `<span class="pill ${Number(m.valence || 0) >= 0 ? 'pos' : 'warn'}">${esc(m.label)} · ${esc(formatMonths(m.months_left, extra.lang))}</span>`).join('')}</div>` : ''}
-      </div>
-    </div>`;
+      ${moodlets.length ? `<div class="moodlet-strip divider-top">${moodlets.map((m) => `<span class="pill ${Number(m.valence || 0) >= 0 ? 'pos' : 'warn'}">${esc(resolveText(m.label, ''))} · ${esc(formatMonths(m.months_left, extra.lang || state.lang))}</span>`).join('')}</div>` : ''}
+    </div>` : '';
 
-  // 3. Wishes, Fears & Personal Goals (Display-First Modal Builder UP-72 — eliminates .goal-builder-grid overflow!)
-  const agencyCardHTML = `
-    <div class="card-grid-2" id="agency-wishes-vows-card">
+  // 3. Wishes, Fears & Personal Goals (Display-First Modal Builder UP-72)
+  const agencyCardHTML = (age >= 6 || whims.length || goals.length) ? `
+    <div class="${age >= 18 ? 'card-grid-2' : 'form-stack'}" id="agency-wishes-vows-card">
       <div class="card">
         <div class="section-header-row">
           <div>
@@ -655,7 +1424,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         </div>
         ${whims.length ? whims.map((w) => `
           <div class="kv-row">
-            <span><span class="pill ${w.kind === 'fear' ? 'warn' : 'pill-accent'}">${esc(w.kind === 'fear' ? (ru ? 'Страх' : 'Fear') : (ru ? 'Желание' : 'Wish'))}</span> ${esc(w.label)}<span class="meta-inline">${esc(formatMonths(w.months_left, extra.lang))}</span></span>
+            <span><span class="pill ${w.kind === 'fear' ? 'warn' : 'pill-accent'}">${esc(w.kind === 'fear' ? (ru ? 'Страх' : 'Fear') : (ru ? 'Желание' : 'Wish'))}</span> ${esc(resolveText(w.label, ''))}<span class="meta-inline">${esc(formatMonths(w.months_left, extra.lang || state.lang))}</span></span>
             <span class="footer-btn-group">
               ${w.kind === 'fear' && !w.confronted && age >= 18 ? `<button class="cmd-btn cmd-primary" data-confront-fear="${esc(w.id)}" type="button">${esc(ru ? 'Преодолеть' : 'Confront')}</button>` : ''}
               <button class="cmd-btn icon-only" data-dismiss-whim="${esc(w.id)}" type="button" aria-label="${esc(ru ? 'Скрыть' : 'Dismiss')}">${icon('x', 'ico-xs')}</button>
@@ -664,7 +1433,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         ${goals.length ? `
           <div class="divider-top form-stack">
             <div class="kpi-lbl">${esc(ru ? 'Активные личные цели' : 'Active Custom Goals')}</div>
-            ${goals.map((g) => `<div class="sub-card"><div class="kv-row"><strong>${esc(g.title)}</strong><span class="pill ${g.completed ? 'pos' : ''}">${g.completed ? icon('check', 'ico-xs') : (g.deadline_left ? esc(formatMonths(g.deadline_left, extra.lang)) : esc(ru ? 'Активна' : 'Active'))}</span></div><div class="muted small-note">${esc(g.metric_label)} ≥ ${g.target_value}</div></div>`).join('')}
+            ${goals.map((g) => `<div class="sub-card"><div class="kv-row"><strong>${esc(resolveText(g.title, ''))}</strong><span class="pill ${g.completed ? 'pos' : ''}">${g.completed ? icon('check', 'ico-xs') : (g.deadline_left ? esc(formatMonths(g.deadline_left, extra.lang || state.lang)) : esc(ru ? 'Активна' : 'Active'))}</span></div><div class="muted small-note">${esc(resolveText(g.metric_label, ''))} ≥ ${g.target_value}</div></div>`).join('')}
           </div>` : ''}
       </div>
 
@@ -676,8 +1445,8 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         ${vows.map((v) => `
           <div class="kv-row">
             <div>
-              <div class="bold">${esc(v.name)} ${v.active ? `<span class="pill pos">${esc(formatMonths(v.sustained_months, extra.lang))}</span>` : ''}</div>
-              <div class="muted small-note">${esc(v.desc)}</div>
+              <div class="bold">${esc(resolveText(v.name || v.title, ''))} ${v.active ? `<span class="pill pos">${esc(formatMonths(v.sustained_months, extra.lang || state.lang))}</span>` : ''}</div>
+              <div class="muted small-note">${esc(resolveText(v.desc, ''))}</div>
             </div>
             <div>
               ${!v.active
@@ -688,108 +1457,109 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
             </div>
           </div>`).join('') || `<p class="muted small-note">—</p>`}
       </div>` : ''}
-    </div>`;
+    </div>` : '';
 
-  // 4. Hobbies & Clubs Card + Pets Card (UP-69 direct UI!)
-  const hobbiesAndPetsHTML = `
-    <div class="card-grid-2" id="hobbies-pets-grid">
-      <div class="card" id="hobbies-clubs-card">
-        <div class="section-header-row">
-          <strong class="card-title">${icon('spark', 'ico-xs')} ${esc(ru ? 'Хобби и клубы' : 'Hobbies & Clubs')}</strong>
+  // 4. Display-First Hobbies & Pets (PT-09 / SYS-02 / SYS-03: Zero inline selects; hide toddler pets; hide pet actions when 0 pets!)
+  const hobbiesCardHTML = age >= 6 ? `
+    <div class="card" id="hobbies-clubs-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('spark', 'ico-xs')} ${esc(ru ? 'Хобби и клубы' : 'Hobbies & Clubs')}</strong>
+        <div class="footer-btn-group">
           <span class="pill">${hobbies.length} ${esc(ru ? 'акт.' : 'active')}</span>
-        </div>
-        ${hobbies.length ? hobbies.map((hb) => `
-          <div class="sub-card">
-            <div class="kv-row">
-              <span class="kv-lbl-with-tip"><strong>${esc(hb.label)}</strong>${hobbyTipHtml(hb, ru)}</span>
-              <span class="pill pill-accent">${esc(hb.tier)} · ${Math.round(hb.skill || 0)}/100</span>
-            </div>
-            <div class="action-row divider-top">
-              <button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hb.id)}" type="button">${esc(ru ? 'Повысить ур.' : 'Upgrade Tier')}</button>
-              <button class="cmd-btn" data-hobby-cmd="attend_hobby_club" data-hobby-id="${esc(hb.id)}" type="button">${esc(ru ? 'Клуб' : 'Club')}</button>
-              <button class="cmd-btn" data-hobby-cmd="enter_competition" data-hobby-id="${esc(hb.id)}" type="button">${esc(ru ? 'Конкурс' : 'Compete')}</button>
-              <button class="cmd-btn" data-hobby-cmd="publish_work" data-hobby-id="${esc(hb.id)}" type="button">${esc(ru ? 'Опубликовать' : 'Publish')}</button>
-              <button class="cmd-btn cmd-ghost" data-hobby-cmd="drop_hobby" data-hobby-id="${esc(hb.id)}" type="button">${esc(ru ? 'Бросить' : 'Drop')}</button>
-            </div>
-          </div>`).join('') : `<p class="muted small-note">${esc(ru ? 'Выберите хобби, чтобы снижать стресс и открывать клубы.' : 'Pick a hobby to ease stress, gain mastery, and join clubs.')}</p>`}
-        <div class="form-row divider-top">
-          <select id="hobby-start-sel" class="select-input" aria-label="${esc(ru ? 'Новое хобби' : 'Start Hobby')}">
-            ${POPULAR_HOBBIES.map((h) => `<option value="${esc(h.id)}">${esc(ru ? h.ru : h.en)}</option>`).join('')}
-          </select>
-          <button id="btn-start-hobby" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
+          <button id="btn-open-hobbies-modal" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
         </div>
       </div>
+      ${hobbies.length ? hobbies.map((hb) => {
+        const hbObj = hb && typeof hb === 'object';
+        const hbId = hbObj ? (hb.id || '') : String(hb);
+        const hbLbl = resolveText(hbObj ? (hb.label || hb.name || humanizeEnum(hbId)) : hb, '');
+        const hbTier = hbObj ? resolveText(hb.tier, '') : '';
+        const hbSkill = hbObj ? Math.round(Number(hb.skill || 0)) : 0;
+        return `
+        <div class="sub-card">
+          <div class="kv-row">
+            <span class="kv-lbl-with-tip"><strong>${esc(hbLbl)}</strong>${hobbyTipHtml(hb, ru)}</span>
+            <span class="pill pill-accent">${esc(hbTier ? `${hbTier} · ` : '')}${hbSkill}/100</span>
+          </div>
+          <div class="action-row divider-top">
+            <button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Повысить ур.' : 'Upgrade Tier')}</button>
+            <button class="cmd-btn" data-hobby-cmd="attend_hobby_club" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Клуб' : 'Club')}</button>
+            <button class="cmd-btn" data-hobby-cmd="enter_competition" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Конкурс' : 'Compete')}</button>
+            <button class="cmd-btn" data-hobby-cmd="publish_work" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Опубликовать' : 'Publish')}</button>
+            <button class="cmd-btn cmd-ghost" data-hobby-cmd="drop_hobby" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Бросить' : 'Drop')}</button>
+          </div>
+        </div>`;
+      }).join('') : emptyState({
+        iconId: 'i-spark',
+        title: ru ? 'Активных хобби пока нет' : 'No active hobbies yet',
+        description: ru ? 'Выберите хобби, чтобы снижать стресс, развивать мастерство и открывать клубы.' : 'Pick a hobby to ease stress, build mastery, and join clubs.',
+      })}
+    </div>` : '';
 
-      <div class="card" id="pets-companions-card">
-        <div class="section-header-row">
-          <strong class="card-title">${icon('paw', 'ico-xs')} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+  const petsCardHTML = age >= 16 ? `
+    <div class="card" id="pets-companions-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('paw', 'ico-xs')} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+        <div class="action-row">
+          <button id="btn-open-adopt-pet" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
+          ${petCount > 0 ? `<button id="btn-open-manage-pet" class="cmd-btn" type="button">${esc(ru ? 'Уход и кличка' : 'Train & Rename')}</button>` : ''}
         </div>
-        <div class="muted small-note">${esc(ru ? 'Питомцы снижают ежемесячный стресс и дарят тепло дома. Можно взять из приюта, дрессировать или переименовать.' : 'Companions ease monthly stress and brighten daily life. Adopt from a shelter, train obedience/therapy, or rename.')}</div>
-        ${age >= 16 ? `
-        <div class="form-row divider-top">
-          <select id="pet-species-sel" class="compact-select" aria-label="${esc(ru ? 'Вид питомца' : 'Pet Species')}">
-            <option value="dog">${esc(ru ? 'Собака' : 'Dog')}</option>
-            <option value="cat">${esc(ru ? 'Кошка' : 'Cat')}</option>
-            <option value="bird">${esc(ru ? 'Птица' : 'Bird')}</option>
-            <option value="small_pet">${esc(ru ? 'Мелкий питомец' : 'Small Pet')}</option>
-            <option value="horse">${esc(ru ? 'Лошадь' : 'Horse')}</option>
-          </select>
-          <select id="pet-origin-sel" class="compact-select" aria-label="${esc(ru ? 'Происхождение' : 'Origin')}">
-            <option value="shelter">${esc(ru ? 'Приют' : 'Shelter')}</option>
-            <option value="breeder">${esc(ru ? 'Питомник' : 'Breeder')}</option>
-          </select>
-          <button id="btn-adopt-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Завести' : 'Adopt Pet')}</button>
-        </div>
-        <div class="action-row divider-top">
-          <button class="cmd-btn" data-train-pet="obedience" type="button">${esc(ru ? 'Дрессировка' : 'Train Obedience')}</button>
-          <button class="cmd-btn" data-train-pet="therapy_cert" type="button">${esc(ru ? 'Серт. терапевта' : 'Therapy Cert')}</button>
-          <button class="cmd-btn" data-train-pet="enter_show" type="button">${esc(ru ? 'Выставка' : 'Enter Show')}</button>
-        </div>
-        <div class="form-row divider-top">
-          <input id="pet-rename-input" class="text-input" type="text" maxlength="24" placeholder="${esc(ru ? 'Новая кличка питомца…' : 'Rename active pet…')}">
-          <button id="btn-rename-pet" class="cmd-btn" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
-        </div>` : `<div class="muted small-note divider-top">${icon('lock', 'ico-xs')} 16+</div>`}
       </div>
-    </div>`;
+      ${petCount > 0
+        ? (petsList.length
+          ? petsList.map((pt) => `<div class="kv-row"><span class="bold">${esc(resolveText(pt.name || pt.species, ru ? 'Питомец' : 'Pet'))}</span><span class="pill pos">${esc(resolveText(pt.species_label || pt.species, ''))}</span></div>`).join('')
+          : `<div class="muted small-note">${esc(ru ? `Активных питомцев: ${petCount}.` : `Active companions: ${petCount}.`)}</div>`)
+        : emptyState({
+          iconId: 'i-paw',
+          title: ru ? 'Питомцев пока нет' : 'No companions yet',
+          description: ru ? 'Питомцы снижают ежемесячный стресс и дарят тепло дома.' : 'Companions ease monthly stress and brighten daily life.',
+        })}
+    </div>` : (age >= 6 ? `
+    <div class="card" id="pets-companions-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('paw', 'ico-xs')} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+      </div>
+      <div class="muted small-note">${esc(ru ? 'Самостоятельно завести питомца можно с 16 лет.' : 'Independent pet adoption unlocks at age 16.')}</div>
+    </div>` : '');
 
-  // 5. Signature Personal Rituals (with (i) infoPopovers UP-75)
-  const ritualsCardHTML = `
+  const hobbiesAndPetsHTML = (hobbiesCardHTML || petsCardHTML)
+    ? `<div class="${hobbiesCardHTML && petsCardHTML ? 'card-grid-2' : 'form-stack'}" id="hobbies-pets-grid">${hobbiesCardHTML}${petsCardHTML}</div>`
+    : '';
+
+  // 5. Signature Personal Rituals (PT-09: strictly eligible/active only; hide whole section if 0!)
+  const ritualsCardHTML = eligibleRituals.length ? `
     <div class="card" id="personal-rituals-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(ru ? 'Личные ритуалы · 1–2 ед. нагрузки' : 'Daily Rituals · 1–2 Load')} ${infoTip('tip.bw')}</strong>
         <span class="muted small-note">${esc(ru ? 'Формируют главу «Как они жили»' : 'Shapes "How They Lived" Memoir')}</span>
       </div>
       <div class="card-grid-2">
-        ${rituals.map((r) => {
-          const avail = r.active || r.available !== false;
-          const lockTxt = r.lock_reason || '';
-          return `
+        ${eligibleRituals.map((r) => `
           <div class="sub-card ${r.active ? 'selected-card' : ''}">
             <div class="kv-row">
-              <span class="kv-lbl-with-tip"><strong class="${r.active ? 'accent' : ''}">${esc(r.name)}</strong>${infoPopover({ label: r.name, what: r.desc || '', formula: `${loadWord} ${r.bandwidth} · ${r.cost_text}` })}</span>
-              <span class="pill">${esc(loadWord)} ${r.bandwidth} · ${esc(r.cost_text)}</span>
+              <span class="kv-lbl-with-tip"><strong class="${r.active ? 'accent' : ''}">${esc(resolveText(r.name || r.title, ''))}</strong>${infoPopover({ label: resolveText(r.name || r.title, ''), what: resolveText(r.desc, ''), formula: `${loadWord} ${r.bandwidth || 1} · ${resolveText(r.cost_text, '')}` })}</span>
+              <span class="pill">${esc(loadWord)} ${r.bandwidth || 1}${r.cost_text ? ` · ${esc(resolveText(r.cost_text, ''))}` : ''}</span>
             </div>
-            <div class="muted small-note">${esc(r.desc)}</div>
-            <button class="cmd-btn ${r.active ? 'cmd-primary' : ''}" data-toggle-ritual="${esc(r.id)}" ${avail ? '' : 'disabled'} title="${esc(lockTxt)}" type="button">${esc(r.active ? (ru ? 'Активен' : 'Active') : (avail ? (ru ? 'Начать' : 'Start') : (lockTxt || (ru ? 'Недоступно' : 'Locked'))))}</button>
-          </div>`;
-        }).join('') || ''}
+            ${r.desc ? `<div class="muted small-note">${esc(resolveText(r.desc, ''))}</div>` : ''}
+            <button class="cmd-btn ${r.active ? 'cmd-primary' : ''}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? (ru ? 'Активен' : 'Active') : (ru ? 'Начать' : 'Start'))}</button>
+          </div>`).join('')}
       </div>
-    </div>`;
+    </div>` : '';
 
   // 6. Magnum Opus Passion Projects & Collections (18+)
-  const passionColHTML = age >= 18 ? `
+  const passionColHTML = age >= 18 && (passions.length || passionOpts.length || collections.length) ? `
     <div class="card-grid-2" id="passion-collections-card">
       <div class="card">
         <div class="section-title">${esc(ru ? 'Проекты дела жизни' : 'Magnum Opus Passion Projects')}</div>
         ${passions.map((p) => `
           <div class="sub-card">
-            <div class="kv-row"><strong>${esc(p.title || p.name)}</strong><span class="pill ${p.completed ? 'pos' : 'pill-accent'}">${p.completed ? esc(ru ? 'Реликвия' : 'Heirloom') : `${p.progress_months}/${p.target_months} ${esc(ru ? 'мес.' : 'm')}`}</span></div>
-            ${p.inscription ? `<div class="muted small-note">“${esc(p.inscription)}”</div>` : ''}
+            <div class="kv-row"><strong>${esc(resolveText(p.title || p.name, ''))}</strong><span class="pill ${p.completed ? 'pos' : 'pill-accent'}">${p.completed ? esc(ru ? 'Реликвия' : 'Heirloom') : `${p.progress_months}/${p.target_months} ${esc(ru ? 'мес.' : 'm')}`}</span></div>
+            ${p.inscription ? `<div class="muted small-note">“${esc(resolveText(p.inscription, ''))}”</div>` : ''}
             ${!p.completed ? `<button class="cmd-btn cmd-primary" data-advance-passion="${esc(p.id)}" type="button">${esc(ru ? 'Продвинуть проект' : 'Workshop Sprint')}</button>` : ''}
           </div>`).join('')}
-        <div class="action-row divider-top">
-          ${passionOpts.slice(0, 5).map((opt) => `<button class="cmd-btn" data-start-passion="${esc(opt.kind)}" type="button">${esc(opt.name)} · ${esc(opt.cost_text)}</button>`).join('')}
-        </div>
+        ${passionOpts.length ? `<div class="action-row divider-top">
+          ${passionOpts.slice(0, 5).map((opt) => `<button class="cmd-btn" data-start-passion="${esc(opt.kind)}" type="button">${esc(resolveText(opt.name, ''))} · ${esc(resolveText(opt.cost_text, ''))}</button>`).join('')}
+        </div>` : ''}
       </div>
 
       <div class="card">
@@ -799,40 +1569,84 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
           return `
             <div class="kv-row">
               <div>
-                <div class="bold">${esc(col.name)} <span class="pill ${col.completed ? 'pos' : ''}">${col.owned_count}/${col.total_count}</span></div>
-                <div class="muted small-note">${nextPiece ? `${esc(nextPiece.name)} · ${esc(nextPiece.price_text)}` : (col.museum_loan ? esc(ru ? 'В музейной галерее' : 'On Museum Loan') : esc(ru ? 'Коллекция собрана' : 'Set Complete'))}</div>
+                <div class="bold">${esc(resolveText(col.name || col.title, ''))} <span class="pill ${col.completed ? 'pos' : ''}">${col.owned_count || 0}/${col.total_count || 5}</span></div>
+                <div class="muted small-note">${nextPiece ? `${esc(resolveText(nextPiece.name, ''))} · ${esc(resolveText(nextPiece.price_text || nextPiece.cost_text, ''))}` : (col.museum_loan ? esc(ru ? 'В музейной галерее' : 'On Museum Loan') : esc(ru ? 'Коллекция собрана' : 'Set Complete'))}</div>
               </div>
               <div>
-                ${nextPiece ? `<button class="cmd-btn" data-acq-col="${esc(col.id)}" data-acq-piece="${esc(nextPiece.piece_id)}" type="button">${esc(ru ? 'Купить' : 'Acquire')}</button>` : ''}
+                ${nextPiece ? `<button class="cmd-btn" data-acq-col="${esc(col.id)}" data-acq-piece="${esc(nextPiece.piece_id || nextPiece.id)}" type="button">${esc(ru ? 'Купить' : 'Acquire')}</button>` : ''}
                 ${col.completed && !col.museum_loan ? `<button class="cmd-btn cmd-primary" data-loan-col="${esc(col.id)}" type="button">${esc(ru ? 'В музей' : 'Museum Loan')}</button>` : ''}
               </div>
             </div>`;
-        }).join('') || ''}
+        }).join('') || `<p class="muted small-note">${esc(ru ? 'Коллекций пока нет.' : 'No collections started yet.')}</p>`}
       </div>
     </div>` : '';
 
-  const activeSubsStrip = age >= 18 && activePlans.length ? `
-    <div class="card">
+  // 7. Non-Medical Recurring Subscriptions (PT-07 / SYS-03: surfaced cleanly here for 18+ instead of leaking into Health!)
+  const nonMedSubsHTML = age >= 18 && (activeNonMedPlans.length || catNonMedPlans.length) ? `
+    <div class="card" id="lifestyle-subscriptions-card">
       <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Активные подписки' : 'Active Recurring Subscriptions')}</strong>
-        <span class="pill">${activePlans.length}</span>
+        <strong class="card-title">${esc(ru ? 'Бытовые, транспортные и сервисные подписки' : 'Lifestyle, Transit & Service Subscriptions')}</strong>
+        <span class="pill">${activeNonMedPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>
       </div>
-      ${activePlans.map((p) => `<div class="kv-row"><span>${esc(p.name)}<span class="meta-inline">${esc(p.upkeep)}</span></span><button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button></div>`).join('')}
+      ${activeNonMedPlans.map((p) => `
+        <div class="kv-row">
+          <span class="bold">${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(resolveText(p.upkeep, ''))}</span>
+            <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
+          </span>
+        </div>`).join('')}
+      ${catNonMedPlans.slice(0, 6).map((p) => `
+        <div class="kv-row">
+          <span>${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
+            ${p.blocked
+              ? lockedAction({ label: ru ? 'Недоступно' : 'Unavailable', reason: resolveText(p.reason, '') })
+              : `<button class="cmd-btn" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Subscribe')}</button>`}
+          </span>
+        </div>`).join('')}
     </div>` : '';
+
+  const fallbackEarlyHTML = (!lifestyleCardHTML && !rhythmCardHTML && !agencyCardHTML && !hobbiesAndPetsHTML && !ritualsCardHTML)
+    ? emptyState({
+      iconId: 'i-spark',
+      title: ru ? 'Раннее детство' : 'Early Childhood',
+      description: ru ? 'Увлечения, карманные деньги и личный ритм откроются по мере взросления.' : 'Hobbies, allowance policies, and weekly rhythm unlock as you grow up.',
+    })
+    : '';
 
   wrap.innerHTML = `
+    ${fallbackEarlyHTML}
     ${lifestyleCardHTML}
     ${rhythmCardHTML}
     ${agencyCardHTML}
     ${hobbiesAndPetsHTML}
     ${ritualsCardHTML}
     ${passionColHTML}
-    ${activeSubsStrip}`;
+    ${nonMedSubsHTML}`;
 
   // Wire handlers
-  wrap.querySelectorAll('[data-set-lifestyle]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('set_lifestyle', { tier: btn.dataset.setLifestyle }));
-  });
+  const openLivingBtn = wrap.querySelector('#btn-open-living-standard');
+  if (openLivingBtn) {
+    openLivingBtn.addEventListener('click', () => openLivingStandardModal(idMeta, opts, onApply, extra.lang || state.lang));
+  }
+  const openRhythmBtn = wrap.querySelector('#btn-open-life-rhythm');
+  if (openRhythmBtn) {
+    openRhythmBtn.addEventListener('click', () => openLifeRhythmModal(ar, onApply, extra.lang || state.lang));
+  }
+  const openHobbiesBtn = wrap.querySelector('#btn-open-hobbies-modal');
+  if (openHobbiesBtn) {
+    openHobbiesBtn.addEventListener('click', () => openHobbiesModal(hobbies, age, onApply, extra.lang || state.lang));
+  }
+  const openAdoptPetBtn = wrap.querySelector('#btn-open-adopt-pet');
+  if (openAdoptPetBtn) {
+    openAdoptPetBtn.addEventListener('click', () => openPetsModal('adopt', idMeta, onApply, extra.lang || state.lang));
+  }
+  const openManagePetBtn = wrap.querySelector('#btn-open-manage-pet');
+  if (openManagePetBtn) {
+    openManagePetBtn.addEventListener('click', () => openPetsModal('manage', idMeta, onApply, extra.lang || state.lang));
+  }
   wrap.querySelectorAll('[data-youth-policy]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('modern:cmd:set_youth_allowance_policy', { policy: btn.dataset.youthPolicy }));
   });
@@ -840,42 +1654,6 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
   if (openGoalBtn) {
     openGoalBtn.addEventListener('click', () => openCustomGoalModal(onApply, extra.lang || state.lang));
   }
-
-  // Live 40-Block Life Rhythm preview (updates both strip & total+Load pill!)
-  const syncRhythmSum = () => {
-    const vals = [];
-    let sum = 0;
-    for (let i = 0; i < 6; i++) {
-      const inp = wrap.querySelector(`[data-rhythm-slot="${i}"]`);
-      const v = inp ? Number(inp.value || 0) : 0;
-      vals.push(v);
-      sum += v;
-      const lbl = wrap.querySelector(`[data-rhythm-val="${i}"]`);
-      if (lbl) lbl.textContent = String(v);
-    }
-    const strip = wrap.querySelector('#rhythm-40-strip');
-    if (strip) strip.innerHTML = buildVisualBlocks(vals);
-    const estBW = Math.round(vals[0] * 0.5 + vals[5] * 0.4 + vals[2] * 0.25 + vals[3] * 0.2 + vals[4] * 0.2);
-    const pill = wrap.querySelector('#rhythm-total-pill');
-    if (pill) pill.textContent = `${sum}/40 · ${loadWord} ${estBW}`;
-    const btn = wrap.querySelector('#btn-apply-rhythm');
-    if (btn) btn.disabled = sum !== 40;
-    return vals;
-  };
-  wrap.querySelectorAll('[data-rhythm-slot]').forEach((inp) => inp.addEventListener('input', syncRhythmSum));
-  const applyRhythmBtn = wrap.querySelector('#btn-apply-rhythm');
-  if (applyRhythmBtn) {
-    applyRhythmBtn.addEventListener('click', () => {
-      const vals = syncRhythmSum();
-      if (vals.reduce((a, b) => a + b, 0) === 40 && onApply) onApply('set_life_rhythm', { blocks: vals });
-    });
-  }
-  wrap.querySelectorAll('[data-rhythm-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('set_life_rhythm', { preset_focus: btn.dataset.rhythmPreset }));
-  });
-  wrap.querySelectorAll('[data-rhythm-reset]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('set_life_rhythm', { reset_legacy: true }));
-  });
   wrap.querySelectorAll('[data-dismiss-whim]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('dismiss_whim', { whim_id: btn.dataset.dismissWhim }));
   });
@@ -906,39 +1684,15 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
   wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) }));
   });
-  // Hobbies & Pets handlers (UP-69)
-  const startHobbyBtn = wrap.querySelector('#btn-start-hobby');
-  if (startHobbyBtn && onApply) {
-    startHobbyBtn.addEventListener('click', () => {
-      const discipline = (wrap.querySelector('#hobby-start-sel') || {}).value || 'running';
-      onApply('start_hobby', { discipline });
-    });
-  }
+  wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('buy_item', { item_def_id: btn.dataset.buySub }));
+  });
   wrap.querySelectorAll('[data-hobby-cmd]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
       onApply(btn.dataset.hobbyCmd, { discipline: btn.dataset.hobbyId });
     });
   });
-  const adoptPetBtn = wrap.querySelector('#btn-adopt-pet');
-  if (adoptPetBtn && onApply) {
-    adoptPetBtn.addEventListener('click', () => {
-      const species = (wrap.querySelector('#pet-species-sel') || {}).value || 'dog';
-      const origin = (wrap.querySelector('#pet-origin-sel') || {}).value || 'shelter';
-      onApply('adopt_pet', { species, origin });
-    });
-  }
-  wrap.querySelectorAll('[data-train-pet]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('train_pet', { mode: btn.dataset.trainPet }));
-  });
-  const renamePetBtn = wrap.querySelector('#btn-rename-pet');
-  if (renamePetBtn && onApply) {
-    renamePetBtn.addEventListener('click', () => {
-      const custom_name = ((wrap.querySelector('#pet-rename-input') || {}).value || '').trim();
-      if (!custom_name) return;
-      onApply('rename_pet', { pet_id: 'active', custom_name });
-    });
-  }
 }
 
 // Backward-compatible export for unit tests that call renderHealthLifestyleView directly
@@ -949,7 +1703,104 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
   return renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra);
 }
 
-// C. Interactive SVG Family Tree, Dynasty Lineage, Parenting & Elder Care (UP-40 / UP-41 / UP-42 / UP-39)
+// Display-First Option Picker Modal helper for Parenting / Elder Care / Contraception (SYS-02)
+function openSingleSelectModal({ id, title, label, options, current, confirmLabel, onSubmit }) {
+  const ru = state.lang === 'ru';
+  const host = ensureDynamicDialog(id, title, 'modal-narrow');
+  if (!host) return false;
+  const { dlg, body } = host;
+  body.innerHTML = `
+    <label class="field-label" for="${esc(id)}-select"><span>${esc(label)}</span>
+      <select id="${esc(id)}-select" class="select-input">
+        ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+      </select>
+    </label>
+    <div class="modal-btn-row modal-btn-end divider-top">
+      <button class="cmd-btn" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${esc(id)}-confirm" class="cmd-btn cmd-primary" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
+    </div>`;
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const okBtn = body.querySelector(`#${id}-confirm`);
+  if (okBtn) {
+    okBtn.addEventListener('click', () => {
+      const val = (body.querySelector(`#${id}-select`) || {}).value || current;
+      if (onSubmit) onSubmit(val);
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+  return true;
+}
+
+// Display-First Family Planning Modal (PT-18 / PT-43)
+export function openFamilyPlanningModal(fpm = {}, hasPartner = false, onApply = null, lang = state.lang) {
+  const ru = lang === 'ru';
+  const host = ensureDynamicDialog(
+    'dlg-family-planning',
+    ru ? 'Планирование семьи и дети' : 'Family Planning & Children',
+    'modal-narrow',
+  );
+  if (!host) return;
+  const { dlg, body } = host;
+  const availMap = getAvailabilityMap();
+  const curContra = fpm.contraception_stance || fpm.contraception || 'none';
+  const onParentalLeave = Boolean(fpm.on_parental_leave);
+
+  body.innerHTML = `
+    <div class="sub-card form-stack">
+      <div class="section-title">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
+      <div class="action-row">
+        ${hasPartner ? gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Планировать ребёнка' : 'Try to Conceive', availabilityMap: availMap, primary: true, attrs: 'data-fp-act="toggle_ttc"' }) : ''}
+        ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
+        ${fpm.can_start_surrogacy !== false ? `<button class="cmd-btn" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
+        ${fpm.can_preserve_fertility !== false ? `<button class="cmd-btn" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
+        <button class="cmd-btn" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
+        <button class="cmd-btn" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
+        <button class="cmd-btn" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
+        ${onParentalLeave ? `<button class="cmd-btn" data-fp-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
+      </div>
+    </div>
+    <div class="sub-card form-stack">
+      <label class="field-label" for="fp-contraception-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
+        <select id="fp-contraception-sel" class="select-input">
+          <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
+          <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
+          <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
+        </select>
+      </label>
+      <div class="modal-btn-row modal-btn-end">
+        <button class="cmd-btn" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+        <button id="btn-fp-contra-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
+      </div>
+    </div>`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  body.querySelectorAll('[data-fp-act]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      const a = btn.dataset.fpAct;
+      if (a === 'toggle_ttc' || a === 'start_ivf' || a === 'start_surrogacy' || a === 'preserve_fertility' || a === 'start_adoption') {
+        onApply('modern:family_plan', { kind: a });
+      } else if (a === 'end_parental_leave_early') {
+        onApply('modern:end_parental_leave_early', {});
+      } else {
+        onApply(a, {});
+      }
+      dlg.close();
+    });
+  });
+  const saveContra = body.querySelector('#btn-fp-contra-save');
+  if (saveContra) {
+    saveContra.addEventListener('click', () => {
+      const stance = (body.querySelector('#fp-contraception-sel') || {}).value || 'none';
+      if (onApply) onApply('set_contraception', { stance });
+      dlg.close();
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+// C. Interactive Family Tree, Dynasty Lineage, Parenting & Elder Care (PT-12 / PT-18 / PT-43 / SYS-02)
 export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData, elderData, familyPlanData, onApply, extra = {}) {
   if (!wrap) return;
   const ru = (extra.lang || state.lang) === 'ru';
@@ -966,12 +1817,21 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
   const age = Number(extra.ageYears || 0);
   const isAdult = age >= 18;
   const vis = (state.bundle && state.bundle.ui_visibility) || {};
-  const showParenting = vis.show_parenting !== undefined ? Boolean(vis.show_parenting) : (isAdult || children.length > 0);
+  const availMap = getAvailabilityMap(extra);
+  const socialMeta = (state.domainViews && state.domainViews.social_hub && state.domainViews.social_hub.meta) || {};
+  const hasPartner = Number(socialMeta.committed_partner_count || 0) > 0
+    || (Array.isArray(contacts) && contacts.some((c) => ['spouse', 'civil_partner', 'partner'].includes(c.relation) && c.alive !== false));
+  // PT-43: Hide standalone Parenting/Family Planning card when single with 0 children
+  const showParenting = children.length > 0 || (hasPartner && (vis.show_parenting !== undefined ? Boolean(vis.show_parenting) : isAdult));
   const showElderCare = vis.show_elder_care !== undefined ? Boolean(vis.show_elder_care) : (parents.length > 0 || age >= 65);
   const treeTab = state.familyTreeTab || 'tree';
 
   const curContra = fpm.contraception_stance || fpm.contraception || 'none';
   const curSelfCare = em.self_care_mode || 'independent';
+  const showEndParentalLeave = fpm.on_parental_leave !== undefined
+    ? Boolean(fpm.on_parental_leave)
+    : !availMap || isExplicitlyAvailable('modern:end_parental_leave_early', availMap);
+
   const childFocusOpts = [
     ['balanced', ru ? 'Баланс' : 'Balanced'],
     ['academics', ru ? 'Учёба' : 'Academics'],
@@ -1013,18 +1873,41 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
     ['assisted_living', ru ? 'Резиденция ухода' : 'Assisted Living'],
     ['family_co_residence', ru ? 'Жить с семьёй' : 'Family Co-Residence'],
   ];
+  const contraOpts = [
+    ['none', ru ? 'Без контрацепции' : 'None'],
+    ['barrier_pill', ru ? 'Барьерная / таблетки' : 'Barrier / Pill'],
+    ['larc', ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)'],
+  ];
+  const labelFor = (opts, val) => {
+    const hit = opts.find(([k]) => k === val);
+    return hit ? hit[1] : humanizeEnum(val);
+  };
 
   const dynastyHTML = ancestors.length
-    ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пок.' : 'Gen')}</th><th>${esc(ru ? 'Имя' : 'Ancestor')}</th><th>${esc(ru ? 'Годы' : 'Lifespan')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Карьера' : 'Career')}</th><th class="num">${esc(ru ? 'Итог NW' : 'Final NW')}</th></tr></thead><tbody>${ancestors.map((a) => `
+    ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пок.' : 'Gen')}</th><th>${esc(ru ? 'Имя' : 'Ancestor')}</th><th>${esc(ru ? 'Годы' : 'Lifespan')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Карьера' : 'Career')}</th><th class="num">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</th></tr></thead><tbody>${ancestors.map((a) => `
       <tr class="u-pointer" data-person-id="${esc(String(a.entity_id || ''))}">
         <td class="num bold">G${a.generation || 1}</td>
-        <td class="bold">${esc(a.name)}</td>
-        <td class="num">${esc(a.lifespan || '—')}</td>
-        <td>${esc(a.country || '—')}</td>
-        <td>${esc(a.career || '—')}</td>
-        <td class="num pos">${esc(a.final_nw || '—')}</td>
+        <td class="bold">${esc(resolveText(a.name, ''))}</td>
+        <td class="num">${esc(resolveText(a.lifespan, '—'))}</td>
+        <td>${esc(resolveText(a.country, '—'))}</td>
+        <td>${esc(resolveText(a.career, '—'))}</td>
+        <td class="num pos">${esc(resolveText(a.final_nw, '—'))}</td>
       </tr>`).join('')}</tbody></table></div>`
-    : `<p class="muted small-note">${esc(ru ? 'Записей о прошлых поколениях династии пока нет.' : 'No prior dynasty generations archived yet.')}</p>`;
+    : emptyState({
+      iconId: 'i-tree',
+      title: ru ? 'История династии пуста' : 'No prior dynasty generations yet',
+      description: ru ? 'Записи о прошлых поколениях появятся после передачи наследия наследнику.' : 'Prior generations appear here after passing your legacy to an heir.',
+    });
+
+  const treeSegHTML = segmentedControl(
+    [
+      { key: 'tree', label: ru ? 'Древо семьи' : 'Family Tree' },
+      { key: 'dynasty', label: ru ? `Династия (${ancestors.length})` : `Dynasty Lineage (${ancestors.length})` },
+    ],
+    treeTab,
+    'data-ftree-tab',
+    { ariaLabel: ru ? 'Вид семейного древа' : 'Family tree view' },
+  );
 
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
@@ -1037,38 +1920,31 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
     <div class="card" id="family-tree-card">
       <div class="section-header-row">
         <div>
-          <strong class="card-title">${icon('tree', 'ico-xs')} ${esc(ru ? 'Семейное древо и династия' : 'Visual Family Tree & Dynasty Lineage')}${ftm.dynasty_surname ? ` · ${esc(ftm.dynasty_surname)}` : ''}</strong>
+          <strong class="card-title">${icon('tree', 'ico-xs')} ${esc(ru ? 'Семейное древо и династия' : 'Family Tree & Dynasty Lineage')}${ftm.dynasty_surname ? ` · ${esc(ftm.dynasty_surname)}` : ''}</strong>
         </div>
-        <div class="btn-seg">
-          <button class="seg-btn ${treeTab === 'tree' ? 'seg-active' : ''}" data-ftree-tab="tree" type="button">${esc(ru ? 'Древо (SVG)' : 'Family Tree')}</button>
-          <button class="seg-btn ${treeTab === 'dynasty' ? 'seg-active' : ''}" data-ftree-tab="dynasty" type="button">${esc(ru ? `Династия (${ancestors.length})` : `Dynasty Lineage (${ancestors.length})`)}</button>
-        </div>
+        ${treeSegHTML}
       </div>
       ${treeTab === 'dynasty' ? dynastyHTML : buildFamilyTreeHTML(treeData)}
     </div>
 
     ${(showParenting || showElderCare) ? `
-    <div class="card-grid-2">
+    <div class="${showParenting && showElderCare ? 'card-grid-2' : 'form-stack'}">
       ${showParenting ? `
       <div class="card" id="parenting-studio-card">
         <div class="section-title">${esc(ru ? 'Дети и планирование семьи' : 'Parenting & Minor Children')}</div>
         ${children.map((c) => {
           const cid = c.child_id || c.person_id || c.entity_id || '';
           const extras = Array.isArray(c.extracurriculars) ? c.extracurriculars : [];
+          const schoolVal = c.school_plan_id || c.school_plan || 'public';
+          const focusVal = c.focus || 'balanced';
           return `
           <div class="sub-card" data-child-card="${esc(String(cid))}">
-            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(cid))}">${esc(c.name)}</strong><span class="meta-inline">${esc(formatAge(c.age_years, extra.lang))}</span></span><span class="pill">${esc(c.focus_text || humanizeEnum(c.focus))}</span></div>
-            <div class="muted small-note">${esc(ru ? 'Вовлечённость' : 'Involvement')} ${c.involvement}% · ${esc(ru ? 'Доверие' : 'Trust')} ${c.trust}%${c.school_plan ? ` · ${esc(c.school_plan)}` : ''}</div>
+            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(cid))}">${esc(resolveText(c.name, ''))}</strong><span class="meta-inline">${esc(formatAge(c.age_years, extra.lang || state.lang))}</span></span><span class="pill">${esc(resolveText(c.focus_text || labelFor(childFocusOpts, focusVal), ''))}</span></div>
+            <div class="muted small-note">${esc(ru ? 'Вовлечённость' : 'Involvement')} ${c.involvement || 0}% · ${esc(ru ? 'Доверие' : 'Trust')} ${c.trust || 0}% · ${esc(labelFor(childSchoolOpts, schoolVal))}</div>
             ${cid && isAdult ? `
-              <div class="form-row divider-top">
-                <select class="select-input" data-child-school-sel="${esc(String(cid))}" aria-label="${esc(ru ? 'Школа ребёнка' : 'Child School Plan')}">
-                  ${childSchoolOpts.map(([v, l]) => `<option value="${v}" ${(c.school_plan_id || c.school_plan) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-                </select>
-                <button class="cmd-btn" data-child-school-btn="${esc(String(cid))}" type="button">${esc(ru ? 'Школа' : 'Set School')}</button>
-                <select class="select-input" data-child-focus-sel="${esc(String(cid))}" aria-label="${esc(ru ? 'Фокус развития' : 'Child Focus')}">
-                  ${childFocusOpts.map(([v, l]) => `<option value="${v}" ${c.focus === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-                </select>
-                <button class="cmd-btn" data-child-focus-btn="${esc(String(cid))}" type="button">${esc(ru ? 'Фокус' : 'Set Focus')}</button>
+              <div class="action-row divider-top">
+                <button class="cmd-btn" data-child-school-btn="${esc(String(cid))}" data-cur-school="${esc(schoolVal)}" type="button">${esc(ru ? 'Изменить школу' : 'Set School')}</button>
+                <button class="cmd-btn" data-child-focus-btn="${esc(String(cid))}" data-cur-focus="${esc(focusVal)}" type="button">${esc(ru ? 'Изменить фокус' : 'Set Focus')}</button>
               </div>
               <div class="action-row">
                 ${childExtraOpts.map(([eid, lbl]) => {
@@ -1085,23 +1961,17 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
           <div class="divider-top" id="family-planning-controls">
             <div class="action-row">
               <button class="cmd-btn" data-fam-act="toggle_ttc" type="button">${esc(ru ? 'Планировать ребёнка' : 'Try to Conceive')}</button>
-              ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fam-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')} · ${esc(fpm.ivf_cost)}</button>` : ''}
+              ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fam-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')} · ${esc(resolveText(fpm.ivf_cost, ''))}</button>` : ''}
               <button class="cmd-btn" data-fam-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>
               <button class="cmd-btn" data-fam-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>
               <button class="cmd-btn" data-fam-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
               <button class="cmd-btn" data-fam-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
               <button class="cmd-btn" data-fam-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
-              <button class="cmd-btn" data-fam-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>
+              ${showEndParentalLeave ? `<button class="cmd-btn" data-fam-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
             </div>
-            <div class="form-row divider-top">
-              <label class="field-label-inline" for="contraception-stance-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
-                <select id="contraception-stance-sel" class="select-input">
-                  <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
-                  <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
-                  <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
-                </select>
-              </label>
-              <button id="btn-contraception-save" class="cmd-btn" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
+            <div class="kv-row divider-top">
+              <span class="small-note">${esc(ru ? 'Контрацепция' : 'Contraception')}: <strong>${esc(resolveText(fpm.contraception_text, labelFor(contraOpts, curContra)))}</strong></span>
+              <button id="btn-contraception-save" class="cmd-btn" type="button">${esc(ru ? 'Изменить контрацепцию' : 'Edit Contraception')}</button>
             </div>
           </div>` : ''}
       </div>` : ''}
@@ -1111,35 +1981,30 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
         <div class="section-title">${esc(ru ? 'Уход за пожилыми родителями' : 'Elder Care & Aging Parents')}</div>
         ${parents.map((p) => {
           const pid = p.parent_id || p.person_id || '';
+          const curMode = p.care_mode || 'family_hands_on';
           return `
           <div class="sub-card" data-parent-card="${esc(String(pid))}">
-            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(pid))}">${esc(p.name)}</strong><span class="meta-inline">${esc(formatAge(p.age_years, extra.lang))}</span></span><span class="pill">${esc(p.care_mode_tx || humanizeEnum(p.care_mode))}</span></div>
-            <div class="muted small-note">${esc(p.care_need || '')} · ${esc(ru ? 'Качество' : 'Quality')} ${p.care_quality}%${p.monthly_cost ? ` · ${esc(p.monthly_cost)}` : ''}</div>
+            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(pid))}">${esc(resolveText(p.name, ''))}</strong><span class="meta-inline">${esc(formatAge(p.age_years, extra.lang || state.lang))}</span></span><span class="pill">${esc(resolveText(p.care_mode_tx || labelFor(parentCareOpts, curMode), ''))}</span></div>
+            <div class="muted small-note">${esc(resolveText(p.care_need, ''))} · ${esc(ru ? 'Качество' : 'Quality')} ${p.care_quality || 0}%${p.monthly_cost ? ` · ${esc(resolveText(p.monthly_cost, ''))}` : ''}</div>
             ${pid && isAdult ? `
-              <div class="form-row divider-top">
-                <select class="select-input" data-parent-care-sel="${esc(String(pid))}" aria-label="${esc(ru ? 'Режим ухода за родителем' : 'Parent Care Mode')}">
-                  ${parentCareOpts.map(([v, l]) => `<option value="${v}" ${p.care_mode === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-                </select>
-                <button class="cmd-btn cmd-primary" data-parent-care-btn="${esc(String(pid))}" type="button">${esc(ru ? 'Уход' : 'Set Care')}</button>
+              <div class="action-row divider-top">
+                <button class="cmd-btn cmd-primary" data-parent-care-btn="${esc(String(pid))}" data-cur-care="${esc(curMode)}" type="button">${esc(ru ? 'Настроить уход' : 'Set Care')}</button>
                 <button class="cmd-btn cmd-danger" data-estrange-id="${esc(String(pid))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange')}</button>
               </div>` : ''}
           </div>`;
         }).join('') || `<p class="muted small-note">${esc(ru ? 'Пожилых родителей, нуждающихся в уходе, сейчас нет.' : 'No parents currently requiring elder care.')}</p>`}
         ${age >= 65 ? `
           <div class="sub-card divider-top" id="self-elder-care-card">
-            <div class="kv-row"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="pill pill-accent">${esc(humanizeEnum(curSelfCare))}</span></div>
-            <div class="form-row divider-top">
-              <select id="self-elder-care-sel" class="select-input" aria-label="${esc(ru ? 'Режим личного ухода' : 'Self Elder Care Mode')}">
-                ${selfCareOpts.map(([v, l]) => `<option value="${v}" ${curSelfCare === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-              </select>
-              <button id="btn-self-elder-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
+            <div class="kv-row"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="pill pill-accent">${esc(labelFor(selfCareOpts, curSelfCare))}</span></div>
+            <div class="action-row divider-top">
+              <button id="btn-self-elder-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить режим ухода' : 'Change Care Mode')}</button>
               <button id="btn-self-elder-physio" class="cmd-btn" type="button">${esc(ru ? 'Физиотерапия' : 'Toggle Physio')}</button>
             </div>
           </div>` : ''}
       </div>` : ''}
     </div>` : ''}`;
 
-  // Family Tree tab switching & SVG zoom/click handlers
+  // Family Tree tab switching & zoom/click handlers
   wrap.querySelectorAll('[data-ftree-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.familyTreeTab = btn.dataset.ftreeTab || 'tree';
@@ -1180,17 +2045,39 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
   wrap.querySelectorAll('[data-child-school-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
-      const cid = btn.dataset.childSchoolBtn;
-      const sel = wrap.querySelector(`[data-child-school-sel="${cid}"]`);
-      onApply('set_child_school', { child_id: Number(cid), plan: (sel && sel.value) || 'public' });
+      const cid = Number(btn.dataset.childSchoolBtn);
+      const cur = btn.dataset.curSchool || 'public';
+      if (canMountInteractiveDialog('dlg-child-school')) {
+        openSingleSelectModal({
+          id: 'dlg-child-school',
+          title: ru ? 'Школа ребёнка' : 'Child School Plan',
+          label: ru ? 'Формат обучения' : 'Schooling Format',
+          options: childSchoolOpts,
+          current: cur,
+          onSubmit: (plan) => onApply('set_child_school', { child_id: cid, plan }),
+        });
+      } else {
+        onApply('set_child_school', { child_id: cid, plan: cur });
+      }
     });
   });
   wrap.querySelectorAll('[data-child-focus-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
-      const cid = btn.dataset.childFocusBtn;
-      const sel = wrap.querySelector(`[data-child-focus-sel="${cid}"]`);
-      onApply('set_child_focus', { child_id: Number(cid), focus: (sel && sel.value) || 'balanced' });
+      const cid = Number(btn.dataset.childFocusBtn);
+      const cur = btn.dataset.curFocus || 'balanced';
+      if (canMountInteractiveDialog('dlg-child-focus')) {
+        openSingleSelectModal({
+          id: 'dlg-child-focus',
+          title: ru ? 'Фокус развития ребёнка' : 'Child Development Focus',
+          label: ru ? 'Приоритет' : 'Focus Priority',
+          options: childFocusOpts,
+          current: cur,
+          onSubmit: (focus) => onApply('set_child_focus', { child_id: cid, focus }),
+        });
+      } else {
+        onApply('set_child_focus', { child_id: cid, focus: cur });
+      }
     });
   });
   wrap.querySelectorAll('[data-child-extra-cid]').forEach((btn) => {
@@ -1212,16 +2099,37 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
   wrap.querySelectorAll('[data-parent-care-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
-      const pid = btn.dataset.parentCareBtn;
-      const sel = wrap.querySelector(`[data-parent-care-sel="${pid}"]`);
-      onApply('set_parent_care', { parent_id: Number(pid), mode: (sel && sel.value) || 'family_hands_on' });
+      const pid = Number(btn.dataset.parentCareBtn);
+      const cur = btn.dataset.curCare || 'family_hands_on';
+      if (canMountInteractiveDialog('dlg-parent-care')) {
+        openSingleSelectModal({
+          id: 'dlg-parent-care',
+          title: ru ? 'Уход за родителем' : 'Parent Care Mode',
+          label: ru ? 'Формат ухода' : 'Care Arrangement',
+          options: parentCareOpts,
+          current: cur,
+          onSubmit: (mode) => onApply('set_parent_care', { parent_id: pid, mode }),
+        });
+      } else {
+        onApply('set_parent_care', { parent_id: pid, mode: cur });
+      }
     });
   });
   const selfCareBtn = wrap.querySelector('#btn-self-elder-save');
   if (selfCareBtn && onApply) {
     selfCareBtn.addEventListener('click', () => {
-      const mode = (wrap.querySelector('#self-elder-care-sel') && wrap.querySelector('#self-elder-care-sel').value) || 'independent';
-      onApply('set_self_elder_care', { mode });
+      if (canMountInteractiveDialog('dlg-self-elder-care')) {
+        openSingleSelectModal({
+          id: 'dlg-self-elder-care',
+          title: ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)',
+          label: ru ? 'Режим ухода' : 'Care Mode',
+          options: selfCareOpts,
+          current: curSelfCare,
+          onSubmit: (mode) => onApply('set_self_elder_care', { mode }),
+        });
+      } else {
+        onApply('set_self_elder_care', { mode: curSelfCare });
+      }
     });
   }
   const selfPhysioBtn = wrap.querySelector('#btn-self-elder-physio');
@@ -1231,8 +2139,18 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
   const contraBtn = wrap.querySelector('#btn-contraception-save');
   if (contraBtn && onApply) {
     contraBtn.addEventListener('click', () => {
-      const stance = (wrap.querySelector('#contraception-stance-sel') && wrap.querySelector('#contraception-stance-sel').value) || 'none';
-      onApply('set_contraception', { stance });
+      if (canMountInteractiveDialog('dlg-contraception')) {
+        openSingleSelectModal({
+          id: 'dlg-contraception',
+          title: ru ? 'Контрацепция' : 'Contraception',
+          label: ru ? 'Метод' : 'Method',
+          options: contraOpts,
+          current: curContra,
+          onSubmit: (stance) => onApply('set_contraception', { stance }),
+        });
+      } else {
+        onApply('set_contraception', { stance: curContra });
+      }
     });
   }
   wrap.querySelectorAll('[data-fam-act]').forEach((btn) => {
@@ -1290,6 +2208,8 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
     ? pathways.filter((p) => p.kind !== 'permanent_res' && p.command_type !== 'apply_naturalization')
     : pathways;
 
+  const stripBrackets = (txt) => String(txt || '').replace(/^\[|\]$/g, '').trim();
+
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val accent">${esc((mm.passports || []).join(', ') || '—')}</div></div>
@@ -1302,43 +2222,49 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
     ${isAdult ? `
     <div class="card">
       <div class="section-title">${esc(ru ? 'Визы и пути переезда' : 'Visa & Residency Pathways')}${targetLbl ? ` · ${esc(targetLbl)}` : ''}</div>
-      <div class="data-table-wrap">
+      ${visiblePathways.length ? `<div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
           <tbody>${visiblePathways.map((p) => `
             <tr>
-              <td class="bold">${esc(p.name)}</td>
-              <td>${esc(p.fee_text || '—')}</td>
-              <td>${esc(p.min_capital || '—')}</td>
-              <td class="num">${esc(p.odds_text || '—')}</td>
+              <td class="bold">${esc(resolveText(p.name, ''))}</td>
+              <td>${esc(resolveText(p.fee_text, '—'))}</td>
+              <td>${esc(resolveText(p.min_capital, '—'))}</td>
+              <td class="num">${esc(stripBrackets(resolveText(p.odds_text, '—')))}</td>
               <td>${p.already_held
                 ? `<span class="pill pos">${esc(ru ? 'Оформлена' : 'Held')}</span>`
                 : p.eligible && p.command_type
                   ? `<button class="cmd-btn cmd-primary" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
-                  : `<span class="pill">${esc(p.blocked || (ru ? 'Недоступна' : 'Locked'))}</span>`}</td>
-            </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(isCitizen
-              ? (ru ? 'Вы уже являетесь гражданином этой страны — визы и ПМЖ не требуются.' : 'You already hold citizenship here — no visa or residency pathway is required.')
-              : (ru ? 'Выберите страну на карте мира, чтобы изучить визовые программы.' : 'Select a country on the World Atlas to inspect visa pathways.'))}</td></tr>`}</tbody>
+                  : `<span class="pill">${esc(stripBrackets(resolveText(p.blocked, ru ? 'Недоступна' : 'Locked')))}</span>`}</td>
+            </tr>`).join('')}</tbody>
         </table>
-      </div>
+      </div>` : emptyState({
+        iconId: 'i-globe',
+        title: isCitizen
+          ? (ru ? 'Гражданство уже оформлено' : 'Citizenship Already Held')
+          : (ru ? 'Выберите страну на карте мира' : 'Select a Country on the World Atlas'),
+        description: isCitizen
+          ? (ru ? 'Визы и ПМЖ в этой стране не требуются.' : 'No visa or residency pathway is required here.')
+          : (ru ? 'Откройте Атлас мира, чтобы изучить визовые программы и переезд.' : 'Pick a destination in World Atlas to inspect visa pathways.'),
+      })}
     </div>` : ''}
     ${isAdult && filteredCities.length ? `
     <div class="card" id="relocate-cities-card">
       <div class="section-title">${esc(ru ? 'Переезд в другой город' : 'Relocate to Another City')}</div>
       <div class="data-table-wrap">
         <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>ISO3</th><th>${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${filteredCities.map((c) => `
             <tr>
-              <td class="bold">${esc(c.name)}</td>
-              <td>${esc(c.country_iso3)}</td>
-              <td class="num">${esc(c.move_cost_text || '—')}</td>
-              <td><span class="pill ${c.eligible_now ? 'pos' : ''}">${esc(c.visa_status_text || '—')}</span></td>
+              <td class="bold">${esc(resolveText(c.name, ''))}</td>
+              <td>${esc(resolveText(c.country_name || c.country_iso3, ''))}</td>
+              <td class="num">${esc(resolveText(c.move_cost_text, '—'))}</td>
+              <td><span class="pill ${c.eligible_now ? 'pos' : ''}">${esc(resolveText(c.visa_status_text, '—'))}</span></td>
               <td>${c.is_current
                 ? `<span class="pill">${esc(ru ? 'Текущий' : 'Current')}</span>`
                 : c.eligible_now
                   ? `<button class="cmd-btn cmd-primary" data-relocate-city-id="${esc(c.city_id)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>`
-                  : `<span class="muted small-note">${esc(c.block_reason || (ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
+                  : `<span class="muted small-note">${esc(resolveText(c.block_reason, ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
             </tr>`).join('')}</tbody>
         </table>
       </div>
@@ -1349,8 +2275,8 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       <div class="card-grid-3">
         ${langs.slice(0, 9).map((lg) => `
           <div class="sub-card ${lg.IsActiveCourse || lg.is_active_course ? 'selected-card' : ''}">
-            <div class="kv-row"><strong>${esc(lg.Name || lg.name || lg.LangID || lg.lang_id)}</strong><span class="pill ${(lg.IsActiveCourse || lg.is_active_course) ? 'pos' : ''}">${esc(lg.CEFR || lg.cefr || 'A0')}</span></div>
-            <div class="muted small-note">${esc(lg.TuitionText || lg.tuition_text || '')}</div>
+            <div class="kv-row"><strong>${esc(resolveText(lg.Name || lg.name || lg.LangID || lg.lang_id, ''))}</strong><span class="pill ${(lg.IsActiveCourse || lg.is_active_course) ? 'pos' : ''}">${esc(lg.CEFR || lg.cefr || 'A0')}</span></div>
+            <div class="muted small-note">${esc(resolveText(lg.TuitionText || lg.tuition_text, ''))}</div>
             <button class="cmd-btn ${(lg.IsActiveCourse || lg.is_active_course) ? '' : 'cmd-primary'}" data-lang-course="${esc(lg.LangID || lg.lang_id)}" data-lang-stop="${(lg.IsActiveCourse || lg.is_active_course) ? '1' : '0'}" type="button">${(lg.IsActiveCourse || lg.is_active_course) ? esc(ru ? 'Остановить курс' : 'Stop Course') : esc(ru ? 'Учить язык' : 'Enroll Course')}</button>
           </div>`).join('')}
       </div>
@@ -1362,17 +2288,17 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
         <span class="pill">186 ${esc(ru ? 'стран' : 'countries')}</span>
       </div>
       <div class="form-row">
-        <input id="global-city-search-input" class="text-input" type="search" value="${esc(extra.globalCityQuery || '')}" placeholder="${esc(ru ? 'Город или код страны (например, Токио, DEU)…' : 'Search city or ISO3 (e.g. Tokyo, DEU)…')}">
+        <input id="global-city-search-input" class="text-input" data-filter-control="true" type="search" value="${esc(extra.globalCityQuery || '')}" placeholder="${esc(ru ? 'Город или страна (например, Токио, Германия)…' : 'Search city or country (e.g. Tokyo, Germany)…')}">
         <button id="btn-global-city-search" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Найти' : 'Search')}</button>
       </div>
       ${Array.isArray(extra.globalCityResults) && extra.globalCityResults.length ? `
         <div class="data-table-wrap divider-top">
           <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>ISO3</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+            <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Код' : 'Code')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
             <tbody>${extra.globalCityResults.slice(0, 20).map((gc) => `
               <tr>
-                <td class="bold">${esc(gc.name || gc.city_name || gc.id)}</td>
-                <td>${esc(gc.country_name || gc.country || '')}</td>
+                <td class="bold">${esc(resolveText(gc.name || gc.city_name || gc.id, ''))}</td>
+                <td>${esc(resolveText(gc.country_name || gc.country, ''))}</td>
                 <td>${esc(gc.country_iso3 || gc.iso3 || '')}</td>
                 <td><button class="cmd-btn cmd-primary" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
               </tr>`).join('')}</tbody>
@@ -1384,7 +2310,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       <div class="card-grid-3">
         ${dests.slice(0, 12).map((d) => `
           <div class="sub-card">
-            <div class="kv-row"><span><span class="bold">${esc(d.country)}</span><span class="meta-inline">${esc(d.iso3)}</span></span><span class="pill ${d.visited ? 'pos' : ''}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(d.cost_text)}</span></div>
+            <div class="kv-row"><span><span class="bold">${esc(resolveText(d.country || d.country_name, ''))}</span><span class="meta-inline">${esc(d.iso3 || '')}</span></span><span class="pill ${d.visited ? 'pos' : ''}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(resolveText(d.cost_text, ''))}</span></div>
             <button class="cmd-btn" data-travel-iso="${esc(d.iso3)}" type="button">${esc(ru ? 'Поехать' : 'Travel')}</button>
           </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Направления путешествий не загружены.' : 'No travel destinations loaded.')}</p>`}
       </div>
@@ -1429,7 +2355,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
   });
 }
 
-// D. Display-First Social Modals: Dating / Joint Budget / Wedding Planner / Dispute Resolution (UP-77 / UP-69)
+// D. Display-First Social Modals: Dating / Joint Budget / Wedding Planner / Dispute Resolution (PT-31 / UP-77)
 export function openSocialActionModal(kind, m, partner, onApply) {
   const dlg = $('dlg-social-modal');
   const body = $('social-modal-body');
@@ -1448,6 +2374,20 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     const curBio = dp.bio_presentation || 'authentic';
     body.innerHTML = `
       <div class="form-stack">
+        <div class="sub-card">
+          <div class="kv-row">
+            <div>
+              <div class="bold">${esc(ru ? 'Статус анкеты' : 'Profile Status')}</div>
+              <div class="muted small-note">${esc(dp.active
+                ? (ru ? 'Анкета активна и подбирает новые знакомства каждый месяц.' : 'Profile is live and matching new connections monthly.')
+                : (ru ? 'Анкета на паузе — новые матчи не приходят.' : 'Profile is paused — no new matches will arrive.'))}</div>
+            </div>
+            <div class="action-row">
+              <span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? (ru ? 'Активна' : 'Active') : (ru ? 'На паузе' : 'Paused'))}</span>
+              <button id="btn-dating-toggle" class="cmd-btn ${dp.active ? '' : 'cmd-primary'}" type="button">${esc(dp.active ? (ru ? 'Поставить на паузу' : 'Pause') : (ru ? 'Включить анкету' : 'Activate'))}</button>
+            </div>
+          </div>
+        </div>
         <label class="field-label" for="dating-platform-sel"><span>${esc(ru ? 'Платформа знакомств' : 'Platform')}</span>
           <select id="dating-platform-sel" class="select-input">
             <option value="casual_app" ${curPlatform === 'casual_app' ? 'selected' : ''}>${esc(ru ? 'Приложение для свиданий' : 'Casual Dating App')}</option>
@@ -1490,11 +2430,12 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           <label class="schema-field-inline"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
         </div>
         <div class="modal-btn-row modal-btn-end divider-top">
-          <button id="btn-dating-toggle" class="cmd-btn" type="button">${esc(dp.active ? (ru ? 'Пауза' : 'Pause') : (ru ? 'Включить' : 'Activate'))}</button>
           ${dp.active ? `<button id="btn-dating-boost" class="cmd-btn" type="button">${esc(dp.boost_active ? (ru ? 'Стоп буст' : 'Stop Boost') : (ru ? 'Буст анкеты' : 'Boost'))}</button>` : ''}
-          <button id="btn-dating-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить' : 'Save Profile')}</button>
+          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-dating-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить настройки' : 'Save Profile')}</button>
         </div>
       </div>`;
+    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
     const saveBtn = body.querySelector('#btn-dating-save');
     if (saveBtn && onApply) {
       saveBtn.addEventListener('click', () => {
@@ -1531,7 +2472,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
             <option value="partner_supported" ${curFinMode === 'partner_supported' ? 'selected' : ''}>${esc(ru ? 'Поддержка партнёра' : 'Partner Supported')}</option>
           </select>
         </label>
-        ${m && m.marital_prop_text ? `<div class="muted small-note">${esc(m.marital_prop_text)}</div>` : ''}
+        ${m && m.marital_prop_text ? `<div class="muted small-note">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
         <div class="modal-btn-row modal-btn-end divider-top">
           <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
           <button id="btn-hh-finance-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Save Budget')}</button>
@@ -1586,7 +2527,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     ];
     body.innerHTML = `
       <div class="form-stack">
-        ${partner.dispute_topic_text ? `<div class="pill warn">${esc(partner.dispute_topic_text)}</div>` : ''}
+        ${partner.dispute_topic_text ? `<div class="pill warn">${esc(resolveText(partner.dispute_topic_text, ''))}</div>` : ''}
         <div class="form-stack">
           ${opts.map(([ak, al]) => `<button class="cmd-btn ${ak === 'compromise' || ak === 'talk_it_out' ? 'cmd-primary' : ak === 'ultimatum_or_escalate' ? 'cmd-danger' : ''}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`).join('')}
         </div>
@@ -1601,7 +2542,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
   if (!dlg.open) dlg.showModal();
 }
 
-// E. Detailed Person / NPC Dossier Modal (#dlg-person-detail · UP-39 / UP-37)
+// E. Detailed Person / NPC Dossier Modal (#dlg-person-detail · PT-22 / PT-43)
 export function renderPersonDossierModal(detailData, onApply) {
   const dlg = $('dlg-person-detail');
   const body = $('person-detail-modal-body');
@@ -1614,8 +2555,8 @@ export function renderPersonDossierModal(detailData, onApply) {
     return;
   }
   const m = detailData.meta;
-  const name = m.full_name || '—';
-  const relTxt = m.relation_text || humanizeEnum(m.relation) || '';
+  const name = resolveText(m.full_name, '—');
+  const relTxt = resolveText(m.relation_text || humanizeEnum(m.relation), '');
   const loc = [m.city, m.country].filter(Boolean).join(', ');
   const headerSub = [relTxt, formatAge(m.age_years || 0, state.lang), loc, m.occupation].filter(Boolean).join(' · ');
   if (titleEl) titleEl.textContent = `${name}${relTxt ? ` · ${relTxt}` : ''}`;
@@ -1623,6 +2564,10 @@ export function renderPersonDossierModal(detailData, onApply) {
   const compat = Math.round(Number(m.compatibility || 0));
   const compatCls = compat >= 75 ? 'pos' : compat >= 50 ? 'pill-accent' : 'warn';
   const factors = Array.isArray(m.compat_factors) ? m.compat_factors : [];
+  const bloodRelSet = new Set(['parent', 'mother', 'father', 'sibling', 'child', 'grandparent', 'grandchild', 'aunt_uncle', 'cousin']);
+  const isBloodRelative = bloodRelSet.has(String(m.relation || '').toLowerCase());
+  const isCommittedPartner = ['spouse', 'civil_partner', 'partner'].includes(String(m.relation || '').toLowerCase());
+  const showCompat = m.alive !== false && !isBloodRelative && (compat > 0 || factors.length > 0);
   const traits = Array.isArray(m.traits_text) && m.traits_text.length ? m.traits_text : (Array.isArray(m.traits) ? m.traits.map(humanizeEnum) : []);
   const shared = Array.isArray(m.shared_history) ? m.shared_history : [];
   const ties = Array.isArray(m.ties) ? m.ties : [];
@@ -1645,9 +2590,9 @@ export function renderPersonDossierModal(detailData, onApply) {
         <div>
           <div class="bold">${esc(headerSub || name)}</div>
           <div class="muted small-note">
-            ${m.gender_text ? esc(m.gender_text) : esc(humanizeEnum(m.gender))}
-            ${m.nationality ? ` · ${esc(m.nationality)}` : ''}
-            ${m.employer ? ` · ${esc(m.employer)}` : ''}
+            ${esc(resolveText(m.gender_text || humanizeEnum(m.gender), ''))}
+            ${m.nationality ? ` · ${esc(resolveText(m.nationality, ''))}` : ''}
+            ${m.employer ? ` · ${esc(resolveText(m.employer, ''))}` : ''}
             ${degrees.length ? ` · ${esc(degrees.map((d) => humanizeEnum(d.tier)).join(', '))}` : ''}
           </div>
         </div>
@@ -1655,7 +2600,7 @@ export function renderPersonDossierModal(detailData, onApply) {
       </div>
     </div>
 
-    <div class="card-grid-2">
+    <div class="${showCompat ? 'card-grid-2' : 'form-stack'}">
       <div class="sub-card form-stack">
         <div class="section-title">${esc(ru ? 'Оси отношений' : 'Relationship Axes')}</div>
         ${axisRow(ru ? 'Близость и доверие' : 'Closeness & Trust', m.strength ?? m.trust ?? 0, 'healthy')}
@@ -1664,6 +2609,7 @@ export function renderPersonDossierModal(detailData, onApply) {
         ${Number(m.strain || 0) > 0 ? axisRow(ru ? 'Напряжение' : 'Strain', m.strain, 'caution') : ''}
       </div>
 
+      ${showCompat ? `
       <div class="sub-card form-stack">
         <div class="section-header-row">
           <span class="kv-lbl-with-tip">
@@ -1673,32 +2619,32 @@ export function renderPersonDossierModal(detailData, onApply) {
               what: ru ? 'Интегральная оценка совпадения ценностей, уклада, интересов и химии.' : 'Composite alignment across core values, lifestyle cadence, shared interests, and chemistry.',
             })}
           </span>
-          <span class="pill ${compatCls}">${compat}% ${esc(m.compat_tier_text || '')}</span>
+          <span class="pill ${compatCls}">${compat}% ${esc(resolveText(m.compat_tier_text, ''))}</span>
         </div>
         ${factors.length
-          ? factors.map((f) => `<div class="kv-row small-note"><span>${esc(f.label || humanizeEnum(f.key))}</span><span class="num bold ${Number(f.delta || 0) >= 0 ? 'pos' : 'neg'}">${esc(f.delta_text || `${Number(f.delta || 0) >= 0 ? '+' : ''}${Math.round(f.delta || 0)}`)}</span></div>`).join('')
+          ? factors.map((f) => `<div class="kv-row small-note"><span>${esc(resolveText(f.label || humanizeEnum(f.key), ''))}</span><span class="num bold ${Number(f.delta || 0) >= 0 ? 'pos' : 'neg'}">${esc(resolveText(f.delta_text, `${Number(f.delta || 0) >= 0 ? '+' : ''}${Math.round(f.delta || 0)}`))}</span></div>`).join('')
           : `<div class="muted small-note">${esc(ru ? 'Подробные факторы раскрываются по мере сближения.' : 'Detailed compatibility factors reveal as you spend more time together.')}</div>`}
-      </div>
+      </div>` : ''}
     </div>
 
     ${traits.length ? `
     <div class="sub-card">
       <div class="section-title">${esc(ru ? 'Черты характера' : 'Personality Traits')}</div>
-      <div class="chip-row">${traits.map((tr) => `<span class="pill">${esc(tr)}</span>`).join('')}</div>
+      <div class="chip-row">${traits.map((tr) => `<span class="pill">${esc(resolveText(tr, ''))}</span>`).join('')}</div>
     </div>` : ''}
 
     <div class="card-grid-2">
       <div class="sub-card">
         <div class="section-title">${esc(ru ? 'Общая история' : 'Shared History & Milestones')}</div>
         ${shared.length
-          ? shared.slice(0, 6).map((h) => `<div class="small-note"><span class="num muted">${esc(h.date)}</span> · ${esc(h.text)}</div>`).join('')
+          ? shared.slice(0, 6).map((h) => `<div class="small-note"><span class="num muted">${esc(resolveText(h.date || h.year, ''))}</span> · ${esc(resolveText(h.text, ''))}</div>`).join('')
           : `<div class="muted small-note">${esc(ru ? 'Общих записей в хронике пока нет.' : 'No shared chronicle memories yet.')}</div>`}
       </div>
       <div class="sub-card">
         <div class="section-title">${esc(ru ? 'Семья и связи' : 'Family & Financial Ties')}</div>
-        ${m.finances_text ? `<div class="small-note bold">${esc(m.finances_text)}</div>` : ''}
+        ${m.finances_text ? `<div class="kv-row small-note"><span class="muted">${esc(ru ? 'Личные финансы' : 'Personal Finances')}</span><span class="num bold">${esc(resolveText(m.finances_text, ''))}</span></div>` : ''}
         ${ties.length
-          ? ties.slice(0, 6).map((ti) => `<div class="kv-row small-note"><span>${esc(ti.name)}${ti.is_player ? ` (${esc(ru ? 'Вы' : 'You')})` : ''}</span><span class="muted">${esc(humanizeEnum(ti.relation))}</span></div>`).join('')
+          ? ties.slice(0, 6).map((ti) => `<div class="kv-row small-note"><span>${esc(resolveText(ti.name, ''))}${ti.is_player ? ` (${esc(ru ? 'Вы' : 'You')})` : ''}</span><span class="muted">${esc(resolveText(ti.relation_text || humanizeEnum(ti.relation), ''))}</span></div>`).join('')
           : `<div class="muted small-note">${esc(ru ? 'Дополнительных связей не записано.' : 'No other close ties listed.')}</div>`}
       </div>
     </div>
@@ -1706,7 +2652,8 @@ export function renderPersonDossierModal(detailData, onApply) {
     ${m.alive !== false && pid > 0 ? `
     <div class="modal-btn-row modal-btn-end divider-top">
       <button class="cmd-btn" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({ target_id: pid, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Quality Time')}</button>
-      ${acts.slice(0, 6).map((a) => `<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-dossier-cmd="${esc(a.command_type)}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(a.title || humanizeEnum(a.kind))}</button>`).join('')}
+      ${isCommittedPartner ? `<button class="cmd-btn" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
+      ${acts.slice(0, 6).map((a) => `<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(resolveText(a.title || a.label || humanizeEnum(a.kind), ''))}</button>`).join('')}
       <button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
     </div>` : `
     <div class="modal-btn-row modal-btn-end divider-top">
@@ -1714,6 +2661,14 @@ export function renderPersonDossierModal(detailData, onApply) {
     </div>`}`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const fpBtn = body.querySelector('#btn-dossier-family-plan');
+  if (fpBtn) {
+    fpBtn.addEventListener('click', () => {
+      dlg.close();
+      const fpm = (state.domainViews && state.domainViews.family_plan && state.domainViews.family_plan.meta) || {};
+      openFamilyPlanningModal(fpm, true, onApply, state.lang);
+    });
+  }
   body.querySelectorAll('[data-dossier-cmd]').forEach((b) => {
     b.addEventListener('click', () => {
       if (!onApply) return;
@@ -1726,7 +2681,7 @@ export function renderPersonDossierModal(detailData, onApply) {
   if (!dlg.open) dlg.showModal();
 }
 
-// F. Structured Relationships, Compatibility, Spotlight & Social Circle Priority (UP-36 / UP-37 / UP-39 / UP-77 / UP-69)
+// F. Structured Relationships, Compatibility, Spotlight & Social Circle Priority (PT-30 / PT-31 / PT-43 / SYS-02)
 export function renderRelationshipsDatingView(wrap, socialData, contacts, onApply, extra = {}) {
   if (!wrap) return;
   const ru = (extra.lang || state.lang) === 'ru';
@@ -1762,6 +2717,7 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
       })) : []);
 
   const romanceRels = new Set(['spouse', 'civil_partner', 'partner', 'dating', 'fling', 'app_match', 'ex_spouse', 'ex_partner']);
+  const committedRels = new Set(['spouse', 'civil_partner', 'partner']);
   const familyRels = new Set(['parent', 'mother', 'father', 'sibling', 'child', 'grandparent', 'grandchild', 'aunt_uncle', 'cousin']);
   const workRels = new Set(['mentor', 'boss', 'coworker', 'colleague', 'business_partner', 'client', 'investor']);
   const living = rawItems.filter((r) => r.group !== 'memorial' && r.alive !== false);
@@ -1800,32 +2756,40 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
   });
 
   const primaryPartner = romanceList.find((r) => ['spouse', 'civil_partner', 'partner', 'dating'].includes(r.relation)) || romanceList[0] || null;
+  const isCommittedSpotlight = Boolean(primaryPartner && committedRels.has(primaryPartner.relation));
   const disputePartner = living.find((r) => r.has_active_dispute) || null;
   const circlePriorities = m.circle_priorities || {};
+
+  const spotlightTag = primaryPartner
+    ? (isCommittedSpotlight ? (ru ? 'Партнёр и семья' : 'Household Spotlight') : (ru ? 'Симпатия и знакомства' : 'Dating & Match'))
+    : (ru ? 'Личная жизнь' : 'Social & Dating');
 
   const spotlightHTML = (primaryPartner || showDating || showJointBudget) ? `
     <div class="card spotlight-card" id="social-spotlight-card">
       <div class="section-header-row">
         <div>
           <div class="footer-btn-group">
-            <span class="pill pill-subtle">${esc(primaryPartner ? (ru ? 'Партнёр и семья' : 'Household Spotlight') : (ru ? 'Личная жизнь' : 'Social & Dating'))}</span>
+            <span class="pill pill-subtle">${esc(spotlightTag)}</span>
             ${primaryPartner && Number(primaryPartner.compatibility || 0) > 0 ? `<span class="pill pos">${Math.round(primaryPartner.compatibility)}% ${esc(ru ? 'совм.' : 'Match')}</span>` : ''}
+            ${showDating ? `<span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? (ru ? 'Анкета: Активна' : 'Dating: Active') : (ru ? 'Анкета: На паузе' : 'Dating: Paused'))}</span>` : ''}
           </div>
           <strong class="card-title u-pointer" ${primaryPartner ? `data-open-dossier="${esc(String(primaryPartner.person_id || 0))}"` : ''}>
             ${primaryPartner
-              ? `${esc(primaryPartner.name)} · ${esc(primaryPartner.relation_text || humanizeEnum(primaryPartner.relation))} · ${esc(formatAge(primaryPartner.age_years || 0, extra.lang))}`
+              ? `${esc(resolveText(primaryPartner.name, ''))} · ${esc(resolveText(primaryPartner.relation_text || humanizeEnum(primaryPartner.relation), ''))} · ${esc(formatAge(primaryPartner.age_years || 0, extra.lang || state.lang))}`
               : esc(ru ? 'Свободен / Свободна' : 'Single · Open to Connections')}
           </strong>
           <div class="muted small-note">
             ${primaryPartner
-              ? `${esc(primaryPartner.city || m.city_hub_text || '')}${primaryPartner.occupation ? ` · ${esc(primaryPartner.occupation)}` : ''}${m.household_finance_mode_text ? ` · ${esc(m.household_finance_mode_text)}` : ''}`
-              : esc(dp.active ? `${dp.platform_text || humanizeEnum(dp.platform)} · ${dp.active_matches || 0}/${dp.match_cap || 16}` : (ru ? 'Управляйте знакомствами и кругом общения через компактные диалоги.' : 'Manage dating preferences and household finances on demand.'))}
+              ? `${esc(primaryPartner.city || m.city_hub_text || '')}${primaryPartner.occupation ? ` · ${esc(primaryPartner.occupation)}` : ''}${isCommittedSpotlight && m.household_finance_mode_text ? ` · ${esc(resolveText(m.household_finance_mode_text, ''))}` : ''}`
+              : esc(dp.active ? `${resolveText(dp.platform_text || humanizeEnum(dp.platform), '')} · ${dp.active_matches || 0}/${dp.match_cap || 16}` : (ru ? 'Управляйте знакомствами и кругом общения через компактные диалоги.' : 'Manage dating preferences and household finances on demand.'))}
           </div>
         </div>
         <div class="action-row">
+          ${isCommittedSpotlight && isAdult ? `<button class="cmd-btn" id="btn-spotlight-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
           ${showJointBudget ? `<button class="cmd-btn" data-open-soc-modal="budget" type="button">${esc(ru ? 'Совместный бюджет' : 'Joint Household Budget')}</button>` : ''}
           ${primaryPartner && primaryPartner.can_marry_direct ? `<button class="cmd-btn cmd-primary" data-open-soc-modal="wedding" type="button">${esc(ru ? 'Планировщик свадьбы' : 'Wedding Planner')}</button>` : ''}
           ${disputePartner ? `<button class="cmd-btn cmd-danger" data-open-soc-modal="dispute" type="button">${esc(ru ? 'Разрешить конфликт' : 'Resolve Dispute')}</button>` : ''}
+          ${showDating ? `<button class="cmd-btn" data-dating-quick-toggle="1" type="button">${esc(dp.active ? (ru ? 'Пауза анкеты' : 'Pause Dating') : (ru ? 'Включить анкету' : 'Enable Dating'))}</button>` : ''}
           ${showDating ? `<button class="cmd-btn ${primaryPartner ? '' : 'cmd-primary'}" data-open-soc-modal="dating" type="button">${esc(ru ? 'Знакомства и свахи' : 'Dating & Matchmaking')}</button>` : ''}
         </div>
       </div>
@@ -1843,22 +2807,23 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
         btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'gift_support' }))}" type="button">${esc(ru ? 'Подарок' : 'Gift')}</button>`);
       }
       acts.slice(0, 4).forEach((a) => {
-        btnHTML.push(`<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'ask_out' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-soc-cmd="${esc(a.command_type)}" data-soc-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(a.title || humanizeEnum(a.kind))}</button>`);
+        btnHTML.push(`<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'ask_out' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-soc-cmd="${esc(a.command_type)}" data-soc-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(resolveText(a.title || humanizeEnum(a.kind), ''))}</button>`);
       });
     }
     const trustPct = Math.max(0, Math.min(100, Math.round(Number(c.strength || 0))));
     const compat = Math.round(Number(c.compatibility || 0));
     const compatCls = compat >= 75 ? 'pos' : compat >= 50 ? 'pill-subtle' : 'warn';
+    const isBloodRel = familyRels.has(c.relation);
     return `
       <div class="sub-card contact-card" data-contact-id="${esc(String(c.person_id || 0))}">
         <div class="kv-row">
           <span class="u-pointer" data-open-dossier="${esc(String(c.person_id || 0))}">
-            <strong class="bold">${esc(c.name)}</strong>
-            <span class="meta-inline">${esc(formatAge(c.age_years || 0, extra.lang))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
+            <strong class="bold">${esc(resolveText(c.name, ''))}</strong>
+            <span class="meta-inline">${esc(formatAge(c.age_years || 0, extra.lang || state.lang))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
           </span>
           <span class="footer-btn-group">
-            ${compat > 0 ? `<span class="pill ${compatCls}" title="${esc(c.compat_tier_text || '')}">${compat}%</span>` : ''}
-            <span class="pill ${romanceRels.has(c.relation) ? 'pill-accent' : ''}">${esc(c.relation_text || humanizeEnum(c.relation))}</span>
+            ${c.alive !== false && !isBloodRel && compat > 0 ? `<span class="pill ${compatCls}" title="${esc(resolveText(c.compat_tier_text, ''))}">${compat}%</span>` : ''}
+            <span class="pill ${romanceRels.has(c.relation) ? 'pill-accent' : ''}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
           </span>
         </div>
         ${c.alive !== false ? `
@@ -1868,16 +2833,16 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
           </div>
           <div class="bar-track"><div class="bar-fill accent" style="width:${trustPct}%"></div></div>
           ${btnHTML.length ? `<div class="action-row">${btnHTML.join('')}</div>` : ''}
-        ` : `<div class="muted small-note">${esc(c.death_cause || (ru ? 'Ушёл из жизни' : 'Deceased'))}${c.death_year ? ` · ${c.death_year}` : ''}</div>`}
+        ` : `<div class="muted small-note">${esc(resolveText(c.death_cause, ru ? 'Ушёл из жизни' : 'Deceased'))}${c.death_year ? ` · ${c.death_year}` : ''}</div>`}
       </div>`;
   };
 
   // Redesigned 4-Card Social Circle Priority Selector (UP-77)
   const circleCards = [
-    { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% нагр.' : '+6% BW', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
-    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% нагр.' : '+8% BW', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
-    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% нагр.' : '+14% BW', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
-    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% нагр.' : '+10% BW', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
+    { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% нагр.' : '+6% Load', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
+    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% нагр.' : '+8% Load', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
+    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% нагр.' : '+14% Load', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
+    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% нагр.' : '+10% Load', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
   ];
   const prioRu = { off: 'Выкл.', low: 'Низкий', norm: 'Обычный', normal: 'Обычный', high: 'Высокий' };
   const locPrio = (p) => (ru ? (prioRu[String(p || 'norm').toLowerCase()] || humanizeEnum(p)) : humanizeEnum(p));
@@ -1896,8 +2861,8 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
           ${memorialList.length ? `<button class="filter-pill ${curFilter === 'memorial' ? 'active' : ''}" data-soc-filter="memorial" type="button">${esc(ru ? 'Память' : 'Memorial')} (${memorialList.length})</button>` : ''}
         </div>
         <div class="footer-btn-group">
-          <input id="social-contact-search" class="text-input u-mw-180" type="search" value="${esc(state.socialSearch || '')}" placeholder="${esc(ru ? 'Поиск контакта…' : 'Search contact…')}">
-          <select id="social-sort-sel" class="compact-select" aria-label="${esc(ru ? 'Сортировка' : 'Sort contacts')}">
+          <input id="social-contact-search" class="text-input u-mw-180" data-filter-control="true" type="search" value="${esc(state.socialSearch || '')}" placeholder="${esc(ru ? 'Поиск контакта…' : 'Search contact…')}">
+          <select id="social-sort-sel" class="compact-select" data-filter-control="true" aria-label="${esc(ru ? 'Сортировка' : 'Sort contacts')}">
             <option value="closeness" ${curSort === 'closeness' ? 'selected' : ''}>${esc(ru ? 'По близости' : 'Sort: Closeness')}</option>
             <option value="compatibility" ${curSort === 'compatibility' ? 'selected' : ''}>${esc(ru ? 'По совместимости' : 'Sort: Compatibility')}</option>
             <option value="age" ${curSort === 'age' ? 'selected' : ''}>${esc(ru ? 'По возрасту' : 'Sort: Age')}</option>
@@ -1914,14 +2879,14 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
       <div class="section-header-row">
         <div>
           <strong class="card-title">${esc(ru ? 'Приоритет социальных кругов' : 'Social Circle Priority')}</strong>
-          <div class="muted small-note">${esc(ru ? 'Определяет, на какой круг направляется основное время и нагрузка в месяц.' : 'Anchor your monthly social bandwidth. Adjusts Load (BW), bond decay, and networking odds.')}</div>
+          <div class="muted small-note">${esc(ru ? 'Определяет, на какой круг направляется основное время и нагрузка в месяц.' : 'Anchor your monthly social bandwidth. Adjusts Load, bond decay, and networking odds.')}</div>
         </div>
       </div>
       <div class="card-grid-4">
         ${circleCards.map((cc) => {
           const isHigh = (circlePriorities[cc.key] || 'norm') === 'high';
           return `
-          <button class="priority-select-card ${isHigh ? 'is-selected' : ''}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
+          <button class="priority-select-card ${isHigh ? 'active' : ''}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
             <div class="kv-row"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="pill pos">${icon('check', 'ico-xs')}</span>` : `<span class="pill">${esc(locPrio(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
             <div class="small-note num muted">${esc(cc.bw)}</div>
             <div class="small-note pos">${esc(cc.decay)}</div>
@@ -1953,6 +2918,16 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
       renderRelationshipsDatingView(wrap, socialData, contacts, onApply, extra);
     });
   }
+  const fpSpotlightBtn = wrap.querySelector('#btn-spotlight-family-plan');
+  if (fpSpotlightBtn) {
+    fpSpotlightBtn.addEventListener('click', () => {
+      const fpm = (state.domainViews && state.domainViews.family_plan && state.domainViews.family_plan.meta) || {};
+      openFamilyPlanningModal(fpm, true, onApply, extra.lang || state.lang);
+    });
+  }
+  wrap.querySelectorAll('[data-dating-quick-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('manage_dating_profile', { action: 'toggle' }));
+  });
   wrap.querySelectorAll('[data-open-dossier]').forEach((el) => {
     el.addEventListener('click', () => {
       const pid = Number(el.dataset.openDossier || 0);
