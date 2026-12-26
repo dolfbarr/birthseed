@@ -381,3 +381,59 @@ func TestV311RefugeeToFounderAuthenticSyrianNamePool(t *testing.T) {
 		t.Fatalf("refugee_to_founder CitizenshipISO3s = %v, want [SYR]", pc.CitizenshipISO3s)
 	}
 }
+
+func TestV311SA46SA49MemoryAnchorTagsAndEduPrestigeLabelsClean(t *testing.T) {
+	t.Parallel()
+	eng, err := sim.NewPlayableModernEngine(31146, kernel.CadenceMonthly, sim.LaunchOptions{
+		CountryISO3:     "USA",
+		StartingAge:     22,
+		StartingCashUSD: 500_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if !ok {
+		t.Fatal("missing PersonComponent")
+	}
+	// Inject representative MemoryAnchors covering passive tags, whims, careers, and prefixed tags (SA-46).
+	pc.MemoryAnchors = []modern.MemoryAnchor{
+		{ID: "a1", Kind: modern.AnchorKindChildhood, Tick: 10, AgeYears: 10, CityID: pc.BirthCityID, Tag: "hometown", Weight: 7},
+		{ID: "a2", Kind: modern.AnchorKindChildhood, Tick: 20, AgeYears: 14, CityID: pc.BirthCityID, Tag: "teen_first_crush", Weight: 2},
+		{ID: "a3", Kind: "whim_fulfilled", Tick: 30, AgeYears: 20, CityID: pc.BirthCityID, Tag: "read_classic_novel", Weight: 1},
+		{ID: "a4", Kind: modern.AnchorKindCareer, Tick: 40, AgeYears: 22, CityID: pc.BirthCityID, Tag: "business_analyst_consultant", Weight: 7},
+		{ID: "a5", Kind: modern.AnchorKindCareer, Tick: 50, AgeYears: 22, CityID: pc.BirthCityID, Tag: "store_manager", Weight: 7},
+		{ID: "a6", Kind: modern.AnchorKindMigration, Tick: 60, AgeYears: 22, CityID: pc.BirthCityID, Tag: "gap_year:DEU", Weight: 2},
+	}
+	if err := kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc); err != nil {
+		t.Fatalf("SetComponent: %v", err)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		rf := eng.QueryLifeReflection(lang)
+		if len(rf.Album) < 6 {
+			t.Fatalf("SA-46 (%s): expected >= 6 album entries, got %d", lang, len(rf.Album))
+		}
+		for _, entry := range rf.Album {
+			if strings.Contains(entry.Detail, "_") || strings.Contains(entry.Detail, ":") {
+				t.Fatalf("SA-46 (%s): raw snake_case/colon leaked in album detail %q (kind=%s)", lang, entry.Detail, entry.Kind)
+			}
+			if lang == "ru" && strings.Contains(strings.ToLower(entry.Detail), "hometown") {
+				t.Fatalf("SA-46 (ru): untranslated hometown in album detail %q", entry.Detail)
+			}
+		}
+	}
+
+	// SA-49: QueryDomesticUniOptions university option titles must not wrap tier tags in raw TUI brackets.
+	for _, lang := range []string{"en", "ru"} {
+		opts := eng.QueryDomesticUniOptions(lang, string(modern.DegreeBachelors), "computer_science", "")
+		if len(opts) == 0 {
+			t.Fatalf("SA-49 (%s): expected non-empty DomesticUniOptions", lang)
+		}
+		for _, opt := range opts {
+			if strings.Contains(opt.Title, "[") || strings.Contains(opt.Title, "]") {
+				t.Fatalf("SA-49 (%s): raw TUI bracket in UniOptionRow.Title = %q", lang, opt.Title)
+			}
+		}
+	}
+}

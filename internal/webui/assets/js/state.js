@@ -227,6 +227,8 @@ export const state = {
   deathShownTick: -1,
   commands: [],
   actionsHubData: null,
+  actionsHubSeq: -1,
+  actionsHubLang: '',
   actionsHubCategory: 'all',
   actionsHubShowLocked: false,
   selectedCmd: '',
@@ -421,6 +423,9 @@ export function markTabsDirty() {
 export function resetTimelineCaches() {
   clearToasts();
   state.domainViews = {};
+  state.actionsHubData = null;
+  state.actionsHubSeq = -1;
+  state.actionsHubLang = '';
   state.fullMarkets = null;
   state.worldCountries = null;
   state.selectedAtlasISO = '';

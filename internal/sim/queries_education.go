@@ -724,7 +724,7 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 
 		tierBadge := uniTierShortTag(opt.Tier, ru)
 		seatBadge := e.RenderTextRef(lang, kernel.NewTextRef("modern.seat_track."+string(opt.Seat), nil))
-		title := fmt.Sprintf("[%s · %s]", tierBadge, seatBadge)
+		title := fmt.Sprintf("%s · %s", tierBadge, seatBadge)
 
 		annAmt := q.TuitionAnnualLocal + q.AdminAnnualLocal
 		var costText string

@@ -293,11 +293,12 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		}
 		title := e.anchorKindLabel(lang, a.Kind)
 		detail := cityName
-		if a.Tag != "" {
+		tagLabel := e.localizeAnchorTag(lang, a)
+		if tagLabel != "" {
 			if detail != "" {
-				detail += " · " + a.Tag
+				detail += " · " + tagLabel
 			} else {
-				detail = a.Tag
+				detail = tagLabel
 			}
 		}
 		v.Album = append(v.Album, MilestoneAlbumEntry{
@@ -645,4 +646,105 @@ func (e *Engine) anchorKindLabel(lang, kind string) string {
 	default:
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.kind.default", nil))
 	}
+}
+
+// localizeAnchorTag resolves internal MemoryAnchor tags (career IDs, whims, tracks,
+// passive lifecycle tokens, prefixed keys) via pack locale keys with zero raw snake_case leaks (SA-46).
+func (e *Engine) localizeAnchorTag(lang string, a modern.MemoryAnchor) string {
+	tryKey := func(key string) string {
+		if key == "" {
+			return ""
+		}
+		got := strings.TrimSpace(e.RenderTextRef(lang, kernel.NewTextRef(key, nil)))
+		if got == "" || got == key || strings.HasPrefix(got, "[missing:") || strings.HasPrefix(got, "modern.") || strings.HasPrefix(got, "ui.") {
+			return ""
+		}
+		return got
+	}
+
+	if capTxt := strings.TrimSpace(a.Caption); capTxt != "" && !strings.Contains(capTxt, "_") {
+		return capTxt
+	}
+	raw := strings.TrimSpace(a.Tag)
+	if raw == "" {
+		return ""
+	}
+
+	// Prefixed compound tags: club_tournament:<kind>, gap_year:<ISO3>, foundation_grant:<kind>, childhood_dream:<track>
+	if idx := strings.IndexByte(raw, ':'); idx > 0 {
+		prefix := strings.ToLower(strings.TrimSpace(raw[:idx]))
+		suffix := strings.TrimSpace(raw[idx+1:])
+		switch prefix {
+		case "childhood_dream":
+			if tr := tryKey("modern.track." + suffix); tr != "" {
+				return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.childhood_dream_prefix", nil)) + tr
+			}
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.childhood_dream", nil))
+		case "gap_year":
+			if cName := e.countryDisplayNameByISO(lang, strings.ToUpper(suffix)); cName != "" {
+				return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.gap_year_prefix", nil)) + cName
+			}
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.gap_year", nil))
+		case "club_tournament":
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.club_tournament", nil))
+		case "foundation_grant":
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.anchor.tag.foundation_grant", nil))
+		}
+		raw = suffix
+	}
+
+	// Try pack localization tables for passive anchor tags, careers, whims/fears, passion projects, majors, tracks, relations.
+	lowerRaw := strings.ToLower(raw)
+	for _, key := range []string{
+		"modern.anchor.tag." + lowerRaw,
+		"modern.career." + raw,
+		"modern.v2230.whim." + raw,
+		"modern.v2230.passion." + raw + ".name",
+		"modern.major." + raw,
+		"modern.track." + raw,
+		"modern.rel." + raw,
+		"modern.bucket.goal." + raw,
+	} {
+		if resolved := tryKey(key); resolved != "" {
+			return resolved
+		}
+	}
+
+	// If ISO3 country code (e.g. naturalization_oath), resolve country display name.
+	if len(raw) == 3 && raw == strings.ToUpper(raw) {
+		if cName := e.countryDisplayNameByISO(lang, raw); cName != "" {
+			return cName
+		}
+	}
+
+	// Final safety net: never leak raw snake_case tokens into UI.
+	if strings.Contains(raw, "_") {
+		words := strings.Split(raw, "_")
+		out := make([]string, 0, len(words))
+		for _, w := range words {
+			w = strings.TrimSpace(w)
+			if w == "" {
+				continue
+			}
+			out = append(out, strings.ToUpper(w[:1])+strings.ToLower(w[1:]))
+		}
+		return strings.Join(out, " ")
+	}
+	return raw
+}
+
+func (e *Engine) countryDisplayNameByISO(lang, iso3 string) string {
+	if e == nil || e.State == nil || iso3 == "" {
+		return ""
+	}
+	for _, cid := range e.State.Entities.ByKind(kernel.KindCountry) {
+		ent := e.State.Entities.Get(cid)
+		if ent == nil {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); ok && strings.EqualFold(cc.ISO3, iso3) {
+			return e.RenderTextRef(lang, ent.NameRef)
+		}
+	}
+	return ""
 }

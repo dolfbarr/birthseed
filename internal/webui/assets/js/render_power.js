@@ -7,7 +7,7 @@ import { emptyState, segmentedControl, lockedAction, gatedActionButton, resolveT
 
 function buildAvailabilityMap() {
   const map = new Map();
-  const hub = state && state.actionsHub;
+  const hub = state && (state.actionsHubData || state.actionsHub);
   if (hub && Array.isArray(hub.items)) {
     for (const it of hub.items) {
       if (it && it.cmd_type) map.set(it.cmd_type, it);

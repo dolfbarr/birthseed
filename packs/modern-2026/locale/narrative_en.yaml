@@ -886,6 +886,76 @@ strings:
     text: "Pinned Memory"
   modern.anchor.kind.default:
     text: "Milestone"
+  modern.anchor.tag.hometown:
+    text: "Hometown"
+  modern.anchor.tag.teen_first_crush:
+    text: "First Crush"
+  modern.anchor.tag.relocated:
+    text: "Relocation"
+  modern.anchor.tag.mentor:
+    text: "Mentor"
+  modern.anchor.tag.founder:
+    text: "Founder"
+  modern.anchor.tag.hardship:
+    text: "Hardship"
+  modern.anchor.tag.office:
+    text: "Public Office"
+  modern.anchor.tag.local_council:
+    text: "Local Council"
+  modern.anchor.tag.parliament:
+    text: "Parliament"
+  modern.anchor.tag.mayor:
+    text: "Mayor"
+  modern.anchor.tag.governor:
+    text: "Governor"
+  modern.anchor.tag.president:
+    text: "Head of State"
+  modern.anchor.tag.novel:
+    text: "Novel"
+  modern.anchor.tag.book:
+    text: "Novel"
+  modern.anchor.tag.album:
+    text: "Music Album"
+  modern.anchor.tag.music:
+    text: "Music Album"
+  modern.anchor.tag.film:
+    text: "Film"
+  modern.anchor.tag.painting:
+    text: "Painting"
+  modern.anchor.tag.game:
+    text: "Video Game"
+  modern.anchor.tag.poetry:
+    text: "Poetry"
+  modern.anchor.tag.sculpture:
+    text: "Sculpture"
+  modern.anchor.tag.software:
+    text: "Software"
+  modern.anchor.tag.books_read:
+    text: "Books Read"
+  modern.anchor.tag.hobby_skill:
+    text: "Hobby Mastery"
+  modern.anchor.tag.whims_fulfilled:
+    text: "Wishes Fulfilled"
+  modern.anchor.tag.vow_months:
+    text: "Life Vow"
+  modern.anchor.tag.countries_visited:
+    text: "World Travel"
+  modern.anchor.tag.net_worth:
+    text: "Wealth Milestone"
+  modern.anchor.tag.savings_rate:
+    text: "Savings Habit"
+  modern.anchor.tag.childhood_dream:
+    text: "Childhood Dream"
+  modern.anchor.tag.childhood_dream_prefix:
+    text: "Dream: "
+  modern.anchor.tag.gap_year:
+    text: "Gap Year Abroad"
+  modern.anchor.tag.gap_year_prefix:
+    text: "Gap Year · "
+  modern.anchor.tag.club_tournament:
+    text: "Youth Tournament"
+  modern.anchor.tag.foundation_grant:
+    text: "Foundation Grant"
 
   # v2.11.0 Wave B Foundation strings (payroll arrears, sandbox god-mode, pinned anchors, creator studio incorporation)
   modern.chron.payroll_arrears:
