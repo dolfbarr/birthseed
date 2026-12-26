@@ -707,4 +707,10 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   );
   assert.doesNotMatch(deathBodySA75.innerHTML, /<td class="num">Низкое неравенство/, 'SA-75: Text-only reflection benchmark cells must NOT get monospace .num class');
   assert.doesNotMatch(deathBodySA75.innerHTML, /· ETH —/, 'SA-75: Cohort peer ISO3 must be localized instead of raw ETH');
+
+  // SA-77: Wire JSON-RPC codes -32005 (CodeInterruptPending) and -32003 (CodeIronmanForbidden) map accurately (never swapped!)
+  const { formatRPCError } = await import('../../internal/webui/assets/js/format.js');
+  assert.match(formatRPCError({ code: -32005, message: 'pending interrupt' }, 'ru'), /Сначала примите текущее решение/, 'SA-77: -32005 is CodeInterruptPending, NEVER Ironman');
+  assert.doesNotMatch(formatRPCError({ code: -32005, message: 'pending interrupt' }, 'ru'), /Железная воля/, 'SA-77: -32005 must never report Ironman lock');
+  assert.match(formatRPCError({ code: -32003, message: 'ironman' }, 'ru'), /Железная воля/, 'SA-77: -32003 is CodeIronmanForbidden');
 });
