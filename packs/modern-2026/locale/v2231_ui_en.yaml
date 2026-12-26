@@ -1548,3 +1548,7 @@ strings:
     text: "Cancelled queued action: {{Action}}."
   modern.chron.planned_action_skipped:
     text: "Queued action could not execute on tick: {{Action}}."
+  modern.chron.planned_action_skipped_reason:
+    text: "Queued action could not execute on tick: {{Action}} ({{Reason}})."
+  modern.prereq.residence_visa:
+    text: "Residence Visa or Permit"

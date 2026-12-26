@@ -452,11 +452,14 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cadre_requires_degree"}
 	}
 	rep := actor.BaseStats["core:stat:reputation"]
-	if prof.CivicTrack == modern.CivicTrackMJA && targetRung >= 3 {
+	// SA-73: Cabinet Minister / Rung >= 4 appointments require a degree and either high public reputation (>= 55)
+	// or prior civic office experience (Rung >= 2) across ALL governance tracks — never an open button for uncredentialed citizens.
+	hasPriorCivic := pc.CivicOffice != nil && (pc.CivicOffice.Rung >= 2 || pc.CivicOffice.PeakRung >= 2)
+	if targetRung >= 4 || (prof.CivicTrack == modern.CivicTrackMJA && targetRung >= 3) {
 		if !hasAnyDeg {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cadre_requires_degree"}
 		}
-		if targetRung >= 4 && rep < 55 {
+		if targetRung >= 4 && rep < 55 && !hasPriorCivic {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cabinet_requires_rep_55"}
 		}
 	}

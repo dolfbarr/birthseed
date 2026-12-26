@@ -2293,7 +2293,9 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 
   const visaStatusStr = String(country.visa_status || '');
   const activeVisas = Array.isArray(country.active_visas) ? country.active_visas : [];
-  const hasVisaAccess = /без виз|visa-free|visa_free|citizen|граждан|eu|оформ|active|held|permit|внж|пмж/i.test(visaStatusStr)
+  // SA-72: Tourist short-stay visa-free access does NOT grant permanent relocation eligibility;
+  // only citizenship, free-movement bloc, or an active residence/work/study/nomad/golden visa does.
+  const hasVisaAccess = /citizen|граждан|свободн.*перемещ|free movement|оформ|active|held|permit|внж|пмж/i.test(visaStatusStr)
     || activeVisas.length > 0
     || Boolean(mobMeta.is_citizen)
     || pathways.some((p) => p && p.already_held);
@@ -2360,6 +2362,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
       </div>
       ${activeVisas.length ? `<span class="pill pos">${esc(activeVisas.join(', '))}</span>` : ''}
     </div>
+    <div id="relocate-modal-error" class="sub-card neg hidden" role="alert"></div>
 
     <div class="sub-card form-stack">
       <div class="section-title">${esc(ru ? 'Города назначения' : 'Destination Cities')}</div>
@@ -2407,14 +2410,27 @@ export function openRelocateCountryModal(country, mobData, onApply) {
       </details>` : ''}
     </div>`;
 
+  const relErrBox = body.querySelector('#relocate-modal-error');
+  const showRelErr = (msg) => {
+    if (!relErrBox) return;
+    relErrBox.textContent = msg || (ru ? 'Не удалось запланировать переезд: проверьте визу и доступные средства.' : 'Cannot plan relocation: check visa eligibility and available funds.');
+    relErrBox.classList.remove('hidden');
+  };
   body.querySelectorAll('[data-rel-city-id]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!onApply) return;
+    if (relErrBox) relErrBox.classList.add('hidden');
     const cid = Number(btn.dataset.relCityId || 0);
     const defId = btn.dataset.relCityDef || '';
-    if (cid > 0) {
-      await onApply('relocate', { target_city_id: cid });
-    } else if (defId) {
-      await onApply('promote_and_relocate', { global_city_id: defId });
+    const cmdType = cid > 0 ? 'relocate' : (defId ? 'promote_and_relocate' : '');
+    const cmdPayload = cid > 0 ? { target_city_id: cid } : (defId ? { global_city_id: defId } : null);
+    if (!cmdType || !cmdPayload) {
+      showRelErr(ru ? 'Город назначения недоступен для переезда.' : 'Destination city is unavailable for relocation.');
+      return;
+    }
+    const ok = await onApply(cmdType, cmdPayload);
+    if (ok === false) {
+      showRelErr(state.lastCommandError || (ru ? 'Переезд не выполнен: проверьте требования визы и доступные средства.' : 'Relocation failed: verify visa requirements and available funds.'));
+      return;
     }
     if (dlg.open) dlg.close();
   }));
@@ -3771,22 +3787,44 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
   const cohortPeers = Array.isArray(refMeta.cohort_peers) ? refMeta.cohort_peers : [];
   const ngos = Array.isArray(refMeta.humanitarian_ngos) ? refMeta.humanitarian_ngos : [];
   let reflectionHTML = '';
+  const isNumericCell = (val) => /^[+\-−]?\d[\d.,\s/%a-zA-Zа-яА-ЯёЁ]*$/.test(String(val || '').trim()) && /\d/.test(String(val || '')) && !/[а-яА-ЯёЁa-zA-Z]{4,}/.test(String(val || ''));
   if (refItems.length > 0 || farewells.length > 0) {
-    const refRows = refItems.map((m) => `<tr><td class="bold">${esc(m.label)}</td><td class="num">${esc(m.actor_value)}</td><td class="num">${esc(m.benchmark_text)}</td><td class="num accent">${esc(m.delta_text)}</td><td class="muted">${esc(m.source_note)}</td></tr>`).join('');
+    const refRows = refItems.map((m) => `<tr>
+      <td class="bold">${esc(m.label)}</td>
+      <td class="${isNumericCell(m.actor_value) ? 'num' : ''}">${esc(m.actor_value)}</td>
+      <td class="${isNumericCell(m.benchmark_text) ? 'num' : ''}">${esc(m.benchmark_text)}</td>
+      <td class="${isNumericCell(m.delta_text) ? 'num ' : ''}accent">${esc(m.delta_text)}</td>
+      <td class="muted">${esc(m.source_note)}</td>
+    </tr>`).join('');
     const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} · ${esc(formatAge(a.age_years, state.lang))}${a.detail ? ' · ' + esc(a.detail) : ''}</span>`).join(' ');
     const peersHTML = cohortPeers.length
-      ? `<div class="small-note divider-top"><strong>${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}:</strong> ${cohortPeers.map((p) => `${esc(p.name)} · ${esc(p.country_iso3)} — ${esc(p.summary_text || '')}`).join(' · ')}</div>`
+      ? `<div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}</div>
+          ${cohortPeers.map((p) => {
+            const pCountry = p.country_iso3 ? localizeCountryISO(p.country_iso3, state.lang) : '';
+            return `<div class="small-note"><strong>${esc(p.name)}</strong>${pCountry ? ` · <span class="muted">${esc(pCountry)}</span>` : ''} — ${esc(p.summary_text || '')}</div>`;
+          }).join('')}
+        </div>`
       : '';
     const ngosHTML = ngos.length
-      ? `<div class="muted small-note divider-top"><strong>${esc(ru ? 'Мир этой жизни · офлайн-справочник' : 'The World This Life Met · Offline Directory')}:</strong> ${ngos.map((n) => `${esc(n.name)} · ${esc(n.domain_hint)} — ${esc(n.focus_text || '')}`).join(' · ')}</div>`
+      ? `<div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Мир этой жизни · офлайн-справочник' : 'The World This Life Met · Offline Directory')}</div>
+          ${ngos.map((n) => `<div class="muted small-note"><strong>${esc(n.name)}</strong> · ${esc(n.domain_hint)} — ${esc(n.focus_text || '')}</div>`).join('')}
+        </div>`
       : '';
     const epilogueHTML = `
-      <div class="divider-top">
-        ${refMeta.custom_epitaph ? `<div class="small-note"><em>“${esc(refMeta.custom_epitaph)}”</em></div>` : ''}
-        ${farewells.length ? `<div class="small-note"><strong>${esc(ru ? 'Прощальные слова' : 'Farewells')}:</strong> ${farewells.map((f) => esc(f)).join(' · ')}</div>` : ''}
-        ${unachieved.length ? `<div class="small-note muted"><strong>${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}:</strong> ${unachieved.map((u) => esc(u)).join(' · ')}</div>` : ''}
-        ${estranged.length ? `<div class="small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
-        ${trivia.length ? `<div class="kpi-strip divider-top">${trivia.map((q) => `<div class="kpi-box"><div class="kpi-lbl">${esc(q.label)}</div><div class="kpi-val">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
+      <div class="form-stack divider-top">
+        ${refMeta.custom_epitaph ? `<div class="sub-card small-note"><em>“${esc(refMeta.custom_epitaph)}”</em></div>` : ''}
+        ${farewells.length ? `<div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Прощальные слова' : 'Farewells')}</div>
+          ${farewells.map((f) => `<div class="small-note">${esc(f)}</div>`).join('')}
+        </div>` : ''}
+        ${unachieved.length ? `<div class="form-stack">
+          <div class="section-title">${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}</div>
+          <div class="action-row">${unachieved.map((u) => `<span class="pill pill-subtle">${esc(u)}</span>`).join('')}</div>
+        </div>` : ''}
+        ${estranged.length ? `<div class="sub-card small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
+        ${trivia.length ? `<div class="kpi-strip">${trivia.map((q) => `<div class="kpi-box"><div class="kpi-lbl">${esc(q.label)}</div><div class="kpi-val">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
         ${peersHTML}
         ${ngosHTML}
         <div class="action-row divider-top">
@@ -3796,39 +3834,47 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
         ${helplines.length ? `<div class="muted small-note divider-top">${esc(ru ? 'Кризисная поддержка · офлайн: ' : 'Crisis Support · Offline: ')}${helplines.map((h) => `${esc(h.name)} · ${esc(h.phone)} · ${esc(h.url)}`).join(' · ')}</div>` : ''}
       </div>`;
     reflectionHTML = `
-      <div class="card divider-top" id="death-reflection-panel">
+      <div class="card form-stack" id="death-reflection-panel">
         <div class="section-title">${esc(ru ? 'Офлайн-рефлексия и эпилог' : 'Offline Birth-Cohort Reflection & Death Epilogue')}</div>
         <div class="muted small-note">${esc(refMeta.summary_note || '')}</div>
-        ${refRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Итог' : 'Life')}</th><th class="num">${esc(ru ? 'Ориентир' : 'Cohort')}</th><th class="num">Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
+        ${refRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th>${esc(ru ? 'Итог' : 'Life')}</th><th>${esc(ru ? 'Ориентир' : 'Cohort')}</th><th>Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
         ${albumChips ? `<div class="action-row">${albumChips}</div>` : ''}
         ${epilogueHTML}
         <div class="muted small-note">${esc(refMeta.offline_privacy_footnote || '')}</div>
       </div>`;
   }
   body.innerHTML = `
-    <div class="life-card-preview">${cardSVG}</div>
-    <div class="action-row">
-      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
-      <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
-      <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
-    </div>
-    <div class="bold">${esc(meta.full_name || (ru ? 'Персонаж' : 'Character'))} · ${esc(formatAge(meta.age_years || 0, state.lang))}</div>
-    <div class="neg">${esc(meta.death_cause || (ru ? 'Жизнь завершена' : 'Deceased'))}</div>
-    <div class="kv-row"><span>${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</span><span class="num bold">${esc(formatMoney(meta.final_nw))}</span></div>
-    <div class="kv-row"><span>${esc(ru ? 'Пиковый капитал' : 'Peak Net Worth')}</span><span class="num pos bold">${esc(formatMoney(meta.peak_nw))}</span></div>
-    ${reflectionHTML}
-    <div class="form-stack divider-top">
-      <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Опека над питомцами' : 'Pet Custody Override')}</span>
-        <select id="death-pet-custody" class="select-input">
-          <option value="transfer_to_heir">${esc(ru ? 'Передать наследнику' : 'Transfer to Heir')}</option>
-          <option value="rehome_shelter">${esc(ru ? 'Приют / новые хозяева' : 'Rehome / Shelter')}</option>
-          <option value="keep_with_retiree">${esc(ru ? 'Оставить в хозяйстве' : 'Keep with Retiree')}</option>
-        </select>
-      </label>
-      ${heirBtns || `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>`}
+    <div class="form-stack">
+      <div class="life-card-preview">${cardSVG}</div>
       <div class="action-row">
-        <button id="btn-death-evolved-world" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
-        <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+        <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
+        <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
+        <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
+      </div>
+      <div class="card form-stack">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(meta.full_name || (ru ? 'Персонаж' : 'Character'))} · ${esc(formatAge(meta.age_years || 0, state.lang))}</strong>
+          <span class="pill pill-crit">${esc(meta.death_cause || (ru ? 'Жизнь завершена' : 'Deceased'))}</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</div><div class="kpi-val">${esc(formatMoney(meta.final_nw))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пиковый капитал' : 'Peak Net Worth')}</div><div class="kpi-val pos">${esc(formatMoney(meta.peak_nw))}</div></div>
+        </div>
+      </div>
+      ${reflectionHTML}
+      <div class="card form-stack">
+        <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Опека над питомцами' : 'Pet Custody Override')}</span>
+          <select id="death-pet-custody" class="select-input">
+            <option value="transfer_to_heir">${esc(ru ? 'Передать наследнику' : 'Transfer to Heir')}</option>
+            <option value="rehome_shelter">${esc(ru ? 'Приют / новые хозяева' : 'Rehome / Shelter')}</option>
+            <option value="keep_with_retiree">${esc(ru ? 'Оставить в хозяйстве' : 'Keep with Retiree')}</option>
+          </select>
+        </label>
+        ${heirBtns || `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>`}
+        <div class="action-row">
+          <button id="btn-death-evolved-world" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
+          <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+        </div>
       </div>
     </div>`;
   const svgBtn = $('btn-lifecard-svg');

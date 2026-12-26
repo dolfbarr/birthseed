@@ -329,8 +329,15 @@ func (e *Engine) drainDuePlannedActions(ctx *kernel.TickContext, targetTick kern
 			if pa.LabelKey == "" {
 				titleRef = kernel.NewTextRef("modern.cmd."+pa.CommandType, nil)
 			}
-			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.planned_action_skipped", map[string]kernel.ParamValue{
+			reasonEN := e.FormatCommandError("en", err)
+			reasonRU := e.FormatCommandError("ru", err)
+			reasonRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(reasonEN),
+				"ru": kernel.StrParam(reasonRU),
+			})
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.planned_action_skipped_reason", map[string]kernel.ParamValue{
 				"Action": kernel.RefParam(titleRef),
+				"Reason": kernel.RefParam(reasonRef),
 			}), nil)
 			continue
 		}

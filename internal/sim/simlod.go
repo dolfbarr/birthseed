@@ -1344,9 +1344,15 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 		}
 	}
 	if quote.VisaStatus == modern.VisaStatusVisaRequired || quote.VisaStatus == modern.VisaStatusSanctioned {
+		detail := strings.TrimSpace(quote.BlockReason)
+		if detail == "" {
+			detail = "valid residence visa required for relocation"
+		}
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusBlocked,
-			Detail: quote.BlockReason,
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: h.eng.lookupLocaleFirst("en", "modern.prereq.residence_visa"),
+			PrereqTextRU: h.eng.lookupLocaleFirst("ru", "modern.prereq.residence_visa"),
+			Detail:       detail,
 		}
 	}
 	partnerPlan := p.PartnerPlan

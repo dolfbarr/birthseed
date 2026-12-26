@@ -368,7 +368,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 			seenEstranged[otherID] = true
 			v.EstrangedKin = append(v.EstrangedKin, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.estranged_entry", map[string]kernel.ParamValue{
 				"Name":     kernel.EntityParam(otherID),
-				"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+k, nil)),
+				"Relation": kernel.StrParam(e.ResolveRelationLabel(lang, k, actor.ID, otherID)),
 			})))
 		}
 	}
@@ -412,7 +412,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		}
 		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_typed", map[string]kernel.ParamValue{
 			"Person":   kernel.EntityParam(fc.id),
-			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+fc.kind, nil)),
+			"Relation": kernel.StrParam(e.ResolveRelationLabel(lang, fc.kind, actor.ID, fc.id)),
 			"Tone":     kernel.RefParam(kernel.NewTextRef(toneKey, nil)),
 		})))
 	}
