@@ -492,8 +492,9 @@ func (h *commitOffenseHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	rngExec := kernel.SplitRNG(ws.Seed, "crime_exec_"+p.Def.ID, p.ActorID, ws.Clock.Tick)
 	var illicitUSD kernel.Amount
 	opRef := kernel.NewTextRef("modern.crime.offense."+p.Def.ID, nil)
+	succeeded := rngExec.Float64() < p.SuccessOdds
 
-	if rngExec.Float64() < p.SuccessOdds {
+	if succeeded {
 		span := p.MaxPayUSD - p.MinPayUSD
 		grossUSD := p.MinPayUSD
 		if span > 0 {
@@ -529,14 +530,12 @@ func (h *commitOffenseHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	} else {
 		pc.IllicitHeat = clampFloat(pc.IllicitHeat+p.Def.HeatDelta*0.6, 0, 100)
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+p.Def.RepDelta, -100, 100)
-		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_botched", map[string]kernel.ParamValue{
-			"Op":   kernel.RefParam(opRef),
-			"Heat": kernel.IntParam(int64(math.Round(pc.IllicitHeat))),
-		}), nil)
 	}
 
 	rngDet := kernel.SplitRNG(ws.Seed, "crime_detect_"+p.Def.ID, p.ActorID, ws.Clock.Tick)
+	arrested := false
 	if rngDet.Float64() < p.DetectionOdds && pc.PendingCase == nil && !modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
+		arrested = true
 		_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
 		victimInj := p.Def.Class == modern.OffenseClassFelViolent && rngDet.Float64() < 0.25
 		lc := modern.BuildLegalCase(rngDet, ws.Clock.Tick, p.Def.ID, p.Def.Class, p.CountryISO3, maxAmountLocal(illicitUSD, p.StakeUSD), priorFel, p.Gov, victimInj)
@@ -547,6 +546,13 @@ func (h *commitOffenseHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		ws.EnqueueInterrupt(intr)
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_arrested", map[string]kernel.ParamValue{
 			"Op": kernel.RefParam(opRef),
+		}), nil)
+	}
+	// PT-52: crime_botched ("escaped without payout") and crime_arrested are strictly mutually exclusive.
+	if !succeeded && !arrested {
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_botched", map[string]kernel.ParamValue{
+			"Op":   kernel.RefParam(opRef),
+			"Heat": kernel.IntParam(int64(math.Round(pc.IllicitHeat))),
 		}), nil)
 	}
 

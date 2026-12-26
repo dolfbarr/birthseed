@@ -242,14 +242,14 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 	if tpy <= 0 {
 		tpy = 12
 	}
-	resolveTraits := func(pc modern.PersonComponent) []string {
+	resolveTraits := func(entID kernel.EntityID, pc modern.PersonComponent) []string {
 		limit := min(len(pc.Traits), 3)
 		if limit == 0 {
 			return nil
 		}
 		out := make([]string, 0, limit)
 		for i := 0; i < limit; i++ {
-			out = append(out, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+pc.Traits[i], nil)))
+			out = append(out, e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.trait."+pc.Traits[i], nil), entID, 0))
 		}
 		return out
 	}
@@ -268,7 +268,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			if key == "" {
 				key = modern.DeathCauseUnknown
 			}
-			deathCause = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+key, nil))
+			deathCause = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.death_cause."+key, nil), ent.ID, 0)
 		}
 		return birthYr, deathYr, deathCause
 	}
@@ -304,7 +304,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		SpouseName:            sp0,
 		ChildrenCount:         ch0,
 		Trust:                 100,
-		Traits:                resolveTraits(apc),
+		Traits:                resolveTraits(actor.ID, apc),
 		TypologyFogTier:       3,
 		TypologyBadge:         modern.TypologyTUIBadge(selfTyp),
 		TypologyColorHex:      selfPal.DarkPrimary,
@@ -362,7 +362,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			stage := modern.RelationStage(rel)
 			stageText := ""
 			if stage != "" && (rk == kernel.RelSpouse || rk == kernel.RelCivilPartner || rk == kernel.RelPartner || rk == kernel.RelExSpouse || rk == kernel.RelExPartner || stage != modern.StageAcquaintance) {
-				stageText = e.RenderTextRef(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil))
+				stageText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil), otherID, 0)
 			}
 			tier, tierLbl := e.familyTreeTierLabel(tierForRelationKind(rk), lang)
 			cName, oText, sName, cCount := resolvePersonOcc(ent, pc)
@@ -389,7 +389,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				SpouseName:            sName,
 				ChildrenCount:         cCount,
 				Trust:                 rel.Strength,
-				Traits:                resolveTraits(pc),
+				Traits:                resolveTraits(otherID, pc),
 				TypologyFogTier:       nTyp.FogTier,
 				TypologyBadge:         nTyp.Badge,
 				TypologyColorHex:      nTyp.ColorHex,

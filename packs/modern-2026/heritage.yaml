@@ -639,8 +639,8 @@ ethnicities:
   - id: global_diaspora_ita
     label_en: Global Diaspora (ITA)
     label_ru: Диаспора (Италия)
-    naming_pool_id: filipino
-    heritage_lang_id: spanish
+    naming_pool_id: italian
+    heritage_lang_id: italian
     declension_class: consonant_foreign
   - id: global_non_eu_che
     label_en: Global Resident (CHE)

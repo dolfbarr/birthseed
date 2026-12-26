@@ -528,7 +528,12 @@ func (h *swapRetailFXHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "age 18+ required for retail FX"}
 	}
 	if targetCcy == cc.Currency {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "target currency matches residence currency"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.fx_different_currency",
+			PrereqParams: map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))},
+			Detail:       "target currency matches residence currency",
+		}
 	}
 	if _, okDef := state.Ledger.Defs[targetCcy]; !okDef {
 		return ActionPlan{}, fmt.Errorf("%w: currency %q not active in ledger", ErrInvalidCommand, targetCcy)
@@ -1258,15 +1263,27 @@ func (h *enterShelterHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, err
 	}
 	if pc.HousingMode != modern.HousingEmergency {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "only available during housing emergency"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.shelter_emergency_only",
+			Detail:    "only available during housing emergency",
+		}
 	}
 	cur := modern.NormalizeShelterStage(pc.ShelterStage)
 	target := modern.NormalizeShelterStage(p.TargetStage)
 	if target == cur {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "already in requested shelter tier"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.shelter_different_tier",
+			Detail:    "already in requested shelter tier",
+		}
 	}
 	if target == modern.ShelterTransitional && cur == modern.ShelterRoughSleeping && pc.EmergencyHousingMonths < 2 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "enter public shelter or complete caseworker intake before transitional housing"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.shelter_transitional_intake",
+			Detail:    "enter public shelter or complete caseworker intake before transitional housing",
+		}
 	}
 	return ActionPlan{
 		CommandType: CmdEnterShelter,

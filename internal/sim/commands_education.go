@@ -608,6 +608,14 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
 			}
 		case modern.DegreeProfessional:
+			// PT-26/PT-27: Restrict Professional Doctorate strictly to Medicine, Law, or Veterinary faculties (never cs_ict).
+			if majorID != "medicine_clinical" && majorID != "law_jurisprudence" && majorID != "agri_biotech_vet" {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:    wire.ActionStatusPrereq,
+					PrereqKey: "modern.prereq.professional_med_law_only",
+					Detail:    "professional degree requires medicine or law faculty",
+				}
+			}
 			if modern.ProfessionalRequiresBachelors(studyCC.ISO3, majorID) &&
 				!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
 				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
@@ -1676,10 +1684,11 @@ func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMess
 				Delta:  "+5",
 			},
 			{
-				Label:  kernel.NewTextRef("modern.delta.campaign", nil),
-				Before: fmt.Sprintf("%d leads", len(state.Opportunities)),
-				After:  "3 tiered leads",
-				Delta:  "Likely / Stretch / Dream",
+				Label:    kernel.NewTextRef("modern.delta.campaign", nil),
+				Before:   fmt.Sprintf("%d", len(state.Opportunities)),
+				After:    "3",
+				Delta:    "Likely / Stretch / Dream",
+				DeltaRef: textRefPtr("modern.campaign.tier_triad", nil),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

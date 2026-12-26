@@ -671,19 +671,28 @@ func (h *appealWrongfulConvictionHandler) Plan(state *kernel.WorldState, payload
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	targetID := p.ConvictionID
+	targetID := strings.TrimSpace(p.ConvictionID)
 	if targetID == "" {
 		targetID = pc.WrongfulConvictionID
 	}
 	if targetID == "" {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_no_wrongful"), Status: wire.ActionStatusPrereq}
 	}
+	matchedWrongful := pc.WrongfulConvictionID != "" && targetID == pc.WrongfulConvictionID
 	monthsServed := 6
 	for _, rec := range pc.CriminalRecord {
-		if rec.ID == targetID && rec.SentenceMonths > 0 {
-			monthsServed = rec.SentenceMonths
+		if rec.ID == targetID {
+			if !rec.Expunged && strings.HasPrefix(rec.ID, "wc_") {
+				matchedWrongful = true
+			}
+			if rec.SentenceMonths > 0 {
+				monthsServed = rec.SentenceMonths
+			}
 			break
 		}
+	}
+	if !matchedWrongful {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_no_wrongful"), Status: wire.ActionStatusPrereq}
 	}
 	odds := modern.ExonerationAppealOdds(cc.RuleOfLaw, pc.LegalDefenseTier > 0, monthsServed)
 	compUSD := modern.StatutoryExonerationCompUSD(monthsServed, cc.GDPPerCapitaUSD)
@@ -900,6 +909,24 @@ func (h *attemptIrregularCrossingHandler) Execute(ctx *kernel.TickContext, plan 
 		pc.ResidencyMonths = 0
 		pc.IrregularEntryISO3 = p.TargetISO3
 		pc.IrregularOverstayISO3 = p.TargetISO3
+		// PT-54: Reset housing off "parents" on solo cross-border irregular crossing and release old lease.
+		if pc.PrimaryLeaseContractID != 0 {
+			if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil {
+				lc.Active = false
+				ws.Contracts.RebuildIndexes()
+			}
+			pc.PrimaryLeaseContractID = 0
+			pc.LeaseDepositHeld = 0
+			pc.LeaseLockUntilTick = 0
+		}
+		if p.TargetCityID == 0 || !actorHasLivingLocalParent(ws, h.eng.Components, actor.ID, p.TargetCityID) {
+			if pc.HousingMode == modern.HousingParents || pc.HousingMode == "" || pc.HousingMode == modern.HousingOwnedPrimary {
+				pc.HousingMode = modern.HousingEmergency
+				if pc.ShelterStage == "" {
+					pc.ShelterStage = modern.ShelterPublic
+				}
+			}
+		}
 		actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]+14, 0, 100)
 		ctx.RecordChronicle("migration", kernel.NewTextRef("modern.chron.v2190_irregular_crossing_success", map[string]kernel.ParamValue{
 			"ISO3": kernel.StrParam(p.TargetISO3),
@@ -1068,6 +1095,12 @@ func (h *attemptDefectionHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 			if p.KorCtyID != 0 {
 				pc.ResidenceCountryID = p.KorCtyID
 				pc.CitizenshipCountryID = p.KorCtyID
+				if p.KorCityID != 0 {
+					pc.ResidenceCityID = p.KorCityID
+				}
+				if pc.HousingMode == modern.HousingParents || pc.HousingMode == "" {
+					pc.HousingMode = modern.HousingRoommates
+				}
 				if p.KorCityID != 0 {
 					pc.ResidenceCityID = p.KorCityID
 				}

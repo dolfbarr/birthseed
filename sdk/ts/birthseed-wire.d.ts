@@ -928,21 +928,33 @@ export interface WorkstationBundle {
   scenarios?: ScenarioRowDTO[];
   ui_visibility?: UIVisibilityDTO | null;
   active_processes?: ActiveProcessDTO[];
+  planned_actions?: PlannedActionDTO[];
 }
 
 export interface WorldCountryRowDTO {
   entity_id?: EntityIDStr;
   iso3: string;
   name: string;
+  country_name?: string;
   region: string;
   currency: ResourceID;
   active: boolean;
   gdp_growth: number;
+  gdp_per_capita_usd?: number;
+  col_index?: number;
+  effective_tax_pct?: number;
+  healthcare_score?: number;
+  safety_score?: number;
   inflation: number;
   policy_rate: number;
   unemployment: number;
   stability: number;
   income_tax: number;
   cities_count: number;
+  visa_status?: string;
+  visa_free_count?: number;
+  active_visas?: string[];
+  passports?: string[];
+  cities?: WorldCitySummaryDTO[];
 }
 

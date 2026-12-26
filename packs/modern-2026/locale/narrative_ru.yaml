@@ -1310,6 +1310,12 @@ strings:
     text: "Осень"
   modern.season.winter:
     text: "Зима"
+  modern.season.dry:
+    text: "Сухой сезон"
+  modern.season.wet:
+    text: "Сезон дождей"
+  modern.season.mild:
+    text: "Мягкий сезон"
   modern.helpline.global:
     text: "Международный справочник кризисной помощи"
   modern.helpline.us_ca:

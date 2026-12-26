@@ -27,6 +27,50 @@ type cashflowHorizonQuerier interface {
 	QueryCashflowForHorizon(lang, horizon string) sim.CashflowBreakdownView
 }
 
+type plannedActionsClient interface {
+	QueuePlannedAction(lang string, env kernel.CommandEnvelope) (wire.PlannedActionDTO, error)
+	CancelPlannedAction(lang, id string) (bool, error)
+	QueryPlannedActions(lang string) []wire.PlannedActionDTO
+}
+
+// QueuePlannedAction schedules an action in the deterministic PlannedActions queue (PT-29 TUI parity).
+func (m *Model) QueuePlannedAction(env kernel.CommandEnvelope) (wire.PlannedActionDTO, error) {
+	if c := m.client(); c != nil {
+		if pq, ok := c.(plannedActionsClient); ok {
+			dto, err := pq.QueuePlannedAction(m.Lang, env)
+			if err == nil {
+				m.syncActiveTimelineHead()
+			}
+			return dto, err
+		}
+	}
+	return wire.PlannedActionDTO{}, sim.ErrInvalidCommand
+}
+
+// CancelPlannedAction cancels a pending queued action by ID before its execution tick (PT-29 TUI parity).
+func (m *Model) CancelPlannedAction(id string) (bool, error) {
+	if c := m.client(); c != nil {
+		if pq, ok := c.(plannedActionsClient); ok {
+			okCancel, err := pq.CancelPlannedAction(m.Lang, id)
+			if err == nil && okCancel {
+				m.syncActiveTimelineHead()
+			}
+			return okCancel, err
+		}
+	}
+	return false, sim.ErrInvalidCommand
+}
+
+// QueryPlannedActions returns pending queued actions for TUI queue/process drawer parity (PT-29).
+func (m *Model) QueryPlannedActions() []wire.PlannedActionDTO {
+	if c := m.client(); c != nil {
+		if pq, ok := c.(plannedActionsClient); ok {
+			return pq.QueryPlannedActions(m.Lang)
+		}
+	}
+	return nil
+}
+
 // NotificationEntry stores one chronological notification in the in-session/life Notification Log (UP-44).
 type NotificationEntry struct {
 	Tick     kernel.Tick

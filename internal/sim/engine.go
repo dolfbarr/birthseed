@@ -233,6 +233,16 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		Components: e.Components,
 	}
 
+	// PT-29: Drain planned actions due at the start of this tick in strict FIFO order.
+	e.drainDuePlannedActions(ctx, e.State.Clock.Tick+1)
+	if len(e.State.PendingInterrupts) > 0 {
+		return TickResult{
+			Tick:               e.State.Clock.Tick,
+			NewChronicle:       ctx.NewChronicle,
+			TriggeredInterrupt: true,
+		}, nil
+	}
+
 	for _, rs := range e.systems {
 		if err := rs.sys.Tick(ctx); err != nil {
 			return TickResult{}, fmt.Errorf("system %s tick %d: %w", rs.sys.Name(), e.State.Clock.Tick, err)

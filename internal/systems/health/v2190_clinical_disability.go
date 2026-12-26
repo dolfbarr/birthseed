@@ -155,9 +155,7 @@ func (s *System) tickClinicalAndDisabilityV2190(
 			hc.CardiacRehab.MonthsLeft--
 			if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 				cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.CardiacRehabMonthlyUSD, oopFrac)
-				if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
-					_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:cardiac_rehab", false)
-				}
+				settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:cardiac_rehab")
 			}
 			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+1.2, 0, 100)
 			if hc.CardiacRehab.MonthsLeft <= 0 {
@@ -199,9 +197,7 @@ func (s *System) tickClinicalAndDisabilityV2190(
 			onc.MonthsInTreatment++
 			if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 				cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.OncologyTxMonthlyUSD, oopFrac)
-				if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
-					_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:oncology_tx", false)
-				}
+				settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:oncology_tx")
 			}
 			regime := modern.HealthRegimeMEP
 			if cc != nil {
@@ -237,9 +233,7 @@ func (s *System) tickClinicalAndDisabilityV2190(
 		of := hc.OrganFailure
 		if of.OnDialysis && !of.Transplanted && hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 			cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.DialysisMonthlyUSD, oopFrac)
-			if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:dialysis", false)
-			}
+			settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:dialysis")
 		}
 		if of.OnWaitlist && !of.Transplanted {
 			of.WaitlistMonths++
@@ -262,9 +256,7 @@ func (s *System) tickClinicalAndDisabilityV2190(
 		}
 		if of.Transplanted && of.ImmunosuppressActive && hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 			cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.ImmunosuppressMonthUSD, oopFrac)
-			if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:immunosuppression", false)
-			} else if cost > 0 {
+			if _, unpaid := settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:immunosuppression"); unpaid > 0 {
 				ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]-1.5, 5, 100)
 			}
 		}
@@ -420,4 +412,72 @@ func hasLivingKinDonor(ws *kernel.WorldState, pid kernel.EntityID) bool {
 		}
 	}
 	return false
+}
+
+// MedicalCollectionsContractKind identifies unpaid clinical treatment debt accrued into collections (PT-55).
+const MedicalCollectionsContractKind = "medical_collections"
+
+// settleClinicalBillOrAccrueDebt pays up to available local cash toward a clinical bill and accrues
+// any unpaid shortfall into an unsecured medical_collections contract (preserving SFC conservation).
+func settleClinicalBillOrAccrueDebt(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	cc modern.CountryComponent,
+	cost kernel.Amount,
+	category string,
+) (paid, unpaid kernel.Amount) {
+	ws := ctx.State
+	if ws == nil || ent == nil || cost <= 0 || cc.Currency == "" || cc.HouseholdPoolID == 0 {
+		return 0, 0
+	}
+	if bal := ws.Ledger.Balance(ent.ID, cc.Currency); bal > 0 {
+		pay := bal
+		if cost < pay {
+			pay = cost
+		}
+		if pay > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, pay, category, false); err == nil {
+				paid = pay
+			}
+		}
+	}
+	unpaid = cost - paid
+	if unpaid <= 0 {
+		return paid, 0
+	}
+	var existing *kernel.Contract
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.OutflowsForPayer(ent.ID) {
+			if c.Active && c.Kind == MedicalCollectionsContractKind && c.Resource == cc.Currency {
+				existing = c
+				break
+			}
+		}
+	}
+	if existing != nil {
+		if next, err := kernel.SafeAdd(existing.ArrearsAmount, unpaid); err == nil {
+			existing.ArrearsAmount = next
+		}
+		existing.MissedStreak++
+	} else if ws.Contracts != nil {
+		ws.Contracts.Add(kernel.Contract{
+			Kind:          MedicalCollectionsContractKind,
+			Direction:     kernel.DirectionOutflow,
+			Priority:      kernel.PriorityUnsecuredDebt,
+			Payer:         ent.ID,
+			Payee:         cc.HouseholdPoolID,
+			Resource:      cc.Currency,
+			Amount:        0,
+			ArrearsAmount: unpaid,
+			MissedStreak:  1,
+			OnDefault:     kernel.DefaultAccrueArrears,
+			Source:        kernel.NewTextRef("modern.cause.insufficient_funds", nil),
+			CreatedAt:     ws.Clock.Tick,
+			Active:        true,
+		})
+	}
+	if cs, ok := ent.BaseStats["core:stat:credit_score"]; ok && cs > 300 {
+		ent.BaseStats["core:stat:credit_score"] = kernel.Clamp(cs-8.0, 300, 850)
+	}
+	return paid, unpaid
 }

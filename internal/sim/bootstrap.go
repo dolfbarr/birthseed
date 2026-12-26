@@ -1203,6 +1203,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		StartingWealthTier:       wealthTier,
 		FamilyWealthClass:        string(famWealth.Class),
 		AutoPilotGuardrails:      opts.AutoPilotGuardrails,
+		Autopilot:                defaultScenarioAutopilotState(hasScenario, scDef),
 		Traits:                   playerTraits,
 		SchoolStatus:             schoolStatus,
 		PrimaryEnrolled:          primaryEnr,
@@ -2683,4 +2684,21 @@ func ensureGlobalBenchmarkMarketsForBundle(ws *kernel.WorldState, comps *kernel.
 		}
 	}
 	return nil
+}
+
+// defaultScenarioAutopilotState aligns a scenario's initial Autopilot preset with its archetype (PT-53).
+func defaultScenarioAutopilotState(hasScenario bool, scDef modern.ScenarioDef) modern.AutopilotState {
+	if !hasScenario {
+		return modern.AutopilotState{}
+	}
+	sid := strings.ToLower(strings.TrimSpace(scDef.ID))
+	if strings.Contains(sid, "underworld") || strings.Contains(sid, "kingpin") || strings.Contains(sid, "cartel") || strings.Contains(sid, "syndicate") {
+		return modern.AutopilotState{Preset: modern.AutopilotPresetUnderworld}
+	}
+	for _, obj := range scDef.Objectives {
+		if strings.Contains(strings.ToLower(obj.Kind), "syndicate") {
+			return modern.AutopilotState{Preset: modern.AutopilotPresetUnderworld}
+		}
+	}
+	return modern.AutopilotState{}
 }

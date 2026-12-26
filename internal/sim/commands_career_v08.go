@@ -639,7 +639,9 @@ func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc
 		hcPtr = &hcAct
 	}
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
-	searchRNG := kernel.SplitRNG(ws.Seed, rngTag, actor.ID, ws.Clock.Tick)
+	// PT-41: Include monotonic event seq + active search months so restarting job search on the same tick produces fresh openings.
+	searchSeq := ws.NextEventSeq()
+	searchRNG := kernel.SplitRNG(ws.Seed, fmt.Sprintf("%s:%d:%d", rngTag, pc.JobSearchMonthsActive, searchSeq), actor.ID, ws.Clock.Tick)
 	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
 		Careers:           e.Bundle.CareerList(),
 		Faculties:         e.Bundle.FacultyList(),

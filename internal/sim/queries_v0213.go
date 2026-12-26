@@ -20,6 +20,7 @@ type BucketGoalViewRow struct {
 	Completed     bool
 	Current       int
 	Target        int
+	ProgressPct   int
 	ProgressText  string
 	SelectedTick  kernel.Tick
 	CompletedTick kernel.Tick
@@ -137,12 +138,24 @@ func (e *Engine) QueryBucketList(lang string) BucketListView {
 		if def.IsMoneyUSDK {
 			curDisp := kernel.Amount(cur) * 100_000
 			tgtDisp := kernel.Amount(target) * 100_000
+			// PT-44: Bucket list targets ($1M, $25K) are fixed real-USD benchmarks; convert via spot FX
+			// without double-deflating by Real2026 CPI.
 			progText = fmt.Sprintf("%s / %s",
-				e.FormatDisplayMoney(curDisp, kernel.ReserveCurrency),
-				e.FormatDisplayMoney(tgtDisp, kernel.ReserveCurrency),
+				e.FormatNominalMoney(curDisp, kernel.ReserveCurrency),
+				e.FormatNominalMoney(tgtDisp, kernel.ReserveCurrency),
 			)
 		} else {
 			progText = fmt.Sprintf("%d/%d", cur, target)
+		}
+		isDone := completed || (!selected && done && rec.CompletedTick > 0)
+		pct := 0
+		if isDone || done {
+			pct = 100
+		} else if target > 0 && cur > 0 {
+			pct = int(math.Round(float64(cur) * 100.0 / float64(target)))
+			if pct > 100 {
+				pct = 100
+			}
 		}
 
 		v.Goals = append(v.Goals, BucketGoalViewRow{
@@ -152,9 +165,10 @@ func (e *Engine) QueryBucketList(lang string) BucketListView {
 			Title:         e.RenderTextRef(lang, kernel.NewTextRef("modern.bucket.goal."+def.ID, nil)),
 			Description:   e.RenderTextRef(lang, kernel.NewTextRef("modern.bucket.goal_desc."+def.ID, nil)),
 			Selected:      selected,
-			Completed:     completed || (!selected && done && rec.CompletedTick > 0),
+			Completed:     isDone,
 			Current:       cur,
 			Target:        target,
+			ProgressPct:   pct,
 			ProgressText:  progText,
 			SelectedTick:  rec.SelectedTick,
 			CompletedTick: rec.CompletedTick,

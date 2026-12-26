@@ -2740,6 +2740,10 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 	if claimAge <= 0 {
 		claimAge = pc.AgeYears
 	}
+	// PT-57: Early FIRE retirees do not collect statutory state pension until reaching claimAge.
+	if pc.AgeYears < claimAge {
+		return
+	}
 	entries, socialFloorLocal, providentAnnuityLocal, totalResidenceLocal := modern.EstimateMonthlyStatePensionBreakdown(ws, ctx.Components, ent.ID, *pc, claimAge)
 	paidStateLocal := kernel.Amount(0)
 	var paidCcy kernel.ResourceID

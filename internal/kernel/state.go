@@ -2,6 +2,7 @@ package kernel
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"slices"
 )
@@ -118,6 +119,21 @@ func (ctx *TickContext) RecordWorldChronicle(category string, text TextRef, caus
 	return entry
 }
 
+// PlannedAction represents a player-queued command scheduled for deterministic FIFO execution
+// at ExecuteAtTick (PT-29: queued actions on pause and realistic multi-month move/closing lead-times).
+type PlannedAction struct {
+	ID            string          `json:"id"`
+	CommandType   string          `json:"command_type"`
+	Payload       json.RawMessage `json:"payload,omitempty"`
+	QueuedAtTick  Tick            `json:"queued_at_tick"`
+	ExecuteAtTick Tick            `json:"execute_at_tick"`
+	LeadMonths    int             `json:"lead_months"`
+	LabelKey      string          `json:"label_key,omitempty"`
+	Title         string          `json:"title,omitempty"`
+	Subtitle      string          `json:"subtitle,omitempty"`
+	RouteTab      string          `json:"route_tab,omitempty"`
+}
+
 // WorldState is the complete serializable simulation state.
 type WorldState struct {
 	Seed              uint64                 `json:"seed"`
@@ -133,6 +149,7 @@ type WorldState struct {
 	StorytellerPreset string                 `json:"storyteller_preset,omitempty"`
 	Opportunities     []Opportunity          `json:"opportunities,omitempty"`
 	PendingInterrupts []PendingInterrupt     `json:"pending_interrupts,omitempty"`
+	PlannedActions    []PlannedAction        `json:"planned_actions,omitempty"`
 	StoryletCooldowns map[string]Tick        `json:"storylet_cooldowns,omitempty"`
 	CurrencyEpoch     map[ResourceID]int     `json:"currency_epoch,omitempty"`
 	RedenomFactor     map[ResourceID]float64 `json:"redenom_factor,omitempty"`

@@ -1470,3 +1470,81 @@ strings:
     text: "Турецкая лира"
   modern.resource.ngn:
     text: "Нигерийская найра"
+
+  # === v3.1.0 Wave 1 Prerequisite & Process Labels ===
+  modern.prereq.visa_not_banned:
+    text: "Отсутствие визового бана и санкций для {{ISO3}}"
+  modern.prereq.guest_worker_unavailable:
+    text: "Программа виз для гостевых работников в {{ISO3}}"
+  modern.prereq.golden_visa_unavailable:
+    text: "Инвестиционная виза в {{ISO3}}"
+  modern.prereq.asylum_outside_residence:
+    text: "Подача на убежище за пределами текущей страны проживания"
+  modern.prereq.asylum_requires_crisis:
+    text: "Наличие угрозы, кризиса или преследования в стране происхождения"
+  modern.prereq.asylum_safe_destination:
+    text: "Безопасная страна назначения для убежища"
+  modern.prereq.dnv_unavailable:
+    text: "Программа визы цифрового кочевника в {{ISO3}}"
+  modern.prereq.naturalization_residency:
+    text: "Активное законное проживание в выбранной стране"
+  modern.prereq.fx_different_currency:
+    text: "Иностранная валюта, отличная от {{Currency}}"
+  modern.prereq.shelter_emergency_only:
+    text: "Статус жилищного кризиса (отсутствие жилья)"
+  modern.prereq.shelter_different_tier:
+    text: "Уровень приюта, отличный от текущего"
+  modern.prereq.shelter_transitional_intake:
+    text: "От 2 мес. в приюте или направление соцработника"
+  modern.prereq.creative_not_incarcerated:
+    text: "Отсутствие лишения свободы"
+  modern.prereq.creative_budget_range:
+    text: "Бюджет проекта от {{Min}} до {{Max}}"
+  modern.prereq.retire_age_or_fire:
+    text: "Возраст 55+ или финансовая независимость (25× годовых расходов)"
+  modern.prereq.register_birth_age14:
+    text: "Самостоятельная регистрация рождения доступна с 14 лет"
+  modern.prereq.election_window_open:
+    text: "Активное избирательное окно (следующие выборы через {{Months}} мес.)"
+  modern.prereq.professional_med_law_only:
+    text: "Профессиональная докторантура доступна только на факультетах медицины и права"
+  modern.campaign.tier_triad:
+    text: "Вероятные / Амбициозные / Мечта"
+  modern.trophy.chronicler_prog:
+    text: "{{Stars}} звёзд · {{Notes}} заметок"
+  modern.proc.housing_move:
+    text: "Переезд и оформление жилья"
+  modern.proc.property_closing:
+    text: "Оформление сделки и права собственности"
+  modern.proc.relocation_move:
+    text: "Релокация и логистика переезда"
+  modern.proc.interview_stage.screen_queued:
+    text: "Скрининг назначен"
+  modern.proc.interview_stage.screen:
+    text: "Первичное интервью"
+  modern.proc.interview_stage.panel_queued:
+    text: "Финальный этап назначен"
+  modern.proc.interview_stage.panel:
+    text: "Финальное интервью"
+  modern.proc.interview_stage.offer:
+    text: "Рассмотрение оффера"
+  modern.loan.household_arrears:
+    text: "Просрочка по базовым расходам"
+  modern.loan.medical_collections:
+    text: "Медицинская задолженность"
+  modern.loan.pending_student:
+    text: "Отложенный образовательный кредит"
+  modern.loan.overdraft:
+    text: "Овердрафт по счёту"
+  modern.loan.coborrower:
+    text: "Совместный кредит (созаёмщик)"
+  modern.chron.planned_housing_queued:
+    text: "Запланирован переезд в новый формат жилья ({{Mode}}, оформление {{Months}} мес.)."
+  modern.chron.planned_relocation_queued:
+    text: "Запланирован переезд в {{City}}, {{Country}} (логистика {{Months}} мес.)."
+  modern.chron.planned_closing_queued:
+    text: "Подписан договор покупки {{Property}} (закрытие сделки {{Months}} мес.)."
+  modern.chron.planned_action_cancelled:
+    text: "Отменено запланированное действие: {{Action}}."
+  modern.chron.planned_action_skipped:
+    text: "Запланированное действие не удалось выполнить в новом месяце: {{Action}}."

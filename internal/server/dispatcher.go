@@ -401,6 +401,16 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleSimPreviewLocked(params)
 	case "sim.apply":
 		return s.handleSimApplyLocked(ctx, params)
+	case "sim.queue_action":
+		return s.handleSimQueueActionLocked(params)
+	case "sim.cancel_queued_action":
+		return s.handleSimCancelQueuedActionLocked(params)
+	case "query.planned_actions":
+		lang := s.langFromParamsLocked(params)
+		return map[string]any{
+			"planned_actions":  s.engine.QueryPlannedActions(lang),
+			"active_processes": s.engine.QueryActiveProcesses(lang),
+		}, nil, nil
 	case "sim.advance":
 		return s.handleSimAdvanceLocked(ctx, params)
 	case "sim.step_until_boundary":
@@ -919,6 +929,8 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 		Name         string                 `json:"name,omitempty"`
 		FromTimeline string                 `json:"from_timeline_id,omitempty"`
 		FromTick     *kernel.Tick           `json:"from_tick,omitempty"`
+		TargetYear   int                    `json:"target_year,omitempty"`
+		Seed         *uint64                `json:"seed,omitempty"`
 		Launch       *wire.LaunchOptionsDTO `json:"launch,omitempty"`
 	}
 	if len(params) > 0 {
@@ -942,6 +954,28 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 			if err := s.loadTimelineLocked(ctx, fromID); err != nil {
 				return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 			}
+		}
+	} else if req.TargetYear > 0 {
+		// PT-59: When target_year is requested without from_timeline_id, start a clean evolved world
+		// (no prior timeline chronicle bleed) and advance headlessly to target_year.
+		seed := s.engine.State.Seed
+		if req.Seed != nil && *req.Seed != 0 {
+			seed = *req.Seed
+		}
+		freshEng, err := sim.NewEngineFromBundle(s.engine.Bundle, seed, s.cfg.Cadence)
+		if err != nil {
+			return nil, s.rpcError(wire.CodeInternalError, err), nil
+		}
+		freshEng.State.Chronicle = nil
+		if err := freshEng.EvolveWorldToYear(req.TargetYear); err != nil {
+			return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
+		}
+		freshEng.State.Chronicle = nil
+		s.engine = freshEng
+	}
+	if req.TargetYear > 0 {
+		if err := s.engine.EvolveWorldToYear(req.TargetYear); err != nil {
+			return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 		}
 	}
 
@@ -1286,6 +1320,58 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 		s.seedUISeenPanelsLocked(ctx, tlID)
 	}
 	return receipt, nil, nil
+}
+
+func (s *Server) handleSimQueueActionLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		Type    string          `json:"type"`
+		Payload json.RawMessage `json:"payload,omitempty"`
+		Lang    string          `json:"lang,omitempty"`
+	}
+	if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Type) == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "valid command type is required"}, nil
+	}
+	lang := s.effectiveLangLocked(req.Lang)
+	dto, err := s.engine.QueuePlannedAction(lang, kernel.CommandEnvelope{
+		Type:    strings.TrimSpace(req.Type),
+		Payload: req.Payload,
+	})
+	if err != nil {
+		return nil, &wire.RPCError{
+			Code:    sim.MapErrorToWireCode(err),
+			Message: s.engine.FormatCommandError(lang, err),
+		}, nil
+	}
+	return map[string]any{
+		"planned_action":   dto,
+		"planned_actions":  s.engine.QueryPlannedActions(lang),
+		"active_processes": s.engine.QueryActiveProcesses(lang),
+		"head_seq":         s.headSeq,
+	}, nil, nil
+}
+
+func (s *Server) handleSimCancelQueuedActionLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		ID   string `json:"id"`
+		Lang string `json:"lang,omitempty"`
+	}
+	if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.ID) == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "planned action id is required"}, nil
+	}
+	lang := s.effectiveLangLocked(req.Lang)
+	ok, err := s.engine.CancelPlannedAction(lang, req.ID)
+	if err != nil {
+		return nil, &wire.RPCError{
+			Code:    sim.MapErrorToWireCode(err),
+			Message: s.engine.FormatCommandError(lang, err),
+		}, nil
+	}
+	return map[string]any{
+		"cancelled":        ok,
+		"id":               strings.TrimSpace(req.ID),
+		"planned_actions":  s.engine.QueryPlannedActions(lang),
+		"active_processes": s.engine.QueryActiveProcesses(lang),
+	}, nil, nil
 }
 
 func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {

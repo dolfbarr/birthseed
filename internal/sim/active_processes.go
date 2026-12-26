@@ -35,6 +35,44 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 	}
 	var out []wire.ActiveProcessDTO
 
+	// 0. Multi-month Planned Transitions (housing moves, property closings, international relocations — PT-29).
+	for _, pa := range ws.PlannedActions {
+		if pa.LeadMonths < 2 &&
+			pa.CommandType != CmdChangeHousing &&
+			pa.CommandType != CmdTakeMortgage &&
+			pa.CommandType != CmdRelocate &&
+			pa.CommandType != CmdPromoteAndRelocate {
+			continue
+		}
+		dto := e.plannedActionToDTO(lang, pa)
+		domain := "housing"
+		kind := "planned_transition"
+		switch pa.CommandType {
+		case CmdChangeHousing:
+			kind = "housing_move"
+		case CmdTakeMortgage:
+			kind = "property_closing"
+		case CmdRelocate, CmdPromoteAndRelocate:
+			kind = "relocation_move"
+			domain = "civic"
+		}
+		out = append(out, wire.ActiveProcessDTO{
+			ID:              "planned:" + pa.ID,
+			Kind:            kind,
+			Domain:          domain,
+			Title:           dto.Title,
+			Subtitle:        dto.Subtitle,
+			MonthsElapsed:   dto.MonthsElapsed,
+			MonthsTotal:     dto.LeadMonths,
+			MonthsRemaining: dto.MonthsRemaining,
+			ETADate:         dto.ETADate,
+			Cancellable:     true,
+			CancelCmd:       "sim.cancel_queued_action",
+			CancelPayload:   map[string]any{"id": pa.ID},
+			RouteTab:        dto.RouteTab,
+		})
+	}
+
 	// 1. ActiveInterview
 	if pc.ActiveInterview != nil {
 		iv := pc.ActiveInterview
@@ -55,12 +93,13 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 				title = e.RenderTextRef(lang, kernel.NewTextRef(cDef.NameKey, nil))
 			}
 		}
+		stageSubtitle := e.lookupLocaleFirst(lang, "modern.proc.interview_stage."+iv.Stage, "modern.proc.interview")
 		out = append(out, wire.ActiveProcessDTO{
 			ID:              "interview:" + iv.CareerDefID,
 			Kind:            "interview",
 			Domain:          "career",
 			Title:           title,
-			Subtitle:        iv.Stage,
+			Subtitle:        stageSubtitle,
 			MonthsElapsed:   stageIdx,
 			MonthsTotal:     3,
 			MonthsRemaining: rem,
@@ -69,7 +108,7 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 		})
 	}
 
-	// 2. EnrolledDegrees
+	// 2. EnrolledDegrees (PT-27: localized degree tier, faculty, and country name — zero raw keys/ISO3).
 	for _, deg := range pc.EffectiveEnrolledDegrees() {
 		if deg.MonthsLeft <= 0 {
 			continue
@@ -79,16 +118,37 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			total = deg.MonthsLeft
 		}
 		elapsed := total - deg.MonthsLeft
-		title := deg.Tier
+		fullKey, _ := modern.DegreeLocaleKeys(deg.CountryISO3, deg.Tier, deg.MajorID)
+		tierTitle := e.lookupLocaleFirst(lang, fullKey, "modern.degree."+deg.Tier)
+		if tierTitle == "" {
+			tierTitle = deg.Tier
+		}
+		title := tierTitle
 		if deg.MajorID != "" {
-			title = fmt.Sprintf("%s (%s)", deg.Tier, deg.MajorID)
+			var facKeys []string
+			if e.Bundle != nil {
+				if fac, okF := e.Bundle.Faculties[deg.MajorID]; okF && fac.NameKey != "" {
+					facKeys = append(facKeys, fac.NameKey)
+				}
+			}
+			facKeys = append(facKeys, "modern.faculty."+deg.MajorID)
+			if deg.MajorID == "computer_science" {
+				facKeys = append(facKeys, "modern.faculty.cs_ict")
+			}
+			if facLabel := e.lookupLocaleFirst(lang, facKeys...); facLabel != "" {
+				title = fmt.Sprintf("%s · %s", tierTitle, facLabel)
+			}
+		}
+		ctySub := e.countryDisplayNameByISO3(lang, deg.CountryISO3)
+		if ctySub == "" {
+			ctySub = deg.CountryISO3
 		}
 		out = append(out, wire.ActiveProcessDTO{
 			ID:              "degree:" + deg.Tier + ":" + deg.MajorID,
 			Kind:            "degree",
 			Domain:          "education",
 			Title:           title,
-			Subtitle:        deg.CountryISO3,
+			Subtitle:        ctySub,
 			MonthsElapsed:   elapsed,
 			MonthsTotal:     total,
 			MonthsRemaining: deg.MonthsLeft,
@@ -129,7 +189,7 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			Kind:            "semester_exchange",
 			Domain:          "education",
 			Title:           tr("modern.proc.semester_exchange"),
-			Subtitle:        se.HostISO3,
+			Subtitle:        e.countryDisplayNameByISO3(lang, se.HostISO3),
 			MonthsElapsed:   total - se.MonthsLeft,
 			MonthsTotal:     total,
 			MonthsRemaining: se.MonthsLeft,
@@ -166,7 +226,7 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			Kind:            "clinical_training",
 			Domain:          "career",
 			Title:           tr("modern.proc.clinical_training"),
-			Subtitle:        ct.CountryISO3,
+			Subtitle:        e.countryDisplayNameByISO3(lang, ct.CountryISO3),
 			MonthsElapsed:   ct.CompletedMonths,
 			MonthsTotal:     ct.RequiredMonths,
 			MonthsRemaining: rem,
@@ -182,7 +242,7 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			Kind:            "legal_training",
 			Domain:          "career",
 			Title:           tr("modern.proc.legal_training"),
-			Subtitle:        lt.CountryISO3,
+			Subtitle:        e.countryDisplayNameByISO3(lang, lt.CountryISO3),
 			MonthsElapsed:   lt.CompletedMonths,
 			MonthsTotal:     lt.RequiredMonths,
 			MonthsRemaining: rem,
@@ -203,7 +263,7 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			Kind:            "license_adaptation",
 			Domain:          "education",
 			Title:           tr("modern.proc.license_adaptation"),
-			Subtitle:        la.TargetISO3,
+			Subtitle:        e.countryDisplayNameByISO3(lang, la.TargetISO3),
 			MonthsElapsed:   total - la.MonthsLeft,
 			MonthsTotal:     total,
 			MonthsRemaining: la.MonthsLeft,
@@ -225,12 +285,12 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 				Kind:            "visa_asylum",
 				Domain:          "civic",
 				Title:           tr("modern.proc.visa_asylum"),
-				Subtitle:        vis.CountryISO3,
+				Subtitle:        e.countryDisplayNameByISO3(lang, vis.CountryISO3),
 				MonthsElapsed:   total - rem,
 				MonthsTotal:     total,
 				MonthsRemaining: rem,
 				ETADate:         etaFor(rem),
-				RouteTab:        "world:mobility",
+				RouteTab:        "world:atlas",
 			})
 		}
 	}
@@ -248,12 +308,12 @@ func (e *Engine) QueryActiveProcesses(lang string) []wire.ActiveProcessDTO {
 			Kind:            "relative_sponsorship",
 			Domain:          "civic",
 			Title:           tr("modern.proc.relative_sponsorship"),
-			Subtitle:        sr.TargetISO3,
+			Subtitle:        e.countryDisplayNameByISO3(lang, sr.TargetISO3),
 			MonthsElapsed:   total - rem,
 			MonthsTotal:     total,
 			MonthsRemaining: rem,
 			ETADate:         etaFor(rem),
-			RouteTab:        "world:mobility",
+			RouteTab:        "world:atlas",
 		})
 	}
 	if pc.USPriorityDateTick > 0 && pc.USImmigrationCategory != "" {

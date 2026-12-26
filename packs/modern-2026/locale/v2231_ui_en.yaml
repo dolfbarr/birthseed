@@ -1470,3 +1470,81 @@ strings:
     text: "Turkish Lira"
   modern.resource.ngn:
     text: "Nigerian Naira"
+
+  # === v3.1.0 Wave 1 Prerequisite & Process Labels ===
+  modern.prereq.visa_not_banned:
+    text: "No active visa ban or sanctions for {{ISO3}}"
+  modern.prereq.guest_worker_unavailable:
+    text: "Guest worker visa program in {{ISO3}}"
+  modern.prereq.golden_visa_unavailable:
+    text: "Investor / Golden Visa program in {{ISO3}}"
+  modern.prereq.asylum_outside_residence:
+    text: "Applying for asylum outside current residence country"
+  modern.prereq.asylum_requires_crisis:
+    text: "Active conflict, crisis, or persecution claim"
+  modern.prereq.asylum_safe_destination:
+    text: "Safe asylum destination country"
+  modern.prereq.dnv_unavailable:
+    text: "Digital Nomad Visa program in {{ISO3}}"
+  modern.prereq.naturalization_residency:
+    text: "Active legal residency in target country"
+  modern.prereq.fx_different_currency:
+    text: "Foreign currency other than {{Currency}}"
+  modern.prereq.shelter_emergency_only:
+    text: "Unhoused / emergency housing status"
+  modern.prereq.shelter_different_tier:
+    text: "A different shelter tier than current"
+  modern.prereq.shelter_transitional_intake:
+    text: "2+ months in public shelter or caseworker intake"
+  modern.prereq.creative_not_incarcerated:
+    text: "Not incarcerated"
+  modern.prereq.creative_budget_range:
+    text: "Production budget between {{Min}} and {{Max}}"
+  modern.prereq.retire_age_or_fire:
+    text: "Age 55+ or Financial Independence (25x annual living expenses)"
+  modern.prereq.register_birth_age14:
+    text: "Age 14+ to self-file late birth registration"
+  modern.prereq.election_window_open:
+    text: "Active national election window (next vote in {{Months}} mo.)"
+  modern.prereq.professional_med_law_only:
+    text: "Medicine or Law faculty required for Professional doctorate"
+  modern.campaign.tier_triad:
+    text: "Likely / Stretch / Dream"
+  modern.trophy.chronicler_prog:
+    text: "{{Stars}} stars · {{Notes}} notes"
+  modern.proc.housing_move:
+    text: "Housing Move & Lease Handover"
+  modern.proc.property_closing:
+    text: "Property Closing & Title Transfer"
+  modern.proc.relocation_move:
+    text: "Relocation & Moving Logistics"
+  modern.proc.interview_stage.screen_queued:
+    text: "Screening scheduled"
+  modern.proc.interview_stage.screen:
+    text: "Screening interview"
+  modern.proc.interview_stage.panel_queued:
+    text: "Panel scheduled"
+  modern.proc.interview_stage.panel:
+    text: "Panel interview"
+  modern.proc.interview_stage.offer:
+    text: "Offer review"
+  modern.loan.household_arrears:
+    text: "Household Arrears / Collections"
+  modern.loan.medical_collections:
+    text: "Medical Collections Debt"
+  modern.loan.pending_student:
+    text: "Deferred Student Loan"
+  modern.loan.overdraft:
+    text: "Account Overdraft"
+  modern.loan.coborrower:
+    text: "Co-Signed / Co-Borrower Loan"
+  modern.chron.planned_housing_queued:
+    text: "Scheduled housing transition to {{Mode}} ({{Months}} mo. lead-time)."
+  modern.chron.planned_relocation_queued:
+    text: "Scheduled relocation to {{City}}, {{Country}} ({{Months}} mo. moving logistics)."
+  modern.chron.planned_closing_queued:
+    text: "Signed purchase agreement for {{Property}} ({{Months}} mo. closing & title transfer)."
+  modern.chron.planned_action_cancelled:
+    text: "Cancelled queued action: {{Action}}."
+  modern.chron.planned_action_skipped:
+    text: "Queued action could not execute on tick: {{Action}}."

@@ -157,11 +157,12 @@ func (e *Engine) wireQuerySocialPersonDetail(lang string, params json.RawMessage
 			}
 			seenTies[oid] = true
 			ties = append(ties, map[string]any{
-				"entity_id": wire.NewEntityIDStr(oid),
-				"name":      e.RenderTextRef(lang, oEnt.NameRef),
-				"relation":  rk,
-				"alive":     oEnt.Alive,
-				"is_player": oid == ws.ActiveActorID,
+				"entity_id":     wire.NewEntityIDStr(oid),
+				"name":          e.RenderTextRef(lang, oEnt.NameRef),
+				"relation":      rk,
+				"relation_text": e.ResolveRelationLabel(lang, rk, targetID, oid),
+				"alive":         oEnt.Alive,
+				"is_player":     oid == ws.ActiveActorID,
 			})
 		}
 	}
@@ -242,11 +243,15 @@ func (e *Engine) wireQuerySocialPersonDetail(lang string, params json.RawMessage
 		out.Meta["rivalry_score"] = math.Round(row.RivalryScore)
 		out.Meta["influence"] = math.Round(row.Influence)
 		out.Meta["favor_balance"] = math.Round(row.FavorBalance)
-		out.Meta["compatibility"] = math.Round(row.Compatibility)
-		out.Meta["compat_uncertainty"] = math.Round(row.CompatUncertainty)
-		out.Meta["compat_tier"] = row.CompatTier
-		out.Meta["compat_tier_text"] = row.CompatTierText
-		out.Meta["compat_factors"] = factors
+		compatApplicable := ent.Alive && !modern.IsBloodRelativeKind(row.Relation) && row.CompatTier != ""
+		out.Meta["compat_applicable"] = compatApplicable
+		if compatApplicable {
+			out.Meta["compatibility"] = math.Round(row.Compatibility)
+			out.Meta["compat_uncertainty"] = math.Round(row.CompatUncertainty)
+			out.Meta["compat_tier"] = row.CompatTier
+			out.Meta["compat_tier_text"] = row.CompatTierText
+			out.Meta["compat_factors"] = factors
+		}
 		out.Meta["is_romantic_eligible"] = row.IsRomanticEligible
 		out.Meta["is_same_city"] = row.IsSameCity
 		out.Meta["is_ldr"] = row.IsLDR
