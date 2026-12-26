@@ -476,4 +476,31 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   ], 'tl_other');
   assert.match(slBody.innerHTML, /Сценарий/, 'SA-48: RU Save/Load localizes Scenario badge');
   assert.doesNotMatch(slBody.innerHTML, />Scenario</, 'SA-48: zero untranslated English Scenario pill in RU Save/Load');
+
+  // SA-50: Pre-paint boot script masks workstation & resolves dark theme before body renders; closeMainMenu clears boot-menu
+  const bootSrc = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/boot_prepaint.js'), 'utf8');
+  const attrs = new Map();
+  const fakeDoc = {
+    documentElement: {
+      setAttribute: (k, v) => attrs.set(k, v),
+      removeAttribute: (k) => attrs.delete(k),
+      getAttribute: (k) => attrs.get(k),
+    },
+  };
+  const fn = new Function('document', 'window', 'location', 'localStorage', bootSrc);
+  fn(
+    fakeDoc,
+    { birthseedDesktop: { isElectron: true }, matchMedia: () => ({ matches: true }) },
+    { search: '' },
+    { getItem: () => '' },
+  );
+  assert.equal(attrs.get('data-theme'), 'obsidian', 'SA-50: pre-paint resolves dark system theme immediately');
+  assert.equal(attrs.get('data-boot-menu'), '1', 'SA-50: pre-paint masks workstation on Electron launch before Main Menu paints');
+
+  const { closeMainMenu } = await import('../../internal/webui/assets/js/actions.js');
+  const mmOverlay = doc._makeNode('div', 'main-menu-overlay');
+  doc.documentElement.setAttribute('data-boot-menu', '1');
+  closeMainMenu();
+  assert.equal(mmOverlay.classList.contains('hidden'), true, 'SA-50: closeMainMenu hides overlay');
+  assert.equal(doc.documentElement.getAttribute('data-boot-menu'), null, 'SA-50: closeMainMenu unmasks workstation');
 });

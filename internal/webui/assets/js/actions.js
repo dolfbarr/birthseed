@@ -2857,13 +2857,12 @@ export async function loadBundledLicenses() {
   }
 }
 
-// Editorial Main Menu Overlay (UP-05 / PT-01)
+// Editorial Main Menu Overlay (UP-05 / PT-01 / SA-50 zero-flicker reveal)
 export async function openMainMenu() {
   stopAutoPlay(false);
   const el = $('main-menu-overlay');
   if (!el) return;
   state.mainMenuOpen = true;
-  el.classList.remove('hidden');
   // SA-43: Never allow top-layer <dialog> interrupts or death modals to trap clicks over Main Menu
   const intrDlg = $('dlg-interrupt');
   if (intrDlg && intrDlg.open) intrDlg.close();
@@ -2893,6 +2892,12 @@ export async function openMainMenu() {
   } catch {
     renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle, menuOpts(state.weeklySummary, []));
   }
+  if (state.mainMenuOpen) {
+    el.classList.remove('hidden');
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.removeAttribute('data-boot-menu');
+    }
+  }
 }
 
 export function closeMainMenu() {
@@ -2900,6 +2905,9 @@ export function closeMainMenu() {
   state.mainMenuOpen = false;
   state.mainMenuDismissed = true;
   if (el) el.classList.add('hidden');
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.removeAttribute('data-boot-menu');
+  }
 }
 
 // Dedicated Mod & Locale Pack Manager Modal (relocated out of #dlg-launch per PT-02)

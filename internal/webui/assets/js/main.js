@@ -171,18 +171,32 @@ async function bootstrap() {
   if (reqTab) {
     switchCenterTab(reqTab, reqSub);
   }
+  const willOpenMainMenu = !reqTutorial && (
+    qp.get('menu') === '1'
+    || (typeof window !== 'undefined' && Boolean(window.birthseedDesktop) && qp.get('autostart') !== '1' && !reqTab && !state.mainMenuDismissed)
+  );
+  if (willOpenMainMenu) {
+    state.mainMenuOpen = true;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-boot-menu', '1');
+    }
+  } else if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.removeAttribute('data-boot-menu');
+  }
+
   // Single version indicator in the entire app: #footer-version ONLY!
   if ($('footer-version')) $('footer-version').textContent = `Birthseed v${hello.sim_version}`;
 
   await resync();
+  if (willOpenMainMenu) {
+    await openMainMenu();
+  }
   await refreshActionsHub();
   renderCommandCatalog('', previewSelectedCommand);
   connectWS();
   refreshLocaleCatalog().then(() => renderAll()).catch(() => {});
   if (reqTutorial) {
     tutorialCtrl.start(0);
-  } else if (qp.get('menu') === '1' || (typeof window !== 'undefined' && window.birthseedDesktop && qp.get('autostart') !== '1' && !reqTab && !state.mainMenuDismissed)) {
-    openMainMenu();
   }
 }
 

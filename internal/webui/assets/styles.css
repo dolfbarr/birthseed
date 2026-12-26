@@ -2790,7 +2790,13 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .notif-item.sev-warning { border-left-color: var(--warning); background: var(--warning-bg); }
 .notif-item.sev-milestone { border-left-color: var(--positive); background: var(--positive-bg); }
 
-/* Application Main Menu Overlay (1:1 Stitch main_menu_save_load_light.html · UP-05 / PT-01) */
+/* Application Main Menu Overlay (1:1 Stitch main_menu_save_load_light.html · UP-05 / PT-01 / SA-50) */
+html[data-boot-menu="1"] #main-menu-overlay.hidden {
+  display: flex !important;
+}
+html[data-boot-menu="1"] #main-menu-overlay .main-menu-shell {
+  opacity: 0;
+}
 .main-menu-overlay {
   position: fixed;
   inset: 0;
