@@ -1008,10 +1008,18 @@ func TestV0192KanoAsylumSafeHarborDestituteFlightAndForeignUnionRelocation(t *te
 	spPC, _, _ := kernel.GetComponent[modern.PersonComponent](spouse, engRel.Components, modern.CompPerson)
 	spPC.CitizenshipCountryID = deuID
 	spPC.CitizenshipISO3s = []string{"DEU"}
+	spPC.Traits = []string{modern.TraitLoyal}
 	_ = kernel.SetComponent(spouse, engRel.Components, modern.CompPerson, spPC)
 
 	// Relocate to ITA (CU conversion): edge receives foreign_union:civil_union tag and spouse accompanies.
 	grantTestWorkVisas(t, engRel, "ITA", "RUS")
+	// Choose a deterministic tick where the stochastic PartnerMoveOdds roll (V32-SIM-18) accepts the move to ITA.
+	for attempt := 0; attempt < 20; attempt++ {
+		if kernel.SplitRNG(engRel.State.Seed, "relocate_partner", spouse.ID, engRel.State.Clock.Tick).Float64() < 0.80 {
+			break
+		}
+		engRel.State.Clock.Tick++
+	}
 	rawRelITA, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: romeID, AccompanyFamily: true})
 	if _, err := engRel.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRelITA}); err != nil {
 		t.Fatalf("Relocate to ITA failed: %v", err)

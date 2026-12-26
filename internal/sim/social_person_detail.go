@@ -218,7 +218,7 @@ func (e *Engine) wireQuerySocialPersonDetail(lang string, params json.RawMessage
 				"kind":            a.Kind,
 				"command_type":    a.CommandType,
 				"title":           a.Title,
-				"badge_text":      a.BadgeText,
+				"badge_text":      stripTUIBrackets(a.BadgeText),
 				"enabled":         a.Enabled,
 				"duration_months": a.DurationMonths,
 				"payload":         payloadObj,

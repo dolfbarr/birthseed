@@ -841,7 +841,7 @@ strings:
   modern.action.creative_proj_title:
     text: "Студийный проект: {{.Label}}"
   modern.action.creative_proj_sub:
-    text: "{{.Months}} мес. · {{.BW}} нагр./мес. · от {{.Budget}} (роялти Парето)"
+    text: "{{.Months}} мес. · {{.BW}} нагрузки/мес. · от {{.Budget}} (роялти Парето)"
   modern.action.creator_channel_title:
     text: "Медиаканал: {{.Policy}}"
   modern.action.creator_channel_sub:
@@ -851,7 +851,7 @@ strings:
   modern.action.creative_sell_sub:
     text: "Единовременный выкуп прав (~24 мес. роялти)"
   modern.reflection.unit_years:
-    text: "л."
+    text: "лет"
   modern.reflection.gini.low:
     text: "Низкое неравенство"
   modern.reflection.gini.moderate:
@@ -859,7 +859,7 @@ strings:
   modern.reflection.gini.high:
     text: "Высокое неравенство"
   modern.reflection.summary_note:
-    text: "Рождение: {{.Country}} (ОПС {{.LE}} л., Джини {{.Gini}}). Зафиксировано {{.Total}} опорных вех, сработало {{.Echoed}} отголосков."
+    text: "Рождение: {{.Country}} (продолжительность жизни {{.LE}} лет, Джини {{.Gini}}). Зафиксировано {{.Total}} опорных вех, сработало {{.Echoed}} отголосков."
   modern.reflection.offline_footnote:
     text: "100% локальный расчёт по встроенным данным ООН/Всемирного банка и локальному Залу славы. Без телеметрии."
   modern.anchor.kind.childhood:

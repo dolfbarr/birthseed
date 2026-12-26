@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -257,10 +258,20 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	if actorID != 0 {
 		for _, c := range ws.Contracts.ActiveOutflows() {
 			if c.Payer == actorID && (c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt) {
+				kindLabel := debtKindLabel(lang, c.Kind)
+				if strings.HasPrefix(c.Kind, "student_loan") {
+					if lbl := e.lookupLocaleFirst(lang, "modern.loan.kind.student"); lbl != "" {
+						kindLabel = lbl
+					}
+				} else if c.Kind == "personal_loan" {
+					if lbl := e.lookupLocaleFirst(lang, "modern.loan.kind.personal"); lbl != "" {
+						kindLabel = lbl
+					}
+				}
 				debts = append(debts, DebtRow{
 					ContractID:   c.ID,
 					Kind:         c.Kind,
-					KindLabel:    debtKindLabel(lang, c.Kind),
+					KindLabel:    kindLabel,
 					MonthlyAmt:   c.Amount,
 					Arrears:      c.ArrearsAmount,
 					Currency:     c.Resource,

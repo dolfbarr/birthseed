@@ -172,15 +172,16 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	}
 
 	balB := state.Ledger.Balance(actor.ID, cc.Currency)
+	targetGenderParams := map[string]kernel.ParamValue{targetGenderParamKey: kernel.IntParam(int64(target.ID))} // #nosec G115 -- EntityID fits in int64
 	deltas := []PlanDelta{
 		{
 			Label:     kernel.NewTextRef("modern.delta.family", nil),
 			Before:    st,
 			BeforeRef: textRefPtr("modern."+strings.ReplaceAll(st, ":", "."), nil),
 			After:     "Civil Union",
-			AfterRef:  textRefPtr("modern.rel.civil_partner", nil),
+			AfterRef:  textRefPtr("modern.rel.civil_partner", targetGenderParams),
 			Delta:     "+Civil Partner",
-			DeltaRef:  textRefPtr("modern.rel.civil_partner", nil),
+			DeltaRef:  textRefPtr("modern.rel.civil_partner", targetGenderParams),
 		},
 		{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),

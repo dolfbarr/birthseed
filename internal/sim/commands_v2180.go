@@ -414,7 +414,7 @@ func (h *withdrawSavingsHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 	}
 	if targetID == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: no active savings account found", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.active_savings", Detail: "no active savings account found"}
 	}
 	if targetSav.FrozenByCountryID != 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "savings account frozen under sanctions"}

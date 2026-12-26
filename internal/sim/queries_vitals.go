@@ -1325,7 +1325,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 		prev := e.Preview(lang, env)
 		reason := prev.ErrorText
 		if !prev.Valid && reason == "" {
-			reason = prev.BadgeText
+			reason = stripTUIBrackets(prev.BadgeText)
 		}
 		v.Remediations = append(v.Remediations, VitalRemediationAction{
 			ActionID:    id,
@@ -1344,8 +1344,8 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 		// UP-45: Keep focus_recover in DTO for TUI StatusInspectorModal parity while marking Urgent strictly on distress.
 		addRem(
 			"focus_recover",
-			pick("Switch Focus -> Recover & Rest", "Сменить фокус -> Отдых и восстановление"),
-			pick("-7/mo stress target, +0.5/mo HP while stress < 70", "-7/мес. к цели стресса, +0.5/мес. HP при стрессе < 70"),
+			e.lookupLocaleFirst(lang, "modern.vitals.rem.focus_recover_label"),
+			e.lookupLocaleFirst(lang, "modern.vitals.rem.focus_recover_sub"),
 			CmdSetFocus,
 			SetFocusPayload{Focus: kernel.FocusRecover},
 			v.StressEffective >= 65.0 || v.HealthEffective <= 45.0,

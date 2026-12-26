@@ -291,12 +291,21 @@ func (h *corporateBuybackHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		if actorMillis > 0 && mc.TotalSharesMillis > 0 {
 			newFounderBps := min(int64(10_000), (actorMillis*10_000)/mc.TotalSharesMillis)
 			modern.NormalizeCapTable(&fc, p.ActorID)
+			// V32-SIM-10: Preserve co-founder/angel/VC equity holders so CapTable sum strictly remains <= 10,000 bps.
+			var otherFixedBps int64
+			for _, eh := range fc.CapTable {
+				if !eh.Active || eh.Role == modern.EquityRoleFounder || eh.Role == modern.EquityRolePublicFloat {
+					continue
+				}
+				otherFixedBps += eh.EquityBps
+			}
+			newFounderBps = min(newFounderBps, max(int64(0), 10_000-otherFixedBps))
 			for i := range fc.CapTable {
 				switch fc.CapTable[i].Role {
 				case modern.EquityRoleFounder:
 					fc.CapTable[i].EquityBps = newFounderBps
 				case modern.EquityRolePublicFloat:
-					fc.CapTable[i].EquityBps = max(int64(0), 10_000-newFounderBps)
+					fc.CapTable[i].EquityBps = max(int64(0), 10_000-newFounderBps-otherFixedBps)
 				}
 			}
 		}
@@ -593,6 +602,8 @@ type repayBusinessDebtPlan struct {
 	Amount     kernel.Amount
 	Source     string
 	Currency   kernel.ResourceID
+	ResCcy     kernel.ResourceID
+	DepthUSD   kernel.Amount
 	LenderID   kernel.EntityID
 }
 
@@ -603,7 +614,7 @@ func (h *repayBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, _, city, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -647,20 +658,34 @@ func (h *repayBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.R
 	if src != "business_cash" && src != "owner_injection" {
 		return ActionPlan{}, fmt.Errorf("%w: unknown source %q", ErrInvalidCommand, src)
 	}
-	payerID := bizEnt.ID
-	if src == "owner_injection" {
-		payerID = actor.ID
-	}
-	avail := state.Ledger.Balance(payerID, fc.Currency)
+	// V32-SIM-12: Support Auto-FX for owner_injection on foreign-currency firms and never emit RequiredMinor: 0.
 	payAmt := p.Amount
-	if payAmt <= 0 {
-		payAmt = min(avail, targetPrincipal)
+	var affordable bool
+	if src == "owner_injection" {
+		avail := maxAffordableInTargetCcy(state, actor.ID, fc.Currency, targetPrincipal, 0)
+		if payAmt <= 0 {
+			payAmt = min(avail, targetPrincipal)
+		}
+		if payAmt > targetPrincipal {
+			payAmt = targetPrincipal
+		}
+		affordable = payAmt > 0 && canAffordWithAutoFX(state, actor.ID, fc.Currency, resCC.Currency, payAmt)
+	} else {
+		avail := state.Ledger.Balance(bizEnt.ID, fc.Currency)
+		if payAmt <= 0 {
+			payAmt = min(avail, targetPrincipal)
+		}
+		if payAmt > targetPrincipal {
+			payAmt = targetPrincipal
+		}
+		affordable = payAmt > 0 && avail >= payAmt
 	}
-	if payAmt > targetPrincipal {
-		payAmt = targetPrincipal
-	}
-	if payAmt <= 0 || avail < payAmt {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: payAmt, RequiredCcy: fc.Currency, Detail: "insufficient_funds"}
+	if !affordable {
+		reqMinor := payAmt
+		if reqMinor <= 0 {
+			reqMinor = targetPrincipal
+		}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: reqMinor, RequiredCcy: fc.Currency, Detail: "insufficient_funds"}
 	}
 	return ActionPlan{
 		CommandType: CmdRepayBusinessDebt,
@@ -678,6 +703,8 @@ func (h *repayBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.R
 			Amount:     payAmt,
 			Source:     src,
 			Currency:   fc.Currency,
+			ResCcy:     resCC.Currency,
+			DepthUSD:   city.MonthlyDepthUSD,
 			LenderID:   lenderID,
 		},
 	}, nil
@@ -694,12 +721,15 @@ func (h *repayBusinessDebtHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	if !okF || !bizEnt.Alive {
 		return fmt.Errorf("%w: business not active", ErrInvalidCommand)
 	}
-	payerID := p.BusinessID
 	if p.Source == "owner_injection" {
-		payerID = p.ActorID
-	}
-	if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, p.LenderID, p.Currency, p.Amount, "business:debt_repay", false); err != nil {
-		return err
+		depth := maxAmountLocal(p.DepthUSD, 1_000_000_000)
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.Amount, depth, "business:debt_repay"); err != nil {
+			return err
+		}
+	} else {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.BusinessID, p.LenderID, p.Currency, p.Amount, "business:debt_repay", false); err != nil {
+			return err
+		}
 	}
 	if len(fc.DebtTranches) > 0 {
 		for i := range fc.DebtTranches {

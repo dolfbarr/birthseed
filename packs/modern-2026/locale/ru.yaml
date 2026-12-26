@@ -1112,9 +1112,13 @@ strings:
   modern.rel.in_law_child:
     text: "{{g:Зять|Невестка|Супруг ребёнка}}"
   modern.status.living:
-    text: "{{g:Активен|Активна|Активен}}"
+    text: "{{g:Активен|Активна|Активны}}"
+  modern.status.active:
+    text: "{{g:Активен|Активна|Активны}}"
+  modern.status.retired:
+    text: "На пенсии"
   modern.status.deceased:
-    text: "{{g:Умер|Умерла|Ушёл из жизни}}"
+    text: "{{g:Умер|Умерла|Ушли из жизни}}"
   modern.friend_ctx.school:
     text: "школе"
   modern.friend_ctx.university:
@@ -1849,7 +1853,7 @@ strings:
   modern.chron.student_loan_started:
     text: "Началось погашение образовательного кредита ({{.Degree}}): {{.Monthly}}/мес. на 10 лет."
   modern.chron.icl_activated:
-    text: "Активирован доходно-зависимый займ ({{.Degree}}): выплаты начнутся при доходе выше {{.Threshold}}/год."
+    text: "Активирован доходно-зависимый кредит ({{.Degree}}): выплаты начнутся при доходе выше {{.Threshold}}/год."
   modern.chron.icl_written_off:
     text: "Остаток ({{.Amount}}) доходно-зависимого займа ({{.Degree}}) списан по истечении срока давности."
   modern.reciprocity.same_country:
@@ -1989,9 +1993,9 @@ strings:
   modern.cmd.resign_job.delta:
     text: "Уволиться (без пособия)"
   modern.job_filter.hint_license:
-    text: "Совет: получите «{{.License}}» в «Лицензии» [L] для старших ролей ({{.Track}})."
+    text: "Совет: получите «{{.License}}» в разделе «Лицензии» для старших ролей ({{.Track}})."
   modern.job_filter.hint_recert:
-    text: "Совет: переаттестуйте «{{.License}}» для страны {{.Country}} в «Лицензии» [L] для старших ролей ({{.Track}})."
+    text: "Совет: переаттестуйте «{{.License}}» для страны {{.Country}} в разделе «Лицензии» для старших ролей ({{.Track}})."
   modern.job_filter.hint_degree:
     text: "Совет: получите диплом ({{.Degree}}, {{.Track}}), чтобы открыть больше вакансий."
   modern.job_filter.hint_experience:
@@ -2246,7 +2250,7 @@ strings:
   modern.odds.scholarship:
     text: "Университетский грант"
   modern.chron.scholarship_awarded:
-    text: "Получен полный грант на обучение в вузе (действует 24 мес.)! Нажмите [U], чтобы выбрать ступень, факультет и специализацию."
+    text: "Получен полный грант на обучение в вузе (действует 24 мес.)! Откройте раздел «Образование», чтобы выбрать ступень, факультет и специализацию."
   modern.chron.scholarship_stipend:
     text: "Получена стипендия по университетскому гранту: {{.Amount}} (+6 Образование, +3 Репутация)."
   modern.chron.enrolled_university:
@@ -3822,7 +3826,7 @@ strings:
   modern.delta.child_support:
     text: "Алименты на ребёнка"
   modern.chron.affair_started:
-    text: "Начата тайная связь {{prep:с:.Target:ins}} (+10 нагр., бремя двойной жизни)."
+    text: "Начата тайная связь {{prep:с:.Target:ins}} (+10 нагрузки, бремя двойной жизни)."
   modern.chron.affair_rejected:
     text: "Предложили тайную связь {{.Target:dat}}, но получили отказ."
   modern.chron.affair_ended:
@@ -4070,7 +4074,7 @@ strings:
   modern.story.rival_promo.body:
     text: "Вы и {{.Target}} претендуете на одну и ту же руководящую должность."
   modern.story.rival_promo.choice_sprint:
-    text: "Выложиться на 3-месячный спринт (+6 нагр., +Шанс)"
+    text: "Выложиться на 3-месячный спринт (+6 нагрузки, +шанс)"
   modern.story.rival_promo.choice_truce:
     text: "Предложить перемирие и совместную защиту"
   modern.story.rival_promo.choice_sponsor:
@@ -4290,7 +4294,7 @@ strings:
   ui.identity.title:
     text: "Идентичность, наследие и право страны"
   ui.identity.congregation_load:
-    text: "Община (+3 нагр.)"
+    text: "Община (+3 нагрузки)"
   ui.bio_sex.male:
     text: "Мужской"
   ui.bio_sex.female:
@@ -4728,7 +4732,7 @@ strings:
   modern.chron.citizenship_renounced:
     text: "Оформлен выход из гражданства {{.Country:gen}} по требованиям принимающей страны."
   modern.chron.lang_course_started:
-    text: "Запись на интенсивный языковой курс «{{.Language}}» (6 нагр./мес.)."
+    text: "Запись на интенсивный языковой курс «{{.Language}}» (6 нагрузки/мес.)."
   modern.chron.lang_course_stopped:
     text: "Изучение курса «{{.Language}}» приостановлено."
   modern.chron.lang_milestone:
@@ -4906,7 +4910,7 @@ strings:
   modern.chron.expat_tax_applied:
     text: "Автоматически применён легальный экспат-режим налогообложения {{prep:в:.Country:pre}} ({{.Regime}})."
   modern.chron.nomad_burnout_started:
-    text: "Частые переезды вызвали выгорание кочевника (+6 нагр., +1.0 стресса/мес)."
+    text: "Частые переезды вызвали выгорание кочевника (+6 нагрузки, +1.0 стресса/мес)."
   modern.chron.nomad_burnout_cleared:
     text: "6 месяцев оседлой жизни сняли эффект выгорания кочевника."
   modern.chron.global_operator_earned:
@@ -5032,7 +5036,7 @@ strings:
   modern.opp_kind.business_trip:
     text: "Командировка"
   modern.delta.bandwidth:
-    text: "Ментальная нагрузка"
+    text: "Месячная нагрузка"
   modern.delta.reputation:
     text: "Репутация"
   modern.delta.income:
@@ -5470,43 +5474,43 @@ strings:
   modern.crime.offense.petty_theft:
     text: "Ур. 1: Мелкая кража"
   modern.crime.offense.petty_theft.desc:
-    text: "Небольшая кража (проступок, откат 3 мес., 10 нагр.)."
+    text: "Небольшая кража (проступок, откат 3 мес., 10 нагрузки)."
   modern.crime.offense.burglary:
     text: "Ур. 1: Взлом и кража"
   modern.crime.offense.burglary.desc:
-    text: "Проникновение со взломом (тяжкое имущ., 3 мес., 14 нагр.)."
+    text: "Проникновение со взломом (тяжкое имущ., 3 мес., 14 нагрузки)."
   modern.crime.offense.auto_theft:
     text: "Ур. 1: Угон транспорта"
   modern.crime.offense.auto_theft.desc:
-    text: "Угон и сбыт автомобиля (имущ. статья, 4 мес., 16 нагр.)."
+    text: "Угон и сбыт автомобиля (имущ. статья, 4 мес., 16 нагрузки)."
   modern.crime.offense.street_robbery:
     text: "Ур. 1: Уличный грабёж"
   modern.crime.offense.street_robbery.desc:
-    text: "Высокий риск ареста и травм (насильственная статья, 4 мес., 14 нагр.)."
+    text: "Высокий риск ареста и травм (насильственная статья, 4 мес., 14 нагрузки)."
   modern.crime.offense.fence_goods:
     text: "Ур. 2: Скупка и сбыт краденого"
   modern.crime.offense.fence_goods.desc:
-    text: "Оборот с маржой 35-60% (+хвост проверки на 6 мес., 20 нагр.)."
+    text: "Оборот с маржой 35-60% (+хвост проверки на 6 мес., 20 нагрузки)."
   modern.crime.offense.smuggling_run:
     text: "Ур. 2: Контрабандный рейс"
   modern.crime.offense.smuggling_run.desc:
-    text: "Провоз через границу (ставка под риском конфискации, 24 нагр.)."
+    text: "Провоз через границу (ставка под риском конфискации, 24 нагрузки)."
   modern.crime.offense.underground_racket:
     text: "Ур. 2: Подпольная точка"
   modern.crime.offense.underground_racket.desc:
-    text: "Ежемесячный теневой доход (+5 розыск/мес., риск облавы 22%/год, 22 нагр.)."
+    text: "Ежемесячный теневой доход (+5 розыск/мес., риск облавы 22%/год, 22 нагрузки)."
   modern.crime.offense.corporate_embezzlement:
     text: "Ур. 3: Корпоративная растрата"
   modern.crime.offense.corporate_embezzlement.desc:
-    text: "Вывод средств с фирмы (+риск внутреннего аудита 50%/год, 12 нагр.)."
+    text: "Вывод средств с фирмы (+риск внутреннего аудита 50%/год, 12 нагрузки)."
   modern.crime.offense.insider_trading:
     text: "Ур. 3: Инсайдерская торговля"
   modern.crime.offense.insider_trading.desc:
-    text: "Опережение рыночных новостей (+риск ретроспективной проверки 24%/год, 10 нагр.)."
+    text: "Опережение рыночных новостей (+риск ретроспективной проверки 24%/год, 10 нагрузки)."
   modern.crime.offense.shell_tax_fraud:
     text: "Ур. 3: Налоговая схема через пустышку"
   modern.crime.offense.shell_tax_fraud.desc:
-    text: "Сокрытие налогов бизнеса или офшора (+риск аудита 28%/год, 14 нагр.)."
+    text: "Сокрытие налогов бизнеса или офшора (+риск аудита 28%/год, 14 нагрузки)."
   modern.crime.class.misdemeanor:
     text: "Проступок"
   modern.crime.class.felony_property:
@@ -7998,9 +8002,9 @@ strings:
   modern.story.uni_crossroads_adult.body:
     text: "Вечерние программы, корпоративное обучение и гранты для взрослых открывают окно для получения диплома без полной потери дохода."
   modern.story.uni_crossroads.choice_apply:
-    text: "Открыть выбор программ и вузов [U]"
+    text: "Открыть выбор программ и вузов"
   modern.story.uni_crossroads.choice_scholarship:
-    text: "Запросить стипендиальный грант и открыть [U]"
+    text: "Запросить стипендиальный грант и открыть программы"
   modern.story.uni_crossroads.choice_work:
     text: "Отложить учёбу и сосредоточиться на работе"
   modern.story.campus_midterm_crunch.title:
@@ -9129,17 +9133,17 @@ strings:
   modern.preview.renovate_dur_cost:
     text: "{{.Months}} мес. ({{.Cost}})"
   modern.preview.bw_mo:
-    text: "{{.BW}} нагр./мес."
+    text: "{{.BW}} нагрузки/мес."
   modern.preview.minus_bw_mo:
-    text: "-{{.BW}} нагр./мес."
+    text: "-{{.BW}} нагрузки/мес."
   modern.preview.plus_6_bw_mo:
-    text: "+6 нагр./мес."
+    text: "+6 нагрузки/мес."
   modern.preview.plus_10_bw:
-    text: "+10 нагр."
+    text: "+10 нагрузки"
   modern.preview.bw_val:
-    text: "{{.BW}} нагр."
+    text: "{{.BW}} нагрузки"
   modern.preview.bw_signed:
-    text: "{{.BW}} нагр."
+    text: "{{.BW}} нагрузки"
   modern.preview.apr_pct:
     text: "{{.Rate}}% годовых"
   modern.preview.plus_1_partner:
@@ -9203,7 +9207,7 @@ strings:
   modern.preview.apprentice_after:
     text: "{{.Duration}} ({{.Stipend}}/мес.)"
   modern.preview.apprentice_delta:
-    text: "38 нагр. · оплата"
+    text: "38 нагрузки · оплата"
   modern.preview.minus_3_stress:
     text: "-3 стресс"
   modern.preview.alimony_dur:
@@ -9845,7 +9849,7 @@ strings:
   modern.err.cmd.interview_in_progress:
     text: "Завершите текущее собеседование перед подачей на новую вакансию."
   modern.err.cmd.max_self_managed_biz:
-    text: "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора [G] или откройте бизнес с директором [M]."
+    text: "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора или откройте бизнес с директором."
   modern.err.cmd.already_residing_city:
     text: "Вы уже живёте в этом городе."
   modern.err.cmd.no_active_spouse:
@@ -9955,7 +9959,7 @@ strings:
   modern.err.cmd.contact_cap_28:
     text: "Достигнут лимит активных несемейных контактов (28)."
   modern.err.cmd.requires_valid_visa:
-    text: "Для переезда в эту страну требуется действующая виза, ВНЖ или союз свободного въезда (нажмите [V])."
+    text: "Для переезда в эту страну требуется действующая виза, ВНЖ или союз свободного въезда (откройте «Визы и переезд»)."
   modern.err.cmd.entry_restricted:
     text: "Въезд ограничен из-за санкций или действующего запрета на въезд."
   modern.err.cmd.skilled_work_qual:
@@ -10873,7 +10877,7 @@ strings:
   ui.v2232.hof_filter_bar:
     text: "Фильтр [F]: %s | Сорт. [S]: %s | Записей: %d"
   ui.v2232.hof_details:
-    text: "Детали: Дети %d · Страны %d · Бизнесы %d · Макс. обр. %.0f · Макс. реп. %.0f · Стаж %dм"
+    text: "Детали: Дети %d · Страны %d · Бизнесы %d · Макс. образование %.0f · Макс. репутация %.0f · Стаж %d мес."
   ui.v2232.hof_footer_tabs:
     text: " · [Tab] Трофеи/Сравнение"
   ui.v2232.chron_no_selection:
@@ -11059,7 +11063,7 @@ strings:
   modern.prereq.moneylender_arrears:
     text: "Просрочка по займу"
   modern.prereq.moneylender_max_one:
-    text: "Максимум 1 активный займ"
+    text: "Максимум 1 активный кредит"
   modern.prereq.dti_cap_85:
     text: "Лимит долговой нагрузки (85%)"
   modern.prereq.co_owner_cash:

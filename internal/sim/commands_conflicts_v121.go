@@ -606,7 +606,7 @@ func (h *draftPrenupHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}
 	ratioMet := (pNW <= 0 && aNW >= 1_000_000) || (pNW > 0 && aNW > pNW*3) || (aNW > 0 && pNW > aNW*3)
 	if !ratioMet && !hasAsset {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: ">3x NW / Asset", PrereqTextRU: ">3x казн./актив", Detail: "prenup_threshold"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.prenup_assets_3x", Detail: "prenup_threshold"}
 	}
 
 	fee := prenupDraftFee(state, city, cc)
@@ -684,17 +684,22 @@ func (h *separateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, err
 	}
 	var chosen *kernel.Relation
-	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
-		sp := state.Entities.Get(edge.OtherEnd(actor.ID))
-		if sp == nil || !sp.Alive {
-			continue
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range state.Graph.Outgoing(actor.ID, kind) {
+			sp := state.Entities.Get(edge.OtherEnd(actor.ID))
+			if sp == nil || !sp.Alive {
+				continue
+			}
+			st := modern.RelationStage(edge)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			if p.SpouseID == 0 || sp.ID == p.SpouseID {
+				chosen = state.Graph.Get(edge.ID)
+				break
+			}
 		}
-		st := modern.RelationStage(edge)
-		if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
-			continue
-		}
-		if p.SpouseID == 0 || sp.ID == p.SpouseID {
-			chosen = state.Graph.Get(edge.ID)
+		if chosen != nil {
 			break
 		}
 	}

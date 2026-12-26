@@ -567,13 +567,11 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		lifespan := fmt.Sprintf("%d–%d", startYear, endYear)
 		causeTxt := ""
 		if anc.DeathCauseKey != "" {
-			causeTxt = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+anc.DeathCauseKey, nil))
+			causeTxt = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.death_cause."+anc.DeathCauseKey, nil), anc.EntityID, 0)
 		}
 		careerTxt := ""
-		if anc.PeakCareerDefID != "" && e.Bundle != nil {
-			if cDef, okC := e.Bundle.Careers[anc.PeakCareerDefID]; okC {
-				careerTxt = e.RenderTextRef(lang, kernel.NewTextRef(cDef.NameKey, nil))
-			}
+		if anc.PeakCareerDefID != "" {
+			careerTxt = e.ResolveCareerRoleLabelForEntity(lang, anc.PeakCareerDefID, "", anc.EntityID)
 		}
 		countryName := anc.CountryISO3
 		if anc.CountryISO3 != "" {

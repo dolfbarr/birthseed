@@ -397,9 +397,44 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 
 	if p.TargetCountryID != p.FromCountryID {
 		h.eng.checkBorderDraftEvasionArrest(ctx, actor, &pc, p.TargetCountryID)
+		// V32-SIM-18: Convert incompatible domestic full-time on-campus degrees on cross-border relocation.
+		targetISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+		if targetISO != "" && len(pc.EnrolledDegrees) > 0 {
+			for i := range pc.EnrolledDegrees {
+				ed := &pc.EnrolledDegrees[i]
+				if ed.CountryISO3 != "" && !strings.EqualFold(ed.CountryISO3, targetISO) && ed.StudyMode != modern.StudyModeOpenUniversity {
+					ed.StudyMode = modern.StudyModeOpenUniversity
+				}
+			}
+			pc.SyncEnrolledDegrees(pc.EnrolledDegrees)
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
 	}
 	if tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID); p.TargetCountryID != p.FromCountryID && p.AccompanyFamily && len(collectAccompanyingFamilyIDsForISO(ws, ctx.Components, p.ActorID, tISO)) > 0 {
-		moveAccompanyingFamily(ctx, p.ActorID, &pc, tISO, p.TargetCountryID, p.TargetCityID)
+		// V32-SIM-18: Honor PartnerMoveOdds roll before relocating the partner on international family moves.
+		skipPartnerID := kernel.EntityID(0)
+		if p.PartnerID != 0 && p.PartnerPlan == "move_together" {
+			rng := kernel.SplitRNG(ws.Seed, "relocate_partner", p.PartnerID, ws.Clock.Tick)
+			pRel := ws.Graph.Get(p.PartnerRelID)
+			if rng.Float64() >= p.PartnerMoveOdds {
+				skipPartnerID = p.PartnerID
+				if pRel != nil {
+					if pRel.Meta == nil {
+						pRel.Meta = make(map[string]float64)
+					}
+					modern.SetRelationTag(pRel, "ldr")
+					pRel.Meta[modern.MetaStrain] = clampFloat(pRel.Meta[modern.MetaStrain]+6, 0, 100)
+				}
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.partner_declined_move", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.PartnerID)}), nil)
+			} else if pRel != nil {
+				if pRel.Meta == nil {
+					pRel.Meta = make(map[string]float64)
+				}
+				pRel.Meta[modern.MetaStrain] = clampFloat(pRel.Meta[modern.MetaStrain]+12, 0, 100)
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.partner_moved_together", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.PartnerID)}), nil)
+			}
+		}
+		moveAccompanyingFamilyExcluding(ctx, p.ActorID, &pc, tISO, p.TargetCountryID, p.TargetCityID, skipPartnerID)
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	} else if p.PartnerID != 0 {
 		if pRel := ws.Graph.Get(p.PartnerRelID); pRel != nil {
@@ -546,9 +581,21 @@ func cleanupActorCityRelocationHousingAndJob(
 	}
 	if severJob {
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, activeCar, ws.Clock.Tick, 0)
+		// V32-SIM-17 & V32-SIM-18: Decrement old employer headcount, forfeit unvested RSUs, and tag former_boss.
+		if empEnt := ws.Entities.Get(activeCar.EmployerID); empEnt != nil && empEnt.Alive {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, comps, modern.CompFirm); hasF && fc.Headcount > 1 {
+				fc.Headcount--
+				_ = kernel.SetComponent(empEnt, comps, modern.CompFirm, fc)
+			}
+		}
+		forfeitActiveRSUs(ws, actor.ID, activeCar.EmployerID)
+		for _, br := range ws.Graph.Outgoing(actor.ID, kernel.RelBoss) {
+			modern.SetRelationTag(br, "former_boss")
+		}
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
 			ws.Graph.Remove(edge.ID)
 		}
+		pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-activeCar.BandwidthCost, 0)
 		activeCar.EmployerID = 0
 		activeCar.MonthlySalary = 0
 		activeCar.BaseMonthlySalary = 0

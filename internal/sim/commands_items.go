@@ -238,7 +238,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		maxDebt, _ := kernel.MulDiv(qualIncome, 45, 100)
 		if monthlyPmt+existingDebt > maxDebt {
 			return ActionPlan{}, &ActionBlockedError{
-				Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/ПДН",
+				Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.income_dti",
 				Detail: "auto loan fails 45% DTI underwriting",
 			}
 		}

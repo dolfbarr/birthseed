@@ -93,7 +93,7 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 	// Win primary for player's own party (high boost) and declare candidacy with real KindPerson rivals.
 	wonPrimary := false
 	for i := 0; i < 10 && !wonPrimary; i++ {
-		ws.Clock.Tick++
+		ws.Clock.Tick += 12
 		civicMustApply(t, eng, sim.CmdContestPrimary, sim.ContestPrimaryPayload{PartyID: playerPartyID, TargetRole: modern.OfficeRoleGovernor, TargetRung: 3})
 		pcChk, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 		if pcChk.CivicOffice != nil && pcChk.CivicOffice.PrimaryWon && len(pcChk.CivicOffice.CampaignRivalIDs) >= 2 {

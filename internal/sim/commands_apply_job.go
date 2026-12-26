@@ -57,10 +57,10 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		minCareerAge = cdef.MinAge
 	}
 	if pc.AgeYears < minCareerAge {
-		return ActionPlan{}, fmt.Errorf("%w: available from age %d", ErrInvalidCommand, minCareerAge)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: minCareerAge, Detail: fmt.Sprintf("available from age %d", minCareerAge)}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot apply for employment while incarcerated"}
 	}
 	if pc.Retired {
 		return ActionPlan{}, &ActionBlockedError{
@@ -80,10 +80,10 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		hcPtr = &hcAct
 	}
 	if cdef.ID == "field_technician" && modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
-		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "physical field role incompatible with mobility condition"}
 	}
 	if pc.ActiveInterview != nil {
-		return ActionPlan{}, fmt.Errorf("%w: interview already in progress", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "interview already in progress"}
 	}
 	targetCityID := p.TargetCityID
 	if targetCityID == 0 {
@@ -108,7 +108,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	hobAct := h.eng.actorHobbies(state, actor)
 	techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")
 	if cdef.RequiredDegree != "" && !techWaiver && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", tCC.ISO3, hasMeister) {
-		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("requires degree %q", cdef.RequiredDegree)}
 	}
 	mm := modern.EvaluateCareerMajorMatchWithFaculties(cdef, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister, h.eng.Bundle.FacultyList())
 	if mm.HardBlocked {
@@ -116,7 +116,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		if len(cdef.RequiredMajors) > 0 {
 			reqMaj = cdef.RequiredMajors[0]
 		}
-		return ActionPlan{}, fmt.Errorf("%w: requires regulated faculty %q", ErrInvalidCommand, reqMaj)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("requires regulated faculty %q", reqMaj)}
 	}
 	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
 		// v2.17.0 G4: >= 60m Military Aviator flight duty grants direct ATPL eligibility for commercial airline roles.
@@ -124,7 +124,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			(cdef.ID == "commercial_first_officer" || cdef.ID == "airline_captain") &&
 			modern.HasMilitaryAviatorATPLCredit(pc.Military)
 		if !aviatorATPLBypass {
-			return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("requires license %q in %s", cdef.RequiredCredTag, tCC.ISO3)}
 		}
 	}
 	if cdef.RequireCleanRecord && len(pc.CriminalRecord) > 0 {
@@ -180,7 +180,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", tCC.ISO3, hasMeister)
 		coachMo := modern.CoachingMonthsFromHistory(effHist)
 		if okGate, reason := modern.MeetsHobbyCareerGate(cdef.ID, pc.AgeYears, rep, pc.Innate.Normalized().Charisma, hasBach, mobImp, coachMo, hobAct); !okGate {
-			return ActionPlan{}, fmt.Errorf("%w: %s", ErrInvalidCommand, reason)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: reason}
 		}
 	}
 
@@ -192,26 +192,26 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	switch remoteTier {
 	case modern.RemoteOnsite:
 		if targetCityID != pc.ResidenceCityID {
-			return ActionPlan{}, fmt.Errorf("%w: onsite role requires residing in target city", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "onsite role requires residing in target city"}
 		}
 	case modern.RemoteDomestic:
 		if tCity.CountryID != pc.ResidenceCountryID {
-			return ActionPlan{}, fmt.Errorf("%w: domestic remote role requires residing in employer country", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "domestic remote role requires residing in employer country"}
 		}
 	case modern.RemoteRegional:
 		if cdef.RemoteTier != modern.RemoteRegional && cdef.RemoteTier != modern.RemoteGlobal {
-			return ActionPlan{}, fmt.Errorf("%w: role %q is not eligible for regional remote", ErrInvalidCommand, cdef.ID)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("role %q is not eligible for regional remote", cdef.ID)}
 		}
 		tzDiff := tCC.TZOffset - resCC.TZOffset
 		if tzDiff < 0 {
 			tzDiff = -tzDiff
 		}
 		if tzDiff > 6 {
-			return ActionPlan{}, fmt.Errorf("%w: regional remote exceeds max timezone gap (%dh > 6h)", ErrInvalidCommand, tzDiff)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("regional remote exceeds max timezone gap (%dh > 6h)", tzDiff)}
 		}
 	case modern.RemoteGlobal:
 		if cdef.RemoteTier != modern.RemoteGlobal {
-			return ActionPlan{}, fmt.Errorf("%w: role %q is not eligible for global remote", ErrInvalidCommand, cdef.ID)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("role %q is not eligible for global remote", cdef.ID)}
 		}
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: invalid remote_tier %q", ErrInvalidCommand, remoteTier)
@@ -239,7 +239,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 	if firmID == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: no hiring firm in sector %q for city %d", ErrInvalidCommand, cdef.SectorID, targetCityID)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("no hiring firm in sector %q for city %d", cdef.SectorID, targetCityID)}
 	}
 	salaryMult := 1.0
 	if remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic {
