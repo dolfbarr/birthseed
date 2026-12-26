@@ -14,6 +14,21 @@ async function getCurrentMonth(page) {
   return m ? Number(m[1]) : 0;
 }
 
+async function pausePlaySafely(page) {
+  await expect.poll(async () => {
+    if (await page.locator('#dlg-interrupt').isVisible()) {
+      await dismissInterruptIfOpen(page);
+    }
+    if ((await page.locator('#lbl-play').textContent()) !== 'Play') {
+      await page.locator('#btn-play').click({ timeout: 2_000 }).catch(() => {});
+    }
+    if (await page.locator('#dlg-interrupt').isVisible()) {
+      await dismissInterruptIfOpen(page);
+    }
+    return (await page.locator('#lbl-play').textContent()) === 'Play' && !(await page.locator('#dlg-interrupt').isVisible());
+  }, { timeout: 10_000 }).toBe(true);
+}
+
 test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chronicle & Modal Backdrops', () => {
   test('Play advances cleanly, Decision Interrupt modal resolves via key 1 and auto-resumes Play, and Autopilot advances through interrupts', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -72,12 +87,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await expect.poll(() => getCurrentMonth(page), { timeout: 12_000 }).toBeGreaterThan(monthAtInterrupt);
 
     // Pause manual Play before testing Autopilot auto-start (clear any interrupt that fired on resume).
-    await dismissInterruptIfOpen(page);
-    if ((await page.locator('#lbl-play').textContent()) === 'Pause') {
-      await page.locator('#btn-play').click();
-      await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
-    }
-    await dismissInterruptIfOpen(page);
+    await pausePlaySafely(page);
     await assertNoRawErrorsOrCodes(page, 'After Play + Interrupt');
 
     // 3. Toggling Autopilot ON auto-starts Play and visibly advances multiple months through interrupts without stalling!
@@ -97,11 +107,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await assertNoRawErrorsOrCodes(page, 'During Autopilot');
 
     // Stop Play FIRST so turning Autopilot off at 16x cannot race with an incoming Decision Interrupt!
-    if ((await page.locator('#lbl-play').textContent()) !== 'Play') {
-      await page.locator('#btn-play').click();
-      await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
-    }
-    await dismissInterruptIfOpen(page);
+    await pausePlaySafely(page);
     await page.locator('#btn-autopilot').click();
     await expect(page.locator('#btn-autopilot')).not.toHaveClass(/cmd-primary/, { timeout: 5_000 });
   });
