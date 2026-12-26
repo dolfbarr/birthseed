@@ -1970,6 +1970,7 @@ const PAUSED_QUEUEABLE_COMMANDS = new Set([
 ]);
 
 export async function queuePlannedAction(type, payload, opts = {}) {
+  state.lastCommandError = '';
   try {
     const res = await rpc('sim.queue_action', {
       type,
@@ -1999,7 +2000,9 @@ export async function queuePlannedAction(type, payload, opts = {}) {
     if (e && (e.code === -32601 || /unknown method|not found/i.test(String(e.message || '')))) {
       return null;
     }
-    showToast(formatRPCError(e, state.lang), true);
+    const errMsg = formatRPCError(e, state.lang);
+    state.lastCommandError = errMsg;
+    showToast(errMsg, true);
     return false;
   }
 }
@@ -2022,7 +2025,9 @@ export async function cancelQueuedAction(id) {
     await refreshBundle();
     return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const errMsg = formatRPCError(e, state.lang);
+    state.lastCommandError = errMsg;
+    showToast(errMsg, true);
     return false;
   }
 }
@@ -2030,6 +2035,7 @@ export async function cancelQueuedAction(id) {
 // UP-67: High-Signal Notifications — applyCommand() is SILENT by default!
 // Surfaces toast + Notification History entry only on server res.notice, explicit opts.notify, or errors.
 export async function applyCommand(type, payload, opts = {}) {
+  state.lastCommandError = '';
   if (type === '__save_prefs__') {
     await savePrefs(payload || {});
     renderAll({ forceCenter: true });
@@ -2073,7 +2079,9 @@ export async function applyCommand(type, payload, opts = {}) {
     }
     return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const errMsg = formatRPCError(e, state.lang);
+    state.lastCommandError = errMsg;
+    showToast(errMsg, true);
     return false;
   }
 }
@@ -2218,7 +2226,9 @@ export async function advanceTicks(ticks) {
     return true;
   } catch (e) {
     stopAutoPlay(false);
-    showToast(formatRPCError(e, state.lang), true);
+    const errMsg = formatRPCError(e, state.lang);
+    state.lastCommandError = errMsg;
+    showToast(errMsg, true);
     return false;
   } finally {
     state.advanceInFlight = false;

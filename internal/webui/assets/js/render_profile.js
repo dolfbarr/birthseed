@@ -2795,7 +2795,7 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
         <div>
           <div class="footer-btn-group">
             <span class="pill pill-subtle">${esc(spotlightTag)}</span>
-            ${primaryPartner && Number(primaryPartner.compatibility || 0) > 0 ? `<span class="pill pos">${Math.round(primaryPartner.compatibility)}% ${esc(ru ? 'совм.' : 'Match')}</span>` : ''}
+            ${primaryPartner && Number(primaryPartner.compatibility || 0) > 0 ? `<span class="pill pos">${esc(ru ? 'Совместимость' : 'Compatibility')} ${Math.round(primaryPartner.compatibility)}%</span>` : ''}
             ${showDating ? `<span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? (ru ? 'Анкета: Активна' : 'Dating: Active') : (ru ? 'Анкета: На паузе' : 'Dating: Paused'))}</span>` : ''}
           </div>
           <strong class="card-title u-pointer" ${primaryPartner ? `data-open-dossier="${esc(String(primaryPartner.person_id || 0))}"` : ''}>
@@ -2854,13 +2854,13 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
             <span class="meta-inline">${esc(formatAge(c.age_years || 0, extra.lang || state.lang))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
           </span>
           <span class="footer-btn-group">
-            ${c.alive !== false && !isBloodRel && compat > 0 ? `<span class="pill ${compatCls}" title="${esc(resolveText(c.compat_tier_text, ''))}">${compat}%</span>` : ''}
+            ${c.alive !== false && !isBloodRel && compat > 0 ? `<span class="pill ${compatCls}" title="${esc(resolveText(c.compat_tier_text, ''))}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
             <span class="pill ${romanceRels.has(c.relation) ? 'pill-accent' : ''}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
           </span>
         </div>
         ${c.alive !== false ? `
           <div class="kv-row small-note muted">
-            <span>${esc(ru ? 'Доверие' : 'Closeness')} ${trustPct}%${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(c.romance)}%` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
+            <span>${esc(ru ? 'Доверие' : 'Closeness')} ${trustPct}%${!isBloodRel && compat > 0 ? ` · ${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%` : ''}${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(c.romance)}%` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
             <button class="link-btn" data-open-dossier="${esc(String(c.person_id || 0))}" type="button">${esc(ru ? 'Досье' : 'Dossier')}</button>
           </div>
           <div class="bar-track"><div class="bar-fill accent" style="width:${trustPct}%"></div></div>

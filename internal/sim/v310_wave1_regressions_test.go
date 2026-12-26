@@ -536,6 +536,21 @@ func TestV310PT17PT26PT27PT28PT41PoliticsEducationAndJobBoard(t *testing.T) {
 	if !foundSA70 {
 		t.Fatal("SA-70: expected injected layoff interrupt in WireInterrupts")
 	}
+
+	// SA-73: Uncredentialed / low-reputation citizen cannot simply apply for Minister of Finance (Rung 4 Cabinet).
+	ws.PendingInterrupts = nil
+	actor.BaseStats["core:stat:reputation"] = 12
+	pcCiv, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcCiv.AgeYears = 35
+	pcCiv.EarnedDegrees = nil
+	pcCiv.Degrees = nil
+	pcCiv.CivicOffice = nil
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcCiv)
+	cabRaw, _ := sim.MarshalPayload(sim.ApplyCivicAppointmentPayload{TargetRung: 4, TargetRole: modern.OfficeRoleCabinet, Portfolio: modern.CabinetFinance})
+	cabPrev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdApplyCivicAppointment, Payload: cabRaw})
+	if cabPrev.Valid {
+		t.Fatal("SA-73: uncredentialed low-reputation citizen must NOT be eligible for Minister of Finance")
+	}
 }
 
 func TestV310SYS04FXProgressRingsNPCGenderAndWireDTOs(t *testing.T) {

@@ -654,4 +654,57 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   assert.match(crBody.innerHTML, /Валюта займа/, 'SA-71: Credit modal preview shows loan currency row');
   assert.match(crBody.innerHTML, /Шанс одобрения/, 'SA-71: Credit modal preview shows approval odds row');
   assert.match(crBody.innerHTML, /₴/, 'SA-71: Credit modal presets include active local currency symbol');
+
+  // SA-72: Relocation modal does NOT mistake tourist visa-free ("Без виз") for permanent relocation eligibility and renders inline #relocate-modal-error
+  const { openRelocateCountryModal } = await import('../../internal/webui/assets/js/render_center.js');
+  const relDlg = doc._makeNode('dialog', 'dlg-relocate-country');
+  relDlg.showModal = () => { relDlg.open = true; };
+  relDlg.close = () => { relDlg.open = false; };
+  doc._makeNode('strong', 'dlg-relocate-country-title');
+  const relBody = doc._makeNode('div', 'relocate-country-modal-body');
+  openRelocateCountryModal(
+    {
+      iso3: 'DEU',
+      name: 'Германия',
+      visa_status: 'Без виз',
+      active_visas: [],
+      cities: [{ def_id: 'world:city:deu_berlin', name: 'Берлин', col_index: 105 }],
+    },
+    { meta: { is_citizen: false, relocate_cities: [] }, items: [] },
+    () => true,
+  );
+  assert.match(relBody.innerHTML, /id="relocate-modal-error"/, 'SA-72: Relocation modal includes inline error alert container');
+  assert.match(relBody.innerHTML, /Нужна виза/, 'SA-72: Tourist visa-free ("Без виз") must NOT falsely unlock permanent relocation button');
+  assert.doesNotMatch(relBody.innerHTML, /data-rel-city-id/, 'SA-72: Berlin must be locked with visa requirement until residence visa is held');
+
+  // SA-74 & SA-75: Relationships display explicit Совместимость label & Death modal localizes peer ISO3 and avoids monospace on prose cells
+  const { renderRelationshipsDatingView: renderRelSA74 } = await import('../../internal/webui/assets/js/render_profile.js');
+  const relWrapSA74 = doc._makeNode('div', 'rel-sa74-wrap');
+  state.lang = 'ru';
+  renderRelSA74(
+    relWrapSA74,
+    { meta: { dating_profile: { active: false } }, items: [{ person_id: 99, name: 'Анна', relation: 'partner', relation_text: 'Партнёр', alive: true, age_years: 26, strength: 82, compatibility: 88 }] },
+    [{ entity_id: '99', name: 'Анна', relation: 'partner', alive: true, age_years: 26, strength: 82, compatibility: 88 }],
+    () => {},
+    { lang: 'ru' },
+  );
+  assert.match(relWrapSA74.innerHTML, /Совместимость 88%/, 'SA-74: Compatibility label explicitly shown on spotlight and contact card');
+  assert.doesNotMatch(relWrapSA74.innerHTML, /88% совм\./, 'SA-74: Cryptic совм. abbreviation removed');
+
+  const { renderDeathModal: renderDeathSA75 } = await import('../../internal/webui/assets/js/render_center.js');
+  const deathBodySA75 = doc._makeNode('div', 'death-summary-body');
+  renderDeathSA75(
+    { meta: { full_name: 'София', age_years: 83, death_cause: 'Естественные причины', final_nw: { formatted: '€2,429.74' }, peak_nw: { formatted: '€2,429.74' } }, items: [] },
+    {
+      meta: {
+        summary_note: 'Рождение: Украина',
+        farewells: ['Игорь Степанов (Муж): помнит вас.'],
+        cohort_peers: [{ name: 'Селамавит Кебеде', country_iso3: 'ETH', summary_text: 'Стойкость.' }],
+      },
+      items: [{ label: 'Неравенство', actor_value: '0.27', benchmark_text: 'Низкое неравенство', delta_text: 'Украина', source_note: 'ВБ' }],
+    },
+    () => {},
+  );
+  assert.doesNotMatch(deathBodySA75.innerHTML, /<td class="num">Низкое неравенство/, 'SA-75: Text-only reflection benchmark cells must NOT get monospace .num class');
+  assert.doesNotMatch(deathBodySA75.innerHTML, /· ETH —/, 'SA-75: Cohort peer ISO3 must be localized instead of raw ETH');
 });

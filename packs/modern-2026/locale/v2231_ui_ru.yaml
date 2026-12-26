@@ -1548,3 +1548,7 @@ strings:
     text: "Отменено запланированное действие: {{Action}}."
   modern.chron.planned_action_skipped:
     text: "Запланированное действие не удалось выполнить в новом месяце: {{Action}}."
+  modern.chron.planned_action_skipped_reason:
+    text: "Запланированное действие не удалось выполнить: {{Action}} ({{Reason}})."
+  modern.prereq.residence_visa:
+    text: "Виза или ВНЖ"
