@@ -2059,6 +2059,8 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	ws := ctx.State
 	actor := ws.Entities.Get(p.ActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	wasActive := pc.JobSearchActive
+	filterChanged := pc.JobSearchTargetTrack != p.TargetTrack || pc.JobSearchTargetBranch != p.TargetBranch || pc.JobSearchRemotePref != p.RemotePref
 	pc.JobSearchActive = p.Active
 	pc.NotSeekingJob = p.NotSeekingJob
 	pc.JobSearchTargetTrack = p.TargetTrack
@@ -2066,7 +2068,14 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	pc.JobSearchRemotePref = p.RemotePref
 	if !p.Active {
 		pc.JobSearchMonthsActive = 0
-		pc.JobBoardDefIDs = nil
+		if wasActive || p.NotSeekingJob {
+			// Stopping an active search or opting out clears stale board listings.
+			pc.JobBoardDefIDs = nil
+		} else if filterChanged {
+			// Browsing track/branch filters while inactive refreshes the filtered preview board.
+			activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+			h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search_filter")
+		}
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
