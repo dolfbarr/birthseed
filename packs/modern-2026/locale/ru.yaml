@@ -9298,6 +9298,12 @@ strings:
     text: "Максимум 2 дела"
   modern.prereq.legal_standing:
     text: "Основание для иска"
+  modern.prereq.living_child:
+    text: "Живой ребёнок"
+  modern.prereq.owned_business:
+    text: "Собственный бизнес"
+  ui.timeline.scenario_prefix:
+    text: "Сценарий"
   modern.err.requires_prereq:
     text: "Требуется: {{.Label}}."
   modern.err.unavailable:
@@ -9716,6 +9722,92 @@ strings:
     text: "По этому патенту уже запущен спин-аут."
   modern.err.cmd.spinout_min_seed:
     text: "Стартовый капитал ниже минимального порога для запуска спин-аута."
+  modern.err.cmd.biz_min_seed:
+    text: "Стартовый капитал должен быть не менее {{.Amount}}."
+  modern.err.cmd.down_payment_pct:
+    text: "Требуется первоначальный взнос не менее {{.Pct}}%."
+  modern.err.cmd.child_not_found:
+    text: "Требуется выбрать живого ребёнка."
+  modern.err.cmd.childcare_already_active:
+    text: "Этот формат ухода за детьми уже активен."
+  modern.err.cmd.requires_owned_business:
+    text: "Требуется владеть действующим бизнесом."
+  modern.err.cmd.hobby_pro_rookie_age:
+    text: "Новичковый порог в профессиональном спорте — до 26 лет."
+  modern.err.cmd.hobby_para_sports_78:
+    text: "Требуется навык параспорта >= 78."
+  modern.err.cmd.hobby_sports_78:
+    text: "Требуется навык спорта >= 78."
+  modern.err.cmd.hobby_pro_standing:
+    text: "Требуется опыт про-атлета, навык спорта >= 78 и физическая пригодность."
+  modern.err.cmd.hobby_youth_coach:
+    text: "Нужен опыт про-атлета или элитной юниорской сборной + диплом бакалавра."
+  modern.err.cmd.hobby_club_coach:
+    text: "Нужна карьера про-игрока основы или от 5 лет тренерского стажа."
+  modern.err.cmd.hobby_national_coach:
+    text: "Нужен стаж старшего тренера, Репутация >= 55 и Харизма >= 12."
+  modern.err.cmd.hobby_arts_72:
+    text: "Требуется возраст от 18 лет и навык творчества >= 72."
+  modern.err.cmd.hobby_arts_72_work1:
+    text: "Требуется навык творчества >= 72 и хотя бы 1 опубликованная работа."
+  modern.err.cmd.hobby_arts_72_work2:
+    text: "Требуется навык творчества >= 72 и не менее 2 опубликованных работ."
+  modern.err.cmd.hobby_cultural_icon:
+    text: "Требуется навык творчества >= 72, 4+ работы и Репутация >= 65."
+  modern.err.cmd.hobby_arts_55:
+    text: "Требуется возраст от 18 лет и навык творчества >= 55."
+  modern.err.cmd.hobby_arts_68_work1:
+    text: "Требуется навык творчества >= 68 и хотя бы 1 опубликованная работа."
+  modern.err.cmd.hobby_arts_78_work2:
+    text: "Требуется навык творчества >= 78 и не менее 2 опубликованных работ."
+  modern.err.cmd.hobby_arts_84_work4:
+    text: "Требуется навык творчества >= 84, 4+ работы и Репутация >= 60."
+  modern.err.cmd.hobby_dancer_corps:
+    text: "Требуется возраст 16–32 года и навык творчества или спорта >= 55."
+  modern.err.cmd.hobby_dancer_soloist:
+    text: "Требуется возраст 18–38 лет и навык творчества или спорта >= 70."
+  modern.err.cmd.hobby_dancer_director:
+    text: "Требуется возраст от 24 лет, навык творчества или спорта >= 72 и Репутация >= 40."
+  modern.err.cmd.hobby_idol_trainee:
+    text: "Требуется возраст 13–21 год и навык музыки или творчества >= 30."
+  modern.err.cmd.hobby_idol_member:
+    text: "Требуется возраст 15–32 года и навык музыки или творчества >= 55."
+  modern.err.cmd.hobby_idol_star:
+    text: "Требуется навык музыки или творчества >= 70 и Репутация >= 45."
+  modern.err.cmd.hobby_symphony_60:
+    text: "Требуется возраст от 18 лет и навык музыки >= 60."
+  modern.err.cmd.hobby_symphony_75:
+    text: "Требуется навык музыки >= 75."
+  modern.err.cmd.hobby_symphony_conductor:
+    text: "Требуется навык музыки >= 82 и Репутация >= 45."
+  modern.err.cmd.hobby_go_72:
+    text: "Требуется возраст от 16 лет и навык го >= 72."
+  modern.err.cmd.hobby_go_84:
+    text: "Требуется навык го >= 84."
+  modern.err.cmd.hobby_go_92:
+    text: "Требуется навык го >= 92 и хотя бы 1 медаль."
+  modern.err.cmd.hobby_chess_78:
+    text: "Требуется возраст от 18 лет и навык шахмат >= 78."
+  modern.err.cmd.hobby_chess_86:
+    text: "Требуется навык шахмат >= 86."
+  modern.err.cmd.hobby_chess_94:
+    text: "Требуется навык шахмат >= 94 и турнирная медаль."
+  modern.err.cmd.hobby_esports_age:
+    text: "Окно новичка в киберспорте — от 16 до 24 лет."
+  modern.err.cmd.hobby_esports_76:
+    text: "Требуется навык киберспорта >= 76."
+  modern.err.cmd.hobby_esports_80:
+    text: "Нужен про-статус киберспорта или медаль и навык киберспорта >= 80."
+  modern.err.cmd.hobby_esports_88:
+    text: "Требуется возраст до 29 лет, киберспорт >= 88 и 1+ медаль."
+  modern.err.cmd.hobby_esports_94:
+    text: "Требуется возраст до 30 лет, киберспорт >= 94, 2+ медали и Репутация >= 55."
+  modern.err.cmd.hobby_oss_74:
+    text: "Требуется навык программирования/робототехники >= 74 и 1+ медаль или публикация."
+  modern.err.cmd.hobby_bug_bounty_82:
+    text: "Требуется навык программирования >= 82 и хотя бы 1 турнирная медаль."
+  modern.err.cmd.hobby_tech_fellow_94:
+    text: "Требуется навык программирования/робототехники >= 94, 3+ медали и Репутация >= 60."
   modern.err.cmd.health_below_license_min:
     text: "Уровень здоровья ниже медицинского минимума для этой лицензии."
   modern.err.cmd.credential_eligibility:

@@ -41,6 +41,7 @@ type LaunchOptions struct {
 	BirthRegion                   string        // "" or "whole_world" (default, all 186), "europe", "asia", "africa", "americas", "mena", "core_6"
 	StartingAge                   int           // 0 (birth, default) or explicit starting age for adult scenarios
 	CountryISO3                   string        // optional override in custom_birth (e.g. "NGA", "DEU", "IND", "PAK")
+	InitialCitizenshipISO3        string        // optional origin citizenship override (e.g. "SYR" residing in "DEU") used for naming/heritage
 	CityDefID                     string        // optional override in custom_birth (e.g. "modern:city:lagos", "world:city:deu_munich")
 	StartingCashUSD               kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
 	StartingEducation             float64       // > 0 overrides starting education
@@ -780,6 +781,9 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		if opts.CountryISO3 == "" {
 			opts.CountryISO3 = def.Start.CountryISO3
 		}
+		if opts.InitialCitizenshipISO3 == "" && def.Start.CitizenshipISO3 != "" {
+			opts.InitialCitizenshipISO3 = def.Start.CitizenshipISO3
+		}
 		if opts.CityDefID == "" {
 			opts.CityDefID = def.Start.CityDefID
 		}
@@ -938,15 +942,21 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		ws.Clock.Tick = kernel.Tick(opts.BirthMonth - 1)
 	}
 	birthYear := resolveBirthYearFromEraOrClock(ws, opts.BirthEra, startAge)
-	lineage := buildBirthLineageV131(ws.Seed, cityID, ws.Clock.Tick, cc.ISO3, cityDefID, birthYear, opts)
+	nameISO3 := cc.ISO3
+	nameCityDefID := cityDefID
+	if citISO := strings.ToUpper(strings.TrimSpace(opts.InitialCitizenshipISO3)); citISO != "" && !strings.EqualFold(citISO, cc.ISO3) {
+		nameISO3 = citISO
+		nameCityDefID = ""
+	}
+	lineage := buildBirthLineageV131(ws.Seed, cityID, ws.Clock.Tick, nameISO3, nameCityDefID, birthYear, opts)
 	isFemPlayer := bioSex == modern.BioSexFemale
 	nameGuard := statsdb.NewNameGuard()
 	nameGuard.BlockedSubstrings = e.blockedNames
 	ident := statsdb.GenerateIdentityV2160(birthRNG, statsdb.NameGenRequest{
-		ISO3:               cc.ISO3,
+		ISO3:               nameISO3,
 		HeritageID:         modern.PrimaryEthnicity(lineage.ChildHer),
 		ReligionID:         string(lineage.PlayerRel),
-		CityDefID:          cityDefID,
+		CityDefID:          nameCityDefID,
 		PoolOverride:       lineage.ChildRoute.PoolID,
 		Sex:                bioSex,
 		BirthYear:          birthYear,

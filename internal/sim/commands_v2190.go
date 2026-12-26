@@ -577,7 +577,12 @@ func (h *manageSpecialNeedsCareHandler) Plan(state *kernel.WorldState, payload j
 	}
 	childID := kernel.EntityID(p.ChildID)
 	if childID == 0 || len(state.Graph.FindBetween(actor.ID, childID, kernel.RelChild)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: child not found", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Code:      "modern.err.cmd.child_not_found",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.living_child",
+			Detail:    "child not found",
+		}
 	}
 	switch p.Plan {
 	case modern.SpecialNeedsEarlyIntervention, modern.SpecialNeedsIEPAdvocacy,

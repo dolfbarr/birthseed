@@ -5,6 +5,7 @@ import {
   UI_COPY,
   $,
   showToast,
+  clearToasts,
   pushNotification,
   markAllNotificationsRead,
   updateNotificationBadge,
@@ -1095,7 +1096,11 @@ function applyLocalizedChromeLabels() {
     [6, ru ? 'Право и консалтинг' : 'Legal & Advisory'],
     [7, ru ? 'Оборона и аэрокосмос' : 'Defense & Aerospace'],
   ]);
-  setText('lbl-biz-launch-capital', ru ? 'Стартовый капитал (USD)' : 'Seed Capital (USD)');
+  const activeLocalCcy = String(
+    (state.bundle && state.bundle.overview && ((state.bundle.overview.cash_local && state.bundle.overview.cash_local.currency) || state.bundle.overview.currency))
+    || 'USD',
+  ).toUpperCase();
+  setText('lbl-biz-launch-capital', ru ? `Стартовый капитал (${activeLocalCcy})` : `Seed Capital (${activeLocalCcy})`);
   setText('lbl-biz-launch-gm', ru ? 'Нанять директора (снижает нагрузку владельца)' : 'Hire General Manager (reduces founder Load)');
   setText('btn-biz-launch-cancel', ru ? 'Отмена' : 'Cancel');
   setText('btn-biz-launch-submit', ru ? 'Открыть бизнес' : 'Launch Business');
@@ -1108,7 +1113,7 @@ function applyLocalizedChromeLabels() {
   setText('lbl-biz-lev-gm', ru ? 'Нанят генеральный директор' : 'General Manager Active');
   setText('btn-biz-levers-apply', ru ? 'Применить параметры' : 'Apply Levers');
   setText('lbl-biz-inject-hdr', ru ? 'Внести личный капитал' : 'Inject Owner Capital');
-  setText('btn-biz-inject-submit', ru ? 'Внести капитал (USD)' : 'Inject Capital (USD)');
+  setText('btn-biz-inject-submit', ru ? `Внести капитал (${activeLocalCcy})` : `Inject Capital (${activeLocalCcy})`);
 
   setText('dlg-confirm-title', ru ? 'Подтверждение действия' : 'Confirm Action');
   setText('btn-confirm-cancel', ru ? 'Отмена' : 'Cancel');
@@ -1876,9 +1881,13 @@ export async function refreshBundle() {
 }
 
 export async function resync() {
+  const prevTimelineId = state.timelineId;
   const res = await rpc('sim.resync', { lang: state.lang });
   state.headSeq = res.head_seq || 0;
   state.timelineId = res.timeline_id || state.timelineId;
+  if (prevTimelineId && state.timelineId && state.timelineId !== prevTimelineId) {
+    clearToasts();
+  }
   state.bundle = res.workstation;
   state.chronExhausted = false;
   if (res.workstation && Array.isArray(res.workstation.markets)) state.fullMarkets = res.workstation.markets;
@@ -2179,6 +2188,7 @@ export async function advanceTicks(ticks) {
 export async function loadTimeline(id) {
   try {
     stopAutoPlay(false);
+    clearToasts();
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.load', { timeline_id: id });
@@ -2231,6 +2241,7 @@ export async function createTimeline() {
   const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
     stopAutoPlay(false);
+    clearToasts();
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.create', { name, launch });
@@ -2258,6 +2269,7 @@ export async function startDemoPreset(presetSlug) {
   const cfg = map[presetSlug] || map.age35;
   try {
     stopAutoPlay(false);
+    clearToasts();
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.create', {
@@ -2287,6 +2299,7 @@ export async function refreshWeeklyChallenge() {
 export async function startChallenge(code = '') {
   try {
     stopAutoPlay(false);
+    clearToasts();
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('challenge.start', code ? { code } : {});
@@ -2697,6 +2710,7 @@ export async function submitLaunchNewWorld() {
   setButtonLoading(btn, true);
   try {
     stopAutoPlay(false);
+    clearToasts();
     state.historyPts = [];
     state.deathShownTick = -1;
     const mode = state.launchMode || 'random_birth';
@@ -2915,9 +2929,15 @@ export function openIdentityModal() {
   if (dlg && !dlg.open) dlg.showModal();
 }
 
-// Business Launch Modal (P0-1)
+// Business Launch Modal (P0-1 / SA-34)
 export function openBusinessLaunchModal() {
   stopAutoPlay(false);
+  const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  if ($('lbl-biz-launch-capital')) {
+    $('lbl-biz-launch-capital').textContent = ru ? `Стартовый капитал (${localCcy})` : `Seed Capital (${localCcy})`;
+  }
   const nameInp = $('biz-launch-name');
   if (nameInp) nameInp.value = '';
   const dlg = $('dlg-business-launch');
@@ -2948,6 +2968,11 @@ export function openBusinessLeversModal(biz, focusCapital = false) {
   stopAutoPlay(false);
   activeLeversBusiness = biz;
   const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const bizCcy = String(biz.currency || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  if ($('btn-biz-inject-submit')) {
+    $('btn-biz-inject-submit').textContent = ru ? `Внести капитал (${bizCcy})` : `Inject Capital (${bizCcy})`;
+  }
   if ($('biz-levers-summary')) {
     $('biz-levers-summary').textContent = `${biz.name} · ${ru ? 'Штат' : 'Staff'}: ${biz.headcount || 0}${biz.max_headcount ? `/${biz.max_headcount}` : ''}`;
   }

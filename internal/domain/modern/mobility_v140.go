@@ -115,6 +115,22 @@ var tier4Passports = map[string]bool{
 	"NER": true, "PSE": true,
 }
 
+// strictTouristVisaRequiredISOs enumerates destinations requiring advance tourist visas / e-visas
+// even for Tier-1/2 passports (unless the traveler holds local citizenship or shares a mobility bloc).
+var strictTouristVisaRequiredISOs = map[string]bool{
+	"AFG": true, "IRN": true, "RUS": true, "CHN": true, "NGA": true,
+	"SYR": true, "YEM": true, "ERI": true, "TKM": true, "LBY": true,
+	"SDN": true, "SSD": true, "COD": true, "CAF": true, "DZA": true,
+	"CUB": true, "VEN": true, "PAK": true, "MMR": true, "BLR": true,
+	"BGD": true, "TCD": true, "NER": true, "MLI": true, "BFA": true,
+	"SOM": true, "COG": true, "GNQ": true, "CMR": true, "GAB": true,
+	"AGO": true, "ETH": true, "LBR": true, "SLE": true, "GIN": true,
+	"GHA": true, "CIV": true, "BEN": true, "TGO": true, "BDI": true,
+	"RWA": true, "UGA": true, "TZA": true, "KEN": true, "MRT": true,
+	"AZE": true, "UZB": true, "SAU": true, "KWT": true, "IRQ": true,
+	"LBN": true,
+}
+
 type goldenVisaSpec struct {
 	minUSD          kernel.Amount
 	feeUSD          kernel.Amount
@@ -337,10 +353,16 @@ func RequiresTouristVisa(passports []string, targetISO3 string, targetGDP float6
 	tgtTier := CountryMobilityProfileForISO(target, targetGDP).PassportTier
 	switch {
 	case bestTier <= 1:
+		if strictTouristVisaRequiredISOs[target] {
+			return true, 6_000, false
+		}
 		return false, 0, false
 	case bestTier == 2:
 		if tgtTier <= 1 {
 			return true, 8_000, false
+		}
+		if strictTouristVisaRequiredISOs[target] {
+			return true, 6_000, false
 		}
 		return false, 0, false
 	default:

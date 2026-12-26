@@ -67,7 +67,12 @@ func (h *setRestaurantOpsHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot configure restaurant operations while incarcerated"}
 	}
 	if p.BusinessID == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business_id is required", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Code:      "modern.err.cmd.requires_owned_business",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.owned_business",
+			Detail:    "business_id is required",
+		}
 	}
 	bizEnt := state.Entities.Get(p.BusinessID)
 	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
@@ -230,7 +235,12 @@ func (h *expandVenueLocationHandler) Plan(state *kernel.WorldState, payload json
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot expand venues while incarcerated"}
 	}
 	if p.BusinessID == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business_id is required", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Code:      "modern.err.cmd.requires_owned_business",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.owned_business",
+			Detail:    "business_id is required",
+		}
 	}
 	bizEnt := state.Entities.Get(p.BusinessID)
 	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {

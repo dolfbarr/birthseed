@@ -315,7 +315,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 
 	// Deterministic candidate lists (Heirs, Guardians, Businesses).
 	seen := map[kernel.EntityID]bool{actor.ID: true}
-	for _, rk := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelFriend, kernel.RelPeer} {
+	for _, rk := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelFriend} {
 		for _, edge := range ws.Graph.Outgoing(actor.ID, rk) {
 			otherID := edge.OtherEnd(actor.ID)
 			if seen[otherID] {

@@ -100,8 +100,16 @@ test('SA-01, SA-04, SA-22, SA-24, SA-25: HTML & CSS P0 layout, modal flex & comp
   assert.match(css, /\.saveload-controls\s+\.search-field-wrap\s*\{[^}]*flex:\s*0\s+0\s+auto;/s, 'SA-24: Save/Load search wrap must use flex: 0 0 auto');
 
   // SA-25: Compact <= 1120px sidebar polish
-  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.kpi-well-val\s*\{\s*font-size:\s*11\.5px;\s*\}/, 'SA-25: compact <=1120px kpi-well-val font-size');
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.kpi-well-val\s*\{[^}]*font-size:\s*11\.5px;/, 'SA-25: compact <=1120px kpi-well-val font-size');
   assert.match(css, /#kinship-card\s+\.section-header-row\s*\{\s*flex-wrap:\s*nowrap;/s, 'SA-25: Close Bonds header stays single-line at 1024px');
+
+  // SA-29, SA-33, SA-35, SA-36: Pass 2 responsive, currency & KPI nowrap contracts
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?#lbl-actions\s*\{\s*display:\s*none;\s*\}/, 'SA-29: #lbl-actions hidden at <=1120px');
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.sub-pill\s*\{[^}]*padding:\s*4px\s+8px;[^}]*font-size:\s*12px;/, 'SA-29: compact .sub-pill at <=1120px');
+  assert.match(css, /\.kpi-well-val\s*\{[^}]*font-size:\s*12px;[^}]*letter-spacing:\s*-0\.02em;/s, 'SA-33: compact .kpi-well-val for 3-char currency codes');
+  assert.match(css, /\.kpi-val\s*\{[^}]*white-space:\s*nowrap;/s, 'SA-35: .kpi-val prevents minus sign wrap');
+  assert.match(css, /\.kpi-val-text\s*\{[^}]*white-space:\s*normal;/s, 'SA-35: .kpi-val-text keeps wrapping');
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.focus-card-btn\s*\{[^}]*padding:\s*4px\s+6px;/, 'SA-36: compact focus pills at <=1120px');
 
   // SA-11: Donut legend grid reserves minmax(90px, 1fr) for bucket label
   assert.match(css, /\.donut-leg-row\s*\{[^}]*grid-template-columns:\s*minmax\(90px,\s*1fr\)\s+auto\s+auto;/s, 'SA-11: donut legend reserves label column');
@@ -275,4 +283,86 @@ test('SA-02, SA-05, SA-07b, SA-08, SA-10, SA-11, SA-12, SA-13, SA-17, SA-18, SA-
   assert.doesNotMatch(peopleEl.innerHTML, /create_child_trust/, 'SA-23: Child Trust hidden when 0 actual children');
   assert.match(peopleEl.innerHTML, /cmd-locked[^>]*data-est-cmd="create_foundation"/, 'SA-23: $250K Foundation locked with $35K cash');
   assert.match(peopleEl.innerHTML, /class="kpi-val-text">Свободное завещание</, 'SA-23b: sans-serif kpi-val-text for text KPI');
+});
+
+test('SA-27, SA-30, SA-31, SA-34, SA-35, SA-36: Pass 2 locked labels, credit gating, toast reset, EN scenario label & local currency modal', async () => {
+  const doc = createFakeDOM();
+  const { state, clearToasts } = await import('../../internal/webui/assets/js/state.js');
+  const { t, localizeTimelineLabel } = await import('../../internal/webui/assets/js/i18n_ui.js');
+  const { lockedAction, gatedActionButton } = await import('../../internal/webui/assets/js/ui_kit.js');
+  const { renderBalanceAndLoansView } = await import('../../internal/webui/assets/js/render_money.js');
+  const { openBusinessLaunchModal } = await import('../../internal/webui/assets/js/actions.js');
+
+  // SA-27: lockedAction & gatedActionButton preserve action label alongside shortReason
+  doc.documentElement.lang = 'ru';
+  const lockedHtml = lockedAction({
+    label: 'Пожертвовать',
+    shortReason: 'Недостаточно средств',
+    reason: 'Нужно $5,000',
+  });
+  assert.match(lockedHtml, /Пожертвовать · Недостаточно средств/, 'SA-27: locked button keeps action label');
+  assert.match(lockedHtml, /title="Нужно \$5,000"/, 'SA-27: full reason preserved in title');
+  const gatedCashHtml = gatedActionButton({
+    cmd: 'donate_charity',
+    label: 'Частный фонд',
+    status: 'need_cash',
+    reason: 'Нужно $250,000',
+  });
+  assert.match(gatedCashHtml, /Частный фонд · Недостаточно средств/, 'SA-27: gatedActionButton keeps action label');
+
+  // SA-30: Borrow button gated when can_draw_credit=false and no SBLOC/HELOC; clearToasts empties #toast-bar
+  state.lang = 'ru';
+  state.bundle = {
+    overview: { age_years: 29, credit_score: 710, currency: 'chf', cash_local: { currency: 'chf', symbol: 'CHF ', minor_units: '7040000' } },
+    portfolio: { total_equity_value: { minor_units: '0' } },
+    ui_visibility: {},
+    scenarios: [{ id: 'medellin_underworld_kingpin', title: 'Shadow Syndicate Architect' }],
+  };
+  state.domainViews = { housing: { items: [] }, cashflow: { meta: { banking_tier: 'formal_bank' } } };
+  const balWrap = doc._makeNode('div', 'money-content');
+  renderBalanceAndLoansView(
+    balWrap,
+    {
+      meta: {
+        net_worth: { formatted: 'CHF 70,400.00', symbol: 'CHF ' },
+        total_assets: { formatted: 'CHF 70,400.00', symbol: 'CHF ' },
+        total_debt: { formatted: 'CHF 0.00', minor_units: '0', symbol: 'CHF ' },
+        can_draw_credit: false,
+        draw_credit_reason: 'Требуется: Подтверждённый доход.',
+      },
+      items: [{ id: 'cash', label: 'Ликвидные деньги', pct: 100, amount: { formatted: 'CHF 70,400.00', minor_units: '7040000', symbol: 'CHF ' } }],
+    },
+    { items: [] },
+    null,
+    null,
+  );
+  assert.doesNotMatch(balWrap.innerHTML, /data-open-credit="borrow"/, 'SA-30: Borrow button must not be enabled without qualifying income');
+  assert.match(balWrap.innerHTML, /cmd-locked/, 'SA-30: Borrow button rendered as lockedAction');
+  assert.match(balWrap.innerHTML, /Взять займ · Нужен доход/, 'SA-30+SA-27: locked Borrow button shows both action and reason');
+
+  const toastBar = doc._makeNode('div', 'toast-bar');
+  toastBar.innerHTML = '<div class="toast-chip toast-err">Old error</div>';
+  clearToasts();
+  assert.equal(toastBar.innerHTML, '', 'SA-30: clearToasts removes stale error toasts');
+
+  // SA-31: localizeTimelineLabel re-renders RU scenario label in EN with zero Cyrillic
+  state.lang = 'en';
+  const enTl = localizeTimelineLabel('Сценарий: Архитектор теневого синдиката', 'en', 'medellin_underworld_kingpin');
+  assert.equal(enTl, 'Scenario: Shadow Syndicate Architect');
+  assert.doesNotMatch(enTl, /[А-Яа-яЁё]/, 'SA-31: EN scenario badge has zero Cyrillic');
+
+  // SA-34: Business Launch modal labels Seed Capital with active local currency (CHF, not hardcoded USD)
+  doc._makeNode('dialog', 'dlg-business-launch');
+  const capLbl = doc._makeNode('span', 'lbl-biz-launch-capital');
+  doc._makeNode('input', 'biz-launch-name');
+  state.lang = 'ru';
+  openBusinessLaunchModal();
+  assert.equal(capLbl.textContent, 'Стартовый капитал (CHF)', 'SA-34: RU modal displays active local CHF currency');
+  state.lang = 'en';
+  openBusinessLaunchModal();
+  assert.equal(capLbl.textContent, 'Seed Capital (CHF)', 'SA-34: EN modal displays active local CHF currency');
+
+  // SA-35 & SA-36: Short EN Passive: and Close Kin labels
+  assert.equal(t('money.fi_cov'), 'Passive:', 'SA-35: short EN Passive: prevents clipping');
+  assert.equal(t('pane.kinship'), 'Close Kin', 'SA-36: short EN Close Kin prevents header collision');
 });

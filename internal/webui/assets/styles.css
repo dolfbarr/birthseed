@@ -835,7 +835,7 @@ dialog[open] > .modal-toast-host {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 6px 7px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -847,7 +847,8 @@ dialog[open] > .modal-toast-host {
   font-weight: 500;
 }
 .kpi-well-val {
-  font-size: 0.96rem;
+  font-size: 12px;
+  letter-spacing: -0.02em;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -910,8 +911,9 @@ dialog[open] > .modal-toast-host {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
   margin-bottom: 4px;
 }
 .section-header-row > .card-title,
@@ -1453,9 +1455,10 @@ table.data-table .cmd-btn {
 }
 .kpi-val {
   font-family: var(--font-mono);
-  font-size: 1.25rem;
+  font-size: clamp(14px, 1.35vw, 20px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
   line-height: 1.2;
@@ -1465,6 +1468,7 @@ table.data-table .cmd-btn {
   font-size: 1.08rem;
   font-weight: 600;
   line-height: 1.28;
+  white-space: normal;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: auto;
@@ -2424,9 +2428,17 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 }
 
 @media (max-width: 1120px) {
+  .topbar { padding: 0 8px; gap: 4px 6px; }
+  .topbar-group { gap: 4px; }
+  .topbar .cmd-btn { padding: 4px 7px; }
+  #lbl-actions { display: none; }
+  .sub-nav { gap: 4px; }
+  .sub-pill { padding: 4px 8px; font-size: 12px; }
   .kpi-well { padding: 5px 6px; }
-  .kpi-well-val { font-size: 11.5px; }
-  #kinship-card .section-header-row { flex-wrap: nowrap; gap: 4px; }
+  .kpi-well-val { font-size: 11.5px; letter-spacing: -0.025em; }
+  .focus-card-btn { padding: 4px 6px; gap: 4px; font-size: 0.81rem; }
+  .focus-card-btn.active { padding: 3px 5px; }
+  #kinship-card .section-header-row { flex-wrap: nowrap; gap: 8px; }
   #kinship-card .side-card-title,
   #btn-view-kinship { white-space: nowrap; font-size: 0.78rem; }
 }

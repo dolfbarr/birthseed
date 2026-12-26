@@ -44,7 +44,7 @@ export const UI_COPY = {
     trajectory: '24-Month Trend',
     markets: 'Markets Snapshot',
     vitals: 'Health & Stress Causes',
-    kinship: 'Close Relationships',
+    kinship: 'Close Kin',
     branches: 'Timeline Branches',
     opps: 'Active Opportunities',
     cfCash: 'Liquid Cash',
@@ -312,6 +312,15 @@ export function markAllNotificationsRead() {
   }
   state.unreadNotifications = 0;
   updateNotificationBadge();
+}
+
+export function clearToasts() {
+  if (typeof document === 'undefined') return;
+  const bar = $('toast-bar');
+  if (bar) bar.innerHTML = '';
+  document.querySelectorAll('.modal-toast-host').forEach((host) => {
+    host.innerHTML = '';
+  });
 }
 
 export function showToast(msg, isError = false, kind = '') {

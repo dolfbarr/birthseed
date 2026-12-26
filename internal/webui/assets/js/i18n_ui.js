@@ -135,7 +135,7 @@ export const UI_DICT = {
     'pane.trajectory': '24-Month Trend',
     'pane.markets': 'Markets Snapshot',
     'pane.vitals': 'Health & Stress Causes',
-    'pane.kinship': 'Close Relationships',
+    'pane.kinship': 'Close Kin',
     'pane.branches': 'Timeline Branches',
     'pane.opps': 'Active Opportunities',
     'pane.details': 'Details',
@@ -196,7 +196,7 @@ export const UI_DICT = {
     'money.portfolio': 'Investments',
     'money.debt': 'Total Debt',
     'money.savings_rate': 'Savings Rate',
-    'money.fi_cov': 'Passive FI Coverage',
+    'money.fi_cov': 'Passive:',
     'money.dti': 'Debt-to-Income',
     'money.runway': 'Cash Runway',
     'money.months': 'mo',
@@ -1195,17 +1195,29 @@ export function localizeCountryISO(iso3, fallback = '', lang = state.lang || 'en
   return fallback || code;
 }
 
-export function localizeTimelineLabel(rawLabel, lang = state.lang || 'en') {
+export function localizeTimelineLabel(rawLabel, lang = state.lang || 'en', scenarioId = '') {
   const ru = lang === 'ru';
   let s = String(rawLabel || '').trim();
+  const scId = String(scenarioId || '').trim();
+  if (scId && (!s || /^(?:Scenario|Сценарий)\s*:/i.test(s))) {
+    const scenarios = (state && state.bundle && Array.isArray(state.bundle.scenarios))
+      ? state.bundle.scenarios
+      : ((state && state.launchCatalog && Array.isArray(state.launchCatalog.scenarios)) ? state.launchCatalog.scenarios : []);
+    const scObj = scenarios.find((sc) => sc && sc.id === scId);
+    if (scObj && scObj.title) {
+      return `${ru ? 'Сценарий' : 'Scenario'}: ${scObj.title}`;
+    }
+  }
   if (!s) return ru ? 'Основная' : 'Main';
   if (ru) {
     s = s
+      .replace(/^Scenario\s*:\s*/i, 'Сценарий: ')
       .replace(/^Studio\s*·\s*/i, 'Конструктор · ')
       .replace(/^Custom Birth Studio$/i, 'Конструктор жизни')
       .replace(/^Main$/i, 'Основная');
   } else {
     s = s
+      .replace(/^Сценарий\s*:\s*/i, 'Scenario: ')
       .replace(/^Конструктор\s*·\s*/i, 'Studio · ')
       .replace(/^Конструктор жизни$/i, 'Custom Birth Studio')
       .replace(/^Основная$/i, 'Main');

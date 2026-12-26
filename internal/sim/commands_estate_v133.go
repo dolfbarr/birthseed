@@ -575,7 +575,12 @@ func (h *manageTermLifeHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 
 func (e *Engine) ownedBusinessForActor(state *kernel.WorldState, actorID, bizID kernel.EntityID) (*kernel.Entity, modern.FirmComponent, error) {
 	if bizID == 0 {
-		return nil, modern.FirmComponent{}, fmt.Errorf("%w: business_id required", ErrInvalidCommand)
+		return nil, modern.FirmComponent{}, &ActionBlockedError{
+			Code:      "modern.err.cmd.requires_owned_business",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.owned_business",
+			Detail:    "business_id required",
+		}
 	}
 	bizEnt := state.Entities.Get(bizID)
 	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {

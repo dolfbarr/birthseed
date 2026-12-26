@@ -164,13 +164,14 @@ export function renderHUDAndDossier(ov, pf) {
   if ($('cf-equity')) $('cf-equity').textContent = formatMoney(pf.total_equity_value);
   if ($('cf-debt')) $('cf-debt').textContent = formatMoney(pf.total_debt_reserve);
 
-  // PT-05 / SA-04: Clean full-width origin/timeline tag row below character name with localized country name
+  // PT-05 / SA-04 / SA-31: Clean full-width origin/timeline tag row below character name with localized country/scenario name
   const badgeEl = $('badge-timeline');
   if (badgeEl) {
     const tls = (state.bundle && state.bundle.timelines) || [];
     const curTl = tls.find((tl) => tl.id === state.timelineId);
     const rawTl = (curTl && curTl.name) || (state.timelineId === 'main' ? (ru ? 'Основная' : 'Main') : state.timelineId);
-    const tlLabel = localizeTimelineLabel(rawTl, state.lang);
+    const scId = (curTl && curTl.scenario_id) || ov.scenario_id || '';
+    const tlLabel = localizeTimelineLabel(rawTl, state.lang, scId);
     badgeEl.innerHTML = `<span class="pill-trunc-text">${esc(tlLabel)}</span>`;
     badgeEl.title = tlLabel;
     badgeEl.classList.add('pill-trunc');

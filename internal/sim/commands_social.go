@@ -407,6 +407,7 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	modern.EnsurePersonIdentity(state.Seed, target.ID, &tpc)
 	if !modern.AreRomanticallyCompatible(pc, tpc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.orientation_mismatch",
 			Status: wire.ActionStatusBlocked,
 			Detail: "target orientation or gender does not match",
 		}

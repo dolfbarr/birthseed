@@ -981,10 +981,19 @@ func (e *Engine) wirePortfolioFromEquities(lang string, equities []EquityRow) wi
 	var totalCashRes, totalDebtRes kernel.Amount
 	var trajectory []wire.TrajectoryPt
 	if ws.ActiveActorID != 0 {
-		for _, r := range e.Bundle.ResourceList() {
-			bal := ws.Ledger.Balance(ws.ActiveActorID, r.ID)
-			if bal > 0 {
-				conv, _ := ws.Ledger.ConvertToReserve(r.ID, bal)
+		if acc := ws.Ledger.Accounts[ws.ActiveActorID]; len(acc) > 0 {
+			ccys := make([]kernel.ResourceID, 0, len(acc))
+			for ccy, bal := range acc {
+				if bal > 0 {
+					ccys = append(ccys, ccy)
+				}
+			}
+			slices.Sort(ccys)
+			for _, ccy := range ccys {
+				conv, errC := ws.Ledger.ConvertToReserve(ccy, acc[ccy])
+				if errC != nil {
+					conv = modern.ConvertCurrencyFX(ws, acc[ccy], ccy, resCur)
+				}
 				totalCashRes += conv
 			}
 		}
@@ -1385,22 +1394,46 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 	return out
 }
 
-// WireLedgerBalances returns all active actor currency balances with live FX rates.
+// WireLedgerBalances returns all active actor currency balances with live FX rates (including SimLOD currencies).
 func (e *Engine) WireLedgerBalances() []wire.LedgerRowDTO {
 	if e == nil || e.State == nil || e.Bundle == nil {
 		return nil
 	}
 	ws := e.State
-	out := make([]wire.LedgerRowDTO, 0)
+	seen := make(map[kernel.ResourceID]bool, 8)
+	ccys := make([]kernel.ResourceID, 0, 8)
+	addCcy := func(c kernel.ResourceID) {
+		if c == "" || seen[c] {
+			return
+		}
+		seen[c] = true
+		ccys = append(ccys, c)
+	}
 	for _, r := range e.Bundle.ResourceList() {
 		bal := ws.Ledger.Balance(ws.ActiveActorID, r.ID)
-		if bal == 0 && r.ID != ws.ReserveCurrency() {
-			continue
+		if bal != 0 || r.ID == ws.ReserveCurrency() {
+			addCcy(r.ID)
 		}
-		fx, _ := e.LiveFXRatePerUSD(r.ID)
+	}
+	if acc := ws.Ledger.Accounts[ws.ActiveActorID]; len(acc) > 0 {
+		extra := make([]kernel.ResourceID, 0, len(acc))
+		for ccy, bal := range acc {
+			if bal != 0 && !seen[ccy] {
+				extra = append(extra, ccy)
+			}
+		}
+		slices.Sort(extra)
+		for _, ccy := range extra {
+			addCcy(ccy)
+		}
+	}
+	out := make([]wire.LedgerRowDTO, 0, len(ccys))
+	for _, ccy := range ccys {
+		bal := ws.Ledger.Balance(ws.ActiveActorID, ccy)
+		fx, _ := e.LiveFXRatePerUSD(ccy)
 		out = append(out, wire.LedgerRowDTO{
-			Resource: r.ID,
-			Balance:  e.WireMoney(bal, r.ID),
+			Resource: ccy,
+			Balance:  e.WireMoney(bal, ccy),
 			FXRate:   fx,
 		})
 	}
@@ -1621,6 +1654,7 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 		countries = e.WireWorldCountries(lang)
 	}
 	vis := e.QueryUIVisibilityWithSeen(opts.ContentFilter, opts.SeenPanels)
+	locTimelines := e.localizeTimelineMetas(lang, timelines)
 	return wire.WorkstationBundle{
 		Overview:        e.WireOverview(lang, timelineID),
 		VitalStatus:     e.WireVitalStatus(lang),
@@ -1632,12 +1666,43 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 		Countries:       countries,
 		Contacts:        e.WireSocialContacts(lang),
 		Balances:        e.WireLedgerBalances(),
-		Timelines:       timelines,
+		Timelines:       locTimelines,
 		Scenarios:       e.WireScenarios(lang),
 		UIVisibility:    &vis,
 		ActiveProcesses: e.QueryActiveProcesses(lang),
 		PlannedActions:  e.QueryPlannedActions(lang),
 	}
+}
+
+// LocalizeTimelineName returns a language-consistent display label for a timeline,
+// re-rendering scenario timeline labels from pack definitions on live EN<->RU switches (SA-31).
+func (e *Engine) LocalizeTimelineName(lang, name, scenarioID string) string {
+	scID := strings.TrimSpace(scenarioID)
+	if scID != "" && e != nil && e.Bundle != nil {
+		if scDef, ok := e.Bundle.Scenarios[scID]; ok {
+			trimmed := strings.TrimSpace(name)
+			pfxEN := e.RenderTextRef("en", kernel.NewTextRef("ui.timeline.scenario_prefix", nil)) + ":"
+			pfxRU := e.RenderTextRef("ru", kernel.NewTextRef("ui.timeline.scenario_prefix", nil)) + ":"
+			if trimmed == "" || strings.HasPrefix(trimmed, pfxEN) || strings.HasPrefix(trimmed, pfxRU) {
+				title := e.RenderTextRef(lang, kernel.NewTextRef(scDef.TitleKey, nil))
+				pfx := e.RenderTextRef(lang, kernel.NewTextRef("ui.timeline.scenario_prefix", nil))
+				return pfx + ": " + title
+			}
+		}
+	}
+	return name
+}
+
+func (e *Engine) localizeTimelineMetas(lang string, timelines []wire.TimelineMetaDTO) []wire.TimelineMetaDTO {
+	if len(timelines) == 0 {
+		return timelines
+	}
+	out := make([]wire.TimelineMetaDTO, len(timelines))
+	copy(out, timelines)
+	for i := range out {
+		out[i].Name = e.LocalizeTimelineName(lang, out[i].Name, out[i].ScenarioID)
+	}
+	return out
 }
 
 // WireExportBiography handles export.biography for Markdown or structured JSON LifeBookDTO.

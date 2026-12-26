@@ -1,20 +1,23 @@
-# Birthseed `v3.1.0` — 200-Scenario `Full` + `Partial` Empirical Autotest Report
+# Birthseed `v3.1.1` — 200-Scenario `Full` + `Partial` Empirical Autotest Report
 
-Empirical automated execution report covering **all 200 playable scenarios (`34 Full` + `166 Partial`)** from [08_v300_feasibility_matrix.md](08_v300_feasibility_matrix.md) (`SC-001`–`SC-208` -> `145` rows; `CAR-01`–`CAR-78` -> `55` rows; `86 Gap` rows strictly excluded), executed via the permanent Go test suite [scenario_200_matrix_test.go](../../../internal/sim/scenario_200_matrix_test.go) against **`birthseed v3.1.0`** (`sim.SimVersion == "3.1.0"`).
+> [!NOTE]
+> **Updated 2026-12-26 (`v3.1.1` Pass 2 Polish):** All **`12`** opaque `"Action currently unavailable."` blocks, all **`6`** raw dynamic parameter `[birthseed:error_contract:raw]` fallbacks, and the `refugee_to_founder` (`SC-046`) cross-border Syrian name-pool mismatch originally logged in `v3.1.0` have been **resolved and locked via CI assertions** in [scenario_200_matrix_test.go](../../../internal/sim/scenario_200_matrix_test.go) (`opaqueBlocks == 0`, `0` stderr raw-error fallbacks).
+
+Empirical automated execution report covering **all 200 playable scenarios (`34 Full` + `166 Partial`)** from [08_v300_feasibility_matrix.md](08_v300_feasibility_matrix.md) (`SC-001`–`SC-208` -> `145` rows; `CAR-01`–`CAR-78` -> `55` rows; `86 Gap` rows strictly excluded), executed via the permanent Go test suite [scenario_200_matrix_test.go](../../../internal/sim/scenario_200_matrix_test.go) against **`birthseed v3.1.1`** (`sim.SimVersion == "3.1.1"`).
 
 ---
 
 ## 1. Executive Summary Scorecard
 
-| Metric | Observed Result | Verification Contract |
+| Metric | Observed Result (`v3.1.1`) | Verification Contract |
 | :--- | :---: | :--- |
 | **Matrix Parity (`TestScenario200MatrixMatchesFeasibilityDoc`)** | **`200 / 200`** (`34 Full` + `166 Partial`, `86 Gap` excluded) | Exact 1:1 ID, group, and verdict parity with `08_v300_feasibility_matrix.md` |
-| **Hard Invariant Pass Rate (`TestScenario200FullAndPartialMatrix`)** | **`200 / 200` (`100.0%`)** | `187` Clean Pass, `13` Pass-with-Diagnostics, `0` Hard Fail |
-| **Suite Runtime (Standard / `-race`)** | **`0.83s`** / **`9.50s`** | `go test -count=1 ./internal/sim -run TestScenario200` (0 data races) |
+| **Hard Invariant Pass Rate (`TestScenario200FullAndPartialMatrix`)** | **`200 / 200` (`100.0%`)** | **`0` Opaque Blocks**, **`0` Raw Error Fallbacks**, `0` Hard Fail |
+| **Suite Runtime (Standard / `-race`)** | **`0.86s`** / **`~9.5s`** | `go test -count=1 ./internal/sim -run TestScenario200` (0 data races) |
 | **Total Monthly Ticks Simulated** | **`4,800` ticks** (`24` × `200`) | `0` panics, `0` NaN/Inf vitals, `0` unexpected early deaths |
 | **Stock-Flow Conservation (`Ledger.VerifyConservation`)** | **`200 / 200` (`100.0%`)** | Verified post-launch, post-24-ticks, and after every executed probe |
 | **EN + RU Chronicle L10n Hygiene** | **`0` leaks** across **`7,447`** entries (`200 / 200`) | Rendered every chronicle entry + cause in both `en` and `ru`; zero `{{...}}`, `[missing:`, or raw keys |
-| **Core Command Probes** | **`558` probes** (`167` Executed, `4` Exploit-Rejected, `375` Localized-Blocked, **`12` Opaque-Blocked**) | Plus `6` unmapped `Invalid or incomplete parameters` raw-error fallbacks logged on stderr |
+| **Core Command Probes** | **`558` probes** (`167` Executed, `4` Exploit-Rejected, `387` Localized-Blocked, **`0` Opaque-Blocked**) | Permanent CI gate asserts `opaqueBlocks == 0` with `0` `[birthseed:error_contract:raw]` stderr warnings |
 | **`CAR-*` Career Definition Integrity** | **`100%` verified** | Every career ID referenced across all `55` `CAR-*` and `PAT-08` specs exists in `packs/modern-2026/careers.yaml` |
 
 ---
@@ -106,45 +109,26 @@ Every item below was directly verified against live engine execution inside `Tes
 
 ---
 
-## 4. Remaining Empirical Anomalies, Opaque Gating & Structural Friction Observed in `v3.1.0`
+## 4. `v3.1.0` Anomalies Resolved in `v3.1.1` & Remaining Deferred Backlog
 
-All `13` diagnostic scenarios plus `6` stderr-logged generic parameter fallbacks observed across the 200 runs trace to **8 concrete `v3.1.0` defects** with verified `file:line` root causes:
+All **`12`** opaque blocks, all **`6`** raw dynamic parameter warnings, and the `SC-046` refugee naming mismatch were **FIXED in `v3.1.1`**:
 
-### 4.1 Remaining Opaque `"Action currently unavailable."` Fallbacks (`12` probes across `12` scenarios)
+### 4.1 Resolved in `v3.1.1` (`12` -> `0` Opaque Blocks, `6` -> `0` Raw Fallbacks, Authentic Refugee Naming)
 
-1. **`start_business` minimum seed capital string unmapped (`SC-010`, `SC-086`, `SC-176` — all `ISR` `saas_digital`):**
-   - **Observed:** `Preview` returned `"Action currently unavailable."` / `"Действие сейчас недоступно."` and logged `[birthseed:error_contract:raw] seed capital must be at least ₪18,506` (also `₪18,476`, `₪18,812`).
-   - **Root Cause:** `internal/sim/commands_business.go:198` returns `fmt.Errorf("%w: seed capital must be at least %s", ...)`. `internal/sim/error_codes.go:662` maps `"spinout seed capital must be at least"` but omits `"seed capital must be at least"`, falling through to `modern.err.unavailable`.
-2. **`marry` incompatible orientation/gender blocked detail unmapped (`SC-083` `SGP`, `SC-154` `IND`, `SC-206` `ARG`):**
-   - **Observed:** `Preview` returned `"Action currently unavailable."` / `"Действие сейчас недоступно."` when target NPC's orientation/gender did not match actor.
-   - **Root Cause:** `internal/sim/commands_social.go:408-413` returns `&ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "target orientation or gender does not match"}` with empty `Code` and no matching rule in `internal/sim/error_codes.go`.
-3. **`apply_job` hobby/pro-athlete career eligibility gate strings unmapped (`SC-170` `youth_coach`, `CAR-35` `bug_bounty_specialist`, `CAR-56` `esports_rookie`):**
-   - **Observed:** `Preview` returned `"Action currently unavailable."` / `"Действие сейчас недоступно."` and logged `[birthseed:error_contract:raw]` for:
-     - `requires former pro athlete history or elite youth squad + Bachelor's degree` (`SC-170`)
-     - `requires coding skill >= 82 and 1+ competition medal` (`CAR-35`)
-     - `requires esports hobby skill >= 76` (`CAR-56`)
-   - **Root Cause:** Returned by `internal/domain/modern/hobbies.go:796,927,952`; translated inside Job Board helper `internal/sim/queries_character_helpers.go:370,392,402`, but absent from `internal/sim/error_codes.go` for `apply_job` preview/error formatting.
-4. **`manage_special_needs_care` missing-child error unmapped (`SC-124` `AUS`, `SC-126` `IND`):**
-   - **Observed:** `Preview` returned `"Action currently unavailable."` / `"Действие сейчас недоступно."` and logged `[birthseed:error_contract:raw] child not found`.
-   - **Root Cause:** `internal/sim/commands_v2190.go:580` returns `fmt.Errorf("%w: child not found", ErrInvalidCommand)` with no `error_codes.go` entry or `ActionBlockedError` prereq label (same pattern at `internal/sim/commands_migration_v140.go:530`).
-5. **`set_child_care` idempotent-tier error unmapped (`CAR-78` `USA`):**
-   - **Observed:** `Preview` returned `"Action currently unavailable."` / `"Действие сейчас недоступно."` and logged `[birthseed:error_contract:raw] already using childcare tier "family"`.
-   - **Root Cause:** `internal/sim/commands_social.go:1791` returns `fmt.Errorf("%w: already using childcare tier %q", ErrInvalidCommand, p.Tier)` with no mapping in `internal/sim/error_codes.go`.
+1. **FIXED (`v3.1.1`) — `start_business` minimum seed capital (`SC-010`, `SC-086`, `SC-176`):** Mapped `"seed capital must be at least "` dynamically to `modern.err.cmd.biz_min_seed` with localized `{{.Amount}}`.
+2. **FIXED (`v3.1.1`) — `marry` incompatible orientation/gender (`SC-083`, `SC-154`, `SC-206`):** Attached `Code: "modern.err.cmd.orientation_mismatch"` and mapped `"target orientation or gender does not match"` in `error_codes.go`.
+3. **FIXED (`v3.1.1`) — `apply_job` hobby/pro-athlete career eligibility gates (`SC-170`, `CAR-35`, `CAR-56` + all sibling `CheckHobbyCareerEligibility` paths):** Mapped all `hobbies.go` career gate strings to dedicated EN+RU `modern.err.cmd.hobby_*` keys.
+4. **FIXED (`v3.1.1`) — `manage_special_needs_care` missing-child error (`SC-124`, `SC-126`):** Converted to structured `ActionBlockedError` (`modern.err.cmd.child_not_found`).
+5. **FIXED (`v3.1.1`) — `set_child_care` idempotent-tier error (`CAR-78`):** Mapped `"already using childcare tier"` prefix to `modern.err.cmd.childcare_already_active`.
+6. **FIXED (`v3.1.1`) — `take_mortgage` dynamic down-payment floor & corporate `business_id` prereqs (`SC-003`, `SC-005`, `SC-094`, `CAR-40`, `CAR-61`):** Mapped dynamic `"minimum %d%% down payment required"` to `modern.err.cmd.down_payment_pct` and converted `business_id` missing checks in `commands_estate_v133.go` and `commands_v2120.go` to `modern.err.cmd.requires_owned_business`.
+7. **FIXED (`v3.1.1`) — `SC-046` (`refugee_to_founder`) Syrian Name Pool:** Added `LaunchOptions.InitialCitizenshipISO3` populated from `scDef.Start.CitizenshipISO3` (`"SYR"`) so `buildBirthLineageV131` and `GenerateIdentityV2160` sample authentic Syrian names rather than host-country German/Slavic defaults.
 
-### 4.2 Unmapped Dynamic Parameter Errors (`6` probes emitting `[birthseed:error_contract:raw]` -> `"Invalid or incomplete parameters"`)
+### 4.2 Remaining Deferred Structural Backlog (Tracked for `v3.2.0`)
 
-6. **`take_mortgage` down-payment floor & corporate `business_id` missing errors (`SC-003`, `SC-005`, `SC-094`, `CAR-40`, `CAR-61`):**
-   - **Observed:** `SC-094` (`PHL`) logged `[birthseed:error_contract:raw] minimum 28% down payment required (5600000)` -> generic `"Invalid or incomplete parameters for this action."`. `SC-003` (`launch_proxy_fight`), `SC-005` (`take_private_lbo`), `CAR-40` (both), and `CAR-61` (`set_restaurant_ops`) logged `business_id required` / `business_id is required` -> generic `"Invalid or incomplete parameters"` instead of an explicit `"Requires owning a business."` prereq.
-   - **Root Cause:** `internal/sim/commands_mortgage.go:332`, `internal/sim/commands_estate_v133.go:578`, and `internal/sim/commands_v2120.go:70,233` emit unmapped raw `fmt.Errorf` strings.
-
-### 4.3 Historical Era Scaling, Climate Boundary & Scenario Name-Pool Friction
-
-7. **Historical Era (`1960`) Unscaled Nominal Cash & Tuition (`SC-203` `GBR` Manchester `1960` vs `2026`):**
-   - **Observed:** Launching `SC-203` with identical seed in `BirthEra: "1960"` vs `"2026"` produced byte-for-byte identical nominal starting cash (`1,095,952` minor units = `£10,959.52`) and charged modern post-2012 UK tuition (`£11,278`).
-   - **Root Cause:** `internal/sim/birth_era_v290.go:53-112` (`ApplyBirthEra`) adjusts only `Clock.Calendar.StartYear` and macro GDP/inflation/rate deltas without scaling nominal CPI/wages/tuition.
-8. **Scenario Name-Pool Origin Mismatch & Subtropical Latitude Boundary Edge Case (`SC-046`, `SC-002`):**
-   - `SC-046` (`refugee_to_founder`, `citizenship_iso3: "SYR"` living in `DEU` Berlin) spawned with name `"Mia Popov"` because `internal/sim/bootstrap.go:941-947` passes residence country `cc.ISO3` (`"DEU"`) rather than scenario `citizenship_iso3` (`"SYR"`) into `buildBirthLineageV131` / `GenerateIdentityV2160`.
-   - `SC-002` (`OMN` Muscat, `lat=23.59°`) renders accurate `19°C` January temperature, yet `internal/sim/v2140_analytics.go:342` cuts off tropical season labels strictly at `absLat < 23.5`, leaving Muscat (`23.59°`) labeled `season: "winter"` at `19°C`.
+8. **Historical Era (`1960`) Unscaled Nominal Cash & Tuition (`SC-203` `GBR` Manchester `1960` vs `2026`):**
+   - `internal/sim/birth_era_v290.go:53-112` (`ApplyBirthEra`) adjusts only `Clock.Calendar.StartYear` and macro GDP/inflation/rate deltas without scaling nominal CPI/wages/tuition.
+9. **Subtropical Latitude Season Boundary Edge Case (`SC-002` `OMN` Muscat `lat=23.59°`):**
+   - Renders accurate `19°C` January temperature, while `internal/sim/v2140_analytics.go:342` cuts off tropical season labels strictly at `absLat < 23.5`.
 
 ---
 

@@ -117,8 +117,12 @@ export function lockedAction({
   attrs = '',
 } = {}) {
   const ru = isRussianDoc();
-  const visible = resolveText(shortReason || label, ru ? 'Недоступно' : 'Unavailable');
-  const fullTip = resolveText(reason || shortReason || label, visible);
+  const lbl = resolveText(label, '');
+  const sr = resolveText(shortReason, '');
+  const visible = (lbl && sr && lbl !== sr)
+    ? `${lbl} · ${sr}`
+    : (lbl || sr || (ru ? 'Недоступно' : 'Unavailable'));
+  const fullTip = resolveText(reason || sr || lbl, visible);
   const cls = ['cmd-locked', className].filter(Boolean).join(' ');
   return button({
     label: visible,

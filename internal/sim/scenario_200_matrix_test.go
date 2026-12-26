@@ -1456,11 +1456,22 @@ func TestScenario200FullAndPartialMatrix(t *testing.T) {
 		mu      sync.Mutex
 		records = make([]scenarioRunRecord, len(scenario200Matrix))
 	)
-	if reportPath != "" {
-		t.Cleanup(func() {
-			mu.Lock()
-			out := slices.Clone(records)
-			mu.Unlock()
+	t.Cleanup(func() {
+		mu.Lock()
+		out := slices.Clone(records)
+		mu.Unlock()
+		opaqueCount := 0
+		for _, rec := range out {
+			for _, pr := range rec.Probes {
+				if pr.OpaqueBlocked {
+					opaqueCount++
+				}
+			}
+		}
+		if opaqueCount != 0 {
+			t.Errorf("TestScenario200FullAndPartialMatrix: expected 0 opaque blocks across 200 scenarios, got %d", opaqueCount)
+		}
+		if reportPath != "" {
 			raw, err := json.MarshalIndent(out, "", "  ")
 			if err != nil {
 				t.Errorf("marshal scenario report: %v", err)
@@ -1469,8 +1480,8 @@ func TestScenario200FullAndPartialMatrix(t *testing.T) {
 			if err := os.WriteFile(reportPath, raw, 0o600); err != nil {
 				t.Errorf("write scenario report %s: %v", reportPath, err)
 			}
-		})
-	}
+		}
+	})
 
 	adultSampleCmds := map[string]bool{
 		sim.CmdBribeOfficial:         true,
@@ -1768,6 +1779,7 @@ func TestScenario200FullAndPartialMatrix(t *testing.T) {
 						if prevEN.ErrorText == "Action currently unavailable." || prevRU.ErrorText == "Действие сейчас недоступно." {
 							outcome.OpaqueBlocked = true
 							rec.Diagnostics = append(rec.Diagnostics, fmt.Sprintf("opaque_unavailable:%s", p.Label))
+							t.Errorf("%s probe %s: opaque unavailable fallback (EN=%q RU=%q)", sc.ID, p.Label, prevEN.ErrorText, prevRU.ErrorText)
 						}
 					}
 					rec.Probes = append(rec.Probes, outcome)

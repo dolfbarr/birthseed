@@ -9296,6 +9296,12 @@ strings:
     text: "Docket Full (2)"
   modern.prereq.legal_standing:
     text: "Legal Standing"
+  modern.prereq.living_child:
+    text: "Living Child"
+  modern.prereq.owned_business:
+    text: "Owned Business"
+  ui.timeline.scenario_prefix:
+    text: "Scenario"
   modern.err.requires_prereq:
     text: "Requires: {{.Label}}."
   modern.err.unavailable:
@@ -9714,6 +9720,92 @@ strings:
     text: "This patent has already been commercialized as a spinout."
   modern.err.cmd.spinout_min_seed:
     text: "Seed capital is below the minimum required for a deep-tech spinout."
+  modern.err.cmd.biz_min_seed:
+    text: "Seed capital must be at least {{.Amount}}."
+  modern.err.cmd.down_payment_pct:
+    text: "A minimum {{.Pct}}% down payment is required."
+  modern.err.cmd.child_not_found:
+    text: "Requires selecting a living child."
+  modern.err.cmd.childcare_already_active:
+    text: "This childcare tier is already active."
+  modern.err.cmd.requires_owned_business:
+    text: "Requires owning an active business."
+  modern.err.cmd.hobby_pro_rookie_age:
+    text: "Pro athlete rookie eligibility closes after age 26."
+  modern.err.cmd.hobby_para_sports_78:
+    text: "Requires Para-Sports skill >= 78."
+  modern.err.cmd.hobby_sports_78:
+    text: "Requires Sports hobby skill >= 78."
+  modern.err.cmd.hobby_pro_standing:
+    text: "Requires prior pro athlete standing, Sports skill >= 78, and physical eligibility."
+  modern.err.cmd.hobby_youth_coach:
+    text: "Requires former pro athlete history or elite youth squad + Bachelor's degree."
+  modern.err.cmd.hobby_club_coach:
+    text: "Requires Pro Starter+ career or 5 years of coaching experience."
+  modern.err.cmd.hobby_national_coach:
+    text: "Requires senior coaching record, Reputation >= 55, and Charisma >= 12."
+  modern.err.cmd.hobby_arts_72:
+    text: "Requires age 18+ and Arts hobby skill >= 72."
+  modern.err.cmd.hobby_arts_72_work1:
+    text: "Requires Arts skill >= 72 and at least 1 published work."
+  modern.err.cmd.hobby_arts_72_work2:
+    text: "Requires Arts skill >= 72 and at least 2 published works."
+  modern.err.cmd.hobby_cultural_icon:
+    text: "Requires Arts skill >= 72, 4+ published works, and Reputation >= 65."
+  modern.err.cmd.hobby_arts_55:
+    text: "Requires age 18+ and Arts hobby skill >= 55."
+  modern.err.cmd.hobby_arts_68_work1:
+    text: "Requires Arts skill >= 68 and at least 1 published work."
+  modern.err.cmd.hobby_arts_78_work2:
+    text: "Requires Arts skill >= 78 and at least 2 published works."
+  modern.err.cmd.hobby_arts_84_work4:
+    text: "Requires Arts skill >= 84, 4+ published works, and Reputation >= 60."
+  modern.err.cmd.hobby_dancer_corps:
+    text: "Requires age 16–32 and Arts or Sports skill >= 55."
+  modern.err.cmd.hobby_dancer_soloist:
+    text: "Requires age 18–38 and Arts or Sports skill >= 70."
+  modern.err.cmd.hobby_dancer_director:
+    text: "Requires age 24+, Arts or Sports skill >= 72, and Reputation >= 40."
+  modern.err.cmd.hobby_idol_trainee:
+    text: "Requires age 13–21 and Music or Arts skill >= 30."
+  modern.err.cmd.hobby_idol_member:
+    text: "Requires age 15–32 and Music or Arts skill >= 55."
+  modern.err.cmd.hobby_idol_star:
+    text: "Requires Music or Arts skill >= 70 and Reputation >= 45."
+  modern.err.cmd.hobby_symphony_60:
+    text: "Requires age 18+ and Music skill >= 60."
+  modern.err.cmd.hobby_symphony_75:
+    text: "Requires Music skill >= 75."
+  modern.err.cmd.hobby_symphony_conductor:
+    text: "Requires Music skill >= 82 and Reputation >= 45."
+  modern.err.cmd.hobby_go_72:
+    text: "Requires age 16+ and Go / Baduk skill >= 72."
+  modern.err.cmd.hobby_go_84:
+    text: "Requires Go / Baduk skill >= 84."
+  modern.err.cmd.hobby_go_92:
+    text: "Requires Go / Baduk skill >= 92 and at least 1 competition medal."
+  modern.err.cmd.hobby_chess_78:
+    text: "Requires age 18+ and Chess skill >= 78."
+  modern.err.cmd.hobby_chess_86:
+    text: "Requires Chess skill >= 86."
+  modern.err.cmd.hobby_chess_94:
+    text: "Requires Chess skill >= 94 and a competition medal."
+  modern.err.cmd.hobby_esports_age:
+    text: "Pro esports rookie window is ages 16–24."
+  modern.err.cmd.hobby_esports_76:
+    text: "Requires Esports hobby skill >= 76."
+  modern.err.cmd.hobby_esports_80:
+    text: "Requires prior pro esports standing or medal and Esports skill >= 80."
+  modern.err.cmd.hobby_esports_88:
+    text: "Requires age under 29, Esports skill >= 88, and at least 1 medal."
+  modern.err.cmd.hobby_esports_94:
+    text: "Requires age under 30, Esports skill >= 94, 2+ medals, and Reputation >= 55."
+  modern.err.cmd.hobby_oss_74:
+    text: "Requires Coding or Robotics skill >= 74 and 1+ medal or published work."
+  modern.err.cmd.hobby_bug_bounty_82:
+    text: "Requires Coding skill >= 82 and at least 1 competition medal."
+  modern.err.cmd.hobby_tech_fellow_94:
+    text: "Requires Coding or Robotics skill >= 94, 3+ medals, and Reputation >= 60."
   modern.err.cmd.health_below_license_min:
     text: "Health is below the medical certification minimum for this license."
   modern.err.cmd.credential_eligibility:
