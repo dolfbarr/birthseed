@@ -422,7 +422,7 @@ test('Phase 5C: Unified World Atlas, SVG Family Tree + Person Dossier, Citizen P
   assert.ok(powWrap.innerHTML.includes('civic-citizen-view'));
   assert.ok(powWrap.innerHTML.includes('coalition-bar'));
   assert.ok(powWrap.innerHTML.includes('civil-court-panel'));
-  assert.ok(powWrap.innerHTML.includes('id="politics-career-drawer" class="hidden"'));
+  assert.ok(powWrap.innerHTML.includes('id="politics-career-drawer" class="panel-body-stack hidden"'));
 
   // Card-Based Acquisitions (zero vanity counters, hides empty garage)
   renderPowerPanel('items', {

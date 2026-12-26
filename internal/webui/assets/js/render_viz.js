@@ -1,7 +1,7 @@
 /* Offline Fluid SVG Visualizations with Strict Fixed Gutters & Zero Overlaps (v2.7.0) */
 
 import { esc, formatMoney, formatAge } from './format.js';
-import { t, formatCompactMoney } from './i18n_ui.js';
+import { t, formatCompactMoney, localizeCountryISO } from './i18n_ui.js';
 import { state, isLightTheme } from './state.js';
 import {
   WORLD_MAP_WIDTH,
@@ -1721,8 +1721,8 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
   return `
     <div class="viz-box">
       <div class="kv-row">
-        <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || meta.country_iso3 || '')}</strong>
-        <span class="pill pill-accent">${esc(ru ? `ОПЖ ${le} г.` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
+        <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || (meta.country_iso3 ? localizeCountryISO(meta.country_iso3, '', lang) : ''))}</strong>
+        <span class="pill pill-accent">${esc(ru ? `Продолжительность жизни ${le} лет` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
       </div>
       <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')}">
         <line x1="${leftG}" y1="${ys(0.5).toFixed(1)}" x2="${w - rightG}" y2="${ys(0.5).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />

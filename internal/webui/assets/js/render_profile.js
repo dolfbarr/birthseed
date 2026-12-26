@@ -1,8 +1,9 @@
 /* Profile & Identity, Split Health & Lifestyle, Mobility, Structured Relationships, Person Dossier & Family Tree */
 
 import { $, state } from './state.js';
-import { esc, formatMoney, formatAge, formatMonths, renderSkeleton } from './format.js';
+import { esc, formatMoney, formatAge, formatMonths, formatBlocks, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, infoTip, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
+import { rpc } from './rpc.js';
 import {
   infoPopover,
   confirmDialog,
@@ -11,6 +12,9 @@ import {
   segmentedControl,
   emptyState,
   resolveText,
+  ensureModalDialog,
+  submitModalCommand,
+  renderPreviewSummaryHTML,
 } from './ui_kit.js';
 import { buildFamilyTreeHTML, buildTypologyEmblemSVG } from './render_viz.js';
 
@@ -121,40 +125,19 @@ function canMountInteractiveDialog(id) {
   return typeof globalThis.HTMLDialogElement !== 'undefined';
 }
 
-function ensureDynamicDialog(id, title, sizeClass = 'modal-narrow') {
-  if (typeof document === 'undefined') return null;
-  let dlg = document.getElementById(id);
-  const ru = state.lang === 'ru';
-  if (!dlg && typeof document.createElement === 'function' && document.body && typeof document.body.appendChild === 'function') {
-    dlg = document.createElement('dialog');
-    dlg.id = id;
-    dlg.className = sizeClass ? `modal-dialog ${sizeClass}` : 'modal-dialog';
-    dlg.setAttribute('aria-labelledby', `${id}-title`);
-    dlg.innerHTML = `<div class="modal-frame">
-      <div class="modal-head">
-        <strong id="${esc(id)}-title" class="modal-title-text">${esc(title)}</strong>
-        <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(ru ? 'Закрыть' : 'Close')}">${icon('x', 'ico')}</button>
-      </div>
-      <div id="${esc(id)}-body" class="modal-body form-stack"></div>
-    </div>`;
-    dlg.addEventListener('mousedown', (e) => {
-      if (e.target === dlg && typeof dlg.close === 'function') dlg.close();
-    });
-    document.body.appendChild(dlg);
-  }
+function ensureDialogHost(id, title, sizeClass = 'modal-narrow') {
+  const dlg = ensureModalDialog(id, title, { sizeClass });
   if (!dlg || typeof dlg.showModal !== 'function') return null;
-  const titleEl = (dlg.querySelector && (dlg.querySelector(`#${id}-title`) || dlg.querySelector('.modal-title-text'))) || document.getElementById(`${id}-title`);
-  if (titleEl) titleEl.textContent = title;
-  const body = (dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector('.modal-body'))) || document.getElementById(`${id}-body`) || dlg;
-  if (dlg.querySelectorAll) {
-    dlg.querySelectorAll('[data-close]').forEach((b) => {
-      if (!b.dataset || !b.dataset.closeBound) {
-        if (b.dataset) b.dataset.closeBound = '1';
-        b.addEventListener('click', () => dlg.close());
-      }
-    });
-  }
-  return { dlg, body };
+  const stem = id.replace(/^dlg-/, '');
+  const body = (dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector(`#${stem}-modal-body`) || dlg.querySelector('.modal-body')))
+    || document.getElementById(`${id}-body`)
+    || document.getElementById(`${stem}-modal-body`)
+    || dlg;
+  const foot = (dlg.querySelector && (dlg.querySelector(`#${id}-foot`) || dlg.querySelector(`#${stem}-modal-foot`) || dlg.querySelector('.modal-foot')))
+    || document.getElementById(`${id}-foot`)
+    || document.getElementById(`${stem}-modal-foot`)
+    || null;
+  return { dlg, body, foot };
 }
 
 function normalizeRoutineScore(raw, fallback = 80) {
@@ -212,7 +195,7 @@ function hobbyTipHtml(hb, ru) {
 // Display-First Religion & Belief Modal (PT-36 · change_belief)
 export function openBeliefModal(idMeta, onApply, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-belief',
     ru ? 'Убеждения и религия' : 'Belief & Religion',
     'modal-narrow',
@@ -250,7 +233,7 @@ export function openBeliefModal(idMeta, onApply, lang = state.lang) {
           ${convertOptions.map((r) => `<option value="${esc(r.id)}">${esc(ru ? r.ru : r.en)}</option>`).join('')}
         </select>
       </label>
-      <div class="modal-btn-row modal-btn-end">
+      <div class="modal-btn-row modal-footer-inline">
         <button class="cmd-btn" data-close="dlg-belief" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
         <button id="btn-belief-convert" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Принять веру' : 'Convert')}</button>
       </div>
@@ -259,16 +242,14 @@ export function openBeliefModal(idMeta, onApply, lang = state.lang) {
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   body.querySelectorAll('[data-belief-mode]').forEach((b) => {
     b.addEventListener('click', () => {
-      if (onApply) onApply('change_belief', { mode: b.dataset.beliefMode });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'change_belief', { mode: b.dataset.beliefMode }, { submitBtn: b });
     });
   });
   const convBtn = body.querySelector('#btn-belief-convert');
   if (convBtn) {
     convBtn.addEventListener('click', () => {
       const target_religion = (body.querySelector('#belief-target-sel') || {}).value || 'catholic';
-      if (onApply) onApply('change_belief', { mode: 'convert', target_religion });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'change_belief', { mode: 'convert', target_religion }, { submitBtn: convBtn });
     });
   }
   if (!dlg.open) dlg.showModal();
@@ -277,7 +258,7 @@ export function openBeliefModal(idMeta, onApply, lang = state.lang) {
 // Display-First Aspiration Reflection Modal (SYS-02 · 10 pairwise choices inside <dialog>)
 export function openAspirationReflectionModal(typ, aspPairs, onSaveAspiration, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-aspiration-reflection',
     ru ? 'Парная рефлексия «Жизнь, которой я хочу»' : '"The Life I Wish For" Reflection',
     '',
@@ -302,7 +283,7 @@ export function openAspirationReflectionModal(typ, aspPairs, onSaveAspiration, l
           </div>`;
       }).join('')}
     </div>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-aspiration-reflection" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-bt-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>
     </div>`;
@@ -316,7 +297,14 @@ export function openAspirationReflectionModal(typ, aspPairs, onSaveAspiration, l
         const sel = body.querySelector(`input[name="bt_pair_${i}"]:checked`);
         choices.push(sel ? Number(sel.value) : 0);
       }
-      if (typeof onSaveAspiration === 'function') onSaveAspiration(choices.slice(0, 10));
+      if (typeof onSaveAspiration === 'function') {
+        const res = onSaveAspiration(choices.slice(0, 10));
+        if (res && typeof res.then === 'function') {
+          res.then((val) => { if (val !== false) dlg.close(); });
+          return;
+        }
+        if (res === false) return;
+      }
       dlg.close();
     });
   }
@@ -516,7 +504,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
           <span class="pill pill-accent">${esc(resolveText(m.childhood_activity_label, ru ? 'Не выбрано' : 'None'))}</span>
         </div>
         <div class="action-row">
-          ${childActs.map((a) => `<button class="cmd-btn ${m.childhood_activity_id === a ? 'cmd-primary' : ''}" data-child-act="${a}" type="button">${esc(humanizeEnum(a))}</button>`).join('')}
+          ${childActs.map((a) => `<button class="cmd-btn ${m.childhood_activity_id === a ? 'active-toggle' : ''}" data-child-act="${a}" type="button">${esc(humanizeEnum(a))}</button>`).join('')}
         </div>
       </div>` : ''}
 
@@ -527,7 +515,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
           <span class="pill pill-accent">${esc(resolveText(m.retirement_pursuit_label, ru ? 'Не выбрано' : 'None'))}</span>
         </div>
         <div class="action-row">
-          ${retPursuits.map((p) => `<button class="cmd-btn ${m.retirement_pursuit_id === p ? 'cmd-primary' : ''}" data-ret-pursuit="${p}" type="button">${esc(humanizeEnum(p))}</button>`).join('')}
+          ${retPursuits.map((p) => `<button class="cmd-btn ${m.retirement_pursuit_id === p ? 'active-toggle' : ''}" data-ret-pursuit="${p}" type="button">${esc(humanizeEnum(p))}</button>`).join('')}
         </div>
       </div>` : ''}`;
 
@@ -568,16 +556,22 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   });
 }
 
-// Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72)
+// Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72 / V32-UI-05 / V32-UI-06)
 export function openCustomGoalModal(onApply, lang = state.lang) {
   const dlg = $('dlg-custom-goal');
   const body = $('custom-goal-modal-body');
   const titleEl = $('dlg-custom-goal-title');
   if (!dlg || !body) return;
   const ru = lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const activeCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  const unitForSpec = (s) => (s.id === 'savings_usd' || s.id === 'net_worth_usd'
+    ? (ru ? `${activeCcy} (в экв. USD)` : `${activeCcy} (USD equiv.)`)
+    : (ru ? s.unitRu : s.unitEn));
   const firstSpec = GOAL_METRIC_SPECS[0];
   if (titleEl) titleEl.textContent = ru ? 'Новая личная цель' : 'Add Custom Goal';
   body.innerHTML = `
+    <div id="custom-goal-error" class="modal-inline-error hidden" role="alert"></div>
     <label class="field-label" for="modal-goal-title"><span>${esc(ru ? 'Название цели' : 'Goal Name')}</span>
       <input id="modal-goal-title" class="text-input" type="text" maxlength="80" placeholder="${esc(ru ? 'Напр. Финансовая подушка…' : 'e.g. Reach €150,000 Net Worth…')}">
     </label>
@@ -586,10 +580,10 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
         ${GOAL_METRIC_SPECS.map((s) => `<option value="${esc(s.id)}">${esc(ru ? s.ru : s.en)}</option>`).join('')}
       </select>
     </label>
-    <label class="field-label" for="modal-goal-target"><span id="modal-goal-target-lbl">${esc(ru ? `Целевое значение · ${firstSpec.unitRu}` : `Target Value · ${firstSpec.unitEn}`)}</span>
+    <label class="field-label" for="modal-goal-target"><span id="modal-goal-target-lbl">${esc(ru ? `Целевое значение · ${unitForSpec(firstSpec)}` : `Target Value · ${unitForSpec(firstSpec)}`)}</span>
       <input id="modal-goal-target" class="text-input" type="number" min="${firstSpec.min}" max="${firstSpec.max}" value="${firstSpec.def}" placeholder="${esc(ru ? firstSpec.phRu : firstSpec.phEn)}">
     </label>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-custom-goal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-modal-goal-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить цель' : 'Save Goal')}</button>
     </div>`;
@@ -601,7 +595,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
   if (metricSel && targetInp && targetLbl) {
     metricSel.addEventListener('change', () => {
       const spec = GOAL_METRIC_SPECS.find((s) => s.id === metricSel.value) || firstSpec;
-      targetLbl.textContent = ru ? `Целевое значение · ${spec.unitRu}` : `Target Value · ${spec.unitEn}`;
+      targetLbl.textContent = ru ? `Целевое значение · ${unitForSpec(spec)}` : `Target Value · ${unitForSpec(spec)}`;
       targetInp.min = String(spec.min);
       targetInp.max = String(spec.max);
       targetInp.value = String(spec.def);
@@ -609,6 +603,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
     });
   }
   const saveBtn = body.querySelector('#btn-modal-goal-save');
+  const errEl = body.querySelector('#custom-goal-error');
   if (saveBtn) {
     saveBtn.addEventListener('click', () => {
       const title = ((body.querySelector('#modal-goal-title') || {}).value || '').trim();
@@ -616,8 +611,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
       const spec = GOAL_METRIC_SPECS.find((s) => s.id === metric) || firstSpec;
       const target = Number((body.querySelector('#modal-goal-target') || {}).value || spec.def);
       const finalTitle = title || (ru ? `${spec.ru}: ${target}` : `${spec.en}: ${target}`);
-      if (onApply) onApply('add_custom_goal', { title: finalTitle, metric_kind: metric, target_value: Math.max(1, target) });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'add_custom_goal', { title: finalTitle, metric_kind: metric, target_value: Math.max(1, target) }, { errorEl: errEl, submitBtn: saveBtn });
     });
   }
   if (!dlg.open) dlg.showModal();
@@ -626,7 +620,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
 // Display-First Sleep & Diet Routine Modal (PT-06 / PT-51: canonical 0..100 integer scores 50/80/95!)
 export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-routine-habits',
     ru ? 'Режим сна и питания' : 'Sleep & Diet Routine',
     'modal-narrow',
@@ -637,6 +631,7 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
   const curDiet = normalizeRoutineScore(idMeta && (idMeta.diet_quality ?? (idMeta.routine_habits && idMeta.routine_habits.diet_quality)), 80);
 
   body.innerHTML = `
+    <div id="routine-habits-error" class="modal-inline-error hidden" role="alert"></div>
     <div class="muted small-note">${esc(ru
       ? 'Регулярный сон и сбалансированное питание напрямую замедляют биовозраст и ускоряют восстановление после стресса.'
       : 'Consistent sleep and balanced nutrition slow biological aging and accelerate stress recovery.')}</div>
@@ -654,19 +649,19 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
         <option value="95" ${curDiet === 95 ? 'selected' : ''}>${esc(ru ? 'Строгий ЗОЖ (95/100)' : 'Optimal Nutrition (95/100)')}</option>
       </select>
     </label>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-routine-habits" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-save-routine-habits" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить режим' : 'Save Routine')}</button>
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const saveBtn = body.querySelector('#btn-save-routine-habits');
+  const errEl = body.querySelector('#routine-habits-error');
   if (saveBtn) {
     saveBtn.addEventListener('click', () => {
       const sleep_quality = normalizeRoutineScore((body.querySelector('#health-sleep-sel') || {}).value, 80);
       const diet_quality = normalizeRoutineScore((body.querySelector('#health-diet-sel') || {}).value, 80);
-      if (onApply) onApply('update_routine_habits', { sleep_quality, diet_quality });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'update_routine_habits', { sleep_quality, diet_quality }, { errorEl: errEl, submitBtn: saveBtn });
     });
   }
   if (!dlg.open) dlg.showModal();
@@ -867,7 +862,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
             <span class="pill num">${esc(resolveText(p.upkeep, ''))}</span>
             <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
           </span>
-        </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Дополнительных частных медицинских планов пока нет.' : 'No active private health insurance plans.')}</p>`}
+        </div>`).join('') || emptyState({ iconId: 'i-stethoscope', title: ru ? 'Дополнительных частных планов нет' : 'No Active Private Health Plans', description: ru ? 'Оформите дополнительную медицинскую страховку ниже при необходимости.' : 'Enroll in supplemental medical coverage below if needed.' })}
       ${catMedicalPlans.slice(0, 5).map((p) => `
         <div class="kv-row health-plan-row">
           <span class="health-plan-name">${esc(resolveText(p.name, ''))}</span>
@@ -930,7 +925,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
         <div class="sub-card">
           <div class="kv-row">
             <div>
-              <div class="bold">${esc(ru ? `Биовозраст ${bioAge.toFixed(1)} г.` : `Effective Bio-Age ${bioAge.toFixed(1)}y`)} · <span class="${bioCls}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)}${ru ? ' г.' : 'y'}</span></div>
+              <div class="bold">${esc(ru ? `Биовозраст ${bioAge.toFixed(1)} лет` : `Effective Bio-Age ${bioAge.toFixed(1)}y`)} · <span class="${bioCls}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)}${ru ? ' лет' : 'y'}</span></div>
               <div class="muted small-note">${esc(ru ? 'Отражает накопленный эффект сна, фитнеса, стресса и профилактики.' : 'Driven by fitness, sleep recovery, preventive care, and chronic stress load.')}</div>
             </div>
             ${infoPopover({
@@ -1031,7 +1026,7 @@ function buildVisualRhythmBlocks(arr, slotLabels) {
 // Display-First Weekly Life Rhythm Modal (PT-38 / SYS-02)
 export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-life-rhythm',
     ru ? 'Настройка недельного ритма · 40 блоков' : 'Configure Weekly Life Rhythm · 40 Blocks',
     '',
@@ -1098,8 +1093,8 @@ export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
       hint.textContent = diff === 0
         ? (ru ? 'Бюджет сбалансирован: 40 из 40 блоков.' : 'Budget balanced: 40 of 40 blocks.')
         : diff > 0
-          ? (ru ? `Осталось распределить: ${diff} бл. (~${diff * 2} ч)` : `Remaining to allocate: ${diff} blocks (~${diff * 2}h)`)
-          : (ru ? `Превышение бюджета на ${Math.abs(diff)} бл. — уменьшите один из слотов.` : `Over budget by ${Math.abs(diff)} blocks — reduce a slot.`);
+          ? (ru ? `Осталось распределить: ${formatBlocks(diff, 'ru')} (~${diff * 2} ч)` : `Remaining to allocate: ${formatBlocks(diff, 'en')} (~${diff * 2}h)`)
+          : (ru ? `Превышение бюджета на ${formatBlocks(Math.abs(diff), 'ru')} — уменьшите один из слотов.` : `Over budget by ${formatBlocks(Math.abs(diff), 'en')} — reduce a slot.`);
     }
     const btn = body.querySelector('#btn-apply-rhythm');
     if (btn) btn.disabled = sum !== 40;
@@ -1113,21 +1108,18 @@ export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
     applyBtn.addEventListener('click', () => {
       const vals = syncRhythmSum();
       if (vals.reduce((a, b) => a + b, 0) === 40 && onApply) {
-        onApply('set_life_rhythm', { blocks: vals });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'set_life_rhythm', { blocks: vals }, { submitBtn: applyBtn });
       }
     });
   }
   body.querySelectorAll('[data-rhythm-preset]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('set_life_rhythm', { preset_focus: btn.dataset.rhythmPreset });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'set_life_rhythm', { preset_focus: btn.dataset.rhythmPreset }, { submitBtn: btn });
     });
   });
   body.querySelectorAll('[data-rhythm-reset]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('set_life_rhythm', { reset_legacy: true });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'set_life_rhythm', { reset_legacy: true }, { submitBtn: btn });
     });
   });
   if (!dlg.open) dlg.showModal();
@@ -1136,7 +1128,7 @@ export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
 // Display-First Living Standard Modal (PT-08 / SYS-02)
 export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-living-standard',
     ru ? 'Уровень жизни и ежемесячный бюджет' : 'Living Standard & Monthly Tier',
     '',
@@ -1147,6 +1139,7 @@ export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang
   const list = Array.isArray(opts) ? opts : [];
 
   body.innerHTML = `
+    <div id="living-std-error" class="modal-inline-error hidden" role="alert"></div>
     <div class="card-grid-3">
       ${list.map((o) => {
         const tierId = o.tier || o.id || '';
@@ -1155,10 +1148,10 @@ export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang
         const cleanCue = `${o.health_cue || ''} ${o.rep_cue || ''}`.replace(/^0\s+/g, '').trim();
         const costStr = typeof o.monthly_cost === 'object' ? formatMoney(o.monthly_cost) : resolveText(o.monthly_cost || o.cost_text, '');
         const actionBtn = isCurrent
-          ? `<button class="cmd-btn cmd-primary" disabled type="button">${esc(ru ? 'Активен' : 'Active')}</button>`
+          ? `<button class="cmd-btn active-toggle" disabled type="button">${esc(ru ? 'Активен' : 'Active')}</button>`
           : unaffordable
             ? lockedAction({ label: ru ? 'Недостаточно средств' : 'Insufficient funds', reason: ru ? 'Недостаточно наличных для этого уровня жизни' : 'Insufficient cash for this living standard' })
-            : `<button class="cmd-btn cmd-primary" data-set-lifestyle="${esc(tierId)}" type="button">${esc(ru ? 'Выбрать' : 'Select')}</button>`;
+            : `<button class="cmd-btn" data-set-lifestyle="${esc(tierId)}" type="button">${esc(ru ? 'Выбрать' : 'Select')}</button>`;
         return `
         <div class="sub-card ${isCurrent ? 'selected-card' : ''}">
           <div class="kv-row"><strong class="${isCurrent ? 'accent' : ''}">${esc(resolveText(o.label, humanizeEnum(tierId)))}</strong><span class="pill num">${esc(costStr)}</span></div>
@@ -1168,15 +1161,16 @@ export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang
         </div>`;
       }).join('') || emptyState({ title: ru ? 'Уровни жизни не загружены' : 'No living standards loaded' })}
     </div>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      <span></span>
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const errEl = body.querySelector('#living-std-error');
   body.querySelectorAll('[data-set-lifestyle]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('set_lifestyle', { tier: btn.dataset.setLifestyle });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'set_lifestyle', { tier: btn.dataset.setLifestyle }, { errorEl: errEl, submitBtn: btn });
     });
   });
   if (!dlg.open) dlg.showModal();
@@ -1185,7 +1179,7 @@ export function openLivingStandardModal(idMeta, opts, onApply, lang = state.lang
 // Display-First Start Hobby Modal (PT-09 / SYS-02)
 export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-hobbies',
     ru ? 'Начать новое хобби' : 'Start a New Hobby',
     'modal-narrow',
@@ -1197,6 +1191,7 @@ export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
   const list = eligible.length ? eligible : POPULAR_HOBBIES;
 
   body.innerHTML = `
+    <div id="hobby-modal-error" class="modal-inline-error hidden" role="alert"></div>
     <div class="muted small-note">${esc(ru
       ? 'Хобби снижают ежемесячный стресс, развивают мастерство и открывают клубы и конкурсы.'
       : 'Hobbies lower monthly stress, build mastery, and unlock clubs and competitions.')}</div>
@@ -1205,18 +1200,18 @@ export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
         ${list.map((h) => `<option value="${esc(h.id)}">${esc(ru ? h.ru : h.en)}</option>`).join('')}
       </select>
     </label>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-start-hobby" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const startBtn = body.querySelector('#btn-start-hobby');
+  const errEl = body.querySelector('#hobby-modal-error');
   if (startBtn) {
     startBtn.addEventListener('click', () => {
       const discipline = (body.querySelector('#hobby-start-sel') || {}).value || 'running';
-      if (onApply) onApply('start_hobby', { discipline });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'start_hobby', { discipline }, { errorEl: errEl, submitBtn: startBtn });
     });
   }
   if (!dlg.open) dlg.showModal();
@@ -1226,7 +1221,7 @@ export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
 export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
   const ru = lang === 'ru';
   const isManage = mode === 'manage';
-  const host = ensureDynamicDialog(
+  const host = ensureDialogHost(
     'dlg-pets',
     isManage ? (ru ? 'Уход, дрессировка и кличка питомца' : 'Train & Rename Pet') : (ru ? 'Завести питомца' : 'Adopt a Pet'),
     'modal-narrow',
@@ -1236,6 +1231,7 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
 
   if (!isManage) {
     body.innerHTML = `
+      <div id="pets-modal-error" class="modal-inline-error hidden" role="alert"></div>
       <label class="field-label" for="pet-species-sel"><span>${esc(ru ? 'Вид питомца' : 'Species')}</span>
         <select id="pet-species-sel" class="select-input">
           <option value="dog">${esc(ru ? 'Собака' : 'Dog')}</option>
@@ -1251,22 +1247,23 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
           <option value="breeder">${esc(ru ? 'Питомник' : 'Breeder')}</option>
         </select>
       </label>
-      <div class="modal-btn-row modal-btn-end divider-top">
+      <div class="modal-btn-row modal-footer-inline divider-top">
         <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
         <button id="btn-adopt-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
       </div>`;
     body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
     const adoptBtn = body.querySelector('#btn-adopt-pet');
+    const errEl = body.querySelector('#pets-modal-error');
     if (adoptBtn) {
       adoptBtn.addEventListener('click', () => {
         const species = (body.querySelector('#pet-species-sel') || {}).value || 'dog';
         const origin = (body.querySelector('#pet-origin-sel') || {}).value || 'shelter';
-        if (onApply) onApply('adopt_pet', { species, origin });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'adopt_pet', { species, origin }, { errorEl: errEl, submitBtn: adoptBtn });
       });
     }
   } else {
     body.innerHTML = `
+      <div id="pets-modal-error" class="modal-inline-error hidden" role="alert"></div>
       <div class="sub-card form-stack">
         <div class="section-title">${esc(ru ? 'Дрессировка и выставки' : 'Training & Shows')}</div>
         <div class="action-row">
@@ -1279,16 +1276,16 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
         <label class="field-label" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
           <input id="pet-rename-input" class="text-input" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
         </label>
-        <div class="modal-btn-row modal-btn-end">
+        <div class="modal-btn-row modal-footer-inline">
           <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
           <button id="btn-rename-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
         </div>
       </div>`;
     body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const errEl = body.querySelector('#pets-modal-error');
     body.querySelectorAll('[data-train-pet]').forEach((b) => {
       b.addEventListener('click', () => {
-        if (onApply) onApply('train_pet', { mode: b.dataset.trainPet });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'train_pet', { mode: b.dataset.trainPet }, { errorEl: errEl, submitBtn: b });
       });
     });
     const renameBtn = body.querySelector('#btn-rename-pet');
@@ -1296,8 +1293,7 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
       renameBtn.addEventListener('click', () => {
         const custom_name = ((body.querySelector('#pet-rename-input') || {}).value || '').trim();
         if (!custom_name) return;
-        if (onApply) onApply('rename_pet', { pet_id: 'active', custom_name });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'rename_pet', { pet_id: 'active', custom_name }, { errorEl: errEl, submitBtn: renameBtn });
       });
     }
   }
@@ -1381,7 +1377,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
           <div class="sub-card ${curYouthPolicy === pid ? 'selected-card' : ''}">
             <div class="bold">${esc(plbl)}</div>
             <div class="muted small-note">${esc(pdesc)}</div>
-            <button class="cmd-btn ${curYouthPolicy === pid ? 'cmd-primary' : ''}" data-youth-policy="${pid}" ${curYouthPolicy === pid ? 'disabled' : ''} type="button">${esc(curYouthPolicy === pid ? (ru ? 'Выбрано' : 'Active') : (ru ? 'Выбрать' : 'Select'))}</button>
+            <button class="cmd-btn ${curYouthPolicy === pid ? 'active-toggle' : ''}" data-youth-policy="${pid}" ${curYouthPolicy === pid ? 'disabled' : ''} type="button">${esc(curYouthPolicy === pid ? (ru ? 'Выбрано' : 'Active') : (ru ? 'Выбрать' : 'Select'))}</button>
           </div>`).join('')}
       </div>
     </div>` : '');
@@ -1404,7 +1400,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         ${blocks.map((val, idx) => `
           <div class="kv-row small-note">
             <span><i class="leg-dot u-dot-mr" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
-            <span class="num bold">${val} ${esc(ru ? 'бл.' : 'bl.')}</span>
+            <span class="num bold">${esc(formatBlocks(val, extra.lang || state.lang))}</span>
           </div>`).join('')}
       </div>
       ${moodlets.length ? `<div class="moodlet-strip divider-top">${moodlets.map((m) => `<span class="pill ${Number(m.valence || 0) >= 0 ? 'pos' : 'warn'}">${esc(resolveText(m.label, ''))} · ${esc(formatMonths(m.months_left, extra.lang || state.lang))}</span>`).join('')}</div>` : ''}
@@ -1428,7 +1424,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
               ${w.kind === 'fear' && !w.confronted && age >= 18 ? `<button class="cmd-btn cmd-primary" data-confront-fear="${esc(w.id)}" type="button">${esc(ru ? 'Преодолеть' : 'Confront')}</button>` : ''}
               <button class="cmd-btn icon-only" data-dismiss-whim="${esc(w.id)}" type="button" aria-label="${esc(ru ? 'Скрыть' : 'Dismiss')}">${icon('x', 'ico-xs')}</button>
             </span>
-          </div>`).join('') : `<p class="muted small-note">${esc(ru ? 'Новые желания появятся в следующем месяце.' : 'Rolling wishes appear as life unfolds.')}</p>`}
+          </div>`).join('') : emptyState({ iconId: 'i-spark', title: ru ? 'Новые желания появятся скоро' : 'Rolling Wishes', description: ru ? 'Новые желания появятся в следующем месяце.' : 'Rolling wishes appear as life unfolds.' })}
         ${goals.length ? `
           <div class="divider-top form-stack">
             <div class="kpi-lbl">${esc(ru ? 'Активные личные цели' : 'Active Custom Goals')}</div>
@@ -1454,7 +1450,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
                   ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-resolve-vow="${esc(v.id)}" data-vow-res="make_amends" type="button">${esc(ru ? 'Искупить' : 'Amends')}</button><button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button></div>`
                   : `<button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`}
             </div>
-          </div>`).join('') || `<p class="muted small-note">—</p>`}
+          </div>`).join('') || emptyState({ iconId: 'i-shield', title: ru ? 'Обетов пока нет' : 'No Vows Available', description: ru ? 'Личные обеты появятся по мере взросления.' : 'Personal life vows unlock as life progresses.' })}
       </div>` : ''}
     </div>` : '';
 
@@ -1562,13 +1558,14 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
               <span class="pill">${esc(loadWord)} ${r.bandwidth || 1}${r.cost_text ? ` · ${esc(resolveText(r.cost_text, ''))}` : ''}</span>
             </div>
             ${r.desc ? `<div class="muted small-note">${esc(resolveText(r.desc, ''))}</div>` : ''}
-            <button class="cmd-btn ${r.active ? 'cmd-primary' : ''}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? (ru ? 'Активен' : 'Active') : (ru ? 'Начать' : 'Start'))}</button>
+            <button class="cmd-btn ${r.active ? 'active-toggle' : ''}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? (ru ? 'Активен' : 'Active') : (ru ? 'Начать' : 'Start'))}</button>
           </div>`).join('')}
       </div>
     </div>` : '';
 
-  // 6. Magnum Opus Passion Projects & Collections (18+)
-  const passionColHTML = age >= 18 && (passions.length || passionOpts.length || collections.length) ? `
+  // 6. Magnum Opus Passion Projects & Collections (18+, V32-UI-24: collapsed in <details> until started)
+  const hasStartedPassionOrCol = passions.length > 0 || collections.some((c) => Number(c.owned_count || 0) > 0);
+  const passionColInnerHTML = `
     <div class="card-grid-2" id="passion-collections-card">
       <div class="card">
         <div class="section-title">${esc(ru ? 'Проекты дела жизни' : 'Magnum Opus Passion Projects')}</div>
@@ -1598,9 +1595,17 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
                 ${col.completed && !col.museum_loan ? `<button class="cmd-btn cmd-primary" data-loan-col="${esc(col.id)}" type="button">${esc(ru ? 'В музей' : 'Museum Loan')}</button>` : ''}
               </div>
             </div>`;
-        }).join('') || `<p class="muted small-note">${esc(ru ? 'Коллекций пока нет.' : 'No collections started yet.')}</p>`}
+        }).join('') || emptyState({ iconId: 'i-gem', title: ru ? 'Коллекций пока нет' : 'No collections started yet' })}
       </div>
-    </div>` : '';
+    </div>`;
+  const passionColHTML = age >= 18 && (passions.length || passionOpts.length || collections.length)
+    ? (hasStartedPassionOrCol
+      ? passionColInnerHTML
+      : `<details class="studio-adv-details" id="lifestyle-magnum-details">
+          <summary class="studio-adv-summary">${esc(ru ? 'Проекты дела жизни и коллекции (необязательно)' : 'Magnum Opus Projects & Collections (Optional)')}</summary>
+          ${passionColInnerHTML}
+        </details>`)
+    : '';
 
   // 7. Non-Medical Recurring Subscriptions (PT-07 / SYS-03: surfaced cleanly here for 18+ instead of leaking into Health!)
   const nonMedSubsHTML = age >= 18 && (activeNonMedPlans.length || catNonMedPlans.length) ? `
@@ -1637,15 +1642,27 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
     })
     : '';
 
+  const dailyLivingGroupHTML = (lifestyleCardHTML || rhythmCardHTML || nonMedSubsHTML)
+    ? `<div class="panel-body-stack" id="lifestyle-daily-living">
+        <div class="section-title">${esc(ru ? 'Повседневная жизнь и ритм' : 'Daily Living & Routine')}</div>
+        ${lifestyleCardHTML}
+        ${rhythmCardHTML}
+        ${nonMedSubsHTML}
+      </div>` : '';
+
+  const personalPursuitsGroupHTML = (agencyCardHTML || hobbiesAndPetsHTML || ritualsCardHTML || passionColHTML)
+    ? `<div class="panel-body-stack" id="lifestyle-personal-pursuits">
+        <div class="section-title">${esc(ru ? 'Личные цели и увлечения' : 'Personal Pursuits')}</div>
+        ${agencyCardHTML}
+        ${hobbiesAndPetsHTML}
+        ${ritualsCardHTML}
+        ${passionColHTML}
+      </div>` : '';
+
   wrap.innerHTML = `
     ${fallbackEarlyHTML}
-    ${lifestyleCardHTML}
-    ${rhythmCardHTML}
-    ${agencyCardHTML}
-    ${hobbiesAndPetsHTML}
-    ${ritualsCardHTML}
-    ${passionColHTML}
-    ${nonMedSubsHTML}`;
+    ${dailyLivingGroupHTML}
+    ${personalPursuitsGroupHTML}`;
 
   // Wire handlers
   const openLivingBtn = wrap.querySelector('#btn-open-living-standard');
@@ -1727,58 +1744,80 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
 // Display-First Option Picker Modal helper for Parenting / Elder Care / Contraception (SYS-02)
 function openSingleSelectModal({ id, title, label, options, current, confirmLabel, onSubmit }) {
   const ru = state.lang === 'ru';
-  const host = ensureDynamicDialog(id, title, 'modal-narrow');
+  const host = ensureDialogHost(id, title, 'modal-narrow');
   if (!host) return false;
   const { dlg, body } = host;
   body.innerHTML = `
+    <div id="${esc(id)}-error" class="modal-inline-error hidden" role="alert"></div>
     <label class="field-label" for="${esc(id)}-select"><span>${esc(label)}</span>
       <select id="${esc(id)}-select" class="select-input">
         ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
       </select>
     </label>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="${esc(id)}-confirm" class="cmd-btn cmd-primary" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
     </div>`;
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const okBtn = body.querySelector(`#${id}-confirm`);
+  const errEl = body.querySelector(`#${id}-error`);
   if (okBtn) {
     okBtn.addEventListener('click', () => {
       const val = (body.querySelector(`#${id}-select`) || {}).value || current;
-      if (onSubmit) onSubmit(val);
-      dlg.close();
+      if (onSubmit) {
+        submitModalCommand(dlg, () => onSubmit(val), id, {}, { errorEl: errEl, submitBtn: okBtn });
+      } else {
+        dlg.close();
+      }
     });
   }
   if (!dlg.open) dlg.showModal();
   return true;
 }
 
-// Display-First Family Planning Modal (PT-18 / PT-43)
-export function openFamilyPlanningModal(fpm = {}, hasPartner = false, onApply = null, lang = state.lang) {
+// Canonical Display-First Family Planning Modal (PT-18 / PT-43 / V32-UI-05 / V32-UI-07)
+export function openFamilyPlanningModal(fpmOrData = {}, partnerOrHasPartner = false, onApply = null, lang = state.lang) {
   const ru = lang === 'ru';
-  const host = ensureDynamicDialog(
-    'dlg-family-planning',
-    ru ? 'Планирование семьи и дети' : 'Family Planning & Children',
-    'modal-narrow',
-  );
+  const fpm = (fpmOrData && fpmOrData.meta) ? fpmOrData.meta : (fpmOrData || {});
+  const partnerObj = (partnerOrHasPartner && typeof partnerOrHasPartner === 'object') ? partnerOrHasPartner : null;
+  const hasPartner = Boolean(partnerOrHasPartner);
+  const partnerName = (partnerObj && (partnerObj.full_name || partnerObj.name)) || '';
+  const partnerId = Number((partnerObj && (partnerObj.person_id || partnerObj.entity_id)) || 0);
+  const modalTitle = partnerName
+    ? `${ru ? 'Семья и дети' : 'Family Planning'} · ${partnerName}`
+    : (ru ? 'Планирование семьи и дети' : 'Family Planning & Children');
+  const host = ensureDialogHost('dlg-family-planning', modalTitle, '');
   if (!host) return;
   const { dlg, body } = host;
   const availMap = getAvailabilityMap();
   const curContra = fpm.contraception_stance || fpm.contraception || 'none';
   const onParentalLeave = Boolean(fpm.on_parental_leave);
+  const leaveMonths = Number(fpm.parental_leave_months_left || 0);
+  const ttcActive = Boolean(fpm.trying_to_conceive || fpm.ttc);
+  const contraLabels = {
+    none: ru ? 'Без контрацепции' : 'None',
+    barrier_pill: ru ? 'Барьерная / таблетки' : 'Barrier / Pill',
+    larc: ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)',
+  };
 
   body.innerHTML = `
+    <div id="fp-modal-error" class="modal-inline-error hidden" role="alert"></div>
+    <div class="kpi-strip">
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус планирования' : 'Conception Stance')}</div><div class="kpi-val-text ${ttcActive ? 'pos' : ''}">${esc(ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Контрацепция' : 'Contraception')}</div><div class="kpi-val-text">${esc(resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none))}</div></div>
+      ${onParentalLeave ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Декретный отпуск' : 'Parental Leave')}</div><div class="kpi-val accent">${esc(formatMonths(leaveMonths, lang))}</div></div>` : ''}
+    </div>
     <div class="sub-card form-stack">
       <div class="section-title">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
       <div class="action-row">
-        ${hasPartner ? gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Планировать ребёнка' : 'Try to Conceive', availabilityMap: availMap, primary: true, attrs: 'data-fp-act="toggle_ttc"' }) : ''}
+        ${hasPartner ? gatedActionButton({ cmd: 'modern:family_plan', label: ttcActive ? (ru ? 'Приостановить попытки' : 'Pause Trying') : (ru ? 'Планировать ребёнка' : 'Try to Conceive'), availabilityMap: availMap, attrs: 'data-fp-act="toggle_ttc"' }) : ''}
         ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
         ${fpm.can_start_surrogacy !== false ? `<button class="cmd-btn" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
         ${fpm.can_preserve_fertility !== false ? `<button class="cmd-btn" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
         <button class="cmd-btn" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
         <button class="cmd-btn" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
         <button class="cmd-btn" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
-        ${onParentalLeave ? `<button class="cmd-btn" data-fp-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
+        ${onParentalLeave ? `<button class="cmd-btn" data-fp-act="end_parental_leave_early" data-fp-cmd="modern:end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
       </div>
     </div>
     <div class="sub-card form-stack">
@@ -1789,33 +1828,34 @@ export function openFamilyPlanningModal(fpm = {}, hasPartner = false, onApply = 
           <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
         </select>
       </label>
-      <div class="modal-btn-row modal-btn-end">
-        <button class="cmd-btn" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-        <button id="btn-fp-contra-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
-      </div>
+    </div>
+    <div class="modal-btn-row modal-footer-inline divider-top">
+      <button class="cmd-btn" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      <button id="btn-fp-contra-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const errEl = body.querySelector('#fp-modal-error');
   body.querySelectorAll('[data-fp-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
       const a = btn.dataset.fpAct;
       if (a === 'toggle_ttc' || a === 'start_ivf' || a === 'start_surrogacy' || a === 'preserve_fertility' || a === 'start_adoption') {
-        onApply('modern:family_plan', { kind: a });
+        const payload = { kind: a };
+        if (partnerId > 0) payload.partner_id = partnerId;
+        submitModalCommand(dlg, onApply, 'modern:family_plan', payload, { errorEl: errEl, submitBtn: btn });
       } else if (a === 'end_parental_leave_early') {
-        onApply('modern:end_parental_leave_early', {});
+        submitModalCommand(dlg, onApply, 'modern:end_parental_leave_early', {}, { errorEl: errEl, submitBtn: btn });
       } else {
-        onApply(a, {});
+        submitModalCommand(dlg, onApply, a, {}, { errorEl: errEl, submitBtn: btn });
       }
-      dlg.close();
     });
   });
   const saveContra = body.querySelector('#btn-fp-contra-save');
   if (saveContra) {
     saveContra.addEventListener('click', () => {
       const stance = (body.querySelector('#fp-contraception-sel') || {}).value || 'none';
-      if (onApply) onApply('set_contraception', { stance });
-      dlg.close();
+      submitModalCommand(dlg, onApply, 'set_contraception', { stance }, { errorEl: errEl, submitBtn: saveContra });
     });
   }
   if (!dlg.open) dlg.showModal();
@@ -1970,14 +2010,14 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
               <div class="action-row">
                 ${childExtraOpts.map(([eid, lbl]) => {
                   const enrolled = extras.includes(eid);
-                  return `<button class="cmd-btn ${enrolled ? 'cmd-primary' : ''}" data-child-extra-cid="${esc(String(cid))}" data-child-extra-id="${eid}" data-child-extra-enroll="${enrolled ? '0' : '1'}" type="button">${esc(lbl)}</button>`;
+                  return `<button class="cmd-btn ${enrolled ? 'active-toggle' : ''}" data-child-extra-cid="${esc(String(cid))}" data-child-extra-id="${eid}" data-child-extra-enroll="${enrolled ? '0' : '1'}" type="button">${esc(lbl)}</button>`;
                 }).join('')}
               </div>
               <div class="action-row">
                 ${mentorOpts.map(([mk, ml]) => `<button class="cmd-btn" data-mentor-cid="${esc(String(cid))}" data-mentor-kind="${mk}" type="button">${esc(ru ? 'Наставник:' : 'Mentor:')} ${esc(ml)}</button>`).join('')}
               </div>` : ''}
           </div>`;
-        }).join('') || `<p class="muted small-note">${esc(ru ? 'Несовершеннолетних детей в семье пока нет.' : 'No minor children in household.')}</p>`}
+        }).join('') || emptyState({ iconId: 'i-users', title: ru ? 'Несовершеннолетних детей нет' : 'No minor children in household' })}
         ${isAdult ? `
           <div class="divider-top" id="family-planning-controls">
             <div class="action-row">
@@ -2013,7 +2053,7 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
                 <button class="cmd-btn cmd-danger" data-estrange-id="${esc(String(pid))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange')}</button>
               </div>` : ''}
           </div>`;
-        }).join('') || `<p class="muted small-note">${esc(ru ? 'Пожилых родителей, нуждающихся в уходе, сейчас нет.' : 'No parents currently requiring elder care.')}</p>`}
+        }).join('') || emptyState({ iconId: 'i-heart', title: ru ? 'Уход за родителями не требуется' : 'No parents currently requiring elder care' })}
         ${age >= 65 ? `
           <div class="sub-card divider-top" id="self-elder-care-card">
             <div class="kv-row"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="pill pill-accent">${esc(labelFor(selfCareOpts, curSelfCare))}</span></div>
@@ -2234,7 +2274,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val-text accent">${esc((mm.passports || []).map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резид.' : 'Tax Residency')}</div><div class="kpi-val">${esc(mm.tax_residency_iso3 || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резидентство' : 'Tax Residency')}</div><div class="kpi-val-text">${esc(mm.tax_residency_iso3 ? localizeCountryISO(mm.tax_residency_iso3, '', state.lang) : '—')}</div></div>
       ${isCitizen
         ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="kpi-val-text pos">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
         : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="kpi-val">${mm.stay_months || 0}/${mm.pr_req_months || 60} ${esc(ru ? 'мес.' : 'm')}</div></div>`}
@@ -2278,7 +2318,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
           <tbody>${filteredCities.map((c) => `
             <tr>
               <td class="bold">${esc(resolveText(c.name, ''))}</td>
-              <td>${esc(resolveText(c.country_name || c.country_iso3, ''))}</td>
+              <td>${esc(resolveText(c.country_name, '') || localizeCountryISO(c.country_iso3, '', state.lang))}</td>
               <td class="num">${esc(resolveText(c.move_cost_text, '—'))}</td>
               <td><span class="pill ${c.eligible_now ? 'pos' : ''}">${esc(resolveText(c.visa_status_text, '—'))}</span></td>
               <td>${c.is_current
@@ -2315,13 +2355,12 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       ${Array.isArray(extra.globalCityResults) && extra.globalCityResults.length ? `
         <div class="data-table-wrap divider-top">
           <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Код' : 'Code')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+            <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
             <tbody>${extra.globalCityResults.slice(0, 20).map((gc) => `
               <tr>
                 <td class="bold">${esc(resolveText(gc.name || gc.city_name || gc.id, ''))}</td>
-                <td>${esc(resolveText(gc.country_name || gc.country, ''))}</td>
-                <td>${esc(gc.country_iso3 || gc.iso3 || '')}</td>
-                <td><button class="cmd-btn cmd-primary" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
+                <td>${esc(resolveText(gc.country_name || gc.country, '') || localizeCountryISO(gc.country_iso3 || gc.iso3, '', state.lang))}</td>
+                <td><button class="cmd-btn" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
               </tr>`).join('')}</tbody>
           </table>
         </div>` : ''}
@@ -2331,9 +2370,9 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       <div class="card-grid-3">
         ${dests.slice(0, 12).map((d) => `
           <div class="sub-card">
-            <div class="kv-row"><span><span class="bold">${esc(resolveText(d.country || d.country_name, ''))}</span><span class="meta-inline">${esc(d.iso3 || '')}</span></span><span class="pill ${d.visited ? 'pos' : ''}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(resolveText(d.cost_text, ''))}</span></div>
+            <div class="kv-row"><span class="bold">${esc(resolveText(d.country || d.country_name, '') || localizeCountryISO(d.iso3, '', state.lang))}</span><span class="pill ${d.visited ? 'pos' : ''}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(resolveText(d.cost_text, ''))}</span></div>
             <button class="cmd-btn" data-travel-iso="${esc(d.iso3)}" type="button">${esc(ru ? 'Поехать' : 'Travel')}</button>
-          </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Направления путешествий не загружены.' : 'No travel destinations loaded.')}</p>`}
+          </div>`).join('') || emptyState({ iconId: 'i-globe', title: ru ? 'Направления путешествий не загружены' : 'No travel destinations loaded' })}
       </div>
     </div>` : ''}`;
 
@@ -2450,9 +2489,11 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           <label class="schema-field-inline"><input id="dating-filter-edu" type="checkbox" ${dp.filter_education ? 'checked' : ''}> <span>${esc(ru ? 'Образование' : 'Education Match')}</span></label>
           <label class="schema-field-inline"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
         </div>
-        <div class="modal-btn-row modal-btn-end divider-top">
-          ${dp.active ? `<button id="btn-dating-boost" class="cmd-btn" type="button">${esc(dp.boost_active ? (ru ? 'Стоп буст' : 'Stop Boost') : (ru ? 'Буст анкеты' : 'Boost'))}</button>` : ''}
-          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <div class="modal-btn-row modal-footer-inline divider-top">
+          <div class="footer-btn-group">
+            <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+            ${dp.active ? `<button id="btn-dating-boost" class="cmd-btn" type="button">${esc(dp.boost_active ? (ru ? 'Стоп буст' : 'Stop Boost') : (ru ? 'Буст анкеты' : 'Boost'))}</button>` : ''}
+          </div>
           <button id="btn-dating-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить настройки' : 'Save Profile')}</button>
         </div>
       </div>`;
@@ -2460,7 +2501,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     const saveBtn = body.querySelector('#btn-dating-save');
     if (saveBtn && onApply) {
       saveBtn.addEventListener('click', () => {
-        onApply('manage_dating_profile', {
+        submitModalCommand(dlg, onApply, 'manage_dating_profile', {
           action: 'configure',
           platform_style: (body.querySelector('#dating-platform-sel') || {}).value || 'serious_site',
           intent: (body.querySelector('#dating-intent-sel') || {}).value || 'long_term',
@@ -2471,19 +2512,19 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           filter_shared_hobby: Boolean(body.querySelector('#dating-filter-hobby') && body.querySelector('#dating-filter-hobby').checked),
           filter_education: Boolean(body.querySelector('#dating-filter-edu') && body.querySelector('#dating-filter-edu').checked),
           filter_family_plans: Boolean(body.querySelector('#dating-filter-family') && body.querySelector('#dating-filter-family').checked),
-        });
-        dlg.close();
+        }, { submitBtn: saveBtn });
       });
     }
     const togBtn = body.querySelector('#btn-dating-toggle');
-    if (togBtn && onApply) togBtn.addEventListener('click', () => { onApply('manage_dating_profile', { action: 'toggle' }); dlg.close(); });
+    if (togBtn && onApply) togBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'manage_dating_profile', { action: 'toggle' }, { submitBtn: togBtn }));
     const boostBtn = body.querySelector('#btn-dating-boost');
-    if (boostBtn && onApply) boostBtn.addEventListener('click', () => { onApply('manage_dating_profile', { action: 'toggle_boost' }); dlg.close(); });
+    if (boostBtn && onApply) boostBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'manage_dating_profile', { action: 'toggle_boost' }, { submitBtn: boostBtn }));
   } else if (kind === 'budget') {
     if (titleEl) titleEl.textContent = ru ? 'Совместный бюджет пары' : 'Joint Household Budget';
     const curFinMode = (m && m.household_finance_mode) || 'separate';
     body.innerHTML = `
       <div class="form-stack">
+        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <p class="muted small-note">${esc(ru ? 'Выберите, как распределяются доходы, аренда и общие расходы с партнёром.' : 'Choose how income, housing, and household expenses are shared with your partner.')}</p>
         <label class="field-label" for="hh-finance-mode-sel"><span>${esc(ru ? 'Модель бюджета' : 'Budget Mode')}</span>
           <select id="hh-finance-mode-sel" class="select-input">
@@ -2494,7 +2535,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           </select>
         </label>
         ${m && m.marital_prop_text ? `<div class="muted small-note">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
-        <div class="modal-btn-row modal-btn-end divider-top">
+        <div class="modal-btn-row modal-footer-inline divider-top">
           <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
           <button id="btn-hh-finance-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Save Budget')}</button>
         </div>
@@ -2504,15 +2545,21 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     if (saveFin && onApply) {
       saveFin.addEventListener('click', () => {
         const mode = (body.querySelector('#hh-finance-mode-sel') || {}).value || 'separate';
-        onApply('set_household_finance', { mode });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'set_household_finance', { mode }, { errorEl: body.querySelector('#social-modal-error'), submitBtn: saveFin });
       });
     }
   } else if (kind === 'wedding' && partner) {
+    const ov = (state.bundle && state.bundle.overview) || {};
+    const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+    const targetId = Number(partner.person_id || partner.entity_id || 0);
     if (titleEl) titleEl.textContent = ru ? `Планировщик свадьбы · ${partner.name}` : `Wedding Planner · ${partner.name}`;
     body.innerHTML = `
       <div class="form-stack">
-        <p class="muted small-note">${esc(ru ? 'Выберите формат церемонии и брачного договора перед заключением брака.' : 'Choose ceremony scale and prenup option before tying the knot.')}</p>
+        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <div class="kv-row">
+          <p class="muted small-note">${esc(ru ? 'Выберите формат церемонии и брачного договора перед заключением брака.' : 'Choose ceremony scale and prenup option before tying the knot.')}</p>
+          <span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span>
+        </div>
         <label class="field-label" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
           <select id="wedding-tier-sel" class="select-input">
             <option value="courthouse">${esc(ru ? 'ЗАГС / Скромная регистрация' : 'Courthouse / Intimate')}</option>
@@ -2521,19 +2568,36 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           </select>
         </label>
         <label class="schema-field-inline"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
-        <div class="modal-btn-row modal-btn-end divider-top">
+        <div id="wedding-modal-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
+        <div class="modal-btn-row modal-footer-inline divider-top">
           <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
           <button id="btn-wedding-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Пожениться' : 'Confirm Marriage')}</button>
         </div>
       </div>`;
     body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const tierSel = body.querySelector('#wedding-tier-sel');
+    const prenupChk = body.querySelector('#wedding-prenup-chk');
+    const wedPrev = body.querySelector('#wedding-modal-preview');
+    const refreshWeddingPreview = async () => {
+      if (!wedPrev) return;
+      const wedding_tier = (tierSel && tierSel.value) || 'modest';
+      const prenup = Boolean(prenupChk && prenupChk.checked);
+      try {
+        const res = await rpc('sim.preview', { lang: state.lang, type: 'marry', payload: { target_id: targetId, wedding_tier, prenup } });
+        wedPrev.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+      } catch {
+        wedPrev.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+      }
+    };
+    if (tierSel) tierSel.addEventListener('change', refreshWeddingPreview);
+    if (prenupChk) prenupChk.addEventListener('change', refreshWeddingPreview);
+    refreshWeddingPreview();
     const wedBtn = body.querySelector('#btn-wedding-submit');
     if (wedBtn && onApply) {
       wedBtn.addEventListener('click', () => {
-        const wedding_tier = (body.querySelector('#wedding-tier-sel') || {}).value || 'modest';
-        const prenup = Boolean(body.querySelector('#wedding-prenup-chk') && body.querySelector('#wedding-prenup-chk').checked);
-        onApply('marry', { target_id: Number(partner.person_id || partner.entity_id || 0), wedding_tier, prenup });
-        dlg.close();
+        const wedding_tier = (tierSel && tierSel.value) || 'modest';
+        const prenup = Boolean(prenupChk && prenupChk.checked);
+        submitModalCommand(dlg, onApply, 'marry', { target_id: targetId, wedding_tier, prenup }, { errorEl: body.querySelector('#social-modal-error'), submitBtn: wedBtn });
       });
     }
   } else if (kind === 'dispute' && partner) {
@@ -2548,15 +2612,21 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     ];
     body.innerHTML = `
       <div class="form-stack">
+        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
         ${partner.dispute_topic_text ? `<div class="pill warn">${esc(resolveText(partner.dispute_topic_text, ''))}</div>` : ''}
         <div class="form-stack">
-          ${opts.map(([ak, al]) => `<button class="cmd-btn ${ak === 'compromise' || ak === 'talk_it_out' ? 'cmd-primary' : ak === 'ultimatum_or_escalate' ? 'cmd-danger' : ''}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`).join('')}
+          ${opts.map(([ak, al]) => `<button class="cmd-btn ${ak === 'talk_it_out' ? 'cmd-primary' : ak === 'ultimatum_or_escalate' ? 'cmd-danger' : ''}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`).join('')}
+        </div>
+        <div class="modal-btn-row modal-footer-inline divider-top">
+          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <span></span>
         </div>
       </div>`;
+    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const errEl = body.querySelector('#social-modal-error');
     body.querySelectorAll('[data-dispute-act]').forEach((b) => {
       b.addEventListener('click', () => {
-        if (onApply) onApply('resolve_dispute', { partner_id: Number(partner.person_id || partner.entity_id || 0), action_kind: b.dataset.disputeAct });
-        dlg.close();
+        submitModalCommand(dlg, onApply, 'resolve_dispute', { partner_id: Number(partner.person_id || partner.entity_id || 0), action_kind: b.dataset.disputeAct }, { errorEl: errEl, submitBtn: b });
       });
     });
   }
@@ -2588,7 +2658,8 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
   const bloodRelSet = new Set(['parent', 'mother', 'father', 'sibling', 'child', 'grandparent', 'grandchild', 'aunt_uncle', 'cousin']);
   const isBloodRelative = bloodRelSet.has(String(m.relation || '').toLowerCase());
   const isCommittedPartner = ['spouse', 'civil_partner', 'partner'].includes(String(m.relation || '').toLowerCase());
-  const showCompat = m.alive !== false && !isBloodRelative && (compat > 0 || factors.length > 0);
+  const hasExplicitEmptyCompat = m.compatibility_label !== undefined && String(m.compatibility_label || '').trim() === '';
+  const showCompat = m.alive !== false && !isBloodRelative && !hasExplicitEmptyCompat && (compat > 0 || factors.length > 0);
   const traits = Array.isArray(m.traits_text) && m.traits_text.length ? m.traits_text : (Array.isArray(m.traits) ? m.traits.map(humanizeEnum) : []);
   const shared = Array.isArray(m.shared_history) ? m.shared_history : [];
   const ties = Array.isArray(m.ties) ? m.ties : [];
@@ -2670,15 +2741,35 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
       </div>
     </div>
 
-    ${m.alive !== false && pid > 0 ? `
-    <div class="modal-btn-row modal-btn-end divider-top">
-      <button class="cmd-btn" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({ target_id: pid, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Quality Time')}</button>
-      ${isCommittedPartner ? `<button class="cmd-btn" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
-      ${acts.slice(0, 6).map((a) => `<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(resolveText(a.title || a.label || humanizeEnum(a.kind), ''))}</button>`).join('')}
+    <div id="person-detail-error" class="modal-inline-error hidden" role="alert"></div>
+    ${m.alive !== false && pid > 0 ? (() => {
+      let primaryUsed = false;
+      const actBtns = acts.slice(0, 6).map((a) => {
+        const lbl = resolveText(a.title || a.label || humanizeEnum(a.kind), '');
+        if (a.enabled === false) {
+          return lockedAction({
+            label: lbl,
+            shortReason: ru ? 'Недоступно' : 'Locked',
+            reason: resolveText(a.reason || a.lock_reason || a.blocked_reason, ru ? 'Действие пока недоступно' : 'Action currently unavailable'),
+          });
+        }
+        const wantPrimary = !primaryUsed && (a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night');
+        if (wantPrimary) primaryUsed = true;
+        return `<button class="cmd-btn ${wantPrimary ? 'cmd-primary' : ''}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" type="button">${esc(lbl)}</button>`;
+      }).join('');
+      return `
+      <div class="modal-btn-row modal-footer-inline divider-top">
+        <button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+        <div class="footer-btn-group">
+          <button class="cmd-btn ${!primaryUsed ? 'cmd-primary' : ''}" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({ target_id: pid, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Quality Time')}</button>
+          ${isCommittedPartner ? `<button class="cmd-btn" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
+          ${actBtns}
+        </div>
+      </div>`;
+    })() : `
+    <div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-    </div>` : `
-    <div class="modal-btn-row modal-btn-end divider-top">
-      <button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      <span></span>
     </div>`}`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -2694,13 +2785,13 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
       openFamilyPlanningModal(fpm, true, onApply, state.lang);
     });
   }
+  const errEl = body.querySelector('#person-detail-error');
   body.querySelectorAll('[data-dossier-cmd]').forEach((b) => {
     b.addEventListener('click', () => {
       if (!onApply) return;
       let payload = {};
       try { payload = JSON.parse(b.dataset.dossierPayload || '{}'); } catch { payload = {}; }
-      onApply(b.dataset.dossierCmd, payload);
-      dlg.close();
+      submitModalCommand(dlg, onApply, b.dataset.dossierCmd, payload, { errorEl: errEl, submitBtn: b });
     });
   });
   if (!dlg.open) dlg.showModal();
@@ -2829,23 +2920,35 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
 
   const renderContactCard = (c) => {
     const acts = Array.isArray(c.available_actions) ? c.available_actions : [];
-    const seenCmds = new Set(acts.map((a) => `${a.command_type}:${a.kind}`));
     const btnHTML = [];
     if (c.alive !== false && c.person_id > 0) {
-      if (!seenCmds.has('social_action:deepen_bond')) {
-        btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Hang Out')}</button>`);
-      }
-      if (isAdult && !seenCmds.has('social_action:gift_support')) {
+      // V32-UI-25: Cap inline contact card actions to 2 crisp buttons (+ Dossier click for full actions)
+      btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Time')}</button>`);
+      const topCtxAct = acts.find((a) => a && a.kind !== 'deepen_bond' && a.enabled !== false)
+        || acts.find((a) => a && a.kind !== 'deepen_bond');
+      if (topCtxAct) {
+        const lbl = resolveText(topCtxAct.title || humanizeEnum(topCtxAct.kind), '');
+        if (topCtxAct.enabled === false) {
+          btnHTML.push(lockedAction({
+            label: lbl,
+            shortReason: ru ? 'Недоступно' : 'Locked',
+            reason: resolveText(topCtxAct.reason || topCtxAct.lock_reason || topCtxAct.blocked_reason, ru ? 'Действие пока недоступно' : 'Action currently unavailable'),
+          }));
+        } else {
+          const isKeyRomantic = topCtxAct.kind === 'marry' || topCtxAct.kind === 'propose' || topCtxAct.kind === 'ask_out' || topCtxAct.kind === 'date_night';
+          btnHTML.push(`<button class="cmd-btn ${isKeyRomantic ? 'cmd-primary' : ''}" data-soc-cmd="${esc(topCtxAct.command_type)}" data-soc-payload="${esc(JSON.stringify(topCtxAct.payload || {}))}" type="button">${esc(lbl)}</button>`);
+        }
+      } else if (isAdult) {
         btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'gift_support' }))}" type="button">${esc(ru ? 'Подарок' : 'Gift')}</button>`);
       }
-      acts.slice(0, 4).forEach((a) => {
-        btnHTML.push(`<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'ask_out' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-soc-cmd="${esc(a.command_type)}" data-soc-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(resolveText(a.title || humanizeEnum(a.kind), ''))}</button>`);
-      });
     }
     const trustPct = Math.max(0, Math.min(100, Math.round(Number(c.strength || 0))));
     const compat = Math.round(Number(c.compatibility || 0));
     const compatCls = compat >= 75 ? 'pos' : compat >= 50 ? 'pill-subtle' : 'warn';
     const isBloodRel = familyRels.has(c.relation);
+    const hasExplicitEmptyCompat = c.compatibility_label !== undefined && String(c.compatibility_label || '').trim() === '';
+    const showCardCompat = c.alive !== false && !isBloodRel && compat > 0 && !hasExplicitEmptyCompat;
+    const compatBadgeTitle = resolveText(c.compatibility_label || c.compat_tier_text, '');
     return `
       <div class="sub-card contact-card" data-contact-id="${esc(String(c.person_id || 0))}">
         <div class="kv-row">
@@ -2854,13 +2957,13 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
             <span class="meta-inline">${esc(formatAge(c.age_years || 0, extra.lang || state.lang))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
           </span>
           <span class="footer-btn-group">
-            ${c.alive !== false && !isBloodRel && compat > 0 ? `<span class="pill ${compatCls}" title="${esc(resolveText(c.compat_tier_text, ''))}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
+            ${showCardCompat ? `<span class="pill ${compatCls}" title="${esc(compatBadgeTitle)}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
             <span class="pill ${romanceRels.has(c.relation) ? 'pill-accent' : ''}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
           </span>
         </div>
         ${c.alive !== false ? `
           <div class="kv-row small-note muted">
-            <span>${esc(ru ? 'Доверие' : 'Closeness')} ${trustPct}%${!isBloodRel && compat > 0 ? ` · ${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%` : ''}${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(c.romance)}%` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
+            <span>${esc(ru ? 'Доверие' : 'Closeness')} ${trustPct}%${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(c.romance)}%` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
             <button class="link-btn" data-open-dossier="${esc(String(c.person_id || 0))}" type="button">${esc(ru ? 'Досье' : 'Dossier')}</button>
           </div>
           <div class="bar-track"><div class="bar-fill accent" style="width:${trustPct}%"></div></div>
@@ -2869,12 +2972,12 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
       </div>`;
   };
 
-  // Redesigned 4-Card Social Circle Priority Selector (UP-77)
+  // Redesigned 4-Card Social Circle Priority Selector (UP-77 / V32-L10N-19)
   const circleCards = [
-    { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% нагр.' : '+6% Load', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
-    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% нагр.' : '+8% Load', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
-    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% нагр.' : '+14% Load', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
-    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% нагр.' : '+10% Load', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
+    { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% Нагрузка' : '+6% Load', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
+    { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% Нагрузка' : '+8% Load', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
+    { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% Нагрузка' : '+14% Load', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
+    { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% Нагрузка' : '+10% Load', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
   ];
   const prioRu = { off: 'Выкл.', low: 'Низкий', norm: 'Обычный', normal: 'Обычный', high: 'Высокий' };
   const locPrio = (p) => (ru ? (prioRu[String(p || 'norm').toLowerCase()] || humanizeEnum(p)) : humanizeEnum(p));
@@ -2902,7 +3005,7 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
         </div>
       </div>
       <div class="card-grid-2">
-        ${filtered.map(renderContactCard).join('') || `<p class="muted small-note">${esc(ru ? 'В этой категории пока нет контактов.' : 'No contacts in this category yet.')}</p>`}
+        ${filtered.map(renderContactCard).join('') || emptyState({ iconId: 'i-users', title: ru ? 'Контактов не найдено' : 'No contacts in this category yet' })}
       </div>
     </div>
 

@@ -470,16 +470,17 @@
   <dialog id="dlg-note" class="modal-dialog modal-narrow" aria-labelledby="dlg-note-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-note-title" class="accent">Add Personal Memoir Note</strong>
+        <strong id="dlg-note-title" class="modal-title-text">Add Personal Memoir Note</strong>
         <button class="cmd-btn icon-only" data-close="dlg-note" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
+        <div id="note-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <div id="note-modal-date" class="pill"></div>
         <textarea id="note-modal-input" class="text-input note-textarea" rows="4" maxlength="160" placeholder="Write a short reflection to weave into your Life Book…"></textarea>
-        <div class="modal-btn-row modal-btn-end">
-          <button class="cmd-btn" data-close="dlg-note" id="btn-note-modal-cancel" type="button">Cancel</button>
-          <button id="btn-note-modal-save" class="cmd-btn cmd-primary" type="button">Save Note</button>
-        </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <button class="cmd-btn" data-close="dlg-note" id="btn-note-modal-cancel" type="button">Cancel</button>
+        <button id="btn-note-modal-save" class="cmd-btn cmd-primary" type="button">Save Note</button>
       </div>
     </div>
   </dialog>
@@ -529,10 +530,11 @@
   <dialog id="dlg-timelines" class="modal-dialog" aria-labelledby="dlg-timelines-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-timelines-title" class="accent">Timeline Branches &amp; Weekly Challenge</strong>
+        <strong id="dlg-timelines-title" class="modal-title-text">Timeline Branches &amp; Weekly Challenge</strong>
         <button class="cmd-btn icon-only" data-close="dlg-timelines" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body">
+        <div id="tl-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <div class="form-row">
           <input id="fork-name-input" class="text-input" type="text" placeholder="Branch name · optional">
           <button id="btn-fork-submit" class="cmd-btn cmd-primary" type="button">Fork Current Branch</button>
@@ -548,7 +550,7 @@
           <div id="lbl-tl-weekly" class="section-title">Weekly Shared-Seed Challenge</div>
           <div id="weekly-challenge-info" class="muted small-note"></div>
           <div class="form-row">
-            <button id="btn-start-weekly" class="cmd-btn cmd-primary" type="button">Start Weekly Challenge</button>
+            <button id="btn-start-weekly" class="cmd-btn" type="button">Start Weekly Challenge</button>
             <input id="challenge-code-input" class="text-input" type="text" placeholder="BS25-…">
             <button id="btn-start-challenge-code" class="cmd-btn" type="button">Launch Code</button>
           </div>
@@ -563,6 +565,10 @@
           <div id="timeline-diff-result" class="data-table-wrap"></div>
         </div>
         <div id="timeline-modal-list" class="form-stack divider-top"></div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <span></span>
+        <button id="btn-timelines-close" class="cmd-btn" data-close="dlg-timelines" type="button">Close</button>
       </div>
     </div>
   </dialog>
@@ -769,7 +775,7 @@
   <dialog id="dlg-tools" class="modal-dialog" aria-labelledby="dlg-tools-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-tools-title" class="accent">Replays, Verification &amp; Offline Tools</strong>
+        <strong id="dlg-tools-title" class="modal-title-text">Replays, Verification &amp; Offline Tools</strong>
         <button class="cmd-btn icon-only" data-close="dlg-tools" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body">
@@ -785,7 +791,7 @@
           <div id="lbl-tools-verify-hdr" class="section-title">Verify Deterministic Replay Bundle</div>
           <div class="form-row">
             <input id="replay-file-input" class="text-input" type="file" accept=".json,application/json">
-            <button id="btn-replay-verify" class="cmd-btn cmd-primary" type="button">Verify Replay</button>
+            <button id="btn-replay-verify" class="cmd-btn" type="button">Verify Replay</button>
           </div>
           <textarea id="replay-json-input" class="code-input" rows="5" placeholder="Paste exported replay JSON or select a .json file…"></textarea>
           <div id="replay-verify-out" class="preview-box"></div>
@@ -795,6 +801,10 @@
           <pre id="tools-licenses-out" class="preview-box hidden"></pre>
         </div>
       </div>
+      <div class="modal-foot modal-footer-inline">
+        <span></span>
+        <button id="btn-tools-close" class="cmd-btn" data-close="dlg-tools" type="button">Close</button>
+      </div>
     </div>
   </dialog>
 
@@ -802,7 +812,7 @@
   <dialog id="dlg-settings" class="modal-dialog settings-dialog" aria-labelledby="dlg-settings-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-settings-title" class="accent">Workstation Settings</strong>
+        <strong id="dlg-settings-title" class="modal-title-text">Workstation Settings</strong>
         <button class="cmd-btn icon-only" data-close="dlg-settings" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="settings-tabs" role="tablist" aria-label="Settings Categories">
@@ -813,6 +823,7 @@
         <button class="settings-tab" data-settings-tab="tools" role="tab" aria-selected="false" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg> <span id="lbl-set-tab-tools">Tools &amp; Branches</span></button>
       </div>
       <div class="modal-body settings-scroll-body">
+        <div id="set-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <!-- Tab 1: Appearance & Language -->
         <div id="set-pane-appearance" class="settings-pane form-stack">
           <div class="card-grid-2">
@@ -977,7 +988,7 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot">
+      <div class="modal-foot modal-footer-inline">
         <button class="cmd-btn" data-close="dlg-settings" id="btn-settings-cancel" type="button">Close</button>
         <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply &amp; Save</button>
       </div>
@@ -988,10 +999,14 @@
   <dialog id="dlg-shortcuts" class="modal-dialog modal-narrow" aria-labelledby="dlg-shortcuts-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-shortcuts-title" class="accent">Keyboard Shortcuts</strong>
+        <strong id="dlg-shortcuts-title" class="modal-title-text">Keyboard Shortcuts</strong>
         <button class="cmd-btn icon-only" data-close="dlg-shortcuts" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="shortcuts-body" class="modal-body form-stack"></div>
+      <div class="modal-foot modal-footer-inline">
+        <span></span>
+        <button id="btn-shortcuts-close" class="cmd-btn" data-close="dlg-shortcuts" type="button">Close</button>
+      </div>
     </div>
   </dialog>
 
@@ -999,7 +1014,7 @@
   <dialog id="dlg-death" class="modal-dialog death-dialog" aria-labelledby="dlg-death-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-death-title" class="neg">End of Chapter — Succession</strong>
+        <strong id="dlg-death-title" class="modal-title-text">End of Chapter — Succession</strong>
         <button class="cmd-btn icon-only" data-close="dlg-death" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="death-summary-body" class="modal-body form-stack"></div>
@@ -1085,15 +1100,7 @@
     <div class="modal-frame">
       <div class="modal-head">
         <strong id="dlg-save-load-title" class="modal-title-text">Saved Lives &amp; Timelines</strong>
-        <div class="footer-btn-group">
-          <button id="btn-sl-open-folder" class="cmd-btn hidden" type="button" title="Open local SQLite save directory">
-            <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>
-            <span id="lbl-sl-open-folder">Saves Folder</span>
-          </button>
-          <button id="btn-sl-quick-save" class="cmd-btn cmd-primary" type="button">Quick Save Now</button>
-          <button id="btn-sl-new-life" class="cmd-btn" type="button">Start New Life</button>
-          <button class="cmd-btn icon-only" data-close="dlg-save-load" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
-        </div>
+        <button class="cmd-btn icon-only" data-close="dlg-save-load" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="saveload-controls">
         <div class="search-field-wrap">
@@ -1109,6 +1116,19 @@
         </div>
       </div>
       <div id="save-load-body" class="modal-body form-stack"></div>
+      <div class="modal-foot modal-footer-inline">
+        <div class="footer-btn-group">
+          <button id="btn-sl-close" class="cmd-btn" data-close="dlg-save-load" type="button">Close</button>
+          <button id="btn-sl-open-folder" class="cmd-btn hidden" type="button" title="Open local SQLite save directory">
+            <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>
+            <span id="lbl-sl-open-folder">Saves Folder</span>
+          </button>
+        </div>
+        <div class="footer-btn-group">
+          <button id="btn-sl-new-life" class="cmd-btn" type="button">Start New Life</button>
+          <button id="btn-sl-quick-save" class="cmd-btn cmd-primary" type="button">Quick Save Now</button>
+        </div>
+      </div>
     </div>
   </dialog>
 
@@ -1138,10 +1158,11 @@
   <dialog id="dlg-identity" class="modal-dialog modal-narrow" aria-labelledby="dlg-identity-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-identity-title" class="accent">Identity &amp; Transition</strong>
+        <strong id="dlg-identity-title" class="modal-title-text">Identity &amp; Transition</strong>
         <button class="cmd-btn icon-only" data-close="dlg-identity" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
+        <div id="id-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <div class="sub-card form-stack">
           <div class="section-title" id="lbl-id-step-title">Gender &amp; Transition Steps</div>
           <label class="field-label" for="id-transition-step"><span id="lbl-id-step">Step</span>
@@ -1158,9 +1179,6 @@
               <option value="non_binary">Non-Binary</option>
             </select>
           </label>
-          <div class="modal-btn-row modal-btn-end">
-            <button id="btn-id-transition-apply" class="cmd-btn cmd-primary" type="button">Apply Transition Step</button>
-          </div>
         </div>
         <div class="sub-card form-stack">
           <div class="section-title" id="lbl-id-nick-title">Custom Nickname</div>
@@ -1170,20 +1188,22 @@
           </div>
         </div>
       </div>
+      <div class="modal-foot modal-footer-inline">
+        <button id="btn-id-close" class="cmd-btn" data-close="dlg-identity" type="button">Cancel</button>
+        <button id="btn-id-transition-apply" class="cmd-btn cmd-primary" type="button">Apply Transition Step</button>
+      </div>
     </div>
   </dialog>
 
-  <!-- Business Launch Modal (P0-1) -->
+  <!-- Business Launch Modal (P0-1 / V32-UI-06) -->
   <dialog id="dlg-business-launch" class="modal-dialog modal-narrow" aria-labelledby="dlg-biz-launch-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-biz-launch-title" class="accent">Found New Business</strong>
+        <strong id="dlg-biz-launch-title" class="modal-title-text">Found New Business</strong>
         <button class="cmd-btn icon-only" data-close="dlg-business-launch" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
-        <label class="field-label" for="biz-launch-name"><span id="lbl-biz-launch-name">Company Name</span>
-          <input id="biz-launch-name" class="text-input" type="text" maxlength="48" placeholder="New Venture">
-        </label>
+        <div id="biz-launch-error" class="modal-inline-error hidden" role="alert"></div>
         <label class="field-label" for="biz-launch-sector"><span id="lbl-biz-launch-sector">Sector</span>
           <select id="biz-launch-sector" class="text-input">
             <option value="tech">Technology</option>
@@ -1203,57 +1223,90 @@
           <input id="biz-launch-gm" type="checkbox">
           <span id="lbl-biz-launch-gm">Hire General Manager (reduces founder Load)</span>
         </label>
-        <div class="modal-btn-row modal-btn-end">
-          <button id="btn-biz-launch-cancel" class="cmd-btn" data-close="dlg-business-launch" type="button">Cancel</button>
-          <button id="btn-biz-launch-submit" class="cmd-btn cmd-primary" type="button">Launch Business</button>
-        </div>
+        <div id="biz-launch-preview" class="preview-box muted small-note"></div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <button id="btn-biz-launch-cancel" class="cmd-btn" data-close="dlg-business-launch" type="button">Cancel</button>
+        <button id="btn-biz-launch-submit" class="cmd-btn cmd-primary" type="button">Launch Business</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Business Levers, Staffing & Capital Injection Modal (P0-2) -->
-  <dialog id="dlg-business-levers" class="modal-dialog modal-narrow" aria-labelledby="dlg-biz-levers-title">
+  <!-- Unified Tabbed Business Management Modal (P0-2 / V32-UI-20) -->
+  <dialog id="dlg-business-levers" class="modal-dialog" aria-labelledby="dlg-biz-levers-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-biz-levers-title" class="accent">Business Operations &amp; Capital</strong>
+        <strong id="dlg-biz-levers-title" class="modal-title-text">Manage Business</strong>
         <button class="cmd-btn icon-only" data-close="dlg-business-levers" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
+      <div class="settings-tabs" role="tablist" aria-label="Business Management Tabs">
+        <button class="settings-tab active" data-biz-tab="ops" role="tab" aria-selected="true" type="button"><span id="lbl-biz-tab-ops">Operations</span></button>
+        <button class="settings-tab" data-biz-tab="capital" role="tab" aria-selected="false" type="button"><span id="lbl-biz-tab-capital">Capital &amp; Debt</span></button>
+        <button class="settings-tab" data-biz-tab="growth" role="tab" aria-selected="false" type="button"><span id="lbl-biz-tab-growth">Growth &amp; M&amp;A</span></button>
+        <button class="settings-tab" data-biz-tab="exit" role="tab" aria-selected="false" type="button"><span id="lbl-biz-tab-exit">Succession &amp; Exit</span></button>
+      </div>
       <div class="modal-body form-stack">
+        <div id="biz-levers-error" class="modal-inline-error hidden" role="alert"></div>
         <div id="biz-levers-summary" class="muted small-note"></div>
-        <div class="sub-card form-stack">
-          <div id="lbl-biz-lev-hdr" class="section-title">Staffing &amp; Operating Levers</div>
-          <div class="form-row">
-            <label id="lbl-biz-lev-hc" class="field-label" for="biz-lev-hc">Headcount</label>
-            <button id="btn-biz-hc-m5" class="cmd-btn" type="button">-5</button>
-            <button id="btn-biz-hc-m1" class="cmd-btn" type="button">-1</button>
-            <input id="biz-lev-hc" class="text-input u-mw-96" type="number" min="0" step="1" value="1">
-            <button id="btn-biz-hc-p1" class="cmd-btn" type="button">+1</button>
-            <button id="btn-biz-hc-p5" class="cmd-btn" type="button">+5</button>
-          </div>
-          <label class="field-label" for="biz-lev-pricing"><span id="lbl-biz-lev-pricing">Pricing Lever (-0.25 to +0.25)</span>
-            <input id="biz-lev-pricing" class="text-input" type="number" min="-0.25" max="0.25" step="0.05" value="0">
-          </label>
-          <label class="field-label" for="biz-lev-marketing"><span id="lbl-biz-lev-marketing">Marketing Spend Ratio (0 to 0.50)</span>
-            <input id="biz-lev-marketing" class="text-input" type="number" min="0" max="0.5" step="0.05" value="0.1">
-          </label>
-          <label class="field-label" for="biz-lev-reinvest"><span id="lbl-biz-lev-reinvest">Reinvestment Ratio (0 to 1.00)</span>
-            <input id="biz-lev-reinvest" class="text-input" type="number" min="0" max="1" step="0.05" value="0.2">
-          </label>
-          <label class="schema-field-inline">
-            <input id="biz-lev-gm" type="checkbox">
-            <span id="lbl-biz-lev-gm">General Manager Active</span>
-          </label>
-          <div class="modal-btn-row modal-btn-end">
-            <button id="btn-biz-levers-apply" class="cmd-btn cmd-primary" type="button">Apply Levers</button>
-          </div>
-        </div>
-        <div class="sub-card form-stack">
-          <div id="lbl-biz-inject-hdr" class="section-title">Inject Owner Capital</div>
-          <div class="form-row">
-            <input id="biz-inject-amount" class="text-input" type="number" min="1000" step="5000" value="10000">
-            <button id="btn-biz-inject-submit" class="cmd-btn" type="button">Inject Capital</button>
+
+        <!-- Tab 1: Operations & Staffing -->
+        <div id="biz-pane-ops" class="form-stack">
+          <div class="sub-card form-stack">
+            <div id="lbl-biz-lev-hdr" class="section-title">Staffing &amp; Operating Levers</div>
+            <div class="form-row">
+              <label id="lbl-biz-lev-hc" class="field-label" for="biz-lev-hc">Headcount</label>
+              <button id="btn-biz-hc-m5" class="cmd-btn" type="button">-5</button>
+              <button id="btn-biz-hc-m1" class="cmd-btn" type="button">-1</button>
+              <input id="biz-lev-hc" class="text-input u-mw-96" type="number" min="0" step="1" value="1">
+              <button id="btn-biz-hc-p1" class="cmd-btn" type="button">+1</button>
+              <button id="btn-biz-hc-p5" class="cmd-btn" type="button">+5</button>
+            </div>
+            <label class="field-label" for="biz-lev-pricing"><span id="lbl-biz-lev-pricing">Pricing Lever (-0.25 to +0.25)</span>
+              <input id="biz-lev-pricing" class="text-input" type="number" min="-0.25" max="0.25" step="0.05" value="0">
+            </label>
+            <label class="field-label" for="biz-lev-marketing"><span id="lbl-biz-lev-marketing">Marketing Spend Ratio (0 to 0.50)</span>
+              <input id="biz-lev-marketing" class="text-input" type="number" min="0" max="0.5" step="0.05" value="0.1">
+            </label>
+            <label class="field-label" for="biz-lev-reinvest"><span id="lbl-biz-lev-reinvest">Reinvestment Ratio (0 to 1.00)</span>
+              <input id="biz-lev-reinvest" class="text-input" type="number" min="0" max="1" step="0.05" value="0.2">
+            </label>
+            <label class="schema-field-inline">
+              <input id="biz-lev-gm" type="checkbox">
+              <span id="lbl-biz-lev-gm">General Manager Active</span>
+            </label>
+            <div id="biz-ops-preview" class="preview-box muted small-note"></div>
           </div>
         </div>
+
+        <!-- Tab 2: Capital & Debt -->
+        <div id="biz-pane-capital" class="form-stack hidden">
+          <div class="sub-card form-stack">
+            <div id="lbl-biz-inject-hdr" class="section-title">Inject Owner Capital</div>
+            <label class="field-label" for="biz-inject-amount"><span id="lbl-biz-inject-amount">Injection Amount</span>
+              <input id="biz-inject-amount" class="text-input" type="number" min="1000" step="5000" value="10000">
+            </label>
+            <div id="biz-inject-presets" class="action-row"></div>
+            <div id="biz-capital-preview" class="preview-box muted small-note"></div>
+            <div class="modal-btn-row modal-btn-end">
+              <button id="btn-biz-inject-submit" class="cmd-btn cmd-primary" type="button">Inject Capital</button>
+            </div>
+          </div>
+          <div id="biz-debt-section" class="sub-card form-stack"></div>
+        </div>
+
+        <!-- Tab 3: Growth, M&A & Co-Founders -->
+        <div id="biz-pane-growth" class="form-stack hidden">
+          <div id="biz-growth-section" class="form-stack"></div>
+        </div>
+
+        <!-- Tab 4: Succession, IPO & Exit -->
+        <div id="biz-pane-exit" class="form-stack hidden">
+          <div id="biz-exit-section" class="form-stack"></div>
+        </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <button id="btn-biz-levers-close" class="cmd-btn" data-close="dlg-business-levers" type="button">Close</button>
+        <button id="btn-biz-levers-apply" class="cmd-btn cmd-primary" type="button">Apply Levers</button>
       </div>
     </div>
   </dialog>
@@ -1262,15 +1315,15 @@
   <dialog id="dlg-confirm" class="modal-dialog modal-narrow" aria-labelledby="dlg-confirm-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-confirm-title" class="accent">Confirm Action</strong>
+        <strong id="dlg-confirm-title" class="modal-title-text">Confirm Action</strong>
         <button id="btn-confirm-cancel-x" class="cmd-btn icon-only" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
         <p id="dlg-confirm-body" class="small-note"></p>
-        <div class="modal-btn-row modal-btn-end">
-          <button id="btn-confirm-cancel" class="cmd-btn" type="button">Cancel</button>
-          <button id="btn-confirm-ok" class="cmd-btn cmd-primary" type="button">Confirm</button>
-        </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <button id="btn-confirm-cancel" class="cmd-btn" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="cmd-btn cmd-primary" type="button">Confirm</button>
       </div>
     </div>
   </dialog>
@@ -1422,6 +1475,18 @@
         <button class="cmd-btn icon-only" data-close="dlg-auto-invest" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="auto-invest-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Dedicated Trade Ticket Modal (V32-UI-03) -->
+  <dialog id="dlg-trade-ticket" class="modal-dialog modal-narrow" aria-labelledby="dlg-trade-ticket-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-trade-ticket-title" class="modal-title-text">Trade Ticket</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-trade-ticket" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="trade-ticket-modal-body" class="modal-body form-stack"></div>
+      <div id="trade-ticket-modal-foot" class="modal-foot modal-footer-inline hidden"></div>
     </div>
   </dialog>
 

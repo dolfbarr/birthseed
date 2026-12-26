@@ -182,8 +182,7 @@ export async function assertNoEnglishLeaksInRU(page, label) {
       if (tok.length < 2) return true;
       const low = tok.toLowerCase();
       if (ALLOWED_TOKENS.has(low)) return true;
-      // 3-letter all-caps ISO3 country codes or market tickers (e.g. USA, DEU, JPNREIT, US500, US10Y)
-      if (/^[A-Z]{3}$/.test(tok)) return true;
+      // Alphanumeric index/bond market tickers (e.g. US500, US10Y, DE10Y) — NOT raw 3-letter ISO3 country codes (V32-L10N-20)
       if (/^[A-Z]{2,8}[0-9]{1,3}[A-Z]?$/.test(tok)) return true;
       // Version strings (v3, v2232) or multiplier/tick codes (x1, x2, t12, P50, BS25)
       if (/^(?:v\d+|x\d+|t\d+|P\d+|BS\d+|Rp\d+)$/.test(tok)) return true;
@@ -217,7 +216,7 @@ export async function assertNoEnglishLeaksInRU(page, label) {
       while ((node = walker.nextNode())) {
         const parent = node.parentElement;
         if (!parent) continue;
-        if (parent.closest('script, style, code, pre, datalist, [data-ticker="1"], #set-lang, #studio-name-preview-ru, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
+        if (parent.closest('script, style, code, pre, datalist, .mkt-ticker, [data-ticker="1"], [data-currency="1"], #set-lang, #studio-name-preview-ru, .hidden, dialog:not([open]), [aria-hidden="true"]')) continue;
         const st = getComputedStyle(parent);
         if (st.display === 'none' || st.visibility === 'hidden') continue;
         const txt = (node.nodeValue || '').trim();
