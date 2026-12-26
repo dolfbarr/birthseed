@@ -188,6 +188,60 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_term_limit_reached"}
 	}
 
+	// V32-SIM-03: Enforce realistic role/rung prerequisites so uncredentialed citizens cannot leapfrog to Mayor/Governor/Legislator/Speaker/VP/HeadOfGov.
+	rep := actor.BaseStats["core:stat:reputation"]
+	co := pc.CivicOffice
+	curRung, peakRung := 0, 0
+	if co != nil && co.CountryID == pc.ResidenceCountryID {
+		curRung = co.Rung
+		peakRung = co.PeakRung
+	}
+	foundedPartyID := ""
+	for _, pt := range cc.Parties {
+		if !pt.Banned && (pt.FoundedByActor || pt.LeaderID == actor.ID) {
+			foundedPartyID = pt.ID
+			break
+		}
+	}
+	hasFoundedOrLeadsParty := foundedPartyID != ""
+	hasPrimaryForTarget := co != nil && co.PrimaryWon && primaryTargetRoleMatches(co.PrimaryTargetRole, targetRole, targetRung)
+	switch {
+	case targetRole == modern.OfficeRoleMayor || (targetRole == "" && targetRung == 2):
+		if curRung < 1 && peakRung < 1 && rep < 35 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				PrereqKey: "modern.prereq.civic_mayor_prereq",
+				Detail:    "civic_mayor_requires_rep_35_or_r1",
+			}
+		}
+	case targetRole == modern.OfficeRoleSpeakerLead:
+		isLegislatorOrLeader := (co != nil && co.CountryID == pc.ResidenceCountryID && (co.OfficeRole == modern.OfficeRoleLegislator || co.OfficeRole == modern.OfficeRoleSpeakerLead || co.Rung >= 3 || co.PeakRung >= 3)) || hasFoundedOrLeadsParty
+		if !isLegislatorOrLeader {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				PrereqKey: "modern.prereq.civic_speaker_prereq",
+				Detail:    "civic_speaker_requires_legislator_or_party_leader",
+			}
+		}
+	case targetRole == modern.OfficeRoleGovernor || targetRole == modern.OfficeRoleLegislator || (targetRole == "" && targetRung == 3):
+		if curRung < 1 && peakRung < 1 && rep < 45 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				PrereqKey: "modern.prereq.civic_r3_prereq",
+				Detail:    "civic_r3_requires_rep_45_or_r1",
+			}
+		}
+	case targetRung >= 4 || targetRole == modern.OfficeRoleVP || targetRole == modern.OfficeRoleHeadOfGov:
+		hasPriorR3 := curRung >= 3 || peakRung >= 3
+		if !hasPriorR3 && !(rep >= 65 && (hasPrimaryForTarget || hasFoundedOrLeadsParty)) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				PrereqKey: "modern.prereq.civic_exec_prereq",
+				Detail:    "civic_exec_requires_r3_or_rep_65_primary",
+			}
+		}
+	}
+
 	nomPath := strings.ToLower(strings.TrimSpace(p.NominationPath))
 	partyID := strings.TrimSpace(p.PartyID)
 	switch nomPath {
@@ -195,9 +249,25 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: invalid nomination_path %q", ErrInvalidCommand, p.NominationPath)
 	}
-	if nomPath == modern.NominationMajor && partyID != "" {
-		if pc.CivicOffice == nil || !pc.CivicOffice.PrimaryWon || (pc.CivicOffice.PrimaryPartyID != "" && pc.CivicOffice.PrimaryPartyID != partyID) {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Win Primary", PrereqTextRU: "Победа на праймериз", Detail: "civic_primary_required"}
+	// V32-SIM-03 & V32-SIM-04: Do not let empty NominationPath bypass R4-R5 primary/nomination rules, and verify PrimaryTargetRole matches target role/rung.
+	if nomPath == "" && targetRung >= 4 && !p.Opposition {
+		switch {
+		case hasPrimaryForTarget:
+			nomPath = co.NominationPath
+			if nomPath == "" {
+				nomPath = modern.NominationMajor
+			}
+			partyID = co.PrimaryPartyID
+		case hasFoundedOrLeadsParty:
+			nomPath = modern.NominationMinor
+			partyID = foundedPartyID
+		default:
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.win_primary", Detail: "civic_primary_required"}
+		}
+	}
+	if nomPath == modern.NominationMajor && (partyID != "" || targetRung >= 4) {
+		if !hasPrimaryForTarget || (partyID != "" && co.PrimaryPartyID != "" && co.PrimaryPartyID != partyID) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.win_primary", Detail: "civic_primary_required"}
 		}
 	}
 
@@ -252,6 +322,12 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	} else if nomPath == modern.NominationIndependent {
 		nomBoost = 0.10
 	}
+	scandalHeat := 0.0
+	illicitFunds := 0
+	if pc.CivicOffice != nil {
+		scandalHeat = pc.CivicOffice.ScandalHeat
+		illicitFunds = pc.CivicOffice.IllicitFundsTaken
+	}
 	oddsRes := modern.ComputeCivicElectionOdds(modern.CivicElectionInput{
 		TargetRung:            targetRung,
 		Charisma:              float64(pc.Innate.Charisma),
@@ -266,6 +342,8 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		Unemployment:          unemp,
 		HasPolicyDegree:       hasPolicyOrLaw,
 		EndorsementClout:      clout,
+		ScandalHeat:           scandalHeat,
+		IllicitFundsTaken:     illicitFunds,
 		OppositionChallenger:  oppMode,
 		ApprovalRating:        existingApproval,
 	})
@@ -476,8 +554,10 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 	}
 
 	curRung := 0
+	scandalHeat := 0.0
 	if pc.CivicOffice != nil {
 		curRung = pc.CivicOffice.Rung
+		scandalHeat = pc.CivicOffice.ScandalHeat
 	}
 	gdp := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:gdp_growth"]
 	stab := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:stability"]
@@ -485,7 +565,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 		TargetRung: targetRung, CurrentRung: curRung,
 		Education: actor.BaseStats["core:stat:education"], HasPolicyOrLawDegree: hasPolicyOrLaw,
 		HasAnyDegree: hasAnyDeg, Intellect: float64(pc.Innate.Intellect), Charisma: float64(pc.Innate.Charisma),
-		Reputation: rep, Stability: stab, GDPGrowth: gdp, EndorsementClout: clout,
+		Reputation: rep, Stability: stab, GDPGrowth: gdp, ScandalHeat: scandalHeat, EndorsementClout: clout,
 	})
 	trackMode := modern.CivicModeAppointive
 	if prof.CivicTrack == modern.CivicTrackOPB {
@@ -792,7 +872,7 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		}
 	case modern.CivicPolicyRegionalZoning, modern.CivicPolicyRegionalInfra, modern.CivicPolicyDisasterPrep:
 		if co.Rung < 3 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Governor / R3+", PrereqTextRU: "Губернатор / R3+", Detail: "civic_policy_requires_rung_3"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_gov_r3", Detail: "civic_policy_requires_rung_3"}
 		}
 		if co.LastPolicyTick > 0 && state.Clock.Tick < co.LastPolicyTick+12 {
 			rem := int((co.LastPolicyTick + 12) - state.Clock.Tick)
@@ -1385,4 +1465,16 @@ func (e *Engine) adjudicateScandalFight(
 	ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_scandal_impeached", map[string]kernel.ParamValue{
 		"Title": kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
 	}), nil)
+}
+
+func primaryTargetRoleMatches(primaryRole, targetRole string, targetRung int) bool {
+	primaryRole = strings.ToLower(strings.TrimSpace(primaryRole))
+	if primaryRole == "" {
+		return false
+	}
+	targetRole = strings.ToLower(strings.TrimSpace(targetRole))
+	if targetRole != "" && primaryRole == targetRole {
+		return true
+	}
+	return modern.RoleToRung(primaryRole, 0) >= targetRung && targetRung > 0
 }

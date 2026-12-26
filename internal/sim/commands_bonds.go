@@ -53,9 +53,14 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Detail: "formal bank account required to purchase sovereign bonds",
 		}
 	}
-	cEnt := state.Entities.Get(p.CountryID)
+	// V32-SIM-13: Default country_id: 0 to active residence country (matching open_cd).
+	countryID := p.CountryID
+	if countryID == 0 {
+		countryID = pc.ResidenceCountryID
+	}
+	cEnt := state.Entities.Get(countryID)
 	if cEnt == nil || cEnt.Kind != kernel.KindCountry {
-		return ActionPlan{}, fmt.Errorf("%w: unknown country %d", ErrInvalidCommand, p.CountryID)
+		return ActionPlan{}, fmt.Errorf("%w: unknown country %d", ErrInvalidCommand, countryID)
 	}
 	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry)
 	if !ok || cc.TreasuryID == 0 {
@@ -188,6 +193,9 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if p.BondID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_bond", Detail: "select a sovereign bond to sell"}
+	}
 	rels := state.Graph.FindBetween(actor.ID, p.BondID, kernel.RelOwns)
 	if len(rels) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: bond %d not owned", ErrInvalidCommand, p.BondID)
@@ -208,7 +216,8 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || cc.TreasuryID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: missing issuer treasury", ErrInvalidCommand)
 	}
-	liveYield := modern.LiveSovereignBondYield(state, h.eng.Components, bc.CountryID, bc.TenorMonths)
+	// V32-SIM-09: Discount inflation-linked TIPS at live real yield rather than nominal sovereign yield.
+	liveYield := modern.LiveBondDiscountYield(state, h.eng.Components, bc)
 	gross := modern.ComputeBondMarketValue(bc, liveYield, state.Clock.Tick)
 	if gross <= 0 {
 		gross = bc.Principal

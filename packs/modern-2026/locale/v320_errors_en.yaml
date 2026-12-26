@@ -1,0 +1,627 @@
+# Birthseed v3.2.0: Complete Error Contract & Prereq Localization (EN)
+strings:
+  # Age max & badges (V32-L10N-07)
+  modern.err.age_max_detail:
+    text: "Available up to age {{.Max}}."
+  modern.badge.age_max:
+    text: "[Up to {{.Max}}y]"
+
+  # NeedCash minimum-threshold & directed grant messages (V32-L10N-13)
+  modern.err.cash.min_amount:
+    text: "Minimum amount is {{.Amount}}."
+  modern.err.cash.directed_grant_bounds:
+    text: "Directed grant must be at least {{.Amount}} and at most 50% of foundation corpus."
+
+  # New Wave 1 prereqs
+  modern.prereq.civic_mayor_prereq:
+    text: "Rep 35+ or Rung 1+"
+  modern.prereq.civic_r3_prereq:
+    text: "Rep 45+ or Rung 1+"
+  modern.prereq.civic_speaker_prereq:
+    text: "Legislator or Party Leader"
+  modern.prereq.civic_exec_prereq:
+    text: "Rung 3+ or Rep 65+ & Primary"
+  modern.prereq.win_primary:
+    text: "Win Primary"
+  modern.prereq.select_bond:
+    text: "Select Bond"
+  modern.prereq.select_cd:
+    text: "Select Fixed Deposit"
+  modern.prereq.select_loan:
+    text: "Select Loan"
+  modern.prereq.select_business:
+    text: "Select Business"
+  modern.prereq.select_property:
+    text: "Select Property"
+  modern.prereq.active_savings:
+    text: "Active Savings"
+  modern.prereq.holding:
+    text: "Asset Holding"
+  modern.prereq.same_city:
+    text: "Same City"
+
+  # Politics & Civic (V32-L10N-04 & V32-SIM-03/04/07)
+  modern.err.cmd.civic_already_founded_party:
+    text: "You have already founded a political party in this country."
+  modern.err.cmd.civic_party_roster_full:
+    text: "Your political party candidate roster is already full."
+  modern.err.cmd.civic_bill_max_amendments:
+    text: "This bill has reached the maximum number of floor amendments."
+  modern.err.cmd.civic_no_bill_exec:
+    text: "There is no active legislative bill awaiting executive action."
+  modern.err.cmd.civic_bill_not_exec_desk:
+    text: "This bill is not currently on the executive desk."
+  modern.err.cmd.civic_override_legislator:
+    text: "Overriding a veto requires holding legislative office (Rung 3+)."
+  modern.err.cmd.civic_bill_not_vetoed:
+    text: "Only a vetoed bill with no prior override attempt can be overridden."
+  modern.err.cmd.civic_memoir_published:
+    text: "You have already published your political memoir."
+  modern.err.cmd.civic_foundation_established:
+    text: "Your post-office foundation is already established."
+  modern.err.cmd.civic_budget_cooldown:
+    text: "The national budget can only be enacted once every 12 months."
+  modern.err.cmd.civic_budget_shares_invalid:
+    text: "National budget spending shares must sum close to 100%."
+  modern.err.cmd.civic_outside_election_window:
+    text: "Voting is only open within 3 months of a scheduled national election."
+  modern.err.cmd.civic_envoy_cooldown:
+    text: "You must wait before accepting another diplomatic envoy mission."
+  modern.err.cmd.civic_primary_cooldown:
+    text: "You must wait 12 months between party primary contests."
+  modern.err.cmd.civic_primary_already_won:
+    text: "You have already won this party's primary nomination for this office."
+  modern.err.cmd.civic_mayor_prereq:
+    text: "Running for Mayor requires Reputation 35+ or prior civic office (Rung 1+)."
+  modern.err.cmd.civic_r3_prereq:
+    text: "Running for Governor or Legislator requires Reputation 45+ or prior civic office (Rung 1+)."
+  modern.err.cmd.civic_speaker_prereq:
+    text: "Running for Speaker requires legislative experience (Rung 3+) or leading a political party."
+  modern.err.cmd.civic_exec_prereq:
+    text: "Running for national executive office requires prior Rung 3+ office, or Reputation 65+ with a party nomination."
+
+  # Retail banking, FX, moneylender, self-build, commute & co-ownership (V32-L10N-02)
+  modern.err.cmd.v2180_has_wallet_or_bank:
+    text: "You already have mobile wallet or formal bank access."
+  modern.err.cmd.v2180_has_formal_bank:
+    text: "You already hold a formal bank account."
+  modern.err.cmd.v2180_savings_frozen:
+    text: "This savings account is frozen under sanctions."
+  modern.err.cmd.v2180_moneylender_cap:
+    text: "Amount exceeds the informal moneylender limit (3x monthly median wage)."
+  modern.err.cmd.v2180_requires_foundation:
+    text: "This action requires an active Private Foundation."
+  modern.err.cmd.v2180_no_self_build:
+    text: "There is no self-build housing project in progress to advance."
+  modern.err.cmd.v2180_self_build_active:
+    text: "A self-build housing project is already in progress."
+  modern.err.cmd.v2180_job_onsite_only:
+    text: "Your current job is onsite and does not permit remote commuting."
+  modern.err.cmd.v2180_prop_has_coowner:
+    text: "This property already has a co-owner."
+  modern.err.cmd.v2180_coowner_trust:
+    text: "Co-owner must be a trusted relative, friend, partner, or roommate (Trust 35+)."
+  modern.err.cmd.v2180_moneylender_limit:
+    text: "You have reached the limit on active informal moneylender loans."
+  modern.err.cmd.v2180_moneylender_arrears:
+    text: "Cannot borrow again while in arrears with an informal moneylender."
+  modern.err.cmd.v2180_moneylender_bankrupt:
+    text: "Informal moneylending is unavailable during bankruptcy."
+  modern.err.cmd.v2180_moneylender_credit:
+    text: "Credit standing is too low for an informal moneylender loan."
+  modern.err.cmd.v2180_moneylender_dti:
+    text: "Debt-to-income ratio is too high for an informal moneylender loan."
+  modern.err.cmd.v2180_same_currency:
+    text: "Target currency matches your residence currency."
+  modern.err.cmd.v2180_shelter_same_tier:
+    text: "You are already in the requested shelter tier."
+  modern.err.cmd.v2180_shelter_emergency_only:
+    text: "Emergency shelter is only available during a housing emergency."
+  modern.err.cmd.v2180_transitional_prereq:
+    text: "Enter public shelter or complete caseworker intake before transitional housing."
+  modern.err.cmd.v2180_no_savings:
+    text: "No active savings account with a positive balance was found."
+
+  # Agency, Vows, Rituals, Passion Projects, Rooms, Collectibles & Homestead (V32-L10N-03)
+  modern.err.cmd.v2230_max_goals:
+    text: "Maximum number of active custom goals reached."
+  modern.err.cmd.v2230_max_vows:
+    text: "Maximum number of active life vows reached (3)."
+  modern.err.cmd.v2230_vow_active:
+    text: "This life vow is already active."
+  modern.err.cmd.v2230_max_rituals:
+    text: "Maximum number of active rituals reached (4)."
+  modern.err.cmd.v2230_passion_in_progress:
+    text: "This passion project is already in progress."
+  modern.err.cmd.v2230_max_passions:
+    text: "Maximum number of active passion projects reached."
+  modern.err.cmd.v2230_room_capacity:
+    text: "Home floor area room capacity has been reached."
+  modern.err.cmd.v2230_room_built:
+    text: "This room is already built in the property."
+  modern.err.cmd.v2230_piece_owned:
+    text: "You already own this collectible piece."
+  modern.err.cmd.v2230_travel_collectible:
+    text: "Travel collectibles require at least one trip or visited country."
+  modern.err.cmd.v2230_collection_loaned:
+    text: "This collection is already on loan to a museum."
+  modern.err.cmd.v2230_collection_incomplete:
+    text: "Complete the entire collection set before loaning it to a museum."
+  modern.err.cmd.v2230_homestead_active:
+    text: "A homestead is already established."
+  modern.err.cmd.v2230_no_homestead:
+    text: "No active homestead found."
+  modern.err.cmd.v2230_homestead_land_req:
+    text: "A homestead requires a suburban or rural home or land parcel."
+  modern.err.cmd.v2230_homestead_prop_req:
+    text: "You must own a property before establishing a homestead."
+
+  # Corporate governance, business, debt & casino (V32-L10N-05 & V32-SIM-11/13)
+  modern.err.cmd.board_ousted:
+    text: "You were ousted from the board and cannot execute corporate actions."
+  modern.err.cmd.insufficient_public_float:
+    text: "Insufficient public float remains for a share buyback."
+  modern.err.cmd.not_public:
+    text: "This action applies only to publicly listed companies."
+  modern.err.cmd.no_business_debt:
+    text: "This business currently has no outstanding debt."
+  modern.err.cmd.buyback_cooldown:
+    text: "Share buybacks are on cooldown."
+  modern.err.cmd.secondary_cooldown:
+    text: "Secondary share offerings are on cooldown."
+  modern.err.cmd.debt_refi_cooldown:
+    text: "Corporate debt refinancing is on cooldown."
+  modern.err.cmd.re_ipo_cooldown:
+    text: "Re-IPO is currently on cooldown."
+  modern.err.cmd.casino_classroom_disabled:
+    text: "Casino venues are disabled in Classroom Mode."
+  modern.err.cmd.casino_prohibited_country:
+    text: "Regulated casino licensing is prohibited in {{.Country}}."
+  modern.err.cmd.casino_clean_record:
+    text: "The gaming commission requires a clean criminal record for casino licensing."
+  modern.err.cmd.headcount_bounds:
+    text: "Business headcount must be between 1 and 250 staff."
+  modern.err.cmd.hiring_step_cap:
+    text: "Requested hiring jump exceeds the single-step onboarding limit."
+  modern.err.cmd.biz_portfolio_cap:
+    text: "Maximum active business portfolio capacity reached."
+  modern.err.cmd.debt_covenant:
+    text: "Requested loan exceeds corporate debt covenant limits."
+  modern.err.cmd.rd_cap_reached:
+    text: "Business R&D tier has reached its maximum level."
+  modern.err.cmd.rd_headcount_low:
+    text: "Higher business headcount is required to expand R&D."
+  modern.err.cmd.fo_gp_skin_floor:
+    text: "General partner co-investment must meet the minimum floor."
+  modern.err.cmd.select_business:
+    text: "Select an owned business first."
+  modern.err.cmd.select_property:
+    text: "Select an owned property first."
+  modern.err.cmd.select_loan:
+    text: "Select an active loan first."
+  modern.err.cmd.select_bond:
+    text: "Select a sovereign bond first."
+  modern.err.cmd.select_cd:
+    text: "Select an active fixed deposit first."
+  modern.err.cmd.cannot_sell_more_owned:
+    text: "Cannot sell more shares than you currently own."
+
+  # Retired, visas & sanctions (V32-L10N-06)
+  modern.err.cmd.unavailable_while_retired:
+    text: "This action is unavailable while retired."
+  modern.err.cmd.already_retired:
+    text: "Character is already retired."
+  modern.err.cmd.visa_banned_country:
+    text: "Visa issuance or entry to {{.Country}} is blocked by sanctions or an active ban."
+  modern.err.cmd.golden_visa_unavailable:
+    text: "Investor residency is not offered in {{.Country}}."
+  modern.err.cmd.guest_worker_unavailable:
+    text: "Guest-worker visas are not offered in {{.Country}}."
+  modern.err.cmd.already_citizen:
+    text: "You are already a citizen of the target country."
+  modern.err.cmd.already_work_auth:
+    text: "You already hold work authorization in the target country."
+  modern.err.cmd.already_pr:
+    text: "You already hold permanent residency in this country."
+  modern.err.cmd.already_free_movement:
+    text: "You already have free-movement rights in this country."
+  modern.err.cmd.already_dnv:
+    text: "You already hold a digital nomad visa or residency here."
+  modern.err.cmd.already_investor_visa:
+    text: "You already hold an investor visa or permanent residency here."
+  modern.err.cmd.already_spouse_visa:
+    text: "You already hold a family visa or free-movement rights here."
+  modern.err.cmd.already_ancestry_pr:
+    text: "Ancestry repatriation or permanent residency is already held."
+  modern.err.cmd.asylum_same_country:
+    text: "Cannot request asylum inside your current country of residence."
+  modern.err.cmd.naturalization_active_res:
+    text: "Naturalization requires active residency in the target country."
+  modern.err.cmd.naturalization_stay:
+    text: "Additional months of continuous residency are required for naturalization."
+  modern.err.cmd.pr_stay:
+    text: "Additional months of continuous residency are required for permanent residency."
+
+  # Education overhaul (V32-L10N-07)
+  modern.err.cmd.entry_timing_before_primary:
+    text: "School entry timing only applies before primary school enrollment."
+  modern.err.cmd.unavailable_custody_conscription:
+    text: "Unavailable while incarcerated or serving compulsory military conscription."
+  modern.err.cmd.evening_bridge_prereq:
+    text: "Evening academic bridge requires age 16+ on a non-university secondary track."
+  modern.err.cmd.not_school_refusal:
+    text: "Not currently experiencing school refusal."
+  modern.err.cmd.destination_sanctioned:
+    text: "This destination is restricted by sanctions or a visa ban."
+  modern.err.cmd.already_gap_year:
+    text: "You are already on an active gap year."
+  modern.err.cmd.already_semester_exchange:
+    text: "You are already on an active semester exchange."
+  modern.err.cmd.already_passed_civil_exam:
+    text: "You have already passed the national civil-service exam."
+  modern.err.cmd.enroll_school_for_track:
+    text: "Enroll in school or night school before selecting a secondary track."
+  modern.err.cmd.medical_masters_prereq:
+    text: "Clinical health sciences master's requires a biomedical or healthcare bachelor's degree."
+  modern.err.cmd.professional_med_law:
+    text: "Professional doctorate is restricted to medicine, law, or veterinary faculties."
+  modern.err.cmd.classroom_lang_cap:
+    text: "Classroom study caps at C1 (85%); live abroad for C2 immersion."
+
+  # Hospitality, multi-venue, inventor's lab & pro sports (V32-L10N-08)
+  modern.err.cmd.restaurant_ops_only:
+    text: "Restaurant operations apply only to hospitality or specialty cafe venues."
+  modern.err.cmd.multivenue_sector_only:
+    text: "Multi-venue expansion applies to hospitality, retail, and franchise firms."
+  modern.err.cmd.multivenue_smb_cap:
+    text: "Multi-venue expansion is limited to small businesses with fewer than 30 staff."
+  modern.err.cmd.max_local_venues:
+    text: "Maximum number of local venues reached for this business."
+  modern.err.cmd.prototype_catalog_cap:
+    text: "Prototype catalog ceiling reached."
+  modern.err.cmd.max_active_prototypes:
+    text: "Maximum concurrent active prototypes reached."
+  modern.err.cmd.prototype_budget_range:
+    text: "Prototype R&D budget is outside the allowed range."
+  modern.err.cmd.prototype_edu_req:
+    text: "Higher education is required for this prototype domain."
+  modern.err.cmd.no_ready_prototype:
+    text: "No completed prototype is ready for commercialization."
+  modern.err.cmd.prototype_not_ready:
+    text: "This prototype is not yet ready for commercialization."
+  modern.err.cmd.athlete_suspended:
+    text: "Athlete is under medical or anti-doping suspension."
+  modern.err.cmd.requires_pro_sports:
+    text: "This action requires an active pro sports profile."
+  modern.err.cmd.endorsements_suspended:
+    text: "Endorsements are blocked during suspension."
+  modern.err.cmd.endorsements_rank_req:
+    text: "Higher division ranking or competition wins are required for endorsement offers."
+  modern.err.cmd.no_sports_career_retire:
+    text: "No active sports career to retire from."
+  modern.err.cmd.already_retired_sports:
+    text: "Already retired from active sports competition."
+  modern.err.cmd.sports_recovery_cooldown:
+    text: "Recovery cooldown is active before the next bout or season."
+  modern.err.cmd.olympic_cycle_done:
+    text: "Already competed in the current quadrennial Olympic cycle."
+  modern.err.cmd.national_finals_done:
+    text: "Already reached national tournament finals."
+
+  # Garage, racing & gambling (V32-L10N-09)
+  modern.err.cmd.license_suspended:
+    text: "Your driving license is currently suspended."
+  modern.err.cmd.vehicle_condition_low:
+    text: "Vehicle condition is below the required minimum; service it first."
+  modern.err.cmd.vehicle_condition_race:
+    text: "Vehicle condition is below 30%; repair before street racing."
+  modern.err.cmd.vehicle_peak_condition:
+    text: "Vehicle is already in peak condition."
+  modern.err.cmd.vehicle_max_tuning:
+    text: "Vehicle is already at maximum tuning tier."
+  modern.err.cmd.pro_circuit_tuning:
+    text: "Pro circuit requires a higher vehicle tuning tier."
+  modern.err.cmd.garage_capacity:
+    text: "Garage vehicle capacity has been reached."
+  modern.err.cmd.street_racing_classroom:
+    text: "Street racing is disabled in Classroom Mode."
+  modern.err.cmd.gambling_classroom:
+    text: "Gambling is disabled in Classroom Mode."
+  modern.err.cmd.gambling_prohibited_country:
+    text: "Regulated gambling is prohibited in {{.Country}}."
+  modern.err.cmd.casino_suspended:
+    text: "This casino venue is currently suspended."
+  modern.err.cmd.gambling_monthly_cap:
+    text: "Monthly gambling session limit reached."
+  modern.err.cmd.gambling_loss_limit:
+    text: "Monthly responsible-gambling loss limit reached."
+  modern.err.cmd.gambling_self_excluded:
+    text: "Voluntary gambling self-exclusion is currently active."
+
+  # Idol, symphony, pro draft, league contract & fandom (V32-L10N-10)
+  modern.err.cmd.idol_already_enrolled:
+    text: "Already enrolled in an active idol track."
+  modern.err.cmd.idol_contract_req:
+    text: "Requires an active idol trainee or artist contract."
+  modern.err.cmd.idol_trainee_only:
+    text: "Debut evaluation applies only to idol trainees."
+  modern.err.cmd.idol_debut_prereq:
+    text: "Requires 3+ trainee months or vocal/dance average of 50+."
+  modern.err.cmd.idol_debuted_req:
+    text: "Requires debuted group or solo idol status."
+  modern.err.cmd.idol_renewal_window:
+    text: "7-year contract renewal opens within 18 months of expiry."
+  modern.err.cmd.idol_solo_group_req:
+    text: "Solo pivot requires active idol group standing."
+  modern.err.cmd.idol_solo_prereq:
+    text: "Requires 1+ group comeback or a 15,000-member fanclub."
+  modern.err.cmd.pro_league_contract_req:
+    text: "Requires an active pro team league contract."
+  modern.err.cmd.adopt_club_first:
+    text: "Adopt a favorite local club first."
+  modern.err.cmd.arts_hobby_skill_35:
+    text: "Requires an arts hobby with skill 35 or higher."
+  modern.err.cmd.any_hobby_skill_30:
+    text: "Requires any hobby with skill 30 or higher."
+  modern.err.cmd.music_skill_40:
+    text: "Requires music hobby skill 40+ or a conservatory degree."
+  modern.err.cmd.sports_skill_55:
+    text: "Requires sports hobby skill 55+ or an active pro profile."
+  modern.err.cmd.sports_skill_60:
+    text: "Requires sports skill 60+ or active pro athlete standing."
+  modern.err.cmd.skill_35_req:
+    text: "Requires hobby skill 35 or higher."
+  modern.err.cmd.skill_70_medal_req:
+    text: "Requires skill 70+ and a competition medal."
+  modern.err.cmd.tournament_skill_50:
+    text: "Tournament entry requires skill 50 or higher."
+  modern.err.cmd.min_education_req:
+    text: "Higher education level is required."
+
+  # Reverse mortgage, pet rename, bookmark & journal (V32-L10N-11)
+  modern.err.cmd.bookmark_limit:
+    text: "Maximum number of chronicle bookmarks reached."
+  modern.err.cmd.journal_note_limit:
+    text: "Maximum number of journal notes reached."
+  modern.err.cmd.pet_not_found:
+    text: "Selected companion pet was not found."
+  modern.err.cmd.requires_owned_primary:
+    text: "Requires an owned primary residence."
+  modern.err.cmd.reverse_mortgage_active:
+    text: "A reverse mortgage is already active on your primary home."
+  modern.err.cmd.reverse_mortgage_ltv:
+    text: "Primary residence loan-to-value must be 20% or lower for a reverse mortgage."
+  modern.err.cmd.reverse_mortgage_equity:
+    text: "Insufficient home equity for a reverse mortgage."
+
+  # Core commands, credit, legal, health, romance, parenting & hobbies (V32-L10N-12)
+  modern.err.cmd.refi_mortgages_only:
+    text: "Only active mortgages can be refinanced."
+  modern.err.cmd.collateral_val_unavail:
+    text: "Collateral valuation is currently unavailable."
+  modern.err.cmd.loan_balance_zero:
+    text: "This loan balance is already paid down to zero."
+  modern.err.cmd.mortgage_dti:
+    text: "Mortgage payment exceeds maximum debt-to-income underwriting limits."
+  modern.err.cmd.mortgage_foreclosure_lock:
+    text: "New mortgages are locked due to a prior foreclosure or bankruptcy."
+  modern.err.cmd.credit_line_income_low:
+    text: "Qualifying income is too low for a revolving credit line."
+  modern.err.cmd.credit_line_limit_exceeded:
+    text: "Requested draw exceeds your available revolving credit limit."
+  modern.err.cmd.auto_loan_dti:
+    text: "Auto loan payment exceeds the 45% debt-to-income underwriting limit."
+  modern.err.cmd.tax_retainer_same:
+    text: "Tax retainer is already in the requested state."
+  modern.err.cmd.tax_retainer_prereq:
+    text: "Requires $250K net worth, an active business, or an offshore account."
+  modern.err.cmd.higher_counsel_retained:
+    text: "You have already retained higher-tier legal counsel."
+  modern.err.cmd.travel_blocked_dest:
+    text: "Tourist travel is blocked for this destination."
+  modern.err.cmd.sabbatical_restricted:
+    text: "Sabbatical travel is restricted for this destination."
+  modern.err.cmd.already_on_sabbatical:
+    text: "You are already on sabbatical."
+  modern.err.cmd.no_active_sabbatical:
+    text: "You are not currently on sabbatical."
+  modern.err.cmd.biotech_not_emerged:
+    text: "Biotech longevity treatments have not emerged yet."
+  modern.err.cmd.max_longevity_reached:
+    text: "Maximum longevity protocol ceiling (+50 years) reached."
+  modern.err.cmd.requires_active_illness:
+    text: "Requires an active acute illness, injury, or uncontrolled chronic condition."
+  modern.err.cmd.hrt_female_menopause:
+    text: "Hormone replacement therapy is available only after female menopause."
+  modern.err.cmd.hrt_menopause_onset:
+    text: "Hormone replacement therapy requires menopause onset."
+  modern.err.cmd.affair_already_active:
+    text: "You are already maintaining an active secret affair."
+  modern.err.cmd.affair_not_primary:
+    text: "Cannot start a secret affair with your primary spouse or partner."
+  modern.err.cmd.rel_not_active:
+    text: "This relationship is not currently active."
+  modern.err.cmd.no_existing_rel:
+    text: "No existing relationship with this person."
+  modern.err.cmd.already_romantically_linked:
+    text: "Already romantically linked or a former partner."
+  modern.err.cmd.dating_stage_req:
+    text: "Requires an active dating stage."
+  modern.err.cmd.date_night_partner_req:
+    text: "Date night requires an active dating or romantic partner."
+  modern.err.cmd.shared_trip_partner_req:
+    text: "Shared trip requires an exclusive, cohabiting, engaged, or married partner."
+  modern.err.cmd.cohabit_exclusive_req:
+    text: "Moving in together requires an exclusive relationship stage."
+  modern.err.cmd.propose_stage_req:
+    text: "Proposal requires an exclusive or cohabiting relationship."
+  modern.err.cmd.propose_prereq:
+    text: "Proposal requires longer relationship tenure, higher trust, and strong romance."
+  modern.err.cmd.break_up_partner_req:
+    text: "Break up applies only to a non-married dating or engaged partner."
+  modern.err.cmd.rekindle_ex_req:
+    text: "Rekindling requires a former partner."
+  modern.err.cmd.rekindle_trust_req:
+    text: "Rekindling requires Trust of 40 or higher."
+  modern.err.cmd.counseling_partner_req:
+    text: "Couples counseling requires an active partner or spouse."
+  modern.err.cmd.reconcile_separated_req:
+    text: "Reconciliation requires a separated spouse or civil partner."
+  modern.err.cmd.ldr_travel_req:
+    text: "Long-distance travel plan requires a long-distance partner or active travel plan."
+  modern.err.cmd.prenup_already_signed:
+    text: "A prenuptial agreement is already signed."
+  modern.err.cmd.not_dating_match:
+    text: "Target is not an active online dating match."
+  modern.err.cmd.target_not_child:
+    text: "Selected person is not your child."
+  modern.err.cmd.child_already_adult:
+    text: "This child is already an adult."
+  modern.err.cmd.requires_minor_child:
+    text: "Requires at least one living minor child (under 18)."
+  modern.err.cmd.extracurricular_enrolled:
+    text: "Child is already enrolled in this extracurricular activity."
+  modern.err.cmd.extracurricular_not_enrolled:
+    text: "Child is not enrolled in this extracurricular activity."
+  modern.err.cmd.child_focus_set:
+    text: "Child development focus is already set to this option."
+  modern.err.cmd.elder_care_set:
+    text: "Self elder-care plan is already set to this option."
+  modern.err.cmd.hands_on_same_city:
+    text: "Hands-on parent care requires living in the same city."
+  modern.err.cmd.family_coresidence_offer:
+    text: "Family co-residence requires an accepted offer from an adult child."
+  modern.err.cmd.no_reciprocal_care_offer:
+    text: "No active reciprocal care offer found."
+  modern.err.cmd.no_lang_course_stop:
+    text: "No active language course to stop."
+  modern.err.cmd.unsupported_civil_cause:
+    text: "Unsupported civil lawsuit cause."
+  modern.err.cmd.invalid_habit_track:
+    text: "Invalid habit track selected."
+  modern.err.cmd.habit_not_active:
+    text: "This habit track is not currently active."
+  modern.err.cmd.invalid_quit_mode:
+    text: "Invalid quit mode selected."
+  modern.err.cmd.invalid_rehab_mode:
+    text: "Invalid rehab mode selected."
+  modern.err.cmd.already_in_rehab:
+    text: "Already enrolled in a rehabilitation program."
+  modern.err.cmd.inpatient_rehab_leave:
+    text: "Inpatient rehab requires protected leave or unemployment."
+  modern.err.cmd.rehab_track_req:
+    text: "Rehab requires a dependent or recovering habit track."
+  modern.err.cmd.unknown_hobby:
+    text: "Unknown hobby discipline selected."
+  modern.err.cmd.hobby_already_elite:
+    text: "This hobby is already at the elite tier."
+  modern.err.cmd.no_hobby_pause:
+    text: "No active hobby to pause."
+  modern.err.cmd.no_hobby_upgrade:
+    text: "No upgradeable active hobby available."
+  modern.err.cmd.max_hobbies:
+    text: "Maximum number of active hobbies reached."
+  modern.err.cmd.max_side_hustles:
+    text: "Maximum number of active side hustles reached."
+  modern.err.cmd.max_pets:
+    text: "Maximum number of companion pets reached."
+  modern.err.cmd.max_lang_courses:
+    text: "Maximum number of concurrent language courses reached."
+  modern.err.cmd.max_extracurriculars:
+    text: "Maximum number of extracurricular activities per child reached."
+  modern.err.cmd.no_bad_peers:
+    text: "No bad-influence peers are currently active."
+  modern.err.cmd.requires_clean_record:
+    text: "This role requires a clean criminal record."
+  modern.err.cmd.requires_surgical_residency:
+    text: "This role requires a completed surgical residency."
+  modern.err.cmd.syndicate_no_judicial:
+    text: "Active syndicate members cannot hold judicial office."
+  modern.err.cmd.judge_conflict_incompat:
+    text: "Sitting judges are barred from commercial business, side hustles, and criminal syndicates."
+  modern.err.cmd.onsite_same_city:
+    text: "Onsite role requires residing in the employer's city."
+  modern.err.cmd.domestic_remote_country:
+    text: "Domestic remote role requires residing in the employer's country."
+  modern.err.cmd.not_regional_remote:
+    text: "This role is not eligible for regional remote work."
+  modern.err.cmd.not_global_remote:
+    text: "This role is not eligible for global remote work."
+  modern.err.cmd.remote_tz_gap:
+    text: "Regional remote work exceeds the maximum 6-hour timezone difference."
+  modern.err.cmd.requires_active_employment:
+    text: "Requires active employment."
+  modern.err.cmd.open_job_search_first:
+    text: "Start Job Search first to discover available roles."
+  modern.err.cmd.creator_subs_10k:
+    text: "Incorporating a creator channel requires at least 10,000 subscribers."
+  modern.err.cmd.cre_not_primary:
+    text: "Commercial real estate cannot be set as a primary residence."
+  modern.err.cmd.cre_no_external_rent:
+    text: "Cannot set external rent on a primary or self-occupied commercial property."
+  modern.err.cmd.cre_must_assign:
+    text: "Must assign a commercial real estate property."
+  modern.err.cmd.cre_capacity_small:
+    text: "Commercial property capacity is smaller than business headcount."
+  modern.err.cmd.prop_mint_condition:
+    text: "Property is already in mint condition."
+  modern.err.cmd.invalid_target:
+    text: "Select a valid target first."
+  modern.err.cmd.no_living_contact:
+    text: "No living social contact is available."
+  modern.err.cmd.no_owned_store_item:
+    text: "You do not own a store item for this action."
+  modern.err.cmd.no_foreign_market:
+    text: "No eligible foreign market is available."
+  modern.err.cmd.no_active_cd_redeem:
+    text: "No active fixed deposit available to redeem."
+  modern.err.cmd.action_cooldown:
+    text: "This action is currently on cooldown."
+  modern.err.cmd.counseling_cooldown:
+    text: "Couples counseling is currently on cooldown."
+  modern.err.cmd.finance_cooldown:
+    text: "Household finance arrangement changes are currently on cooldown."
+  modern.err.cmd.child_mentor_cooldown:
+    text: "Child mentoring is currently on cooldown."
+  modern.err.cmd.foundation_grant_cooldown:
+    text: "Foundation grant disbursements are currently on cooldown."
+
+  # Wire-clean subtitles, vital remediations, loan labels & prereqs (V32-L10N-14, V32-L10N-18)
+  modern.action.open_licenses_sub:
+    text: "Opens Licenses & Certifications on Career"
+  modern.action.session_toggle_sub:
+    text: "For this session (save permanently in Settings)"
+  modern.vitals.rem.focus_recover_label:
+    text: "Switch Focus → Recover & Rest"
+  modern.vitals.rem.focus_recover_sub:
+    text: "-7/mo stress target, +0.5/mo health while stress < 70"
+  modern.loan.kind.student:
+    text: "Student Loan"
+  modern.loan.kind.personal:
+    text: "Personal Loan"
+  modern.prereq.prenup_assets_3x:
+    text: ">3x Net Worth / Asset"
+  modern.prereq.civic_gov_r3:
+    text: "Governor / Tier 3+"
+  modern.prereq.mentor_or_boss:
+    text: "Mentor / Boss"
+  modern.prereq.trust_60_favors_05:
+    text: "Trust 60+ & +0.5 favors"
+  modern.prereq.trust_65_favors_15:
+    text: "Trust 65+ & +1.5 favors"
+  modern.prereq.mnc_job:
+    text: "International Corp Job"
+  modern.prereq.mnc_employer:
+    text: "International Employer"
+  modern.prereq.perf_68:
+    text: "Performance 68+"
+  modern.prereq.prod_14:
+    text: "Productivity 1.4+"
+  modern.prereq.expat_gcc_will:
+    text: "Expat GCC Civil Will"
+  modern.prereq.civil_union_rec:
+    text: "Civil Union"
+  modern.prereq.study_abroad_lang:
+    text: "Host B2 or English 70+"
+  modern.prereq.income_dti:
+    text: "Income / DTI"

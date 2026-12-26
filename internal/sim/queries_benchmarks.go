@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -130,6 +131,13 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 	ageUnit := e.RenderCatalogKey(lang, "ui.bench.age_unit_short", nil)
 	bioValFmt := "%.1f" + ageUnit + " (%+.1f" + ageUnit + ")"
 
+	countryLabel := cc.ISO3
+	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+		if rendered := strings.TrimSpace(e.RenderTextRef(lang, ctEnt.NameRef)); rendered != "" {
+			countryLabel = rendered
+		}
+	}
+
 	out.Rows = []CharacterBenchmarkRow{
 		{
 			MetricID:     "net_worth",
@@ -139,7 +147,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   nwCountryPct,
 			GlobalPct:    nwGlobalPct,
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", nwCountryPct, cc.ISO3, nwGlobalPct, lblGlobal),
+			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", nwCountryPct, countryLabel, nwGlobalPct, lblGlobal),
 		},
 		{
 			MetricID:     "income",
@@ -149,7 +157,7 @@ func (e *Engine) QueryCharacterBenchmarks(lang string) CharacterBenchmarksView {
 			CountryPct:   incCountryPct,
 			GlobalPct:    incGlobalPct,
 			PeerCount:    peers,
-			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", incCountryPct, cc.ISO3, incGlobalPct, lblGlobal),
+			SummaryLabel: fmt.Sprintf("P%.0f %s / P%.0f %s", incCountryPct, countryLabel, incGlobalPct, lblGlobal),
 		},
 		{
 			MetricID:     "health",

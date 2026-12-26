@@ -1,9 +1,19 @@
 /* Power & Shadows Operations Panel: Secrets, Underground/Gambling/Detention, Citizen Politics & Civil Court, Card-Based Acquisitions Catalog */
 
 import { $, state } from './state.js';
-import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
-import { icon, humanizeEnum } from './i18n_ui.js';
-import { emptyState, segmentedControl, lockedAction, gatedActionButton, resolveText } from './ui_kit.js';
+import { esc, formatMoney, formatMonths, renderSkeleton, stripTUIBrackets } from './format.js';
+import { icon, humanizeEnum, localizeCountryISO } from './i18n_ui.js';
+import { rpc } from './rpc.js';
+import {
+  emptyState,
+  segmentedControl,
+  lockedAction,
+  gatedActionButton,
+  resolveText,
+  submitModalCommand,
+  openAmountPickerModal,
+  ensureModalDialog,
+} from './ui_kit.js';
 
 function buildAvailabilityMap() {
   const map = new Map();
@@ -23,12 +33,7 @@ function buildAvailabilityMap() {
 }
 
 function resolveCountryLabel(iso3) {
-  const code = String(iso3 || '').toUpperCase();
-  if (!code) return '';
-  const raw = state && (state.worldCountries || (state.bundle && state.bundle.countries));
-  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
-  const hit = list.find((c) => c && String(c.iso3 || '').toUpperCase() === code);
-  return (hit && (hit.country_name || hit.name)) || code;
+  return localizeCountryISO(iso3, '', state.lang);
 }
 
 function firstCatalogEnum(cmdType, fieldName, fallback) {
@@ -62,6 +67,7 @@ export function openElectionBallotModal(parties, onApply) {
     });
   } else {
     body.innerHTML = `
+      <div id="ballot-modal-error" class="modal-inline-error hidden" role="alert"></div>
       <div class="muted small-note">${esc(ru ? 'Выберите партию, за которую отдадите свой голос на текущих выборах.' : 'Select the party you wish to vote for in the current election.')}</div>
       <div class="ballot-list" role="radiogroup" aria-label="${esc(ru ? 'Выбор партии' : 'Choose Party')}">
         ${eligible.map((p, idx) => `
@@ -76,20 +82,24 @@ export function openElectionBallotModal(parties, onApply) {
             </div>
           </label>`).join('')}
       </div>
-      <div class="modal-btn-row modal-btn-end divider-top">
+      <div class="modal-btn-row modal-footer-inline divider-top">
         <button class="cmd-btn" data-close="dlg-election-ballot" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
         <button id="btn-submit-ballot" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Отдать голос' : 'Submit Ballot')}</button>
       </div>`;
     const closeBtn = body.querySelector('[data-close="dlg-election-ballot"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     const submitBtn = body.querySelector('#btn-submit-ballot');
+    const errBox = body.querySelector('#ballot-modal-error');
     if (submitBtn) {
       submitBtn.addEventListener('click', async () => {
         const picked = body.querySelector('input[name="election_ballot_party"]:checked');
         const pid = (picked && picked.value) || (eligible[0] && eligible[0].id) || '';
         if (!pid) return;
-        if (onApply) await onApply('cast_election_vote', { party_id: pid });
-        if (dlg.open) dlg.close();
+        await submitModalCommand(dlg, onApply, 'cast_election_vote', { party_id: pid }, {
+          errorEl: errBox,
+          submitBtn,
+          closeOnSuccess: true,
+        });
       });
     }
   }
@@ -118,12 +128,25 @@ function itemCategoryBucket(cat, aisle = '', catId = '') {
   return 'luxury';
 }
 
-export function renderPowerPanel(sub, data, onApply, extra = {}) {
-  const wrap = $('power-content') || $('people-content');
+export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApply = {}, maybeExtra = {}) {
+  let wrap = null;
+  let sub = subOrEl;
+  let data = dataOrSub;
+  let onApply = onApplyOrData;
+  let extra = extraOrOnApply || {};
+  if (subOrEl && typeof subOrEl === 'object') {
+    wrap = subOrEl;
+    sub = dataOrSub;
+    data = onApplyOrData;
+    onApply = extraOrOnApply;
+    extra = maybeExtra || {};
+  } else {
+    wrap = (extra && extra.container) || $('power-content') || $('people-content');
+  }
   if (!wrap) return;
   const ru = state.lang === 'ru';
   document.querySelectorAll('[data-power-sub]').forEach((b) => {
-    b.classList.toggle('cmd-primary', b.dataset.powerSub === sub);
+    b.classList.toggle('active-toggle', b.dataset.powerSub === sub);
   });
   if (!data) {
     wrap.innerHTML = renderSkeleton('kpi-table');
@@ -144,7 +167,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       gatedActionButton({ cmd: 'corporate_espionage', label: ru ? 'Корп. разведка' : 'Corporate Espionage', availabilityMap: availMap, attrs: 'data-pow-cmd="corporate_espionage" data-pow-mode="insider_tip"' }),
     ].filter(Boolean).join('');
     const covertBarHTML = age >= 18 && covertBtns ? `
-      <div class="card divider-top" id="covert-ops-panel">
+      <div class="card" id="covert-ops-panel">
         <div class="section-header-row">
           <strong class="card-title">${esc(ru ? 'Контрразведка и скрытые операции' : 'Counter-Intelligence & Covert Operations')}</strong>
           ${m.counter_intel_months_left ? `<span class="pill pos">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : ''}
@@ -238,7 +261,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
           <td>${v.can_street_race ? `<button class="cmd-btn" data-pow-cmd="enter_street_race" data-pow-vid="${esc(v.id)}" type="button">${esc(ru ? 'Уличная гонка' : 'Street Race')}</button>` : '<span class="muted">—</span>'}</td>
         </tr>`).join('');
       streetHTML = `
-        <div class="card divider-top" id="street-racing-panel">
+        <div class="card" id="street-racing-panel">
           <div class="section-title">${esc(ru ? 'Подпольные уличные гонки' : 'Underground Street Racing')}</div>
           <div class="data-table-wrap">
             <table class="data-table">
@@ -254,11 +277,19 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     const gm = (gam && gam.meta) || {};
     const gProfs = (gam && gam.items) || [];
     if (!isClassroom && gam && !gm.classroom_suppressed) {
-      const profBtns = gProfs.map((pr) => `
-        <button class="cmd-btn" data-pow-cmd="gamble_session" data-pow-prof="${esc(pr.id)}" data-pow-stake="${esc(String(Math.max(Number(pr.min_stake_usd || 10000), 10000)))}" type="button"${gm.eligible ? '' : ' disabled'}>${esc(resolveText(pr.label, pr.id))}</button>
-      `).join('');
+      const gLockReason = gm.self_excluded
+        ? (ru ? 'Активно самоисключение' : 'Self-excluded')
+        : (!gm.jurisdiction_legal
+          ? (ru ? 'Запрещено в этой стране' : 'Prohibited in jurisdiction')
+          : (ru ? `Доступно с ${gm.min_gambling_age ?? 18} лет или превышен лимит` : `Requires age ${gm.min_gambling_age ?? 18}+ or monthly limit reached`));
+      const gShort = gm.self_excluded
+        ? (ru ? 'Самоисключение' : 'Self-excluded')
+        : (!gm.jurisdiction_legal ? (ru ? 'Запрещено' : 'Banned') : (ru ? 'Недоступно' : 'Locked'));
+      const profBtns = gProfs.map((pr) => (gm.eligible
+        ? `<button class="cmd-btn" data-pow-cmd="gamble_session" data-pow-prof="${esc(pr.id)}" data-pow-stake="${esc(String(Math.max(Number(pr.min_stake_usd || 10000), 10000)))}" type="button">${esc(resolveText(pr.label, pr.id))}</button>`
+        : lockedAction({ label: resolveText(pr.label, pr.id), shortReason: gShort, reason: gLockReason }))).join('');
       gambleHTML = `
-        <div class="card divider-top" id="regulated-gambling-panel">
+        <div class="card" id="regulated-gambling-panel">
           <div class="section-header-row">
             <strong class="card-title">${esc(ru ? 'Регулируемые азартные игры' : 'Regulated Gambling')}</strong>
             <span class="pill ${gm.compulsion_active ? 'pill-crit' : gm.self_excluded ? 'pos' : ''}">${gm.self_excluded ? esc(ru ? `Самоисключение · ${formatMonths(gm.self_excluded_months, state.lang)}` : `Self-Excluded · ${formatMonths(gm.self_excluded_months, state.lang)}`) : esc(`${ru ? 'Риск зависимости' : 'Compulsion'} ${Math.round(gm.compulsion_risk || 0)}/100`)}</span>
@@ -267,7 +298,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
             <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сессий / мес.' : 'Sessions / mo')}</div><div class="kpi-val">${esc(String(gm.monthly_sessions ?? 0))}/${esc(String(gm.max_monthly_sessions ?? 6))}</div></div>
             <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Всего ставок' : 'Total Wagered')}</div><div class="kpi-val">${esc(formatMoney(gm.total_wagered))}</div></div>
             <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Всего выплат' : 'Total Won')}</div><div class="kpi-val">${esc(formatMoney(gm.total_won))}</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Возраст' : 'Legal Age')}</div><div class="kpi-val">${gm.jurisdiction_legal ? `${esc(String(gm.min_gambling_age ?? 18))}+` : esc(ru ? 'Запрещено' : 'Banned')}</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Возраст' : 'Legal Age')}</div><div class="${gm.jurisdiction_legal ? 'kpi-val' : 'kpi-val-text neg'}">${gm.jurisdiction_legal ? `${esc(String(gm.min_gambling_age ?? 18))}+` : esc(ru ? 'Запрещено' : 'Banned')}</div></div>
           </div>
           <div class="action-row">
             ${profBtns}
@@ -300,7 +331,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
             <div class="sub-card ${rt.active ? 'selected-card' : ''}">
               <div class="kv-row"><strong>${esc(rt.title)}</strong>${rt.active ? `<span class="pill pos">${esc(ru ? 'Активен' : 'Active')}</span>` : ''}</div>
               <div class="muted small-note">${esc(rt.desc)}</div>
-              <button class="cmd-btn ${rt.active ? 'cmd-primary' : ''}" data-pow-cmd="set_prison_routine" data-pow-id="${esc(rt.id)}" ${rt.active ? 'disabled' : ''} type="button">${esc(rt.active ? (ru ? 'Текущий' : 'Current') : (ru ? 'Выбрать' : 'Select'))}</button>
+              <button class="cmd-btn ${rt.active ? 'active-toggle' : ''}" data-pow-cmd="set_prison_routine" data-pow-id="${esc(rt.id)}" ${rt.active ? 'disabled' : ''} type="button">${esc(rt.active ? (ru ? 'Текущий' : 'Current') : (ru ? 'Выбрать' : 'Select'))}</button>
             </div>`).join('')}
         </div>` : ''}
         <div class="action-row divider-top">
@@ -325,15 +356,15 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         gatedActionButton({ cmd: 'promote_syndicate_rank', label: ru ? 'Повысить ранг' : 'Seek Promotion', primary: true, availabilityMap: availMap, attrs: 'data-pow-cmd="promote_syndicate_rank"' }),
         gatedActionButton({ cmd: 'manage_syndicate_racket', label: ru ? 'Запустить рэкет' : 'Run Racket', availabilityMap: availMap, attrs: `data-pow-cmd="manage_syndicate_racket" data-pow-id="${esc(racketId)}"` }),
       ]),
-      gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать $10K (бизнес)' : 'Launder $10K (Business Front)', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="business_front"' }),
-      gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать $10K (офшор)' : 'Launder $10K (Offshore)', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="offshore"' }),
+      gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать через бизнес…' : 'Launder via Business Front…', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="business_front"' }),
+      gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать через офшор…' : 'Launder via Offshore…', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="offshore"' }),
       ...(Number(m.convictions || 0) > 0
         ? [gatedActionButton({ cmd: 'expunge_record', label: ru ? 'Погасить судимость' : 'Expunge Criminal Record', availabilityMap: availMap, attrs: `data-pow-cmd="expunge_record" data-pow-id="${esc(expungeConvId)}"` })]
         : []),
     ].filter(Boolean).join('');
 
     const syndicateHTML = !isClassroom && syndicateBtns ? `
-      <div class="card divider-top" id="syndicate-laundering-panel">
+      <div class="card" id="syndicate-laundering-panel">
         <div class="section-header-row">
           <strong class="card-title">${icon('shield', 'ico-xs')} ${esc(ru ? 'Синдикат, отмывание доходов и судимости' : 'Syndicate Operations, Laundering & Record')}</strong>
           <span class="pill ${inSyndicate ? 'warn' : ''}">${esc(m.syndicate_rank || (ru ? 'Вне синдиката' : 'Independent'))}</span>
@@ -344,9 +375,9 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     wrap.innerHTML = `
       ${prisonHTML}
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Правовой статус' : 'Legal Status')}</div><div class="kpi-val ${legalClean ? 'pos' : 'warn'}">${esc(m.legal_status || (ru ? 'Чист' : 'Clean'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Правовой статус' : 'Legal Status')}</div><div class="kpi-val-text ${legalClean ? 'pos' : 'warn'}">${esc(m.legal_status || (ru ? 'Чист' : 'Clean'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Розыск' : 'Illicit Heat')}</div><div class="kpi-val ${heat >= 50 ? 'neg' : 'warn'}">${esc(String(heat))}/100</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ранг в синдикате' : 'Syndicate Rank')}</div><div class="kpi-val accent">${esc(m.syndicate_rank || (ru ? 'Нет' : 'None'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ранг в синдикате' : 'Syndicate Rank')}</div><div class="kpi-val-text accent">${esc(m.syndicate_rank || (ru ? 'Нет' : 'None'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Судимости' : 'Convictions')}</div><div class="kpi-val">${esc(String(m.convictions ?? 0))}</div></div>
         ${Number(m.prison_months_left) > 0 ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Срок заключения' : 'Prison Left')}</div><div class="kpi-val neg">${esc(formatMonths(m.prison_months_left, state.lang))}</div></div>` : ''}
       </div>
@@ -397,7 +428,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     const cl = (extra.civil_legal && extra.civil_legal.meta) || {};
     const clCases = Array.isArray(cl.active_cases) ? cl.active_cases : [];
     const civilCourtHTML = age >= 18 ? `
-      <div class="card divider-top" id="civil-court-panel">
+      <div class="card" id="civil-court-panel">
         <div class="section-header-row">
           <strong class="card-title">${icon('scale', 'ico-xs')} ${esc(ru ? 'Гражданский суд и правовая защита' : 'Civil Court & Legal Standing')}</strong>
           <span class="pill ${clCases.length ? 'warn' : 'pos'}">${clCases.length ? esc(ru ? `Дел в суде: ${clCases.length}` : `Active Cases: ${clCases.length}`) : esc(ru ? 'Нет активных исков' : 'No Active Lawsuits')}</span>
@@ -420,7 +451,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         <td class="bold">${esc(p.name)}</td>
         <td class="num">${Number(p.seat_share_pct || 0).toFixed(0)}%</td>
         <td class="num">${Number(p.approval_pct || 0).toFixed(0)}%</td>
-        <td class="num muted">E:${Number(p.econ_axis || 0).toFixed(2)} · I:${Number(p.inst_axis || 0).toFixed(2)}</td>
+        <td class="num muted">${esc(ru ? `Экон.: ${Number(p.econ_axis || 0).toFixed(2)} · Инст.: ${Number(p.inst_axis || 0).toFixed(2)}` : `E:${Number(p.econ_axis || 0).toFixed(2)} · I:${Number(p.inst_axis || 0).toFixed(2)}`)}</td>
         <td>${p.banned ? `<span class="pill pill-crit">${esc(ru ? 'Запрещена' : 'Banned')}</span>` : p.is_ruling ? `<span class="pill pos">${esc(ru ? 'Правящая' : 'Ruling')}</span>` : p.in_coalition ? `<span class="pill pill-accent">${esc(ru ? 'Коалиция' : 'Coalition')}</span>` : '<span class="muted">—</span>'}</td>
         <td>
           <div class="action-row">
@@ -437,13 +468,13 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         <td class="bold">${esc(r.role_badge || ('R' + String(r.rung)))}</td>
         <td>${esc(r.title)}</td>
         <td class="num">${esc(r.salary_text || '—')}</td>
-        <td><span class="pill ${r.eligible ? 'pos' : ''}">${esc(r.status || (r.eligible ? (ru ? 'Доступно' : 'Eligible') : (ru ? 'Закрыто' : 'Locked')))}</span></td>
-        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-pow-cmd="${esc(cmdName)}" data-pow-rung="${esc(String(r.rung))}" data-pow-role="${esc(r.role || '')}" data-pow-port="${esc(r.portfolio || '')}" type="button">${esc(btnLbl)}</button>` : '—'}</td>
+        <td><span class="pill ${r.eligible ? 'pos' : ''}">${esc(stripTUIBrackets(r.status || (r.eligible ? (ru ? 'Доступно' : 'Eligible') : (ru ? 'Закрыто' : 'Locked'))))}</span></td>
+        <td>${r.eligible ? `<button class="cmd-btn" data-pow-cmd="${esc(cmdName)}" data-pow-rung="${esc(String(r.rung))}" data-pow-role="${esc(r.role || '')}" data-pow-port="${esc(r.portfolio || '')}" type="button">${esc(btnLbl)}</button>` : '—'}</td>
       </tr>`;
     }).join('');
 
     const billHTML = `
-      <div class="card divider-top" id="civic-parliament-panel">
+      <div class="card" id="civic-parliament-panel">
         <div class="section-header-row">
           <strong class="card-title">${esc(ru ? 'Парламент, законопроекты, лоббизм и госбюджет' : 'Parliament, Legislation, Lobbying & National Budget')}</strong>
           <span class="pill">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
@@ -461,10 +492,10 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       </div>`;
 
     const postHTML = postOffice && postOffice.eligible ? `
-      <div class="card divider-top" id="civic-post-office-panel">
+      <div class="card" id="civic-post-office-panel">
         <div class="section-title">${esc(ru ? 'Экс-лидер и общественное наследие' : 'Post-Presidency & Elder Statesperson')}</div>
         <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Высший пост' : 'Peak Office')}</div><div class="kpi-val accent">${esc(postOffice.peak_office_text || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Высший пост' : 'Peak Office')}</div><div class="kpi-val-text accent">${esc(postOffice.peak_office_text || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пенсия' : 'Ex-Leader Pension')}</div><div class="kpi-val pos">${esc(postOffice.monthly_pension_text || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Дипмиссии' : 'Envoy Missions')}</div><div class="kpi-val">${esc(String(postOffice.envoy_missions_completed ?? 0))}</div></div>
         </div>
@@ -482,7 +513,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
           <span class="pill">${esc(m.civic_track || '—')}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
         </div>
         <div class="kpi-strip kpi-strip-4">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ваш статус' : 'Standing')}</div><div class="kpi-val accent">${esc(m.title || (ru ? 'Гражданин' : 'Private Citizen'))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ваш статус' : 'Standing')}</div><div class="kpi-val-text accent">${esc(m.title || (ru ? 'Гражданин' : 'Private Citizen'))}</div></div>
           ${showApproval
             ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Одобрение' : 'Approval')}</div><div class="kpi-val ${approval >= 50 ? 'pos' : 'warn'}">${esc(String(Math.round(approval)))}%</div></div>`
             : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Следующие выборы' : 'Next Election')}</div><div class="kpi-val kpi-val-text">${esc(nextElectionText)}</div></div>`}
@@ -498,8 +529,8 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Голосование и политическая карьера доступны с 18 лет.' : 'Voting and public office unlock at age 18.')}</div>`}
       </div>
       ${civilCourtHTML}
-      <div id="politics-career-drawer" class="${careerOpen ? '' : 'hidden'}">
-        <div class="card divider-top">
+      <div id="politics-career-drawer" class="panel-body-stack${careerOpen ? '' : ' hidden'}">
+        <div class="card">
           <div class="section-header-row">
             <strong class="card-title">${esc(ru ? 'Политическая карьера · Партии и должности (уровни 1–5)' : 'Political Career · Parties & Office Ladder R1–R5')}</strong>
             <div class="action-row">
@@ -529,7 +560,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     if (toggleCareerBtn) {
       toggleCareerBtn.addEventListener('click', () => {
         state.politicsCareerOpen = !careerOpen;
-        renderPowerPanel(sub, data, onApply, extra);
+        renderPowerPanel(wrap, sub, data, onApply, extra);
       });
     }
   } else if (sub === 'items') {
@@ -656,7 +687,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
                 ${r.owned
                   ? `<span class="pill pos">${icon('check', 'ico-xs')} ${esc(ru ? 'В наличии' : 'Owned')}</span>`
                   : avail
-                    ? `<button class="cmd-btn cmd-primary" data-pow-cmd="buy_item" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>`
+                    ? `<button class="cmd-btn" data-pow-cmd="buy_item" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>`
                     : lockedAction({ shortReason: shortLock, reason: lockTxt })}
               </div>
             </div>`;
@@ -670,7 +701,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
 
     wrap.querySelectorAll('[data-acq-filter]').forEach((btn) => btn.addEventListener('click', () => {
       state.acqFilter = btn.dataset.acqFilter || 'all';
-      renderPowerPanel(sub, data, onApply, extra);
+      renderPowerPanel(wrap, sub, data, onApply, extra);
     }));
   }
 
@@ -688,13 +719,70 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       } else if (cmd === 'preemptive_confess') {
         onApply(cmd, { secret_id: btn.dataset.powId });
       } else if (cmd === 'hire_pi') {
-        const contacts = (state.bundle && state.bundle.contacts) || [];
-        const target = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
+        const contacts = ((state.bundle && state.bundle.contacts) || []).filter((c) => c && c.alive !== false && Number(c.entity_id) > 0);
+        const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined' && contacts.length > 0;
+        if (canModal) {
+          const dlg = ensureModalDialog('dlg-power-picker', ru ? 'Нанять частного детектива' : 'Hire Private Investigator', { sizeClass: 'modal-narrow' });
+          const body = document.getElementById('dlg-power-picker-body');
+          const foot = document.getElementById('dlg-power-picker-foot');
+          if (dlg && body) {
+            body.innerHTML = `
+              <div id="pow-pick-err" class="modal-inline-error hidden" role="alert"></div>
+              <label class="field-label" for="pow-pi-target"><span>${esc(ru ? 'Объект наблюдения' : 'Target Person')}</span>
+                <select id="pow-pi-target" class="select-input">${contacts.map((c) => `<option value="${esc(c.entity_id)}">${esc(c.name || `#${c.entity_id}`)}</option>`).join('')}</select>
+              </label>
+              <label class="field-label" for="pow-pi-tier"><span>${esc(ru ? 'Уровень расследования' : 'Investigation Tier')}</span>
+                <select id="pow-pi-tier" class="select-input">
+                  <option value="1">${esc(ru ? 'Уровень 1 · Базовая проверка' : 'Tier 1 · Standard Background')}</option>
+                  <option value="2">${esc(ru ? 'Уровень 2 · Глубокое расследование' : 'Tier 2 · Deep Investigation')}</option>
+                </select>
+              </label>`;
+            if (foot) {
+              foot.classList.remove('hidden');
+              foot.innerHTML = `<button class="cmd-btn" data-close="dlg-power-picker" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button><button id="btn-pow-pi-go" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Нанять' : 'Hire PI')}</button>`;
+              foot.querySelector('[data-close="dlg-power-picker"]').addEventListener('click', () => dlg.close());
+              const goBtn = foot.querySelector('#btn-pow-pi-go');
+              goBtn.addEventListener('click', () => {
+                const target_id = Number((body.querySelector('#pow-pi-target') || {}).value || 0);
+                const tier = Number((body.querySelector('#pow-pi-tier') || {}).value || 1);
+                submitModalCommand(dlg, onApply, 'hire_pi', { target_id, tier }, { errorEl: body.querySelector('#pow-pick-err'), submitBtn: goBtn });
+              });
+            }
+            if (!dlg.open) dlg.showModal();
+            return;
+          }
+        }
+        const target = contacts[0];
         onApply(cmd, { target_id: Number((target && target.entity_id) || 0), tier: Number(btn.dataset.powTier || 1) });
       } else if (cmd === 'corporate_espionage') {
-        const mkts = (state.fullMarkets && state.fullMarkets.length ? state.fullMarkets : (state.bundle && state.bundle.markets)) || [];
-        const firstMkt = mkts.find((mk) => Number(mk.entity_id) > 0);
+        const mkts = ((state.fullMarkets && state.fullMarkets.length ? state.fullMarkets : (state.bundle && state.bundle.markets)) || []).filter((mk) => Number(mk.entity_id) > 0);
+        const firstMkt = mkts[0];
         const targetId = Number(btn.dataset.powTargetId || (firstMkt && firstMkt.entity_id) || 0);
+        const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined' && mkts.length > 1 && !btn.dataset.powTargetId;
+        if (canModal) {
+          const dlg = ensureModalDialog('dlg-power-picker', ru ? 'Корпоративная разведка' : 'Corporate Espionage', { sizeClass: 'modal-narrow' });
+          const body = document.getElementById('dlg-power-picker-body');
+          const foot = document.getElementById('dlg-power-picker-foot');
+          if (dlg && body) {
+            body.innerHTML = `
+              <div id="pow-pick-err" class="modal-inline-error hidden" role="alert"></div>
+              <label class="field-label" for="pow-esp-target"><span>${esc(ru ? 'Целевая компания' : 'Target Firm')}</span>
+                <select id="pow-esp-target" class="select-input">${mkts.map((mk) => `<option value="${esc(mk.entity_id)}">${esc(mk.name || mk.ticker || `#${mk.entity_id}`)}</option>`).join('')}</select>
+              </label>`;
+            if (foot) {
+              foot.classList.remove('hidden');
+              foot.innerHTML = `<button class="cmd-btn" data-close="dlg-power-picker" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button><button id="btn-pow-esp-go" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Запустить' : 'Run Operation')}</button>`;
+              foot.querySelector('[data-close="dlg-power-picker"]').addEventListener('click', () => dlg.close());
+              const goBtn = foot.querySelector('#btn-pow-esp-go');
+              goBtn.addEventListener('click', () => {
+                const pickedId = Number((body.querySelector('#pow-esp-target') || {}).value || 0);
+                submitModalCommand(dlg, onApply, 'corporate_espionage', { mode: btn.dataset.powMode || 'insider_tip', market_id: pickedId, target_firm_id: pickedId }, { errorEl: body.querySelector('#pow-pick-err'), submitBtn: goBtn });
+              });
+            }
+            if (!dlg.open) dlg.showModal();
+            return;
+          }
+        }
         onApply(cmd, {
           mode: btn.dataset.powMode || 'insider_tip',
           market_id: targetId,
@@ -722,7 +810,24 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       } else if (cmd === 'manage_syndicate_racket') {
         onApply(cmd, { racket_id: btn.dataset.powId || 'protection_extortion', stop: false });
       } else if (cmd === 'launder_proceeds') {
-        onApply(cmd, { mode: btn.dataset.powMode || 'business_front', amount_usd: 1000000 });
+        const mode = btn.dataset.powMode || 'business_front';
+        const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
+          id: 'dlg-power-amount',
+          title: ru ? 'Легализация доходов' : 'Launder Proceeds',
+          currency: 'USD',
+          defaultMajor: 10000,
+          minMajor: 1000,
+          stepMajor: 1000,
+          presets: [5000, 10000, 50000, 250000],
+          confirmLabel: ru ? 'Легализовать' : 'Launder',
+          buildPayload: (_maj, minor) => ({ mode, amount_usd: minor }),
+          onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'launder_proceeds', payload }),
+          onSubmit: async (payload, ctx) => {
+            await submitModalCommand(ctx.dlg, onApply, 'launder_proceeds', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
+          },
+          lang: state.lang,
+        });
+        if (!opened) onApply(cmd, { mode, amount_usd: 1000000 });
       } else if (cmd === 'expunge_record') {
         const cid = String(btn.dataset.powId || '').trim();
         onApply(cmd, cid ? { conviction_id: cid } : {});
@@ -731,7 +836,25 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       } else if (cmd === 'settle_civil_lawsuit') {
         onApply(cmd, { case_id: btn.dataset.powId || '' });
       } else if (cmd === 'lobby_policy') {
-        onApply(cmd, { target: btn.dataset.powTarget || 'tax_relief', budget_local: 500000 });
+        const ov = (state.bundle && state.bundle.overview) || {};
+        const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+        const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
+          id: 'dlg-power-amount',
+          title: ru ? 'Лоббирование политики' : 'Lobby Policy',
+          currency: localCcy,
+          defaultMajor: 5000,
+          minMajor: 500,
+          stepMajor: 1000,
+          presets: [2500, 5000, 25000, 100000],
+          confirmLabel: ru ? 'Направить бюджет' : 'Submit Lobbying',
+          buildPayload: (_maj, minor) => ({ target: btn.dataset.powTarget || 'tax_relief', budget_local: minor }),
+          onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'lobby_policy', payload }),
+          onSubmit: async (payload, ctx) => {
+            await submitModalCommand(ctx.dlg, onApply, 'lobby_policy', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
+          },
+          lang: state.lang,
+        });
+        if (!opened) onApply(cmd, { target: btn.dataset.powTarget || 'tax_relief', budget_local: 500000 });
       } else if (cmd === 'declare_candidacy') {
         onApply(cmd, { target_rung: Number(btn.dataset.powRung), target_role: btn.dataset.powRole || '', portfolio: btn.dataset.powPort || '' });
       } else if (cmd === 'apply_civic_appointment') {
@@ -772,7 +895,24 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       } else if (cmd === 'trade_in_vehicle') {
         onApply(cmd, { trade_in_vehicle_id: btn.dataset.powVid, target_item_def_id: btn.dataset.powTarget });
       } else if (cmd === 'enter_street_race') {
-        onApply(cmd, { vehicle_id: btn.dataset.powVid, wager_usd: 100000 });
+        const vid = btn.dataset.powVid;
+        const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
+          id: 'dlg-power-amount',
+          title: ru ? 'Ставка в уличной гонке' : 'Street Race Wager',
+          currency: 'USD',
+          defaultMajor: 1000,
+          minMajor: 100,
+          stepMajor: 250,
+          presets: [500, 1000, 5000, 15000],
+          confirmLabel: ru ? 'Выйти на старт' : 'Enter Street Race',
+          buildPayload: (_maj, minor) => ({ vehicle_id: vid, wager_usd: minor }),
+          onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'enter_street_race', payload }),
+          onSubmit: async (payload, ctx) => {
+            await submitModalCommand(ctx.dlg, onApply, 'enter_street_race', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
+          },
+          lang: state.lang,
+        });
+        if (!opened) onApply(cmd, { vehicle_id: vid, wager_usd: 100000 });
       } else if (cmd === 'gamble_session') {
         onApply(cmd, { game_profile: btn.dataset.powProf, stake_usd: Number(btn.dataset.powStake || 10000) });
       } else if (cmd === 'toggle_gambling_self_exclusion') {

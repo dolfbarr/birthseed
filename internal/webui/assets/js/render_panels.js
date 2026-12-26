@@ -2,8 +2,8 @@
 
 import { state, $, THEMES, getThemeLabel, isLightTheme } from './state.js';
 import { esc, formatMonths } from './format.js';
-import { t, icon, humanizeEnum, localizeTimelineLabel } from './i18n_ui.js';
-import { resolveText } from './ui_kit.js';
+import { t, icon, humanizeEnum, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
+import { resolveText, emptyState } from './ui_kit.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 
 function localizeActionProse(txt, ru) {
@@ -608,7 +608,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
           ${c.available ? '' : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
         </div>
       </div>`;
-  }).join('') || `<div class="muted small-note">${esc(t('act.no_matches'))}</div>`;
+  }).join('') || emptyState({ iconId: 'i-search', title: t('act.no_matches') });
 
   if (state.selectedHubItem && !filtered.some((x) => x.key === state.selectedHubItem.key)) {
     state.selectedHubItem = null;
@@ -702,7 +702,7 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
   const name = (latest && latest.character_name) || ov.full_name || (latest && localizeTimelineName(latest.name, ru)) || (ru ? 'Текущая жизнь' : 'Current Life');
   const loc = [
     (latest && latest.city) || ov.city_name,
-    (latest && latest.country) || ov.country_name || ov.country_iso3,
+    (latest && latest.country) || ov.country_name || (ov.country_iso3 ? localizeCountryISO(ov.country_iso3, '', state.lang) : ''),
   ].filter(Boolean).join(', ');
   const dateStr = (latest && latest.year)
     ? `${latest.year}-${String(latest.month || 1).padStart(2, '0')}`
@@ -825,7 +825,7 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
   });
 
   if (!list.length) {
-    body.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
+    body.innerHTML = emptyState({ iconId: 'i-folder-open', title: t('save_load.empty') });
     return;
   }
 
@@ -842,7 +842,10 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
   });
 
   if (!filtered.length) {
-    body.innerHTML = `<div class="muted small-note">${esc(ru ? 'По заданному фильтру сохранений не найдено.' : 'No saved lives match this filter.')}</div>`;
+    body.innerHTML = emptyState({
+      iconId: 'i-search',
+      title: ru ? 'По заданному фильтру сохранений не найдено.' : 'No saved lives match this filter.',
+    });
     return;
   }
 

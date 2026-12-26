@@ -223,6 +223,10 @@ func runCivicPoliticsAndDisasters() ScenarioReport {
 		pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eTry.Components, modern.CompPerson)
 		pc.Innate.Charisma = 15
 		pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{Tier: modern.DegreeMasters, MajorID: "public_policy_diplomacy", CountryISO3: "JPN"})
+		pc.CivicOffice = &modern.CivicOfficeState{
+			CountryID: pc.ResidenceCountryID, CountryISO3: "JPN", CityID: pc.ResidenceCityID, Currency: "jpy",
+			PeakRung: 3, PrimaryWon: true, PrimaryTargetRole: modern.OfficeRoleHeadOfGov, NominationPath: modern.NominationMajor,
+		}
 		_ = kernel.SetComponent(actor, eTry.Components, modern.CompPerson, pc)
 		cEnt := ws.Entities.Get(pc.ResidenceCountryID)
 		cc, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eTry.Components, modern.CompCountry)

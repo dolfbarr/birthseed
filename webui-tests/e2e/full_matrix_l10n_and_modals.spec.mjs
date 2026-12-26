@@ -212,7 +212,7 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await expect(page.locator('#dlg-shortcuts')).toBeVisible();
     await assertNoEnglishLeaksInRU(page, 'RU #dlg-shortcuts');
     await maybeShot(page, '04_shortcuts_help_ru.png');
-    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').first().click();
 
     // Gate 4 (UP-61): Verify #dlg-actions (Command Palette) & #dlg-save-load in RU
     await page.keyboard.press('/');
@@ -281,7 +281,7 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await page.locator('[data-launch-tab="scenario"]').click();
     await expect(page.locator('#launch-pane-scenario')).toBeVisible();
     await assertNoEnglishLeaksInRU(page, 'RU #dlg-launch/scenario');
-    await page.locator('#dlg-launch [data-close="dlg-launch"]').click();
+    await page.locator('#dlg-launch [data-close="dlg-launch"]').first().click();
 
     // Full RU 1280x800 5-tab sweep
     await sweepAllTabs(page, 'ru', '1280x800');

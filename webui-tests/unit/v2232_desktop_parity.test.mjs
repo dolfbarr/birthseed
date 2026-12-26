@@ -398,11 +398,13 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
     () => {},
     onApply,
   );
-  for (const cmd of ['set_business_levers', 'take_business_debt', 'raise_funding_round', 'take_company_public', 'exit_business']) {
-    bWrap.querySelector(`[data-biz-cmd="${cmd}"]`).click();
-    await Promise.resolve();
-    assert.ok(calls.some((x) => x.cmd === cmd), `Businesses must fire ${cmd}`);
-  }
+  // V32-UI-20: Businesses table collapses 11 inline buttons into 2 crisp actions ([Manage] + [Exit])
+  bWrap.querySelector('[data-biz-cmd="manage"]').click();
+  await Promise.resolve();
+  assert.ok(calls.some((x) => x.cmd === 'set_business_levers'), 'Businesses [Manage] fallback must fire set_business_levers');
+  bWrap.querySelector('[data-biz-cmd="exit_business"]').click();
+  await Promise.resolve();
+  assert.ok(calls.some((x) => x.cmd === 'exit_business'), 'Businesses [Exit] must fire exit_business');
 
   // 5. Estate: child trust, charity, foundation
   calls.length = 0;

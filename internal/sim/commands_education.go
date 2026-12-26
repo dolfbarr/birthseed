@@ -321,7 +321,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		return ActionPlan{}, err
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot enroll in education while incarcerated", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot enroll in education while incarcerated"}
 	}
 	if modern.IsInFullTimeConscription(pc.Conscription) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -333,13 +333,13 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	switch p.Kind {
 	case "night_school":
 		if pc.AgeYears < 8 {
-			return ActionPlan{}, fmt.Errorf("%w: night school requires age 8+ (current age %d)", ErrInvalidCommand, pc.AgeYears)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 8, Detail: fmt.Sprintf("night school requires age 8+ (current age %d)", pc.AgeYears)}
 		}
 		if pc.SchoolStatus == modern.SchoolStatusNightSchool {
-			return ActionPlan{}, fmt.Errorf("%w: already enrolled in night school", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "already enrolled in night school"}
 		}
 		if pc.SchoolStatus == modern.SchoolStatusEnrolled {
-			return ActionPlan{}, fmt.Errorf("%w: already attending formal school", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "already attending formal school"}
 		}
 		beforeRef := kernel.NewTextRef("modern.school."+defaultSchoolKey(pc.SchoolStatus), nil)
 		afterRef := kernel.NewTextRef("modern.school.night_school", nil)
@@ -364,13 +364,13 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 
 	case "secondary_track":
 		if pc.AgeYears < 12 || pc.AgeYears >= 18 {
-			return ActionPlan{}, fmt.Errorf("%w: secondary track selection is for ages 12-17 (current age %d)", ErrInvalidCommand, pc.AgeYears)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 17, Detail: fmt.Sprintf("secondary track selection is for ages 12-17 (current age %d)", pc.AgeYears)}
 		}
 		if !modern.IsValidSecondaryTrack(p.Track) {
 			return ActionPlan{}, fmt.Errorf("%w: unknown secondary track %q", ErrInvalidCommand, p.Track)
 		}
 		if pc.SchoolStatus == modern.SchoolStatusNotEnrolled {
-			return ActionPlan{}, fmt.Errorf("%w: enroll in school or night school before selecting a track", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "enroll in school or night school before selecting a track"}
 		}
 		prevTrack := pc.SecondaryTrack
 		if prevTrack == "" {
@@ -558,10 +558,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			}
 			if okLang, _ := modern.MeetsStudyAbroadLanguageGate(pc.LanguageFluencies, targetISO); !okLang {
 				return ActionPlan{}, &ActionBlockedError{
-					Status:       wire.ActionStatusPrereq,
-					PrereqTextEN: "B2 Host or 70+ EN",
-					PrereqTextRU: "Язык страны B2 или Англ. 70+",
-					Detail:       "study_abroad_language_gate",
+					Status:    wire.ActionStatusPrereq,
+					PrereqKey: "modern.prereq.study_abroad_lang",
+					Detail:    "study_abroad_language_gate",
 				}
 			}
 			isAbroad = true
@@ -598,14 +597,14 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		switch spec.Tier {
 		case modern.DegreeMasters:
 			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
-				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("prerequisite degree %q required", modern.DegreeBachelors)}
 			}
 			if majorID == "medicine_clinical" && !modern.CanEnrollMedicalMasters(pc.EarnedDegrees, pc.Degrees) {
-				return ActionPlan{}, fmt.Errorf("%w: clinical health sciences master's requires a biomedical or healthcare bachelor's degree", ErrInvalidCommand)
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "clinical health sciences master's requires a biomedical or healthcare bachelor's degree"}
 			}
 		case modern.DegreeMBA:
 			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
-				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("prerequisite degree %q required", modern.DegreeBachelors)}
 			}
 		case modern.DegreeProfessional:
 			// PT-26/PT-27: Restrict Professional Doctorate strictly to Medicine, Law, or Veterinary faculties (never cs_ict).
@@ -618,12 +617,12 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			}
 			if modern.ProfessionalRequiresBachelors(studyCC.ISO3, majorID) &&
 				!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
-				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("prerequisite degree %q required", modern.DegreeBachelors)}
 			}
 		case modern.DegreePhD:
 			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", studyCC.ISO3, hasMeister) &&
 				!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", studyCC.ISO3, hasMeister) {
-				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeMasters)
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: fmt.Sprintf("prerequisite degree %q required", modern.DegreeMasters)}
 			}
 		}
 
@@ -1312,8 +1311,18 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 							need -= take
 						}
 					}
-					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pid, hhPoolID, p.FromCurrency, p.FromCurrency, share, depth, "edu:parent_tuition"); err != nil {
-						return err
+					// V32-SIM-17: Settle parental foreign tuition into host hhPoolID in study currency (p.Currency) via Auto-FX.
+					payCcyAmt := share
+					if p.Currency != p.FromCurrency {
+						payCcyAmt = modern.ConvertCurrencyFX(ws, share, p.FromCurrency, p.Currency)
+						if availCcy := maxAffordableInTargetCcy(ws, pid, p.Currency, payCcyAmt, 0); availCcy > 0 && payCcyAmt > availCcy {
+							payCcyAmt = availCcy
+						}
+					}
+					if payCcyAmt > 0 {
+						if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pid, hhPoolID, p.Currency, p.FromCurrency, payCcyAmt, depth, "edu:parent_tuition"); err != nil {
+							return err
+						}
 					}
 					totalPaidByParents += share
 					if ids := ws.Graph.FindBetween(p.ActorID, pid, kernel.RelParent); len(ids) > 0 {
@@ -1365,20 +1374,30 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			}
 		}
 		if p.IsAbroad && targetCountryID != 0 && targetCityID != 0 {
+			// V32-SIM-17: Clean up home lease, update HousingMode, sever incompatible domestic/onsite job, forfeit RSUs & decrement headcount.
+			var oldLeaseID kernel.ContractID
+			var leaseCloseNet kernel.Amount
+			var fromHHPool kernel.EntityID
+			if fromCEnt := ws.Entities.Get(pc.ResidenceCountryID); fromCEnt != nil {
+				if fromCC, okFC, _ := kernel.GetComponent[modern.CountryComponent](fromCEnt, ctx.Components, modern.CompCountry); okFC {
+					fromHHPool = fromCC.HouseholdPoolID
+				}
+			}
+			if pc.PrimaryLeaseContractID != 0 {
+				if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+					oldLeaseID = lc.ID
+					var breakFee kernel.Amount
+					if ws.Clock.Tick < pc.LeaseLockUntilTick {
+						breakFee = lc.Amount * 2
+					}
+					leaseCloseNet = breakFee + lc.ArrearsAmount - pc.LeaseDepositHeld
+				}
+			}
 			pc.ResidenceCountryID = targetCountryID
 			pc.ResidenceCityID = targetCityID
 			pc.ResidencyMonths = 0
 			modern.RecordRecentMove(&pc, ws.Clock.Tick)
-			clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, targetCityID)
-			if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-				if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
-					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
-					for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
-						ws.Graph.Remove(edge.ID)
-					}
-					_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{})
-				}
-			}
+			cleanupActorCityRelocationHousingAndJob(ws, ctx.Components, h.eng, actor, &pc, targetCityID, targetCountryID, oldLeaseID, leaseCloseNet, fromHHPool, p.FromCurrency, maxAmount(p.DepthUSD, 1_000_000_000))
 			if p.NeedsStudentVisa {
 				var depIDs []kernel.EntityID
 				if p.AccompanyFamily {

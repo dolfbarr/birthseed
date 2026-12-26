@@ -73,7 +73,7 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     await page.locator('#foot-btn-help').click();
     await expect(page.locator('#dlg-shortcuts')).toBeVisible();
     await assertNoDoubleScrollbars(page, 'Shortcuts Help');
-    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').first().click();
     await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
     // 2. Stitch Launch Studio (#dlg-launch) opens on Random Birth with fixed non-jumping height across tabs (UP-04 / PT-02)
@@ -112,7 +112,7 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     });
     expect(branchSplit.currentCount, 'Brand new life should have 1 branch under Current Life Branches').toBe(1);
     expect(branchSplit.otherCount, 'Previous life must appear under Other Saved Lives').toBeGreaterThanOrEqual(1);
-    await page.locator('#dlg-timelines [data-close="dlg-timelines"]').click();
+    await page.locator('#dlg-timelines [data-close="dlg-timelines"]').first().click();
 
     // 4. Fixed 780x620 #dlg-settings: ZERO tab-jump (CLS <= 0.01), ZERO double scrollbars, 3 Price Basis radio cards, working Font Scale
     await page.locator('#btn-settings').click();

@@ -387,6 +387,28 @@ func LiveSovereignBondYield(ws *kernel.WorldState, comps *kernel.ComponentRegist
 	return SovereignBondYield(rate, stab, cpi, tenor)
 }
 
+// LiveBondDiscountYield returns the appropriate live market discount yield for a bond:
+// real yield (nominal minus inflation, clamped to [0.5%, 8%]) for inflation-linked TIPS,
+// and nominal sovereign yield for fixed-rate bonds (V32-SIM-09).
+func LiveBondDiscountYield(ws *kernel.WorldState, comps *kernel.ComponentRegistry, bond BondHoldingComponent) float64 {
+	liveNominal := LiveSovereignBondYield(ws, comps, bond.CountryID, bond.TenorMonths)
+	if !bond.IsInflationLinked {
+		return liveNominal
+	}
+	infl := 0.0
+	if ws != nil {
+		if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
+			infl = cEnt.BaseStats["modern:stat:inflation"]
+			if infl <= 0 && comps != nil {
+				if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok {
+					infl = cc.TargetInflation
+				}
+			}
+		}
+	}
+	return kernel.Clamp(liveNominal-infl, 0.005, 0.08)
+}
+
 // EstimateBondMarketValue computes live mark-to-market secondary value for a Sovereign Bond entity in ws.
 func EstimateBondMarketValue(ws *kernel.WorldState, comps *kernel.ComponentRegistry, bond BondHoldingComponent) kernel.Amount {
 	if bond.Principal <= 0 {
@@ -399,21 +421,23 @@ func EstimateBondMarketValue(ws *kernel.WorldState, comps *kernel.ComponentRegis
 	if cEnt == nil {
 		return ComputeBondMarketValue(bond, bond.YieldRate, ws.Clock.Tick)
 	}
-	rate := cEnt.BaseStats["modern:stat:policy_rate"]
-	stab := cEnt.BaseStats["modern:stat:stability"]
-	cpi := cEnt.BaseStats["modern:stat:inflation"]
-	tenor := NormalizeBondTenor(bond.TenorMonths)
-	baseYield := SovereignBondYield(rate, stab, cpi, tenor)
-	if comps != nil {
-		if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok {
-			hasSanctions := ws.Graph != nil && len(ws.Graph.Incoming(bond.CountryID, kernel.RelSanctions)) > 0
-			// Preserve exact pre-v1.4.0 golden snapshot valuation on unticked legacy bonds whose YieldRate
-			// was stamped by legacy SovereignBondYield before FiscalDeficitPct existed.
-			if cc.FiscalDeficitPct == 0 && !hasSanctions && math.Abs(bond.YieldRate-baseYield) <= 1e-6 {
-				return ComputeBondMarketValue(bond, baseYield, ws.Clock.Tick)
+	if !bond.IsInflationLinked {
+		rate := cEnt.BaseStats["modern:stat:policy_rate"]
+		stab := cEnt.BaseStats["modern:stat:stability"]
+		cpi := cEnt.BaseStats["modern:stat:inflation"]
+		tenor := NormalizeBondTenor(bond.TenorMonths)
+		baseYield := SovereignBondYield(rate, stab, cpi, tenor)
+		if comps != nil {
+			if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok {
+				hasSanctions := ws.Graph != nil && len(ws.Graph.Incoming(bond.CountryID, kernel.RelSanctions)) > 0
+				// Preserve exact pre-v1.4.0 golden snapshot valuation on unticked legacy bonds whose YieldRate
+				// was stamped by legacy SovereignBondYield before FiscalDeficitPct existed.
+				if cc.FiscalDeficitPct == 0 && !hasSanctions && math.Abs(bond.YieldRate-baseYield) <= 1e-6 {
+					return ComputeBondMarketValue(bond, baseYield, ws.Clock.Tick)
+				}
 			}
 		}
 	}
-	liveYield := LiveSovereignBondYield(ws, comps, bond.CountryID, bond.TenorMonths)
+	liveYield := LiveBondDiscountYield(ws, comps, bond)
 	return ComputeBondMarketValue(bond, liveYield, ws.Clock.Tick)
 }

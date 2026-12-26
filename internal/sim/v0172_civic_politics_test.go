@@ -93,6 +93,10 @@ func TestV0172CivicElectoralLifecyclePoliciesTuitionAndScandal(t *testing.T) {
 		pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eTry.Components, modern.CompPerson)
 		pc.Innate.Charisma = 15
 		pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{Tier: modern.DegreeMasters, MajorID: "public_policy_diplomacy", CountryISO3: "USA"})
+		pc.CivicOffice = &modern.CivicOfficeState{
+			CountryID: pc.ResidenceCountryID, CountryISO3: "USA", CityID: pc.ResidenceCityID, Currency: kernel.ReserveCurrency,
+			PeakRung: 3, PrimaryWon: true, PrimaryTargetRole: modern.OfficeRoleHeadOfGov, NominationPath: modern.NominationMajor,
+		}
 		_ = kernel.SetComponent(actor, eTry.Components, modern.CompPerson, pc)
 
 		// Align NextElectionTick 6 ticks ahead for clean 6-month campaign test.
@@ -258,6 +262,7 @@ func TestV0172CivicAppointiveRegimesOPB_MDP_MJA_AndInterrupts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RUS engine: %v", err)
 	}
+	engRUS.State.Entities.Get(engRUS.State.ActiveActorID).BaseStats["core:stat:reputation"] = 50
 	civicMustApply(t, engRUS, sim.CmdDeclareCandidacy, sim.DeclareCandidacyPayload{TargetRung: 3, Opposition: true})
 	cvRUS := engRUS.QueryCivicOffice("en")
 	if !cvRUS.CampaignActive || !cvRUS.SupportsOpposition {
@@ -274,6 +279,7 @@ func TestV0172CivicAppointiveRegimesOPB_MDP_MJA_AndInterrupts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MAR engine: %v", err)
 	}
+	engMAR.State.Entities.Get(engMAR.State.ActiveActorID).BaseStats["core:stat:reputation"] = 50
 	civicMustApply(t, engMAR, sim.CmdDeclareCandidacy, sim.DeclareCandidacyPayload{TargetRung: 3})
 	civicMustApply(t, engMAR, sim.CmdCampaignAction, sim.CampaignActionPayload{Kind: modern.CivicActTownHall})
 	engMAR.State.Clock.Tick += 3
@@ -401,6 +407,7 @@ func TestV0172CivicBranchErrorsAndScandalImpeachment(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc0)
 
 	// Active campaign withdraw + illicit war-chest deposit & cooldown.
+	actor.BaseStats["core:stat:reputation"] = 45
 	civicMustApply(t, eng, sim.CmdDeclareCandidacy, sim.DeclareCandidacyPayload{TargetRung: 2, SelfFundLocal: 600_000})
 	mustFailCmd(sim.CmdAcceptIllicitCampaignFunds, sim.AcceptIllicitCampaignFundsPayload{DirectKickback: false}) // clean actor blocked
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompSyndicate, modern.SyndicateProfileComponent{Rank: modern.SyndRankSoldier})

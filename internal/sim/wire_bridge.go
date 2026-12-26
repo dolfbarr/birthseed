@@ -1311,7 +1311,7 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 				actions = append(actions, wire.ContactActionDTO{
 					CommandType: a.CommandType,
 					Label:       a.Title,
-					Detail:      a.BadgeText,
+					Detail:      stripTUIBrackets(a.BadgeText),
 				})
 			}
 			dst = append(dst, wire.SocialContactDTO{
@@ -2459,8 +2459,8 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				continue
 			}
 			abroadCount++
-			relLbl := e.lookupLocaleFirst(lang, "modern.rel."+r.RelationKind)
-			if relLbl == "" {
+			relLbl := e.ResolveRelationLabel(lang, r.RelationKind, e.State.ActiveActorID, r.PersonID)
+			if relLbl == "" || strings.HasPrefix(relLbl, "[missing:") {
 				relLbl = humanizeCommandTitle(r.RelationKind)
 			}
 			spState := r.SponsorshipState
@@ -2659,14 +2659,14 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 			out.Items = append(out.Items, map[string]any{
 				"rung":        rung.Rung,
 				"role":        rung.Role,
-				"role_badge":  rung.RoleBadge,
+				"role_badge":  stripTUIBrackets(rung.RoleBadge),
 				"portfolio":   rung.Portfolio,
 				"track_mode":  rung.TrackMode,
 				"title":       rung.TitleText,
 				"eligible":    rung.Eligible,
 				"salary_text": rung.SalaryText,
-				"status":      rung.StatusText,
-				"odds_text":   rung.OddsText,
+				"status":      stripTUIBrackets(rung.StatusText),
+				"odds_text":   stripTUIBrackets(rung.OddsText),
 			})
 		}
 	case "query.retirement":
@@ -3026,4 +3026,17 @@ func (e *Engine) WireCharacterBenchmarks(lang string) wire.CharacterBenchmarksDT
 		AgeYears:    b.AgeYears,
 		Rows:        rows,
 	}
+}
+
+// stripTUIBrackets removes surrounding TUI keycap/badge square brackets ("[In Office]" -> "In Office")
+// centrally before emitting status/badge pills over the JSON-RPC wire to WebUI (V32-L10N-14).
+func stripTUIBrackets(s string) string {
+	trimmed := strings.TrimSpace(s)
+	if len(trimmed) >= 2 && trimmed[0] == '[' && trimmed[len(trimmed)-1] == ']' {
+		inner := trimmed[1 : len(trimmed)-1]
+		if !strings.ContainsAny(inner, "[]") {
+			return strings.TrimSpace(inner)
+		}
+	}
+	return trimmed
 }

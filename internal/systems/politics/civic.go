@@ -243,8 +243,6 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			}
 			if modern.IsHeadOfGovernment(co, prof.CivicTrack) {
 				co.ExecTermsServed++
-			} else {
-				co.ExecTermsServed = 0
 			}
 			co.ApprovalRating = kernel.Clamp(55.0+(rep-50.0)*0.20, 40, 78)
 			actor.BaseStats["core:stat:reputation"] = kernel.Clamp(rep+6.0, 0, 100)
@@ -263,9 +261,6 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 				co.OfficeRole = ""
 				co.CabinetPortfolio = ""
 				co.TitleKey = ""
-				if targetRung < 4 {
-					co.ExecTermsServed = 0
-				}
 			}
 			if co.CampaignOpposition {
 				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+12.0, 0, 100)
@@ -301,7 +296,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			co.OfficeRole = ""
 			co.CabinetPortfolio = ""
 			co.TitleKey = ""
-			co.ExecTermsServed = 0
+			// V32-SIM-02: Preserve co.ExecTermsServed across term-limit expiration so constitutional term caps hold.
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_term_limited", map[string]kernel.ParamValue{
 				"Title": kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
 			}), nil)

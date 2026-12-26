@@ -93,7 +93,7 @@ func (h *setWillHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	isMuslim := rel == modern.ReligionSunniIslam || rel == modern.ReligionShiaIslam
 	if p.CivilWillOptOut && (!modern.SupportsCivilWillOptOut(cc.ISO3) || isMuslim) {
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "Expat GCC Civil Will", PrereqTextRU: "Гражд. завещ. ОАЭ", Detail: "civil_opt_out_restricted",
+			Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.expat_gcc_will", Detail: "civil_opt_out_restricted",
 		}
 	}
 

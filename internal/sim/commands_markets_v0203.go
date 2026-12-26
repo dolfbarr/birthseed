@@ -99,7 +99,16 @@ func (h *openCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage) 
 		return ActionPlan{}, fmt.Errorf("%w: country lacks banking treasury", ErrInvalidCommand)
 	}
 	if usdEquiv := modern.ConvertCurrencyFX(state, p.Principal, cc.Currency, kernel.ReserveCurrency); usdEquiv < 10_000 {
-		return ActionPlan{}, fmt.Errorf("%w: minimum fixed deposit principal is $100 USD equivalent", ErrInvalidCommand)
+		minLocal := modern.ConvertCurrencyFX(state, 10_000, kernel.ReserveCurrency, cc.Currency)
+		if minLocal < 100 {
+			minLocal = 100
+		}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: minLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "cd_min_principal",
+		}
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.Principal) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -193,6 +202,9 @@ func (h *redeemCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if p.DepositID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_cd", Detail: "select a fixed deposit to redeem"}
 	}
 	rels := state.Graph.FindBetween(actor.ID, p.DepositID, kernel.RelOwns)
 	if len(rels) == 0 {

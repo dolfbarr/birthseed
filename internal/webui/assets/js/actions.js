@@ -50,13 +50,13 @@ import {
   renderWorldGroup,
   renderPeopleGroup,
   renderDeathModal,
+  openEducationEnrollModal,
   openRelocateCountryModal,
   openCityCompareModal,
   openTripModal,
   openLanguageCourseModal,
-  openFireCalculatorModal,
-  openFamilyPlanningModal,
 } from './render_center.js';
+import { openFIRECalculatorModal } from './render_money.js';
 import {
   renderKinship,
   renderTimelines,
@@ -66,6 +66,7 @@ import {
   renderDynamicSettingsOptions,
   renderCommandCatalog,
   renderStructuredPreview,
+  renderShortcutsHelpModal,
   renderMainMenu,
   renderSaveLoadModal,
   renderActiveProcesses,
@@ -81,9 +82,11 @@ import {
 import {
   renderProfileIdentityView,
   renderPersonDossierModal,
+  openFamilyPlanningModal,
 } from './render_profile.js';
 import { renderCapitalPanel } from './render_capital.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
+import { submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from './ui_kit.js';
 
 const VISIBILITY_SUBTAB_MAP = [
   { key: 'life.career', tab: 'life', sub: 'career', sel: '[data-life-sub="career"]' },
@@ -1104,12 +1107,11 @@ function applyLocalizedChromeLabels() {
     [2, ru ? 'Небинарная персона' : 'Non-Binary'],
   ]);
   setText('btn-id-transition-apply', ru ? 'Применить этап' : 'Apply Transition Step');
+  setText('btn-id-close', ru ? 'Отмена' : 'Cancel');
   setText('lbl-id-nick-title', ru ? 'Личное прозвище' : 'Custom Nickname');
   setPlaceholder('id-nickname-input', ru ? 'Прозвище (необязательно)…' : 'Optional nickname…');
   setText('btn-id-nickname-save', ru ? 'Сохранить прозвище' : 'Save Nickname');
 
-  setText('lbl-biz-launch-name', ru ? 'Название компании' : 'Company Name');
-  setPlaceholder('biz-launch-name', ru ? 'Новая компания' : 'New Venture');
   setText('lbl-biz-launch-sector', ru ? 'Отрасль' : 'Sector');
   setOpts('biz-launch-sector', [
     [0, ru ? 'Технологии' : 'Technology'],
@@ -1130,6 +1132,11 @@ function applyLocalizedChromeLabels() {
   setText('btn-biz-launch-cancel', ru ? 'Отмена' : 'Cancel');
   setText('btn-biz-launch-submit', ru ? 'Открыть бизнес' : 'Launch Business');
 
+  setText('dlg-biz-levers-title', ru ? 'Управление бизнесом' : 'Manage Business');
+  setText('lbl-biz-tab-ops', ru ? 'Операции' : 'Operations');
+  setText('lbl-biz-tab-capital', ru ? 'Капитал и долг' : 'Capital & Debt');
+  setText('lbl-biz-tab-growth', ru ? 'Рост и M&A' : 'Growth & M&A');
+  setText('lbl-biz-tab-exit', ru ? 'Преемственность и выход' : 'Succession & Exit');
   setText('lbl-biz-lev-hdr', ru ? 'Штат и операционные рычаги' : 'Staffing & Operating Levers');
   setText('lbl-biz-lev-hc', ru ? 'Штат сотрудников' : 'Headcount');
   setText('lbl-biz-lev-pricing', ru ? 'Ценовой рычаг (от -0.25 до +0.25)' : 'Pricing Lever (-0.25 to +0.25)');
@@ -1137,16 +1144,23 @@ function applyLocalizedChromeLabels() {
   setText('lbl-biz-lev-reinvest', ru ? 'Доля реинвестирования (от 0 до 1.00)' : 'Reinvestment Ratio (0 to 1.00)');
   setText('lbl-biz-lev-gm', ru ? 'Нанят генеральный директор' : 'General Manager Active');
   setText('btn-biz-levers-apply', ru ? 'Применить параметры' : 'Apply Levers');
+  setText('btn-biz-levers-close', ru ? 'Закрыть' : 'Close');
   setText('lbl-biz-inject-hdr', ru ? 'Внести личный капитал' : 'Inject Owner Capital');
+  setText('lbl-biz-inject-amount', ru ? `Сумма вложения (${activeLocalCcy})` : `Injection Amount (${activeLocalCcy})`);
   setText('btn-biz-inject-submit', ru ? `Внести капитал (${activeLocalCcy})` : `Inject Capital (${activeLocalCcy})`);
 
+  setText('btn-timelines-close', ru ? 'Закрыть' : 'Close');
+  setText('btn-tools-close', ru ? 'Закрыть' : 'Close');
+  setText('btn-shortcuts-close', ru ? 'Закрыть' : 'Close');
+  setText('btn-sl-close', ru ? 'Закрыть' : 'Close');
+  setText('dlg-trade-ticket-title', ru ? 'Заявка на сделку' : 'Trade Ticket');
   setText('dlg-confirm-title', ru ? 'Подтверждение действия' : 'Confirm Action');
   setText('btn-confirm-cancel', ru ? 'Отмена' : 'Cancel');
   setText('btn-confirm-ok', ru ? 'Подтвердить' : 'Confirm');
   setText('dlg-edu-enroll-title', ru ? 'Поступление в университет' : 'University Enrollment');
   setText('dlg-custom-goal-title', ru ? 'Новая личная цель' : 'Add Custom Goal');
   setText('dlg-property-buy-title', ru ? 'Покупка недвижимости и ипотека' : 'Buy Property & Mortgage Calculator');
-  setText('dlg-credit-action-title', ru ? 'Кредиты и заимствования' : 'Credit & Borrowing');
+  setText('dlg-credit-action-title', ru ? 'Кредиты и кредитные линии' : 'Credit & Borrowing');
   setText('dlg-person-detail-title', ru ? 'Досье человека' : 'Person Dossier');
   setText('dlg-social-modal-title', ru ? 'Отношения' : 'Relationships');
   setText('dlg-audit-ledger-title', ru ? 'Аудит баланса двойной записи' : 'Double-Entry Audit Ledger');
@@ -1495,8 +1509,12 @@ export async function startEvolvedWorld() {
     const dlg = $('dlg-death');
     if (dlg && dlg.open) dlg.close();
     await resync();
+    return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const msg = formatRPCError(e, state.lang);
+    state.lastCommandError = msg;
+    showToast(msg, true);
+    return false;
   }
 }
 
@@ -1512,10 +1530,16 @@ export async function openDeathDialog() {
       async (heirId, petCustody) => {
         stopAutoPlay(false);
         state.minimizedInterruptId = '';
-        $('dlg-death').close();
         const payload = { heir_id: heirId };
         if (petCustody) payload.pet_custody_override = petCustody;
-        await applyCommand('pass_to_heir', payload, { immediate: true });
+        const ok = await submitModalCommand(
+          $('dlg-death'),
+          (_c, p) => applyCommand('pass_to_heir', p, { immediate: true }),
+          'pass_to_heir',
+          payload,
+          { closeOnSuccess: true },
+        );
+        return ok;
       },
       () => {
         $('dlg-death').close();
@@ -2288,8 +2312,12 @@ export async function forkActive(name) {
       if (res.head_seq !== undefined) state.headSeq = res.head_seq;
     }
     await refreshBundle();
+    return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const msg = formatRPCError(e, state.lang);
+    state.lastCommandError = msg;
+    showToast(msg, true);
+    return false;
   }
 }
 
@@ -2364,8 +2392,12 @@ export async function startChallenge(code = '') {
     closeMainMenu();
     await hydrateActiveTab();
     renderAll({ forceCenter: true });
+    return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const msg = formatRPCError(e, state.lang);
+    state.lastCommandError = msg;
+    showToast(msg, true);
+    return false;
   }
 }
 
@@ -2434,8 +2466,12 @@ export async function savePrefs(next) {
       renderCommandCatalog(($('cmd-search') && $('cmd-search').value) || '', previewSelectedCommand);
     }
     await resync();
+    return true;
   } catch (e) {
-    showToast(formatRPCError(e, state.lang), true);
+    const msg = formatRPCError(e, state.lang);
+    state.lastCommandError = msg;
+    showToast(msg, true);
+    return false;
   }
 }
 
@@ -2774,9 +2810,10 @@ export async function submitLaunchNewWorld() {
       const regLabel = (regObj && regObj.label) || humanizeEnum(launch.birth_region || 'whole_world');
       name = state.lang === 'ru' ? `Случайное рождение · ${regLabel}` : `Random · ${regLabel}`;
     } else if (mode === 'custom_birth') {
+      const countryLabel = launch.country_iso3 ? localizeCountryISO(launch.country_iso3, '', state.lang) : '';
       name = launch.custom_given_en
         ? `${launch.custom_given_en}${launch.custom_surname1_en ? ` ${launch.custom_surname1_en}` : ''}`
-        : (launch.country_iso3 ? `Studio · ${String(launch.country_iso3).toUpperCase()}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
+        : (countryLabel ? `${state.lang === 'ru' ? 'Конструктор' : 'Studio'} · ${countryLabel}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
     } else if (mode === 'scenario') {
       const scObj = state.launchCatalog && Array.isArray(state.launchCatalog.scenarios)
         ? state.launchCatalog.scenarios.find((s) => s.id === launch.scenario_id)
@@ -2992,7 +3029,34 @@ export function openIdentityModal() {
   if (dlg && !dlg.open) dlg.showModal();
 }
 
-// Business Launch Modal (P0-1 / SA-34)
+// Business Launch Modal (P0-1 / SA-34 / V32-UI-06)
+export async function refreshBusinessLaunchPreview() {
+  const prevEl = $('biz-launch-preview');
+  if (!prevEl) return;
+  const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const cityId = Number(ov.city_id || 0);
+  const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
+  const capLocal = Math.max(100, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
+  const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
+  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта и шансов…' : 'Calculating preview & odds…')}</span>`;
+  try {
+    const res = await rpc('sim.preview', {
+      lang: state.lang,
+      type: 'start_business',
+      payload: {
+        city_id: cityId,
+        sector_id: sector,
+        seed_capital: Math.round(capLocal * 100),
+        hire_manager: hireGM,
+      },
+    });
+    prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+  } catch {
+    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+  }
+}
+
 export function openBusinessLaunchModal() {
   stopAutoPlay(false);
   const ru = state.lang === 'ru';
@@ -3001,10 +3065,10 @@ export function openBusinessLaunchModal() {
   if ($('lbl-biz-launch-capital')) {
     $('lbl-biz-launch-capital').textContent = ru ? `Стартовый капитал (${localCcy})` : `Seed Capital (${localCcy})`;
   }
-  const nameInp = $('biz-launch-name');
-  if (nameInp) nameInp.value = '';
+  setModalError($('biz-launch-error'), '');
   const dlg = $('dlg-business-launch');
   if (dlg && !dlg.open) dlg.showModal();
+  refreshBusinessLaunchPreview();
 }
 
 export async function submitBusinessLaunchForm() {
@@ -3013,26 +3077,272 @@ export async function submitBusinessLaunchForm() {
   const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
   const capLocal = Math.max(100, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
   const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
-  const ok = await applyCommand('start_business', {
-    city_id: cityId,
-    sector_id: sector,
-    seed_capital: Math.round(capLocal * 100),
-    hire_manager: hireGM,
+  await submitModalCommand(
+    $('dlg-business-launch'),
+    () => applyCommand('start_business', {
+      city_id: cityId,
+      sector_id: sector,
+      seed_capital: Math.round(capLocal * 100),
+      hire_manager: hireGM,
+    }),
+    'start_business',
+    {},
+    {
+      errorEl: $('biz-launch-error'),
+      submitBtn: $('btn-biz-launch-submit'),
+      closeOnSuccess: true,
+    },
+  );
+}
+
+// Unified Tabbed Business Management Modal (P0-2 / V32-UI-20)
+let activeLeversBusiness = null;
+let activeLeversTab = 'ops';
+
+export function switchBusinessLeversTab(tabKey = 'ops') {
+  activeLeversTab = ['ops', 'capital', 'growth', 'exit'].includes(tabKey) ? tabKey : 'ops';
+  document.querySelectorAll('[data-biz-tab]').forEach((b) => {
+    const on = b.dataset.bizTab === activeLeversTab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  if (ok && $('dlg-business-launch') && $('dlg-business-launch').open) {
-    $('dlg-business-launch').close();
+  ['ops', 'capital', 'growth', 'exit'].forEach((k) => {
+    const pane = $(`biz-pane-${k}`);
+    if (pane) pane.classList.toggle('hidden', k !== activeLeversTab);
+  });
+  const applyBtn = $('btn-biz-levers-apply');
+  if (applyBtn) applyBtn.classList.toggle('hidden', activeLeversTab !== 'ops');
+  if (activeLeversTab === 'ops') refreshBusinessOpsPreview();
+  if (activeLeversTab === 'capital') refreshBusinessCapitalPreview();
+}
+
+export async function refreshBusinessOpsPreview() {
+  const prevEl = $('biz-ops-preview');
+  if (!prevEl || !activeLeversBusiness) return;
+  const ru = state.lang === 'ru';
+  const payload = {
+    business_id: Number(activeLeversBusiness.entity_id),
+    headcount: Math.max(0, Number(($('biz-lev-hc') && $('biz-lev-hc').value) || activeLeversBusiness.headcount || 0)),
+    pricing_lever: Number(($('biz-lev-pricing') && $('biz-lev-pricing').value) ?? activeLeversBusiness.pricing_lever ?? 0),
+    marketing_lever: Number(($('biz-lev-marketing') && $('biz-lev-marketing').value) ?? activeLeversBusiness.marketing_lever ?? 0.1),
+    reinvest_lever: Number(($('biz-lev-reinvest') && $('biz-lev-reinvest').value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
+    has_gm: Boolean($('biz-lev-gm') && $('biz-lev-gm').checked),
+  };
+  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+  try {
+    const res = await rpc('sim.preview', { lang: state.lang, type: 'set_business_levers', payload });
+    prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+  } catch {
+    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
   }
 }
 
-// Business Levers, Staffing & Capital Injection Modal (P0-2)
-let activeLeversBusiness = null;
-export function openBusinessLeversModal(biz, focusCapital = false) {
+export async function refreshBusinessCapitalPreview() {
+  const prevEl = $('biz-capital-preview');
+  if (!prevEl || !activeLeversBusiness) return;
+  const ru = state.lang === 'ru';
+  const amtMajor = Math.max(100, Number(($('biz-inject-amount') && $('biz-inject-amount').value) || 10000));
+  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+  try {
+    const res = await rpc('sim.preview', {
+      lang: state.lang,
+      type: 'inject_business_capital',
+      payload: { business_id: Number(activeLeversBusiness.entity_id), amount: Math.round(amtMajor * 100) },
+    });
+    prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+  } catch {
+    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+  }
+}
+
+function renderBusinessLeversSubTabs(biz, bizCcy) {
+  const ru = state.lang === 'ru';
+  const bid = Number(biz.entity_id);
+  const dlg = $('dlg-business-levers');
+  const errEl = $('biz-levers-error');
+
+  // Inject presets
+  const presetsWrap = $('biz-inject-presets');
+  if (presetsWrap) {
+    presetsWrap.innerHTML = [5000, 25000, 100000, 500000].map((v) => (
+      `<button class="cmd-btn" type="button" data-biz-inj-preset="${v}">${esc(v.toLocaleString('en-US'))} ${esc(bizCcy)}</button>`
+    )).join('');
+    presetsWrap.querySelectorAll('[data-biz-inj-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if ($('biz-inject-amount')) $('biz-inject-amount').value = String(b.dataset.bizInjPreset);
+        refreshBusinessCapitalPreview();
+      });
+    });
+  }
+
+  // Tab 2: Debt & Equity Financing
+  const debtSec = $('biz-debt-section');
+  if (debtSec) {
+    debtSec.innerHTML = `
+      <div class="section-title">${esc(ru ? 'Корпоративный долг и раунд финансирования' : 'Corporate Debt & Equity Round')}</div>
+      <label class="field-label" for="biz-debt-amount">
+        <span>${esc(ru ? `Сумма кредита (${bizCcy})` : `Debt Facility Amount (${bizCcy})`)}</span>
+        <input id="biz-debt-amount" class="text-input num" type="number" min="1000" step="5000" value="50000">
+      </label>
+      <div id="biz-debt-preview" class="preview-box muted small-note">${esc(ru ? 'Укажите сумму для расчёта условий.' : 'Enter an amount to preview terms.')}</div>
+      <div class="action-row">
+        <button id="btn-biz-take-debt" class="cmd-btn" type="button">${esc(ru ? `Взять кредит (${bizCcy})` : `Take Debt (${bizCcy})`)}</button>
+        <button id="btn-biz-raise-round" class="cmd-btn" type="button">${esc(ru ? 'Привлечь раунд инвестиций' : 'Raise Equity Round')}</button>
+      </div>`;
+    const debtInp = debtSec.querySelector('#biz-debt-amount');
+    const debtPrev = debtSec.querySelector('#biz-debt-preview');
+    const refreshDebtPrev = async () => {
+      if (!debtPrev) return;
+      const amt = Math.max(1000, Number((debtInp && debtInp.value) || 50000));
+      try {
+        const res = await rpc('sim.preview', { lang: state.lang, type: 'take_business_debt', payload: { business_id: bid, amount: Math.round(amt * 100) } });
+        debtPrev.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+      } catch {
+        debtPrev.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+      }
+    };
+    if (debtInp) debtInp.addEventListener('input', refreshDebtPrev);
+    const takeBtn = debtSec.querySelector('#btn-biz-take-debt');
+    if (takeBtn) {
+      takeBtn.addEventListener('click', () => {
+        const amt = Math.max(1000, Number((debtInp && debtInp.value) || 50000));
+        submitModalCommand(dlg, () => applyCommand('take_business_debt', { business_id: bid, amount: Math.round(amt * 100) }), 'take_business_debt', {}, { errorEl: errEl, submitBtn: takeBtn });
+      });
+    }
+    const roundBtn = debtSec.querySelector('#btn-biz-raise-round');
+    if (roundBtn) {
+      roundBtn.addEventListener('click', () => {
+        submitModalCommand(dlg, () => applyCommand('raise_funding_round', { business_id: bid, secondary_pct: 0 }), 'raise_funding_round', {}, { errorEl: errEl, submitBtn: roundBtn });
+      });
+    }
+  }
+
+  // Tab 3: Growth, M&A & Co-Founders (with explicit target pickers — V32-UI-13 / V32-UI-20)
+  const growthSec = $('biz-growth-section');
+  if (growthSec) {
+    const countries = (state.worldCountries || (state.bundle && state.bundle.countries) || []);
+    const subTargets = countries.length
+      ? countries.slice(0, 60).map((c) => ({ iso3: c.iso3, name: c.country_name || localizeCountryISO(c.iso3, c.iso3, state.lang) }))
+      : ['SGP', 'GBR', 'DEU', 'CHE', 'USA', 'ARE', 'NLD', 'IRL', 'JPN'].map((iso) => ({ iso3: iso, name: localizeCountryISO(iso, iso, state.lang) }));
+    const adultContacts = ((state.bundle && state.bundle.contacts) || []).filter((c) => c && c.alive !== false && Number(c.age_years ?? 18) >= 18);
+    const mkts = ((state.domainViews && state.domainViews.markets && state.domainViews.markets.items) || (state.bundle && state.bundle.markets) || []);
+    growthSec.innerHTML = `
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Международная экспансия и франшиза' : 'Foreign Subsidiary & Franchising')}</div>
+        <div class="form-row">
+          <select id="biz-sub-country" class="text-input">${subTargets.map((c) => `<option value="${esc(c.iso3)}">${esc(c.name)}</option>`).join('')}</select>
+          <button id="btn-biz-foreign-sub" class="cmd-btn" type="button">${esc(ru ? 'Открыть филиал' : 'Open Foreign Sub')}</button>
+          <button id="btn-biz-franchise" class="cmd-btn" type="button">${esc(ru ? 'Франшиза' : 'Franchise')}</button>
+        </div>
+      </div>
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Пригласить сооснователя' : 'Recruit Co-Founder')}</div>
+        ${adultContacts.length ? `
+          <div class="form-row">
+            <select id="biz-cofounder-select" class="text-input">${adultContacts.map((c) => `<option value="${esc(c.entity_id)}">${esc(c.name || `#${c.entity_id}`)}</option>`).join('')}</select>
+            <input id="biz-cofounder-bps" class="text-input u-mw-96 num" type="number" min="100" max="4900" step="100" value="1500" title="${esc(ru ? 'Доля в базисных пунктах (1500 = 15%)' : 'Equity in bps (1500 = 15%)')}">
+            <button id="btn-biz-cofounder" class="cmd-btn" type="button">${esc(ru ? 'Пригласить' : 'Recruit')}</button>
+          </div>` : `<div class="muted small-note">${esc(ru ? 'Нет подходящих совершеннолетних контактов для приглашения.' : 'No eligible adult contacts available to recruit.')}</div>`}
+      </div>
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Поглощение компании (M&A)' : 'Acquire Firm (M&A)')}</div>
+        ${mkts.length ? `
+          <div class="form-row">
+            <select id="biz-acquire-select" class="text-input">${mkts.map((m) => `<option value="${esc(m.entity_id)}">${esc(m.name || m.ticker || `#${m.entity_id}`)}</option>`).join('')}</select>
+            <button id="btn-biz-acquire" class="cmd-btn" type="button">${esc(ru ? 'Поглотить' : 'Acquire Firm')}</button>
+          </div>` : `<div class="muted small-note">${esc(ru ? 'Откройте раздел «Рынки», чтобы выбрать целевую компанию.' : 'Open Markets first to load acquisition targets.')}</div>`}
+      </div>`;
+    const subBtn = growthSec.querySelector('#btn-biz-foreign-sub');
+    if (subBtn) {
+      subBtn.addEventListener('click', () => {
+        const iso = (growthSec.querySelector('#biz-sub-country') && growthSec.querySelector('#biz-sub-country').value) || 'SGP';
+        submitModalCommand(dlg, () => applyCommand('open_foreign_subsidiary', { business_id: bid, target_iso3: iso }), 'open_foreign_subsidiary', {}, { errorEl: errEl, submitBtn: subBtn });
+      });
+    }
+    const franBtn = growthSec.querySelector('#btn-biz-franchise');
+    if (franBtn) {
+      franBtn.addEventListener('click', () => {
+        submitModalCommand(dlg, () => applyCommand('launch_franchise_network', { business_id: bid }), 'launch_franchise_network', {}, { errorEl: errEl, submitBtn: franBtn });
+      });
+    }
+    const cfBtn = growthSec.querySelector('#btn-biz-cofounder');
+    if (cfBtn) {
+      cfBtn.addEventListener('click', () => {
+        const cid = Number((growthSec.querySelector('#biz-cofounder-select') && growthSec.querySelector('#biz-cofounder-select').value) || 0);
+        const bps = Math.max(100, Math.min(4900, Number((growthSec.querySelector('#biz-cofounder-bps') && growthSec.querySelector('#biz-cofounder-bps').value) || 1500)));
+        if (cid > 0) {
+          submitModalCommand(dlg, () => applyCommand('recruit_cofounder', { business_id: bid, person_id: cid, equity_bps: bps }), 'recruit_cofounder', {}, { errorEl: errEl, submitBtn: cfBtn });
+        }
+      });
+    }
+    const acqBtn = growthSec.querySelector('#btn-biz-acquire');
+    if (acqBtn) {
+      acqBtn.addEventListener('click', () => {
+        const tid = Number((growthSec.querySelector('#biz-acquire-select') && growthSec.querySelector('#biz-acquire-select').value) || 0);
+        if (tid > 0) {
+          submitModalCommand(dlg, () => applyCommand('acquire_firm', { buyer_business_id: bid, target_firm_id: tid, funding_mix: 'cash' }), 'acquire_firm', {}, { errorEl: errEl, submitBtn: acqBtn });
+        }
+      });
+    }
+  }
+
+  // Tab 4: Succession, IPO & Exit
+  const exitSec = $('biz-exit-section');
+  if (exitSec) {
+    exitSec.innerHTML = `
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Выход на биржу и передача наследнику' : 'IPO & Family Succession')}</div>
+        <div class="action-row">
+          <button id="btn-biz-ipo" class="cmd-btn" type="button">${esc(ru ? 'Провести IPO' : 'Launch IPO')}</button>
+          <button id="btn-biz-handover" class="cmd-btn" type="button">${esc(ru ? 'Передать наследнику' : 'Handover to Heir')}</button>
+        </div>
+      </div>
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? 'Продажа или закрытие компании' : 'Sell or Exit Business')}</div>
+        <div class="muted small-note">${esc(ru ? 'Полный выход ликвидирует вашу долю и переводит выручку на личный счёт.' : 'Exiting sells your ownership stake and credits proceeds to your personal account.')}</div>
+        <div class="action-row">
+          <button id="btn-biz-exit-now" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Выйти из бизнеса' : 'Exit Business')}</button>
+        </div>
+      </div>`;
+    const ipoBtn = exitSec.querySelector('#btn-biz-ipo');
+    if (ipoBtn) {
+      ipoBtn.addEventListener('click', () => {
+        submitModalCommand(dlg, () => applyCommand('take_company_public', { business_id: bid, secondary_sell_pct: 10 }), 'take_company_public', {}, { errorEl: errEl, submitBtn: ipoBtn });
+      });
+    }
+    const handBtn = exitSec.querySelector('#btn-biz-handover');
+    if (handBtn) {
+      handBtn.addEventListener('click', () => {
+        submitModalCommand(dlg, () => applyCommand('handover_business', { business_id: bid }), 'handover_business', {}, { errorEl: errEl, submitBtn: handBtn });
+      });
+    }
+    const exitBtn = exitSec.querySelector('#btn-biz-exit-now');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', async () => {
+        const confirmed = await confirmDialog({
+          title: ru ? 'Подтвердить выход из бизнеса' : 'Confirm Business Exit',
+          message: ru ? `Вы уверены, что хотите продать или закрыть «${biz.name}»?` : `Are you sure you want to sell or exit "${biz.name}"?`,
+          confirmLabel: ru ? 'Выйти из бизнеса' : 'Exit Business',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (!confirmed) return;
+        submitModalCommand(dlg, () => applyCommand('exit_business', { business_id: bid }), 'exit_business', {}, { errorEl: errEl, submitBtn: exitBtn });
+      });
+    }
+  }
+}
+
+export function openBusinessLeversModal(biz, initialTabOrFocusCapital = false) {
   if (!biz) return;
   stopAutoPlay(false);
   activeLeversBusiness = biz;
   const ru = state.lang === 'ru';
   const ov = (state.bundle && state.bundle.overview) || {};
   const bizCcy = String(biz.currency || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  if ($('lbl-biz-inject-amount')) {
+    $('lbl-biz-inject-amount').textContent = ru ? `Сумма вложения (${bizCcy})` : `Injection Amount (${bizCcy})`;
+  }
   if ($('btn-biz-inject-submit')) {
     $('btn-biz-inject-submit').textContent = ru ? `Внести капитал (${bizCcy})` : `Inject Capital (${bizCcy})`;
   }
@@ -3044,9 +3354,15 @@ export function openBusinessLeversModal(biz, focusCapital = false) {
   if ($('biz-lev-marketing')) $('biz-lev-marketing').value = String(Number(biz.marketing_lever ?? 0.1));
   if ($('biz-lev-reinvest')) $('biz-lev-reinvest').value = String(Number(biz.reinvest_lever ?? 0.2));
   if ($('biz-lev-gm')) $('biz-lev-gm').checked = Boolean(biz.has_gm);
+  setModalError($('biz-levers-error'), '');
+  renderBusinessLeversSubTabs(biz, bizCcy);
+  const startTab = typeof initialTabOrFocusCapital === 'string'
+    ? initialTabOrFocusCapital
+    : (initialTabOrFocusCapital ? 'capital' : 'ops');
+  switchBusinessLeversTab(startTab);
   const dlg = $('dlg-business-levers');
   if (dlg && !dlg.open) dlg.showModal();
-  if (focusCapital && $('biz-inject-amount')) $('biz-inject-amount').focus();
+  if (startTab === 'capital' && $('biz-inject-amount')) $('biz-inject-amount').focus();
 }
 
 export async function submitBusinessLeversForm() {
@@ -3059,22 +3375,36 @@ export async function submitBusinessLeversForm() {
     reinvest_lever: Number(($('biz-lev-reinvest') && $('biz-lev-reinvest').value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
     has_gm: Boolean($('biz-lev-gm') && $('biz-lev-gm').checked),
   };
-  const ok = await applyCommand('set_business_levers', payload);
-  if (ok && $('dlg-business-levers') && $('dlg-business-levers').open) {
-    $('dlg-business-levers').close();
-  }
+  await submitModalCommand(
+    $('dlg-business-levers'),
+    () => applyCommand('set_business_levers', payload),
+    'set_business_levers',
+    payload,
+    {
+      errorEl: $('biz-levers-error'),
+      submitBtn: $('btn-biz-levers-apply'),
+      closeOnSuccess: true,
+    },
+  );
 }
 
 export async function submitBusinessCapitalForm() {
   if (!activeLeversBusiness) return;
-  const usd = Math.max(1000, Number(($('biz-inject-amount') && $('biz-inject-amount').value) || 10000));
-  const ok = await applyCommand('inject_business_capital', {
-    business_id: Number(activeLeversBusiness.entity_id),
-    amount: Math.round(usd * 100),
-  });
-  if (ok && $('dlg-business-levers') && $('dlg-business-levers').open) {
-    $('dlg-business-levers').close();
-  }
+  const major = Math.max(1000, Number(($('biz-inject-amount') && $('biz-inject-amount').value) || 10000));
+  await submitModalCommand(
+    $('dlg-business-levers'),
+    () => applyCommand('inject_business_capital', {
+      business_id: Number(activeLeversBusiness.entity_id),
+      amount: Math.round(major * 100),
+    }),
+    'inject_business_capital',
+    {},
+    {
+      errorEl: $('biz-levers-error'),
+      submitBtn: $('btn-biz-inject-submit'),
+      closeOnSuccess: true,
+    },
+  );
 }
 
 export function navigateRouteTab(routeStr) {
@@ -3153,14 +3483,14 @@ export async function openFireModal() {
   stopAutoPlay(false);
   const fire = await safeRPC('query.planner_tax_fire', { lang: state.lang });
   if (fire) state.domainViews.planner_fire = fire;
-  openFireCalculatorModal(fire || state.domainViews.planner_fire, applyCommand);
+  await openFIRECalculatorModal(fire || state.domainViews.planner_fire);
 }
 
 export async function openFamilyPlanningFlow(partner = null) {
   stopAutoPlay(false);
   const fp = await safeRPC('query.family_plan', { lang: state.lang });
   if (fp) state.domainViews.family_plan = fp;
-  openFamilyPlanningModal(fp || state.domainViews.family_plan, partner, applyCommand);
+  openFamilyPlanningModal(fp || state.domainViews.family_plan, Boolean(partner), applyCommand, state.lang);
 }
 
 // Relocated Audit Ledger Modal (#dlg-audit-ledger, UP-29 — moved from Money subtab to Settings -> Tools)
@@ -3174,9 +3504,7 @@ export async function openAuditLedgerModal() {
   }
   const data = await safeRPC('query.sfc_ledger', { lang: state.lang });
   state.domainViews.ledger = data;
-  body.id = 'capital-content';
-  renderCapitalPanel('ledger', data, applyCommand);
-  body.id = 'audit-ledger-modal-body';
+  renderCapitalPanel(body, 'ledger', data, applyCommand);
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
   }
@@ -3271,13 +3599,24 @@ export async function handleIntentAction(intentId) {
     return true;
   }
   if (id === 'open_settings' || id === 'open_autopilot_modal') {
-    state.settingsTab = id === 'open_autopilot_modal' ? 'gameplay' : 'appearance';
+    const targetTab = id === 'open_autopilot_modal' ? 'gameplay' : 'appearance';
+    state.settingsTab = targetTab;
     renderDynamicSettingsOptions();
+    document.querySelectorAll('[data-settings-tab]').forEach((b) => {
+      const on = b.dataset.settingsTab === targetTab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['appearance', 'money', 'gameplay', 'audio', 'tools'].forEach((k) => {
+      const p = $(`set-pane-${k}`);
+      if (p) p.classList.toggle('hidden', k !== targetTab);
+    });
     const dlg = $('dlg-settings');
     if (dlg && !dlg.open) dlg.showModal();
     return true;
   }
   if (id === 'open_help') {
+    renderShortcutsHelpModal();
     const dlg = $('dlg-shortcuts');
     if (dlg && !dlg.open) dlg.showModal();
     return true;
@@ -3308,6 +3647,9 @@ export function openNotificationsDrawer() {
   if (!drawer) return;
   const opening = drawer.classList.contains('hidden');
   if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+  if ($('btn-in-progress')) $('btn-in-progress').setAttribute('aria-expanded', 'false');
+  if ($('planned-queue-popover')) $('planned-queue-popover').classList.add('hidden');
+  if ($('foot-btn-queue')) $('foot-btn-queue').setAttribute('aria-expanded', 'false');
   drawer.classList.toggle('hidden', !opening);
   if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
   if (opening) {

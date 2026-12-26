@@ -582,6 +582,9 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if p.PropertyID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
+	}
 	rels := state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)
 	if len(rels) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
@@ -947,6 +950,9 @@ func (h *setPropertyRentHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if p.PropertyID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
+	}
 	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
 	}
@@ -1020,6 +1026,9 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if p.PropertyID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
@@ -1141,6 +1150,9 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if p.PropertyID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
@@ -1274,6 +1286,9 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if p.BusinessID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)

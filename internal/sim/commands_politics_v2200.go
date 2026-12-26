@@ -165,6 +165,16 @@ func (h *contestPrimaryHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err := checkCivicRoleEligibility(pc, syn, pc.ResidenceCountryID, cc, targetRole, targetRung); err != nil {
 		return ActionPlan{}, err
 	}
+	// V32-SIM-04: Enforce 12-month primary cooldown and block duplicate primary runs for an already-won nomination.
+	if pc.CivicOffice != nil {
+		if pc.CivicOffice.PrimaryWon && pc.CivicOffice.PrimaryPartyID == chosen.ID && pc.CivicOffice.PrimaryTargetRole == targetRole {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "civic_primary_already_won"}
+		}
+		if pc.CivicOffice.LastPrimaryTick > 0 && state.Clock.Tick < pc.CivicOffice.LastPrimaryTick+12 {
+			rem := int((pc.CivicOffice.LastPrimaryTick + 12) - state.Clock.Tick)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_primary_cooldown"}
+		}
+	}
 
 	wage := scaledCivicWage(state, city, cc)
 	fee := kernel.Amount(math.Round(float64(wage) * 0.25))
@@ -238,6 +248,7 @@ func (h *contestPrimaryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	co.CampaignRivalIDs = rivals
 	co.PartyID = p.PartyID
 	co.NominationPath = p.PartyTier
+	co.LastPrimaryTick = ws.Clock.Tick
 	rng := kernel.SplitRNG(ws.Seed, "contest_primary:"+p.PartyID, p.ActorID, ws.Clock.Tick)
 	if rng.Float64() < p.FinalOdds {
 		co.PrimaryWon = true
@@ -832,7 +843,8 @@ func (h *negotiateAmendmentHandler) Plan(state *kernel.WorldState, payload json.
 	if proj > 9200 {
 		proj = 9200
 	}
-	passOdds := clampFloat(0.50+float64(proj-5000)/3200.0, 0.08, 0.96)
+	// V32-SIM-05: Exact Gaussian survival probability matching Execute's SupportBps + N(0, 260) >= 5000 roll.
+	passOdds := clampFloat(0.5*math.Erfc(float64(5000-proj)/(260.0*math.Sqrt2)), 0.001, 0.999)
 	oddsDTO := &wire.OddsBreakdownDTO{Deterministic: !finalize, FinalOdds: 1.0}
 	if finalize {
 		oddsDTO.FinalOdds = passOdds
@@ -973,8 +985,8 @@ func (h *vetoLegislationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	canPass := true
 	oddsDTO := &wire.OddsBreakdownDTO{Deterministic: true, FinalOdds: 1.0}
 	if act == modern.VetoActionOverride {
-		// Supermajority threshold: 66.67% (6667 bps).
-		overrideOdds := clampFloat(0.50+float64(bill.SupportBps-6667)/2000.0, 0.05, 0.95)
+		// V32-SIM-05: Exact Gaussian survival probability matching Execute's SupportBps + N(0, 200) >= 6667 roll.
+		overrideOdds := clampFloat(0.5*math.Erfc(float64(6667-bill.SupportBps)/(200.0*math.Sqrt2)), 0.001, 0.999)
 		oddsDTO = &wire.OddsBreakdownDTO{Deterministic: false, BaseRate: 0.35, FinalOdds: overrideOdds}
 		canPass = bill.SupportBps >= 6667
 	}
@@ -1036,7 +1048,7 @@ func (h *vetoLegislationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		bill.LastActionTick = ws.Clock.Tick
 		rng := kernel.SplitRNG(ws.Seed, "bill_override:"+bill.ID, p.ActorID, ws.Clock.Tick)
 		effectiveVote := bill.SupportBps + int(math.Round(rng.NormFloat64()*200.0))
-		if p.CanPass || effectiveVote >= 6667 {
+		if effectiveVote >= 6667 {
 			bill.Stage = modern.BillStageOverridden
 			applyCivicPolicyEffects(ws, actor, &pc, &cc, &city, p.PolicyID, max(p.Rung, 4))
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.v2200_veto_overridden", map[string]kernel.ParamValue{
@@ -1060,67 +1072,11 @@ func (h *vetoLegislationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 }
 
 func applyCivicPolicyEffects(ws *kernel.WorldState, actor *kernel.Entity, pc *modern.PersonComponent, cc *modern.CountryComponent, city *modern.CityComponent, policyID string, rung int) {
-	taxStep := 0.01
-	ctrlStep := 0.02
-	eduStep := 0.05
-	if rung >= 4 {
-		taxStep = 0.02
-		ctrlStep = 0.04
-		eduStep = 0.08
+	var countryID kernel.EntityID
+	if pc != nil {
+		countryID = pc.ResidenceCountryID
 	}
-	switch policyID {
-	case modern.CivicPolicyLocalPolicing:
-		city.LocalPolicingBonusUntil = ws.Clock.Tick + 12
-	case modern.CivicPolicyLocalCostRelief:
-		city.CostOfLivingMult = clampFloat(city.CostOfLivingMult-0.03, 0.25, 2.00)
-	case modern.CivicPolicyRegionalZoning:
-		city.RentIndex = clampFloat(city.RentIndex*0.97, 0.40, 4.00)
-		city.CostOfLivingMult = clampFloat(city.CostOfLivingMult-0.02, 0.25, 2.00)
-	case modern.CivicPolicyRegionalInfra:
-		city.PropertyIndex = clampFloat(city.PropertyIndex*1.02, 0.40, 5.00)
-	case modern.CivicPolicyDisasterPrep:
-		city.BuildingCodeResilience = clampFloat(city.BuildingCodeResilience+0.06, 0.10, 1.00)
-	case modern.CivicPolicyTaxCut:
-		cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate-taxStep, 0.00, 0.50)
-	case modern.CivicPolicyTaxHike:
-		cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate+taxStep, 0.00, 0.50)
-	case modern.CivicPolicyEaseControls:
-		cc.CapitalControlRate = clampFloat(cc.CapitalControlRate-ctrlStep, 0.00, 0.25)
-	case modern.CivicPolicyEduFunding:
-		if cc.EducationFundingMult <= 0 {
-			cc.EducationFundingMult = 1.0
-		}
-		cc.EducationFundingMult = clampFloat(cc.EducationFundingMult+eduStep, 0.75, 1.30)
-	case modern.CivicPolicyHealthSubsidy:
-		if cc.HealthcareOOPShare <= 0 {
-			cc.HealthcareOOPShare = modern.HealthProfileForISO(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, cc.LifeExpectancy).OOPShare
-		}
-		cc.HealthcareOOPShare = clampFloat(cc.HealthcareOOPShare-0.03, 0.05, 0.75)
-	case modern.CivicPolicyAntiCorruption:
-		cc.AntiCorruptionUntilTick = ws.Clock.Tick + 12
-		cc.RuleOfLaw = clampFloat(cc.RuleOfLaw+2.0, 10, 96)
-		cc.CorruptionIndex = clampFloat(cc.CorruptionIndex+2.0, 10, 96)
-	case modern.CivicPolicyJudicialReform:
-		cc.RuleOfLaw = clampFloat(cc.RuleOfLaw+3.0, 10, 96)
-		cc.CorruptionIndex = clampFloat(cc.CorruptionIndex+2.5, 10, 96)
-	case modern.CivicPolicyDefenseAct:
-		cc.FiscalDeficitPct += 0.006
-		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-			cEnt.BaseStats["modern:stat:stability"] = clampFloat(cEnt.BaseStats["modern:stat:stability"]+2.5, 0, 100)
-		}
-	case modern.CivicPolicyForeignTradeAct:
-		cc.SanctionRisk = clampFloat(cc.SanctionRisk-0.06, 0, 1.0)
-		cc.CapitalControlRate = clampFloat(cc.CapitalControlRate-0.02, 0, 0.25)
-	case modern.CivicPolicyLaborReform:
-		cc.LayoffEPLMult = clampFloat(cc.LayoffEPLMult+0.05, 0.40, 2.00)
-	case modern.CivicPolicyCivicInfraBill:
-		cc.FiscalDeficitPct += 0.005
-		city.PropertyIndex = clampFloat(city.PropertyIndex*1.015, 0.40, 5.00)
-	}
-	if pc.CivicOffice != nil {
-		pc.CivicOffice.ApprovalRating = clampFloat(pc.CivicOffice.ApprovalRating+2.5, 5, 95)
-	}
-	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2.0, 0, 100)
+	modern.ApplyCivicPolicyEffects(ws, countryID, actor, pc, cc, city, policyID, rung)
 }
 
 // -----------------------------------------------------------------------------
@@ -1183,21 +1139,18 @@ func (h *setNationalBudgetHandler) Plan(state *kernel.WorldState, payload json.R
 	sum := b.HealthcareShare + b.EducationShare + b.WelfareShare + b.DefenseShare + b.InfraShare
 	if sum <= 0 {
 		def := modern.DefaultNationalBudget(cc)
-		if b.TaxRatePct == 0 && !modern.IsZeroPITISO(cc.ISO3) {
-			b.TaxRatePct = def.TaxRatePct
-		}
 		b.HealthcareShare, b.EducationShare, b.WelfareShare, b.DefenseShare, b.InfraShare = def.HealthcareShare, def.EducationShare, def.WelfareShare, def.DefenseShare, def.InfraShare
 		sum = 1.0
 	}
-	if sum < 0.90 || sum > 1.10 {
-		return ActionPlan{}, fmt.Errorf("%w: budget spending shares must sum near 1.0 (got %.2f)", ErrInvalidCommand, sum)
+	// V32-SIM-07: Preserve current income tax rate when omitted (TaxRatePct == 0) in non-zero-PIT countries.
+	if b.TaxRatePct == 0 && !modern.IsZeroPITISO(cc.ISO3) && cc.IncomeTaxRate > 0 {
+		b.TaxRatePct = cc.IncomeTaxRate
 	}
-	// Normalize shares cleanly to 1.00.
-	b.HealthcareShare = clampFloat(b.HealthcareShare/sum, 0.05, 0.40)
-	b.EducationShare = clampFloat(b.EducationShare/sum, 0.05, 0.35)
-	b.WelfareShare = clampFloat(b.WelfareShare/sum, 0.05, 0.45)
-	b.DefenseShare = clampFloat(b.DefenseShare/sum, 0.02, 0.30)
-	b.InfraShare = clampFloat(b.InfraShare/sum, 0.05, 0.30)
+	if sum < 0.90 || sum > 1.10 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_budget_shares_sum_invalid"}
+	}
+	// V32-SIM-07: Clamp each share to bounds and re-normalize so total strictly equals 1.00.
+	normalizeNationalBudgetShares(&b, sum)
 	minTax := 0.05
 	if modern.IsZeroPITISO(cc.ISO3) || cc.IncomeTaxRate <= 0 {
 		minTax = 0.00
@@ -1297,7 +1250,8 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.citizenship", PrereqTextEN: "Citizenship", Detail: "civic_requires_citizenship"}
 	}
 	prof := modern.EffectiveCountryCivic(cc)
-	if prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy {
+	// V32-SIM-08: Gate OPB regimes (as well as non-semi-constitutional MJA) out of competitive multi-party ballot voting.
+	if prof.CivicTrack == modern.CivicTrackOPB || (prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_no_public_ballot_in_regime"}
 	}
 	// PT-17: Gate citizen voting strictly to active national election windows (within 3 months of election tick).
@@ -1316,8 +1270,12 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 				Detail:         "civic_outside_election_window",
 			}
 		}
-	}
-	if (pc.VotesCastCount > 0 || pc.LastElectionVoteTick > 0) && state.Clock.Tick < pc.LastElectionVoteTick+24 {
+		// V32-SIM-08: Key vote eligibility off LastVotedElectionTick != cc.NextElectionTick so snap elections remain votable.
+		if pc.LastVotedElectionTick > 0 && pc.LastVotedElectionTick == cc.NextElectionTick {
+			waitMo := max(rem+1, 1)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: waitMo, Detail: "civic_already_voted_cycle"}
+		}
+	} else if (pc.VotesCastCount > 0 || pc.LastElectionVoteTick > 0) && state.Clock.Tick < pc.LastElectionVoteTick+24 {
 		rem := int((pc.LastElectionVoteTick + 24) - state.Clock.Tick)
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_already_voted_cycle"}
 	}
@@ -1375,6 +1333,7 @@ func (h *castElectionVoteHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		}
 	}
 	pc.LastElectionVoteTick = ws.Clock.Tick
+	pc.LastVotedElectionTick = cc.NextElectionTick
 	pc.VotesCastCount++
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1.5, 0, 100)
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2.0, 0, 100)
@@ -1989,6 +1948,53 @@ func checkCivicRoleEligibility(pc modern.PersonComponent, syn modern.SyndicatePr
 		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.clean_record", PrereqTextEN: "Clean Record", Detail: "civic_felony_barred"}
 	}
 	return nil
+}
+
+// normalizeNationalBudgetShares clamps each spending share to statutory bounds and re-normalizes
+// unclamped shares so the 5-share vector strictly sums to 1.00 (V32-SIM-07).
+func normalizeNationalBudgetShares(b *modern.NationalBudgetState, sum float64) {
+	if b == nil || sum <= 0 {
+		return
+	}
+	vals := [5]float64{
+		b.HealthcareShare / sum,
+		b.EducationShare / sum,
+		b.WelfareShare / sum,
+		b.DefenseShare / sum,
+		b.InfraShare / sum,
+	}
+	mins := [5]float64{0.05, 0.05, 0.05, 0.02, 0.05}
+	maxs := [5]float64{0.40, 0.35, 0.45, 0.30, 0.30}
+	for iter := 0; iter < 8; iter++ {
+		total := 0.0
+		for i := range vals {
+			vals[i] = clampFloat(vals[i], mins[i], maxs[i])
+			total += vals[i]
+		}
+		diff := 1.0 - total
+		if math.Abs(diff) < 1e-9 {
+			break
+		}
+		freeWeight := 0.0
+		for i := range vals {
+			if (diff > 0 && vals[i] < maxs[i]-1e-9) || (diff < 0 && vals[i] > mins[i]+1e-9) {
+				freeWeight += vals[i]
+			}
+		}
+		if freeWeight <= 1e-9 {
+			break
+		}
+		for i := range vals {
+			if (diff > 0 && vals[i] < maxs[i]-1e-9) || (diff < 0 && vals[i] > mins[i]+1e-9) {
+				vals[i] = clampFloat(vals[i]+diff*(vals[i]/freeWeight), mins[i], maxs[i])
+			}
+		}
+	}
+	b.HealthcareShare = vals[0]
+	b.EducationShare = vals[1]
+	b.WelfareShare = vals[2]
+	b.DefenseShare = vals[3]
+	b.InfraShare = vals[4]
 }
 
 // Keep slices import used for potential party lookup helpers.

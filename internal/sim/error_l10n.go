@@ -42,15 +42,20 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError, s
 		if formatted, ok := e.lookupCommandErrorText(lang, b.Detail); ok {
 			return formatted
 		}
-		if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
-			if b.MaxAge > 0 {
+		if b.Status == wire.ActionStatusAgeLocked && (b.MinAge > 0 || b.MaxAge > 0) {
+			if b.MinAge > 0 && b.MaxAge > 0 {
 				return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
 					"Min": kernel.IntParam(int64(b.MinAge)),
 					"Max": kernel.IntParam(int64(b.MaxAge)),
 				}))
 			}
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
-				"Min": kernel.IntParam(int64(b.MinAge)),
+			if b.MinAge > 0 {
+				return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
+					"Min": kernel.IntParam(int64(b.MinAge)),
+				}))
+			}
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_max_detail", map[string]kernel.ParamValue{
+				"Max": kernel.IntParam(int64(b.MaxAge)),
 			}))
 		}
 		if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
@@ -77,15 +82,20 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError, s
 		}
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
 	}
-	if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
-		if b.MaxAge > 0 {
+	if b.Status == wire.ActionStatusAgeLocked && (b.MinAge > 0 || b.MaxAge > 0) {
+		if b.MinAge > 0 && b.MaxAge > 0 {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
 				"Min": kernel.IntParam(int64(b.MinAge)),
 				"Max": kernel.IntParam(int64(b.MaxAge)),
 			}))
 		}
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
-			"Min": kernel.IntParam(int64(b.MinAge)),
+		if b.MinAge > 0 {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
+				"Min": kernel.IntParam(int64(b.MinAge)),
+			}))
+		}
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_max_detail", map[string]kernel.ParamValue{
+			"Max": kernel.IntParam(int64(b.MaxAge)),
 		}))
 	}
 	if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
@@ -135,6 +145,11 @@ func (e *Engine) formatActionBlockedMeta(lang string, b *ActionBlockedError) (wi
 		if b.MinAge > 0 && b.MaxAge > 0 {
 			return status, e.RenderTextRef(lang, kernel.NewTextRef("modern.badge.age_range", map[string]kernel.ParamValue{
 				"Min": kernel.IntParam(int64(b.MinAge)),
+				"Max": kernel.IntParam(int64(b.MaxAge)),
+			})), ""
+		}
+		if b.MinAge == 0 && b.MaxAge > 0 {
+			return status, e.RenderTextRef(lang, kernel.NewTextRef("modern.badge.age_max", map[string]kernel.ParamValue{
 				"Max": kernel.IntParam(int64(b.MaxAge)),
 			})), ""
 		}

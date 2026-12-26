@@ -21,7 +21,7 @@ export function renderReplayVerifyReport(rep) {
     <div class="replay-report ${ok ? 'is-ok' : 'is-err'}">
       <div class="section-header-row">
         <strong class="${ok ? 'pos' : 'neg'}">${icon(ok ? 'check' : 'alert', 'ico-xs')} ${esc(ok ? (ru ? 'ПРОВЕРКА ПРОЙДЕНА' : 'VERIFIED OK') : (ru ? 'РАСХОЖДЕНИЕ' : 'VERIFICATION MISMATCH'))}</strong>
-        <span class="muted small-note">v${esc(rep.sim_version || '3.1.1')}</span>
+        <span class="muted small-note">v${esc(rep.sim_version || '3.2.0')}</span>
       </div>
       ${rep.error ? `<div class="neg small-note">${esc(rep.error)}</div>` : ''}
       <div class="kv-row"><span>${esc(ru ? 'Выполнено команд' : 'Commands Played')}</span><span class="bold num">${esc(String(rep.commands_played ?? 0))}</span></div>

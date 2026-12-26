@@ -172,7 +172,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		var compatTierText string
 		var compatEligible bool
 		var factorViews []CompatFactorView
-		if compatApplicable {
+		if compatApplicable && pc.AgeYears >= 18 && actorPC.AgeYears >= 18 {
 			compRes := modern.ComputeCompatibility(modern.CompatibilityInput{
 				Seed: ws.Seed, ActorID: ws.ActiveActorID, TargetID: otherID,
 				Actor: actorPC, Target: pc,
@@ -181,24 +181,27 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 				ActorIntent: socProf.DatingProfile.Intent, TargetIntent: intent,
 				CurrentTick: ws.Clock.Tick,
 			})
-			compatScore = compRes.Score
-			compatEligible = compRes.Eligible
-			if rel.Meta[modern.MetaCompatibility] > 0 && rel.Kind == kernel.RelAppMatch {
-				compatScore = rel.Meta[modern.MetaCompatibility]
-			}
-			compatTier = modern.CompatTierForScore(compatScore)
-			compatTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil))
-			for _, f := range compRes.Factors {
-				sign := "+"
-				if f.Delta < 0 {
-					sign = ""
+			// V32-SIM-25: Suppress fake "0% Low" compatibility on platonic incompatible-orientation or minor contacts.
+			if compRes.Eligible {
+				compatScore = compRes.Score
+				compatEligible = true
+				if rel.Meta[modern.MetaCompatibility] > 0 && rel.Kind == kernel.RelAppMatch {
+					compatScore = rel.Meta[modern.MetaCompatibility]
 				}
-				factorViews = append(factorViews, CompatFactorView{
-					Key:       f.Key,
-					Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_factor."+f.Key, nil)),
-					Delta:     f.Delta,
-					DeltaText: fmt.Sprintf("%s%.0f", sign, f.Delta),
-				})
+				compatTier = modern.CompatTierForScore(compatScore)
+				compatTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil))
+				for _, f := range compRes.Factors {
+					sign := "+"
+					if f.Delta < 0 {
+						sign = ""
+					}
+					factorViews = append(factorViews, CompatFactorView{
+						Key:       f.Key,
+						Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_factor."+f.Key, nil)),
+						Delta:     f.Delta,
+						DeltaText: fmt.Sprintf("%s%.0f", sign, f.Delta),
+					})
+				}
 			}
 		}
 		isSameCity := actorPC.ResidenceCityID != 0 && pc.ResidenceCityID == actorPC.ResidenceCityID
@@ -580,7 +583,7 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			if !row.HasPrenup {
 				addHint("draft_prenup", CmdDraftPrenup, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.draft_prenup", nil)), DraftPrenupPayload{TargetID: row.PersonID})
 			}
-			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
+			addHint("marry", CmdMarry, e.ResolveRelationLabel(lang, kernel.RelSpouse, e.State.ActiveActorID, row.PersonID), MarryPayload{TargetID: row.PersonID})
 		}
 		if row.RelMode == modern.RelModeMonogamous && !row.IsSecretAffair && row.Stage != modern.StageDating && row.Stage != modern.StageCasual {
 			addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
@@ -598,7 +601,7 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			addHint("toggle_ldr_travel", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.toggle_ldr_travel", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "toggle_ldr_travel"})
 		}
 		if row.Stage != modern.StageEngaged && row.CanMarryDirect {
-			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
+			addHint("marry", CmdMarry, e.ResolveRelationLabel(lang, kernel.RelSpouse, e.State.ActiveActorID, row.PersonID), MarryPayload{TargetID: row.PersonID})
 		}
 		if row.CanMarryDirect && (row.Stage == modern.StageEngaged || row.Stage == modern.StageCohabiting || row.Stage == modern.StageExclusive) {
 			rawCU, _ := MarshalPayload(EnterCivilUnionPayload{TargetID: row.PersonID})

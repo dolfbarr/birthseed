@@ -554,10 +554,9 @@ func (h *askRecommendationHandler) Plan(state *kernel.WorldState, payload json.R
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor:
 	default:
 		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Authority/Mentor",
-			PrereqTextRU: "Наставник/руковод.",
-			Detail:       "not_eligible_broker",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.mentor_or_boss",
+			Detail:    "not_eligible_broker",
 		}
 	}
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
@@ -581,10 +580,9 @@ func (h *askRecommendationHandler) Plan(state *kernel.WorldState, payload json.R
 	}
 	if favor < 0.5 || rel.Strength < 60 {
 		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Trust 60+ & Favor +0.5",
-			PrereqTextRU: "Доверие 60+ и +0.5 усл.",
-			Detail:       "favor_too_low",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.trust_60_favors_05",
+			Detail:    "favor_too_low",
 		}
 	}
 
@@ -743,10 +741,9 @@ func (h *requestIntroHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	if rel.Strength < 65 || favor < 1.5 {
 		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Trust 65+ & Favor +1.5",
-			PrereqTextRU: "Доверие 65+ и +1.5 усл.",
-			Detail:       "favor_too_low",
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.trust_65_favors_15",
+			Detail:    "favor_too_low",
 		}
 	}
 	if modern.CountNonFamilyLivingContacts(state, actor.ID) >= modern.MaxNonFamilyLivingContacts {

@@ -436,8 +436,11 @@ func (h *startPrototypeHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, MinAge: 18, Detail: "inventor's lab requires age 18+ and free status"}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot use inventor's lab while incarcerated"}
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
 	}
 	edu := actor.BaseStats["core:stat:education"]
 	if edu < spec.MinEducation {

@@ -1371,10 +1371,89 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 	if targetFX <= 0 {
 		targetFX = targetCountry.BaseFX
 	}
-	if !canAffordWithAutoFX(state, actor.ID, quote.MoveCostCcy, cc.Currency, moveCost, targetFX) {
+	if targetFX <= 0 {
+		targetFX = 1.0
+	}
+	fromFX := state.Ledger.FXRates[cc.Currency]
+	if fromFX <= 0 {
+		fromFX = 1.0
+	}
+	convertFromToTarget := func(amt kernel.Amount) kernel.Amount {
+		if amt <= 0 {
+			return 0
+		}
+		if cc.Currency == quote.MoveCostCcy {
+			return amt
+		}
+		if state.Ledger.FXRates[quote.MoveCostCcy] > 0 {
+			return modern.ConvertCurrencyFX(state, amt, cc.Currency, quote.MoveCostCcy)
+		}
+		return kernel.Amount(math.Round((float64(amt) / fromFX) * targetFX))
+	}
+
+	// V32-SIM-16: Validate FULL upfront relocation cost (moving + school transfer + positive lease break + exit tax)
+	// BEFORE Execute() calls PromoteCityToActive and mutates world state.
+	var fromCity modern.CityComponent
+	if fCityEnt := state.Entities.Get(pc.ResidenceCityID); fCityEnt != nil {
+		fromCity, _, _ = kernel.GetComponent[modern.CityComponent](fCityEnt, h.eng.Components, modern.CompCity)
+	}
+	fromWageTarget := convertFromToTarget(modern.ScaledNominalAmount(fromCity.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency]))
+	toWageTarget := targetCity.MedianFormalWage
+	if toWageTarget <= 0 {
+		toWageTarget = modern.ScaleUSDReal2026ToLocal(350_000, 1.0, targetFX)
+	}
+	isDomestic := targetCountry.EntityID != 0 && targetCountry.EntityID == pc.ResidenceCountryID
+	distKm := modern.ApproxCityDistanceKm(fromCity.Latitude, cc.TZOffset, targetCity.Latitude, targetCountry.TZOffset)
+	hasPartner := false
+	if pRelTmp, _ := activeHouseholdPartnerRel(state, h.eng.Components, actor.ID); pRelTmp != nil && accompanyFamily {
+		hasPartner = true
+	}
+	minorChildren := 0
+	var schoolTransferFee kernel.Amount
+	for _, ce := range state.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		if ch := state.Entities.Get(ce.To); ch != nil && ch.Alive {
+			if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](ch, h.eng.Components, modern.CompPerson); okC && cpc.AgeYears < 18 && cpc.ResidenceCityID == pc.ResidenceCityID {
+				minorChildren++
+				if cpc.AgeYears >= 6 && cpc.SchoolStatus == modern.SchoolStatusEnrolled {
+					schoolTransferFee += modern.ComputeSchoolTransferFee(toWageTarget, cpc.ChildSchoolPlan)
+				}
+			}
+		}
+	}
+	ownsVehicle := false
+	for _, ie := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if it := state.Entities.Get(ie.To); it != nil && it.Alive && it.Kind == kernel.KindItem {
+			if ic, okI, _ := kernel.GetComponent[modern.ItemComponent](it, h.eng.Components, modern.CompItem); okI && ic.Slot == "vehicle" {
+				ownsVehicle = true
+				break
+			}
+		}
+	}
+	relocMovingCost := modern.ComputeRelocationCostLocal(isDomestic, distKm, fromWageTarget, toWageTarget, hasPartner, minorChildren, ownsVehicle)
+	if relocMovingCost > moveCost {
+		moveCost = relocMovingCost
+	}
+	var leaseCloseNet kernel.Amount
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := state.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			var breakFee kernel.Amount
+			if state.Clock.Tick < pc.LeaseLockUntilTick {
+				breakFee = lc.Amount * 2
+			}
+			leaseCloseNet = breakFee + lc.ArrearsAmount - pc.LeaseDepositHeld
+		}
+	}
+	totalUpfrontTarget := moveCost + schoolTransferFee
+	if leaseCloseNet > 0 {
+		totalUpfrontTarget += convertFromToTarget(leaseCloseNet)
+	}
+	if quote.EstExitTaxLocal > 0 {
+		totalUpfrontTarget += convertFromToTarget(quote.EstExitTaxLocal)
+	}
+	if !canAffordWithAutoFX(state, actor.ID, quote.MoveCostCcy, cc.Currency, totalUpfrontTarget, targetFX) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: moveCost,
+			RequiredMinor: totalUpfrontTarget,
 			RequiredCcy:   quote.MoveCostCcy,
 			Detail:        "insufficient funds for international relocation",
 		}

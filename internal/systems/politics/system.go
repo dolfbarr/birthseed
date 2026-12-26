@@ -240,6 +240,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			dirty = true
 		}
 
+		// V32-SIM-01: Resolve bills sitting on the Executive Desk via NPC Head of Government when active actor is not Head of Government.
+		if cc.ActiveBill != nil && cc.ActiveBill.Stage == modern.BillStageExecutiveDesk && ws.Clock.Tick >= cc.ActiveBill.LastActionTick {
+			actorIsExec := false
+			if cid == actorResCountryID && ws.ActiveActorID != 0 {
+				if aEnt := ws.Entities.Get(ws.ActiveActorID); aEnt != nil && aEnt.Alive {
+					if apc, okA, _ := kernel.BorrowComponent[modern.PersonComponent](aEnt, ctx.Components, modern.CompPerson); okA &&
+						apc.CivicOffice != nil && apc.CivicOffice.CountryID == cid &&
+						modern.IsHeadOfGovernment(apc.CivicOffice, cc.CivicTrack) {
+						actorIsExec = true
+					}
+				}
+			}
+			if !actorIsExec {
+				resolveNPCExecutiveBill(ctx, cid, &cc)
+				dirty = true
+			}
+		}
+
 		if dirty {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCountry, cc); err != nil {
 				return err
@@ -248,6 +266,94 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	return s.tickActorCivicOffice(ctx)
+}
+
+func resolveNPCExecutiveBill(ctx *kernel.TickContext, cid kernel.EntityID, cc *modern.CountryComponent) {
+	ws := ctx.State
+	bill := cc.ActiveBill
+	if bill == nil || bill.Stage != modern.BillStageExecutiveDesk {
+		return
+	}
+	aligned := false
+	for _, pt := range cc.Parties {
+		if pt.ID == bill.SponsorPartyID && (pt.IsRuling || pt.InCoalition) {
+			aligned = true
+			break
+		}
+	}
+	signOdds := 0.55 + float64(bill.SupportBps-5000)/10000.0
+	if aligned {
+		signOdds += 0.22
+	} else {
+		signOdds -= 0.12
+	}
+	signOdds = kernel.Clamp(signOdds, 0.15, 0.94)
+	rngExec := kernel.SplitRNG(ws.Seed, "npc_exec_bill:"+bill.ID, cid, ws.Clock.Tick)
+	bill.LastActionTick = ws.Clock.Tick
+	if rngExec.Float64() < signOdds {
+		bill.Stage = modern.BillStagePassed
+		var sponsorEnt *kernel.Entity
+		var sponsorPC modern.PersonComponent
+		var hasSponsor bool
+		var cityEnt *kernel.Entity
+		var cityComp modern.CityComponent
+		var hasCity bool
+		if bill.SponsorID != 0 {
+			if se := ws.Entities.Get(bill.SponsorID); se != nil && se.Alive {
+				if spc, okS, _ := kernel.GetComponent[modern.PersonComponent](se, ctx.Components, modern.CompPerson); okS {
+					sponsorEnt = se
+					sponsorPC = spc
+					hasSponsor = true
+					if ce := ws.Entities.Get(spc.ResidenceCityID); ce != nil {
+						if ccomp, okCi, _ := kernel.GetComponent[modern.CityComponent](ce, ctx.Components, modern.CompCity); okCi {
+							cityEnt = ce
+							cityComp = ccomp
+							hasCity = true
+						}
+					}
+				}
+			}
+		}
+		if !hasCity {
+			for _, ciID := range ws.Entities.ByKind(kernel.KindCity) {
+				ce := ws.Entities.Get(ciID)
+				if ce == nil || !ce.Alive {
+					continue
+				}
+				if ccomp, okCi, _ := kernel.GetComponent[modern.CityComponent](ce, ctx.Components, modern.CompCity); okCi && ccomp.CountryID == cid {
+					cityEnt = ce
+					cityComp = ccomp
+					hasCity = true
+					break
+				}
+			}
+		}
+		var pcPtr *modern.PersonComponent
+		if hasSponsor {
+			pcPtr = &sponsorPC
+		}
+		var cityPtr *modern.CityComponent
+		if hasCity {
+			cityPtr = &cityComp
+		}
+		modern.ApplyCivicPolicyEffects(ws, cid, sponsorEnt, pcPtr, cc, cityPtr, bill.PolicyID, 4)
+		if hasSponsor && sponsorEnt != nil {
+			_ = kernel.SetComponent(sponsorEnt, ctx.Components, modern.CompPerson, sponsorPC)
+		}
+		if hasCity && cityEnt != nil {
+			_ = kernel.SetComponent(cityEnt, ctx.Components, modern.CompCity, cityComp)
+		}
+		ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.v2200_bill_signed", map[string]kernel.ParamValue{
+			"Policy": kernel.RefParam(kernel.NewTextRef("modern.civic.policy."+bill.PolicyID, nil)),
+		}), nil)
+	} else {
+		bill.Stage = modern.BillStageVetoed
+		bill.VetoedByExec = true
+		ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.v2200_bill_vetoed", map[string]kernel.ParamValue{
+			"Policy": kernel.RefParam(kernel.NewTextRef("modern.civic.policy."+bill.PolicyID, nil)),
+		}), nil)
+	}
+	cc.ActiveBill = bill
 }
 
 func applySpatialElectionToParties(cc *modern.CountryComponent, res modern.SpatialElectionResult) {

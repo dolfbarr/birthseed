@@ -10,7 +10,7 @@ import {
   formatMonths,
   esc,
 } from './format.js';
-import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeTimelineLabel } from './i18n_ui.js';
+import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
 import { resolveText, infoPopover } from './ui_kit.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 
@@ -27,7 +27,7 @@ export function renderHUDAndDossier(ov, pf) {
   const ru = state.lang === 'ru';
   const age = Number(ov.age_years ?? 0);
   const ageStr = formatAge(age, state.lang);
-  const loc = [ov.city_name, ov.country_name || ov.country_iso3].filter(Boolean).join(', ');
+  const loc = [ov.city_name, ov.country_name || (ov.country_iso3 ? localizeCountryISO(ov.country_iso3, '', state.lang) : '')].filter(Boolean).join(', ');
   const nameStr = ov.custom_nickname ? `${ov.full_name || '--'} “${ov.custom_nickname}”` : (ov.full_name || '--');
 
   const cleanDate = String(ov.date || '--').replace(/\s*\([^)]*\)/g, '').trim();
@@ -215,11 +215,21 @@ export function renderTrajectorySVG() {
   const first = pts[0];
   const last = pts[pts.length - 1];
   const dNw = Math.round(Number(last.nw || 0) - Number(first.nw || 0));
-  const nwDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
+  const rawDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
+  // Compact large 7+ digit deltas so #cf-delta-badge never crowds the Chart link in the narrow left sidebar.
+  let nwDeltaTxt = rawDeltaTxt;
+  const absMajor = Math.abs(dNw) / 100;
+  if (absMajor >= 1_000_000) {
+    const sign = dNw >= 0 ? '+' : '-';
+    const symMatch = rawDeltaTxt.match(/^[+-]?([^0-9\s.,]+)/);
+    const sym = (symMatch && symMatch[1]) || '$';
+    const compactVal = absMajor >= 1_000_000_000
+      ? `${(absMajor / 1_000_000_000).toFixed(1)}${ru ? ' млрд' : 'B'}`
+      : `${(absMajor / 1_000_000).toFixed(1)}${ru ? ' млн' : 'M'}`;
+    nwDeltaTxt = `${sign}${sym}${compactVal}`;
+  }
   const spanTicks = Math.max(1, Number(last.tick || 0) - Number(first.tick || 0));
-  const periodLabel = ru
-    ? (spanTicks >= 24 ? `Капитал ${spanTicks}м` : `За ${spanTicks}м`)
-    : (spanTicks >= 24 ? `Capital ${spanTicks}m` : `${spanTicks}m`);
+  const periodLabel = ru ? `За ${spanTicks}м` : `${spanTicks}m`;
   const deltaTip = ru
     ? `Изменение чистого капитала за ${spanTicks} мес. (${first.date || ''} → ${last.date || ''})`
     : `Net worth change over ${spanTicks} months (${first.date || ''} → ${last.date || ''})`;
@@ -340,7 +350,7 @@ export function renderVitals(vs, onApply, onOpenInspector) {
   if (vs && vs.bio_age > 0) {
     const off = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
     const offCls = off <= 0 ? 'pos' : off >= 5 ? 'neg' : 'warn';
-    const offUnit = ru ? 'г.' : 'y';
+    const offUnit = ru ? ' лет' : 'y';
     html += `
       <div class="vital-meta-strip">
         <span class="pill ${offCls}">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${Number(vs.bio_age).toFixed(1)} · ${off >= 0 ? '+' : ''}${off.toFixed(1)}${offUnit}</span>
@@ -538,7 +548,7 @@ export function renderVitalsModal(vs, ov, onApply) {
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${Math.round(healthBar.value || 0)}/100</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Биовозраст' : 'Biological Age')}</div><div class="kpi-val ${bioDelta <= 0 ? 'pos' : 'warn'}">${bioAge.toFixed(1)}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Смещение' : 'Bio-Age Delta')}</div><div class="kpi-val ${bioDelta <= 0 ? 'pos' : 'neg'}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${esc(ru ? 'г.' : 'yr')}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Смещение' : 'Bio-Age Delta')}</div><div class="kpi-val ${bioDelta <= 0 ? 'pos' : 'neg'}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${esc(ru ? 'лет' : 'yr')}</div></div>
       </div>
       <div class="sub-card">
         <div class="section-title">${esc(ru ? 'Месячные факторы здоровья' : 'Monthly Health Contributors')}</div>

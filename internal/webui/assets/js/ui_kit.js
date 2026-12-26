@@ -1,7 +1,8 @@
 /* Birthseed WebUI Primitive Kit (UP-19, UP-25, UP-38, UP-57, SYS-01, PT-20, PT-40, PT-61)
  * Zero rpc/state imports — pure deterministic HTML builders + modal/popover helpers mirroring internal/tui/kit/ */
 
-import { esc } from './format.js';
+import { esc, setButtonLoading } from './format.js';
+import { state } from './state.js';
 
 function isRussianDoc() {
   return typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru';
@@ -269,7 +270,7 @@ export function horizonBar(activeKey = '1y', options = null, attrs = {}) {
   const dataAttr = cfg.dataAttr || 'data-horizon';
   const defaultOpts = [
     { key: '1m', label: ru ? '1 мес.' : '1M' },
-    { key: 'ytd', label: ru ? 'С нач. года' : 'YTD' },
+    { key: 'ytd', label: ru ? 'С начала года' : 'YTD' },
     { key: '1y', label: ru ? '1 год' : '1Y' },
     { key: '5y', label: ru ? '5 лет' : '5Y' },
     { key: 'life', label: ru ? 'С рождения' : 'Life' },
@@ -392,6 +393,304 @@ export function meterSegments(val, total = 4) {
     segs += `<i class="meter-seg ${i < clamped ? 'on' : ''}"></i>`;
   }
   return `<span class="meter-4" role="img" aria-label="${clamped}/${total}">${segs}</span>`;
+}
+
+/**
+ * Unified dynamic modal creator/reuser with safe Chromium/Electron bounding-rect backdrop guard (V32-UI-04 / V32-UI-21).
+ * Prevents `<select>` dropdown interactions inside `<dialog>` from ever slamming modals shut.
+ */
+export function ensureModalDialog(id, title = '', { sizeClass = '', onClose = null } = {}) {
+  if (typeof document === 'undefined') return null;
+  const ru = isRussianDoc() || state.lang === 'ru';
+  let dlg = document.getElementById(id);
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = id;
+    dlg.className = ['modal-dialog', sizeClass].filter(Boolean).join(' ');
+    dlg.setAttribute('aria-labelledby', `${id}-title`);
+    dlg.innerHTML = `
+      <div class="modal-frame">
+        <div class="modal-head">
+          <strong id="${esc(id)}-title" class="modal-title-text">${esc(resolveText(title, ''))}</strong>
+          <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(ru ? 'Закрыть' : 'Close')}">${svgIcon('i-x', 'ico')}</button>
+        </div>
+        <div id="${esc(id)}-body" class="modal-body form-stack"></div>
+        <div id="${esc(id)}-foot" class="modal-foot modal-footer-inline hidden"></div>
+      </div>`;
+    if (document.body) document.body.appendChild(dlg);
+  }
+  const titleEl = document.getElementById(`${id}-title`) || (dlg.querySelector && dlg.querySelector('.modal-title-text'));
+  if (titleEl && title) titleEl.textContent = resolveText(title, '');
+
+  if (!dlg.dataset || dlg.dataset.bsModalBound !== '1') {
+    if (dlg.dataset) dlg.dataset.bsModalBound = '1';
+    const closeBtn = dlg.querySelector && dlg.querySelector(`[data-close="${id}"]`);
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open && typeof dlg.close === 'function') dlg.close(); });
+    dlg.addEventListener('mousedown', (e) => {
+      if (e.target !== dlg) return;
+      const rect = typeof dlg.getBoundingClientRect === 'function' ? dlg.getBoundingClientRect() : null;
+      if (!rect || (rect.width === 0 && rect.height === 0)) return;
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (!inside && typeof dlg.close === 'function') dlg.close();
+    });
+  }
+  if (typeof onClose === 'function') {
+    if (dlg._bsOnCloseListener && typeof dlg.removeEventListener === 'function') {
+      dlg.removeEventListener('close', dlg._bsOnCloseListener);
+    }
+    dlg._bsOnCloseListener = onClose;
+    if (typeof dlg.addEventListener === 'function') {
+      dlg.addEventListener('close', onClose);
+    }
+  }
+  return dlg;
+}
+
+export function setModalError(errorEl, message = '') {
+  if (!errorEl) return;
+  const msg = String(message || '').trim();
+  if (!msg) {
+    errorEl.textContent = '';
+    if (errorEl.classList) errorEl.classList.add('hidden');
+  } else {
+    errorEl.textContent = msg;
+    if (errorEl.classList) errorEl.classList.remove('hidden');
+  }
+}
+
+export function ensureModalErrorBanner(dlg, explicitErrorEl = null) {
+  if (explicitErrorEl) return explicitErrorEl;
+  if (!dlg || typeof dlg.querySelector !== 'function') return null;
+  let errEl = dlg.querySelector('.modal-inline-error');
+  if (errEl) return errEl;
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const body = dlg.querySelector('.modal-body') || dlg;
+  errEl = document.createElement('div');
+  errEl.className = 'modal-inline-error hidden';
+  errEl.setAttribute('role', 'alert');
+  if (typeof body.prepend === 'function') body.prepend(errEl);
+  else if (typeof body.insertBefore === 'function' && body.firstChild) body.insertBefore(errEl, body.firstChild);
+  else if (typeof body.appendChild === 'function') body.appendChild(errEl);
+  return errEl;
+}
+
+/**
+ * Shared modal command submission controller (V32-UI-05):
+ * - Sets loading state on submitBtn
+ * - Awaits onApply(cmd, payload)
+ * - Keeps modal open and displays state.lastCommandError in `.modal-inline-error` when ok === false
+ * - Closes modal ONLY when ok !== false (and closeOnSuccess !== false)
+ */
+export function submitModalCommand(
+  dlg,
+  onApply,
+  cmd,
+  payload = {},
+  {
+    errorEl = null,
+    submitBtn = null,
+    closeOnSuccess = true,
+    onSuccess = null,
+    fallbackError = '',
+  } = {},
+) {
+  const ru = isRussianDoc() || state.lang === 'ru';
+  const banner = ensureModalErrorBanner(dlg, errorEl);
+  setModalError(banner, '');
+  if (typeof onApply !== 'function') return Promise.resolve(false);
+  setButtonLoading(submitBtn, true);
+
+  const finish = (ok) => {
+    setButtonLoading(submitBtn, false);
+    if (!ok) {
+      const msg = String(state.lastCommandError || fallbackError || (ru ? 'Не удалось выполнить действие.' : 'Action could not be completed.'));
+      setModalError(banner, msg);
+      return false;
+    }
+    setModalError(banner, '');
+    if (typeof onSuccess === 'function') {
+      const sRes = onSuccess(ok);
+      if (sRes && typeof sRes.then === 'function') {
+        return sRes.then(() => {
+          if (closeOnSuccess && dlg && typeof dlg.close === 'function' && dlg.open !== false) dlg.close();
+          return true;
+        });
+      }
+    }
+    if (closeOnSuccess && dlg && typeof dlg.close === 'function' && dlg.open !== false) {
+      dlg.close();
+    }
+    return true;
+  };
+
+  let res;
+  try {
+    res = onApply(cmd, payload);
+  } catch (err) {
+    if (!state.lastCommandError && err && err.message) {
+      state.lastCommandError = String(err.message);
+    }
+    return Promise.resolve(finish(false));
+  }
+  if (res && typeof res.then === 'function') {
+    return res.then(
+      (val) => finish(val !== false),
+      (err) => {
+        if (!state.lastCommandError && err && err.message) {
+          state.lastCommandError = String(err.message);
+        }
+        return finish(false);
+      },
+    );
+  }
+  return Promise.resolve(finish(res !== false));
+}
+
+/**
+ * Pure deterministic HTML builder for live `sim.preview` responses (V32-UI-02 / V32-UI-06).
+ * Reads canonical wire fields: `valid`, `error_text`, `guaranteed_deltas`, `odds_text`/`odds`, `warnings`.
+ */
+export function renderPreviewSummaryHTML(res, lang = 'en') {
+  const ru = lang === 'ru';
+  if (!res || typeof res !== 'object') {
+    return `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+  }
+  const parts = [];
+  if (res.valid === false && res.error_text) {
+    parts.push(`<div class="neg bold">${esc(res.error_text)}</div>`);
+  }
+  const deltas = Array.isArray(res.guaranteed_deltas)
+    ? res.guaranteed_deltas
+    : (Array.isArray(res.deltas) ? res.deltas : []);
+  if (deltas.length) {
+    parts.push(deltas.map((d) => {
+      if (typeof d === 'string') return `<span class="pill">${esc(d)}</span>`;
+      const lbl = resolveText(d.label || d.name || d.metric, '');
+      const val = resolveText(d.delta_text || d.delta || d.after || d.value_text || d.text || d.value, '');
+      const txt = lbl && val ? `${lbl}: ${val}` : (lbl || val);
+      const tone = d.tone === 'pos' || d.positive ? 'pos' : (d.tone === 'neg' || d.negative ? 'neg' : '');
+      return txt ? `<span class="pill ${tone}">${esc(txt)}</span>` : '';
+    }).filter(Boolean).join(' '));
+  }
+  const oddsObj = res.odds || null;
+  const oddsPct = oddsObj && (oddsObj.final_odds !== undefined || oddsObj.deterministic)
+    ? (oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100))
+    : (typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null);
+  const oddsText = oddsPct !== null
+    ? `${oddsPct}%`
+    : resolveText(res.odds_text || (oddsObj && (oddsObj.label || oddsObj.text)), '');
+  if (oddsText) {
+    parts.push(`<span class="pill pill-accent">${esc(ru ? 'Шанс' : 'Odds')}: ${esc(oddsText)}</span>`);
+  }
+  if (res.projected_rate !== undefined && res.projected_rate !== null && res.projected_rate !== '') {
+    parts.push(`<span class="pill">${esc(ru ? 'Ставка' : 'Rate')}: ${esc(String(res.projected_rate))}</span>`);
+  }
+  const warnings = Array.isArray(res.warnings) ? res.warnings : [];
+  if (warnings.length) {
+    parts.push(warnings.map((w) => `<div class="warn small-note">${esc(resolveText(w, ''))}</div>`).join(''));
+  }
+  if (!parts.length) {
+    return `<span class="pos">${esc(ru ? 'Действие готово к выполнению.' : 'Action ready to execute.')}</span>`;
+  }
+  return `<div class="action-row">${parts.join(' ')}</div>`;
+}
+
+/**
+ * Reusable Amount Picker Modal with local currency clarity, quick presets, live `sim.preview`,
+ * pinned `.modal-foot` ([Cancel] left, [Primary] right), and `.modal-inline-error` (V32-UI-23).
+ */
+export function openAmountPickerModal({
+  id = 'dlg-amount-picker',
+  title = '',
+  subtitle = '',
+  currency = 'USD',
+  defaultMajor = 1000,
+  minMajor = 1,
+  stepMajor = 100,
+  presets = [500, 1000, 5000, 25000],
+  confirmLabel = '',
+  extraFieldsHtml = '',
+  buildPayload = null,
+  onPreview = null,
+  onSubmit = null,
+  lang = state.lang || 'en',
+} = {}) {
+  const ru = lang === 'ru';
+  const ccy = String(currency || 'USD').toUpperCase();
+  if (typeof document === 'undefined') return null;
+  if (!document.getElementById(id) && typeof globalThis.HTMLDialogElement === 'undefined') return null;
+  const dlg = ensureModalDialog(id, title || (ru ? 'Выбор суммы' : 'Select Amount'), { sizeClass: 'modal-narrow' });
+  if (!dlg || typeof dlg.showModal !== 'function') return null;
+  const body = document.getElementById(`${id}-body`);
+  const foot = document.getElementById(`${id}-foot`);
+  if (!body) return dlg;
+
+  const presetBtns = (Array.isArray(presets) ? presets : []).map((v) => (
+    `<button class="cmd-btn" type="button" data-amt-preset="${esc(String(v))}">${esc(Number(v).toLocaleString('en-US'))} ${esc(ccy)}</button>`
+  )).join('');
+
+  body.innerHTML = `
+    <div id="${esc(id)}-error" class="modal-inline-error hidden" role="alert"></div>
+    ${subtitle ? `<div class="muted small-note">${esc(subtitle)}</div>` : ''}
+    ${extraFieldsHtml}
+    <label class="field-label" for="${esc(id)}-input">
+      <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)}</span>
+      <input id="${esc(id)}-input" class="text-input num" type="number" min="${esc(String(minMajor))}" step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
+    </label>
+    ${presetBtns ? `<div class="action-row">${presetBtns}</div>` : ''}
+    ${onPreview ? `<div id="${esc(id)}-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>` : ''}`;
+
+  if (foot) {
+    foot.classList.remove('hidden');
+    foot.innerHTML = `
+      <button class="cmd-btn" type="button" data-amt-cancel="1">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${esc(id)}-submit" class="cmd-btn cmd-primary" type="button">${esc(confirmLabel || (ru ? 'Подтвердить' : 'Confirm'))}</button>`;
+  }
+
+  const inp = body.querySelector(`#${id}-input`);
+  const errEl = body.querySelector(`#${id}-error`);
+  const prevEl = body.querySelector(`#${id}-preview`);
+  const cancelBtn = foot ? foot.querySelector('[data-amt-cancel="1"]') : null;
+  const submitBtn = foot ? foot.querySelector(`#${id}-submit`) : null;
+
+  const getMajor = () => Math.max(Number(minMajor || 1), Number((inp && inp.value) || defaultMajor || 0));
+  const getPayload = () => {
+    const major = getMajor();
+    const minor = Math.round(major * 100);
+    return typeof buildPayload === 'function' ? buildPayload(major, minor, body) : { amount: minor };
+  };
+
+  const refreshPreview = async () => {
+    if (!onPreview || !prevEl) return;
+    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+    try {
+      const res = await onPreview(getPayload());
+      prevEl.innerHTML = renderPreviewSummaryHTML(res, lang);
+    } catch {
+      prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+    }
+  };
+
+  body.querySelectorAll('[data-amt-preset]').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (inp) inp.value = String(b.dataset.amtPreset || defaultMajor);
+      refreshPreview();
+    });
+  });
+  if (inp) inp.addEventListener('input', refreshPreview);
+  body.querySelectorAll('select').forEach((s) => s.addEventListener('change', refreshPreview));
+  if (cancelBtn) cancelBtn.addEventListener('click', () => { if (dlg.open && typeof dlg.close === 'function') dlg.close(); });
+  if (submitBtn) {
+    submitBtn.addEventListener('click', async () => {
+      if (typeof onSubmit === 'function') {
+        await onSubmit(getPayload(), { dlg, errorEl: errEl, submitBtn });
+      }
+    });
+  }
+
+  if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+  refreshPreview();
+  return dlg;
 }
 
 /**

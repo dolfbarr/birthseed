@@ -1,7 +1,7 @@
 /* Offline Fluid SVG Visualizations with Strict Fixed Gutters & Zero Overlaps (v2.7.0) */
 
 import { esc, formatMoney, formatAge } from './format.js';
-import { t, formatCompactMoney } from './i18n_ui.js';
+import { t, formatCompactMoney, localizeCountryISO } from './i18n_ui.js';
 import { state, isLightTheme } from './state.js';
 import {
   WORLD_MAP_WIDTH,
@@ -679,7 +679,7 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
     const strokeW = isSel ? '1.8' : isLived ? '1.1' : '0.55';
     const title = c
       ? `${c.name} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
-      : iso;
+      : localizeCountryISO(iso, '', ru ? 'ru' : 'en');
     const interactiveAttrs = c
       ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}"`
       : `class="map-country is-empty"`;
@@ -1680,7 +1680,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.1.1</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.2.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
@@ -1721,8 +1721,8 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
   return `
     <div class="viz-box">
       <div class="kv-row">
-        <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || meta.country_iso3 || '')}</strong>
-        <span class="pill pill-accent">${esc(ru ? `ОПЖ ${le} г.` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
+        <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || (meta.country_iso3 ? localizeCountryISO(meta.country_iso3, '', lang) : ''))}</strong>
+        <span class="pill pill-accent">${esc(ru ? `Продолжительность жизни ${le} лет` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
       </div>
       <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')}">
         <line x1="${leftG}" y1="${ys(0.5).toFixed(1)}" x2="${w - rightG}" y2="${ys(0.5).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />

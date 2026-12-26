@@ -359,7 +359,7 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 	rels := state.Graph.FindBetween(actor.ID, p.MarketID, kernel.RelOwns)
 	if len(rels) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: no holdings in market %d", ErrInvalidCommand, p.MarketID)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.holding", Detail: "no holdings in market"}
 	}
 	rel := state.Graph.Get(rels[0])
 	if rel.Meta["frozen_by"] > 0 {
@@ -375,7 +375,7 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		ownedMillis = int64(math.Round(rel.Meta["qty"])) * 1000
 	}
 	if millis > ownedMillis {
-		return ActionPlan{}, fmt.Errorf("%w: cannot sell %d millis (owned %d)", ErrInvalidCommand, millis, ownedMillis)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot sell more shares than owned"}
 	}
 	mEnt := state.Entities.Get(p.MarketID)
 	mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, h.eng.Components, modern.CompMarket)
@@ -763,26 +763,9 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			continue
 		}
 
-		var capTax, hostCapTax, usResidual kernel.Amount
+		var hostCapTax, usResidual kernel.Amount
 		var treasuryID, usTreasuryID kernel.EntityID
 		costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(sellMillis) / float64(ownedMillis))))
-		if gross > costBasisPortion {
-			gain := gross - costBasisPortion
-			acqTick := rel.Meta["acquired_tick"]
-			if acqTick <= 0 {
-				acqTick = float64(rel.CreatedAt)
-			}
-			heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
-			hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
-			capTax = hostCapTax + usResidual
-			if capTax > gross {
-				capTax = gross
-				hostCapTax = min(hostCapTax, capTax)
-				usResidual = capTax - hostCapTax
-			}
-		}
-		net := gross - capTax
-
 		legs = append(legs, sellAllAssetLeg{
 			MarketID:           mid,
 			RelID:              rels[0],
@@ -797,9 +780,67 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			TreasuryID:         treasuryID,
 			USTreasuryID:       usTreasuryID,
 		})
-		netByCcy[mc.Currency] += net
-		grossByCcy[mc.Currency] += gross
-		taxByCcy[mc.Currency] += capTax
+	}
+
+	// V32-SIM-14: Align capital-gains loss netting in sell_all_assets with sell_asset:
+	// seed per-currency loss offsets from pc.TaxLedger plus losing legs in the same batch before taxing winners.
+	availLossByCcy := make(map[kernel.ResourceID]kernel.Amount)
+	if pc.TaxLedger != nil {
+		for ccy, v := range pc.TaxLedger.YTDRealizedLoss {
+			availLossByCcy[ccy] += v
+		}
+		for ccy, v := range pc.TaxLedger.LossCarryforward {
+			availLossByCcy[ccy] += v
+		}
+	}
+	for _, leg := range legs {
+		if leg.GrossProceeds < leg.CostBasisPortion {
+			availLossByCcy[leg.Currency] += leg.CostBasisPortion - leg.GrossProceeds
+		}
+	}
+	for i := range legs {
+		leg := &legs[i]
+		var capTax kernel.Amount
+		if leg.GrossProceeds > leg.CostBasisPortion {
+			gain := leg.GrossProceeds - leg.CostBasisPortion
+			if lossOff := availLossByCcy[leg.Currency]; lossOff > 0 {
+				if lossOff >= gain {
+					availLossByCcy[leg.Currency] -= gain
+					gain = 0
+				} else {
+					gain -= lossOff
+					availLossByCcy[leg.Currency] = 0
+				}
+			}
+			if gain > 0 {
+				mEnt := state.Entities.Get(leg.MarketID)
+				mc, _, _ := kernel.GetComponent[modern.MarketComponent](mEnt, h.eng.Components, modern.CompMarket)
+				rel := state.Graph.Get(leg.RelID)
+				var acqTick float64
+				if rel != nil {
+					acqTick = rel.Meta["acquired_tick"]
+					if acqTick <= 0 {
+						acqTick = float64(rel.CreatedAt)
+					}
+				}
+				heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
+				hostCapTax, treasuryID, usResidual, usTreasuryID := modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
+				capTax = hostCapTax + usResidual
+				if capTax > leg.GrossProceeds {
+					capTax = leg.GrossProceeds
+					hostCapTax = min(hostCapTax, capTax)
+					usResidual = capTax - hostCapTax
+				}
+				leg.HostCapGainsTax = hostCapTax
+				leg.USCapGainsResidual = usResidual
+				leg.TreasuryID = treasuryID
+				leg.USTreasuryID = usTreasuryID
+			}
+		}
+		net := leg.GrossProceeds - capTax
+		netByCcy[leg.Currency] += net
+		grossByCcy[leg.Currency] += leg.GrossProceeds
+		taxByCcy[leg.Currency] += capTax
 	}
 
 	if len(legs) == 0 {
@@ -866,7 +907,20 @@ func (h *sellAllAssetsHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		return fmt.Errorf("%w: invalid sell_all_assets plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
-	for _, leg := range p.Legs {
+	// Process losing legs before winning legs so TaxLedger books intra-batch losses prior to gains (V32-SIM-14).
+	orderedLegs := slices.Clone(p.Legs)
+	slices.SortStableFunc(orderedLegs, func(a, b sellAllAssetLeg) int {
+		aLoss := a.GrossProceeds < a.CostBasisPortion
+		bLoss := b.GrossProceeds < b.CostBasisPortion
+		if aLoss == bLoss {
+			return 0
+		}
+		if aLoss {
+			return -1
+		}
+		return 1
+	})
+	for _, leg := range orderedLegs {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, p.ActorID, leg.Currency, leg.GrossProceeds, "market:sell_all", true); err != nil {
 			return err
 		}

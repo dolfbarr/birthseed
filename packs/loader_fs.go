@@ -748,6 +748,7 @@ func mergePackLocales(
 			base = strings.TrimPrefix(base, "v2220_")
 			base = strings.TrimPrefix(base, "v2230_")
 			base = strings.TrimPrefix(base, "v2231_ui_")
+			base = strings.TrimPrefix(base, "v320_errors_")
 			base = strings.ToLower(base)
 			if bcp47Pattern.MatchString(base) {
 				langSet[base] = true
@@ -761,7 +762,7 @@ func mergePackLocales(
 	slices.Sort(langs)
 
 	for _, lang := range langs {
-		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml", "v2160_" + lang + ".yaml", "v2170_" + lang + ".yaml", "v2180_" + lang + ".yaml", "v2190_" + lang + ".yaml", "v2200_" + lang + ".yaml", "v2210_" + lang + ".yaml", "v2220_" + lang + ".yaml", "v2230_" + lang + ".yaml", "v2231_ui_" + lang + ".yaml"} {
+		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml", "v2160_" + lang + ".yaml", "v2170_" + lang + ".yaml", "v2180_" + lang + ".yaml", "v2190_" + lang + ".yaml", "v2200_" + lang + ".yaml", "v2210_" + lang + ".yaml", "v2220_" + lang + ".yaml", "v2230_" + lang + ".yaml", "v2231_ui_" + lang + ".yaml", "v320_errors_" + lang + ".yaml"} {
 			if err := mergeOptionalYAMLLimited(fsys, joinPackPath(locDir, fname), limits.MaxSingleFileBytes, totalBytes, func(lf *localeFile) error {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {

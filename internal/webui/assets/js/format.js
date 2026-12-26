@@ -154,6 +154,247 @@ export function formatMonths(months, lang = 'en') {
   return lang === 'ru' ? `${n} мес.` : `${n}m`;
 }
 
+export function formatRuPlural(value, one, few, many) {
+  const n = Math.abs(Math.floor(Number(value || 0)));
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  if (mod100 >= 11 && mod100 <= 14) return many;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+
+export function formatBlocks(count, lang = 'en') {
+  const n = Math.max(0, Math.floor(Number(count || 0)));
+  if (lang === 'ru') return `${n} ${formatRuPlural(n, 'блок', 'блока', 'блоков')}`;
+  return `${n} ${n === 1 ? 'block' : 'blocks'}`;
+}
+
+export function formatYearsLabel(years, lang = 'en', decimals = 1) {
+  const num = Number(years || 0);
+  if (!Number.isFinite(num)) return lang === 'ru' ? '0 лет' : '0y';
+  const rounded = decimals > 0 ? num.toFixed(decimals) : String(Math.round(num));
+  if (lang === 'ru') {
+    return decimals > 0 && !Number.isInteger(num)
+      ? `${rounded} лет`
+      : `${rounded} ${formatRuPlural(Math.round(num), 'год', 'года', 'лет')}`;
+  }
+  return `${rounded}y`;
+}
+
+export function stripTUIBrackets(str) {
+  const s = String(str ?? '').trim();
+  if (s.startsWith('[') && s.endsWith(']') && s.length >= 2) {
+    return s.slice(1, -1).trim();
+  }
+  return s;
+}
+
+// Complete 186-country EN/RU ISO3 fallback registry synchronized with packs/modern-2026/world_earth.yaml (V32-L10N-16).
+export const ISO3_FALLBACK_NAMES = {
+  AFG: { en: 'Afghanistan', ru: 'Афганистан' },
+  AGO: { en: 'Angola', ru: 'Ангола' },
+  ALB: { en: 'Albania', ru: 'Албания' },
+  AND: { en: 'Andorra', ru: 'Андорра' },
+  ARE: { en: 'United Arab Emirates', ru: 'ОАЭ' },
+  ARG: { en: 'Argentina', ru: 'Аргентина' },
+  ARM: { en: 'Armenia', ru: 'Армения' },
+  ATG: { en: 'Antigua and Barbuda', ru: 'Антигуа и Барбуда' },
+  AUS: { en: 'Australia', ru: 'Австралия' },
+  AUT: { en: 'Austria', ru: 'Австрия' },
+  AZE: { en: 'Azerbaijan', ru: 'Азербайджан' },
+  BDI: { en: 'Burundi', ru: 'Бурунди' },
+  BEL: { en: 'Belgium', ru: 'Бельгия' },
+  BEN: { en: 'Benin', ru: 'Бенин' },
+  BFA: { en: 'Burkina Faso', ru: 'Буркина-Фасо' },
+  BGD: { en: 'Bangladesh', ru: 'Бангладеш' },
+  BGR: { en: 'Bulgaria', ru: 'Болгария' },
+  BHR: { en: 'Bahrain', ru: 'Бахрейн' },
+  BHS: { en: 'Bahamas', ru: 'Багамы' },
+  BIH: { en: 'Bosnia and Herzegovina', ru: 'Босния и Герцеговина' },
+  BLR: { en: 'Belarus', ru: 'Беларусь' },
+  BLZ: { en: 'Belize', ru: 'Белиз' },
+  BOL: { en: 'Bolivia', ru: 'Боливия' },
+  BRA: { en: 'Brazil', ru: 'Бразилия' },
+  BRB: { en: 'Barbados', ru: 'Барбадос' },
+  BRN: { en: 'Brunei', ru: 'Бруней' },
+  BTN: { en: 'Bhutan', ru: 'Бутан' },
+  BWA: { en: 'Botswana', ru: 'Ботсвана' },
+  CAN: { en: 'Canada', ru: 'Канада' },
+  CHE: { en: 'Switzerland', ru: 'Швейцария' },
+  CHL: { en: 'Chile', ru: 'Чили' },
+  CHN: { en: 'China', ru: 'Китай' },
+  CIV: { en: "Cote d'Ivoire", ru: "Кот-д'Ивуар" },
+  CMR: { en: 'Cameroon', ru: 'Камерун' },
+  COD: { en: 'DR Congo', ru: 'ДР Конго' },
+  COG: { en: 'Republic of Congo', ru: 'Республика Конго' },
+  COL: { en: 'Colombia', ru: 'Колумбия' },
+  CPV: { en: 'Cabo Verde', ru: 'Кабо-Верде' },
+  CRI: { en: 'Costa Rica', ru: 'Коста-Рика' },
+  CUB: { en: 'Cuba', ru: 'Куба' },
+  CYP: { en: 'Cyprus', ru: 'Кипр' },
+  CZE: { en: 'Czechia', ru: 'Чехия' },
+  DEU: { en: 'Germany', ru: 'Германия' },
+  DJI: { en: 'Djibouti', ru: 'Джибути' },
+  DMA: { en: 'Dominica', ru: 'Доминика' },
+  DNK: { en: 'Denmark', ru: 'Дания' },
+  DOM: { en: 'Dominican Republic', ru: 'Доминиканская Республика' },
+  DZA: { en: 'Algeria', ru: 'Алжир' },
+  ECU: { en: 'Ecuador', ru: 'Эквадор' },
+  EGY: { en: 'Egypt', ru: 'Египет' },
+  ESP: { en: 'Spain', ru: 'Испания' },
+  EST: { en: 'Estonia', ru: 'Эстония' },
+  ETH: { en: 'Ethiopia', ru: 'Эфиопия' },
+  FIN: { en: 'Finland', ru: 'Финляндия' },
+  FJI: { en: 'Fiji', ru: 'Фиджи' },
+  FRA: { en: 'France', ru: 'Франция' },
+  GAB: { en: 'Gabon', ru: 'Габон' },
+  GBR: { en: 'United Kingdom', ru: 'Великобритания' },
+  GEO: { en: 'Georgia', ru: 'Грузия' },
+  GHA: { en: 'Ghana', ru: 'Гана' },
+  GIN: { en: 'Guinea', ru: 'Гвинея' },
+  GMB: { en: 'Gambia', ru: 'Гамбия' },
+  GRC: { en: 'Greece', ru: 'Греция' },
+  GRD: { en: 'Grenada', ru: 'Гренада' },
+  GTM: { en: 'Guatemala', ru: 'Гватемала' },
+  GUY: { en: 'Guyana', ru: 'Гайана' },
+  HKG: { en: 'Hong Kong', ru: 'Гонконг' },
+  HND: { en: 'Honduras', ru: 'Гондурас' },
+  HRV: { en: 'Croatia', ru: 'Хорватия' },
+  HTI: { en: 'Haiti', ru: 'Гаити' },
+  HUN: { en: 'Hungary', ru: 'Венгрия' },
+  IDN: { en: 'Indonesia', ru: 'Индонезия' },
+  IND: { en: 'India', ru: 'Индия' },
+  IRL: { en: 'Ireland', ru: 'Ирландия' },
+  IRN: { en: 'Iran', ru: 'Иран' },
+  IRQ: { en: 'Iraq', ru: 'Ирак' },
+  ISL: { en: 'Iceland', ru: 'Исландия' },
+  ISR: { en: 'Israel', ru: 'Израиль' },
+  ITA: { en: 'Italy', ru: 'Италия' },
+  JAM: { en: 'Jamaica', ru: 'Ямайка' },
+  JOR: { en: 'Jordan', ru: 'Иордания' },
+  JPN: { en: 'Japan', ru: 'Япония' },
+  KAZ: { en: 'Kazakhstan', ru: 'Казахстан' },
+  KEN: { en: 'Kenya', ru: 'Кения' },
+  KGZ: { en: 'Kyrgyzstan', ru: 'Кыргызстан' },
+  KHM: { en: 'Cambodia', ru: 'Камбоджа' },
+  KNA: { en: 'Saint Kitts and Nevis', ru: 'Сент-Китс и Невис' },
+  KOR: { en: 'South Korea', ru: 'Южная Корея' },
+  KWT: { en: 'Kuwait', ru: 'Кувейт' },
+  LAO: { en: 'Laos', ru: 'Лаос' },
+  LBN: { en: 'Lebanon', ru: 'Ливан' },
+  LBR: { en: 'Liberia', ru: 'Либерия' },
+  LBY: { en: 'Libya', ru: 'Ливия' },
+  LCA: { en: 'Saint Lucia', ru: 'Сент-Люсия' },
+  LIE: { en: 'Liechtenstein', ru: 'Лихтенштейн' },
+  LKA: { en: 'Sri Lanka', ru: 'Шри-Ланка' },
+  LSO: { en: 'Lesotho', ru: 'Лесото' },
+  LTU: { en: 'Lithuania', ru: 'Литва' },
+  LUX: { en: 'Luxembourg', ru: 'Люксембург' },
+  LVA: { en: 'Latvia', ru: 'Латвия' },
+  MAC: { en: 'Macao', ru: 'Макао' },
+  MAR: { en: 'Morocco', ru: 'Марокко' },
+  MCO: { en: 'Monaco', ru: 'Монако' },
+  MDA: { en: 'Moldova', ru: 'Молдова' },
+  MDG: { en: 'Madagascar', ru: 'Мадагаскар' },
+  MDV: { en: 'Maldives', ru: 'Мальдивы' },
+  MEX: { en: 'Mexico', ru: 'Мексика' },
+  MKD: { en: 'North Macedonia', ru: 'Северная Македония' },
+  MLI: { en: 'Mali', ru: 'Мали' },
+  MLT: { en: 'Malta', ru: 'Мальта' },
+  MMR: { en: 'Myanmar', ru: 'Мьянма' },
+  MNE: { en: 'Montenegro', ru: 'Черногория' },
+  MNG: { en: 'Mongolia', ru: 'Монголия' },
+  MOZ: { en: 'Mozambique', ru: 'Мозамбик' },
+  MRT: { en: 'Mauritania', ru: 'Мавритания' },
+  MUS: { en: 'Mauritius', ru: 'Маврикий' },
+  MWI: { en: 'Malawi', ru: 'Малави' },
+  MYS: { en: 'Malaysia', ru: 'Малайзия' },
+  NAM: { en: 'Namibia', ru: 'Намибия' },
+  NER: { en: 'Niger', ru: 'Нигер' },
+  NGA: { en: 'Nigeria', ru: 'Нигерия' },
+  NIC: { en: 'Nicaragua', ru: 'Никарагуа' },
+  NLD: { en: 'Netherlands', ru: 'Нидерланды' },
+  NOR: { en: 'Norway', ru: 'Норвегия' },
+  NPL: { en: 'Nepal', ru: 'Непал' },
+  NZL: { en: 'New Zealand', ru: 'Новая Зеландия' },
+  OMN: { en: 'Oman', ru: 'Оман' },
+  PAK: { en: 'Pakistan', ru: 'Пакистан' },
+  PAN: { en: 'Panama', ru: 'Панама' },
+  PER: { en: 'Peru', ru: 'Перу' },
+  PHL: { en: 'Philippines', ru: 'Филиппины' },
+  PNG: { en: 'Papua New Guinea', ru: 'Папуа — Новая Гвинея' },
+  POL: { en: 'Poland', ru: 'Польша' },
+  PRI: { en: 'Puerto Rico', ru: 'Пуэрто-Рико' },
+  PRK: { en: 'North Korea', ru: 'КНДР' },
+  PRT: { en: 'Portugal', ru: 'Португалия' },
+  PRY: { en: 'Paraguay', ru: 'Парагвай' },
+  PSE: { en: 'Palestine', ru: 'Палестина' },
+  QAT: { en: 'Qatar', ru: 'Катар' },
+  ROU: { en: 'Romania', ru: 'Румыния' },
+  RUS: { en: 'Russia', ru: 'Россия' },
+  RWA: { en: 'Rwanda', ru: 'Руанда' },
+  SAU: { en: 'Saudi Arabia', ru: 'Саудовская Аравия' },
+  SDN: { en: 'Sudan', ru: 'Судан' },
+  SEN: { en: 'Senegal', ru: 'Сенегал' },
+  SGP: { en: 'Singapore', ru: 'Сингапур' },
+  SLB: { en: 'Solomon Islands', ru: 'Соломоновы Острова' },
+  SLE: { en: 'Sierra Leone', ru: 'Сьерра-Леоне' },
+  SLV: { en: 'El Salvador', ru: 'Сальвадор' },
+  SMR: { en: 'San Marino', ru: 'Сан-Марино' },
+  SOM: { en: 'Somalia', ru: 'Сомали' },
+  SRB: { en: 'Serbia', ru: 'Сербия' },
+  SSD: { en: 'South Sudan', ru: 'Южный Судан' },
+  SUR: { en: 'Suriname', ru: 'Суринам' },
+  SVK: { en: 'Slovakia', ru: 'Словакия' },
+  SVN: { en: 'Slovenia', ru: 'Словения' },
+  SWE: { en: 'Sweden', ru: 'Швеция' },
+  SWZ: { en: 'Eswatini', ru: 'Эсватини' },
+  SYC: { en: 'Seychelles', ru: 'Сейшелы' },
+  SYR: { en: 'Syria', ru: 'Сирия' },
+  TCD: { en: 'Chad', ru: 'Чад' },
+  TGO: { en: 'Togo', ru: 'Того' },
+  THA: { en: 'Thailand', ru: 'Таиланд' },
+  TJK: { en: 'Tajikistan', ru: 'Таджикистан' },
+  TKM: { en: 'Turkmenistan', ru: 'Туркменистан' },
+  TLS: { en: 'Timor-Leste', ru: 'Восточный Тимор' },
+  TON: { en: 'Tonga', ru: 'Тонга' },
+  TTO: { en: 'Trinidad and Tobago', ru: 'Тринидад и Тобаго' },
+  TUN: { en: 'Tunisia', ru: 'Тунис' },
+  TUR: { en: 'Turkey', ru: 'Турция' },
+  TWN: { en: 'Taiwan', ru: 'Тайвань' },
+  TZA: { en: 'Tanzania', ru: 'Танзания' },
+  UGA: { en: 'Uganda', ru: 'Уганда' },
+  UKR: { en: 'Ukraine', ru: 'Украина' },
+  URY: { en: 'Uruguay', ru: 'Уругвай' },
+  USA: { en: 'United States', ru: 'США' },
+  UZB: { en: 'Uzbekistan', ru: 'Узбекистан' },
+  VCT: { en: 'Saint Vincent', ru: 'Сент-Винсент' },
+  VEN: { en: 'Venezuela', ru: 'Венесуэла' },
+  VNM: { en: 'Vietnam', ru: 'Вьетнам' },
+  VUT: { en: 'Vanuatu', ru: 'Вануату' },
+  WSM: { en: 'Samoa', ru: 'Самоа' },
+  YEM: { en: 'Yemen', ru: 'Йемен' },
+  ZAF: { en: 'South Africa', ru: 'ЮАР' },
+  ZMB: { en: 'Zambia', ru: 'Замбия' },
+  ZWE: { en: 'Zimbabwe', ru: 'Зимбабве' },
+  // Natural Earth map territories & non-playable polygons (V32-L10N-20)
+  ATA: { en: 'Antarctica', ru: 'Антарктида' },
+  ATF: { en: 'French Southern Territories', ru: 'Французские Южные территории' },
+  CAF: { en: 'Central African Republic', ru: 'Центральноафриканская Республика' },
+  CYN: { en: 'Northern Cyprus', ru: 'Северный Кипр' },
+  ERI: { en: 'Eritrea', ru: 'Эритрея' },
+  ESH: { en: 'Western Sahara', ru: 'Западная Сахара' },
+  FLK: { en: 'Falkland Islands', ru: 'Фолклендские острова' },
+  GNB: { en: 'Guinea-Bissau', ru: 'Гвинея-Бисау' },
+  GNQ: { en: 'Equatorial Guinea', ru: 'Экваториальная Гвинея' },
+  GRL: { en: 'Greenland', ru: 'Гренландия' },
+  NCL: { en: 'New Caledonia', ru: 'Новая Каледония' },
+  SJM: { en: 'Svalbard', ru: 'Шпицберген' },
+  SOL: { en: 'Somaliland', ru: 'Сомалиленд' },
+  XKX: { en: 'Kosovo', ru: 'Косово' },
+};
+
 // Human-readable RPC error formatter — NEVER exposes raw expected_seq, (-32001)/(-32002), sim:, snake_case codes, or [missing:] to users (UP-71).
 const RAW_DEV_ERROR_RE = /(?:^|\s)(?:sim:|rpc:|http\s*\d{3}|invalid command|unknown command|unknown method|json:|cannot unmarshal|expected_seq|head_seq|modern:cmd:|modern:err\.|\[missing:)/i;
 const RAW_SNAKE_CODE_RE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+){1,}\b/;
@@ -281,12 +522,12 @@ export function setButtonLoading(btn, loading) {
     if (btn.dataset && btn.dataset.bsLoading === '1') return;
     if (btn.dataset) btn.dataset.bsLoading = '1';
     btn.disabled = true;
-    btn.setAttribute('aria-busy', 'true');
-    btn.classList.add('is-loading');
+    if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-busy', 'true');
+    if (btn.classList) btn.classList.add('is-loading');
   } else {
     if (btn.dataset) delete btn.dataset.bsLoading;
     btn.disabled = false;
-    btn.removeAttribute('aria-busy');
-    btn.classList.remove('is-loading');
+    if (typeof btn.removeAttribute === 'function') btn.removeAttribute('aria-busy');
+    if (btn.classList) btn.classList.remove('is-loading');
   }
 }

@@ -1237,8 +1237,9 @@ type PersonComponent struct {
 	DeportationBanUntilTick kernel.Tick        `json:"deportation_ban_until_tick,omitempty"`
 
 	// v2.20.0 Wave K: Citizen voting history (omitempty).
-	LastElectionVoteTick kernel.Tick `json:"last_election_vote_tick,omitempty"`
-	VotesCastCount       int         `json:"votes_cast_count,omitempty"`
+	LastElectionVoteTick  kernel.Tick `json:"last_election_vote_tick,omitempty"`
+	LastVotedElectionTick kernel.Tick `json:"last_voted_election_tick,omitempty"`
+	VotesCastCount        int         `json:"votes_cast_count,omitempty"`
 
 	// v2.22.0 Wave M: 4-Axis Behavioral Typology [Horizon, Venture, Devotion, Purpose] in [-100, +100] (omitzero for golden compat).
 	Typology [4]int8 `json:"typology,omitzero"`
@@ -1480,6 +1481,7 @@ type CivicOfficeState struct {
 	PrimaryWon              bool              `json:"primary_won,omitempty"`
 	PrimaryPartyID          string            `json:"primary_party_id,omitempty"`
 	PrimaryTargetRole       string            `json:"primary_target_role,omitempty"`
+	LastPrimaryTick         kernel.Tick       `json:"last_primary_tick,omitempty"`
 	CampaignTargetRole      string            `json:"campaign_target_role,omitempty"`
 	CampaignTargetPortfolio string            `json:"campaign_target_portfolio,omitempty"`
 	CampaignRivalIDs        []kernel.EntityID `json:"campaign_rival_ids,omitempty"`
