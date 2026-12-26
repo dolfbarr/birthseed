@@ -151,19 +151,27 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
       // Step until a decision interrupt opens -> verify Minimize -> Inspect tabs -> Reopen -> Resolve (no silent skip!)
+      // PT-46: #btn-step-12 removed; #btn-step-boundary runs live tick-by-tick simulation until interrupt/milestone
+      await expect(page.locator('#btn-step-12')).toHaveCount(0);
       let opened = false;
-      for (let i = 0; i < 10; i++) {
-        await page.locator('#btn-step-boundary').click();
-        await page.waitForTimeout(350);
-        if (await page.locator('#dlg-interrupt').isVisible()) {
-          opened = true;
-          break;
+      for (let i = 0; i < 6; i++) {
+        if (!(await page.locator('#btn-step-boundary').evaluate((el) => el.classList.contains('seg-active')))) {
+          await page.locator('#btn-step-boundary').click();
         }
-        await page.locator('#btn-step-12').click();
-        await page.waitForTimeout(300);
-        if (await page.locator('#dlg-interrupt').isVisible()) {
+        try {
+          await page.locator('#dlg-interrupt').waitFor({ state: 'visible', timeout: 4_000 });
           opened = true;
           break;
+        } catch {
+          if (await page.locator('#btn-step-boundary').evaluate((el) => el.classList.contains('seg-active'))) {
+            await page.locator('#btn-step-boundary').click();
+          }
+          await page.locator('#btn-step-3').click();
+          await page.waitForTimeout(400);
+          if (await page.locator('#dlg-interrupt').isVisible()) {
+            opened = true;
+            break;
+          }
         }
       }
       expect(opened, 'Electron stepping must trigger a Decision Interrupt modal (no silent skip)').toBe(true);
@@ -193,7 +201,7 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       }
       const seqBefore = Number((((await page.locator('#footer-seq').textContent()) || '').match(/(\d+)/) || [0, 0])[1]);
       await page.locator('#btn-autopilot').click();
-      await expect(page.locator('#btn-autopilot')).toHaveClass(/cmd-primary/, { timeout: 5_000 });
+      await expect(page.locator('#btn-autopilot')).toHaveClass(/is-autopilot-active/, { timeout: 5_000 });
       await expect.poll(async () => {
         const t = (await page.locator('#footer-seq').textContent()) || '';
         const m = t.match(/(\d+)/);
@@ -206,7 +214,7 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       }
       await dismissInterruptIfOpen(page);
       await page.locator('#btn-autopilot').click();
-      await expect(page.locator('#btn-autopilot')).not.toHaveClass(/cmd-primary/, { timeout: 5_000 });
+      await expect(page.locator('#btn-autopilot')).not.toHaveClass(/is-autopilot-active/, { timeout: 5_000 });
       expect(pageErrors).toEqual([]);
     } finally {
       await ctx.close('interrupts_and_autopilot');

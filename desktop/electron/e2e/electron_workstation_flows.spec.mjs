@@ -49,9 +49,11 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('#chronicle-list')).toContainText('Electron E2E milestone reflection');
       await page.locator('#chron-search').fill('');
 
-      // World News
-      await page.locator('[data-story-sub="news"]').click();
-      await expect(page.locator('#world-news-list')).toBeVisible({ timeout: 8_000 });
+      // PT-11: World News deduplicated out of Story (lives strictly under World -> News)
+      await expect(page.locator('[data-story-sub="news"]')).toHaveCount(0);
+      await page.locator('#tab-world').click();
+      await page.locator('[data-world-sub="news"]').click();
+      await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 8_000 });
       expect(pageErrors).toEqual([]);
     } finally {
       await ctx.close('story_tab');
@@ -64,14 +66,15 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
     try {
       await startCustomAdultLife(page, { age: '18', cash: '0', seed: '22318001' });
 
-      // Profile & Identity + Bradley-Terry reflection submit
+      // Profile & Identity + Display-First Bradley-Terry reflection modal (#dlg-aspiration-reflection)
       await page.locator('#tab-life').click();
       await page.locator('[data-life-sub="profile"]').click();
       await expect(page.locator('#typology-compass-card')).toBeVisible({ timeout: 10_000 });
-      await page.locator('#bt-reflection-details summary').click();
-      await page.locator('input[name="bt_pair_0"][value="1"]').check();
-      await page.locator('input[name="bt_pair_3"][value="1"]').check();
-      await page.locator('#btn-bt-submit').click();
+      await page.locator('#btn-open-bt-reflection').click();
+      await expect(page.locator('#dlg-aspiration-reflection')).toBeVisible({ timeout: 5_000 });
+      await page.locator('#dlg-aspiration-reflection input[name="bt_pair_0"][value="1"]').check();
+      await page.locator('#dlg-aspiration-reflection input[name="bt_pair_3"][value="1"]').check();
+      await page.locator('#dlg-aspiration-reflection #btn-bt-submit').click();
       await expect(page.locator('#typology-compass-card')).toContainText(/The Life I Wish For|Жизнь, к которой стремлюсь/i, { timeout: 10_000 });
 
       // Education Studio modal (#dlg-education-enroll): Deferred Student Loan succeeds at 18yo with $0 cash!
@@ -144,34 +147,41 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await page.locator('[data-money-sub="balance"]').click();
       await expect(page.locator('#money-content .donut-svg')).toBeVisible({ timeout: 10_000 });
 
-      // Markets: Verify Monthly Auto-Invest (DCA) card + Select first instrument -> open Trade Ticket -> execute live BUY -> zero errors!
+      // Markets: Display-First Auto-Invest (DCA) modal (#dlg-auto-invest) + Trade Ticket modal -> execute live BUY -> zero errors!
       await page.locator('[data-money-sub="markets"]').click();
       await expect(page.locator('#auto-invest-card')).toBeVisible({ timeout: 10_000 });
-      await page.locator('#ai-mode-sel').selectOption('balanced_50_50');
-      await page.locator('#ai-basis-sel').selectOption('cash_surplus');
-      await page.locator('#btn-ai-save').click();
+      await page.locator('#btn-open-auto-invest').click();
+      await expect(page.locator('#dlg-auto-invest')).toBeVisible({ timeout: 5_000 });
+      await page.locator('#dlg-auto-invest #ai-mode-sel').selectOption('balanced_50_50');
+      await page.locator('#dlg-auto-invest #ai-basis-sel').selectOption('cash_surplus');
+      await page.locator('#dlg-auto-invest #btn-ai-save').click();
+      await expect(page.locator('#dlg-auto-invest')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
       await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
       await page.locator('#markets-full-table table tbody tr button').first().click();
-      await expect(page.locator('#trade-ticket')).toBeVisible({ timeout: 5_000 });
-      const buyBtn = page.locator('#trade-ticket button[data-trade-side="buy"], #trade-ticket #btn-trade-buy').first();
-      await expect(buyBtn, 'Trade ticket must expose BUY button').toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#dlg-auto-invest')).toBeVisible({ timeout: 5_000 });
+      const buyBtn = page.locator('#dlg-auto-invest #btn-trade-buy').first();
+      await expect(buyBtn, 'Trade ticket modal must expose BUY button').toBeVisible({ timeout: 5_000 });
       await buyBtn.click();
       await page.waitForTimeout(350);
+      if (await page.locator('#dlg-auto-invest').isVisible()) {
+        await page.keyboard.press('Escape');
+      }
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
       // Businesses
       await page.locator('[data-money-sub="businesses"]').click();
       await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 8_000 });
 
-      // Relocated Planners in World Tab (UP-28)
+      // PT-64: Standalone World -> Planners tab retired; FIRE Calculator lives in Cashflow & Retirement modals
+      await page.locator('[data-money-sub="cashflow"]').click();
+      await expect(page.locator('#btn-open-fire-calc')).toBeVisible({ timeout: 8_000 });
+      await page.locator('#btn-open-fire-calc').click();
+      await expect(page.locator('#dlg-fire-calculator')).toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#dlg-fire-calculator')).toContainText(/FI Progress|Прогресс к FI/i, { timeout: 10_000 });
+      await page.keyboard.press('Escape');
       await page.locator('#tab-world').click();
-      await page.locator('[data-world-sub="planners"]').click();
-      await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
-      await page.locator('[data-planner-sub="city"]').click();
-      await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
-      await page.locator('[data-planner-sub="fire"]').click();
-      await expect(page.locator('#world-content')).toContainText(/FI Progress|Прогресс к FI/i, { timeout: 10_000 });
+      await expect(page.locator('[data-world-sub="planners"]')).toHaveCount(0);
       expect(pageErrors).toEqual([]);
     } finally {
       await ctx.close('money_tab');
@@ -190,7 +200,8 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('.world-atlas-grid .viz-svg-map')).toBeVisible({ timeout: 10_000 });
       await page.locator('[data-map-ov="inflation"]').click();
       await page.locator('[data-map-ov="stability"]').click();
-      await page.locator('[data-map-ov="rate"]').click();
+      await page.locator('[data-map-ov="col"]').click();
+      await page.locator('[data-map-ov="visa"]').click();
       await page.locator('[data-map-ov="gdp"]').click();
       await page.locator('.map-reg-btn', { hasText: /Europe|Европа/i }).first().click();
       await page.locator('.map-reg-btn', { hasText: /World|Мир/i }).first().click();
@@ -264,19 +275,22 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 8_000 });
 
       await page.locator('[data-people-sub="legacy"]').click();
-      const willBtn = page.locator('[data-est-cmd="set_will"]');
+      const willBtn = page.locator('#btn-open-will-modal');
       await expect(willBtn).toBeVisible({ timeout: 10_000 });
       await willBtn.click();
+      await expect(page.locator('#dlg-will-modal')).toBeVisible({ timeout: 5_000 });
+      await page.locator('#btn-save-will-modal').click();
+      await expect(page.locator('#dlg-will-modal')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
       await page.locator('[data-legacy-sub="hof"]').click();
       await expect(page.locator('#village-diorama-card')).toBeVisible({ timeout: 10_000 });
 
       await page.locator('[data-legacy-sub="bucket"]').click();
-      await expect(page.locator('#people-content table').first()).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('#people-content .trophy-grid .ach-ring-card').first()).toBeVisible({ timeout: 10_000 });
 
       await page.locator('[data-legacy-sub="retirement"]').click();
-      await expect(page.locator('#people-content table').first()).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('#people-content #btn-open-fire-calc')).toBeVisible({ timeout: 10_000 });
       expect(pageErrors).toEqual([]);
     } finally {
       await ctx.close('world_and_people_tabs');

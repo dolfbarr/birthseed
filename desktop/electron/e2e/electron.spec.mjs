@@ -15,9 +15,14 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
     const ctx = await launchBirthseedElectron();
     const { page, app, pageErrors } = ctx;
     try {
-      // Unified 48px Topbar native window controls (UP-03 / UP-04 — zero legacy 32px #desktop-titlebar)
+      // Unified 48px Topbar native window controls (UP-03 / UP-04 / PT-37 — folder button relocated into #dlg-save-load)
       await expect(page.locator('#topbar-win-controls')).toBeVisible();
-      await expect(page.locator('#desktop-folder-btn')).toBeVisible();
+      await expect(page.locator('#desktop-folder-btn')).toBeHidden();
+      await page.keyboard.press('F9');
+      await expect(page.locator('#dlg-save-load')).toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#btn-sl-open-folder')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#ws-status')).toHaveCount(0);
       await expect(page.locator('#btn-hud-hp')).toHaveCount(0);
       await expect(page.locator('#btn-hud-st')).toHaveCount(0);
