@@ -139,7 +139,7 @@ export const UI_DICT = {
     'pane.branches': 'Timeline Branches',
     'pane.opps': 'Active Opportunities',
     'pane.details': 'Details',
-    'pane.full_chart': 'Full Chart',
+    'pane.full_chart': 'Chart',
     'pane.all': 'Open All',
     'pane.family_tree': 'Family Tree',
     'pane.export': 'Export',
@@ -426,9 +426,9 @@ export const UI_DICT = {
     'sub.chronicle': 'Хроника',
     'sub.news': 'Мировые новости',
     'sub.dag': 'Ветки времени',
-    'sub.profile': 'Профиль и идентичность',
+    'sub.profile': 'Профиль',
     'sub.career': 'Карьера',
-    'sub.education': 'Учёба и лицензии',
+    'sub.education': 'Учёба',
     'sub.health': 'Здоровье',
     'sub.lifestyle': 'Образ жизни',
     'sub.housing': 'Жильё',
@@ -447,14 +447,14 @@ export const UI_DICT = {
     'sub.remit': 'Переводы',
     'sub.world_news': 'Мировые новости',
     'sub.travel': 'Путешествия',
-    'sub.social': 'Отношения и знакомства',
-    'sub.kinship': 'Древо семьи и близкие',
+    'sub.social': 'Отношения',
+    'sub.kinship': 'Древо семьи',
     'sub.parenting': 'Дети и уход',
     'sub.secrets': 'Тайны',
     'sub.crime': 'Теневой мир',
     'sub.civic': 'Политика',
     'sub.items': 'Имущество',
-    'sub.legacy': 'Наследие и завещание',
+    'sub.legacy': 'Наследие',
     'sub.planner_visa': 'Визовая матрица',
     'sub.planner_city': 'Сравнение городов',
     'sub.planner_fire': 'Налоги и FIRE',
@@ -545,7 +545,7 @@ export const UI_DICT = {
     'pane.branches': 'Ветки времени',
     'pane.opps': 'Возможности',
     'pane.details': 'Подробнее',
-    'pane.full_chart': 'Полный график',
+    'pane.full_chart': 'График',
     'pane.all': 'Все',
     'pane.family_tree': 'Древо семьи',
     'pane.export': 'Экспорт',
@@ -599,7 +599,7 @@ export const UI_DICT = {
     'money.portfolio': 'Инвестиции',
     'money.debt': 'Общий долг',
     'money.savings_rate': 'Норма сбережений',
-    'money.fi_cov': 'Пассивное покрытие',
+    'money.fi_cov': 'Пассив.:',
     'money.dti': 'Долг к доходу',
     'money.runway': 'Запас прочности',
     'money.months': 'мес.',
@@ -692,11 +692,11 @@ export const UI_DICT = {
     'story.filter_career': 'Карьера',
     'story.filter_finance': 'Финансы',
     'story.filter_health': 'Здоровье',
-    'story.filter_social': 'Семья и связи',
+    'story.filter_social': 'Семья',
     'story.filter_civic': 'Политика',
     'story.filter_world': 'Мир',
     'story.filter_legal': 'Право',
-    'story.filter_education': 'Образование',
+    'story.filter_education': 'Учёба',
     'story.filter_event': 'Решения',
     'story.end_of_chronicle': 'Достигнуто начало хроники',
 
@@ -1128,4 +1128,99 @@ export function explainTypologyCode(code, lang = state.lang) {
     M: 'M · Mastery', C: 'C · Cause & Meaning',
   };
   return Array.from(c).map((ch) => map[ch] || ch).join(' · ');
+}
+
+const ISO3_FALLBACK_NAMES = {
+  USA: { en: 'United States', ru: 'США' },
+  DEU: { en: 'Germany', ru: 'Германия' },
+  JPN: { en: 'Japan', ru: 'Япония' },
+  SGP: { en: 'Singapore', ru: 'Сингапур' },
+  TUR: { en: 'Turkey', ru: 'Турция' },
+  NGA: { en: 'Nigeria', ru: 'Нигерия' },
+  BGR: { en: 'Bulgaria', ru: 'Болгария' },
+  GBR: { en: 'United Kingdom', ru: 'Великобритания' },
+  FRA: { en: 'France', ru: 'Франция' },
+  ESP: { en: 'Spain', ru: 'Испания' },
+  ITA: { en: 'Italy', ru: 'Италия' },
+  CAN: { en: 'Canada', ru: 'Канада' },
+  AUS: { en: 'Australia', ru: 'Австралия' },
+  CHE: { en: 'Switzerland', ru: 'Швейцария' },
+  NLD: { en: 'Netherlands', ru: 'Нидерланды' },
+  SWE: { en: 'Sweden', ru: 'Швеция' },
+  NOR: { en: 'Norway', ru: 'Норвегия' },
+  POL: { en: 'Poland', ru: 'Польша' },
+  RUS: { en: 'Russia', ru: 'Россия' },
+  CHN: { en: 'China', ru: 'Китай' },
+  IND: { en: 'India', ru: 'Индия' },
+  BRA: { en: 'Brazil', ru: 'Бразилия' },
+  MEX: { en: 'Mexico', ru: 'Мексика' },
+  KOR: { en: 'South Korea', ru: 'Южная Корея' },
+  ARE: { en: 'UAE', ru: 'ОАЭ' },
+  PRT: { en: 'Portugal', ru: 'Португалия' },
+  GRC: { en: 'Greece', ru: 'Греция' },
+  AUT: { en: 'Austria', ru: 'Австрия' },
+  BEL: { en: 'Belgium', ru: 'Бельгия' },
+  CZE: { en: 'Czechia', ru: 'Чехия' },
+  IRL: { en: 'Ireland', ru: 'Ирландия' },
+  ISR: { en: 'Israel', ru: 'Израиль' },
+  ARG: { en: 'Argentina', ru: 'Аргентина' },
+  ZAF: { en: 'South Africa', ru: 'ЮАР' },
+  THA: { en: 'Thailand', ru: 'Таиланд' },
+  VNM: { en: 'Vietnam', ru: 'Вьетнам' },
+  IDN: { en: 'Indonesia', ru: 'Индонезия' },
+  MYS: { en: 'Malaysia', ru: 'Малайзия' },
+  NZL: { en: 'New Zealand', ru: 'Новая Зеландия' },
+  UKR: { en: 'Ukraine', ru: 'Украина' },
+  KAZ: { en: 'Kazakhstan', ru: 'Казахстан' },
+  GEO: { en: 'Georgia', ru: 'Грузия' },
+  SRB: { en: 'Serbia', ru: 'Сербия' },
+  ROU: { en: 'Romania', ru: 'Румыния' },
+  HRV: { en: 'Croatia', ru: 'Хорватия' },
+};
+
+export function localizeCountryISO(iso3, fallback = '', lang = state.lang || 'en') {
+  const code = String(iso3 || '').toUpperCase().trim();
+  if (!code) return fallback;
+  const ru = lang === 'ru';
+  if (code === 'GLB' || code === 'GLOBAL') return ru ? 'Глобальный' : 'Global';
+  const raw = state && (state.worldCountries || (state.bundle && state.bundle.countries));
+  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+  const hit = list.find((c) => c && String(c.iso3 || '').toUpperCase() === code);
+  if (hit && (hit.country_name || hit.name)) return String(hit.country_name || hit.name);
+  const cities = state && state.launchCatalog && Array.isArray(state.launchCatalog.cities) ? state.launchCatalog.cities : [];
+  const cityHit = cities.find((c) => c && String(c.country_iso3 || '').toUpperCase() === code && c.country_name);
+  if (cityHit) return String(cityHit.country_name);
+  const fb = ISO3_FALLBACK_NAMES[code];
+  if (fb) return ru ? fb.ru : fb.en;
+  return fallback || code;
+}
+
+export function localizeTimelineLabel(rawLabel, lang = state.lang || 'en') {
+  const ru = lang === 'ru';
+  let s = String(rawLabel || '').trim();
+  if (!s) return ru ? 'Основная' : 'Main';
+  if (ru) {
+    s = s
+      .replace(/^Studio\s*·\s*/i, 'Конструктор · ')
+      .replace(/^Custom Birth Studio$/i, 'Конструктор жизни')
+      .replace(/^Main$/i, 'Основная');
+  } else {
+    s = s
+      .replace(/^Конструктор\s*·\s*/i, 'Studio · ')
+      .replace(/^Конструктор жизни$/i, 'Custom Birth Studio')
+      .replace(/^Основная$/i, 'Main');
+  }
+  return s.replace(/^(Конструктор|Studio)\s*·\s*(.+)$/, (_, prefix, tail) => {
+    const cleanTail = String(tail || '').trim();
+    if (/^[A-Z]{3}$/.test(cleanTail)) {
+      return `${prefix} · ${localizeCountryISO(cleanTail, cleanTail, lang)}`;
+    }
+    const lower = cleanTail.toLowerCase();
+    for (const [iso, names] of Object.entries(ISO3_FALLBACK_NAMES)) {
+      if (names.en.toLowerCase() === lower || names.ru.toLowerCase() === lower) {
+        return `${prefix} · ${localizeCountryISO(iso, ru ? names.ru : names.en, lang)}`;
+      }
+    }
+    return `${prefix} · ${cleanTail}`;
+  });
 }

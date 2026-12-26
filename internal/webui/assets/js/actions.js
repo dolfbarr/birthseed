@@ -11,6 +11,7 @@ import {
   setTheme,
   markTabsDirty,
   recordTrajectoryPoint,
+  mergeHistoryPts,
   applyFontScale,
   persistLocalBookmarks,
 } from './state.js';
@@ -28,7 +29,7 @@ import { audioEngine } from './audio_engine.js';
 import { evaluateCoachingTip } from './tutorial.js';
 import { updateDesktopChromeLang } from './desktop_chrome.js';
 import { rpc } from './rpc.js';
-import { t, humanizeEnum } from './i18n_ui.js';
+import { t, humanizeEnum, localizeCountryISO } from './i18n_ui.js';
 import { buildPrintableLifeAlbumHTML } from './render_viz.js';
 import {
   renderHUDAndDossier,
@@ -987,7 +988,6 @@ function applyLocalizedChromeLabels() {
   setText('btn-studio-preset-delete', ru ? 'Удалить' : 'Delete');
   setPlaceholder('launch-city-search', ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Filter 186 countries / 1,116 cities…');
   setText('th-launch-city', ru ? 'Город / Страна' : 'City / Country');
-  setText('th-launch-iso', ru ? 'Код' : 'ISO');
   setText('th-launch-wage', ru ? 'Медиан. зарплата' : 'Median Wage');
   setText('th-launch-col', ru ? 'Инд. цен' : 'COL');
   setText('th-launch-sel', ru ? 'Выбор' : 'Select');
@@ -1706,7 +1706,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
     state.domainViews.trajectory_meta = (traj && traj.meta) || {};
     if (hs) state.domainViews.housing = hs;
     if (traj && Array.isArray(traj.items) && traj.items.length) {
-      state.historyPts = traj.items.slice(-240).map((pt) => ({
+      mergeHistoryPts(traj.items.slice(-240).map((pt) => ({
         tick: pt.tick,
         date: pt.date || '',
         nw: Number(pt.net_worth_usd || 0),
@@ -1716,7 +1716,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
         expenses: Number(pt.expenses_usd || 0),
         passive: Number(pt.passive_income_usd || 0),
         debt: Number(pt.debt_usd || 0),
-      }));
+      })));
     }
   } else if (sub === 'markets') {
     const [mk, ext] = await Promise.all([safeRPC('query.markets', { lang: state.lang, offset: 0, limit: 60 }), safeRPC('query.markets_extended', p)]);
@@ -2712,7 +2712,7 @@ export async function submitLaunchNewWorld() {
     } else if (mode === 'custom_birth') {
       name = launch.custom_given_en
         ? `${launch.custom_given_en}${launch.custom_surname1_en ? ` ${launch.custom_surname1_en}` : ''}`
-        : (launch.country_iso3 ? `${state.lang === 'ru' ? 'Конструктор' : 'Studio'} · ${launch.country_iso3}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
+        : (launch.country_iso3 ? `Studio · ${String(launch.country_iso3).toUpperCase()}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
     } else if (mode === 'scenario') {
       const scObj = state.launchCatalog && Array.isArray(state.launchCatalog.scenarios)
         ? state.launchCatalog.scenarios.find((s) => s.id === launch.scenario_id)
@@ -3030,7 +3030,9 @@ export async function openWorldCityCompareModal(country) {
   if (!country) return;
   stopAutoPlay(false);
   state.mapSelectedIso = country.iso3;
-  const cmp = await safeRPC('query.planner_city_compare', { lang: state.lang });
+  const tgtCityDef = (Array.isArray(country.cities) && country.cities[0] && country.cities[0].def_id) || '';
+  const payload = tgtCityDef ? { lang: state.lang, cities: [tgtCityDef] } : { lang: state.lang };
+  const cmp = await safeRPC('query.planner_city_compare', payload);
   if (cmp) state.domainViews.planner_city = cmp;
   openCityCompareModal(country, cmp || state.domainViews.planner_city, () => openWorldRelocateModal(country));
 }

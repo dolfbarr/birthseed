@@ -15,6 +15,7 @@ type EstateCandidateDTO struct {
 	Name         string
 	RelationText string
 	AgeYears     int
+	IsChild      bool
 	EligibleHeir bool
 	EligibleBiz  bool
 }
@@ -334,6 +335,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 				Name:         e.RenderTextRef(lang, ent.NameRef),
 				RelationText: e.ResolveRelationLabel(lang, rk, ws.ActiveActorID, otherID),
 				AgeYears:     cpc.AgeYears,
+				IsChild:      rk == kernel.RelChild,
 				EligibleHeir: true,
 				EligibleBiz:  (rk == kernel.RelChild || rk == kernel.RelGrandchild) && cpc.AgeYears >= 18 && cpc.LegalStatus != modern.LegalStatusIncarcerated,
 			}

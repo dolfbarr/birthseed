@@ -4557,6 +4557,8 @@ strings:
     text: "Domestic"
   modern.visa_status.free_move:
     text: "Free Move"
+  modern.visa_status.visa_free:
+    text: "Visa-Free"
   modern.visa_status.active_visa:
     text: "Visa Active"
   modern.visa_status.visa_required:

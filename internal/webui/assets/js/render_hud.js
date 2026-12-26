@@ -1,6 +1,6 @@
 /* HUD Identity, Character Dossier, 24m Trend & Vital Delta, Prominent Monthly Focus, 3-Bar Vitals, 5-Tab Vitals Inspector & Regime Banner */
 
-import { state, $ } from './state.js';
+import { state, $, mergeHistoryPts } from './state.js';
 import {
   formatMoney,
   formatNominalMoney,
@@ -10,7 +10,7 @@ import {
   formatMonths,
   esc,
 } from './format.js';
-import { t, icon, humanizeEnum, formatCompactMoney, infoTip } from './i18n_ui.js';
+import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeTimelineLabel } from './i18n_ui.js';
 import { resolveText } from './ui_kit.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 
@@ -164,30 +164,26 @@ export function renderHUDAndDossier(ov, pf) {
   if ($('cf-equity')) $('cf-equity').textContent = formatMoney(pf.total_equity_value);
   if ($('cf-debt')) $('cf-debt').textContent = formatMoney(pf.total_debt_reserve);
 
-  // PT-05: Clean full-width origin/timeline tag row below character name with inner .pill-trunc-text
+  // PT-05 / SA-04: Clean full-width origin/timeline tag row below character name with localized country name
   const badgeEl = $('badge-timeline');
   if (badgeEl) {
     const tls = (state.bundle && state.bundle.timelines) || [];
     const curTl = tls.find((tl) => tl.id === state.timelineId);
-    let tlLabel = (curTl && curTl.name) || (state.timelineId === 'main' ? (ru ? 'Основная' : 'Main') : state.timelineId);
-    if (ru) {
-      tlLabel = String(tlLabel).replace(/^Studio\s*·\s*/, 'Конструктор · ').replace(/^Custom Birth Studio$/, 'Конструктор жизни').replace(/^Main$/, 'Основная');
-    } else {
-      tlLabel = String(tlLabel).replace(/^Конструктор\s*·\s*/, 'Studio · ').replace(/^Конструктор жизни$/, 'Custom Birth Studio').replace(/^Основная$/, 'Main');
-    }
+    const rawTl = (curTl && curTl.name) || (state.timelineId === 'main' ? (ru ? 'Основная' : 'Main') : state.timelineId);
+    const tlLabel = localizeTimelineLabel(rawTl, state.lang);
     badgeEl.innerHTML = `<span class="pill-trunc-text">${esc(tlLabel)}</span>`;
     badgeEl.title = tlLabel;
     badgeEl.classList.add('pill-trunc');
   }
 
-  if (Array.isArray(pf.wealth_trajectory) && pf.wealth_trajectory.length > state.historyPts.length) {
-    state.historyPts = pf.wealth_trajectory.slice(-240).map((pt) => ({
+  if (Array.isArray(pf.wealth_trajectory) && pf.wealth_trajectory.length) {
+    mergeHistoryPts(pf.wealth_trajectory.slice(-240).map((pt) => ({
       tick: pt.tick,
       date: String(pt.label || '').replace(/\s*\([^)]*\)/g, '').trim(),
       nw: Math.round(Number(pt.value || 0) * 100),
       hp: pt.health !== undefined && pt.health !== null ? Number(pt.health) : Number(ov.health || 0),
       st: pt.stress !== undefined && pt.stress !== null ? Number(pt.stress) : Number(ov.stress || 0),
-    }));
+    })));
   }
 }
 
@@ -221,8 +217,8 @@ export function renderTrajectorySVG() {
   const nwDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
   const spanTicks = Math.max(1, Number(last.tick || 0) - Number(first.tick || 0));
   const periodLabel = ru
-    ? (spanTicks >= 24 ? `Капитал ${spanTicks}м` : `За ${spanTicks} мес.`)
-    : (spanTicks >= 24 ? `Capital ${spanTicks}m` : `Over ${spanTicks}m`);
+    ? (spanTicks >= 24 ? `Капитал ${spanTicks}м` : `За ${spanTicks}м`)
+    : (spanTicks >= 24 ? `Capital ${spanTicks}m` : `${spanTicks}m`);
   const deltaTip = ru
     ? `Изменение чистого капитала за ${spanTicks} мес. (${first.date || ''} → ${last.date || ''})`
     : `Net worth change over ${spanTicks} months (${first.date || ''} → ${last.date || ''})`;

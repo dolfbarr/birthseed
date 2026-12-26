@@ -437,12 +437,15 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["term_life_monthly"] = e.WireMoney(est.TermLifeMonthlyLocal, est.Currency)
 		out.Meta["can_enroll_term_life"] = est.CanEnrollTermLife
 		out.Meta["custody_summary"] = est.CustodySummaryText
+		out.Meta["has_living_child"] = len(est.ChildTrusts) > 0
+		out.Meta["foundation_min_local"] = e.WireMoney(est.FoundationMinLocal, est.Currency)
 		for _, h := range est.HeirCandidates {
 			out.Items = append(out.Items, map[string]any{
 				"group":     "heir",
 				"entity_id": wire.NewEntityIDStr(h.PersonID),
 				"name":      h.Name,
 				"relation":  h.RelationText,
+				"is_child":  h.IsChild,
 				"age_years": h.AgeYears,
 			})
 		}

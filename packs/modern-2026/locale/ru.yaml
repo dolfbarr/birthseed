@@ -4100,13 +4100,13 @@ strings:
   modern.religion.unaffiliated:
     text: "Без религии"
   modern.religiosity.secular:
-    text: "Светская"
+    text: "{{g:Светский|Светская|Светские}}"
   modern.religiosity.cultural:
-    text: "Культурная"
+    text: "{{g:Культурный|Культурная|Культурные}}"
   modern.religiosity.observant:
-    text: "Соблюдающая"
+    text: "{{g:Соблюдающий|Соблюдающая|Соблюдающие}}"
   modern.religiosity.devout:
-    text: "Глубокая"
+    text: "{{g:Глубоко верующий|Глубоко верующая|Глубоко верующие}}"
   modern.tax.church.deu:
     text: "Церковный налог (Германия)"
   modern.tax.church.aut:
@@ -4282,13 +4282,13 @@ strings:
   ui.gender.non_binary:
     text: "Небинарная персона"
   ui.orient.heteroromantic:
-    text: "Гетероромантичная"
+    text: "{{g:Гетероромантичный|Гетероромантичная|Гетероромантичные}}"
   ui.orient.homoromantic:
-    text: "Гоморомантичная"
+    text: "{{g:Гоморомантичный|Гоморомантичная|Гоморомантичные}}"
   ui.orient.biromantic:
-    text: "Биромантичная"
+    text: "{{g:Биромантичный|Биромантичная|Биромантичные}}"
   ui.orient.aromantic:
-    text: "Аромантичная"
+    text: "{{g:Аромантичный|Аромантичная|Аромантичные}}"
   ui.transition.none:
     text: "Нет"
   ui.transition.social:
@@ -4559,6 +4559,8 @@ strings:
     text: "Внутри страны"
   modern.visa_status.free_move:
     text: "Безвиз / Союз"
+  modern.visa_status.visa_free:
+    text: "Без виз"
   modern.visa_status.active_visa:
     text: "Виза активна"
   modern.visa_status.visa_required:

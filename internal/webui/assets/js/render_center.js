@@ -2,7 +2,7 @@
 
 import { state, UI_COPY, $, isLightTheme } from './state.js';
 import { formatMoney, formatAge, formatMonths, esc, renderSkeleton } from './format.js';
-import { t, icon, humanizeEnum, explainTypologyCode } from './i18n_ui.js';
+import { t, icon, humanizeEnum, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
 import {
   buildWorldMapSVG,
   bindWorldMapInteractions,
@@ -56,14 +56,7 @@ function buildAvailabilityMap() {
 }
 
 function resolveCountryName(iso3, fallback = '') {
-  const code = String(iso3 || '').toUpperCase().trim();
-  if (!code) return fallback;
-  if (code === 'GLB' || code === 'GLOBAL') return state.lang === 'ru' ? 'Глобальный' : 'Global';
-  const raw = state && (state.worldCountries || (state.bundle && state.bundle.countries));
-  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
-  const hit = list.find((c) => c && String(c.iso3 || '').toUpperCase() === code);
-  if (hit && (hit.country_name || hit.name)) return String(hit.country_name || hit.name);
-  return fallback || code;
+  return localizeCountryISO(iso3, fallback, state.lang);
 }
 
 export function stripTUIBrackets(raw) {
@@ -280,7 +273,21 @@ export function renderBook() {
   }
   const ch = book.chapters[state.chapterIdx] || book.chapters[book.chapters.length - 1];
   if ($('center-badge')) $('center-badge').textContent = `${ru ? 'Гл.' : 'Ch.'} ${ch.number}`;
-  if ($('book-footer-left')) $('book-footer-left').textContent = `${ru ? 'Глава' : 'Chapter'} ${state.chapterIdx + 1} / ${book.chapters.length} · ${book.total_events || 0}`;
+  if ($('book-footer-left')) {
+    const evCount = Number(book.total_events || 0);
+    const chLabel = ru
+      ? `Глава ${state.chapterIdx + 1} из ${book.chapters.length}`
+      : `Chapter ${state.chapterIdx + 1} of ${book.chapters.length}`;
+    if (evCount > 0) {
+      const mod10 = evCount % 10;
+      const mod100 = evCount % 100;
+      const ruUnit = (mod10 === 1 && mod100 !== 11) ? 'веха' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'вехи' : 'вех');
+      const unit = ru ? ruUnit : (evCount === 1 ? 'milestone' : 'milestones');
+      $('book-footer-left').textContent = `${chLabel} · ${evCount} ${unit}`;
+    } else {
+      $('book-footer-left').textContent = chLabel;
+    }
+  }
 
   const rawHighlights = Array.isArray(ch.highlights) ? ch.highlights : [];
   const dupMetaRe = /^(age|city|location|возраст|город|место)$/i;
@@ -730,16 +737,21 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
       const ch = Number(m.change_1m_pct || 0);
       const cls = ch >= 0 ? 'pos' : 'neg';
       const trendPts = ch >= 0 ? '2,14 14,11 26,12 38,5 50,3' : '2,4 14,7 26,6 38,12 50,14';
-      const sparkSVG = `<svg class="mkt-mini-spark" viewBox="0 0 52 18" width="52" height="18" aria-hidden="true"><polyline fill="none" stroke="${ch >= 0 ? 'var(--positive)' : 'var(--negative)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}"/></svg>`;
+      const sparkSVG = `<svg class="mkt-mini-spark" viewBox="0 0 52 18" width="40" height="16" aria-hidden="true"><polyline fill="none" stroke="${ch >= 0 ? 'var(--positive)' : 'var(--negative)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}"/></svg>`;
+      const tickerLabel = m.ticker || locSector(m.sector_id);
+      const mktCountry = resolveCountryName(m.country_iso3, ru ? 'Глобальный' : 'Global');
       return `<tr>
-        <td class="bold"${m.ticker ? ' data-ticker="1"' : ''}>${esc(m.ticker || locSector(m.sector_id))}</td>
-        <td>${esc(m.name)}</td>
-        <td><span class="pill">${esc(resolveCountryName(m.country_iso3, ru ? 'Глобальный' : 'Global'))}</span></td>
+        <td>
+          <div class="mkt-inst-cell" title="${esc(`${m.name} · ${mktCountry}`)}">
+            <span class="mkt-ticker-badge"${m.ticker ? ' data-ticker="1"' : ''}>${esc(tickerLabel)}</span>
+            <span class="mkt-inst-name">${esc(m.name)}</span>
+          </div>
+        </td>
         <td class="num">${esc(formatMoney(m.price))}</td>
         <td class="num ${cls}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</td>
         <td>${sparkSVG}</td>
         <td class="num bold">${m.held_shares || 0}</td>
-        <td>${age >= 18 ? `<button class="cmd-btn cmd-primary" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
+        <td>${age >= 18 ? `<button class="cmd-btn cmd-primary cmd-compact" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
       </tr>`;
     }).join('');
     tbl.innerHTML = `
@@ -760,7 +772,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
             ${age >= 18 && hasAnyHeld ? `<button id="btn-sell-all-assets" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
           </div>
         </div>
-        ${rows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Рынок' : 'Market')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th>${esc(ru ? 'Тренд' : 'Trend')}</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({ iconId: 'i-chart', title: ru ? 'Нет доступных инструментов' : 'No Market Instruments', description: ru ? 'По выбранному фильтру инструменты не найдены.' : 'No instruments match the selected filter.' })}
+        ${rows ? `<div class="data-table-wrap"><table class="data-table mkt-table"><thead><tr><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th>${esc(ru ? 'Тренд' : 'Trend')}</th><th class="num">${esc(ru ? 'Шт.' : 'Qty')}</th><th>${esc(ru ? 'Сделка' : 'Trade')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({ iconId: 'i-chart', title: ru ? 'Нет доступных инструментов' : 'No Market Instruments', description: ru ? 'По выбранному фильтру инструменты не найдены.' : 'No instruments match the selected filter.' })}
       </div>`;
     const openAIBtn = tbl.querySelector('#btn-open-auto-invest');
     if (openAIBtn) {
@@ -1595,7 +1607,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     el.innerHTML = `
       ${conscriptionCard}
       <div class="kpi-strip kpi-strip-4">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Текущая роль' : 'Current Role')}</div><div class="kpi-val">${esc(meta.career_name || (ru ? 'Нет' : 'None'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Текущая роль' : 'Current Role')}</div><div class="kpi-val-text">${esc(meta.career_name || (ru ? 'Нет' : 'None'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Зарплата' : 'Salary')}</div><div class="kpi-val pos">${esc(meta.salary_text || '—')}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Образование' : 'Education')}</div><div class="kpi-val">${Math.round(meta.education || 0)}/100</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Кредитный рейтинг' : 'Credit Score')}</div><div class="kpi-val accent">${Math.round(meta.credit_score || 0)}</div></div>
@@ -2030,8 +2042,8 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
 
   el.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val">${esc(meta.housing_mode || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="kpi-val">${esc(meta.tier || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val-text">${esc(meta.housing_mode || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="kpi-val-text">${esc(meta.tier || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Аренда / мес.' : 'Monthly Rent')}</div><div class="kpi-val warn">${esc(meta.current_rent_text || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="kpi-val pos">${meta.owned_count || 0}</div></div>
     </div>
@@ -2346,12 +2358,22 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
   if (titleEl) titleEl.textContent = `${ru ? 'Сравнение городов' : 'City Comparison'} · ${curCityName} vs ${targetName}`;
 
   const cmpItems = (compareData && Array.isArray(compareData.items)) ? compareData.items : [];
-  const curRow = cmpItems.find((c) => String(c.country_iso3 || '').toUpperCase() === curISO) || cmpItems[0] || null;
+  const curRow = cmpItems.find((c) => String(c.country_iso3 || '').toUpperCase() === curISO) || null;
   const tgtRow = cmpItems.find((c) => String(c.country_iso3 || '').toUpperCase() === String(country.iso3 || '').toUpperCase()) || null;
   const tgtCity = (Array.isArray(country.cities) && country.cities[0]) || null;
 
+  const worldList = Array.isArray(state.worldCountries)
+    ? state.worldCountries
+    : (state.bundle && Array.isArray(state.bundle.countries) ? state.bundle.countries : []);
+  const curCountry = worldList.find((c) => c && String(c.iso3 || '').toUpperCase() === curISO) || null;
+  const rawCurTax = curRow ? Number(curRow.eff_tax_pct || 0) : 0;
+  const fallbackCurTax = curCountry ? Number(curCountry.effective_tax_pct || (Number(curCountry.income_tax || 0) * 100) || 0) : 0;
+  const curTax = rawCurTax > 0 ? rawCurTax : fallbackCurTax;
+
   const targetCol = Math.round(Number((tgtCity && tgtCity.col_index) || country.col_index || 0));
-  const targetTax = Number((tgtRow && tgtRow.eff_tax_pct) ?? country.effective_tax_pct ?? (Number(country.income_tax || 0) * 100));
+  const rawTgtTax = tgtRow ? Number(tgtRow.eff_tax_pct || 0) : 0;
+  const fallbackCountryTax = Number(country.effective_tax_pct || (Number(country.income_tax || 0) * 100) || 0);
+  const targetTax = rawTgtTax > 0 ? rawTgtTax : fallbackCountryTax;
 
   body.innerHTML = `
     <div class="city-compare-grid">
@@ -2360,7 +2382,7 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
         <div class="kv-row"><span class="muted">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="num bold">${esc(curRow ? formatMoney(curRow.gross_income) : '—')}</span></div>
         <div class="kv-row"><span class="muted">${esc(ru ? 'Расходы / мес.' : 'Cost of Living / mo')}</span><span class="num">${esc(curRow ? formatMoney(curRow.living_cost) : '—')}</span></div>
         <div class="kv-row"><span class="muted">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="num pos bold">${esc(curRow ? formatMoney(curRow.net_surplus) : '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num">${curRow ? `${Number(curRow.eff_tax_pct || 0).toFixed(1)}%` : '—'}</span></div>
+        <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num">${curTax > 0 ? `${curTax.toFixed(1)}%` : '—'}</span></div>
         <div class="kv-row"><span class="muted">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(ru ? 'Текущая резиденция' : 'Current Residence')}</span></div>
       </div>
       <div class="sub-card form-stack selected-card">
@@ -2679,8 +2701,20 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
   }
   if (sub === 'businesses') {
     const items = (views.businesses && views.businesses.items) || [];
+    const bizMeta = (views.businesses && views.businesses.meta) || {};
     const contacts = (state.bundle && state.bundle.contacts) || [];
     const firstLiving = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
+    const availMap = buildAvailabilityMap();
+    const spinEntry = availMap.get('spinout_deep_tech');
+    const spinExplicitAvail = Boolean(spinEntry && (spinEntry.available === true || spinEntry.status === 'available' || spinEntry.status === 'ready'));
+    const hasPatents = Number(bizMeta.granted_patents_count || bizMeta.patents_count || 0) > 0 || spinExplicitAvail;
+    const spinoutBtnHTML = gatedActionButton({
+      cmd: 'spinout_deep_tech',
+      label: ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech',
+      availabilityMap: availMap,
+      status: hasPatents ? '' : 'blocked',
+      attrs: 'data-biz-global="spinout_deep_tech"',
+    });
     if (!items.length) {
       el.innerHTML = `
         <div class="discover-card">
@@ -2693,7 +2727,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           ${age >= 18
             ? `<div class="action-row">
                 <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
-                <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech')}</button>
+                ${spinoutBtnHTML}
               </div>`
             : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
@@ -2727,7 +2761,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     el.innerHTML = `
       <div class="action-row">
         <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
-        <button class="cmd-btn" data-biz-global="spinout_deep_tech" type="button">${esc(ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech')}</button>
+        ${spinoutBtnHTML}
         <button class="cmd-btn" data-biz-global="set_tax_retainer" type="button">${esc(ru ? 'Налоговый консультант' : 'Toggle Tax Retainer')}</button>
         <button class="cmd-btn" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
@@ -2921,18 +2955,15 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
           <span>${esc(ru ? 'Гражданство' : 'Citizenship')}:</span>
           <strong>${esc(passportNames)}${visaFreeCount > 0 ? ` · ${visaFreeCount} ${esc(ru ? 'без виз' : 'Visa-Free')}` : ''}</strong>
         </span>
-        <span class="world-passport-sep" aria-hidden="true">|</span>
         <span class="world-passport-item">
           <span>${esc(ru ? 'Налоговая резиденция' : 'Tax Residency')}:</span>
           <strong>${esc(taxResName || '—')}${mobMeta.tax_regime_text ? ` · ${esc(mobMeta.tax_regime_text)}` : ''}</strong>
         </span>
         ${heldVisaCountries.length ? `
-          <span class="world-passport-sep" aria-hidden="true">|</span>
           <span class="world-passport-item">
             <span>${esc(ru ? 'Активные визы' : 'Active Visas')}:</span>
             ${heldVisaCountries.slice(0, 3).map((hc) => `<button class="cmd-btn" data-open-relocate-iso="${esc(hc.iso3)}" type="button">${esc(hc.country_name || hc.name)} · ${esc(ru ? 'Переехать' : 'Relocate')}</button>`).join('')}
           </span>` : ''}
-        <span class="world-passport-sep" aria-hidden="true">|</span>
         <span class="world-passport-item">
           <span>${esc(ru ? 'Санкции / риски' : 'Sanctions / Alerts')}:</span>
           <strong class="${hasFrozen ? 'warn' : 'pos'}">${hasFrozen ? esc(formatMoney(geoMeta.escrow_total)) : esc(activeAlertsCount > 0 ? (ru ? `${activeAlertsCount} кор. · активы не затронуты` : `${activeAlertsCount} corridors · 0 assets affected`) : (ru ? '0 затрагивают ваши активы' : '0 affecting your assets'))}</strong>
@@ -3027,7 +3058,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
       </div>
       ${impactTxt ? `<div class="map-impact-banner">${esc(impactTxt)}</div>` : ''}
       ${cityHitsHTML}
-      <div class="world-atlas-grid">
+      <div class="world-atlas-grid${atlasView === 'table' ? ' world-atlas-grid-table' : ''}">
         <div class="form-stack">
           ${mainAtlasLeft}
           ${passportStripHTML}
@@ -3247,10 +3278,41 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
           ? [{ lbl: m.primary_heir_name || (ru ? 'Главный наследник' : 'Primary Heir'), pct: 85, cls: 'seg-chart-1' }, { lbl: ru ? 'Прочие' : 'Statutory', pct: 15, cls: 'seg-chart-3' }]
           : [{ lbl: ru ? 'Семья поровну' : 'Equal Family Split', pct: 100, cls: 'seg-chart-1' }];
 
+      const availMap = buildAvailabilityMap();
+      const childHeirs = heirs.filter((h) => h && (h.is_child === true || String(h.relation_kind || '').toLowerCase() === 'child'));
+      const pf = (state.bundle && state.bundle.portfolio) || {};
+      const cashReserveMinor = Number((pf.total_cash_reserve && pf.total_cash_reserve.minor_units) || 0);
+      const childTrustBtn = childHeirs.length
+        ? gatedActionButton({
+            cmd: 'create_child_trust',
+            label: ru ? 'Траст ребёнку $10K' : 'Create Child Trust $10K',
+            availabilityMap: availMap,
+            status: cashReserveMinor >= 1000000 ? '' : 'need_cash',
+            reason: ru ? 'Требуется не менее $10,000 наличными' : 'Requires at least $10,000 liquid cash',
+            attrs: `data-est-cmd="create_child_trust" data-trust-child="${esc(String(childHeirs[0].entity_id || childHeirs[0].person_id || 0))}"`,
+          })
+        : '';
+      const donateBtn = gatedActionButton({
+        cmd: 'donate_charity',
+        label: ru ? 'Пожертвовать $5K' : 'Donate Charity $5K',
+        availabilityMap: availMap,
+        status: cashReserveMinor >= 500000 ? '' : 'need_cash',
+        reason: ru ? 'Требуется не менее $5,000 наличными' : 'Requires at least $5,000 liquid cash',
+        attrs: 'data-est-cmd="donate_charity"',
+      });
+      const foundationBtn = gatedActionButton({
+        cmd: 'create_foundation',
+        label: ru ? 'Частный фонд $250K' : 'Create Foundation $250K',
+        availabilityMap: availMap,
+        status: cashReserveMinor >= 25000000 ? '' : 'need_cash',
+        reason: ru ? 'Требуется не менее $250,000 ликвидных средств' : 'Requires at least $250,000 liquid cash',
+        attrs: 'data-est-cmd="create_foundation"',
+      });
+
       el.innerHTML = `
         <div class="kpi-strip kpi-strip-4">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val">${esc(m.heirship_label || '—')}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="kpi-val accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="kpi-val-text accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="kpi-val warn">${m.probate_pct || 0}%</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
         </div>
@@ -3269,9 +3331,9 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
             ${m.term_life_active ? `<button class="cmd-btn" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
           </div>
           <div class="action-row divider-top" id="estate-philanthropy-trusts">
-            ${heirs.length ? `<button class="cmd-btn" data-est-cmd="create_child_trust" data-trust-child="${esc(String(heirs[0].entity_id || heirs[0].person_id || 0))}" type="button">${esc(ru ? 'Траст ребёнку $10K' : 'Create Child Trust $10K')}</button>` : ''}
-            <button class="cmd-btn" data-est-cmd="donate_charity" type="button">${esc(ru ? 'Пожертвовать $5K' : 'Donate Charity $5K')}</button>
-            <button class="cmd-btn" data-est-cmd="create_foundation" type="button">${esc(ru ? 'Частный фонд $250K' : 'Create Foundation $250K')}</button>
+            ${childTrustBtn}
+            ${donateBtn}
+            ${foundationBtn}
           </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
           ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)}<span class="meta-inline">${esc(h.relation)}</span></span><span class="muted">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
         </div>`;

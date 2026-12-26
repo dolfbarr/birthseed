@@ -98,22 +98,23 @@ export function openElectionBallotModal(parties, onApply) {
   }
 }
 
-function itemCategoryIcon(cat) {
-  const c = String(cat || '').toLowerCase();
-  if (c.includes('veh') || c.includes('car') || c.includes('auto') || c.includes('moto') || c.includes('boat')) return 'car';
-  if (c.includes('tech') || c.includes('comp') || c.includes('gear') || c.includes('elec')) return 'laptop';
-  if (c.includes('home') || c.includes('furn') || c.includes('appl')) return 'home';
-  if (c.includes('lux') || c.includes('art') || c.includes('watch') || c.includes('jewel')) return 'gem';
-  if (c.includes('youth') || c.includes('toy') || c.includes('sport') || c.includes('hobby')) return 'star';
-  return 'gem';
+function itemCategoryIcon(cat, aisle = '', catId = '') {
+  const s = `${catId || ''} ${aisle || ''} ${cat || ''}`.toLowerCase();
+  if (/veh|car|auto|moto|boat|transport|mobility|транспорт|авто/.test(s)) return 'car';
+  if (/tech_office|tech|comp|gear|elec|снаряж|техник/.test(s)) return 'laptop';
+  if (/home_appliances|home|furn|appl|utility|дом|быт|мебел/.test(s)) return 'home';
+  if (/health|med|здоров|медиц/.test(s)) return 'heart';
+  if (/hobby_fitness|youth|toy|sport|hobby|досуг|хобби|спорт/.test(s)) return 'star';
+  if (/personal_luxury|ultra_luxury|lux|art|watch|jewel|люкс|роскош|коллекц|украш/.test(s)) return 'gem';
+  return 'star';
 }
 
-function itemCategoryBucket(cat) {
-  const c = String(cat || '').toLowerCase();
-  if (c.includes('veh') || c.includes('car') || c.includes('auto') || c.includes('moto')) return 'vehicles';
-  if (c.includes('tech') || c.includes('comp') || c.includes('gear') || c.includes('elec')) return 'tech';
-  if (c.includes('home') || c.includes('furn') || c.includes('appl')) return 'home';
-  if (c.includes('youth') || c.includes('pocket') || c.includes('toy')) return 'youth';
+function itemCategoryBucket(cat, aisle = '', catId = '') {
+  const s = `${catId || ''} ${aisle || ''} ${cat || ''}`.toLowerCase();
+  if (/veh|car|auto|moto|transport|mobility|транспорт|авто/.test(s)) return 'vehicles';
+  if (/tech_office|tech|comp|gear|elec|снаряж|техник/.test(s)) return 'tech';
+  if (/home_appliances|home|furn|appl|utility|дом|быт|мебел/.test(s)) return 'home';
+  if (/hobby_fitness|youth|pocket|toy|sport|hobby|досуг|хобби|спорт/.test(s)) return 'youth';
   return 'luxury';
 }
 
@@ -383,9 +384,13 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     const coalitionBarHTML = parties.length ? `
       <div class="coalition-bar" role="img" aria-label="${esc(ru ? 'Распределение мест в парламенте' : 'Parliamentary seat share')}">
         ${parties.slice(0, 6).map((p, idx) => {
-          const pct = Math.max(4, Math.round((Number(p.seat_share_pct || 0) / totalSeats) * 100));
-          return `<div class="coalition-seg ${seatColors[idx % seatColors.length]}" style="width:${pct}%" title="${esc(p.name)}: ${Number(p.seat_share_pct || 0).toFixed(0)}%"><span>${esc(p.name.slice(0, 12))} ${Number(p.seat_share_pct || 0).toFixed(0)}%</span></div>`;
+          const share = Number(p.seat_share_pct || 0);
+          const pct = Math.max(4, Math.round((share / totalSeats) * 100));
+          return `<div class="coalition-seg ${seatColors[idx % seatColors.length]}" style="width:${pct}%" title="${esc(p.name)}: ${share.toFixed(0)}%">${pct >= 10 ? `<span>${share.toFixed(0)}%</span>` : ''}</div>`;
         }).join('')}
+      </div>
+      <div class="svg-legend-row" id="civic-parliament-legend">
+        ${parties.slice(0, 6).map((p, idx) => `<span class="leg-item"><i class="leg-dot ${seatColors[idx % seatColors.length]}"></i><span>${esc(p.name)}</span> <strong class="num">${Number(p.seat_share_pct || 0).toFixed(0)}%</strong></span>`).join('')}
       </div>` : '';
 
     // Civil Court Card (UP-69)
@@ -533,7 +538,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     const catalog = items.filter((r) => r.group === 'catalog');
     const acqFilter = state.acqFilter || 'all';
     const visibleCatalog = catalog.filter((r) => {
-      const b = itemCategoryBucket(r.category);
+      const b = itemCategoryBucket(r.category, r.store_aisle, r.category_id);
       if (age < 16 && b === 'vehicles') return false;
       if (acqFilter === 'all') return true;
       return b === acqFilter;
@@ -600,7 +605,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
           ${owned.map((r) => `
             <div class="sub-card acq-card ${r.is_heirloom ? 'selected-card' : ''}">
               <div class="kv-row">
-                <strong>${icon(itemCategoryIcon(r.category), 'ico-xs')} ${esc(r.name)}</strong>
+                <strong>${icon(itemCategoryIcon(r.category, r.store_aisle, r.category_id), 'ico-xs')} ${esc(r.name)}</strong>
                 ${r.is_heirloom ? `<span class="pill pill-accent">${esc(ru ? 'Реликвия' : 'Heirloom')}</span>` : `<span class="pill">${esc(r.category_label || locItemCat(r.category))}</span>`}
               </div>
               <div class="muted small-note">${esc(ru ? 'Перепродажа' : 'Resale')}: <strong class="pos">${esc(formatMoney(r.resale))}</strong>${r.upkeep ? ` · ${esc(r.upkeep)}` : ''}</div>
@@ -640,7 +645,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
             return `
             <div class="sub-card acq-card ${r.owned ? 'selected-card' : ''}">
               <div class="kv-row">
-                <strong>${icon(itemCategoryIcon(r.category), 'ico-xs')} ${esc(r.name)}</strong>
+                <strong>${icon(itemCategoryIcon(r.category, r.store_aisle, r.category_id), 'ico-xs')} ${esc(r.name)}</strong>
                 <span class="pill">${esc(r.category_label || locItemCat(r.category))}</span>
               </div>
               <div class="kv-row">

@@ -467,9 +467,18 @@ export function buildBalanceSheetDonutSVG(buckets, totalAssetsMoney) {
       }).join('')
     : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="18" />`;
 
+  const bucketFallback = (b) => {
+    if (b && b.label && String(b.label).trim()) return String(b.label).trim();
+    const id = String((b && b.id) || '').toLowerCase();
+    const map = ru
+      ? { cash: 'Наличные', equities: 'Акции и ETF', bonds_cds: 'Облигации', real_estate: 'Недвижимость', businesses: 'Бизнес', retirement: 'Пенсия', alternatives: 'Инвестиции', collectibles: 'Активы' }
+      : { cash: 'Cash', equities: 'Equities', bonds_cds: 'Bonds & CDs', real_estate: 'Real Estate', businesses: 'Businesses', retirement: 'Retirement', alternatives: 'Alternatives', collectibles: 'Collectibles' };
+    return map[id] || (ru ? 'Активы' : 'Assets');
+  };
+
   const legend = (nonZero.length ? nonZero : indexed).map(({ b, col }) => `
     <div class="donut-leg-row">
-      <span class="leg-item"><i class="leg-dot" style="background:${col}"></i><span class="donut-leg-lbl">${esc(b.label)}</span></span>
+      <span class="leg-item"><i class="leg-dot" style="background:${col}"></i><span class="donut-leg-lbl">${esc(bucketFallback(b))}</span></span>
       <span class="num muted">${Number(b.pct || 0).toFixed(1)}%</span>
       <span class="num bold">${esc(formatCompactMoney(b.amount))}</span>
     </div>`).join('');
@@ -636,7 +645,7 @@ function legendStopsFor(overlay, ru) {
     ['var(--map-ramp-2)', '+2.5–4.5%'],
     ['var(--map-ramp-3)', '+1.0–2.5%'],
     ['var(--map-ramp-4)', '0–1.0%'],
-    ['var(--map-ramp-5)', ru ? 'Спад < 0%' : 'Contraction < 0%'],
+    ['var(--map-ramp-5)', '< 0%'],
   ];
 }
 
@@ -1564,7 +1573,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.1.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.1.1</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

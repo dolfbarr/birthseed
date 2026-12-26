@@ -2,7 +2,7 @@
 
 import { $, state } from './state.js';
 import { esc, formatMoney, renderSkeleton } from './format.js';
-import { icon, humanizeEnum, infoTip } from './i18n_ui.js';
+import { icon, humanizeEnum, infoTip, localizeCountryISO } from './i18n_ui.js';
 
 export function renderCapitalPanel(sub, data, onApply) {
   const wrap = $('capital-content');
@@ -64,7 +64,7 @@ export function renderCapitalPanel(sub, data, onApply) {
     const hasFrozen = Boolean(m.has_frozen_assets) || escrows.length > 0;
     const edgeRows = edges.map((r) => `
       <tr>
-        <td class="bold">${esc(r.from_iso3)} ↔ ${esc(r.to_iso3)}</td>
+        <td class="bold">${esc(localizeCountryISO(r.from_iso3, r.from_iso3, state.lang))} ↔ ${esc(localizeCountryISO(r.to_iso3, r.to_iso3, state.lang))}</td>
         <td>${esc(r.kind_label || humanizeEnum(r.kind))}</td>
         <td class="num">${esc(String(r.strength ?? 0))}</td>
       </tr>`).join('');
@@ -111,7 +111,7 @@ export function renderCapitalPanel(sub, data, onApply) {
         <tr>
           <td class="bold">${esc(r.name)}</td>
           <td>${esc(r.relation_label || humanizeEnum(r.relation))}</td>
-          <td>${esc(r.country_iso3)}</td>
+          <td>${esc(localizeCountryISO(r.country_iso3, r.country_iso3, state.lang))}</td>
           <td class="num">${esc(String(r.fee_bps ?? 0))} ${esc(ru ? 'б.п.' : 'bps')}</td>
           <td class="num">${esc(formatMoney(r.active_monthly))}</td>
           <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? (ru ? 'Заблокировано' : 'Blocked') : (r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open')))}</span></td>

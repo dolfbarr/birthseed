@@ -1062,14 +1062,41 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 		}
 	}
 
+	gdpByISO := make(map[string]float64, 190)
+	if e.Bundle != nil && e.Bundle.WorldEarth != nil {
+		for _, wc := range e.Bundle.WorldEarth.Countries {
+			gdpByISO[strings.ToUpper(wc.ISO3)] = wc.GDPPerCapitaUSD
+		}
+	}
+	for _, c := range wv.Countries {
+		if cEnt := ws.Entities.Get(c.CountryID); cEnt != nil {
+			if cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok && cc.GDPPerCapitaUSD > 0 {
+				gdpByISO[strings.ToUpper(c.ISO3)] = cc.GDPPerCapitaUSD
+			}
+		}
+	}
+
 	visaStatusByISO := make(map[string]string, 190)
 	visaFreeCount := 0
 	if hasActorPC {
+		visaFreeLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.visa_status.visa_free", nil))
 		vm := e.QueryVisaMatrix(lang, VisaMatrixFilter{})
 		for _, r := range vm.Rows {
-			visaStatusByISO[r.ISO3] = r.VisaStatusText
-			if r.VisaStatus == "citizen" || r.VisaStatus == "free_movement" || r.VisaStatus == "visa_free" {
+			iso := strings.ToUpper(r.ISO3)
+			switch r.VisaStatus {
+			case modern.VisaStatusHome, modern.VisaStatusDomestic, modern.VisaStatusFreeMove:
+				visaStatusByISO[iso] = r.VisaStatusText
 				visaFreeCount++
+			case modern.VisaStatusActiveVisa, modern.VisaStatusSanctioned:
+				visaStatusByISO[iso] = r.VisaStatusText
+			default:
+				needsTouristVisa, _, blocked := modern.RequiresTouristVisa(passports, iso, gdpByISO[iso])
+				if !needsTouristVisa && !blocked {
+					visaStatusByISO[iso] = visaFreeLbl
+					visaFreeCount++
+				} else {
+					visaStatusByISO[iso] = r.VisaStatusText
+				}
 			}
 		}
 	}
@@ -2589,14 +2616,23 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["owned_count"] = len(it.OwnedItems)
 		out.Meta["catalog_count"] = len(it.Catalog)
 		for _, ow := range it.OwnedItems {
+			catID := ""
+			if e.Bundle != nil {
+				if def, okDef := e.Bundle.Items[ow.DefID]; okDef {
+					catID = def.Category
+				}
+			}
 			out.Items = append(out.Items, map[string]any{
-				"group":     "owned",
-				"entity_id": wire.NewEntityIDStr(ow.EntityID),
-				"def_id":    ow.DefID,
-				"name":      ow.Name,
-				"category":  ow.CategoryText,
-				"resale":    e.WireMoney(ow.ResaleLocal, it.CashCurrency),
-				"upkeep":    ow.UpkeepText,
+				"group":       "owned",
+				"entity_id":   wire.NewEntityIDStr(ow.EntityID),
+				"def_id":      ow.DefID,
+				"name":        ow.Name,
+				"category":    ow.CategoryText,
+				"category_id": catID,
+				"store_aisle": ow.StoreAisle,
+				"is_heirloom": ow.IsHeirloom,
+				"resale":      e.WireMoney(ow.ResaleLocal, it.CashCurrency),
+				"upkeep":      ow.UpkeepText,
 			})
 		}
 		for _, cat := range it.Catalog {
@@ -2609,11 +2645,19 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 					RequiredCcy:   it.CashCurrency,
 				})
 			}
+			catID := ""
+			if e.Bundle != nil {
+				if def, okDef := e.Bundle.Items[cat.DefID]; okDef {
+					catID = def.Category
+				}
+			}
 			out.Items = append(out.Items, map[string]any{
 				"group":       "catalog",
 				"def_id":      cat.DefID,
 				"name":        cat.Name,
 				"category":    cat.CategoryText,
+				"category_id": catID,
+				"store_aisle": cat.StoreAisle,
 				"price":       e.WireMoney(cat.PriceLocal, it.CashCurrency),
 				"upkeep":      e.WireMoney(cat.UpkeepLocal, it.CashCurrency),
 				"owned":       cat.AlreadyOwned,

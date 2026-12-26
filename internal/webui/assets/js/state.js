@@ -426,5 +426,33 @@ export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress,
   };
   if (existing >= 0) state.historyPts[existing] = pt;
   else state.historyPts.push(pt);
+  state.historyPts.sort((a, b) => Number(a.tick || 0) - Number(b.tick || 0));
   if (state.historyPts.length > 240) state.historyPts = state.historyPts.slice(-240);
+}
+
+export function mergeHistoryPts(incomingPts) {
+  if (!Array.isArray(incomingPts) || !incomingPts.length) return;
+  const byTick = new Map();
+  for (const pt of (state.historyPts || [])) {
+    if (pt && Number.isFinite(Number(pt.tick))) byTick.set(Number(pt.tick), { ...pt });
+  }
+  for (const raw of incomingPts) {
+    if (!raw || !Number.isFinite(Number(raw.tick))) continue;
+    const tick = Number(raw.tick);
+    const prev = byTick.get(tick) || {};
+    byTick.set(tick, {
+      tick,
+      date: raw.date || prev.date || '',
+      nw: raw.nw !== undefined && Number.isFinite(Number(raw.nw)) ? Number(raw.nw) : (prev.nw || 0),
+      hp: raw.hp !== undefined && Number.isFinite(Number(raw.hp)) ? Number(raw.hp) : (prev.hp || 0),
+      st: raw.st !== undefined && Number.isFinite(Number(raw.st)) ? Number(raw.st) : (prev.st || 0),
+      income: raw.income !== undefined ? Number(raw.income) : (prev.income || 0),
+      expenses: raw.expenses !== undefined ? Number(raw.expenses) : (prev.expenses || 0),
+      passive: raw.passive !== undefined ? Number(raw.passive) : (prev.passive || 0),
+      debt: raw.debt !== undefined ? Number(raw.debt) : (prev.debt || 0),
+    });
+  }
+  state.historyPts = Array.from(byTick.values())
+    .sort((a, b) => Number(a.tick || 0) - Number(b.tick || 0))
+    .slice(-240);
 }
