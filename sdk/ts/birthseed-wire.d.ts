@@ -250,6 +250,7 @@ export interface InterruptDTO {
   story_id?: string;
   actor_id?: EntityIDStr;
   dismiss_ok?: boolean;
+  autopilot_pause_reason?: LocalizedText | null;
 }
 
 export interface LaunchOptionsDTO {
@@ -903,6 +904,7 @@ export interface VitalStatusDTO {
   stress_monthly_drivers?: VitalContributorDTO[];
   buffer_sources?: VitalContributorDTO[];
   efficiency_drivers?: VitalContributorDTO[];
+  bandwidth_cap_drivers?: VitalContributorDTO[];
   health_modifiers?: VitalModDTO[];
   stress_modifiers?: VitalModDTO[];
   active_traumas?: VitalTraumaDTO[];

@@ -275,6 +275,11 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		prevLifeRU.GuaranteedDeltas[0].Before != "Умеренный" || prevLifeRU.GuaranteedDeltas[0].After != "Комфортный" {
 		t.Fatalf("expected localized RU lifestyle preview, got %+v", prevLifeRU.GuaranteedDeltas)
 	}
+	// Activate Job Search explicitly after earlier job-offer hire cleared stale vacancies (SA-67).
+	huntRaw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: true})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: huntRaw}); err != nil {
+		t.Fatalf("activate job search: %v", err)
+	}
 	chBoard := eng.QueryCharacter("en")
 	if len(chBoard.Careers) == 0 || len(chBoard.Careers) > 6 {
 		t.Fatalf("expected active Job Search board to show 1..6 discovered vacancies (not all 24), got %d", len(chBoard.Careers))
