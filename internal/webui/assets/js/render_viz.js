@@ -30,6 +30,60 @@ function rgbHex(r, g, b) {
   return String.fromCharCode(35) + h(r) + h(g) + h(b);
 }
 
+const DISPLAY_CCY_SYMBOLS = {
+  usd: '$',
+  eur: '€',
+  gbp: '£',
+  rub: '₽',
+  jpy: '¥',
+  cny: '¥',
+  chf: 'CHF ',
+  cad: 'CA$',
+  aud: 'A$',
+  krw: '₩',
+  inr: '₹',
+  brl: 'R$',
+  pln: 'zł',
+  try: '₺',
+  sek: 'kr',
+  nok: 'kr',
+};
+
+export function activeDisplayCurrencySymbol(moneyOrMeta = null) {
+  const pickSym = (obj) => {
+    if (!obj || typeof obj !== 'object') return '';
+    if (obj.display && typeof obj.display.symbol === 'string' && obj.display.symbol.trim()) {
+      return obj.display.symbol.trim();
+    }
+    if (typeof obj.symbol === 'string' && obj.symbol.trim()) {
+      return obj.symbol.trim();
+    }
+    if (typeof obj.currency_symbol === 'string' && obj.currency_symbol.trim()) {
+      return obj.currency_symbol.trim();
+    }
+    if (typeof obj.formatted === 'string') {
+      const m = obj.formatted.trim().match(/^[-+]?\s*([^\d\s.,-]+)/);
+      if (m && m[1]) return m[1];
+    }
+    return '';
+  };
+  const direct = pickSym(moneyOrMeta);
+  if (direct) return direct;
+  const b = state && state.bundle;
+  if (b) {
+    const ov = b.overview || {};
+    const pf = b.portfolio || {};
+    const fromBundle = pickSym(ov.cash_reserve)
+      || pickSym(ov.net_worth_reserve)
+      || pickSym(pf.net_worth_reserve)
+      || pickSym(pf.total_cash_reserve);
+    if (fromBundle) return fromBundle;
+  }
+  const code = String((state && state.displayCurrency) || '').toLowerCase();
+  if (code && DISPLAY_CCY_SYMBOLS[code]) return DISPLAY_CCY_SYMBOLS[code];
+  return '$';
+}
+
 // 1. Compact Left-Rail Sparkline (40px single-series emerald area curve matching Stitch 1:1)
 export function buildCompactSparklineSVG(pts, opts = {}) {
   if (!pts || !pts.length) {
@@ -83,26 +137,30 @@ export function buildFullTrajectorySVG(pts, rangeOrHorizon = '5y', meta = {}) {
     const birthTick = Number((meta && meta.birth_tick) || 0);
     const inhTick = Number((meta && meta.inherited_tick) || 0);
     let cutoff = 0;
-    if (hKey === '1y' || hKey === 'year') cutoff = Math.max(0, curTick - 12);
+    if (hKey === '1m' || hKey === 'month') cutoff = Math.max(0, curTick - 1);
+    else if (hKey === 'ytd') cutoff = Math.max(0, curTick - ((curTick % 12) || 12));
+    else if (hKey === '1y' || hKey === 'year') cutoff = Math.max(0, curTick - 12);
     else if (hKey === '2y') cutoff = Math.max(0, curTick - 24);
     else if (hKey === '5y') cutoff = Math.max(0, curTick - 60);
     else if (hKey === 'inheritance') cutoff = Math.max(0, inhTick);
-    else if (hKey === 'birth' || hKey === 'all') cutoff = Math.max(0, birthTick);
+    else if (hKey === 'birth' || hKey === 'life' || hKey === 'all') cutoff = Math.max(0, birthTick);
     const filtered = allPts.filter((p) => Number(p.tick || 0) >= cutoff);
     sliced = filtered.length >= 2 ? filtered : allPts;
   }
   if (sliced.length < 2) {
     return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
   }
-  const w = 640;
-  const h = 190;
-  const leftG = 64;
-  const rightG = 16;
-  const topG = 14;
+  const w = 780;
+  const h = 215;
+  const leftG = 78;
+  const rightG = 20;
+  const topG = 16;
   const botG = 28;
   const plotW = w - leftG - rightG;
   const plotH = h - topG - botG;
 
+  const sym = activeDisplayCurrencySymbol(meta);
+  const ru = state.lang === 'ru';
   const vals = sliced.map((p) => Number(p.nw || 0) / 100);
   const incVals = sliced.map((p) => Number(p.income || 0) * 12 / 100);
   const expVals = sliced.map((p) => Number(p.expenses || 0) * 12 / 100);
@@ -117,9 +175,9 @@ export function buildFullTrajectorySVG(pts, rangeOrHorizon = '5y', meta = {}) {
   const fmtAxis = (n) => {
     const abs = Math.abs(n);
     const s = n < 0 ? '-' : '';
-    if (abs >= 1e6) return `${s}$${(abs / 1e6).toFixed(1)}M`;
-    if (abs >= 1e3) return `${s}$${Math.round(abs / 1e3)}k`;
-    return `${s}$${Math.round(abs)}`;
+    if (abs >= 1e6) return `${s}${sym}${(abs / 1e6).toFixed(1)}${ru ? ' млн' : 'M'}`;
+    if (abs >= 1e3) return `${s}${sym}${Math.round(abs / 1e3)}${ru ? ' тыс.' : 'k'}`;
+    return `${s}${sym}${Math.round(abs)}`;
   };
 
   const gridLines = [0, 0.5, 1].map((frac) => {
@@ -256,49 +314,46 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
   if (!rightRaw.length) rightRaw.push({ label: ru ? 'Баланс' : 'Balance', value: Math.max(1, totalIn), color: 'var(--positive)', isSavings: true });
 
   const W = 820;
-  const H = 236;
-  const topY = 24;
-  const usableH = 192;
-  const gap = 8;
-  const xL = 152;
+  const minNodeH = 30;
+  const gap = 10;
+  const maxNodes = Math.max(leftRaw.length, rightRaw.length, 1);
+  const topY = deficit > 0 ? 40 : 28;
+  const usableH = Math.max(196, maxNodes * (minNodeH + gap) + 12);
+  const H = topY + usableH + 18;
+  const xL = 164;
   const nodeW = 12;
-  const xC = 356;
+  const xC = 374;
   const hubW = 14;
-  const xR = 572;
+  const xR = 576;
 
   const layoutColumn = (nodes, totalVal) => {
     const totalGaps = Math.max(0, nodes.length - 1) * gap;
-    const avail = Math.max(60, usableH - totalGaps);
+    const minTotal = nodes.length * minNodeH + totalGaps;
+    const colH = Math.max(usableH, minTotal);
+    const extraAvail = Math.max(0, colH - minTotal);
     const denom = Math.max(1, totalVal);
     let y = topY;
-    const placed = nodes.map((n) => {
-      const h = Math.max(14, (n.value / denom) * avail);
+    return nodes.map((n) => {
+      const h = minNodeH + (n.value / denom) * extraAvail;
       const out = { ...n, y, h };
       y += h + gap;
       return out;
     });
-    const used = y - gap - topY;
-    if (used > usableH) {
-      const scale = usableH / used;
-      let sy = topY;
-      return placed.map((p) => {
-        const sh = Math.max(10, p.h * scale);
-        const out = { ...p, y: sy, h: sh };
-        sy += sh + gap * scale;
-        return out;
-      });
-    }
-    return placed;
   };
 
-  const flowPool = Math.max(totalIn, totalOut, 1);
+  const flowPool = Math.max(totalIn + deficit, totalOut, 1);
   const leftNodes = layoutColumn(leftRaw, leftRaw.reduce((a, b) => a + b.value, 0));
   const rightNodes = layoutColumn(rightRaw, rightRaw.reduce((a, b) => a + b.value, 0));
-  const hubH = Math.max(60, Math.min(usableH, Math.max(
+  const colBottom = Math.max(
+    leftNodes.length ? leftNodes[leftNodes.length - 1].y + leftNodes[leftNodes.length - 1].h : topY + 60,
+    rightNodes.length ? rightNodes[rightNodes.length - 1].y + rightNodes[rightNodes.length - 1].h : topY + 60,
+  );
+  const finalH = Math.max(H, Math.ceil(colBottom + 18));
+  const hubH = Math.max(64, Math.min(colBottom - topY, Math.max(
     leftNodes.reduce((a, b) => a + b.h, 0),
     rightNodes.reduce((a, b) => a + b.h, 0),
   )));
-  const hubY = topY + (usableH - hubH) / 2;
+  const hubY = topY + Math.max(0, (colBottom - topY - hubH) / 2);
 
   const ribbon = (x1, y1a, y1b, x2, y2a, y2b, col, op = '0.20') => {
     const mx = ((x1 + x2) / 2).toFixed(1);
@@ -327,8 +382,8 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
     const midY = n.y + n.h / 2;
     return `
       <rect x="${xL}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
-      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600">${esc(n.label)}</text>
-      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))}</text>`;
+      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600" class="sankey-node-lbl">${esc(n.label)}</text>
+      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="sankey-node-val">${esc(fmtVal(n.value))}</text>`;
   }).join('');
 
   const rightRects = rightNodes.map((n) => {
@@ -337,20 +392,27 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
     const txtFill = n.isSavings ? 'var(--positive)' : 'var(--text)';
     return `
       <rect x="${xR}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
-      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600">${esc(n.label)}</text>
-      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))} (${pct}%)</text>`;
+      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600" class="sankey-node-lbl">${esc(n.label)}</text>
+      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="sankey-node-val">${esc(fmtVal(n.value))} (${pct}%)</text>`;
   }).join('');
 
-  const hubTitle = `${ru ? 'Поток' : 'Earned'} ${fmtVal(totalIn)}`;
+  const hubTitle = deficit > 0
+    ? `${ru ? 'Поток' : 'Total Flow'} ${fmtVal(flowPool)}`
+    : `${ru ? 'Поток' : 'Earned'} ${fmtVal(totalIn)}`;
+  const hubSub = deficit > 0
+    ? (ru ? `Доход ${fmtVal(totalIn)} · Из сбер. ${fmtVal(deficit)}` : `Income ${fmtVal(totalIn)} · Savings ${fmtVal(deficit)}`)
+    : '';
+  const hubTitleY = hubSub ? Math.max(13, hubY - 20) : Math.max(14, hubY - 8);
 
   return `
     <div class="sankey-wrap">
-      <svg viewBox="0 0 ${W} ${H}" class="sankey-svg" role="img" aria-label="${esc(t('money.sankey_title'))}">
+      <svg viewBox="0 0 ${W} ${finalH}" class="sankey-svg" role="img" aria-label="${esc(t('money.sankey_title'))}">
         ${leftRibbons}
         ${rightRibbons}
         ${leftRects}
         <rect x="${xC}" y="${hubY.toFixed(1)}" width="${hubW}" height="${hubH.toFixed(1)}" rx="3" fill="var(--text)" />
-        <text x="${xC + hubW / 2}" y="${Math.max(14, hubY - 7).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="sankey-num">${esc(hubTitle)}</text>
+        <text x="${xC + hubW / 2}" y="${hubTitleY.toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="sankey-node-val">${esc(hubTitle)}</text>
+        ${hubSub ? `<text x="${xC + hubW / 2}" y="${(hubTitleY + 13).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="9.5" class="sankey-node-val">${esc(hubSub)}</text>` : ''}
         ${rightRects}
       </svg>
     </div>`;
@@ -446,6 +508,30 @@ const MAP_REGION_VIEWS = {
 function choroplethColorFor(c, overlay) {
   if (!c) return 'var(--surface-2)';
   // Token-driven choropleth ramp (automatically respects all 6 themes including okabe-ito & high_contrast)
+  if (overlay === 'visa') {
+    const vs = String(c.visa_status || '').toLowerCase();
+    if (vs.includes('citizen') || vs.includes('home') || vs.includes('граждан') || vs.includes('дом') || vs.includes('без виз') || vs.includes('visa-free') || vs.includes('visa_free') || vs.includes('eu')) {
+      return 'var(--map-ramp-1)';
+    }
+    if (vs.includes('active') || vs.includes('held') || vs.includes('permit') || vs.includes('оформ') || vs.includes('внж') || vs.includes('пмж')) {
+      return 'var(--map-ramp-2)';
+    }
+    if (vs.includes('e-visa') || vs.includes('eta') || vs.includes('arrival') || vs.includes('электр')) {
+      return 'var(--map-ramp-3)';
+    }
+    if (vs.includes('closed') || vs.includes('restrict') || vs.includes('ban') || vs.includes('закр') || vs.includes('огран')) {
+      return 'var(--negative)';
+    }
+    return 'var(--map-ramp-4)';
+  }
+  if (overlay === 'col') {
+    const col = Number(c.col_index || 60);
+    if (col < 45) return 'var(--map-ramp-1)';
+    if (col < 68) return 'var(--map-ramp-2)';
+    if (col < 92) return 'var(--map-ramp-3)';
+    if (col < 115) return 'var(--map-ramp-4)';
+    return 'var(--map-ramp-5)';
+  }
   if (overlay === 'inflation') {
     const v = Number(c.inflation || 0) * 100;
     if (v <= 2.2) return 'var(--map-ramp-1)';
@@ -480,6 +566,12 @@ function choroplethColorFor(c, overlay) {
 
 export function formatMapMetricLabel(c, overlay, ru) {
   if (!c) return '';
+  if (overlay === 'visa') {
+    return c.visa_status || (ru ? 'Требуется виза' : 'Visa Required');
+  }
+  if (overlay === 'col') {
+    return `${ru ? 'Стоимость жизни' : 'CoL Index'} ${Math.round(Number(c.col_index || 60))}`;
+  }
   if (overlay === 'inflation') {
     return `${ru ? 'Инфляция' : 'Inflation'} ${(Number(c.inflation || 0) * 100).toFixed(1)}%`;
   }
@@ -494,6 +586,24 @@ export function formatMapMetricLabel(c, overlay, ru) {
 }
 
 function legendStopsFor(overlay, ru) {
+  if (overlay === 'visa') {
+    return [
+      ['var(--map-ramp-1)', ru ? 'Без виз / Дом' : 'Visa-Free / Home'],
+      ['var(--map-ramp-2)', ru ? 'Есть виза / ВНЖ' : 'Visa / Permit Held'],
+      ['var(--map-ramp-3)', ru ? 'e-Visa / По прилёте' : 'e-Visa / eTA'],
+      ['var(--map-ramp-4)', ru ? 'Нужна виза' : 'Visa Required'],
+      ['var(--negative)', ru ? 'Ограничено' : 'Restricted'],
+    ];
+  }
+  if (overlay === 'col') {
+    return [
+      ['var(--map-ramp-1)', '< 45'],
+      ['var(--map-ramp-2)', '45–67'],
+      ['var(--map-ramp-3)', '68–91'],
+      ['var(--map-ramp-4)', '92–114'],
+      ['var(--map-ramp-5)', '115+'],
+    ];
+  }
   if (overlay === 'inflation') {
     return [
       ['var(--map-ramp-1)', '<= 2.2%'],
@@ -559,10 +669,10 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
     const stroke = isSel ? 'var(--text)' : isLived ? 'var(--accent)' : 'var(--canvas)';
     const strokeW = isSel ? '1.8' : isLived ? '1.1' : '0.55';
     const title = c
-      ? `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
+      ? `${c.name} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
       : iso;
     const interactiveAttrs = c
-      ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)} · ${esc(iso)}"`
+      ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}"`
       : `class="map-country is-empty"`;
     return `<path ${interactiveAttrs} d="${d}" fill="${fill}" fill-opacity="${fillOp}" stroke="${stroke}" stroke-width="${strokeW}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></path>`;
   }).join('');
@@ -575,8 +685,23 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
     const isLived = livedSet.has(iso) || iso === birthISO || iso === currentISO;
     const fill = choroplethColorFor(c, overlay);
     const r = isSel ? 5.2 : isLived ? 4.2 : 3.1;
-    const title = `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)}`;
-    return `<circle class="map-micro${isSel ? ' is-selected' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)} · ${esc(iso)}" cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${fill}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? '1.8' : '0.9'}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></circle>`;
+    const title = `${c.name} · ${formatMapMetricLabel(c, overlay, ru)}`;
+    return `<circle class="map-micro${isSel ? ' is-selected' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}" cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${fill}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? '1.8' : '0.9'}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></circle>`;
+  }).join('');
+
+  // Geopolitical alert markers (Stitch world_atlas_planners_light.html · PT-64)
+  const explicitAlerts = Array.isArray(migMeta.alert_isos) ? migMeta.alert_isos : [];
+  const lowStabAlerts = (countries || [])
+    .filter((c) => c && c.iso3 && Number(c.stability || 100) > 0 && Number(c.stability || 100) < 38)
+    .slice(0, 10)
+    .map((c) => c.iso3);
+  const alertISOs = Array.from(new Set([...explicitAlerts, ...lowStabAlerts])).slice(0, 12);
+  const alertMarkersSVG = alertISOs.map((iso) => {
+    const pt = WORLD_COUNTRY_CENTROIDS[iso];
+    if (!pt) return '';
+    const c = byISO.get(iso);
+    const lbl = c ? `${c.name} · ${ru ? 'Геополитический риск' : 'Geopolitical Alert'}` : (ru ? 'Геополитический риск' : 'Geopolitical Alert');
+    return `<circle class="map-alert-marker" data-map-iso="${esc(iso)}" cx="${pt[0]}" cy="${pt[1]}" r="4.2" fill="var(--secondary)" stroke="var(--surface)" stroke-width="1.2" vector-effect="non-scaling-stroke"><title>${esc(lbl)}</title></circle>`;
   }).join('');
 
   const arcsSVG = migArcs.map((arc) => {
@@ -617,7 +742,7 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
   const stops = legendStopsFor(overlay, ru);
   const selObj = byISO.get(selectedISO3);
   const initialHint = selObj
-    ? `${selObj.name} · ${selObj.iso3} · ${formatMapMetricLabel(selObj, overlay, ru)}`
+    ? `${selObj.name} · ${formatMapMetricLabel(selObj, overlay, ru)}`
     : (ru ? 'Наведите на любую из 186 стран или нажмите для выбора' : 'Hover or click any of 186 countries to inspect');
 
   return `
@@ -639,11 +764,13 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
           ${graticuleSVG}
           <g class="map-countries-layer">${countryPolysSVG}</g>
           <g class="map-micros-layer">${microMarkersSVG}</g>
+          <g class="map-alerts-layer">${alertMarkersSVG}</g>
           <g class="map-arcs-layer">${arcsSVG}</g>
           ${pinMarkers.join('')}
         </svg>
         <div class="map-docked-legend">
           ${stops.map(([col, lbl]) => `<span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
+          ${alertISOs.length ? `<span class="leg-item"><i class="leg-dot leg-dot-alert"></i>${esc(ru ? 'Риск' : 'Alert')}</span>` : ''}
         </div>
       </div>
     </div>`;
@@ -728,8 +855,7 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
       const iso = target.dataset.mapIso;
       const c = byISO.get(iso);
       if (c) {
-        const badge = c.active ? (ru ? 'Живая симуляция' : 'Live Sim') : (ru ? 'Каталог 186' : 'World Catalog');
-        pill.textContent = `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)} · ${badge}`;
+        pill.textContent = `${c.name} · ${formatMapMetricLabel(c, overlay, ru)}`;
       }
     }
     if (!drag) return;
@@ -764,129 +890,439 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
   });
 }
 
-// 6. Real Multi-Generation Interactive SVG Family Tree (UP-40) with Couple Brackets, Dashed Ex-Partner Links & Clickable Nodes -> Person Dossier (UP-39)
+// 6. True Genealogical Nuclear-Couple SVG Family Tree (PT-45 / UP-40)
+// - Nuclear couples [P1]==[P2] strictly adjacent with horizontal marriage bar (never split by age sorting)
+// - Children & cousins positioned beneath their actual parent couple/parent unit (paternal left, maternal right)
+// - Distinct vertical lane midY per nuclear family unit (ZERO shared horizontal "Alabama" bus!)
+// - Full-width subtle top generation band headers above each tier (ZERO text-vs-node overlap!)
 export function buildFamilyTreeHTML(treeData) {
   const ru = state.lang === 'ru';
-  const nodes = (treeData && treeData.items) || [];
+  const rawNodes = (treeData && treeData.items) || [];
   const meta = (treeData && treeData.meta) || {};
   const edges = Array.isArray(meta.edges) ? meta.edges : [];
-  if (!nodes.length) {
+  if (!rawNodes.length) {
     return `<p class="muted small-note">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
   }
 
+  const nodeIdOf = (n, fallback = '') => String(n.entity_id || n.person_id || fallback);
+  const nodeById = new Map();
+  const tierById = new Map();
   const byTier = new Map();
-  nodes.forEach((n) => {
-    const k = Number(n.tier || 0);
-    if (!byTier.has(k)) byTier.set(k, { label: n.tier_label || (ru ? `Поколение ${k}` : `Gen ${k}`), list: [] });
-    byTier.get(k).list.push(n);
+
+  rawNodes.forEach((n, idx) => {
+    const id = nodeIdOf(n, `n-${idx}`);
+    const tKey = Number(n.tier || 0);
+    nodeById.set(id, { ...n, _id: id });
+    tierById.set(id, tKey);
+    if (!byTier.has(tKey)) {
+      byTier.set(tKey, { label: n.tier_label || (ru ? `Поколение ${tKey}` : `Generation ${tKey}`), list: [] });
+    }
+    byTier.get(tKey).list.push(nodeById.get(id));
   });
-  const sortedTiers = Array.from(byTier.keys()).sort((a, b) => a - b);
 
-  const nodeW = 164;
-  const nodeH = 60;
-  const gapX = 24;
-  const tierH = 104;
-  const padL = 132;
-  const padR = 24;
-  const padT = 18;
-  const maxCols = Math.max(1, ...sortedTiers.map((k) => byTier.get(k).list.length));
-  const svgW = Math.max(680, padL + maxCols * (nodeW + gapX) + padR);
-  const svgH = Math.max(160, padT + sortedTiers.length * tierH + 16);
-
-  const posById = new Map();
-  const tierLabelsSVG = [];
-  const nodesSVG = [];
-
-  sortedTiers.forEach((tierKey, tIdx) => {
-    const g = byTier.get(tierKey);
-    const y = padT + tIdx * tierH;
-    tierLabelsSVG.push(
-      `<text x="14" y="${y + nodeH / 2 + 4}" fill="var(--muted-2)" font-size="9.5" font-weight="600" class="ftree-gen-lbl">${esc(String(g.label).toUpperCase())}</text>`,
-    );
-    const rowW = g.list.length * nodeW + Math.max(0, g.list.length - 1) * gapX;
-    const startX = padL + Math.max(0, (svgW - padL - padR - rowW) / 2);
-    g.list.forEach((n, idx) => {
-      const x = startX + idx * (nodeW + gapX);
-      const idStr = String(n.entity_id || n.person_id || `${tierKey}-${idx}`);
-      posById.set(idStr, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, node: n });
-
-      const isSelf = Boolean(n.is_active);
-      const isDeceased = n.alive === false;
-      const stroke = isSelf ? 'var(--accent)' : isDeceased ? 'var(--border)' : 'var(--border-control)';
-      const strokeW = isSelf ? '1.8' : '1.15';
-      const fill = isSelf ? 'var(--positive-bg)' : isDeceased ? 'var(--surface-2)' : 'var(--surface)';
-      const dash = isDeceased ? ' stroke-dasharray="4 2"' : '';
-      const lifeLine = isDeceased
-        ? `${n.birth_year || '?'}–${n.death_year || '?'}`
-        : formatAge(n.age_years || 0, state.lang);
-      const subTxt = `${n.relation_text || n.relation || ''} · ${lifeLine}`;
-      const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
-      const trunc = (s, max) => (s && s.length > max ? `${s.slice(0, max - 1)}…` : (s || ''));
-      const pidVal = n.entity_id || n.person_id;
-      const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
-
-      nodesSVG.push(`
-        <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} role="button" tabindex="0" aria-label="${esc(n.name || '')}">
-          <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
-          <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 20))}</text>
-          <text x="${(x + 10).toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-num">${esc(trunc(subTxt, 24))}</text>
-          ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 51).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 24))}</text>` : ''}
-        </g>`);
+  // Sort tiers top-down: grandparents -> parents -> self -> children
+  // Note: Engine emits grandparents as lowest/highest tier depending on convention;
+  // verify direction using parent_ids / parent_child edges so parents ALWAYS render above children!
+  let sortedTiers = Array.from(byTier.keys()).sort((a, b) => a - b);
+  let parentAboveScore = 0;
+  nodeById.forEach((n) => {
+    const cTier = tierById.get(n._id);
+    (Array.isArray(n.parent_ids) ? n.parent_ids : []).forEach((pid) => {
+      const pTier = tierById.get(String(pid));
+      if (pTier !== undefined && pTier !== cTier) {
+        parentAboveScore += pTier < cTier ? 1 : -1;
+      }
     });
   });
-
-  // Render genealogical connector edges (couple brackets, dashed ex-partners, parent-child branches)
-  const edgesSVG = [];
-  const drawnPairs = new Set();
-
-  const drawCouple = (a, b, kind) => {
-    if (!a || !b) return;
-    const key = [a.cx, b.cx, a.cy, b.cy].sort().join(':');
-    if (drawnPairs.has(`c:${key}`)) return;
-    drawnPairs.add(`c:${key}`);
-    const isEx = kind === 'ex_partner' || kind === 'ex_spouse';
-    const col = isEx ? 'var(--secondary)' : (a.node.is_active || b.node.is_active ? 'var(--accent)' : 'var(--border-control)');
-    const dash = isEx ? ' stroke-dasharray="4 3"' : '';
-    if (Math.abs(a.y - b.y) < 10) {
-      const yB = a.y + nodeH + 12;
-      edgesSVG.push(`<path d="M ${a.cx.toFixed(1)} ${(a.y + nodeH).toFixed(1)} L ${a.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${(b.y + nodeH).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.6"${dash} />`);
-    } else {
-      edgesSVG.push(`<line x1="${a.cx.toFixed(1)}" y1="${a.cy.toFixed(1)}" x2="${b.cx.toFixed(1)}" y2="${b.cy.toFixed(1)}" stroke="${col}" stroke-width="1.4"${dash} />`);
+  edges.forEach((ed) => {
+    const k = String(ed.kind || '');
+    if (k === 'parent_child' || k === 'parent') {
+      const aT = tierById.get(String(ed.from_id || ''));
+      const bT = tierById.get(String(ed.to_id || ''));
+      if (aT !== undefined && bT !== undefined && aT !== bT) {
+        parentAboveScore += aT < bT ? 1 : -1;
+      }
     }
+  });
+  if (parentAboveScore < 0) {
+    sortedTiers = sortedTiers.reverse();
+  }
+  const tierOrderIdx = new Map(sortedTiers.map((tKey, i) => [tKey, i]));
+
+  // Build parent->child map & spouse/partner pairs strictly within same tier
+  const parentsOf = new Map();
+  const addParentLink = (parentId, childId) => {
+    const pid = String(parentId || '');
+    const cid = String(childId || '');
+    if (!nodeById.has(pid) || !nodeById.has(cid) || pid === cid) return;
+    if ((tierOrderIdx.get(tierById.get(pid)) ?? 0) >= (tierOrderIdx.get(tierById.get(cid)) ?? 0)) return;
+    if (!parentsOf.has(cid)) parentsOf.set(cid, new Set());
+    parentsOf.get(cid).add(pid);
   };
 
-  const drawParentChild = (p, c) => {
-    if (!p || !c) return;
-    const key = `pc:${p.cx}:${p.y}->${c.cx}:${c.y}`;
-    if (drawnPairs.has(key)) return;
-    drawnPairs.add(key);
-    const y1 = p.y + nodeH;
-    const y2 = c.y;
-    const midY = y1 + (y2 - y1) * 0.52;
-    edgesSVG.push(`<path d="M ${p.cx.toFixed(1)} ${y1.toFixed(1)} L ${p.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="var(--border-control)" stroke-width="1.35" />`);
+  const spousePartnerOf = new Map();
+  const exPartners = [];
+  const registerCouple = (aId, bId) => {
+    const a = String(aId || '');
+    const b = String(bId || '');
+    if (!nodeById.has(a) || !nodeById.has(b) || a === b) return;
+    if (tierById.get(a) !== tierById.get(b)) return;
+    if (!spousePartnerOf.has(a) && !spousePartnerOf.has(b)) {
+      spousePartnerOf.set(a, b);
+      spousePartnerOf.set(b, a);
+    }
   };
 
   edges.forEach((ed) => {
-    const a = posById.get(String(ed.from_id || ''));
-    const b = posById.get(String(ed.to_id || ''));
-    if (!a || !b) return;
+    const a = String(ed.from_id || '');
+    const b = String(ed.to_id || '');
     const k = String(ed.kind || '');
-    if (k === 'spouse' || k === 'partner' || k === 'ex_partner' || k === 'ex_spouse') {
-      drawCouple(a, b, k);
-    } else if (k === 'parent_child') {
-      if (a.y <= b.y) drawParentChild(a, b);
-      else drawParentChild(b, a);
+    if (k === 'spouse' || k === 'partner') {
+      registerCouple(a, b);
+    } else if (k === 'ex_partner' || k === 'ex_spouse') {
+      if (nodeById.has(a) && nodeById.has(b)) exPartners.push([a, b, k]);
+    } else if (k === 'parent_child' || k === 'parent') {
+      const aIdx = tierOrderIdx.get(tierById.get(a));
+      const bIdx = tierOrderIdx.get(tierById.get(b));
+      if (aIdx !== undefined && bIdx !== undefined) {
+        if (aIdx < bIdx) addParentLink(a, b);
+        else if (bIdx < aIdx) addParentLink(b, a);
+      }
     }
   });
 
-  // Also synthesize parent-child connectors from node.parent_ids when explicit edges are sparse
-  nodes.forEach((n) => {
-    const childPos = posById.get(String(n.entity_id || ''));
-    const pids = Array.isArray(n.parent_ids) ? n.parent_ids : [];
-    pids.forEach((pid) => {
-      const parentPos = posById.get(String(pid));
-      if (parentPos && childPos) drawParentChild(parentPos, childPos);
+  nodeById.forEach((n) => {
+    const pids = Array.isArray(n.parent_ids) ? n.parent_ids.map(String).filter((id) => nodeById.has(id)) : [];
+    pids.forEach((pid) => addParentLink(pid, n._id));
+    if (pids.length === 2) {
+      registerCouple(pids[0], pids[1]);
+    }
+  });
+
+  // Determine paternal (left) vs maternal (right) branch hints from relation tags
+  const branchWeightOf = (n) => {
+    const rel = String(n.relation || n.relation_text || '').toLowerCase();
+    if (rel.includes('paternal') || rel.includes('father') || rel.includes('отц') || rel.includes('пап')) return 0;
+    if (rel.includes('self') || n.is_active) return 1;
+    if (rel.includes('spouse') || rel.includes('partner') || rel.includes('супруг') || rel.includes('партн')) return 1.1;
+    if (rel.includes('sibling') || rel.includes('brother') || rel.includes('sister') || rel.includes('брат') || rel.includes('сестр')) return 1.3;
+    if (rel.includes('uncle') || rel.includes('aunt') || rel.includes('дяд') || rel.includes('тёт') || rel.includes('тет')) return 2;
+    if (rel.includes('maternal') || rel.includes('mother') || rel.includes('мат') || rel.includes('мам')) return 3;
+    if (rel.includes('cousin') || rel.includes('кузен') || rel.includes('двоюрод')) return 2.5;
+    return 1.8;
+  };
+
+  // Build nuclear family units per tier: each unit is { unitId, members: [n] or [n1, n2], parentUnitKey, tierKey }
+  const unitsByTier = new Map();
+  const unitOfNode = new Map();
+
+  sortedTiers.forEach((tKey) => {
+    const list = byTier.get(tKey).list.slice();
+    const visited = new Set();
+    const units = [];
+
+    // Prefer deterministic order by branch weight then active/age, while ALWAYS pairing spouses strictly adjacent!
+    list.sort((a, b) => {
+      const bw = branchWeightOf(a) - branchWeightOf(b);
+      if (Math.abs(bw) > 0.01) return bw;
+      if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+      return Number(b.age_years || 0) - Number(a.age_years || 0);
     });
+
+    list.forEach((n) => {
+      if (visited.has(n._id)) return;
+      visited.add(n._id);
+      const partnerId = spousePartnerOf.get(n._id);
+      const members = [n];
+      if (partnerId && !visited.has(partnerId) && tierById.get(partnerId) === tKey) {
+        visited.add(partnerId);
+        const partner = nodeById.get(partnerId);
+        // Keep active actor or blood member on the left of their married-in spouse
+        if (partner.is_active && !n.is_active) {
+          members.unshift(partner);
+        } else {
+          members.push(partner);
+        }
+      }
+      const unitId = `u-${tKey}-${members.map((m) => m._id).join('_')}`;
+      const unit = { unitId, tierKey: tKey, members, parentUnitId: '' };
+      units.push(unit);
+      members.forEach((m) => unitOfNode.set(m._id, unit));
+    });
+    unitsByTier.set(tKey, units);
+  });
+
+  // Resolve each unit's parentUnitId (from any member's parents in the previous tier)
+  const childrenOfUnit = new Map();
+  sortedTiers.forEach((tKey, tIdx) => {
+    if (tIdx === 0) return;
+    const units = unitsByTier.get(tKey) || [];
+    units.forEach((u) => {
+      let foundParentUnit = null;
+      for (const m of u.members) {
+        const pset = parentsOf.get(m._id);
+        if (pset && pset.size > 0) {
+          const firstPid = Array.from(pset)[0];
+          const pu = unitOfNode.get(firstPid);
+          if (pu) {
+            foundParentUnit = pu;
+            break;
+          }
+        }
+      }
+      if (foundParentUnit) {
+        u.parentUnitId = foundParentUnit.unitId;
+        if (!childrenOfUnit.has(foundParentUnit.unitId)) childrenOfUnit.set(foundParentUnit.unitId, []);
+        childrenOfUnit.get(foundParentUnit.unitId).push(u);
+      }
+    });
+  });
+
+  // Order units in each tier so children are grouped strictly under their parent unit's left-to-right order!
+  const unitXHint = new Map();
+  sortedTiers.forEach((tKey, tIdx) => {
+    const units = unitsByTier.get(tKey) || [];
+    if (tIdx === 0) {
+      units.sort((a, b) => {
+        const wa = Math.min(...a.members.map(branchWeightOf));
+        const wb = Math.min(...b.members.map(branchWeightOf));
+        return wa - wb;
+      });
+    } else {
+      const prevUnits = unitsByTier.get(sortedTiers[tIdx - 1]) || [];
+      const prevOrder = new Map(prevUnits.map((pu, idx) => [pu.unitId, idx]));
+      units.sort((a, b) => {
+        const pa = a.parentUnitId && prevOrder.has(a.parentUnitId) ? prevOrder.get(a.parentUnitId) : 999;
+        const pb = b.parentUnitId && prevOrder.has(b.parentUnitId) ? prevOrder.get(b.parentUnitId) : 999;
+        if (pa !== pb) return pa - pb;
+        const wa = Math.min(...a.members.map(branchWeightOf));
+        const wb = Math.min(...b.members.map(branchWeightOf));
+        return wa - wb;
+      });
+    }
+    units.forEach((u, idx) => unitXHint.set(u.unitId, idx));
+  });
+
+  // Layout geometry: top generation band headers + distinct nuclear-family spacing + dynamic lane gap
+  const nodeW = 166;
+  const nodeH = 62;
+  const coupleGap = 24;
+  const siblingGap = 22;
+  const familyGap = 44;
+  const bandH = 24;
+  const bandToNode = 8;
+  const padL = 24;
+  const padR = 24;
+  const padT = 14;
+  const laneStep = 10;
+
+  const unitWidth = (u) => (u.members.length === 2 ? nodeW * 2 + coupleGap : nodeW);
+
+  // Compute each tier's row width and dynamic connector height between tier tIdx and tIdx+1
+  const tierWidths = new Map();
+  const tierConnectorH = new Map();
+  sortedTiers.forEach((tKey, tIdx) => {
+    const units = unitsByTier.get(tKey) || [];
+    let wAcc = 0;
+    units.forEach((u, idx) => {
+      if (idx > 0) {
+        const prev = units[idx - 1];
+        const sameFamily = Boolean(u.parentUnitId && prev.parentUnitId && u.parentUnitId === prev.parentUnitId);
+        wAcc += sameFamily ? siblingGap : familyGap;
+      }
+      wAcc += unitWidth(u);
+    });
+    tierWidths.set(tKey, wAcc);
+    // Count how many distinct parent family units drop connectors from this tier to the next
+    const parentFamilyCount = units.filter((u) => (childrenOfUnit.get(u.unitId) || []).length > 0).length;
+    tierConnectorH.set(tIdx, Math.max(36, 22 + Math.max(1, parentFamilyCount) * laneStep));
+  });
+
+  const maxRowW = Math.max(640, ...Array.from(tierWidths.values()));
+  const svgW = Math.max(700, padL + maxRowW + padR);
+
+  // Compute Y positions per tier (band header strictly ABOVE node cards!)
+  const tierBandY = new Map();
+  const tierNodeY = new Map();
+  let curY = padT;
+  sortedTiers.forEach((tKey, tIdx) => {
+    tierBandY.set(tKey, curY);
+    const nY = curY + bandH + bandToNode;
+    tierNodeY.set(tKey, nY);
+    curY = nY + nodeH + (tIdx < sortedTiers.length - 1 ? tierConnectorH.get(tIdx) : 20);
+  });
+  const svgH = Math.max(180, curY);
+
+  // Place nodes left-to-right within each tier, aligning single-parent-group rows smoothly
+  const posById = new Map();
+  const unitBounds = new Map();
+  const tierLabelsSVG = [];
+  const nodesSVG = [];
+
+  sortedTiers.forEach((tKey) => {
+    const g = byTier.get(tKey);
+    const units = unitsByTier.get(tKey) || [];
+    const bandY = tierBandY.get(tKey);
+    const y = tierNodeY.get(tKey);
+
+    // Full-width subtle top generation band header (ZERO text-vs-node overlap!)
+    tierLabelsSVG.push(`
+      <g class="ftree-band-hdr" data-tier="${esc(String(tKey))}">
+        <rect class="ftree-band-bg" x="12" y="${bandY.toFixed(1)}" width="${(svgW - 24).toFixed(1)}" height="${bandH}" rx="6" />
+        <text x="24" y="${(bandY + 16).toFixed(1)}" class="ftree-gen-lbl">${esc(String(g.label).toUpperCase())}</text>
+      </g>`);
+
+    const rowW = tierWidths.get(tKey) || 0;
+    let x = padL + Math.max(0, (svgW - padL - padR - rowW) / 2);
+
+    units.forEach((u, uIdx) => {
+      if (uIdx > 0) {
+        const prev = units[uIdx - 1];
+        const sameFamily = Boolean(u.parentUnitId && prev.parentUnitId && u.parentUnitId === prev.parentUnitId);
+        x += sameFamily ? siblingGap : familyGap;
+      }
+      const uStartX = x;
+      u.members.forEach((n, mIdx) => {
+        if (mIdx > 0) x += coupleGap;
+        posById.set(n._id, {
+          x,
+          y,
+          cx: x + nodeW / 2,
+          cy: y + nodeH / 2,
+          node: n,
+          unitId: u.unitId,
+        });
+
+        const isSelf = Boolean(n.is_active);
+        const isDeceased = n.alive === false;
+        const stroke = isSelf ? 'var(--accent)' : isDeceased ? 'var(--border)' : 'var(--border-control)';
+        const strokeW = isSelf ? '1.8' : '1.15';
+        const fill = isSelf ? 'var(--positive-bg)' : isDeceased ? 'var(--surface-2)' : 'var(--surface)';
+        const dash = isDeceased ? ' stroke-dasharray="4 2"' : '';
+        const lifeLine = isDeceased
+          ? `${n.birth_year || '?'}–${n.death_year || '?'}`
+          : formatAge(n.age_years || 0, state.lang);
+        const subTxt = `${n.relation_text || n.relation || ''} · ${lifeLine}`;
+        const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
+        const trunc = (s, max) => (s && s.length > max ? `${s.slice(0, max - 1)}…` : (s || ''));
+        const pidVal = n.entity_id || n.person_id;
+        const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
+
+        nodesSVG.push(`
+          <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(n.name || '')}">
+            <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 20))}</text>
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(trunc(subTxt, 24))}</text>
+            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 52).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 24))}</text>` : ''}
+          </g>`);
+        x += nodeW;
+      });
+      unitBounds.set(u.unitId, {
+        x1: uStartX,
+        x2: x,
+        y,
+        cy: y + nodeH / 2,
+        isCouple: u.members.length === 2,
+        originX: u.members.length === 2 ? (uStartX + nodeW + coupleGap / 2) : (uStartX + nodeW / 2),
+        originY: u.members.length === 2 ? (y + nodeH / 2) : (y + nodeH),
+      });
+    });
+  });
+
+  // Render genealogical connectors:
+  // 1) Clean horizontal marriage bars between adjacent nuclear couples [P1]==[P2]
+  // 2) Isolated per-family T-branches with UNIQUE vertical lane midY per family unit!
+  // 3) Dashed ex-partner links
+  const edgesSVG = [];
+
+  sortedTiers.forEach((tKey, tIdx) => {
+    const units = unitsByTier.get(tKey) || [];
+    let laneIdx = 0;
+
+    units.forEach((u) => {
+      const ub = unitBounds.get(u.unitId);
+      if (!ub) return;
+
+      // Clean inline marriage bar between strictly adjacent spouses
+      if (u.members.length === 2) {
+        const p1 = posById.get(u.members[0]._id);
+        const p2 = posById.get(u.members[1]._id);
+        if (p1 && p2) {
+          const isSelfCouple = Boolean(p1.node.is_active || p2.node.is_active);
+          const col = isSelfCouple ? 'var(--accent)' : 'var(--border-control)';
+          const mx1 = p1.x + nodeW;
+          const mx2 = p2.x;
+          const my = p1.cy;
+          edgesSVG.push(
+            `<line class="ftree-marriage-line" data-couple-unit="${esc(u.unitId)}" x1="${mx1.toFixed(1)}" y1="${my.toFixed(1)}" x2="${mx2.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${col}" stroke-width="2.2" />`,
+          );
+        }
+      }
+
+      // Dedicated per-family parent -> children bus with unique vertical lane midY
+      const childUnits = childrenOfUnit.get(u.unitId) || [];
+      if (childUnits.length > 0) {
+        const childPositions = [];
+        childUnits.forEach((cu) => {
+          // Connect to the blood child member inside cu (the one whose parentsOf contains a member of u)
+          const uMemberIds = new Set(u.members.map((m) => m._id));
+          let bloodMember = cu.members.find((cm) => {
+            const pset = parentsOf.get(cm._id);
+            return pset && Array.from(pset).some((pid) => uMemberIds.has(pid));
+          }) || cu.members[0];
+          const cp = bloodMember && posById.get(bloodMember._id);
+          if (cp) childPositions.push(cp);
+        });
+        if (childPositions.length > 0) {
+          const nextBandY = tierBandY.get(sortedTiers[tIdx + 1]) ?? (ub.y + nodeH + 40);
+          const baseLaneY = ub.y + nodeH + 10;
+          const maxLaneY = nextBandY - 8;
+          const rawMidY = baseLaneY + laneIdx * laneStep;
+          const midY = Math.min(maxLaneY, rawMidY);
+          laneIdx += 1;
+
+          const col = u.members.some((m) => m.is_active) ? 'var(--accent)' : 'var(--border-control)';
+          const minX = Math.min(ub.originX, ...childPositions.map((c) => c.cx));
+          const maxX = Math.max(ub.originX, ...childPositions.map((c) => c.cx));
+          const parts = [
+            // Stem down from couple midpoint (or single parent bottom center) to this family's dedicated lane
+            `M ${ub.originX.toFixed(1)} ${ub.originY.toFixed(1)} L ${ub.originX.toFixed(1)} ${midY.toFixed(1)}`,
+          ];
+          if (Math.abs(maxX - minX) > 0.5) {
+            parts.push(`M ${minX.toFixed(1)} ${midY.toFixed(1)} L ${maxX.toFixed(1)} ${midY.toFixed(1)}`);
+          }
+          childPositions.forEach((cp) => {
+            parts.push(`M ${cp.cx.toFixed(1)} ${midY.toFixed(1)} L ${cp.cx.toFixed(1)} ${cp.y.toFixed(1)}`);
+          });
+          edgesSVG.push(
+            `<path class="ftree-branch-line" data-family-unit="${esc(u.unitId)}" data-mid-y="${midY.toFixed(1)}" d="${parts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.45" />`,
+          );
+        }
+      }
+    });
+  });
+
+  // Render dashed ex-partner connectors cleanly without colliding with parent-child buses
+  const drawnEx = new Set();
+  exPartners.forEach(([aId, bId]) => {
+    const key = [aId, bId].sort().join(':');
+    if (drawnEx.has(key)) return;
+    drawnEx.add(key);
+    const a = posById.get(aId);
+    const b = posById.get(bId);
+    if (!a || !b) return;
+    const left = a.cx <= b.cx ? a : b;
+    const right = a.cx <= b.cx ? b : a;
+    if (Math.abs(left.y - right.y) < 10) {
+      const arcY = left.y - 6;
+      edgesSVG.push(
+        `<path class="ftree-ex-line" d="M ${left.cx.toFixed(1)} ${left.y.toFixed(1)} Q ${((left.cx + right.cx) / 2).toFixed(1)} ${arcY.toFixed(1)} ${right.cx.toFixed(1)} ${right.y.toFixed(1)}" fill="none" stroke="var(--secondary)" stroke-width="1.4" stroke-dasharray="4 3" />`,
+      );
+    } else {
+      edgesSVG.push(
+        `<line class="ftree-ex-line" x1="${left.cx.toFixed(1)}" y1="${left.cy.toFixed(1)}" x2="${right.cx.toFixed(1)}" y2="${right.cy.toFixed(1)}" stroke="var(--secondary)" stroke-width="1.3" stroke-dasharray="4 3" />`,
+      );
+    }
   });
 
   return `
@@ -901,8 +1337,8 @@ export function buildFamilyTreeHTML(treeData) {
       </div>
       <div class="ftree-viewport">
         <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="img" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
-          <g class="ftree-edges">${edgesSVG.join('')}</g>
           <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
+          <g class="ftree-edges">${edgesSVG.join('')}</g>
           <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
         </svg>
       </div>
@@ -953,35 +1389,36 @@ export function buildTimelineDAGHTML(timelines, activeId) {
     </div>`;
 }
 
-// 8. FIRE Crossover Curve SVG
+// 8. FIRE Crossover Curve SVG (SYS-05: responsive full-width & active display currency)
 export function buildFIRECurveSVG(points, fiNumberMoney) {
   if (!points || points.length < 2) return '';
-  const w = 620;
-  const h = 175;
-  const leftG = 64;
-  const rightG = 16;
-  const topG = 14;
-  const botG = 26;
+  const w = 780;
+  const h = 210;
+  const leftG = 86;
+  const rightG = 20;
+  const topG = 16;
+  const botG = 28;
   const plotW = w - leftG - rightG;
   const plotH = h - topG - botG;
 
-  const fiUSD = Number(fiNumberMoney && fiNumberMoney.minor_units || 0) / 100;
-  const vals = points.map((p) => Number(p.net_worth_usd || 0));
-  const maxV = Math.max(...vals, fiUSD * 1.15, 10000);
+  const sym = activeDisplayCurrencySymbol(fiNumberMoney);
+  const fiDisp = Number((fiNumberMoney && ((fiNumberMoney.display && fiNumberMoney.display.minor_units) ?? fiNumberMoney.minor_units)) || 0) / 100;
+  const vals = points.map((p) => Number((p.net_worth && ((p.net_worth.display && p.net_worth.display.minor_units) ?? p.net_worth.minor_units)) ? (Number((p.net_worth.display && p.net_worth.display.minor_units) ?? p.net_worth.minor_units) / 100) : (p.net_worth_usd || 0)));
+  const maxV = Math.max(...vals, fiDisp * 1.15, 10000);
   const xs = (i) => leftG + (i / (points.length - 1)) * plotW;
   const ys = (v) => topG + plotH - (Math.max(0, v) / maxV) * plotH;
-  const poly = points.map((p, i) => `${xs(i).toFixed(1)},${ys(Number(p.net_worth_usd || 0)).toFixed(1)}`).join(' ');
-  const fiY = ys(fiUSD);
+  const poly = points.map((p, i) => `${xs(i).toFixed(1)},${ys(vals[i]).toFixed(1)}`).join(' ');
+  const fiY = ys(fiDisp);
 
   const ru = state.lang === 'ru';
   const fmtAxis = (n) => (n >= 1e6
-    ? `$${(n / 1e6).toFixed(1)}${ru ? ' млн' : 'M'}`
-    : `$${Math.round(n / 1e3)}${ru ? ' тыс.' : 'k'}`);
+    ? `${sym}${(n / 1e6).toFixed(1)}${ru ? ' млн' : 'M'}`
+    : `${sym}${Math.round(n / 1e3)}${ru ? ' тыс.' : 'k'}`);
   return `
     <div class="viz-box">
       <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая прогноза финансовой независимости' : 'FIRE Projection Curve')}">
         <line x1="${leftG}" y1="${fiY.toFixed(1)}" x2="${w - rightG}" y2="${fiY.toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5,3" />
-        <text x="${leftG - 8}" y="${(fiY + 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="11">${esc(ru ? 'Цель' : 'FI')} ${esc(fmtAxis(fiUSD))}</text>
+        <text x="${leftG - 8}" y="${(fiY + 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="11">${esc(ru ? 'Цель' : 'FI')} ${esc(fmtAxis(fiDisp))}</text>
         <text x="${leftG - 8}" y="${topG + 10}" text-anchor="end" fill="var(--muted)" font-size="11">${esc(fmtAxis(maxV))}</text>
         <text x="${leftG}" y="${h - 6}" fill="var(--muted)" font-size="11">${esc(ru ? formatAge(points[0].age, 'ru') : `Age ${points[0].age}`)}</text>
         <text x="${w - rightG}" y="${h - 6}" text-anchor="end" fill="var(--muted)" font-size="11">${esc(ru ? formatAge(points[points.length - 1].age, 'ru') : `Age ${points[points.length - 1].age}`)}</text>
@@ -1148,12 +1585,12 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
   const pts = (survivalView && survivalView.items) || [];
   if (pts.length < 2) return '';
   const ru = lang === 'ru';
-  const w = 620;
-  const h = 175;
-  const leftG = 48;
-  const rightG = 16;
-  const topG = 14;
-  const botG = 26;
+  const w = 780;
+  const h = 200;
+  const leftG = 52;
+  const rightG = 20;
+  const topG = 16;
+  const botG = 28;
   const plotW = w - leftG - rightG;
   const plotH = h - topG - botG;
   const xs = (age) => leftG + (Math.max(0, Math.min(100, Number(age || 0))) / 100) * plotW;

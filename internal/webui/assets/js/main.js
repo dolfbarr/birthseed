@@ -223,7 +223,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-packs', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-packs', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger', 'dlg-relocate-country', 'dlg-city-compare', 'dlg-trip', 'dlg-lang-course', 'dlg-career-guide', 'dlg-career-modal', 'dlg-auto-invest', 'dlg-hospitality-modal', 'dlg-will-modal', 'dlg-election-ballot', 'dlg-fire-calculator', 'dlg-family-planning'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -390,13 +390,32 @@ function wireEvents() {
   if ($('foot-btn-load')) $('foot-btn-load').addEventListener('click', () => openSaveLoadModal());
   if ($('foot-btn-help')) $('foot-btn-help').addEventListener('click', () => openShortcutsModal());
 
-  // Footer In Progress Popover & Notification History Drawer (UP-68 / UP-44)
+  // Footer Planned Actions Queue Popover (PT-29), In Progress Popover & Notification History Drawer (UP-68 / UP-44)
+  if ($('foot-btn-queue')) {
+    $('foot-btn-queue').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('planned-queue-popover');
+      if (!pop) return;
+      const opening = pop.classList.contains('hidden');
+      if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+      if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
+      pop.classList.toggle('hidden', !opening);
+      $('foot-btn-queue').setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
+  if ($('btn-close-planned-queue')) {
+    $('btn-close-planned-queue').addEventListener('click', () => {
+      if ($('planned-queue-popover')) $('planned-queue-popover').classList.add('hidden');
+      if ($('foot-btn-queue')) $('foot-btn-queue').setAttribute('aria-expanded', 'false');
+    });
+  }
   if ($('btn-in-progress')) {
     $('btn-in-progress').addEventListener('click', (e) => {
       e.stopPropagation();
       const pop = $('in-progress-popover');
       if (!pop) return;
       const opening = pop.classList.contains('hidden');
+      if ($('planned-queue-popover')) $('planned-queue-popover').classList.add('hidden');
       if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
       pop.classList.toggle('hidden', !opening);
       $('btn-in-progress').setAttribute('aria-expanded', opening ? 'true' : 'false');
@@ -434,6 +453,11 @@ function wireEvents() {
     });
   });
   document.addEventListener('click', (e) => {
+    const pq = $('planned-queue-popover');
+    if (pq && !pq.classList.contains('hidden') && !pq.contains(e.target) && e.target !== $('foot-btn-queue')) {
+      pq.classList.add('hidden');
+      if ($('foot-btn-queue')) $('foot-btn-queue').setAttribute('aria-expanded', 'false');
+    }
     const ip = $('in-progress-popover');
     if (ip && !ip.classList.contains('hidden') && !ip.contains(e.target) && e.target !== $('btn-in-progress')) {
       ip.classList.add('hidden');
@@ -746,9 +770,6 @@ function wireEvents() {
   document.querySelectorAll('[data-money-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateMoneySub(btn.dataset.moneySub); renderAll(); });
   });
-  document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateWorldSub('planners'); renderAll(); });
-  });
   document.querySelectorAll('[data-world-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateWorldSub(btn.dataset.worldSub); renderAll(); });
   });
@@ -1004,9 +1025,11 @@ function wireEvents() {
       openSettingsModal();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      const pq = $('planned-queue-popover');
       const ip = $('in-progress-popover');
       const nd = $('notif-drawer');
-      if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
+      if (pq && !pq.classList.contains('hidden')) pq.classList.add('hidden');
+      else if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
       else if (nd && !nd.classList.contains('hidden')) nd.classList.add('hidden');
       else openMainMenu();
     }
