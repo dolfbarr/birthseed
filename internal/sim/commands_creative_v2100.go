@@ -210,8 +210,19 @@ func (h *startCreativeProjectHandler) Plan(state *kernel.WorldState, payload jso
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.AgeYears < 16 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: creative studio unavailable", ErrInvalidCommand)
+	if pc.AgeYears < 16 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 16,
+			Detail: "creative studio requires age 16+",
+		}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusBlocked,
+			PrereqKey: "modern.prereq.creative_not_incarcerated",
+			Detail:    "creative studio unavailable while incarcerated",
+		}
 	}
 	cs, _, _ := kernel.GetComponent[modern.CreativeStudioComponent](actor, h.eng.Components, modern.CompCreative)
 	activeProjs := cs.EffectiveActiveProjects()
@@ -251,12 +262,27 @@ func (h *startCreativeProjectHandler) Plan(state *kernel.WorldState, payload jso
 		budgetUSD = spec.MinBudgetUSD
 	}
 	if budgetUSD < spec.MinBudgetUSD || budgetUSD > spec.MaxBudgetUSD {
-		return ActionPlan{}, fmt.Errorf("%w: budget %d outside [%d, %d]", ErrInvalidCommand, budgetUSD, spec.MinBudgetUSD, spec.MaxBudgetUSD)
+		minTxt := h.eng.FormatNominalMoney(spec.MinBudgetUSD, kernel.ReserveCurrency)
+		maxTxt := h.eng.FormatNominalMoney(spec.MaxBudgetUSD, kernel.ReserveCurrency)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.creative_budget_range",
+			PrereqParams: map[string]kernel.ParamValue{
+				"Min": kernel.StrParam(minTxt),
+				"Max": kernel.StrParam(maxTxt),
+			},
+			Detail: fmt.Sprintf("budget %d outside [%d, %d]", budgetUSD, spec.MinBudgetUSD, spec.MaxBudgetUSD),
+		}
 	}
 	localCost := convertUSDToLocalAmount(state, budgetUSD, cc.Currency)
 	bal := state.Ledger.Balance(actor.ID, cc.Currency)
 	if bal < localCost {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for creative production", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: localCost,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for creative production",
+		}
 	}
 	return ActionPlan{
 		CommandType: CmdStartCreativeProject,

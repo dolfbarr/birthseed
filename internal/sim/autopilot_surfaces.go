@@ -1371,6 +1371,16 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 		kernel.FocusNetwork,
 		kernel.FocusScoutDeals,
 	}
+	// PT-53: Infants/toddlers (age < 6) never pick adult "Work Hard" / "Study & Learn" focuses;
+	// children/teens (age < 18) never pick "Work Hard" or "Scout Deals".
+	switch {
+	case prof.AgeYears < 6:
+		focusModes = []kernel.FocusMode{kernel.FocusRecover}
+	case prof.AgeYears < 14:
+		focusModes = []kernel.FocusMode{kernel.FocusRecover, kernel.FocusUpskill, kernel.FocusNetwork}
+	case prof.AgeYears < 18:
+		focusModes = []kernel.FocusMode{kernel.FocusRecover, kernel.FocusUpskill, kernel.FocusNetwork}
+	}
 	focusCands := make([]modern.ScoredCandidate, 0, len(focusModes))
 	for _, fm := range focusModes {
 		c := modern.DecisionCandidate{
@@ -2087,7 +2097,12 @@ func (e *Engine) runProactiveCareerBusiness(
 			minExcessNum, minExcessDen = 7, 5
 			holdBizHyst = 0.65
 		}
-		if ws.Clock.Tick%6 == 0 && allowBiz {
+		// PT-53: Prevent unrealistic early-adult business-equity wealth spikes (age 18-22 living at home).
+		minBizAge := 24
+		if prof.Preset == modern.AutopilotPresetAmbitious || prof.Preset == modern.AutopilotPresetUnderworld {
+			minBizAge = 21
+		}
+		if ws.Clock.Tick%6 == 0 && allowBiz && prof.AgeYears >= minBizAge {
 			var medLocal kernel.Amount = 500_000
 			ccy := kernel.ReserveCurrency
 			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {

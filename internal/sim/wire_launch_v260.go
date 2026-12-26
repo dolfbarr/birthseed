@@ -224,11 +224,16 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 
 	tradLivelihoods := []LaunchEnumOptionDTO{
 		{ID: "", Label: e.launchOptionLabel(lang, "ui.studio.livelihood.auto", "Country Natural Roll")},
-		{ID: "smallholder_farmer", Label: e.launchOptionLabel(lang, "modern.livelihood.smallholder_farmer", "Smallholder Farmer")},
-		{ID: "pastoralist_herder", Label: e.launchOptionLabel(lang, "modern.livelihood.pastoralist_herder", "Pastoralist / Herder")},
-		{ID: "artisanal_fisher", Label: e.launchOptionLabel(lang, "modern.livelihood.artisanal_fisher", "Artisanal Fisher")},
-		{ID: "nomadic_steppe", Label: e.launchOptionLabel(lang, "modern.livelihood.nomadic_steppe", "Steppe Nomad")},
-		{ID: "arctic_reindeer", Label: e.launchOptionLabel(lang, "modern.livelihood.arctic_reindeer", "Arctic Reindeer Herder")},
+		{ID: modern.LivelihoodJejuHaenyeo, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodJejuHaenyeo, "Jeju Haenyeo (Sea Diver)")},
+		{ID: modern.LivelihoodSamiReindeer, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodSamiReindeer, "Sámi Reindeer Herder")},
+		{ID: modern.LivelihoodMaasaiPastoral, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodMaasaiPastoral, "Maasai Pastoralist")},
+		{ID: modern.LivelihoodInuitArctic, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodInuitArctic, "Inuit Arctic Subsistence")},
+		{ID: modern.LivelihoodMongolMalchin, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodMongolMalchin, "Mongolian Malchin Herder")},
+		{ID: modern.LivelihoodAndeanAgro, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodAndeanAgro, "Andean Quechua / Aymara Agro-Pastoralist")},
+		{ID: modern.LivelihoodMayaMilpa, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodMayaMilpa, "Maya Milpa Steward")},
+		{ID: modern.LivelihoodMaoriKaitiaki, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodMaoriKaitiaki, "Māori Kaitiakitanga")},
+		{ID: modern.LivelihoodFirstNations, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodFirstNations, "First Nations / Métis Traditional")},
+		{ID: modern.LivelihoodAdivasiForest, Label: e.launchOptionLabel(lang, "modern.livelihood."+modern.LivelihoodAdivasiForest, "Adivasi Forest Steward")},
 	}
 
 	ethnicities := []LaunchEnumOptionDTO{

@@ -18,15 +18,57 @@ const (
 	// CmdRetire voluntarily retires an active character aged 55+, unlocking Life Review export.
 	CmdRetire = "retire"
 
-	minRetirementAge = 55
+	minRetirementAge   = 55
+	minFIRERetireAge   = 18
+	fireMinNetWorthUSD = kernel.Amount(25_000_000) // $250,000 USD minimum FIRE floor
 )
+
+// meetsEarlyFIRECoverage reports whether an actor younger than minRetirementAge satisfies
+// Financial Independence (net worth >= 25x annual living expenses with $250k floor, or passive income >= living expenses).
+func (e *Engine) meetsEarlyFIRECoverage(state *kernel.WorldState, actorID kernel.EntityID, pc modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) bool {
+	if pc.AgeYears < minFIRERetireAge || state == nil {
+		return false
+	}
+	nwUSD := modern.EstimateNetWorthUSD(state, e.Components, actorID)
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	rentLocal := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+	lsCost := kernel.Amount(math.Round(float64(scaledWage) * 0.35 * modern.LifestyleLivingMult(pc.LifestyleTier)))
+	monthlyBaseLocal := rentLocal + lsCost
+	if monthlyBaseLocal <= 0 && scaledWage > 0 {
+		monthlyBaseLocal = scaledWage * 6 / 10
+	}
+	monthlyUSD := modern.ConvertCurrencyFX(state, monthlyBaseLocal, cc.Currency, state.ReserveCurrency())
+	if monthlyUSD < 100_000 { // $1,000/mo floor
+		monthlyUSD = 100_000
+	}
+	annualLivingUSD := monthlyUSD * 12
+	fireTargetUSD := annualLivingUSD * 25
+	if fireTargetUSD < fireMinNetWorthUSD {
+		fireTargetUSD = fireMinNetWorthUSD
+	}
+	if nwUSD >= fireTargetUSD {
+		return true
+	}
+	// Also allow FIRE if monthly passive inflows (dividends/rent/interest/royalties) already cover >=100% of living expenses.
+	var passiveUSD kernel.Amount
+	if state.Contracts != nil {
+		for _, c := range state.Contracts.InflowsForPayee(actorID) {
+			if c.Active && (c.Kind == "rent_income" || c.Kind == "dividend" || c.Kind == "bond_coupon" || c.Kind == "royalty" || c.Kind == "business_dividend") {
+				passiveUSD += modern.ConvertCurrencyFX(state, c.Amount, c.Resource, state.ReserveCurrency())
+			}
+		}
+	}
+	return passiveUSD >= monthlyUSD && nwUSD >= fireMinNetWorthUSD/2
+}
 
 // ErrLifeReviewNotEligible is returned when ExportLifeReviewMarkdown is requested while alive and not retired.
 var ErrLifeReviewNotEligible = errors.New("sim: life review export requires death or retirement (age >= 55)")
 
 type retirePlan struct {
-	ActorID kernel.EntityID
-	Age     int
+	ActorID      kernel.EntityID
+	Age          int
+	EarlyFIRE    bool
+	StatClaimAge int
 }
 
 type retireHandler struct {
@@ -34,7 +76,7 @@ type retireHandler struct {
 }
 
 func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -50,11 +92,22 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 			Detail: "cannot retire while incarcerated",
 		}
 	}
+	earlyFIRE := false
+	pol := modern.EffectiveCountryPensionPolicy(cc)
+	statClaimAge := pol.StatRetireAge
+	if statClaimAge < minRetirementAge {
+		statClaimAge = minRetirementAge
+	}
 	if pc.AgeYears < minRetirementAge {
-		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusAgeLocked,
-			MinAge: minRetirementAge,
-			Detail: fmt.Sprintf("voluntary retirement requires age >= %d (current %d)", minRetirementAge, pc.AgeYears),
+		if h.eng.meetsEarlyFIRECoverage(state, actor.ID, pc, city, cc) {
+			earlyFIRE = true
+		} else {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusAgeLocked,
+				MinAge:    minRetirementAge,
+				PrereqKey: "modern.prereq.retire_age_or_fire",
+				Detail:    fmt.Sprintf("voluntary retirement requires age >= %d (current %d)", minRetirementAge, pc.AgeYears),
+			}
 		}
 	}
 
@@ -69,9 +122,8 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 			DeltaRef:  textRefPtr("modern.preview.life_review_unlocked", nil),
 		},
 	}
-	_, _, _, estMonthlyPension := modern.EstimateMonthlyStatePensionBreakdown(state, h.eng.Components, actor.ID, pc, pc.AgeYears)
-	if cc.Currency != "" {
-		pol := modern.EffectiveCountryPensionPolicy(cc)
+	if !earlyFIRE && cc.Currency != "" {
+		_, _, _, estMonthlyPension := modern.EstimateMonthlyStatePensionBreakdown(state, h.eng.Components, actor.ID, pc, pc.AgeYears)
 		actMult := modern.PensionActuarialMultiplier(pc.AgeYears, pol.StatRetireAge)
 		penMoney := h.eng.FormatDisplayMoney(estMonthlyPension, cc.Currency)
 		if actMult != 1.0 {
@@ -84,19 +136,19 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 			Delta:  "+" + h.eng.FormatDisplayMoney(estMonthlyPension, cc.Currency),
 		})
 	}
-	if cc, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); ok && cc.EmployerID != 0 {
+	if ccCar, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); ok && ccCar.EmployerID != 0 {
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.bandwidth", nil),
 			Before: fmt.Sprintf("%d/%d", pc.BandwidthUsed, pc.BandwidthCap),
-			After:  fmt.Sprintf("%d/%d", maxIntSim(pc.BandwidthUsed-cc.BandwidthCost, 0), pc.BandwidthCap),
-			Delta:  fmt.Sprintf("-%d", cc.BandwidthCost),
+			After:  fmt.Sprintf("%d/%d", maxIntSim(pc.BandwidthUsed-ccCar.BandwidthCost, 0), pc.BandwidthCap),
+			Delta:  fmt.Sprintf("-%d", ccCar.BandwidthCost),
 		})
 	}
 	return ActionPlan{
 		CommandType:      CmdRetire,
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1, FinalOdds: 1},
-		InternalData:     retirePlan{ActorID: actor.ID, Age: pc.AgeYears},
+		InternalData:     retirePlan{ActorID: actor.ID, Age: pc.AgeYears, EarlyFIRE: earlyFIRE, StatClaimAge: statClaimAge},
 	}, nil
 }
 
@@ -117,7 +169,7 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 	if pc.Retired {
 		return fmt.Errorf("%w: already retired", ErrInvalidCommand)
 	}
-	if pc.AgeYears < minRetirementAge {
+	if pc.AgeYears < minRetirementAge && !p.EarlyFIRE {
 		return fmt.Errorf("%w: retirement requires age >= %d", ErrInvalidCommand, minRetirementAge)
 	}
 
@@ -151,7 +203,11 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 	pc.UnionSectorID = ""
 	pc.Retired = true
 	pc.RetiredAtAge = pc.AgeYears
-	pc.PensionClaimAge = pc.AgeYears
+	if p.EarlyFIRE && p.StatClaimAge > pc.AgeYears {
+		pc.PensionClaimAge = p.StatClaimAge
+	} else {
+		pc.PensionClaimAge = pc.AgeYears
+	}
 	if pc.WelfareProgram == modern.WelfareProgramUnemployment || pc.WelfareProgram == modern.WelfareProgramBasicAid {
 		pc.WelfareProgram = ""
 		pc.WelfareMonthsLeft = 0

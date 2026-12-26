@@ -31,8 +31,8 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	// 0. Verify CommandDurationMonths == 0 for all 12 new v2.20.0 commands and SimVersion >= "2.20.0".
-	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" && sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" {
-		t.Fatalf("SimVersion = %q, want 2.20.0..3.0.0", sim.SimVersion)
+	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" && sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" && sim.SimVersion != "3.1.0" {
+		t.Fatalf("SimVersion = %q, want 2.20.0..3.1.0", sim.SimVersion)
 	}
 	for _, cmd := range []string{
 		sim.CmdContestPrimary, sim.CmdFoundPoliticalParty, sim.CmdSetPartyPlatform, sim.CmdRecruitPartyCandidate,
@@ -44,8 +44,12 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 		}
 	}
 
-	// 1. J3 Citizen Voting for non-politician adult citizen.
-	civicMustApply(t, eng, sim.CmdCastElectionVote, sim.CastElectionVotePayload{})
+	// 1. J3 Citizen Voting for non-politician adult citizen (PT-17: requires explicit party_id & active election window).
+	cvInit := eng.QueryCivicOffice("en")
+	if len(cvInit.Parties) == 0 {
+		t.Fatal("expected seeded country parties")
+	}
+	civicMustApply(t, eng, sim.CmdCastElectionVote, sim.CastElectionVotePayload{PartyID: cvInit.Parties[0].ID})
 	pcVoted, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	if pcVoted.VotesCastCount != 1 {
 		t.Fatalf("expected VotesCastCount=1, got %d", pcVoted.VotesCastCount)
@@ -254,9 +258,12 @@ func TestV2200ValidationGuardsInterruptBranchesAndAutopilot(t *testing.T) {
 	mustFail(sim.CmdDeclareCandidacy, sim.DeclareCandidacyPayload{TargetRung: 2, NominationPath: "bad_path"})
 	mustFail(sim.CmdApplyCivicAppointment, sim.ApplyCivicAppointmentPayload{TargetRung: 4, TargetRole: modern.OfficeRoleCabinet, Portfolio: "bad_port"})
 
-	// Citizen vote cooldown & underage block.
-	civicMustApply(t, eng, sim.CmdCastElectionVote, sim.CastElectionVotePayload{})
+	// Citizen vote cooldown, explicit party_id & underage block.
+	cv2 := eng.QueryCivicOffice("en")
+	votePID := cv2.Parties[0].ID
 	mustFail(sim.CmdCastElectionVote, sim.CastElectionVotePayload{})
+	civicMustApply(t, eng, sim.CmdCastElectionVote, sim.CastElectionVotePayload{PartyID: votePID})
+	mustFail(sim.CmdCastElectionVote, sim.CastElectionVotePayload{PartyID: votePID})
 
 	// Found party low-rep guard, then boost rep -> duplicate founding guard -> recruit until full.
 	actor.BaseStats["core:stat:reputation"] = 20

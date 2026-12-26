@@ -49,10 +49,7 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await page.locator('[data-story-sub="chronicle"]').click();
   await expect(page.locator('#chronicle-list')).toBeVisible({ timeout: 10_000 });
   await check('Story/Chronicle');
-
-  await page.locator('[data-story-sub="news"]').click();
-  await expect(page.locator('#world-news-list')).toBeVisible({ timeout: 10_000 });
-  await check('Story/News');
+  await expect(page.locator('[data-story-sub="news"]')).toHaveCount(0);
 
   // 2. Life: Profile, Career, Education, Health & Lifestyle (Load + Dynamic Goal Builder), Housing, Benchmarks
   await page.locator('#tab-life').click();
@@ -117,7 +114,8 @@ async function sweepAllTabs(page, lang, vpLabel) {
   expect(countryPathCount, 'World Map must render Natural Earth country polygons').toBeGreaterThanOrEqual(160);
   await check('World/Map');
 
-  for (const sub of ['planners', 'news']) {
+  await expect(page.locator('[data-world-sub="planners"]')).toHaveCount(0);
+  for (const sub of ['news']) {
     const btn = page.locator(`[data-world-sub="${sub}"]`);
     await expect(btn, `World/${sub} must be visible`).toBeVisible({ timeout: 10_000 });
     await btn.click();

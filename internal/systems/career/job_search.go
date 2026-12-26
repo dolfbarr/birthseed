@@ -493,6 +493,42 @@ func (s *System) tickJobSearchAndInterviews(
 	mobImpaired := modern.HasMobilityLimitation(pc.CongenitalTraits, hcMobPtr)
 	prisonEdu := ent.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
 
+	// PT-41: Refresh monthly job board openings while JobSearchActive == true so listings stay fresh.
+	if ent.ID == ws.ActiveActorID {
+		careerDefs := make([]modern.CareerDef, 0, len(s.careerIDs))
+		for _, cid := range s.careerIDs {
+			if cdef, ok := s.careers[cid]; ok {
+				careerDefs = append(careerDefs, cdef)
+			}
+		}
+		effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
+		boardRNG := kernel.SplitRNG(ws.Seed, fmt.Sprintf("job_board_monthly:%d", pc.JobSearchMonthsActive), ent.ID, ws.Clock.Tick)
+		pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+			Careers:           careerDefs,
+			Faculties:         s.facultyList,
+			Edu:               edu,
+			Earned:            pc.EarnedDegrees,
+			Legacy:            pc.Degrees,
+			ActiveCredTags:    activeTags,
+			Congenital:        pc.CongenitalTraits,
+			WorkISO3:          workISO3,
+			HasMeister:        hasMeister,
+			History:           pc.CareerHistory,
+			ActiveCareer:      career,
+			CurrentTick:       ws.Clock.Tick,
+			TargetTrack:       pc.JobSearchTargetTrack,
+			TargetBranch:      pc.JobSearchTargetBranch,
+			PublicationsCount: pc.PublicationsCount,
+			Hobbies:           hobPtr,
+			AgeYears:          pc.AgeYears,
+			Reputation:        rep,
+			Charisma:          pc.Innate.Normalized().Charisma,
+			MobilityImpaired:  mobImpaired,
+			CoachMonths:       modern.CoachingMonthsFromHistory(effHist),
+			RNG:               boardRNG,
+		})
+	}
+
 	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, rep, workISO3, activeTags, hasMeister, hobPtr, mobImpaired, prisonEdu)
 	if !ok {
 		return

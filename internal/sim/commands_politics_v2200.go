@@ -1300,9 +1300,29 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_no_public_ballot_in_regime"}
 	}
+	// PT-17: Gate citizen voting strictly to active national election windows (within 3 months of election tick).
+	if cc.NextElectionTick > 0 {
+		rem := int(cc.NextElectionTick - state.Clock.Tick)
+		if rem > 3 || state.Clock.Tick > cc.NextElectionTick {
+			waitMo := rem - 3
+			if waitMo < 1 {
+				waitMo = max(int(prof.ElectionCycleTicks), 12)
+			}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: waitMo,
+				PrereqKey:      "modern.prereq.election_window_open",
+				PrereqParams:   map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(max(rem, 1)))},
+				Detail:         "civic_outside_election_window",
+			}
+		}
+	}
 	if (pc.VotesCastCount > 0 || pc.LastElectionVoteTick > 0) && state.Clock.Tick < pc.LastElectionVoteTick+24 {
 		rem := int((pc.LastElectionVoteTick + 24) - state.Clock.Tick)
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_already_voted_cycle"}
+	}
+	if strings.TrimSpace(p.PartyID) == "" {
+		return ActionPlan{}, fmt.Errorf("%w: party_id is required to cast an election ballot", ErrInvalidCommand)
 	}
 	parties := cc.Parties
 	if len(parties) == 0 {
@@ -1310,7 +1330,7 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 	}
 	chosenID := ""
 	for _, pt := range parties {
-		if !pt.Banned && (p.PartyID == "" || pt.ID == p.PartyID) {
+		if !pt.Banned && pt.ID == p.PartyID {
 			chosenID = pt.ID
 			break
 		}

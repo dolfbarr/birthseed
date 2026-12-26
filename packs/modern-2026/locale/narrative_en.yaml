@@ -1310,6 +1310,12 @@ strings:
     text: "Autumn"
   modern.season.winter:
     text: "Winter"
+  modern.season.dry:
+    text: "Dry Season"
+  modern.season.wet:
+    text: "Wet Season"
+  modern.season.mild:
+    text: "Mild Dry"
   modern.helpline.global:
     text: "Find A Helpline (International Directory)"
   modern.helpline.us_ca:

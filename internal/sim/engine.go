@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "3.0.0"
+const SimVersion = "3.1.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -231,6 +231,16 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		Bus:        e.Bus,
 		Catalog:    e.Bundle,
 		Components: e.Components,
+	}
+
+	// PT-29: Drain planned actions due at the start of this tick in strict FIFO order.
+	e.drainDuePlannedActions(ctx, e.State.Clock.Tick+1)
+	if len(e.State.PendingInterrupts) > 0 {
+		return TickResult{
+			Tick:               e.State.Clock.Tick,
+			NewChronicle:       ctx.NewChronicle,
+			TriggeredInterrupt: true,
+		}, nil
 	}
 
 	for _, rs := range e.systems {

@@ -347,7 +347,12 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot apply for visas while incarcerated"}
 	}
 	if modern.ActiveRuleset(h.eng.Bundle).IsSanctionedHardBan(iso) || tgt.SanctionRisk >= 0.85 || (pc.VisaBanUntil != nil && pc.VisaBanUntil[iso] > state.Clock.Tick) {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("visa_banned_or_sanctioned %s", iso)}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqKey:    "modern.prereq.visa_not_banned",
+			PrereqParams: map[string]kernel.ParamValue{"ISO3": kernel.StrParam(iso)},
+			Detail:       fmt.Sprintf("visa_banned_or_sanctioned %s", iso),
+		}
 	}
 
 	citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
@@ -556,14 +561,24 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	case modern.VisaGuestWorker:
 		gwProf := modern.GuestWorkerProfileForISO(iso)
 		if !gwProf.Eligible {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("guest_worker_visa_unavailable %s", iso)}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.guest_worker_unavailable",
+				PrereqParams: map[string]kernel.ParamValue{"ISO3": kernel.StrParam(iso)},
+				Detail:       fmt.Sprintf("guest_worker_visa_unavailable %s", iso),
+			}
 		}
 		feeLocal = modern.ScaleUSDReal2026ToLocal(gwProf.FeeUSD, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeLogOdds(0.76, nil, 0.35, 0.92)
 
 	case modern.VisaInvestor:
 		if mobProf.GoldenVisaMinUSD <= 0 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("golden_visa_unavailable %s", iso)}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.golden_visa_unavailable",
+				PrereqParams: map[string]kernel.ParamValue{"ISO3": kernel.StrParam(iso)},
+				Detail:       fmt.Sprintf("golden_visa_unavailable %s", iso),
+			}
 		}
 		if av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Held", PrereqTextRU: "Оформлено", Detail: "investor visa or PR already held"}
@@ -634,7 +649,11 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 
 	case modern.VisaAsylum:
 		if strings.EqualFold(iso, resCC.ISO3) {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot request asylum inside current residence country"}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusBlocked,
+				PrereqKey: "modern.prereq.asylum_outside_residence",
+				Detail:    "cannot request asylum inside current residence country",
+			}
 		}
 		resEnt := state.Entities.Get(pc.ResidenceCountryID)
 		resStab := 70.0
@@ -663,15 +682,27 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			}
 		}
 		if !eligRes {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "asylum_requires_crisis_or_persecution"}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusBlocked,
+				PrereqKey: "modern.prereq.asylum_requires_crisis",
+				Detail:    "asylum_requires_crisis_or_persecution",
+			}
 		}
 		if tgt.Stability < 45 || tgt.SanctionRisk >= 0.70 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "asylum_destination_unsafe"}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusBlocked,
+				PrereqKey: "modern.prereq.asylum_safe_destination",
+				Detail:    "asylum_destination_unsafe",
+			}
 		}
 		if finalSog {
 			tier := modern.EffectiveUnionTierForCity(iso, tgt.CapitalDefID)
 			if tier != modern.UnionMarriageEqual && tier != modern.UnionCivilUnion {
-				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "asylum_destination_unsafe"}
+				return ActionPlan{}, &ActionBlockedError{
+					Status:    wire.ActionStatusBlocked,
+					PrereqKey: "modern.prereq.asylum_safe_destination",
+					Detail:    "asylum_destination_unsafe",
+				}
 			}
 		}
 		resScale := resCC.CPIIndex / max(state.RedenomFactor[resCC.Currency], 1.0)
@@ -703,7 +734,12 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		tgtWageUSD := kernel.Amount(math.Round(float64(scaledTgtWage) / max(tgt.FXRate, 0.0001)))
 		dnvPol := modern.DigitalNomadPolicyForISO(iso, tgtWageUSD)
 		if !dnvPol.Eligible {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("digital_nomad_visa_unavailable %s", iso)}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqKey:    "modern.prereq.dnv_unavailable",
+				PrereqParams: map[string]kernel.ParamValue{"ISO3": kernel.StrParam(iso)},
+				Detail:       fmt.Sprintf("digital_nomad_visa_unavailable %s", iso),
+			}
 		}
 
 		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
@@ -1492,7 +1528,11 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 	iso := strings.ToUpper(strings.TrimSpace(p.TargetISO3))
 	tgt, ok := h.eng.resolveTargetCountrySnapshot(state, iso)
 	if !ok || !tgt.Promoted || tgt.CountryID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "naturalization_requires_active_residency"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:    wire.ActionStatusPrereq,
+			PrereqKey: "modern.prereq.naturalization_residency",
+			Detail:    "naturalization_requires_active_residency",
+		}
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {

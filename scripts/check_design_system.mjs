@@ -20,6 +20,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const TOKENS_PATH = path.join(repoRoot, 'design/tokens.json');
 const STYLES_PATH = path.join(repoRoot, 'internal/webui/assets/styles.css');
 const INDEX_PATH = path.join(repoRoot, 'internal/webui/assets/index.html');
+const ICONS_PATH = path.join(repoRoot, 'internal/webui/assets/icons.svg');
 const JS_DIR = path.join(repoRoot, 'internal/webui/assets/js');
 
 const REQUIRED_THEMES = [
@@ -455,7 +456,7 @@ function scanStylesCss(stylesPath) {
     }
   }
 
-  // 3. Required CSS primitives / tokens check
+  // 3. Required CSS primitives / tokens & typography invariants (CI Gate 1)
   const requiredChecks = [
     { name: '.bar-fill.secondary', test: /\.bar-fill\.secondary\b/.test(src), ref: 'UP-25 / UP-31 invisible calm stress bar' },
     { name: '.unlock-dot', test: /\.unlock-dot\b/.test(src), ref: 'UP-46 newly unlocked green dot' },
@@ -463,6 +464,9 @@ function scanStylesCss(stylesPath) {
     { name: '--warning-border', test: /--warning-border\s*:/.test(src), ref: 'UP-56 Chronicle warning border token' },
     { name: '--negative-border', test: /--negative-border\s*:/.test(src), ref: 'UP-56 Chronicle negative border token' },
     { name: 'select chevron right-padding (>=28px)', test: /select[^{]*\{[^}]*padding-right\s*:\s*(2[89]|3[0-9]|4[0-9])px/s.test(src), ref: 'UP-01 dropdown chevron clearance' },
+    { name: 'table.data-table th sans font (CI Gate 1)', test: /table\.data-table\s+th\s*\{[^}]*font-family\s*:\s*var\(--font-sans\)/s.test(src), ref: 'PT-23 non-monospace table headers' },
+    { name: 'table.data-table th.num sans override (CI Gate 1)', test: /table\.data-table\s+th\.num\s*\{[^}]*font-family\s*:\s*var\(--font-sans\)/s.test(src), ref: 'PT-23 non-monospace numeric table headers' },
+    { name: 'table.data-table td.num right-align (CI Gate 1)', test: /table\.data-table\s+th\.num\s*,\s*table\.data-table\s+td\.num\s*\{[^}]*text-align\s*:\s*right/s.test(src), ref: 'AUD-UI-02 scoped numeric table alignment' },
   ];
   for (const chk of requiredChecks) {
     if (!chk.test) {
@@ -470,7 +474,380 @@ function scanStylesCss(stylesPath) {
     }
   }
 
+  // 4. Ban global `.num { ... text-align: right ... }` (AUD-UI-02 / CI Gate 1)
+  findings.globalNumRightAlign = [];
+  const numRuleRe = /(^|\n)\s*\.num\s*\{([^}]*)\}/g;
+  let nm;
+  while ((nm = numRuleRe.exec(src)) !== null) {
+    if (/text-align\s*:\s*right/i.test(nm[2])) {
+      const lineNo = src.slice(0, nm.index).split('\n').length;
+      findings.globalNumRightAlign.push({
+        file: 'internal/webui/assets/styles.css',
+        line: lineNo,
+        snippet: nm[0].trim().slice(0, 120),
+      });
+    }
+  }
+
   return findings;
+}
+
+// --- CI Gate 1: Bidirectional HTML/JS <-> styles.css Class Integrity + icons.svg Symbol Check ---
+
+function extractCssDefinedClasses(stylesSrc) {
+  // Strip comments and parse rule selectors cleanly (including nested @media / @container / @supports blocks)
+  const noComments = stylesSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  const defined = new Set();
+  const blockStack = []; // 'at' for @media/@supports/@container, 'rule' for normal rule blocks
+  let buf = '';
+
+  for (let i = 0; i < noComments.length; i++) {
+    const ch = noComments[i];
+    if (ch === '{') {
+      const header = buf.trim();
+      if (/^@(?:media|supports|container)\b/.test(header)) {
+        blockStack.push('at');
+      } else if (header.startsWith('@')) {
+        blockStack.push('rule');
+      } else {
+        const insideRule = blockStack.includes('rule');
+        if (!insideRule) {
+          const selClean = header.replace(/\[[^\]]*\]/g, '');
+          const clsRe = /\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g;
+          let m;
+          while ((m = clsRe.exec(selClean)) !== null) {
+            defined.add(m[1]);
+          }
+        }
+        blockStack.push('rule');
+      }
+      buf = '';
+    } else if (ch === '}') {
+      blockStack.pop();
+      buf = '';
+    } else if (ch === ';' && blockStack.includes('rule')) {
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  return defined;
+}
+
+function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
+  const stylesSrc = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf8') : '';
+  const definedClasses = extractCssDefinedClasses(stylesSrc);
+
+  // Extract defined symbols from icons.svg
+  const definedIcons = new Set();
+  if (fs.existsSync(iconsPath)) {
+    const iconSrc = fs.readFileSync(iconsPath, 'utf8');
+    const symRe = /<symbol\s+[^>]*id="(i-[a-zA-Z0-9_-]+)"/g;
+    let m;
+    while ((m = symRe.exec(iconSrc)) !== null) {
+      definedIcons.add(m[1]);
+    }
+  }
+
+  const files = [];
+  if (fs.existsSync(indexPath)) files.push(indexPath);
+  if (fs.existsSync(jsDir)) {
+    for (const ent of fs.readdirSync(jsDir).sort()) {
+      if (ent.endsWith('.js')) files.push(path.join(jsDir, ent));
+    }
+  }
+
+  const referencedClasses = new Set();
+  const classLocations = new Map();
+  const missingIconSymbols = [];
+
+  const recordClass = (cls, rel, lineNo) => {
+    if (!cls || cls.length < 2) return;
+    if (/^\d/.test(cls) || cls.endsWith('-')) return;
+    if (!/^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(cls)) return;
+    referencedClasses.add(cls);
+    if (!classLocations.has(cls)) classLocations.set(cls, `${rel}:${lineNo}`);
+  };
+
+  for (const absPath of files) {
+    const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+    const src = fs.readFileSync(absPath, 'utf8');
+    const lines = src.split('\n');
+    let insideStandalonePrintDoc = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (/<!doctype html>/i.test(trimmed)) insideStandalonePrintDoc = true;
+      if (insideStandalonePrintDoc) {
+        if (/<\/html>/i.test(trimmed)) insideStandalonePrintDoc = false;
+        continue;
+      }
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith('<!--')) {
+        continue;
+      }
+
+      // 1. Static HTML/template class="..." attributes
+      const classAttrRe = /\bclass\s*=\s*"([^"]*)"/g;
+      let cm;
+      while ((cm = classAttrRe.exec(line)) !== null) {
+        // Remove ${...} interpolations before splitting static class names
+        const cleaned = cm[1].replace(/\$\{[^}]*\}/g, ' ');
+        for (const tok of cleaned.split(/\s+/)) {
+          recordClass(tok.trim(), rel, lineNo);
+        }
+        // Extract only THEN/ELSE branch string literals after `?` or `:` inside ${...} (never equality condition strings)
+        const interpRe = /\$\{([^}]*)\}/g;
+        let im;
+        while ((im = interpRe.exec(cm[1])) !== null) {
+          const expr = im[1];
+          const qIdx = expr.indexOf('?');
+          if (qIdx === -1) continue;
+          const branchPart = expr.slice(qIdx + 1).replace(/(?:===|!==|==|!=)\s*'[^']*'/g, '');
+          const strLitRe = /'([a-zA-Z0-9_ -]+)'/g;
+          let sm;
+          while ((sm = strLitRe.exec(branchPart)) !== null) {
+            for (const tok of sm[1].split(/\s+/)) {
+              recordClass(tok.trim(), rel, lineNo);
+            }
+          }
+        }
+      }
+
+      // 2. classList.add / remove / toggle / contains (for toggle/contains, only extract the 1st argument, never the boolean expression!)
+      const clSingleRe = /classList\.(?:toggle|contains)\(\s*['"]([a-zA-Z_-][a-zA-Z0-9_-]*)['"]/g;
+      let clm;
+      while ((clm = clSingleRe.exec(line)) !== null) {
+        recordClass(clm[1], rel, lineNo);
+      }
+      const clMultiRe = /classList\.(?:add|remove)\(([^)]+)\)/g;
+      while ((clm = clMultiRe.exec(line)) !== null) {
+        const strLitRe = /['"]([a-zA-Z_-][a-zA-Z0-9_-]*)['"]/g;
+        let sm;
+        while ((sm = strLitRe.exec(clm[1])) !== null) {
+          recordClass(sm[1], rel, lineNo);
+        }
+      }
+
+      // 3. className = '...' or className = "..."
+      const cnRe = /\bclassName\s*=\s*['"]([^'"]+)['"]/g;
+      let cnm;
+      while ((cnm = cnRe.exec(line)) !== null) {
+        for (const tok of cnm[1].split(/\s+/)) {
+          recordClass(tok.trim(), rel, lineNo);
+        }
+      }
+
+      // 4. Icon symbol checks: icons.svg#i-..., icon('...'), svgIcon('...'), iconId: '...'
+      const hrefIconRe = /icons\.svg#(i-[a-zA-Z0-9_-]+)/g;
+      let hm;
+      while ((hm = hrefIconRe.exec(line)) !== null) {
+        if (!definedIcons.has(hm[1])) {
+          missingIconSymbols.push({ file: rel, line: lineNo, symbol: hm[1], snippet: trimmed.slice(0, 120) });
+        }
+      }
+      const fnIconRe = /\b(?:icon|svgIcon)\(\s*'([a-zA-Z0-9_-]+)'/g;
+      let fm;
+      while ((fm = fnIconRe.exec(line)) !== null) {
+        const sym = fm[1].startsWith('i-') ? fm[1] : `i-${fm[1]}`;
+        if (!definedIcons.has(sym)) {
+          missingIconSymbols.push({ file: rel, line: lineNo, symbol: sym, snippet: trimmed.slice(0, 120) });
+        }
+      }
+      const idIconRe = /\biconId\s*:\s*'([a-zA-Z0-9_-]+)'/g;
+      let idm;
+      while ((idm = idIconRe.exec(line)) !== null) {
+        const sym = idm[1].startsWith('i-') ? idm[1] : `i-${idm[1]}`;
+        if (!definedIcons.has(sym)) {
+          missingIconSymbols.push({ file: rel, line: lineNo, symbol: sym, snippet: trimmed.slice(0, 120) });
+        }
+      }
+    }
+  }
+
+  // Also scan raw full file text for any defined class token (handles dynamic template patterns like `tone-${x}`, `chron-${y}`, `cat-${z}`, `seg-${i}`, `desktop-os-${os}`, `is-${s}`, `rhythm-c-${i}`)
+  const allAssetText = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
+  // Known semantic / SVG / structural hook classes that intentionally carry no dedicated CSS rule or are matched via JS/test/SVG hooks
+  const ALLOWED_HOOK_CLASSES = new Set([
+    'hidden', 'active', 'is-active', 'is-open', 'is-visible', 'is-empty', 'is-saved', 'is-selected',
+    'ico', 'ico-xs', 'ico-sm', 'ico-lg', 'num', 'bold', 'muted', 'pos', 'neg', 'warn', 'accent',
+    'healthy', 'caution', 'critical', 'secondary',
+    'center-panel', 'focus-pill',
+    'ftree-edges', 'ftree-labels', 'ftree-nodes-layer', 'ftree-node-rect', 'ftree-node-title', 'is-self', 'is-deceased',
+    'map-countries-layer', 'map-micros-layer', 'map-alerts-layer', 'map-arcs-layer', 'map-origin-pin', 'map-current-pin', 'is-lived', 'is-visited',
+  ]);
+
+  const undefinedHtmlJsClasses = [];
+  for (const cls of [...referencedClasses].sort()) {
+    if (definedClasses.has(cls)) continue;
+    if (ALLOWED_HOOK_CLASSES.has(cls)) continue;
+    undefinedHtmlJsClasses.push({
+      className: cls,
+      location: classLocations.get(cls) || '',
+    });
+  }
+
+  const deadCssClasses = [];
+  for (const cls of [...definedClasses].sort()) {
+    if (referencedClasses.has(cls)) continue;
+    // Check if class appears anywhere in HTML/JS text (handles dynamic constructions like `chron-tone-${t}`, `desktop-os-${os}`, `rhythm-seg-${i}`)
+    if (allAssetText.includes(cls)) continue;
+    // Check dynamic prefix patterns actually used in JS
+    if (/^(?:desktop-os-|rhythm-c-|rhythm-seg-|chron-tone-|chron-imp-|chron-sent-|pill-|sev-|tone-|bar-|cat-)/.test(cls)) {
+      const prefix = cls.replace(/[a-z0-9]+$/, '');
+      if (allAssetText.includes(prefix)) continue;
+    }
+    deadCssClasses.push(cls);
+  }
+
+  return {
+    definedClassCount: definedClasses.size,
+    referencedClassCount: referencedClasses.size,
+    definedIconCount: definedIcons.size,
+    missingIconSymbols,
+    undefinedHtmlJsClasses,
+    deadCssClasses,
+  };
+}
+
+// --- CI Gate 2 (Static) & CI Gate 7 (ui_kit.js Control Reuse Lint) ---
+
+function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
+  const inlineCenterControls = [];
+  const uiKitViolations = [];
+  const rawTuiBrackets = [];
+
+  // 1. Static CI Gate 2: Inspect <section class="pane pane-center"> in index.html for non-filter form inputs
+  if (fs.existsSync(indexPath)) {
+    const html = fs.readFileSync(indexPath, 'utf8');
+    const centerStart = html.indexOf('<section class="pane pane-center"');
+    const rightStart = html.indexOf('<aside class="pane pane-right"');
+    const centerSlice = centerStart >= 0 && rightStart > centerStart
+      ? html.slice(centerStart, rightStart)
+      : '';
+    if (centerSlice) {
+      const tagRe = /<(input|select|textarea)\b([^>]*)>/gi;
+      let tm;
+      while ((tm = tagRe.exec(centerSlice)) !== null) {
+        const attrs = tm[2];
+        if (/type\s*=\s*"hidden"/i.test(attrs)) continue;
+        if (/data-filter-control\s*=\s*"true"/i.test(attrs)) continue;
+        const offset = centerStart + tm.index;
+        const lineNo = html.slice(0, offset).split('\n').length;
+        inlineCenterControls.push({
+          file: 'internal/webui/assets/index.html',
+          line: lineNo,
+          tag: tm[1].toLowerCase(),
+          snippet: tm[0].slice(0, 120),
+        });
+      }
+    }
+  }
+
+  // 2. Static CI Gate 7 & Gate 3 (TUI brackets) across JS files
+  if (fs.existsSync(jsDir)) {
+    for (const ent of fs.readdirSync(jsDir).sort()) {
+      if (!ent.endsWith('.js')) continue;
+      const absPath = path.join(jsDir, ent);
+      const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+      const src = fs.readFileSync(absPath, 'utf8');
+      const lines = src.split('\n');
+
+      for (let i = 0; i < lines.length; i++) {
+        const lineNo = i + 1;
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
+
+        // CI Gate 7a: Ban legacy duplicate horizon bar (`2 года` / `data-nw-horizon="2y"` hand-rolled horizon buttons; ignore CD tenor <option value="24">)
+        if ((/data-(?:nw-horizon|cf-period)\s*=\s*"2y"/.test(line) || (/seg-btn/.test(line) && /['"`]2 года['"`]/.test(line)))) {
+          uiKitViolations.push({
+            file: rel,
+            line: lineNo,
+            rule: 'duplicate-horizon-bar',
+            snippet: trimmed.slice(0, 120),
+          });
+        }
+
+        // CI Gate 7b: Ban broken confirmDialog({ body: ... }) calls (must use `message:`)
+        if (/\bconfirmDialog\s*\(\s*\{[^}]*\bbody\s*:/.test(line)) {
+          uiKitViolations.push({
+            file: rel,
+            line: lineNo,
+            rule: 'broken-confirmDialog-prop',
+            snippet: trimmed.slice(0, 120),
+          });
+        }
+
+        // CI Gate 7c: Ban broken infoPopover({ title: ... }) or infoPopover({ why: ... }) outside ui_kit.js
+        if (ent !== 'ui_kit.js' && /\binfoPopover\s*\(\s*\{[^}]*\b(?:title|why)\s*:/.test(line)) {
+          uiKitViolations.push({
+            file: rel,
+            line: lineNo,
+            rule: 'broken-infoPopover-prop',
+            snippet: trimmed.slice(0, 120),
+          });
+        }
+
+        // CI Gate 7d: Ban unguarded LocalizedText object interpolation on known contributor fields (`esc(h.label)`, `esc(d.label)`, `esc(c.label)`)
+        if (/\besc\(\s*(?:h|d|c|it|item|row)\.label\s*\)/.test(line)) {
+          uiKitViolations.push({
+            file: rel,
+            line: lineNo,
+            rule: 'unguarded-localized-text-label',
+            snippet: trimmed.slice(0, 120),
+          });
+        }
+
+        // CI Gate 3 (static): Ban literal raw TUI bracketed tokens in UI output (excluding stripTUIBrackets sanitizer regex)
+        if (/\[(Нужно:|Недоступно|Разрешено)/.test(line) && !/stripTUIBrackets|replace\(/.test(line)) {
+          rawTuiBrackets.push({
+            file: rel,
+            line: lineNo,
+            snippet: trimmed.slice(0, 120),
+          });
+        }
+      }
+
+      // Multi-line check for confirmDialog({ ... body: ... }) and infoPopover({ ... title:/why: ... })
+      const confirmRe = /\bconfirmDialog\s*\(\s*\{([\s\S]{0,400}?)\}\s*\)/g;
+      let cm;
+      while ((cm = confirmRe.exec(src)) !== null) {
+        if (/\bbody\s*:/.test(cm[1])) {
+          const lineNo = src.slice(0, cm.index).split('\n').length;
+          if (!uiKitViolations.some((v) => v.file === rel && v.line === lineNo && v.rule === 'broken-confirmDialog-prop')) {
+            uiKitViolations.push({
+              file: rel,
+              line: lineNo,
+              rule: 'broken-confirmDialog-prop',
+              snippet: cm[0].replace(/\s+/g, ' ').slice(0, 120),
+            });
+          }
+        }
+      }
+      if (ent !== 'ui_kit.js') {
+        const infoRe = /\binfoPopover\s*\(\s*\{([\s\S]{0,500}?)\}\s*\)/g;
+        let im;
+        while ((im = infoRe.exec(src)) !== null) {
+          if (/\b(?:title|why)\s*:/.test(im[1])) {
+            const lineNo = src.slice(0, im.index).split('\n').length;
+            if (!uiKitViolations.some((v) => v.file === rel && v.line === lineNo && v.rule === 'broken-infoPopover-prop')) {
+              uiKitViolations.push({
+                file: rel,
+                line: lineNo,
+                rule: 'broken-infoPopover-prop',
+                snippet: im[0].replace(/\s+/g, ' ').slice(0, 120),
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { inlineCenterControls, uiKitViolations, rawTuiBrackets };
 }
 
 function scanJsAndHtml(indexPath, jsDir) {
@@ -487,9 +864,9 @@ function scanJsAndHtml(indexPath, jsDir) {
     }
   }
 
-  // Banned raw ASCII/Unicode UI dingbats (UP-38).
+  // Banned raw ASCII/Unicode UI dingbats (UP-38 / CI Gate 3).
   // Deliberately excludes Russian guillemets «...», middle dot ·, ellipsis …, and JS syntax like (i) => or arr[i].
-  const unicodeDingbatRegex = /[★☆✦◇✎♪▲▼►◄●○◆■□▪▫█░✓✔✕✖✗✘⚡⚠ℹ]/g;
+  const unicodeDingbatRegex = /[★☆✦◇✎♪▲▼►◄●○◆■□▪▫█░✓✔✕✖✗✘⚡⚠ℹ⚖]|💎|🔒/gu;
   const standaloneGuillemetArrowRegex = /(?<!«[^»]*?)»/g;
   const htmlAsciiInfoBadgeRegex = /(?:>|['"`]\s*)(?:\[i\]|\(i\)|\[[?xX]\])(?:\s*<|\s*['"`])/g;
 
@@ -578,14 +955,23 @@ function main() {
   const tokenResult = validateTokensFile(TOKENS_PATH);
   const cssFindings = scanStylesCss(STYLES_PATH);
   const assetFindings = scanJsAndHtml(INDEX_PATH, JS_DIR);
+  const integrityFindings = scanClassAndIconIntegrity(STYLES_PATH, INDEX_PATH, ICONS_PATH, JS_DIR);
+  const gate27Findings = scanDisplayFirstAndUiKitReuse(INDEX_PATH, JS_DIR);
 
   const codebaseViolationsTotal =
     cssFindings.hardcodedHexOutsideTheme.length +
     cssFindings.missingCssPrimitives.length +
     cssFindings.zIndexCollisions.length +
+    cssFindings.globalNumRightAlign.length +
     assetFindings.hardcodedHexInJs.length +
     assetFindings.inlineStylesStatic.length +
-    assetFindings.dingbatViolations.length;
+    assetFindings.dingbatViolations.length +
+    integrityFindings.missingIconSymbols.length +
+    integrityFindings.undefinedHtmlJsClasses.length +
+    integrityFindings.deadCssClasses.length +
+    gate27Findings.inlineCenterControls.length +
+    gate27Findings.uiKitViolations.length +
+    gate27Findings.rawTuiBrackets.length;
 
   const summary = {
     mode: reportOnly ? 'report' : 'strict',
@@ -600,18 +986,32 @@ function main() {
       cssHardcodedHexOutsideTheme: cssFindings.hardcodedHexOutsideTheme.length,
       cssMissingPrimitives: cssFindings.missingCssPrimitives.length,
       cssZIndexCollisions: cssFindings.zIndexCollisions.length,
+      cssGlobalNumRightAlign: cssFindings.globalNumRightAlign.length,
       jsHardcodedHex: assetFindings.hardcodedHexInJs.length,
       inlineStyleViolations: assetFindings.inlineStylesStatic.length,
       inlineStyleDynamicInfo: assetFindings.inlineStylesDynamic.length,
       asciiUnicodeDingbats: assetFindings.dingbatViolations.length,
+      missingIconSymbols: integrityFindings.missingIconSymbols.length,
+      undefinedHtmlJsClasses: integrityFindings.undefinedHtmlJsClasses.length,
+      deadCssClasses: integrityFindings.deadCssClasses.length,
+      inlineCenterControls: gate27Findings.inlineCenterControls.length,
+      uiKitViolations: gate27Findings.uiKitViolations.length,
+      rawTuiBrackets: gate27Findings.rawTuiBrackets.length,
     },
     details: {
       cssHardcodedHexOutsideTheme: cssFindings.hardcodedHexOutsideTheme,
       cssMissingPrimitives: cssFindings.missingCssPrimitives,
       cssZIndexCollisions: cssFindings.zIndexCollisions,
+      cssGlobalNumRightAlign: cssFindings.globalNumRightAlign,
       jsHardcodedHex: assetFindings.hardcodedHexInJs,
       inlineStyleViolations: assetFindings.inlineStylesStatic,
       asciiUnicodeDingbats: assetFindings.dingbatViolations,
+      missingIconSymbols: integrityFindings.missingIconSymbols,
+      undefinedHtmlJsClasses: integrityFindings.undefinedHtmlJsClasses,
+      deadCssClasses: integrityFindings.deadCssClasses,
+      inlineCenterControls: gate27Findings.inlineCenterControls,
+      uiKitViolations: gate27Findings.uiKitViolations,
+      rawTuiBrackets: gate27Findings.rawTuiBrackets,
     },
   };
 
@@ -671,6 +1071,40 @@ function main() {
     console.log(`   - Raw ASCII/Unicode UI dingbats (UP-38):           ${assetFindings.dingbatViolations.length}`);
     for (const f of assetFindings.dingbatViolations) {
       console.log(`       ${f.file}:${f.line} [${f.glyphs.join(' ')}] ${f.snippet}`);
+    }
+    console.log(`   - Global .num { text-align: right } (Gate 1):      ${cssFindings.globalNumRightAlign.length}`);
+    for (const f of cssFindings.globalNumRightAlign) {
+      console.log(`       ${f.file}:${f.line} ${f.snippet}`);
+    }
+    console.log(`   - Missing icons.svg symbols (Gate 1):              ${integrityFindings.missingIconSymbols.length}`);
+    for (const f of integrityFindings.missingIconSymbols) {
+      console.log(`       ${f.file}:${f.line} #${f.symbol} ${f.snippet}`);
+    }
+    console.log(`   - Undefined HTML/JS classes (Gate 1):              ${integrityFindings.undefinedHtmlJsClasses.length}`);
+    for (const f of integrityFindings.undefinedHtmlJsClasses.slice(0, 40)) {
+      console.log(`       .${f.className} (${f.location})`);
+    }
+    if (integrityFindings.undefinedHtmlJsClasses.length > 40) {
+      console.log(`       ... +${integrityFindings.undefinedHtmlJsClasses.length - 40} more`);
+    }
+    console.log(`   - Dead/orphaned CSS classes (Gate 1):              ${integrityFindings.deadCssClasses.length}`);
+    for (const cls of integrityFindings.deadCssClasses.slice(0, 40)) {
+      console.log(`       .${cls}`);
+    }
+    if (integrityFindings.deadCssClasses.length > 40) {
+      console.log(`       ... +${integrityFindings.deadCssClasses.length - 40} more`);
+    }
+    console.log(`   - Static inline center controls (Gate 2):          ${gate27Findings.inlineCenterControls.length}`);
+    for (const f of gate27Findings.inlineCenterControls) {
+      console.log(`       ${f.file}:${f.line} <${f.tag}> ${f.snippet}`);
+    }
+    console.log(`   - Raw TUI bracket tokens in UI (Gate 3):           ${gate27Findings.rawTuiBrackets.length}`);
+    for (const f of gate27Findings.rawTuiBrackets) {
+      console.log(`       ${f.file}:${f.line} ${f.snippet}`);
+    }
+    console.log(`   - ui_kit.js control reuse violations (Gate 7):     ${gate27Findings.uiKitViolations.length}`);
+    for (const f of gate27Findings.uiKitViolations) {
+      console.log(`       ${f.file}:${f.line} [${f.rule}] ${f.snippet}`);
     }
 
     console.log('');

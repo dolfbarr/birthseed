@@ -38,8 +38,11 @@ const ENGLISH_LEAK_PHRASES_IN_RU = [
 ];
 
 export async function openLaunchStudio(page, tab = 'custom_birth', expandAdvanced = false) {
-  await page.locator('#btn-main-menu').click();
-  await expect(page.locator('#main-menu-overlay')).toBeVisible({ timeout: 5_000 });
+  const overlay = page.locator('#main-menu-overlay');
+  if (!(await overlay.isVisible())) {
+    await page.locator('#btn-main-menu').click();
+    await expect(overlay).toBeVisible({ timeout: 5_000 });
+  }
   await page.locator('#btn-menu-new-life').click();
   await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
   if (tab) {
@@ -355,7 +358,7 @@ export async function assertNoTextOverflowOrMidWordBreak(page, label) {
       '.sub-nav-inline .filter-pill',
       '.focus-pill',
       'aside .pill',
-      'dialog[open] .modal-header strong',
+      'dialog[open] .modal-head strong',
       'dialog[open] .settings-tab',
       'dialog[open] .cmd-btn',
     ];

@@ -414,21 +414,42 @@ type HallOfFameRowDTO struct {
 	Highlights        []string `json:"highlights,omitempty"`
 }
 
-// WorldCountryRowDTO summarizes one country for query.world_map & macro panels.
+// WorldCitySummaryDTO describes one destination city inside a country inspector card (PT-63/PT-64).
+type WorldCitySummaryDTO struct {
+	EntityID       EntityIDStr `json:"entity_id,omitempty"`
+	DefID          string      `json:"def_id"`
+	Name           string      `json:"name"`
+	COLIndex       float64     `json:"col_index,omitempty"`
+	MedianWageText string      `json:"median_wage_text,omitempty"`
+	MoveMonths     int         `json:"move_months,omitempty"`
+}
+
+// WorldCountryRowDTO summarizes one country for query.world_map & Stitch Country Inspector (PT-63/PT-64).
 type WorldCountryRowDTO struct {
-	EntityID     EntityIDStr       `json:"entity_id,omitempty"`
-	ISO3         string            `json:"iso3"`
-	Name         string            `json:"name"`
-	Region       string            `json:"region"`
-	Currency     kernel.ResourceID `json:"currency"`
-	Active       bool              `json:"active"`
-	GDPGrowth    float64           `json:"gdp_growth"`
-	Inflation    float64           `json:"inflation"`
-	PolicyRate   float64           `json:"policy_rate"`
-	Unemployment float64           `json:"unemployment"`
-	Stability    float64           `json:"stability"`
-	IncomeTax    float64           `json:"income_tax"`
-	CitiesCount  int               `json:"cities_count"`
+	EntityID        EntityIDStr           `json:"entity_id,omitempty"`
+	ISO3            string                `json:"iso3"`
+	Name            string                `json:"name"`
+	CountryName     string                `json:"country_name,omitempty"`
+	Region          string                `json:"region"`
+	Currency        kernel.ResourceID     `json:"currency"`
+	Active          bool                  `json:"active"`
+	GDPGrowth       float64               `json:"gdp_growth"`
+	GDPPerCapitaUSD float64               `json:"gdp_per_capita_usd,omitempty"`
+	COLIndex        float64               `json:"col_index,omitempty"`
+	EffectiveTaxPct float64               `json:"effective_tax_pct,omitempty"`
+	HealthcareScore int                   `json:"healthcare_score,omitempty"`
+	SafetyScore     int                   `json:"safety_score,omitempty"`
+	Inflation       float64               `json:"inflation"`
+	PolicyRate      float64               `json:"policy_rate"`
+	Unemployment    float64               `json:"unemployment"`
+	Stability       float64               `json:"stability"`
+	IncomeTax       float64               `json:"income_tax"`
+	CitiesCount     int                   `json:"cities_count"`
+	VisaStatus      string                `json:"visa_status,omitempty"`
+	VisaFreeCount   int                   `json:"visa_free_count,omitempty"`
+	ActiveVisas     []string              `json:"active_visas,omitempty"`
+	Passports       []string              `json:"passports,omitempty"`
+	Cities          []WorldCitySummaryDTO `json:"cities,omitempty"`
 }
 
 // CompatFactorDTO represents one scored compatibility dimension between the protagonist and an NPC (UP-37).
@@ -573,6 +594,22 @@ type ActiveProcessDTO struct {
 	RouteTab        string         `json:"route_tab"`
 }
 
+// PlannedActionDTO describes one player-queued command waiting for FIFO execution on a future tick (PT-29).
+type PlannedActionDTO struct {
+	ID              string      `json:"id"`
+	CommandType     string      `json:"command_type"`
+	Title           string      `json:"title"`
+	Subtitle        string      `json:"subtitle,omitempty"`
+	QueuedAtTick    kernel.Tick `json:"queued_at_tick"`
+	ExecuteAtTick   kernel.Tick `json:"execute_at_tick"`
+	LeadMonths      int         `json:"lead_months"`
+	MonthsElapsed   int         `json:"months_elapsed"`
+	MonthsRemaining int         `json:"months_remaining"`
+	ETADate         string      `json:"eta_date,omitempty"`
+	RouteTab        string      `json:"route_tab,omitempty"`
+	Cancellable     bool        `json:"cancellable"`
+}
+
 // WorkstationBundle is the composite multi-pane snapshot returned by query.workstation_bundle
 // and sim.resync so desktop/web clients paint all panes in a single round-trip.
 type WorkstationBundle struct {
@@ -590,6 +627,7 @@ type WorkstationBundle struct {
 	Scenarios       []ScenarioRowDTO        `json:"scenarios,omitempty"`
 	UIVisibility    *UIVisibilityDTO        `json:"ui_visibility,omitempty"`
 	ActiveProcesses []ActiveProcessDTO      `json:"active_processes,omitempty"`
+	PlannedActions  []PlannedActionDTO      `json:"planned_actions,omitempty"`
 }
 
 // GenericViewDTO wraps structured read-only domain views serialized with transport-safe values.

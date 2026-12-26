@@ -320,11 +320,14 @@ test('Phase 5B: Token-only Cashflow SVG Sankey, Living & Housing separation, has
   );
   assert.ok(traj.includes('<svg'));
 
-  // IA relocation verified in index.html
+  // IA relocation & v3.1.0 simplification verified in index.html (PT-11 / PT-64)
   const html = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/index.html'), 'utf8');
   assert.ok(!html.includes('data-money-sub="planners"'), 'Planners must be removed from Money subtabs');
   assert.ok(!html.includes('data-money-sub="ledger"'), 'Audit Ledger must be removed from Money subtabs');
-  assert.ok(html.includes('data-world-sub="planners"'), 'Planners must be relocated under World');
+  assert.ok(!html.includes('data-world-sub="planners"'), 'Standalone Planners subtab retired under World (PT-64)');
+  assert.ok(!html.includes('data-story-sub="news"'), 'World News deduplicated out of Story (PT-11)');
+  assert.ok(!html.includes('id="btn-step-12"'), '+12m jump button removed from topbar (PT-46)');
+  assert.ok(html.includes('id="foot-btn-queue"'), 'Planned Action Queue footer slot present (PT-29)');
   assert.ok(html.includes('id="btn-settings-ledger"'), 'Audit Ledger must be relocated under Settings -> Tools');
 });
 

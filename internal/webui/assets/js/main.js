@@ -64,7 +64,9 @@ import {
   runTimelineDiff,
   openMainMenu,
   closeMainMenu,
+  openPacksModal,
   openSaveLoadModal,
+  rerenderSaveLoadModal,
   openVitalsModal,
   openIdentityModal,
   submitBusinessLaunchForm,
@@ -221,7 +223,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-packs', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger', 'dlg-relocate-country', 'dlg-city-compare', 'dlg-trip', 'dlg-lang-course', 'dlg-career-guide', 'dlg-career-modal', 'dlg-auto-invest', 'dlg-hospitality-modal', 'dlg-will-modal', 'dlg-election-ballot', 'dlg-fire-calculator', 'dlg-family-planning'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -285,7 +287,6 @@ function wireEvents() {
   if ($('btn-speed')) $('btn-speed').addEventListener('click', () => { audioEngine.unlockFromGesture(); cyclePlaySpeed(); });
   if ($('btn-step-1')) $('btn-step-1').addEventListener('click', () => { audioEngine.unlockFromGesture(); audioEngine.playSFX('tick'); advanceTicks(1); });
   if ($('btn-step-3')) $('btn-step-3').addEventListener('click', () => advanceTicks(3));
-  if ($('btn-step-12')) $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
   if ($('btn-autopilot')) $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
   if ($('btn-actions')) $('btn-actions').addEventListener('click', () => openActionInHub());
@@ -295,14 +296,37 @@ function wireEvents() {
   if ($('btn-reopen-interrupt')) $('btn-reopen-interrupt').addEventListener('click', () => reopenInterrupt());
   if ($('btn-open-vitals')) $('btn-open-vitals').addEventListener('click', () => openVitalsModal('overview'));
 
-  // Main Menu Overlay wiring (UP-05)
+  // Main Menu Overlay wiring (UP-05 / PT-01)
   if ($('btn-menu-close')) $('btn-menu-close').addEventListener('click', () => closeMainMenu());
   if ($('btn-menu-continue')) $('btn-menu-continue').addEventListener('click', () => closeMainMenu());
   if ($('btn-menu-new-life')) $('btn-menu-new-life').addEventListener('click', () => { closeMainMenu(); openLaunchModal(); });
   if ($('btn-menu-load')) $('btn-menu-load').addEventListener('click', () => { closeMainMenu(); openSaveLoadModal(); });
+  if ($('btn-menu-manage-saves')) $('btn-menu-manage-saves').addEventListener('click', () => { closeMainMenu(); openSaveLoadModal(); });
+  if ($('btn-menu-hof')) $('btn-menu-hof').addEventListener('click', () => { closeMainMenu(); state.legacySub = 'hof'; switchCenterTab('people', 'legacy'); });
   if ($('btn-menu-settings')) $('btn-menu-settings').addEventListener('click', () => { closeMainMenu(); openSettingsModal(); });
+  if ($('btn-menu-mods')) $('btn-menu-mods').addEventListener('click', () => { closeMainMenu(); openPacksModal(); });
+  if ($('btn-menu-tutorial')) $('btn-menu-tutorial').addEventListener('click', () => { closeMainMenu(); tutorialCtrl.start(0); });
 
-  // Save / Load Manager wiring (UP-59)
+  // Save / Load Manager wiring (UP-59 / UP-60 / PT-37)
+  if ($('btn-sl-open-folder')) {
+    $('btn-sl-open-folder').addEventListener('click', () => {
+      if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.openSaveFolder === 'function') {
+        window.birthseedDesktop.openSaveFolder();
+      }
+    });
+  }
+  if ($('sl-search')) {
+    $('sl-search').addEventListener('input', (e) => {
+      state.saveLoadSearch = e.target.value || '';
+      rerenderSaveLoadModal();
+    });
+  }
+  document.querySelectorAll('[data-sl-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.saveLoadFilter = btn.dataset.slFilter || 'all';
+      rerenderSaveLoadModal();
+    });
+  });
   if ($('btn-sl-quick-save')) $('btn-sl-quick-save').addEventListener('click', async () => { await saveActiveTimeline(); openSaveLoadModal(); });
   if ($('btn-sl-new-life')) $('btn-sl-new-life').addEventListener('click', () => { if ($('dlg-save-load')) $('dlg-save-load').close(); openLaunchModal(); });
 
@@ -366,13 +390,32 @@ function wireEvents() {
   if ($('foot-btn-load')) $('foot-btn-load').addEventListener('click', () => openSaveLoadModal());
   if ($('foot-btn-help')) $('foot-btn-help').addEventListener('click', () => openShortcutsModal());
 
-  // Footer In Progress Popover & Notification History Drawer (UP-68 / UP-44)
+  // Footer Planned Actions Queue Popover (PT-29), In Progress Popover & Notification History Drawer (UP-68 / UP-44)
+  if ($('foot-btn-queue')) {
+    $('foot-btn-queue').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('planned-queue-popover');
+      if (!pop) return;
+      const opening = pop.classList.contains('hidden');
+      if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+      if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
+      pop.classList.toggle('hidden', !opening);
+      $('foot-btn-queue').setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
+  if ($('btn-close-planned-queue')) {
+    $('btn-close-planned-queue').addEventListener('click', () => {
+      if ($('planned-queue-popover')) $('planned-queue-popover').classList.add('hidden');
+      if ($('foot-btn-queue')) $('foot-btn-queue').setAttribute('aria-expanded', 'false');
+    });
+  }
   if ($('btn-in-progress')) {
     $('btn-in-progress').addEventListener('click', (e) => {
       e.stopPropagation();
       const pop = $('in-progress-popover');
       if (!pop) return;
       const opening = pop.classList.contains('hidden');
+      if ($('planned-queue-popover')) $('planned-queue-popover').classList.add('hidden');
       if ($('notif-drawer')) $('notif-drawer').classList.add('hidden');
       pop.classList.toggle('hidden', !opening);
       $('btn-in-progress').setAttribute('aria-expanded', opening ? 'true' : 'false');
@@ -410,6 +453,11 @@ function wireEvents() {
     });
   });
   document.addEventListener('click', (e) => {
+    const pq = $('planned-queue-popover');
+    if (pq && !pq.classList.contains('hidden') && !pq.contains(e.target) && e.target !== $('foot-btn-queue')) {
+      pq.classList.add('hidden');
+      if ($('foot-btn-queue')) $('foot-btn-queue').setAttribute('aria-expanded', 'false');
+    }
     const ip = $('in-progress-popover');
     if (ip && !ip.classList.contains('hidden') && !ip.contains(e.target) && e.target !== $('btn-in-progress')) {
       ip.classList.add('hidden');
@@ -563,7 +611,7 @@ function wireEvents() {
   if ($('btn-settings-packs')) {
     $('btn-settings-packs').addEventListener('click', () => {
       $('dlg-settings').close();
-      openLaunchModal();
+      openPacksModal();
     });
   }
   if ($('btn-settings-ledger')) {
@@ -721,9 +769,6 @@ function wireEvents() {
   });
   document.querySelectorAll('[data-money-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateMoneySub(btn.dataset.moneySub); renderAll(); });
-  });
-  document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateWorldSub('planners'); renderAll(); });
   });
   document.querySelectorAll('[data-world-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateWorldSub(btn.dataset.worldSub); renderAll(); });
@@ -900,6 +945,25 @@ function wireEvents() {
       if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
     const openDlg = document.querySelector('dialog[open]');
+    // Number keys 1-5 inside Vitals Inspector switch tabs cleanly (Stitch UP-31)
+    if (openDlg && openDlg.id === 'dlg-vitals') {
+      const vitTabs = ['overview', 'health', 'stress', 'load', 'resilience'];
+      const digit = (e.key >= '1' && e.key <= '5') ? Number(e.key) : (e.code && e.code.startsWith('Digit') ? Number(e.code.slice(5)) : 0);
+      if (digit >= 1 && digit <= 5) {
+        e.preventDefault();
+        openVitalsModal(vitTabs[digit - 1]);
+        return;
+      }
+    }
+    // Enter inside Command Palette executes the selected available action (Stitch UP-09)
+    if (openDlg && openDlg.id === 'dlg-actions' && e.key === 'Enter' && (!e.target || !['BUTTON', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))) {
+      const applyBtn = $('btn-cmd-apply');
+      if (applyBtn && !applyBtn.disabled) {
+        e.preventDefault();
+        applyBtn.click();
+        return;
+      }
+    }
     if (!openDlg && state.mainMenuOpen && e.key === 'Escape') {
       e.preventDefault();
       closeMainMenu();
@@ -961,9 +1025,11 @@ function wireEvents() {
       openSettingsModal();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      const pq = $('planned-queue-popover');
       const ip = $('in-progress-popover');
       const nd = $('notif-drawer');
-      if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
+      if (pq && !pq.classList.contains('hidden')) pq.classList.add('hidden');
+      else if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
       else if (nd && !nd.classList.contains('hidden')) nd.classList.add('hidden');
       else openMainMenu();
     }

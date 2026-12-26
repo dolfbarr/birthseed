@@ -823,7 +823,36 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				}
 			}
 
-			for _, id := range pc.JobBoardDefIDs {
+			boardIDs := pc.JobBoardDefIDs
+			// PT-41: Dynamically hydrate empty job board when JobSearchActive is on (read-only projection).
+			if len(boardIDs) == 0 && pc.JobSearchActive && e.Bundle != nil {
+				dynRNG := kernel.SplitRNG(ws.Seed, fmt.Sprintf("job_board_hydrate:%d", pc.JobSearchMonthsActive), actor.ID, ws.Clock.Tick)
+				boardIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+					Careers:           e.Bundle.CareerList(),
+					Faculties:         e.Bundle.FacultyList(),
+					Edu:               v.Education,
+					Earned:            pc.EarnedDegrees,
+					Legacy:            pc.Degrees,
+					ActiveCredTags:    activeTags,
+					Congenital:        pc.CongenitalTraits,
+					WorkISO3:          workISO3,
+					HasMeister:        hasMeister,
+					History:           pc.CareerHistory,
+					ActiveCareer:      activeCar,
+					CurrentTick:       ws.Clock.Tick,
+					TargetTrack:       pc.JobSearchTargetTrack,
+					TargetBranch:      pc.JobSearchTargetBranch,
+					PublicationsCount: pc.PublicationsCount,
+					Hobbies:           hobAct,
+					AgeYears:          ageYears,
+					Reputation:        v.Reputation,
+					Charisma:          cha,
+					MobilityImpaired:  hasMobilityLimit,
+					CoachMonths:       coachMo,
+					RNG:               dynRNG,
+				})
+			}
+			for _, id := range boardIDs {
 				if cdef, has := e.Bundle.Careers[id]; has {
 					careerList = append(careerList, cdef)
 				}

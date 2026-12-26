@@ -1,0 +1,340 @@
+package sim
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+)
+
+// IsImmediateOnlyCommand reports whether cmdType is a meta/control/interrupt command that executes
+// immediately rather than entering the paused PlannedActions queue (PT-29).
+func IsImmediateOnlyCommand(cmdType string) bool {
+	if strings.HasPrefix(cmdType, "sandbox_") {
+		return true
+	}
+	switch cmdType {
+	case CmdResolveInterrupt, CmdToggleAutopilot, CmdSetFocus, CmdSetCadence,
+		CmdPassToHeir, CmdSwitchActor, CmdToggleStarChronicle, CmdAddJournalNote,
+		CmdPinMemoryAnchor, CmdSetNicknameEpitaph:
+		return true
+	}
+	return false
+}
+
+// PlannedActionLeadMonths returns the realistic multi-month execution lead-time for a queued command (PT-29):
+// - Local housing move / lease handover: 1 month
+// - Property purchase / mortgage closing: 2 months
+// - Domestic city relocation: 1 month; International relocation: 2 months (same region) or 3 months (cross-region)
+// - Standard gameplay action queued on Pause: 1 month (executes FIFO on next tick).
+func (e *Engine) PlannedActionLeadMonths(env kernel.CommandEnvelope) int {
+	if e == nil || e.State == nil {
+		return 1
+	}
+	switch env.Type {
+	case CmdChangeHousing:
+		return 1
+	case CmdTakeMortgage:
+		return 2
+	case CmdRelocate:
+		var p RelocatePayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.TargetCityID != 0 {
+			return e.relocationLeadMonths(p.TargetCityID, "")
+		}
+		return 2
+	case CmdPromoteAndRelocate:
+		var p PromoteAndRelocatePayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil {
+			iso := ""
+			if e.Bundle != nil && e.Bundle.WorldEarth != nil {
+				for _, ci := range e.Bundle.WorldEarth.Cities {
+					if ci.ID == p.GlobalCityID {
+						iso = ci.CountryISO3
+						break
+					}
+				}
+			}
+			return e.relocationLeadMonths(0, iso)
+		}
+		return 2
+	default:
+		return 1
+	}
+}
+
+func (e *Engine) relocationLeadMonths(targetCityID kernel.EntityID, targetISO3 string) int {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return 2
+	}
+	ws := e.State
+	_, pc, _, curCC, err := e.activeActorContext(ws)
+	if err != nil {
+		return 2
+	}
+	tgtISO := strings.ToUpper(strings.TrimSpace(targetISO3))
+	tgtRegion := ""
+	if targetCityID != 0 {
+		if cEnt := ws.Entities.Get(targetCityID); cEnt != nil {
+			if ci, ok, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); ok {
+				if ci.CountryID == pc.ResidenceCountryID {
+					return 1 // Domestic move: 1 month
+				}
+				if ctyEnt := ws.Entities.Get(ci.CountryID); ctyEnt != nil {
+					if tcc, okC, _ := kernel.GetComponent[modern.CountryComponent](ctyEnt, e.Components, modern.CompCountry); okC {
+						tgtISO = tcc.ISO3
+						tgtRegion = tcc.Region
+					}
+				}
+			}
+		}
+	}
+	if tgtISO != "" && strings.EqualFold(tgtISO, curCC.ISO3) {
+		return 1
+	}
+	if tgtRegion == "" && tgtISO != "" && e.Bundle != nil && e.Bundle.WorldEarth != nil {
+		for _, wc := range e.Bundle.WorldEarth.Countries {
+			if strings.EqualFold(wc.ISO3, tgtISO) {
+				tgtRegion = wc.Region
+				break
+			}
+		}
+	}
+	if tgtRegion != "" && curCC.Region != "" && !strings.EqualFold(tgtRegion, curCC.Region) {
+		return 3 // Cross-continental relocation: 3 months
+	}
+	return 2 // Intra-regional international relocation: 2 months
+}
+
+func (e *Engine) plannedActionMetadata(lang string, env kernel.CommandEnvelope) (labelKey, title, subtitle, routeTab string) {
+	cmdKey := strings.TrimPrefix(env.Type, "modern:cmd:")
+	cmdKey = strings.TrimPrefix(cmdKey, "core:cmd:")
+	cmdKey = strings.TrimPrefix(cmdKey, "modern:")
+	cmdKey = strings.TrimPrefix(cmdKey, "core:")
+	labelKey = "modern.cmd." + cmdKey
+	routeTab = "life:profile"
+	switch env.Type {
+	case CmdChangeHousing:
+		labelKey = "modern.proc.housing_move"
+		routeTab = "money:housing"
+		var p ChangeHousingPayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.Mode != "" {
+			subtitle = e.RenderTextRef(lang, kernel.NewTextRef("modern.housing.mode."+p.Mode, nil))
+		}
+	case CmdTakeMortgage:
+		labelKey = "modern.proc.property_closing"
+		routeTab = "money:housing"
+	case CmdRelocate:
+		labelKey = "modern.proc.relocation_move"
+		routeTab = "world:atlas"
+		var p RelocatePayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.TargetCityID != 0 {
+			if cEnt := e.State.Entities.Get(p.TargetCityID); cEnt != nil {
+				subtitle = e.RenderTextRef(lang, cEnt.NameRef)
+			}
+		}
+	case CmdPromoteAndRelocate:
+		labelKey = "modern.proc.relocation_move"
+		routeTab = "world:atlas"
+		var p PromoteAndRelocatePayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.GlobalCityID != "" {
+			if e.Bundle != nil && e.Bundle.WorldEarth != nil {
+				for _, ci := range e.Bundle.WorldEarth.Cities {
+					if ci.ID == p.GlobalCityID {
+						if strings.EqualFold(lang, "ru") && ci.NameRU != "" {
+							subtitle = ci.NameRU
+						} else {
+							subtitle = ci.NameEN
+						}
+						break
+					}
+				}
+			}
+		}
+	default:
+		switch categorizeWireCommand(env.Type) {
+		case "finance", "business":
+			routeTab = "money:balance"
+		case "housing_mobility":
+			routeTab = "world:atlas"
+		case "career_education":
+			routeTab = "life:career"
+		case "social_family":
+			routeTab = "people:social"
+		case "civic_crime":
+			routeTab = "world:politics"
+		}
+	}
+	title = e.lookupLocaleFirst(lang, labelKey, "modern.cmd."+cmdKey, "ui.cmd."+cmdKey)
+	if title == "" {
+		title = humanizeCommandTitle(cmdKey)
+	}
+	return labelKey, title, subtitle, routeTab
+}
+
+// QueuePlannedAction validates env via read-only Preview and schedules it in WorldState.PlannedActions
+// for deterministic FIFO execution at ExecuteAtTick (PT-29).
+func (e *Engine) QueuePlannedAction(lang string, env kernel.CommandEnvelope) (wire.PlannedActionDTO, error) {
+	if e == nil || e.State == nil {
+		return wire.PlannedActionDTO{}, fmt.Errorf("sim: engine not initialized")
+	}
+	if strings.TrimSpace(env.Type) == "" {
+		return wire.PlannedActionDTO{}, fmt.Errorf("%w: command type is required", ErrInvalidCommand)
+	}
+	if IsImmediateOnlyCommand(env.Type) {
+		return wire.PlannedActionDTO{}, fmt.Errorf("%w: %s must be executed immediately", ErrInvalidCommand, env.Type)
+	}
+	prev := e.Preview(lang, env)
+	if !prev.Valid {
+		h := e.handlers[env.Type]
+		if h != nil {
+			if _, err := h.Plan(e.State, env.Payload); err != nil {
+				return wire.PlannedActionDTO{}, err
+			}
+		}
+		return wire.PlannedActionDTO{}, fmt.Errorf("%w: %s", ErrInvalidCommand, prev.ErrorText)
+	}
+
+	ws := e.State
+	normPayload := bytes.TrimSpace(env.Payload)
+	for _, existing := range ws.PlannedActions {
+		if existing.CommandType == env.Type && bytes.Equal(bytes.TrimSpace(existing.Payload), normPayload) {
+			return e.plannedActionToDTO(lang, existing), nil
+		}
+	}
+
+	leadMo := e.PlannedActionLeadMonths(env)
+	if leadMo < 1 {
+		leadMo = 1
+	}
+	labelKey, title, subtitle, routeTab := e.plannedActionMetadata(lang, env)
+	id := fmt.Sprintf("plan_%d_%d", ws.Clock.Tick, ws.NextEventSeq())
+	pa := kernel.PlannedAction{
+		ID:            id,
+		CommandType:   env.Type,
+		Payload:       append(json.RawMessage(nil), normPayload...),
+		QueuedAtTick:  ws.Clock.Tick,
+		ExecuteAtTick: ws.Clock.Tick + kernel.Tick(leadMo),
+		LeadMonths:    leadMo,
+		LabelKey:      labelKey,
+		Title:         title,
+		Subtitle:      subtitle,
+		RouteTab:      routeTab,
+	}
+	ws.PlannedActions = append(ws.PlannedActions, pa)
+	e.mutSeq++
+	return e.plannedActionToDTO(lang, pa), nil
+}
+
+// CancelPlannedAction removes a pending queued action before its ExecuteAtTick arrives (PT-29).
+func (e *Engine) CancelPlannedAction(lang, id string) (bool, error) {
+	if e == nil || e.State == nil {
+		return false, fmt.Errorf("sim: engine not initialized")
+	}
+	target := strings.TrimSpace(id)
+	if target == "" {
+		return false, fmt.Errorf("%w: planned action id is required", ErrInvalidCommand)
+	}
+	ws := e.State
+	for i, pa := range ws.PlannedActions {
+		if pa.ID == target {
+			ws.PlannedActions = append(ws.PlannedActions[:i], ws.PlannedActions[i+1:]...)
+			e.mutSeq++
+			return true, nil
+		}
+	}
+	return false, fmt.Errorf("%w: planned action %q not found", ErrInvalidCommand, target)
+}
+
+// QueryPlannedActions returns all pending queued actions formatted for Desktop/WebUI/TUI (PT-29).
+func (e *Engine) QueryPlannedActions(lang string) []wire.PlannedActionDTO {
+	if e == nil || e.State == nil || len(e.State.PlannedActions) == 0 {
+		return nil
+	}
+	out := make([]wire.PlannedActionDTO, 0, len(e.State.PlannedActions))
+	for _, pa := range e.State.PlannedActions {
+		out = append(out, e.plannedActionToDTO(lang, pa))
+	}
+	return out
+}
+
+func (e *Engine) plannedActionToDTO(lang string, pa kernel.PlannedAction) wire.PlannedActionDTO {
+	now := e.State.Clock.Tick
+	rem := int(pa.ExecuteAtTick - now)
+	if rem < 1 {
+		rem = 1
+	}
+	total := pa.LeadMonths
+	if total < 1 {
+		total = 1
+	}
+	elapsed := total - rem
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	_, title, subtitle, routeTab := e.plannedActionMetadata(lang, kernel.CommandEnvelope{Type: pa.CommandType, Payload: pa.Payload})
+	if pa.Subtitle != "" && subtitle == "" {
+		subtitle = pa.Subtitle
+	}
+	if pa.RouteTab != "" {
+		routeTab = pa.RouteTab
+	}
+	return wire.PlannedActionDTO{
+		ID:              pa.ID,
+		CommandType:     pa.CommandType,
+		Title:           title,
+		Subtitle:        subtitle,
+		QueuedAtTick:    pa.QueuedAtTick,
+		ExecuteAtTick:   pa.ExecuteAtTick,
+		LeadMonths:      total,
+		MonthsElapsed:   elapsed,
+		MonthsRemaining: rem,
+		ETADate:         e.State.Clock.FormatLang(pa.ExecuteAtTick, lang),
+		RouteTab:        routeTab,
+		Cancellable:     true,
+	}
+}
+
+// drainDuePlannedActions executes all PlannedActions whose ExecuteAtTick <= targetTick in strict FIFO order.
+func (e *Engine) drainDuePlannedActions(ctx *kernel.TickContext, targetTick kernel.Tick) int {
+	if e == nil || e.State == nil || len(e.State.PlannedActions) == 0 {
+		return 0
+	}
+	ws := e.State
+	due := make([]kernel.PlannedAction, 0, len(ws.PlannedActions))
+	remaining := make([]kernel.PlannedAction, 0, len(ws.PlannedActions))
+	for _, pa := range ws.PlannedActions {
+		if pa.ExecuteAtTick <= targetTick {
+			due = append(due, pa)
+		} else {
+			remaining = append(remaining, pa)
+		}
+	}
+	if len(due) == 0 {
+		return 0
+	}
+	ws.PlannedActions = remaining
+	executed := 0
+	for _, pa := range due {
+		if len(ws.PendingInterrupts) > 0 {
+			// Re-queue remaining due actions to the front for the next tick once the interrupt clears.
+			ws.PlannedActions = append([]kernel.PlannedAction{pa}, ws.PlannedActions...)
+			continue
+		}
+		if _, err := e.Apply(kernel.CommandEnvelope{Type: pa.CommandType, Payload: pa.Payload}); err != nil {
+			titleRef := kernel.NewTextRef(pa.LabelKey, nil)
+			if pa.LabelKey == "" {
+				titleRef = kernel.NewTextRef("modern.cmd."+pa.CommandType, nil)
+			}
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.planned_action_skipped", map[string]kernel.ParamValue{
+				"Action": kernel.RefParam(titleRef),
+			}), nil)
+			continue
+		}
+		executed++
+	}
+	return executed
+}

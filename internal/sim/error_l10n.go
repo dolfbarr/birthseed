@@ -14,17 +14,21 @@ import (
 // FormatCommandError converts a simulation command validation error into a clean,
 // pack-localized (EN/RU) explanation with zero raw Go prefixes or internal IDs.
 func (e *Engine) FormatCommandError(lang string, err error) string {
+	return e.formatCommandErrorInternal(lang, err, false)
+}
+
+func (e *Engine) formatCommandErrorInternal(lang string, err error, silent bool) string {
 	if err == nil {
 		return ""
 	}
 	var blocked *ActionBlockedError
 	if errors.As(err, &blocked) {
-		return e.formatActionBlockedDetail(lang, blocked)
+		return e.formatActionBlockedDetail(lang, blocked, silent)
 	}
-	return e.FormatCommandErrorText(lang, err.Error())
+	return e.formatCommandErrorTextInternal(lang, err.Error(), silent)
 }
 
-func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) string {
+func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError, silent bool) string {
 	if b.Code != "" {
 		if rendered := e.RenderTextRef(lang, kernel.NewTextRef(string(b.Code), b.Params)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
 			return rendered
@@ -68,7 +72,9 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				"Label": kernel.StrParam(lbl),
 			}))
 		}
-		logUnmappedCommandError("blocked", b.Detail)
+		if !silent {
+			logUnmappedCommandError("blocked", b.Detail)
+		}
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
 	}
 	if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
@@ -195,11 +201,15 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 // Unmapped internal/developer errors NEVER pass raw Go strings through to the UI (UP-71);
 // technical details are logged to os.Stderr and a localized friendly fallback is returned.
 func (e *Engine) FormatCommandErrorText(lang, raw string) string {
+	return e.formatCommandErrorTextInternal(lang, raw, false)
+}
+
+func (e *Engine) formatCommandErrorTextInternal(lang, raw string, silent bool) string {
 	if formatted, ok := e.lookupCommandErrorText(lang, raw); ok {
 		return formatted
 	}
 	clean := stripSimErrorPrefixes(raw)
-	if clean != "" {
+	if clean != "" && !silent {
 		logUnmappedCommandError("raw", clean)
 	}
 	if isInvalidInputRawError(clean) {

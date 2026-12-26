@@ -22,6 +22,7 @@ import {
   playSpeedDelayMs,
   formatRPCError,
   setButtonLoading,
+  esc,
 } from './format.js';
 import { audioEngine } from './audio_engine.js';
 import { evaluateCoachingTip } from './tutorial.js';
@@ -46,6 +47,12 @@ import {
   renderWorldGroup,
   renderPeopleGroup,
   renderDeathModal,
+  openRelocateCountryModal,
+  openCityCompareModal,
+  openTripModal,
+  openLanguageCourseModal,
+  openFireCalculatorModal,
+  openFamilyPlanningModal,
 } from './render_center.js';
 import {
   renderKinship,
@@ -164,6 +171,16 @@ export function applyUIVisibility(vis) {
   const moneyTab = $('tab-money');
   if (moneyTab) {
     moneyTab.classList.toggle('hidden', !unlocked.has('money'));
+  }
+
+  // PT-04: Hide Education & Credentials subtab completely for toddlers (< 6)
+  const actorAge = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
+  const eduSubBtn = document.querySelector('[data-life-sub="education"]');
+  if (eduSubBtn) {
+    eduSubBtn.classList.toggle('hidden', actorAge < 6);
+  }
+  if (state.activeTab === 'life' && state.lifeSub === 'education' && actorAge < 6) {
+    state.lifeSub = 'profile';
   }
 
   // Subtabs visibility & unlock dots + parent tab rollup
@@ -287,7 +304,28 @@ function updatePlayButtonUI() {
   if (btn) btn.classList.toggle('cmd-primary', true);
 }
 
+function updateBoundaryButtonUI() {
+  const btn = $('btn-step-boundary');
+  const lbl = $('lbl-next-event');
+  const running = Boolean(state.boundaryRunning);
+  if (btn) {
+    btn.classList.toggle('seg-active', running);
+    btn.classList.toggle('is-fast-forwarding', running);
+    btn.setAttribute('aria-pressed', running ? 'true' : 'false');
+  }
+  if (lbl) {
+    lbl.textContent = running ? t('top.stop_event') : t('top.next_event');
+  }
+}
+
+export function stopBoundaryLoop() {
+  if (!state.boundaryRunning) return;
+  state.boundaryRunning = false;
+  updateBoundaryButtonUI();
+}
+
 export function stopAutoPlay(preserveResume = false) {
+  stopBoundaryLoop();
   const wasPlaying = state.playing;
   state.playing = false;
   if (!preserveResume) {
@@ -333,6 +371,10 @@ export function startAutoPlay() {
 }
 
 export function toggleAutoPlay() {
+  if (state.boundaryRunning) {
+    stopBoundaryLoop();
+    return;
+  }
   if (state.playing) {
     stopAutoPlay(false);
     return;
@@ -356,37 +398,118 @@ export function cyclePlaySpeed() {
   setPlaySpeed(opts[(idx + 1) % opts.length]);
 }
 
+const NEXT_FRAME = () => new Promise((resolve) => {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+  else setTimeout(resolve, 0);
+});
+
+const BOUNDARY_AGE_MILESTONES = new Set([18, 30, 50, 65, 75]);
+
+// PT-46: Real live max-speed tick-by-tick simulation loop (replaces single-shot 24-tick teleport RPC).
+// Cancellable immediately via Space, Pause, or clicking #btn-step-boundary again; respects Autopilot;
+// records every monthly trajectory point and updates HUD/chart/chronicle live each tick.
 export async function stepUntilBoundary() {
+  if (state.boundaryRunning) {
+    stopBoundaryLoop();
+    return;
+  }
   if (state.advanceInFlight) return;
-  state.advanceInFlight = true;
-  const btn = $('btn-step-boundary');
-  setButtonLoading(btn, true);
+  if (state.playing) stopAutoPlay(false);
+
+  if (state.bundle && state.bundle.overview && state.bundle.overview.alive === false) return;
+  if (!state.autopilotEnabled && state.bundle && Array.isArray(state.bundle.interrupts) && state.bundle.interrupts.length > 0) {
+    reopenInterrupt();
+    return;
+  }
+
+  state.boundaryRunning = true;
+  updateBoundaryButtonUI();
+
   try {
-    let delta;
-    try {
-      delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
-    } catch (e) {
-      if (isSeqError(e)) {
-        await resync();
-        delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
-      } else {
-        throw e;
-      }
+    if (state.autopilotEnabled && state.autopilotPaused && !state.autopilotPausedByInterrupt) {
+      await applyCommand('toggle_autopilot', { resume_after_pause: true }, { silentToast: true });
+      state.autopilotPaused = false;
     }
-    state.headSeq = delta.to_seq ?? state.headSeq;
-    recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
-    audioEngine.playSFX(delta.paused_by_milestone ? 'milestone' : 'tick', { speed: state.playSpeed });
-    markTabsDirty();
-    await refreshBundle();
-    if (delta.paused_by_milestone && delta.paused_reason) {
-      showToast(delta.paused_reason, false, 'milestone');
-    } else if (delta.paused_by_interrupt) {
-      // #dlg-interrupt is opened directly by refreshBundle(); avoid redundant background toast
-    } else if (delta.alive !== false && delta.ticks_executed > 0) {
-      const capMsg = delta.paused_reason || (state.lang === 'ru'
-        ? `За следующие ${delta.ticks_executed} мес. важных событий не произошло`
-        : `No major events over the next ${delta.ticks_executed} months`);
-      showToast(capMsg, false);
+
+    let ticksRun = 0;
+    while (state.boundaryRunning) {
+      const prevOv = (state.bundle && state.bundle.overview) || {};
+      const prevTick = prevOv.tick !== undefined ? Number(prevOv.tick) : null;
+      const prevSeq = state.headSeq;
+      const prevAge = Math.floor(Number(prevOv.age_years || 0));
+
+      state.advanceInFlight = true;
+      let delta;
+      try {
+        const sendOne = () => rpc('sim.advance', {
+          timeline_id: state.timelineId,
+          expected_seq: state.headSeq,
+          idempotency_key: uuidKey(),
+          ticks: 1,
+        });
+        try {
+          delta = await sendOne();
+        } catch (e) {
+          if (isSeqError(e)) {
+            await resync();
+            delta = await sendOne();
+          } else {
+            throw e;
+          }
+        }
+      } finally {
+        state.advanceInFlight = false;
+      }
+
+      const nextSeq = delta.to_seq ?? delta.new_seq ?? delta.head_seq ?? state.headSeq;
+      const nextTick = delta.tick ?? delta.head_tick ?? null;
+      state.headSeq = nextSeq;
+      if (nextTick !== null) {
+        recordTrajectoryPoint(nextTick, delta.date || '', safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
+      }
+      ticksRun += 1;
+      markTabsDirty();
+      await refreshBundle();
+
+      const curOv = (state.bundle && state.bundle.overview) || {};
+      const curAge = Math.floor(Number(curOv.age_years || 0));
+      const hasInterrupt = !state.autopilotEnabled
+        && state.bundle
+        && Array.isArray(state.bundle.interrupts)
+        && state.bundle.interrupts.length > 0;
+
+      if (delta.alive === false || curOv.alive === false) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        break;
+      }
+      if (delta.paused_by_milestone) {
+        state.autopilotPaused = true;
+        state.autopilotPausedByInterrupt = Boolean(delta.paused_by_interrupt);
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        if (delta.paused_reason) {
+          showToast(delta.paused_reason, false, 'milestone');
+        }
+        break;
+      }
+      if (delta.paused_by_interrupt || hasInterrupt) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        break;
+      }
+      if (curAge > prevAge && BOUNDARY_AGE_MILESTONES.has(curAge)) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        showToast(
+          state.lang === 'ru' ? `Возрастная веха: ${curAge} лет` : `Age milestone reached: ${curAge}`,
+          false,
+          'milestone',
+        );
+        break;
+      }
+      // Stall / mock-RPC no-progress safety guard (prevents spinning if backend/mock returned 0 ticks)
+      if (delta.ticks_executed === 0 || (ticksRun > 1 && nextSeq === prevSeq && (nextTick === null || nextTick === prevTick))) {
+        break;
+      }
+
+      await NEXT_FRAME();
     }
   } catch (e) {
     if (e && e.code === -32004) {
@@ -394,11 +517,11 @@ export async function stepUntilBoundary() {
       reopenInterrupt();
       return;
     }
-    stopAutoPlay(false);
     showToast(formatRPCError(e, state.lang), true);
   } finally {
-    setButtonLoading(btn, false);
     state.advanceInFlight = false;
+    state.boundaryRunning = false;
+    updateBoundaryButtonUI();
   }
 }
 
@@ -416,7 +539,8 @@ export async function refreshAutopilotStatus() {
     // UP-10: Keep label text constant ('Autopilot' / 'Автопилот') so toggling causes 0px topbar shift!
     if (lbl) lbl.textContent = t('top.auto_off');
     if (btn) {
-      btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+      btn.classList.remove('cmd-primary');
+      btn.classList.toggle('is-autopilot-active', state.autopilotEnabled);
       btn.setAttribute('aria-pressed', state.autopilotEnabled ? 'true' : 'false');
     }
   } catch { /* ignore */ }
@@ -588,16 +712,15 @@ function applyLocalizedChromeLabels() {
   }
 
   updatePlayButtonUI();
+  updateBoundaryButtonUI();
   setText('btn-step-1', ru ? '+1м' : '+1m');
   setText('btn-step-3', ru ? '+3м' : '+3m');
-  setText('btn-step-12', ru ? '+12м' : '+12m');
   setTipAttr('btn-main-menu', ru ? 'Главное меню' : 'Main Menu', true);
   setTipAttr('btn-play', ru ? 'Старт / Пауза (Пробел)' : 'Play / Pause (Space)');
   setTipAttr('btn-speed', ru ? 'Скорость симуляции (1–5)' : 'Cycle Playback Speed (1–5)');
   setTipAttr('btn-step-1', ru ? 'Шаг на 1 месяц (.)' : 'Advance 1 month (.)');
-  setTipAttr('btn-step-3', ru ? 'Шаг на 3 месяца' : 'Advance 3 months');
-  setTipAttr('btn-step-12', ru ? 'Шаг на 12 месяцев' : 'Advance 12 months');
-  setTipAttr('btn-step-boundary', ru ? 'Промотать до следующего события или вехи' : 'Advance to Next Event or Milestone');
+  setTipAttr('btn-step-3', ru ? 'Промотать 3 месяца подряд' : 'Simulate 3 months live');
+  setTipAttr('btn-step-boundary', ru ? 'Симулировать на макс. скорости до события или вехи' : 'Simulate live at max speed until next event or milestone');
   setTipAttr('btn-autopilot', ru ? 'Переключить автопилот' : 'Toggle Autopilot');
   setTipAttr('btn-actions', ru ? 'Центр действий (Ctrl+K или /)' : 'Action Command Palette (Ctrl+K or /)');
   setTipAttr('btn-save', ru ? 'Быстрое сохранение (F5 / Ctrl+S)' : 'Quick Save Snapshot (F5 / Ctrl+S)');
@@ -633,7 +756,7 @@ function applyLocalizedChromeLabels() {
   setAriaSel('#panel-world .sub-nav', ru ? 'Разделы мира' : 'World Views');
   setAriaSel('#panel-people .sub-nav', ru ? 'Разделы людей и власти' : 'People and Power Views');
 
-  setText('lbl-next-event', t('top.next_event'));
+  setText('lbl-next-event', state.boundaryRunning ? t('top.stop_event') : t('top.next_event'));
   setText('lbl-autopilot', t('top.auto_off'));
   setText('lbl-actions', t('top.actions'));
   if (!$('btn-save') || !$('btn-save').classList.contains('is-saved')) {
@@ -646,20 +769,47 @@ function applyLocalizedChromeLabels() {
   setText('lbl-vit-tab-stress', t('vitals.tab.stress'));
   setText('lbl-vit-tab-load', t('vitals.tab.load'));
   setText('lbl-vit-tab-resilience', t('vitals.tab.resilience'));
+  setText('lbl-vit-switch-hint', ru ? 'Вкладка' : 'Switch Tab');
+  setText('lbl-vit-esc-hint', ru ? 'Закрыть' : 'Close');
+  setText('btn-vitals-done', ru ? 'Готово' : 'Done');
   setText('dlg-identity-title', t('identity.title'));
   setText('dlg-biz-launch-title', t('biz.launch_title'));
   setText('dlg-biz-levers-title', t('biz.levers_title'));
   setText('main-menu-subtitle', t('menu.subtitle'));
-  setText('btn-menu-continue', t('menu.continue'));
-  setText('btn-menu-new-life', t('menu.new_life'));
-  setText('btn-menu-load', t('menu.load_life'));
-  setText('btn-menu-settings', t('menu.settings'));
+  setText('lbl-menu-continue', t('menu.continue'));
+  setText('lbl-menu-new-life', t('menu.new_life'));
+  setText('lbl-menu-new-life-sub', ru ? 'Случайное рождение · Конструктор · Сценарии' : 'Random Birth · Custom Sandbox · Scenarios');
+  setText('lbl-menu-load', t('menu.load_life'));
+  setText('lbl-menu-hof', t('menu.hall_of_fame'));
+  setText('lbl-menu-settings', t('menu.settings'));
+  setText('lbl-menu-mods', t('menu.mods'));
+  setText('lbl-menu-tutorial', t('menu.tutorial'));
+  setText('lbl-menu-exit', t('menu.close'));
+  setText('main-menu-meta-stamp', ru ? '186 стран · Макро v4' : '186 Countries · Macro v4');
+  setText('lbl-menu-recent-saves', t('menu.recent_saves'));
+  setText('btn-menu-manage-saves', t('pane.all'));
   setText('dlg-save-load-title', t('save_load.title'));
   setText('btn-sl-quick-save', t('save_load.quick_save'));
   setText('btn-sl-new-life', t('save_load.new_life'));
+  setText('lbl-sl-open-folder', t('save_load.open_folder'));
+  setPlaceholder('sl-search', t('save_load.search'));
+  document.querySelectorAll('[data-sl-filter]').forEach((b) => {
+    const f = b.dataset.slFilter;
+    if (f === 'all') b.textContent = t('save_load.filter_all');
+    else if (f === 'manual') b.textContent = t('save_load.filter_manual');
+    else if (f === 'auto') b.textContent = t('save_load.filter_auto');
+    else if (f === 'branch') b.textContent = t('save_load.filter_branch');
+    else if (f === 'ironman') b.textContent = t('save_load.filter_ironman');
+  });
+  setText('lbl-foot-queue', t('foot.planned'));
+  setText('lbl-planned-queue-head', t('foot.planned'));
   setText('lbl-in-progress', t('foot.in_progress'));
   setText('lbl-in-progress-head', t('foot.in_progress'));
   setText('lbl-notif-head', t('foot.notifications'));
+  setText('lbl-opps-tag', t('opp.actionable'));
+  setText('lbl-cmd-enter-hint', t('act.enter_hint'));
+  setText('lbl-cmd-esc-hint', ru ? 'Закрыть' : 'Close');
+  setText('dlg-packs-title', ru ? 'Моды и языковые пакеты' : 'Mod & Locale Packs');
   setText('lbl-copy-weekly', ru ? 'Копировать код' : 'Copy Code');
 
   setText('lbl-tab-story', t('nav.story'));
@@ -815,7 +965,7 @@ function applyLocalizedChromeLabels() {
   setText('btn-diff-run', t('tl.compare_btn'));
 
   // Launch Studio, Tools & Death modal labels
-  setText('dlg-launch-title', ru ? 'Новая жизнь · Песочница 186 стран и моды' : 'New Life · 186-Country Sandbox & Mod Packs');
+  setText('dlg-launch-title', ru ? 'Новая жизнь · Конструктор 186 стран' : 'New Life · 186-Country Sandbox');
   setText('dlg-tools-title', ru ? 'Повторы, проверка и офлайн-инструменты' : 'Replays, Verification & Offline Tools');
   setText('dlg-death-title', ru ? 'Завершение главы — Наследование' : 'End of Chapter — Succession');
   setText('btn-launch-begin', ru ? 'Начать жизнь' : 'Begin Life');
@@ -969,12 +1119,11 @@ function applyLocalizedChromeLabels() {
   setText('dlg-credit-action-title', ru ? 'Кредиты и заимствования' : 'Credit & Borrowing');
   setText('dlg-person-detail-title', ru ? 'Досье человека' : 'Person Dossier');
   setText('dlg-social-modal-title', ru ? 'Отношения' : 'Relationships');
-  setText('dlg-audit-ledger-title', ru ? 'Аудит баланса двойной записи' : 'SFC Double-Entry Audit Ledger');
+  setText('dlg-audit-ledger-title', ru ? 'Аудит баланса двойной записи' : 'Double-Entry Audit Ledger');
 
   const subLabels = {
     '[data-story-sub="book"]': 'sub.book',
     '[data-story-sub="chronicle"]': 'sub.chronicle',
-    '[data-story-sub="news"]': 'sub.news',
     '[data-story-sub="dag"]': 'sub.dag',
     '[data-chron-cat="all"]': 'story.filter_all',
     '[data-chron-cat="life"]': 'story.filter_life',
@@ -998,11 +1147,7 @@ function applyLocalizedChromeLabels() {
     '[data-money-sub="markets"]': 'sub.markets',
     '[data-money-sub="businesses"]': 'sub.businesses',
     '[data-money-sub="fo"]': 'sub.fo',
-    '[data-planner-sub="visa"]': 'sub.planner_visa',
-    '[data-planner-sub="city"]': 'sub.planner_city',
-    '[data-planner-sub="fire"]': 'sub.planner_fire',
     '[data-world-sub="map"]': 'sub.map',
-    '[data-world-sub="planners"]': 'sub.planners',
     '[data-world-sub="news"]': 'sub.world_news',
     '[data-world-sub="remit"]': 'sub.remit',
     '[data-people-sub="social"]': 'sub.social',
@@ -1023,6 +1168,51 @@ function applyLocalizedChromeLabels() {
   });
 
   updateDesktopChromeLang(state.lang);
+}
+
+export function renderPlannedQueue(plannedActions, handlers = {}) {
+  const btn = $('foot-btn-queue');
+  const cnt = $('foot-queue-count');
+  const pop = $('planned-queue-popover');
+  const listEl = $('planned-queue-list');
+  const list = Array.isArray(plannedActions) ? plannedActions : [];
+  const ru = state.lang === 'ru';
+
+  if (btn) {
+    btn.classList.toggle('hidden', list.length === 0);
+  }
+  if (cnt) {
+    cnt.textContent = String(list.length);
+  }
+  if (pop && list.length === 0) {
+    pop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  if (!listEl) return;
+  if (!list.length) {
+    listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'Очередь запланированных действий пуста.' : 'No planned actions queued.')}</div>`;
+    return;
+  }
+  listEl.innerHTML = list.map((pa) => {
+    const etaTxt = pa.eta_date
+      ? `${ru ? 'Исполнение' : 'Executes'}: ${pa.eta_date}`
+      : (ru ? 'Выполнится в след. месяце' : 'Executes next month');
+    return `
+      <div class="planned-queue-item">
+        <div class="planned-queue-copy">
+          <strong class="small-note">${esc(pa.title || humanizeEnum(pa.command_type))}</strong>
+          ${pa.subtitle ? `<span class="muted small-note">${esc(pa.subtitle)}</span>` : ''}
+          <span class="muted small-note num">${esc(etaTxt)}</span>
+        </div>
+        ${pa.cancellable !== false ? `<button class="cmd-btn" data-cancel-queued="${esc(pa.id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
+      </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('[data-cancel-queued]').forEach((cBtn) => {
+    cBtn.addEventListener('click', () => {
+      if (handlers.onCancel) handlers.onCancel(cBtn.dataset.cancelQueued);
+    });
+  });
 }
 
 let lastCenterRenderAt = 0;
@@ -1058,9 +1248,12 @@ export function renderAll(opts = {}) {
     },
     onCancel: async (proc) => {
       if (proc && proc.cancel_cmd) {
-        await applyCommand(proc.cancel_cmd, proc.cancel_payload || {});
+        await applyCommand(proc.cancel_cmd, proc.cancel_payload || {}, { immediate: true });
       }
     },
+  });
+  renderPlannedQueue(b.planned_actions || [], {
+    onCancel: (id) => cancelQueuedAction(id),
   });
   if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
     renderNotificationsDrawer(state.notifications, state.notifFilter);
@@ -1159,6 +1352,7 @@ export function renderAll(opts = {}) {
     }, selectTradeMarket, applyCommand, openActionInHub, {
       onOpenBusinessLaunch: openBusinessLaunchModal,
       onOpenBusinessLevers: openBusinessLeversModal,
+      onOpenFireModal: openFireModal,
     });
   } else if (state.activeTab === 'world') {
     renderWorldGroup(state.worldSub, state.worldCountries || b.countries || [], {
@@ -1168,21 +1362,17 @@ export function renderAll(opts = {}) {
       geo: state.domainViews.geo,
       remit: state.domainViews.remit,
       world_news: state.domainViews.world_news,
-      planner_visa: state.domainViews.planner_visa,
       planner_city: state.domainViews.planner_city,
-      planner_fire: state.domainViews.planner_fire,
       onSearchGlobalCities: searchGlobalCities,
-      onOpenWorldPlanner: async (pSub) => {
-        state.plannerSub = pSub || 'visa';
-        state.worldSub = 'planners';
-        await hydrateWorldSub('planners');
-        renderAll({ forceCenter: true });
-      },
+      onOpenRelocateModal: openWorldRelocateModal,
+      onOpenCityCompareModal: openWorldCityCompareModal,
+      onOpenTripModal: openWorldTripModal,
+      onOpenLangCourseModal: openWorldLangCourseModal,
     }, applyCommand, async (iso) => {
       state.mapSelectedIso = iso;
-      state.worldSub = 'mobility';
-      await hydrateWorldSub('mobility', iso);
-      renderAll({ forceCenter: true });
+      const list = state.worldCountries || b.countries || [];
+      const target = list.find((c) => c.iso3 === iso);
+      if (target) await openWorldRelocateModal(target);
     }, openActionInHub);
   } else if (state.activeTab === 'people') {
     renderPeopleGroup(state.peopleSub, b.contacts || [], {
@@ -1207,8 +1397,11 @@ export function renderAll(opts = {}) {
       legacy_bucket: state.domainViews.legacy_bucket,
       legacy_retirement: state.domainViews.legacy_retirement,
       multi_country_pensions: state.domainViews.multi_country_pensions,
+      planner_fire: state.domainViews.planner_fire,
     }, applyCommand, {
       onOpenPersonDossier: openPersonDossier,
+      onOpenFireModal: openFireModal,
+      onOpenFamilyPlanning: openFamilyPlanningFlow,
     });
     const vPrev = $('btn-village-prev');
     if (vPrev) {
@@ -1542,13 +1735,16 @@ export async function hydrateMoneySub(sub = state.moneySub) {
 }
 
 export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
+  if (sub === 'planners' || sub === 'mobility' || sub === 'macro') {
+    sub = 'map';
+  }
   if (sub === 'remit' && !isPanelUnlocked('world.remit')) {
     sub = 'map';
   }
   state.worldSub = sub;
   if (sub === 'remit') markPanelsSeen(['world.remit']);
   const p = { lang: state.lang };
-  if (sub === 'map' || sub === 'macro') {
+  if (sub === 'map') {
     const reqs = [];
     if (!state.worldCountries || state.dirty.world) {
       reqs.push(safeRPC('query.world_map', p).then((wm) => { state.worldCountries = wm; state.dirty.world = false; }));
@@ -1563,19 +1759,10 @@ export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
       reqs.push(safeRPC('query.mobility', { lang: state.lang, target_iso3: isoOverride || state.mapSelectedIso || '' }).then((mb) => { state.domainViews.mobility = mb; }));
     }
     if (reqs.length) await Promise.all(reqs);
-  } else if (sub === 'planners') {
-    const pSub = state.plannerSub || 'visa';
-    const map = { visa: 'query.planner_visa', city: 'query.planner_city_compare', fire: 'query.planner_tax_fire' };
-    state.domainViews[`planner_${pSub}`] = await safeRPC(map[pSub] || map.visa, p);
   } else if (sub === 'news') {
     const [wn, geo] = await Promise.all([safeRPC('query.world_news', p), safeRPC('query.geopolitics', p)]);
     state.domainViews.world_news = wn;
     state.domainViews.geo = geo;
-  } else if (sub === 'mobility') {
-    const target = isoOverride || state.mapSelectedIso || '';
-    const [mob, tr] = await Promise.all([safeRPC('query.mobility', { lang: state.lang, target_iso3: target }), safeRPC('query.travel', p)]);
-    state.domainViews.mobility = mob;
-    state.domainViews.travel = tr;
   } else if (sub === 'geo') state.domainViews.geo = await safeRPC('query.geopolitics', p);
   else if (sub === 'remit') state.domainViews.remit = await safeRPC('query.remittances', p);
 }
@@ -1728,6 +1915,77 @@ export async function previewSelectedCommand() {
   }
 }
 
+// PT-29: Major time-consuming / multi-month gameplay commands route through sim.queue_action when paused!
+const PAUSED_QUEUEABLE_COMMANDS = new Set([
+  'relocate',
+  'promote_and_relocate',
+  'change_housing',
+  'take_mortgage',
+  'sell_property',
+  'switch_alternative_dwelling',
+  'apply_visa',
+  'take_vacation',
+  'enroll_education',
+]);
+
+export async function queuePlannedAction(type, payload, opts = {}) {
+  try {
+    const res = await rpc('sim.queue_action', {
+      type,
+      payload,
+      lang: state.lang,
+    });
+    if (state.bundle && Array.isArray(res && res.planned_actions)) {
+      state.bundle.planned_actions = res.planned_actions;
+    }
+    if (state.bundle && Array.isArray(res && res.active_processes)) {
+      state.bundle.active_processes = res.active_processes;
+    }
+    renderPlannedQueue((state.bundle && state.bundle.planned_actions) || [], {
+      onCancel: (id) => cancelQueuedAction(id),
+    });
+    const title = (res && res.planned_action && res.planned_action.title)
+      || humanizeEnum(String(type || '').replace(/^modern:(?:cmd:)?/, ''));
+    if (!opts.silentToast) {
+      showToast(`${state.lang === 'ru' ? 'Запланировано' : 'Planned'}: ${title}`, false, 'info');
+    }
+    if (!opts.skipRefresh) {
+      await refreshBundle();
+    }
+    return true;
+  } catch (e) {
+    // Graceful fallback for older servers or unit-test mocks that do not implement sim.queue_action
+    if (e && (e.code === -32601 || /unknown method|not found/i.test(String(e.message || '')))) {
+      return null;
+    }
+    showToast(formatRPCError(e, state.lang), true);
+    return false;
+  }
+}
+
+export async function cancelQueuedAction(id) {
+  const targetId = String(id || '').trim();
+  if (!targetId) return false;
+  try {
+    const res = await rpc('sim.cancel_queued_action', {
+      id: targetId,
+      lang: state.lang,
+    });
+    if (state.bundle && Array.isArray(res && res.planned_actions)) {
+      state.bundle.planned_actions = res.planned_actions;
+    }
+    renderPlannedQueue((state.bundle && state.bundle.planned_actions) || [], {
+      onCancel: (qid) => cancelQueuedAction(qid),
+    });
+    showToast(state.lang === 'ru' ? 'Запланированное действие отменено.' : 'Planned action cancelled.', false, 'info');
+    await refreshBundle();
+    return true;
+  } catch (e) {
+    showToast(formatRPCError(e, state.lang), true);
+    return false;
+  }
+}
+
 // UP-67: High-Signal Notifications — applyCommand() is SILENT by default!
 // Surfaces toast + Notification History entry only on server res.notice, explicit opts.notify, or errors.
 export async function applyCommand(type, payload, opts = {}) {
@@ -1735,6 +1993,10 @@ export async function applyCommand(type, payload, opts = {}) {
     await savePrefs(payload || {});
     renderAll({ forceCenter: true });
     return true;
+  }
+  if (opts.queue === true || (!state.playing && !opts.immediate && PAUSED_QUEUEABLE_COMMANDS.has(type))) {
+    const queued = await queuePlannedAction(type, payload, opts);
+    if (queued !== null) return queued;
   }
   const sendOnce = () => rpc('sim.apply', {
     timeline_id: state.timelineId,
@@ -1838,6 +2100,22 @@ export async function resolveInterrupt(intrId, choiceId) {
 }
 
 export async function advanceTicks(ticks) {
+  const count = Math.max(1, Number(ticks || 1));
+  if (count > 1) {
+    // PT-46: Multi-month step (+3m) runs real live 1-month ticks sequentially so zero silent jumps remain!
+    for (let i = 0; i < count; i += 1) {
+      const ok = await advanceTicks(1);
+      if (!ok) return false;
+      const ov = (state.bundle && state.bundle.overview) || {};
+      if (ov.alive === false) return true;
+      if (!state.autopilotEnabled && state.bundle && Array.isArray(state.bundle.interrupts) && state.bundle.interrupts.length > 0) {
+        return true;
+      }
+      if (state.autopilotPaused) return true;
+    }
+    return true;
+  }
+
   if (state.advanceInFlight) return false;
   // If Autopilot was paused by a non-interrupt milestone, explicitly acknowledge & clear the pause
   // so clicking Start or +1m resumes cleanly instead of spinning at 0 ticks forever.
@@ -1850,7 +2128,7 @@ export async function advanceTicks(ticks) {
     timeline_id: state.timelineId,
     expected_seq: state.headSeq,
     idempotency_key: uuidKey(),
-    ticks,
+    ticks: 1,
   });
   try {
     let delta;
@@ -2536,19 +2814,36 @@ export async function loadBundledLicenses() {
   }
 }
 
-// Editorial Main Menu Overlay (UP-05)
+// Editorial Main Menu Overlay (UP-05 / PT-01)
 export async function openMainMenu() {
   stopAutoPlay(false);
   const el = $('main-menu-overlay');
   if (!el) return;
   state.mainMenuOpen = true;
   el.classList.remove('hidden');
+  const menuOpts = (wk, hof) => ({
+    weekly: wk,
+    hof: Array.isArray(hof) ? hof : ((hof && (hof.items || hof.lives)) || []),
+    onStartWeekly: async () => {
+      closeMainMenu();
+      await startChallenge('');
+    },
+    onLoadTimeline: async (id) => {
+      closeMainMenu();
+      await loadTimeline(id);
+    },
+  });
   try {
-    const res = await safeRPC('timeline.list', {});
+    const [res, wk, hof] = await Promise.all([
+      safeRPC('timeline.list', {}),
+      safeRPC('challenge.weekly', {}),
+      safeRPC('query.hall_of_fame', { limit: 3 }),
+    ]);
+    if (wk) state.weeklySummary = wk;
     const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
-    renderMainMenu(tls, state.bundle);
+    renderMainMenu(tls, state.bundle, menuOpts(wk, hof));
   } catch {
-    renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle);
+    renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle, menuOpts(state.weeklySummary, []));
   }
 }
 
@@ -2559,15 +2854,26 @@ export function closeMainMenu() {
   if (el) el.classList.add('hidden');
 }
 
-// Save / Load Manager Modal [F9] (UP-59)
-export async function openSaveLoadModal() {
+// Dedicated Mod & Locale Pack Manager Modal (relocated out of #dlg-launch per PT-02)
+export async function openPacksModal() {
   stopAutoPlay(false);
-  const dlg = $('dlg-save-load');
+  const dlg = $('dlg-packs');
   if (dlg && !dlg.open) dlg.showModal();
-  const res = await safeRPC('timeline.list', {});
-  const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
-  const activeId = (res && res.active_timeline_id) || state.timelineId;
-  renderSaveLoadModal(tls, activeId, {
+  try {
+    const packs = await rpc('packs.list', {});
+    state.packsInfo = packs;
+    renderPackManagerCard(packs, launchModalHandlers());
+  } catch (e) {
+    showToast(formatRPCError(e, state.lang), true);
+  }
+}
+
+let cachedSaveLoadTimelines = [];
+let cachedSaveLoadActiveId = '';
+
+export function rerenderSaveLoadModal() {
+  const dlg = $('dlg-save-load');
+  renderSaveLoadModal(cachedSaveLoadTimelines, cachedSaveLoadActiveId || state.timelineId, {
     onLoad: async (id) => {
       if (dlg && dlg.open) dlg.close();
       await loadTimeline(id);
@@ -2577,6 +2883,17 @@ export async function openSaveLoadModal() {
       await forkActive('');
     },
   });
+}
+
+// Save / Load Manager Modal [F9] (UP-59 / UP-60 / PT-37)
+export async function openSaveLoadModal() {
+  stopAutoPlay(false);
+  const dlg = $('dlg-save-load');
+  if (dlg && !dlg.open) dlg.showModal();
+  const res = await safeRPC('timeline.list', {});
+  cachedSaveLoadTimelines = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
+  cachedSaveLoadActiveId = (res && res.active_timeline_id) || state.timelineId;
+  rerenderSaveLoadModal();
 }
 
 // 5-Tab Vitals & Wellbeing Inspector Modal [W] (UP-06 / UP-31)
@@ -2610,12 +2927,10 @@ export function openBusinessLaunchModal() {
 export async function submitBusinessLaunchForm() {
   const ov = (state.bundle && state.bundle.overview) || {};
   const cityId = Number(ov.city_id || 1);
-  const name = (($('biz-launch-name') && $('biz-launch-name').value) || '').trim() || (state.lang === 'ru' ? 'Новое предприятие' : 'New Venture');
   const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
   const capUSD = Math.max(5000, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
   const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
   const ok = await applyCommand('start_business', {
-    name,
     city_id: cityId,
     sector_id: sector,
     seed_capital: Math.round(capUSD * 100),
@@ -2686,7 +3001,7 @@ export function navigateRouteTab(routeStr) {
   switchCenterTab(tab, sub);
 }
 
-// Person Dossier Modal (#dlg-person-detail, UP-39)
+// Person Dossier Modal (#dlg-person-detail, UP-39 / PT-43)
 export async function openPersonDossier(personId) {
   const pid = Number(personId || 0);
   if (!pid) return;
@@ -2695,8 +3010,59 @@ export async function openPersonDossier(personId) {
   const data = await safeRPC('query.social_person_detail', { lang: state.lang, person_id: pid });
   state.activeDossierData = data;
   if (data) {
-    renderPersonDossierModal(data, applyCommand);
+    renderPersonDossierModal(data, applyCommand, {
+      onOpenFamilyPlanning: openFamilyPlanningFlow,
+    });
   }
+}
+
+// PT-63 / PT-64 / PT-32 / PT-33: World Atlas 4 Focused Modals + FIRE Calculator + Partner Family Planning
+export async function openWorldRelocateModal(country) {
+  if (!country) return;
+  stopAutoPlay(false);
+  state.mapSelectedIso = country.iso3;
+  const mob = await safeRPC('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
+  if (mob) state.domainViews.mobility = mob;
+  openRelocateCountryModal(country, mob || state.domainViews.mobility, applyCommand);
+}
+
+export async function openWorldCityCompareModal(country) {
+  if (!country) return;
+  stopAutoPlay(false);
+  state.mapSelectedIso = country.iso3;
+  const cmp = await safeRPC('query.planner_city_compare', { lang: state.lang });
+  if (cmp) state.domainViews.planner_city = cmp;
+  openCityCompareModal(country, cmp || state.domainViews.planner_city, () => openWorldRelocateModal(country));
+}
+
+export async function openWorldTripModal(country, isOwnCountry = false) {
+  if (!country) return;
+  stopAutoPlay(false);
+  const tr = await safeRPC('query.travel', { lang: state.lang });
+  if (tr) state.domainViews.travel = tr;
+  openTripModal(country, tr || state.domainViews.travel, isOwnCountry, applyCommand);
+}
+
+export async function openWorldLangCourseModal(country) {
+  if (!country) return;
+  stopAutoPlay(false);
+  const mob = await safeRPC('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
+  if (mob) state.domainViews.mobility = mob;
+  openLanguageCourseModal(country, mob || state.domainViews.mobility, applyCommand);
+}
+
+export async function openFireModal() {
+  stopAutoPlay(false);
+  const fire = await safeRPC('query.planner_tax_fire', { lang: state.lang });
+  if (fire) state.domainViews.planner_fire = fire;
+  openFireCalculatorModal(fire || state.domainViews.planner_fire, applyCommand);
+}
+
+export async function openFamilyPlanningFlow(partner = null) {
+  stopAutoPlay(false);
+  const fp = await safeRPC('query.family_plan', { lang: state.lang });
+  if (fp) state.domainViews.family_plan = fp;
+  openFamilyPlanningModal(fp || state.domainViews.family_plan, partner, applyCommand);
 }
 
 // Relocated Audit Ledger Modal (#dlg-audit-ledger, UP-29 — moved from Money subtab to Settings -> Tools)
@@ -2744,11 +3110,8 @@ const INTENT_ROUTES = {
   open_mortgage_modal: 'life:housing',
   open_items_shop: 'people:items',
   retirement: 'people:legacy:retirement',
-  open_tax_fire_sim: 'world:planners:fire',
   open_global_search: 'world:map',
   open_mobility_modal: 'world:map',
-  open_visa_matrix: 'world:planners:visa',
-  open_city_compare: 'world:planners:city',
   open_crime_modal: 'people:crime',
   open_civil_modal: 'people:civic',
   open_civic_modal: 'people:civic',
@@ -2765,6 +3128,23 @@ export async function handleIntentAction(intentId) {
   const actDlg = $('dlg-actions');
   if (actDlg && actDlg.open) actDlg.close();
 
+  if (id === 'open_tax_fire_sim') {
+    await openFireModal();
+    return true;
+  }
+  if (id === 'open_visa_matrix') {
+    state.atlasView = 'table';
+    state.mapOverlay = 'visa';
+    await switchCenterTab('world', 'map');
+    return true;
+  }
+  if (id === 'open_city_compare') {
+    await switchCenterTab('world', 'map');
+    const list = state.worldCountries || (state.bundle && state.bundle.countries) || [];
+    const sel = list.find((c) => c.iso3 === state.mapSelectedIso) || list[0];
+    if (sel) await openWorldCityCompareModal(sel);
+    return true;
+  }
   if (INTENT_ROUTES[id]) {
     navigateRouteTab(INTENT_ROUTES[id]);
     return true;

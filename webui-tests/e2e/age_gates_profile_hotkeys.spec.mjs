@@ -46,9 +46,10 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     expect(langPillCount, 'Infant should have only 1-4 native/acquired language pills, not 27 A1 languages').toBeGreaterThanOrEqual(1);
     expect(langPillCount, 'Infant must NEVER display 27 A1 languages').toBeLessThanOrEqual(4);
 
-    // 3. Lifestyle (split from Health in Phase 5A): Age 0 hides adult Living Standard (#lifestyle-tier-card) and adult Life Vows
+    // 3. Lifestyle (split from Health in Phase 5A; PT-08 hides adult 40-block rhythm for <14): Age 0 hides adult Living Standard, Life Rhythm & Life Vows
     await page.locator('[data-life-sub="lifestyle"]').click();
-    await expect(page.locator('#life-rhythm-card')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(200);
+    await expect(page.locator('#life-rhythm-card')).toHaveCount(0);
     await expect(page.locator('#lifestyle-tier-card')).toHaveCount(0);
     await expect(page.locator('#agency-wishes-vows-card [data-take-vow]')).toHaveCount(0);
 
@@ -75,18 +76,16 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
     await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
-    // 2. Random Birth modal (#dlg-launch) opens by default on Random Birth with zero massive vertical blank void
+    // 2. Stitch Launch Studio (#dlg-launch) opens on Random Birth with fixed non-jumping height across tabs (UP-04 / PT-02)
     await openLaunchStudio(page, 'random_birth', false);
     await expect(page.locator('#launch-pane-random_birth')).toBeVisible();
     await assertNoDoubleScrollbars(page, 'Launch Random Birth');
 
-    const voidGap = await page.evaluate(() => {
-      const grid = document.getElementById('launch-regions-list');
-      const footer = document.querySelector('#dlg-launch .launch-main-col > .form-row.divider-top');
-      if (!grid || !footer) return 999;
-      return Math.round(footer.getBoundingClientRect().top - grid.getBoundingClientRect().bottom);
-    });
-    expect(voidGap, `Random Birth modal must not have a massive vertical blank void (gap=${voidGap}px)`).toBeLessThanOrEqual(48);
+    const dlgBoxRand = await page.locator('#dlg-launch').boundingBox();
+    await page.locator('[data-launch-tab="custom_birth"]').click();
+    const dlgBoxCustom = await page.locator('#dlg-launch').boundingBox();
+    expect(Math.abs((dlgBoxCustom?.height || 0) - (dlgBoxRand?.height || 0)), 'Stitch Launch modal must keep consistent height across tabs').toBeLessThanOrEqual(4);
+    await page.locator('[data-launch-tab="random_birth"]').click();
 
     // 3. Create a brand-new life via #dlg-launch and verify it appears under Other Saved Lives (NOT Current Life Branches)
     await page.locator('#launch-seed-input').fill('2231777');

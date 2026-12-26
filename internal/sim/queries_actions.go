@@ -261,7 +261,7 @@ func (e *Engine) evaluateActionSpec(lang string, sp ActionSpec, ctx ActionHubCon
 			row.DurationMonths = rem
 			return row
 		}
-		prev := e.Preview(lang, *sp.Command)
+		prev := e.previewInternal(lang, *sp.Command, true)
 		row.Status = prev.Status
 		row.BadgeText = prev.BadgeText
 		row.CostText = prev.CostText
@@ -470,7 +470,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		eligible := make([]string, 0, len(adults))
 		for _, id := range adults {
 			rawSH, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: id})
-			if id == ch.ActiveSideHustle || e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH}).Valid {
+			if id == ch.ActiveSideHustle || e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH}, true).Valid {
 				eligible = append(eligible, id)
 			}
 		}
@@ -1982,6 +1982,23 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			Subtitle: idOv.ChurchTaxNotice,
 			Keywords: "church tax opt out kirchenaustritt церковный налог отказ",
 			Command:  hubCmd(CmdChurchTaxOptOut, struct{}{}),
+		})
+	}
+	// PT-36: Expose change_belief (change / renounce religion or secular stance) in Actions Hub.
+	{
+		beliefMode := "disaffiliate"
+		if idOv.ReligionID == string(modern.ReligionUnaffiliated) || idOv.ReligionID == "" {
+			beliefMode = "deepen_practice"
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "people:change_belief",
+			Category: ActionCatPeople,
+			Order:    44,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.change_belief", nil)),
+			Subtitle: idOv.BeliefSummary,
+			Keywords: "religion belief faith secular atheist renounce convert",
+			Command:  hubCmd(CmdChangeBelief, ChangeBeliefPayload{Mode: beliefMode}),
 		})
 	}
 

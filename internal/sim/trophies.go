@@ -17,6 +17,9 @@ type TrophyItem struct {
 	Category    string `json:"category"` // longevity | wealth | dynasty | mobility | impact | mastery
 	Unlocked    bool   `json:"unlocked"`
 	Progress    string `json:"progress"`
+	Current     int    `json:"current"`
+	Target      int    `json:"target"`
+	ProgressPct int    `json:"progress_pct"`
 }
 
 // TrophyWallView aggregates all derived cross-life achievements.
@@ -150,7 +153,22 @@ func (e *Engine) QueryTrophyWall(lang string) TrophyWallView {
 		}
 	}
 
-	mk := func(id, cat string, unlocked bool, prog string) TrophyItem {
+	mk := func(id, cat string, unlocked bool, cur, target int, prog string) TrophyItem {
+		if cur < 0 {
+			cur = 0
+		}
+		pct := 0
+		if unlocked {
+			pct = 100
+			if target > 0 && cur < target {
+				cur = target
+			}
+		} else if target > 0 && cur > 0 {
+			pct = (cur * 100) / target
+			if pct > 100 {
+				pct = 100
+			}
+		}
 		return TrophyItem{
 			ID:          id,
 			Title:       e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy."+id+".title", nil)),
@@ -158,6 +176,9 @@ func (e *Engine) QueryTrophyWall(lang string) TrophyWallView {
 			Category:    cat,
 			Unlocked:    unlocked,
 			Progress:    prog,
+			Current:     cur,
+			Target:      target,
+			ProgressPct: pct,
 		}
 	}
 
@@ -187,27 +208,51 @@ func (e *Engine) QueryTrophyWall(lang string) TrophyWallView {
 		"Count": kernel.IntParam(int64(totalLives)),
 	}))
 
+	chroniclerCur := max(starredCount, notesCount)
+	chroniclerProg := e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.chronicler_prog", map[string]kernel.ParamValue{
+		"Stars": kernel.IntParam(int64(starredCount)),
+		"Notes": kernel.IntParam(int64(notesCount)),
+	}))
+	nwUSDK := int(maxNWUSD / 100_000)
+	if nwUSDK < 0 {
+		nwUSDK = 0
+	}
+	charityUSDK := int(maxCharityUSD / 100_000)
+	if charityUSDK < 0 {
+		charityUSDK = 0
+	}
+	dreamCur := 0
+	if dreamDone {
+		dreamCur = 1
+	}
+	archiveCur := totalLives
+	if creativeWorks*10/3 > archiveCur {
+		archiveCur = creativeWorks * 10 / 3
+	}
+	if workYears/4 > archiveCur {
+		archiveCur = workYears / 4
+	}
 	trophies := []TrophyItem{
-		mk("centenarian", "longevity", maxAge >= 100, yearsProg(maxAge, 100)),
-		mk("octogenarian", "longevity", maxAge >= 80, yearsProg(maxAge, 80)),
-		mk("first_million", "wealth", maxNWUSD >= 100_000_000, fmt.Sprintf("$%.0fK/$1M", float64(maxNWUSD)/100_000.0)),
-		mk("decamillionaire", "wealth", maxNWUSD >= 1_000_000_000, fmt.Sprintf("$%.1fM/$10M", float64(maxNWUSD)/100_000_000.0)),
-		mk("billionaire", "wealth", maxNWUSD >= 100_000_000_000, fmt.Sprintf("$%.1fM/$1B", float64(maxNWUSD)/100_000_000.0)),
-		mk("three_gen_dynasty", "dynasty", maxGen >= 3, genProg(maxGen, 3)),
-		mk("four_gen_patriarch", "dynasty", hasGreatGrand || maxGen >= 4, genProg(maxGen, 4)),
-		mk("big_family", "dynasty", maxChildren >= 4, fmt.Sprintf("%d/4", maxChildren)),
-		mk("global_nomad", "mobility", maxCountries >= 10, fmt.Sprintf("%d/10", maxCountries)),
-		mk("atlas_explorer", "mobility", len(birthISOs) >= 15, fmt.Sprintf("%d/15", len(birthISOs))),
-		mk("serial_founder", "wealth", maxBusinesses >= 3, fmt.Sprintf("%d/3", maxBusinesses)),
-		mk("philanthropist", "impact", maxCharityUSD >= 10_000_000, fmt.Sprintf("$%.0fK/$100K", float64(maxCharityUSD)/100_000.0)),
-		mk("statesperson", "impact", maxCivicRung >= 3, rungProg(maxCivicRung, 3)),
-		mk("gold_medalist", "mastery", goldMedals >= 1, fmt.Sprintf("%d/1", goldMedals)),
-		mk("ironman_veteran", "mastery", ironmanCount >= 3, fmt.Sprintf("%d/3", ironmanCount)),
-		mk("chronicler", "mastery", starredCount >= 3 || notesCount >= 3, fmt.Sprintf("%d★ / %d✎", starredCount, notesCount)),
-		mk("childhood_dreamer", "mastery", dreamDone, dreamProg),
-		mk("gifted_spark", "mastery", giftsFound >= 2, fmt.Sprintf("%d/2", giftsFound)),
-		mk("animal_friend", "impact", hasPetsLoved >= 3, fmt.Sprintf("%d/3", hasPetsLoved)),
-		mk("archive_keeper", "mastery", totalLives >= 10 || creativeWorks >= 3 || workYears >= 40, livesProg),
+		mk("centenarian", "longevity", maxAge >= 100, maxAge, 100, yearsProg(maxAge, 100)),
+		mk("octogenarian", "longevity", maxAge >= 80, maxAge, 80, yearsProg(maxAge, 80)),
+		mk("first_million", "wealth", maxNWUSD >= 100_000_000, nwUSDK, 1000, fmt.Sprintf("$%.0fK/$1M", float64(maxNWUSD)/100_000.0)),
+		mk("decamillionaire", "wealth", maxNWUSD >= 1_000_000_000, nwUSDK, 10_000, fmt.Sprintf("$%.1fM/$10M", float64(maxNWUSD)/100_000_000.0)),
+		mk("billionaire", "wealth", maxNWUSD >= 100_000_000_000, nwUSDK, 1_000_000, fmt.Sprintf("$%.1fM/$1B", float64(maxNWUSD)/100_000_000.0)),
+		mk("three_gen_dynasty", "dynasty", maxGen >= 3, maxGen, 3, genProg(maxGen, 3)),
+		mk("four_gen_patriarch", "dynasty", hasGreatGrand || maxGen >= 4, maxGen, 4, genProg(maxGen, 4)),
+		mk("big_family", "dynasty", maxChildren >= 4, maxChildren, 4, fmt.Sprintf("%d/4", maxChildren)),
+		mk("global_nomad", "mobility", maxCountries >= 10, maxCountries, 10, fmt.Sprintf("%d/10", maxCountries)),
+		mk("atlas_explorer", "mobility", len(birthISOs) >= 15, len(birthISOs), 15, fmt.Sprintf("%d/15", len(birthISOs))),
+		mk("serial_founder", "wealth", maxBusinesses >= 3, maxBusinesses, 3, fmt.Sprintf("%d/3", maxBusinesses)),
+		mk("philanthropist", "impact", maxCharityUSD >= 10_000_000, charityUSDK, 100, fmt.Sprintf("$%.0fK/$100K", float64(maxCharityUSD)/100_000.0)),
+		mk("statesperson", "impact", maxCivicRung >= 3, maxCivicRung, 3, rungProg(maxCivicRung, 3)),
+		mk("gold_medalist", "mastery", goldMedals >= 1, goldMedals, 1, fmt.Sprintf("%d/1", goldMedals)),
+		mk("ironman_veteran", "mastery", ironmanCount >= 3, ironmanCount, 3, fmt.Sprintf("%d/3", ironmanCount)),
+		mk("chronicler", "mastery", starredCount >= 3 || notesCount >= 3, chroniclerCur, 3, chroniclerProg),
+		mk("childhood_dreamer", "mastery", dreamDone, dreamCur, 1, dreamProg),
+		mk("gifted_spark", "mastery", giftsFound >= 2, giftsFound, 2, fmt.Sprintf("%d/2", giftsFound)),
+		mk("animal_friend", "impact", hasPetsLoved >= 3, hasPetsLoved, 3, fmt.Sprintf("%d/3", hasPetsLoved)),
+		mk("archive_keeper", "mastery", totalLives >= 10 || creativeWorks >= 3 || workYears >= 40, archiveCur, 10, livesProg),
 	}
 
 	unlocked := 0

@@ -1,9 +1,19 @@
-/* Right-Pane Kinship/Opportunities, Separated Timelines Modal, Context-Aware Actions Hub & 5-Tab Settings */
+/* Right-Pane Kinship/Opportunities, Separated Timelines Modal, Context-Aware Actions Palette, Main Menu, Save/Load & 5-Tab Settings */
 
 import { state, $, THEMES, getThemeLabel, isLightTheme } from './state.js';
 import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum } from './i18n_ui.js';
+import { resolveText } from './ui_kit.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
+
+function localizeActionProse(txt, ru) {
+  const s = resolveText(txt, '');
+  if (!ru || !s) return s;
+  return s
+    .replace(/\bLikely\b/g, t('act.odds_likely'))
+    .replace(/\bStretch\b/g, t('act.odds_stretch'))
+    .replace(/\bDream\b/g, t('act.odds_dream'));
+}
 
 export function renderKinship(contacts, copy, onOpenPersonDossier) {
   const el = $('kinship-list');
@@ -91,7 +101,7 @@ export function renderTimelines(timelines, onLoad) {
   if (full) {
     full.innerHTML = `
       <div class="section-title">${esc(t('tl.current_branches'))}</div>
-      <div class="compact-list">${renderRows(currentBranches) || `<div class="muted small-note">—</div>`}</div>
+      <div class="compact-list">${renderRows(currentBranches) || '<div class="muted small-note">—</div>'}</div>
       ${otherLives.length ? `
         <div class="section-title divider-top">${esc(t('tl.other_lives'))}</div>
         <div class="compact-list">${renderRows(otherLives)}</div>` : ''}`;
@@ -141,27 +151,43 @@ export function renderTimelineDiff(diff) {
     <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="num">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="num">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// 1:1 Stitch Opportunities Card (PT-62 / workstation_shell_light.html:475-505)
 export function renderOpportunities(opps, copy, onOppAction) {
   const el = $('opps-list');
   const card = $('opps-card');
+  const countEl = $('opps-count');
   if (!el) return;
-  if (!opps || !opps.length) {
+  const list = Array.isArray(opps) ? opps : [];
+  if (!list.length) {
     if (card) card.classList.add('hidden');
+    if (countEl) countEl.textContent = '';
     el.innerHTML = '';
     return;
   }
   if (card) card.classList.remove('hidden');
+  if (countEl) countEl.textContent = `(${list.length})`;
+
   const curTick = (state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0;
-  el.innerHTML = opps.slice(0, 5).map((o) => {
-    const rem = Math.max(0, Number(o.expires_tick || 0) - curTick);
+  el.innerHTML = list.slice(0, 5).map((o) => {
+    const rem = o.expires_in !== undefined && o.expires_in !== null
+      ? Math.max(0, Number(o.expires_in))
+      : Math.max(0, Number(o.expires_tick || 0) - curTick);
+    const titleTxt = resolveText(o.title, humanizeEnum(o.kind));
+    const sumTxt = resolveText(o.summary || o.subtitle, '');
+    const pinLbl = o.pinned ? t('opp.unpin') : t('opp.pin');
+    const disLbl = t('opp.dismiss');
     return `
     <div class="opp-card">
-      <div class="kv-row"><span class="bold">${esc((o.title && o.title.text) || humanizeEnum(o.kind))}</span><span class="muted small-note">${esc(formatMonths(rem, state.lang))}</span></div>
-      ${o.summary && o.summary.text ? `<div class="muted small-note">${esc(o.summary.text)}</div>` : ''}
-      <div class="opp-actions">
-        <button class="cmd-btn cmd-primary" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
-        <button class="cmd-btn" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button">${esc(o.pinned ? t('opp.unpin') : t('opp.pin'))}</button>
-        <button class="cmd-btn" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.dismiss'))}</button>
+      <div class="opp-card-head">
+        <div class="opp-card-copy">
+          <div class="opp-card-title" title="${esc(titleTxt)}">${esc(titleTxt)}</div>
+          <div class="muted small-note opp-card-sub">${esc(sumTxt)}${sumTxt && rem > 0 ? ' · ' : ''}${rem > 0 ? esc(formatMonths(rem, state.lang)) : ''}</div>
+        </div>
+        <div class="opp-actions">
+          <button class="cmd-btn cmd-primary cmd-compact" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
+          <button class="cmd-btn icon-only cmd-compact ${o.pinned ? 'active-toggle' : ''}" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button" title="${esc(pinLbl)}" aria-label="${esc(pinLbl)}" aria-pressed="${o.pinned ? 'true' : 'false'}">${icon('pin', 'ico-xs')}</button>
+          <button class="cmd-btn icon-only cmd-compact" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button" title="${esc(disLbl)}" aria-label="${esc(disLbl)}">${icon('x', 'ico-xs')}</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -330,13 +356,15 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
   state.selectedCmdPayload = hasPreset ? { ...presetPayload } : {};
 
   if (hubItem && !hubItem.cmdType && hubItem.intentId) {
-    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Откроет соответствующий раздел или окно управления.' : 'Opens the dedicated workspace panel or dialog for this action.')}</div>`;
+    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Откроет соответствующий раздел управления.' : 'Opens the matching workspace panel or dialog.')}</div>`;
     return;
   }
 
+  // PT-34: Omit noisy boilerplate "Параметры настроены автоматически."
   if (hasPreset) {
-    const costBit = hubItem && hubItem.costText ? ` · ${esc(hubItem.costText)}` : '';
-    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Параметры настроены автоматически.' : 'Parameters are pre-configured for your character.')}${costBit}</div>`;
+    wrap.innerHTML = hubItem && hubItem.costText
+      ? `<div class="chip-row"><span class="pill num">${esc(hubItem.costText)}</span></div>`
+      : '';
     return;
   }
 
@@ -349,7 +377,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
   });
 
   if (!fields.length) {
-    wrap.innerHTML = `<div class="muted small-note">${esc(t('act.no_params'))}</div>`;
+    wrap.innerHTML = '';
     return;
   }
   const initPayload = {};
@@ -369,7 +397,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
     if (Array.isArray(f.enum) && f.enum.length) {
       const defVal = f.default || f.enum[0];
       initPayload[f.name] = defVal;
-      const opts = f.enum.map((v) => `<option value="${esc(v)}" ${v === defVal ? 'selected' : ''}>${esc(humanizeEnum(v))}</option>`).join('');
+      const opts = f.enum.map((v) => `<option value="${esc(v)}" ${v === defVal ? 'selected' : ''}>${esc(localizeActionProse(humanizeEnum(v), ru))}</option>`).join('');
       return `<div class="schema-field">
         <label class="field-label" for="${fid}">${esc(label)}${req}</label>
         <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="string">${opts}</select>
@@ -401,8 +429,8 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
   });
 }
 
-// Streamlined Plain-Language Action Preview Card (UP-09 / UP-52 / UP-71):
-// Crisp effect chips + success odds pill (no sprawling Before/After/Change table), and ALWAYS disables #btn-cmd-apply if prev.valid !== true!
+// Streamlined Plain-Language Action Preview Card (PT-34 / UP-09 / UP-52)
+// Removes duplicate Ready pill and hides useless "Success Odds: 100%" on deterministic actions!
 export function renderStructuredPreview(prev) {
   const box = $('cmd-preview-box');
   const applyBtn = $('btn-cmd-apply');
@@ -419,12 +447,14 @@ export function renderStructuredPreview(prev) {
   }
   const deltas = Array.isArray(prev.guaranteed_deltas) ? prev.guaranteed_deltas : [];
   const odds = prev.odds;
-  const oddsPct = odds && odds.final_odds !== undefined ? Math.round(Number(odds.final_odds) * 100) : null;
-  const errMsg = prev.error_text || prev.error || '';
-  const summaryTxt = prev.summary || '';
+  const rawOdds = odds && odds.final_odds !== undefined ? Math.round(Number(odds.final_odds) * 100) : null;
+  const showOdds = rawOdds !== null && rawOdds < 100;
+  const oddsTier = rawOdds === null ? '' : rawOdds >= 70 ? t('act.odds_likely') : rawOdds >= 35 ? t('act.odds_stretch') : t('act.odds_dream');
+  const errMsg = localizeActionProse(prev.error_text || prev.error || '', ru);
+  const summaryTxt = localizeActionProse(prev.summary || '', ru);
 
   const effectChips = deltas.slice(0, 6).map((d) => {
-    const lbl = (d.label && d.label.text) || humanizeEnum(d.label && d.label.key);
+    const lbl = localizeActionProse(resolveText(d.label, humanizeEnum(d.label && d.label.key)), ru);
     const rawDelta = String(d.delta || d.after || '').trim();
     const isNeg = rawDelta.startsWith('-');
     return `<span class="pill ${isNeg ? 'warn' : 'pos'}">${esc(lbl)}: <strong>${esc(rawDelta || '—')}</strong></span>`;
@@ -432,21 +462,23 @@ export function renderStructuredPreview(prev) {
 
   box.innerHTML = `
     <div class="preview-card ${ok ? 'preview-ok' : 'preview-blocked'}">
+      ${(!ok || showOdds) ? `
       <div class="section-header-row">
-        <span class="pill ${ok ? 'pos' : 'pill-crit'}">${esc(ok ? t('act.ready') : t('act.blocked'))}</span>
-        ${oddsPct !== null ? `<span class="pill pill-accent">${esc(t('act.odds'))}: ${oddsPct}%</span>` : ''}
-      </div>
+        ${!ok ? `<span class="pill pill-crit">${esc(t('act.blocked'))}</span>` : '<span></span>'}
+        ${showOdds ? `<span class="pill pill-accent num">${esc(t('act.odds'))}: ${rawOdds}% · ${esc(oddsTier)}</span>` : ''}
+      </div>` : ''}
       ${errMsg ? `<div class="neg small-note">${esc(errMsg)}</div>` : ''}
       ${summaryTxt ? `<div class="small-note">${esc(summaryTxt)}</div>` : ''}
       ${effectChips
         ? `<div class="chip-row">${effectChips}</div>`
-        : (!errMsg && !summaryTxt ? `<div class="muted small-note">${ok ? esc(ru ? 'Действие готово к выполнению.' : 'Action is valid and ready to execute.') : ''}</div>` : '')}
+        : (!errMsg && !summaryTxt ? `<div class="muted small-note">${ok ? esc(ru ? 'Готово к выполнению.' : 'Ready to execute.') : ''}</div>` : '')}
     </div>`;
 }
 
-// Context-Aware Action Command Center powered by query.actions_hub + commands.catalog fallback
-export function renderCommandCatalog(filter, onSelect) {
+// Context-Aware Action Command Palette (960x660 Stitch UP-09 / UP-52 / PT-34 / PT-35)
+export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
   const q = (filter || '').trim().toLowerCase();
+  const ru = state.lang === 'ru';
   const hub = state.actionsHubData;
   const catTabsEl = $('cmd-cat-tabs');
   const toggleBtn = $('btn-cmd-toggle-locked');
@@ -455,7 +487,6 @@ export function renderCommandCatalog(filter, onSelect) {
 
   const cmdMap = new Map((state.commands || []).map((c) => [c.type, c]));
 
-  // Build unified items list from query.actions_hub when available, falling back to commands.catalog
   let allItems = [];
   let cats = [];
   if (hub && Array.isArray(hub.items) && hub.items.length) {
@@ -463,13 +494,13 @@ export function renderCommandCatalog(filter, onSelect) {
       key: it.id || it.cmd_type,
       cmdType: it.cmd_type || '',
       intentId: it.intent_id || '',
-      title: it.title || humanizeEnum(it.cmd_type || it.id),
-      subtitle: it.subtitle || it.description || '',
+      title: localizeActionProse(it.title || humanizeEnum(it.cmd_type || it.id), ru),
+      subtitle: localizeActionProse(it.subtitle || it.description || '', ru),
       category: it.category || 'general',
       catTitle: it.cat_title || humanizeEnum(it.category),
       available: Boolean(it.available),
       visibility: it.visibility || (it.available ? 'show' : 'locked'),
-      lockReason: it.lock_reason || it.status_note || '',
+      lockReason: localizeActionProse(it.lock_reason || it.status_note || '', ru),
       costText: it.cost_text || '',
       payload: it.payload || null,
     }));
@@ -478,13 +509,13 @@ export function renderCommandCatalog(filter, onSelect) {
     allItems = (state.commands || []).map((c) => ({
       key: c.type,
       cmdType: c.type,
-      title: c.title || humanizeEnum(c.type),
-      subtitle: c.description || '',
+      title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
+      subtitle: localizeActionProse(c.description || '', ru),
       category: c.category || 'general',
       catTitle: c.category_label || humanizeEnum(c.category),
       available: c.available !== false,
       visibility: c.available === false ? 'locked' : 'show',
-      lockReason: c.lock_reason || '',
+      lockReason: localizeActionProse(c.lock_reason || '', ru),
       costText: '',
       payload: null,
     }));
@@ -494,25 +525,25 @@ export function renderCommandCatalog(filter, onSelect) {
   const lockedCount = allItems.filter((i) => !i.available).length;
 
   if (toggleBtn) {
-    toggleBtn.classList.toggle('cmd-primary', Boolean(state.actionsHubShowLocked));
-    toggleBtn.innerHTML = `${icon('lock', 'ico-xs')} ${esc(t('act.show_locked'))} · ${lockedCount}`;
+    toggleBtn.classList.toggle('active-toggle', Boolean(state.actionsHubShowLocked));
+    toggleBtn.innerHTML = `${icon('lock', 'ico-xs')} ${esc(t('act.show_locked'))} (${lockedCount})`;
   }
 
   if (catTabsEl) {
     const activeCat = state.actionsHubCategory || 'all';
     const tabsHTML = [
-      `<button class="cmd-btn ${activeCat === 'all' ? 'cmd-primary' : ''}" data-hub-cat="all" type="button">${esc(t('act.available_now'))} · ${availCount}</button>`,
+      `<button class="filter-pill ${activeCat === 'all' ? 'active' : ''}" data-hub-cat="all" type="button">${esc(t('act.available_now'))} (${availCount})</button>`,
       ...cats.map((c) => {
         const cnt = state.actionsHubShowLocked ? (c.ready_count + c.locked_count) : c.ready_count;
         if (cnt <= 0 && !state.actionsHubShowLocked) return '';
-        return `<button class="cmd-btn ${activeCat === c.id ? 'cmd-primary' : ''}" data-hub-cat="${esc(c.id)}" type="button">${esc(c.title)} · ${cnt}</button>`;
+        return `<button class="filter-pill ${activeCat === c.id ? 'active' : ''}" data-hub-cat="${esc(c.id)}" type="button">${esc(c.title)} (${cnt})</button>`;
       }),
     ].join('');
     catTabsEl.innerHTML = tabsHTML;
     catTabsEl.querySelectorAll('[data-hub-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.actionsHubCategory = btn.dataset.hubCat || 'all';
-        renderCommandCatalog(filter, onSelect);
+        renderCommandCatalog(filter, onSelect, onQuickRun);
       });
     });
   }
@@ -528,7 +559,6 @@ export function renderCommandCatalog(filter, onSelect) {
       || it.catTitle.toLowerCase().includes(q);
   });
 
-  // Also include matching direct commands from commands.catalog when searching
   if (q && filtered.length < 5) {
     const seenCmds = new Set(filtered.map((f) => f.cmdType));
     (state.commands || []).forEach((c) => {
@@ -538,18 +568,24 @@ export function renderCommandCatalog(filter, onSelect) {
         filtered.push({
           key: c.type,
           cmdType: c.type,
-          title: c.title || humanizeEnum(c.type),
-          subtitle: c.description || '',
+          title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
+          subtitle: localizeActionProse(c.description || '', ru),
           category: c.category || 'general',
           catTitle: c.category_label || humanizeEnum(c.category),
           available: c.available !== false,
           visibility: c.available === false ? 'locked' : 'show',
-          lockReason: c.lock_reason || '',
+          lockReason: localizeActionProse(c.lock_reason || '', ru),
           costText: '',
           payload: null,
         });
       }
     });
+  }
+
+  if ($('cmd-footer-meta')) {
+    $('cmd-footer-meta').textContent = ru
+      ? `${filtered.length} из ${allItems.length}`
+      : `${filtered.length} of ${allItems.length}`;
   }
 
   el.innerHTML = filtered.map((c) => {
@@ -558,17 +594,18 @@ export function renderCommandCatalog(filter, onSelect) {
       : (c.cmdType && c.cmdType === state.selectedCmd);
     return `
       <div class="cmd-item ${selected ? 'selected' : ''} ${c.available ? '' : 'is-locked'}" data-cmd-key="${esc(c.key)}" data-cmd="${esc(c.cmdType)}" role="button" tabindex="0">
-        <div class="kv-row">
-          <span class="cmd-item-title bold">${esc(c.title)}</span>
+        <div class="cmd-item-row">
+          <div class="cmd-item-copy">
+            <span class="cmd-item-title bold" title="${esc(c.title)}">${esc(c.title)}</span>
+            <div class="muted small-note cmd-item-meta">${esc(c.catTitle)}${c.costText ? ` · ${esc(c.costText)}` : ''}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
+          </div>
           ${c.available
-            ? (c.costText ? `<span class="pill">${esc(c.costText)}</span>` : '')
+            ? `<button class="cmd-btn cmd-primary cmd-compact cmd-row-run-btn" data-quick-run="${esc(c.key)}" type="button">${esc(t('act.run'))}</button>`
             : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
         </div>
-        <div class="muted small-note">${esc(c.catTitle)}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
       </div>`;
   }).join('') || `<div class="muted small-note">${esc(t('act.no_matches'))}</div>`;
 
-  // Sync right-pane detail cleanly when the previously selected item is no longer in the visible list.
   if (state.selectedHubItem && !filtered.some((x) => x.key === state.selectedHubItem.key)) {
     state.selectedHubItem = null;
     state.selectedCmd = '';
@@ -596,25 +633,31 @@ export function renderCommandCatalog(filter, onSelect) {
       if ($('cmd-selected-desc')) $('cmd-selected-desc').textContent = picked.subtitle || picked.lockReason || '';
       const badge = $('cmd-selected-badge');
       if (badge) {
-        badge.classList.remove('hidden');
-        badge.className = `pill ${picked.available ? 'pos' : 'pill-crit'}`;
-        badge.textContent = picked.available ? t('act.ready') : (picked.lockReason || t('act.blocked'));
+        // PT-34: Never duplicate "Ready" pill; show badge only when action is locked/blocked!
+        if (!picked.available) {
+          badge.classList.remove('hidden');
+          badge.className = 'pill pill-crit';
+          badge.textContent = picked.lockReason || t('act.blocked');
+        } else {
+          badge.classList.add('hidden');
+          badge.textContent = '';
+        }
       }
       const applyBtn = $('btn-cmd-apply');
       if (applyBtn) {
         applyBtn.textContent = isIntentOnly
-          ? (state.lang === 'ru' ? 'Открыть раздел' : 'Open Panel')
+          ? (ru ? 'Открыть раздел' : 'Open Panel')
           : t('act.execute');
         applyBtn.disabled = !picked.available || (!picked.cmdType && !picked.intentId);
       }
       renderCommandSchemaForm(cmdObj, onSelect, picked.payload, picked);
-      renderCommandCatalog(filter, onSelect);
+      renderCommandCatalog(filter, onSelect, onQuickRun);
       if (picked.cmdType && picked.available && onSelect) {
         onSelect();
       } else if (isIntentOnly && picked.available) {
         renderStructuredPreview({
           valid: true,
-          summary: picked.subtitle || (state.lang === 'ru' ? 'Переход в соответствующий раздел рабочего пространства.' : 'Navigates directly to the matching workspace panel or modal.'),
+          summary: picked.subtitle || (ru ? 'Переход в соответствующий раздел рабочего пространства.' : 'Navigates directly to the matching workspace panel or modal.'),
         });
       } else {
         renderStructuredPreview({
@@ -623,26 +666,55 @@ export function renderCommandCatalog(filter, onSelect) {
         });
       }
     };
-    item.addEventListener('click', pick);
+    item.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('[data-quick-run]')) return;
+      pick();
+    });
     item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
   });
 
-  // Auto-select the first visible executable or intent action when opening the Command Palette so the right panel is never blank.
+  el.querySelectorAll('[data-quick-run]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const picked = filtered.find((x) => x.key === btn.dataset.quickRun);
+      if (!picked || !picked.available) return;
+      state.selectedCmd = picked.cmdType;
+      state.selectedHubItem = picked;
+      state.selectedCmdPayload = picked.payload && typeof picked.payload === 'object' ? { ...picked.payload } : {};
+      if (onQuickRun) {
+        onQuickRun(picked);
+      } else if ($('btn-cmd-apply')) {
+        $('btn-cmd-apply').disabled = false;
+        $('btn-cmd-apply').click();
+      }
+    });
+  });
+
   if (!state.selectedHubItem && !state.selectedCmd && filtered.length > 0) {
     const firstEl = el.querySelector('.cmd-item:not(.is-locked)') || el.querySelector('.cmd-item');
     if (firstEl) firstEl.click();
   }
 }
 
-// Editorial Main Menu Overlay (UP-05)
-export function renderMainMenu(timelines, bundle) {
+function localizeTimelineName(s, ru) {
+  const raw = String(s || '');
+  if (!ru) return raw;
+  return raw
+    .replace(/^Studio\s*·\s*/, 'Конструктор · ')
+    .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
+    .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
+    .replace(/^Random\s*·\s*/, 'Случайная · ')
+    .replace(/^Main$/, 'Основная');
+}
+
+// 1:1 Stitch Editorial Main Menu Overlay (UP-05 / PT-01 / main_menu_save_load_light.html)
+export function renderMainMenu(timelines, bundle, opts = {}) {
   const prev = $('main-menu-resume-preview');
-  if (!prev) return;
   const ru = state.lang === 'ru';
   const ov = (bundle && bundle.overview) || {};
   const list = Array.isArray(timelines) ? timelines : [];
   const latest = list.find((tl) => tl.id === state.timelineId) || list[0] || null;
-  const name = (latest && latest.character_name) || ov.full_name || (latest && latest.name) || (ru ? 'Текущая жизнь' : 'Current Life');
+  const name = (latest && latest.character_name) || ov.full_name || (latest && localizeTimelineName(latest.name, ru)) || (ru ? 'Текущая жизнь' : 'Current Life');
   const loc = [
     (latest && latest.city) || ov.city_name,
     (latest && latest.country) || ov.country_name || ov.country_iso3,
@@ -651,62 +723,174 @@ export function renderMainMenu(timelines, bundle) {
     ? `${latest.year}-${String(latest.month || 1).padStart(2, '0')}`
     : String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim();
   const nwStr = (latest && latest.net_worth_display) || (ov.net_worth_reserve && ov.net_worth_reserve.formatted) || '';
-  prev.innerHTML = `
-    <div class="sub-card">
-      <div class="kv-row">
-        <strong>${esc(name)}</strong>
-        ${dateStr ? `<span class="pill pill-accent">${esc(dateStr)}</span>` : ''}
+  const genNum = Number((latest && latest.generation) || ov.generation || 1);
+  const agePart = ov.age_years !== undefined ? `${ru ? 'Возраст' : 'Age'} ${Math.floor(Number(ov.age_years))}` : '';
+
+  if (prev) {
+    prev.innerHTML = `
+      <div class="main-menu-resume-meta">
+        <div class="kv-row">
+          <span class="section-title">${esc(t('menu.continue'))}</span>
+          <span class="pill pos num">${esc(ru ? `Пок. ${genNum}` : `Gen ${genNum}`)}</span>
+        </div>
+        <div class="main-menu-resume-name">${esc(name)}</div>
+        <div class="muted small-note num">${esc([agePart, dateStr, loc, nwStr].filter(Boolean).join(' · ') || (ru ? 'Активная сессия' : 'Active Session'))}</div>
+      </div>`;
+  }
+
+  // Right Column 1: Live Weekly Challenge showcase card
+  const wkEl = $('main-menu-weekly-card');
+  if (wkEl) {
+    const wk = opts.weekly || state.weeklySummary || null;
+    const wkId = (wk && wk.week_id) || '2026-W52';
+    const wkTitle = (wk && wk.title) || (ru ? 'Испытание недели' : 'Weekly Shared-Seed Challenge');
+    const wkCode = (wk && wk.code) || '';
+    wkEl.innerHTML = `
+      <div class="section-header-row">
+        <span class="section-title">${esc(t('menu.weekly'))}</span>
+        <span class="pill warn num">${esc(wkId)}</span>
       </div>
-      <div class="muted small-note">${esc(loc || (ru ? 'Активная сессия' : 'Active Session'))}${nwStr ? ` · ${esc(nwStr)}` : ''}</div>
-    </div>`;
+      <div class="main-menu-serif-title">${esc(wkTitle)}</div>
+      <div class="muted small-note">${esc(ru ? 'Единый детерминированный сид для сравнения стратегий.' : 'Shared deterministic seed for comparing strategies.')}</div>
+      <div class="kv-row divider-top">
+        <span class="muted small-note num">${esc(wkCode ? wkCode.slice(0, 18) : (ru ? 'Общий сид' : 'Shared Seed'))}</span>
+        <button class="cmd-btn cmd-compact" data-menu-start-weekly type="button">${esc(ru ? 'Начать' : 'Start')}</button>
+      </div>`;
+    const wkBtn = wkEl.querySelector('[data-menu-start-weekly]');
+    if (wkBtn && opts.onStartWeekly) {
+      wkBtn.addEventListener('click', () => opts.onStartWeekly());
+    }
+  }
+
+  // Right Column 2: Dynasty Legacy Ledger card
+  const legEl = $('main-menu-legacy-card');
+  if (legEl) {
+    const hofItems = Array.isArray(opts.hof) ? opts.hof.slice(0, 3) : [];
+    const rowsHtml = hofItems.length
+      ? hofItems.map((h) => `
+          <div class="kv-row main-menu-legacy-row">
+            <div>
+              <div class="bold small-note">${esc(h.full_name || h.name || '—')}</div>
+              <div class="muted small-note num">${esc(h.lifespan || (h.age_years ? `${h.age_years}${ru ? 'л' : 'y'}` : ''))}</div>
+            </div>
+            <span class="num pos small-note bold">${esc(h.net_worth_display || h.final_nw || '')}</span>
+          </div>`).join('')
+      : `<div class="muted small-note">${esc(ru ? 'Завершённые жизни и династии появятся в Зале славы.' : 'Completed lives and dynasties are recorded in the Hall of Fame.')}</div>`;
+    legEl.innerHTML = `
+      <div class="section-header-row">
+        <span class="section-title">${esc(t('menu.legacy'))}</span>
+        <span class="muted small-note num">${hofItems.length ? `${hofItems.length} ${esc(ru ? 'недавн.' : 'recent')}` : esc(ru ? 'Летопись' : 'Ledger')}</span>
+      </div>
+      <div class="form-stack">${rowsHtml}</div>`;
+  }
+
+  // Right Column 3: Auto-Discovered Saves preview
+  const savesEl = $('main-menu-saves-list');
+  if (savesEl) {
+    if (!list.length) {
+      savesEl.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
+    } else {
+      savesEl.innerHTML = list.slice(0, 4).map((tl) => {
+        const isActive = tl.id === state.timelineId;
+        const charName = tl.character_name || localizeTimelineName(tl.name, ru) || tl.id;
+        const tlLoc = [tl.city, tl.country].filter(Boolean).join(', ');
+        const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
+        return `
+          <div class="save-card ${isActive ? 'is-active' : ''}">
+            <div class="kv-row">
+              <div class="main-menu-save-copy">
+                <strong class="pill-trunc" title="${esc(charName)}"><span class="pill-trunc-text">${esc(charName)}</span></strong>
+                <div class="muted small-note num">${esc([tlLoc, dateBit, tl.net_worth_display].filter(Boolean).join(' · '))}</div>
+              </div>
+              ${isActive
+                ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>`
+                : `<button class="cmd-btn cmd-primary cmd-compact" data-menu-load-tl="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load')}</button>`}
+            </div>
+          </div>`;
+      }).join('');
+      if (opts.onLoadTimeline) {
+        savesEl.querySelectorAll('[data-menu-load-tl]').forEach((btn) => {
+          btn.addEventListener('click', () => opts.onLoadTimeline(btn.dataset.menuLoadTl));
+        });
+      }
+    }
+  }
 }
 
-// Save / Load Manager Modal [F9] (UP-59) — Rich disk-discovered save cards from timeline.list
+// Save / Load Manager Modal [F9] (880x640 Stitch UP-59 / UP-60 / PT-37 / AUD-UI-01)
 export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
   const body = $('save-load-body');
   if (!body) return;
   const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
+
+  // Show Open Saves Folder button inside Save/Load Manager when running in Electron (relocated from Topbar per PT-37)
+  const folderBtn = $('btn-sl-open-folder');
+  if (folderBtn) {
+    const canOpenFolder = typeof window !== 'undefined'
+      && window.birthseedDesktop
+      && typeof window.birthseedDesktop.openSaveFolder === 'function';
+    folderBtn.classList.toggle('hidden', !canOpenFolder);
+  }
+
+  const filter = state.saveLoadFilter || 'all';
+  const query = String(state.saveLoadSearch || '').trim().toLowerCase();
+  document.querySelectorAll('[data-sl-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.slFilter === filter);
+  });
+
   if (!list.length) {
     body.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
     return;
   }
-  const locTlName = (s) => {
-    const raw = String(s || '');
-    if (!ru) return raw;
-    return raw
-      .replace(/^Studio\s*·\s*/, 'Конструктор · ')
-      .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
-      .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
-      .replace(/^Random\s*·\s*/, 'Случайная · ')
-      .replace(/^Main$/, 'Основная');
-  };
-  body.innerHTML = `<div class="save-card-grid">${list.map((tl) => {
+
+  const filtered = list.filter((tl) => {
+    const kind = String(tl.save_kind || '').toLowerCase();
+    const isBranch = Boolean(tl.parent_id);
+    if (filter === 'manual' && kind !== 'manual' && kind !== 'quick_save') return false;
+    if (filter === 'auto' && kind !== 'auto' && kind !== 'autosave') return false;
+    if (filter === 'branch' && !isBranch && kind !== 'branch') return false;
+    if (filter === 'ironman' && !tl.is_ironman) return false;
+    if (!query) return true;
+    const hay = `${tl.character_name || ''} ${tl.name || ''} ${tl.city || ''} ${tl.country || ''} ${tl.id || ''}`.toLowerCase();
+    return hay.includes(query);
+  });
+
+  if (!filtered.length) {
+    body.innerHTML = `<div class="muted small-note">${esc(ru ? 'По заданному фильтру сохранений не найдено.' : 'No saved lives match this filter.')}</div>`;
+    return;
+  }
+
+  body.innerHTML = `<div class="save-card-grid">${filtered.map((tl) => {
     const isActive = tl.id === activeId;
-    const tlNameLoc = locTlName(tl.name);
+    const tlNameLoc = localizeTimelineName(tl.name, ru);
     const charName = tl.character_name || tlNameLoc || tl.id;
     const loc = [tl.city, tl.country].filter(Boolean).join(', ');
     const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
-    const kindRu = { manual: 'Вручную', auto: 'Авто', autosave: 'Авто', branch: 'Ветка', checkpoint: 'Точка' };
+    const kindRu = { manual: 'Вручную', quick_save: 'Быстрое', auto: 'Авто', autosave: 'Авто', branch: 'Ветка', checkpoint: 'Точка' };
     const kindLbl = tl.save_kind
       ? (ru ? (kindRu[String(tl.save_kind).toLowerCase()] || humanizeEnum(tl.save_kind)) : humanizeEnum(tl.save_kind))
       : (ru ? 'Сохранение' : 'Save');
     return `
-      <div class="save-card ${isActive ? 'active' : ''}">
+      <div class="save-card ${isActive ? 'is-active' : ''}">
         <div class="section-header-row">
-          <strong class="pill-trunc" title="${esc(charName)}">${esc(charName)}</strong>
-          ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
-        </div>
-        <div class="muted small-note">${esc(loc || (tlNameLoc && tlNameLoc !== charName ? tlNameLoc : '—'))}</div>
-        <div class="kv-row small-note">
-          <span class="num">${esc(dateBit)}</span>
+          <div class="footer-btn-group">
+            <strong class="pill-trunc" title="${esc(charName)}"><span class="pill-trunc-text">${esc(charName)}</span></strong>
+            ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
+            ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
+          </div>
           <span class="num pos bold">${esc(tl.net_worth_display || '')}</span>
+        </div>
+        <div class="kv-row small-note muted">
+          <span>${esc(loc || (tlNameLoc && tlNameLoc !== charName ? tlNameLoc : '—'))}</span>
+          <span class="num">${esc(dateBit)}</span>
         </div>
         <div class="action-row divider-top">
           ${isActive
-            ? `<button class="cmd-btn" data-sl-fork="${esc(tl.id)}" type="button">${esc(ru ? 'Создать ветку' : 'Fork Branch')}</button>`
-            : `<button class="cmd-btn cmd-primary" data-sl-load="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load Life')}</button>`}
-          ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
+            ? `<button class="cmd-btn cmd-compact" data-sl-fork="${esc(tl.id)}" type="button">${esc(ru ? 'Создать ветку' : 'Fork Branch')}</button>`
+            : `<button class="cmd-btn cmd-primary cmd-compact" data-sl-load="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load Life')}</button>`}
+          ${handlers.onRename ? `<button class="cmd-btn cmd-compact" data-sl-rename="${esc(tl.id)}" type="button">${icon('pencil', 'ico-xs')} ${esc(ru ? 'Переименовать' : 'Rename')}</button>` : ''}
+          ${!isActive && handlers.onDelete ? `<button class="cmd-btn cmd-danger cmd-compact icon-only" data-sl-delete="${esc(tl.id)}" type="button" title="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}" aria-label="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}">${icon('trash', 'ico-xs')}</button>` : ''}
         </div>
       </div>`;
   }).join('')}</div>`;
@@ -716,6 +900,12 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
   });
   body.querySelectorAll('[data-sl-fork]').forEach((btn) => {
     btn.addEventListener('click', () => handlers.onFork && handlers.onFork());
+  });
+  body.querySelectorAll('[data-sl-rename]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers.onRename && handlers.onRename(btn.dataset.slRename));
+  });
+  body.querySelectorAll('[data-sl-delete]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers.onDelete && handlers.onDelete(btn.dataset.slDelete));
   });
 }
 
@@ -749,10 +939,10 @@ export function renderActiveProcesses(processes, handlers = {}) {
     return `
       <div class="proc-row">
         <div class="kv-row">
-          <strong class="small-note">${esc(p.title || humanizeEnum(p.kind))}</strong>
+          <strong class="small-note">${esc(resolveText(p.title, humanizeEnum(p.kind)))}</strong>
           <span class="num muted small-note">${esc(remTxt)}${p.eta_date ? ` · ${esc(p.eta_date)}` : ''}</span>
         </div>
-        ${p.subtitle ? `<div class="muted small-note">${esc(p.subtitle)}</div>` : ''}
+        ${p.subtitle ? `<div class="muted small-note">${esc(resolveText(p.subtitle, ''))}</div>` : ''}
         <div class="bar-track"><div class="bar-fill accent" style="width:${pct}%"></div></div>
         <div class="action-row">
           ${p.route_tab ? `<button class="link-btn" data-proc-jump="${esc(p.route_tab)}" type="button">${esc(ru ? 'Перейти' : 'Open')}</button>` : ''}
@@ -772,15 +962,24 @@ export function renderActiveProcesses(processes, handlers = {}) {
   });
 }
 
-// Footer Notification History Archive Drawer (UP-44)
+// Footer Notification History Archive Drawer (UP-44 / PT-47 / AUD-UI-01)
 export function renderNotificationsDrawer(notifications, filter = 'all') {
   const listEl = $('notif-list');
+  const clearBtn = $('btn-notif-clear');
+  const filterRow = $('notif-filter-row');
   if (!listEl) return;
   const ru = state.lang === 'ru';
+  const allNotifs = Array.isArray(notifications) ? notifications : [];
+  const hasAny = allNotifs.length > 0;
+
+  // PT-47: Hide Clear button AND filter pills when notification history is empty (0 items)
+  if (clearBtn) clearBtn.classList.toggle('hidden', !hasAny);
+  if (filterRow) filterRow.classList.toggle('hidden', !hasAny);
+
   document.querySelectorAll('[data-notif-filter]').forEach((b) => {
     b.classList.toggle('active', b.dataset.notifFilter === filter);
   });
-  const items = (Array.isArray(notifications) ? notifications : []).filter((n) => {
+  const items = allNotifs.filter((n) => {
     if (filter === 'all') return true;
     return n.severity === filter;
   });
@@ -789,15 +988,19 @@ export function renderNotificationsDrawer(notifications, filter = 'all') {
     return;
   }
   listEl.innerHTML = items.map((n) => {
-    const cls = n.severity === 'error' ? 'pill-crit' : n.severity === 'milestone' ? 'pos' : '';
-    const sevLbl = n.severity === 'error' ? (ru ? 'Важно' : 'Alert') : n.severity === 'milestone' ? (ru ? 'Веха' : 'Milestone') : (ru ? 'Инфо' : 'Info');
+    const sev = n.severity || 'info';
+    const sevCls = sev === 'error' ? 'sev-error' : sev === 'warning' ? 'sev-warning' : sev === 'milestone' ? 'sev-milestone' : '';
+    const pillCls = sev === 'error' ? 'pill-crit' : sev === 'milestone' ? 'pos' : sev === 'warning' ? 'warn' : '';
+    const sevLbl = sev === 'error' ? (ru ? 'Важно' : 'Alert') : sev === 'milestone' ? (ru ? 'Веха' : 'Milestone') : (ru ? 'Инфо' : 'Info');
+    const bodyTxt = resolveText(n.message || n.text || n.title, '');
+    const dateTxt = n.date || n.simDate || '';
     return `
-      <div class="notif-item ${n.read ? '' : 'unread'}">
+      <div class="notif-item ${sevCls} ${n.read ? '' : 'unread'}">
         <div class="kv-row">
-          <span class="pill ${cls}">${esc(sevLbl)}</span>
-          <span class="muted small-note num">${esc(n.simDate || '')}</span>
+          <span class="pill ${pillCls}">${esc(sevLbl)}</span>
+          <span class="muted small-note num">${esc(dateTxt)}</span>
         </div>
-        <div class="small-note">${esc(n.text)}</div>
+        <div class="small-note">${esc(bodyTxt)}</div>
       </div>`;
   }).join('');
 }

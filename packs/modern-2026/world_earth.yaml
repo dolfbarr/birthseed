@@ -40708,11 +40708,11 @@ attributions:
     license: CC BY 4.0
     url: https://ilostat.ilo.org/data/bulk/
     citation: 'ILOSTAT Open Access (post-May 2023): ISCO-08 occupation earnings, informal employment, and child labour indicators.'
-  - source_id: ipu_parline
-    name: Inter-Parliamentary Union (IPU) Parline
-    license: CC BY
-    url: https://data.ipu.org/
-    citation: National parliamentary structures, electoral cycles, and constitutional civic track baselines.
+  - source_id: wikidata_constitutional
+    name: Wikidata Constitutional & Parliamentary Open Data
+    license: CC0
+    url: https://www.wikidata.org/
+    citation: National parliamentary structures, electoral cycles, and constitutional civic track baselines (cross-checked with CIA World Factbook & World Bank WDI/WGI/WBL).
   - source_id: natural_earth
     name: Natural Earth
     license: Public Domain

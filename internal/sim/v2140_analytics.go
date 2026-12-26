@@ -321,41 +321,47 @@ func (e *Engine) QuerySeasonalWeather(lang string) SeasonalWeatherDTO {
 	out.Latitude = lat
 	month := int(e.State.Clock.Tick % 12) // 0=Jan..11=Dec
 	absLat := math.Abs(lat)
-	if absLat < 15.0 {
+	effMonth := month
+	switch {
+	case absLat < 10.0:
 		out.Hemisphere = "equatorial"
+	case lat < 0:
+		out.Hemisphere = "south"
+		effMonth = (month + 6) % 12
+	default:
+		out.Hemisphere = "north"
+	}
+
+	// PT-56: Smooth continuous latitude/seasonal curve (no hard step cliff at 15°).
+	phase := -math.Cos(2.0 * math.Pi * float64(effMonth) / 12.0) // -1 at Jan (coolest), +1 at Jul (warmest)
+	meanC := clampFloat(28.0-0.0062*absLat*absLat, -12.0, 29.0)
+	ampC := 1.2 + 12.5*math.Min(1.0, math.Pow(absLat/52.0, 1.4))
+	out.TempC = int(math.Round(meanC + phase*ampC))
+
+	if absLat < 23.5 {
 		out.ClimateTag = "tropical"
-		if month >= 4 && month <= 9 {
-			out.SeasonKey = "summer"
-			out.TempC = 29
-		} else {
-			out.SeasonKey = "spring"
-			out.TempC = 27
+		switch {
+		case effMonth >= 4 && effMonth <= 9:
+			out.SeasonKey = "wet"
+		case (effMonth == 11 || effMonth <= 1) && absLat >= 15.0:
+			out.SeasonKey = "mild"
+		default:
+			out.SeasonKey = "dry"
 		}
 	} else {
-		effMonth := month
-		if lat < 0 {
-			out.Hemisphere = "south"
-			effMonth = (month + 6) % 12
-		} else {
-			out.Hemisphere = "north"
-		}
 		switch {
 		case effMonth == 11 || effMonth <= 1:
 			out.SeasonKey = "winter"
-			out.TempC = int(math.Round(18.0 - absLat*0.42))
 		case effMonth >= 2 && effMonth <= 4:
 			out.SeasonKey = "spring"
-			out.TempC = int(math.Round(24.0 - absLat*0.24))
 		case effMonth >= 5 && effMonth <= 7:
 			out.SeasonKey = "summer"
-			out.TempC = int(math.Round(33.0 - absLat*0.18))
 		default:
 			out.SeasonKey = "autumn"
-			out.TempC = int(math.Round(23.0 - absLat*0.26))
 		}
 		if absLat >= 55 {
 			out.ClimateTag = "cold"
-		} else if absLat <= 28 {
+		} else if absLat <= 30 {
 			out.ClimateTag = "warm"
 		}
 	}

@@ -48,6 +48,16 @@ func (e *Engine) SpawnNewLifeInEvolvedWorld(opts LaunchOptions) (kernel.EntityID
 	ws.StoryletCooldowns = make(map[string]kernel.Tick)
 	ws.Focus = kernel.FocusRecover
 	ws.WorldOriginEpoch++
+	// PT-59: Keep world news history clean from prior personal timeline chronicle bleed.
+	if len(ws.Chronicle) > 0 {
+		kept := ws.Chronicle[:0]
+		for _, ce := range ws.Chronicle {
+			if kernel.IsWorldNewsEntry(ce) {
+				kept = append(kept, ce)
+			}
+		}
+		ws.Chronicle = kept
+	}
 	// Clear prior scenario pool state when starting a fresh unrelated life unless the new life is a scenario.
 	if scEnt, _, ok := modern.FindScenarioState(ws, e.Components); ok && scEnt != nil && opts.ScenarioID == "" {
 		_ = kernel.SetComponent(scEnt, e.Components, modern.CompScenario, modern.ScenarioRuntimeComponent{})

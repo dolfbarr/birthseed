@@ -361,8 +361,15 @@ func matchesInterruptMilestone(head kernel.PendingInterrupt, g modern.MilestoneG
 	if strings.Contains(sid, "marriage") || strings.Contains(sid, "proposal") || strings.Contains(sid, "divorce") {
 		return g.MarriageOrProposal, "modern.autopilot.pause.marriage"
 	}
-	if strings.Contains(sid, "birth") || strings.Contains(sid, "adopt") || strings.Contains(sid, "child") {
+	// PT-14: Exact childbirth/adoption milestone allowlist (never loose substring "child" which falsely
+	// matched 17+ childhood/birthday/pet/grandchild storylets).
+	switch sid {
+	case modern.StoryletBirthParentalLeave, modern.StoryletFamilyAdoptionMatch, "child_birth_decision":
 		if g.ChildBirthOrAdoption {
+			return true, "modern.autopilot.pause.child"
+		}
+	case modern.StoryletChildSecondaryTrack, modern.StoryletChildTeenCrossroads:
+		if g.ChildBirthOrAdoption && pc.AgeYears >= 18 {
 			return true, "modern.autopilot.pause.child"
 		}
 	}
