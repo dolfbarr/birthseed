@@ -188,10 +188,14 @@ func (e *Engine) WireCommandCatalogLocalized(lang string) wire.CommandCatalogDTO
 	cmds := e.RegisteredCommands()
 
 	isSandbox := false
+	actorAge := -1
+	actorAlive := false
 	if e != nil && e.State != nil {
 		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			actorAlive = actor.Alive
 			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 				isSandbox = pc.Mode == modern.LaunchModeCustomBirth && !e.IsIronman()
+				actorAge = pc.AgeYears
 			}
 		}
 	}
@@ -265,6 +269,11 @@ func (e *Engine) WireCommandCatalogLocalized(lang string) wire.CommandCatalogDTO
 				if f.Title == "" {
 					f.Title = humanizeCommandTitle(f.Name)
 				}
+				if len(f.Enum) == 0 {
+					if canon := canonicalCommandFieldEnums(cmdType, f.Name); len(canon) > 0 {
+						f.Enum = canon
+					}
+				}
 				if f.Required {
 					hasRequired = true
 				}
@@ -275,30 +284,50 @@ func (e *Engine) WireCommandCatalogLocalized(lang string) wire.CommandCatalogDTO
 		status := wire.ActionStatusReady
 		avail := true
 		lockReason := ""
-		minAge := 0
+		minAge := commandCatalogMinAge(cmdType)
 		switch {
-		case inHub:
-			status = hr.Status
-			avail = hr.Status == wire.ActionStatusReady
-			lockReason = hr.BlockReason
-			minAge = hr.MinAge
 		case strings.HasPrefix(cmdType, "sandbox_") && !isSandbox:
 			status = wire.ActionStatusSandboxOnly
 			avail = false
 			lockReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.sandbox_only_detail", nil))
+		case actorAge >= 0 && !actorAlive && !isPostDeathAllowedCommand(cmdType):
+			status = wire.ActionStatusBlocked
+			avail = false
+			lockReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
+		case actorAge >= 0 && minAge > 0 && actorAge < minAge:
+			// PT-50: Enforce MinAge lifecycle gate BEFORE invoking Preview({}) so Age-0 newborns
+			// never expose adult commands as available and never trigger error_contract stderr spam.
+			status = wire.ActionStatusAgeLocked
+			avail = false
+			lockReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
+				"Min": kernel.IntParam(int64(minAge)),
+			}))
+		case inHub:
+			status = hr.Status
+			avail = hr.Status == wire.ActionStatusReady
+			lockReason = hr.BlockReason
+			if hr.MinAge > minAge {
+				minAge = hr.MinAge
+			}
 		case !hasRequired && e != nil && e.State != nil:
-			prev := e.Preview(lang, kernel.CommandEnvelope{Type: cmdType})
+			prev := e.previewInternal(lang, kernel.CommandEnvelope{Type: cmdType}, true)
 			status = prev.Status
 			avail = prev.Valid
 			lockReason = prev.ErrorText
-			minAge = prev.MinAge
+			if prev.MinAge > minAge {
+				minAge = prev.MinAge
+			}
 		case hasRequired && e != nil && e.State != nil:
-			prev := e.Preview(lang, kernel.CommandEnvelope{Type: cmdType, Payload: []byte("{}")})
-			if prev.Status == wire.ActionStatusAgeLocked || prev.Status == wire.ActionStatusSandboxOnly {
+			prev := e.previewInternal(lang, kernel.CommandEnvelope{Type: cmdType, Payload: []byte("{}")}, true)
+			if prev.Status == wire.ActionStatusAgeLocked || prev.Status == wire.ActionStatusSandboxOnly ||
+				prev.Status == wire.ActionStatusPrereq || prev.Status == wire.ActionStatusCompleted ||
+				prev.Status == wire.ActionStatusCooldown || prev.Status == wire.ActionStatusInProgress {
 				status = prev.Status
 				avail = false
 				lockReason = prev.ErrorText
-				minAge = prev.MinAge
+				if prev.MinAge > minAge {
+					minAge = prev.MinAge
+				}
 			}
 		}
 
@@ -319,6 +348,140 @@ func (e *Engine) WireCommandCatalogLocalized(lang string) wire.CommandCatalogDTO
 		WireVersion: wire.WireVersion,
 		Commands:    out,
 	}
+}
+
+func isPostDeathAllowedCommand(cmdType string) bool {
+	switch cmdType {
+	case CmdPassToHeir, CmdSwitchActor, CmdSetCadence, CmdToggleAutopilot,
+		CmdToggleStarChronicle, CmdAddJournalNote, CmdSetNicknameEpitaph, CmdResolveInterrupt:
+		return true
+	}
+	return false
+}
+
+// commandCatalogMinAge returns the canonical minimum actor age for commands.catalog introspection (PT-50).
+// Adult gameplay commands default to 18; only explicitly infant/child/teen/meta commands allow younger ages.
+func commandCatalogMinAge(cmdType string) int {
+	if strings.HasPrefix(cmdType, "sandbox_") {
+		return 0
+	}
+	switch cmdType {
+	// Meta / lifecycle / narrative / infant-safe commands (age 0+).
+	case CmdResolveInterrupt, CmdSetFocus, CmdSetCadence, CmdToggleAutopilot,
+		CmdSwitchActor, CmdPassToHeir,
+		CmdToggleStarChronicle, CmdAddJournalNote, CmdPinMemoryAnchor, CmdSetNicknameEpitaph,
+		CmdDismissWhim, CmdConfrontFear, CmdAddCustomGoal, CmdToggleBucketGoal,
+		CmdAcceptOpportunity, CmdPinOpportunity,
+		CmdSocialAction, CmdSetSocialPriority, CmdSetContactPin,
+		CmdManageSpecialNeedsCare, CmdVisitClinicWorkup:
+		return 0
+	// Childhood / elementary school age (6+).
+	case CmdSetChildhoodActivity, CmdSetSchoolOption, CmdStartHobby, CmdUpgradeHobbyTier,
+		CmdDropHobby, CmdAttendHobbyClub, CmdEnterCompetition,
+		CmdAdoptFavoriteClub, CmdAttendClubMatch, CmdUpdateRoutineHabits:
+		return 6
+	// Pre-teen (12+).
+	case CmdTakeLanguageCourse, CmdToggleRitual, CmdStartPassionProject, CmdAdvancePassionProject,
+		CmdAcquireCollectionPiece, CmdRenamePet:
+		return 12
+	// Early teen (14+).
+	case CmdRegisterBirth, CmdSetLifeRhythm, CmdTakeLifeVow, CmdResolveVowCrossroads,
+		CmdChangeName, CmdSetPronounPolicy, CmdToggleDiscreetMode,
+		CmdEnrollEducation,
+		CmdAskRecommendation, CmdRequestAccommodation:
+		return 14
+	// Older teen (16+).
+	case CmdChangeBelief, CmdStartCreativeProject, CmdToggleSideHustle, CmdAdoptPet,
+		CmdBuyItem, CmdPublishWork, CmdAuditionIdol, CmdAuditionSymphony,
+		CmdPreventiveScreening, CmdAttendTherapy, CmdQuitHabit, CmdDistancePeer,
+		CmdDonateBlood, CmdEnterShelter, CmdSetYouthAllowancePolicy:
+		return 16
+	case CmdBecomeFosterParent:
+		return 25
+	default:
+		// All remaining adult career, finance, housing, crime, politics, migration, business,
+		// markets, family planning, romance, legal, and civic commands require age 18+.
+		return 18
+	}
+}
+
+// canonicalCommandFieldEnums provides complete enum options for commands.catalog fields
+// whose payload structs accept dynamic or domain-catalog identifiers (PT-58).
+func canonicalCommandFieldEnums(cmdType, fieldName string) []string {
+	switch {
+	case cmdType == CmdCommitOffense && fieldName == "offense_id":
+		defs := modern.AllOffenseDefs()
+		out := make([]string, 0, len(defs))
+		for _, d := range defs {
+			out = append(out, d.ID)
+		}
+		return out
+	case cmdType == CmdApplyWelfare && fieldName == "program":
+		return []string{modern.WelfareProgramUnemployment, modern.WelfareProgramBasicAid}
+	case cmdType == CmdStartCreativeProject && fieldName == "medium":
+		return []string{modern.CreativeMediumFilm, modern.CreativeMediumMusicAlbum, modern.CreativeMediumBookDoc}
+	case cmdType == CmdStartPrototype && fieldName == "domain":
+		specs := modern.CanonicalPrototypeDomains()
+		out := make([]string, 0, len(specs))
+		for _, s := range specs {
+			out = append(out, s.Domain)
+		}
+		return out
+	case (cmdType == CmdTakeLifeVow || cmdType == CmdResolveVowCrossroads) && fieldName == "vow_id":
+		return modern.AllLifeVowIDs()
+	case (cmdType == CmdJoinSyndicate || cmdType == CmdFoundSyndicateCrew) && fieldName == "archetype":
+		defs := modern.AllSyndicateArchetypes()
+		out := make([]string, 0, len(defs))
+		for _, d := range defs {
+			out = append(out, d.ID)
+		}
+		return out
+	case cmdType == CmdStartBusiness && fieldName == "archetype":
+		specs := modern.CanonicalBusinessArchetypes()
+		out := make([]string, 0, len(specs))
+		for _, s := range specs {
+			out = append(out, s.ID)
+		}
+		return out
+	case cmdType == CmdManageSyndicateRacket && fieldName == "racket_id":
+		defs := modern.AllSyndicateRackets()
+		out := make([]string, 0, len(defs))
+		for _, d := range defs {
+			out = append(out, d.ID)
+		}
+		return out
+	case cmdType == CmdApplyVisa && fieldName == "kind":
+		return []string{
+			modern.VisaSkilledWork, modern.VisaWorkingHoliday, modern.VisaSpouseFamily,
+			modern.VisaDigitalNomad, modern.VisaInvestor, modern.VisaPermanentRes,
+			modern.VisaAsylum, modern.VisaGuestWorker, modern.VisaAncestryRepatriation,
+		}
+	case cmdType == CmdSwapRetailFX && fieldName == "target_currency":
+		return []string{"usd", "eur"}
+	case cmdType == CmdSwapRetailFX && fieldName == "direction":
+		return []string{"buy", "sell"}
+	case cmdType == CmdOffshoreTransfer && fieldName == "direction":
+		return []string{"deposit", "withdraw"}
+	case cmdType == CmdEnrollEducation && fieldName == "kind":
+		return []string{"degree", "credential", "course"}
+	case cmdType == CmdRunCampaign && fieldName == "kind":
+		return []string{"job_hunt", "venture_pitch"}
+	case cmdType == CmdStartPassionProject && fieldName == "kind":
+		specs := modern.AllPassionProjectSpecs()
+		out := make([]string, 0, len(specs))
+		for _, s := range specs {
+			out = append(out, s.Kind)
+		}
+		return out
+	case cmdType == CmdEstablishHomestead && fieldName == "kind":
+		specs := modern.AllHomesteadSpecs()
+		out := make([]string, 0, len(specs))
+		for _, s := range specs {
+			out = append(out, s.Kind)
+		}
+		return out
+	}
+	return nil
 }
 
 func humanizeCommandTitle(cmdType string) string {
@@ -874,21 +1037,119 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 	if e == nil || e.State == nil {
 		return nil
 	}
+	ws := e.State
 	wv := e.QueryWorld(lang)
+
+	var hasActorPC bool
+	var homeISO3 string
+	var passports []string
+	activeVisasByISO := make(map[string][]string)
+	if ws.ActiveActorID != 0 {
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				hasActorPC = true
+				citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+				passports = modern.EffectiveCitizenships(pc, citISO)
+				homeISO3 = resolveCountryISO3(ws, e.Components, pc.ResidenceCountryID)
+				for _, v := range pc.ActiveVisas {
+					if v.ExpiresAtTick == 0 || v.ExpiresAtTick > ws.Clock.Tick {
+						iso := strings.ToUpper(strings.TrimSpace(v.CountryISO3))
+						lbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.visa."+v.Kind, nil))
+						activeVisasByISO[iso] = append(activeVisasByISO[iso], lbl)
+					}
+				}
+			}
+		}
+	}
+
+	visaStatusByISO := make(map[string]string, 190)
+	visaFreeCount := 0
+	if hasActorPC {
+		vm := e.QueryVisaMatrix(lang, VisaMatrixFilter{})
+		for _, r := range vm.Rows {
+			visaStatusByISO[r.ISO3] = r.VisaStatusText
+			if r.VisaStatus == "citizen" || r.VisaStatus == "free_movement" || r.VisaStatus == "visa_free" {
+				visaFreeCount++
+			}
+		}
+	}
+
 	citiesPerCountry := make(map[string]int, 190)
+	citiesByISO := make(map[string][]wire.WorldCitySummaryDTO, 190)
+	seenCityDef := make(map[string]bool, 1200)
+	for _, ci := range wv.Cities {
+		citiesPerCountry[ci.CountryISO3]++
+		defID := ""
+		if cEnt := ws.Entities.Get(ci.CityID); cEnt != nil {
+			defID = cEnt.DefID
+		}
+		if defID != "" {
+			seenCityDef[defID] = true
+		}
+		moveMo := 2
+		if ci.CountryISO3 == homeISO3 {
+			moveMo = 1
+		}
+		citiesByISO[ci.CountryISO3] = append(citiesByISO[ci.CountryISO3], wire.WorldCitySummaryDTO{
+			EntityID:       wire.NewEntityIDStr(ci.CityID),
+			DefID:          defID,
+			Name:           ci.Name,
+			COLIndex:       math.Round(ci.RentIndex * 100),
+			MedianWageText: e.FormatDisplayMoney(ci.MedianWage, ci.Currency),
+			MoveMonths:     moveMo,
+		})
+	}
 	if e.Bundle != nil && e.Bundle.WorldEarth != nil {
 		for _, ci := range e.Bundle.WorldEarth.Cities {
+			if seenCityDef[ci.ID] {
+				continue
+			}
 			citiesPerCountry[ci.CountryISO3]++
+			if len(citiesByISO[ci.CountryISO3]) >= 8 {
+				continue
+			}
+			cName := ci.NameEN
+			if strings.EqualFold(lang, "ru") && ci.NameRU != "" {
+				cName = ci.NameRU
+			}
+			if cName == "" {
+				cName = ci.ID
+			}
+			moveMo := 2
+			if ci.CountryISO3 == homeISO3 {
+				moveMo = 1
+			}
+			citiesByISO[ci.CountryISO3] = append(citiesByISO[ci.CountryISO3], wire.WorldCitySummaryDTO{
+				DefID:      ci.ID,
+				Name:       cName,
+				COLIndex:   math.Round(ci.RentIndex * 100),
+				MoveMonths: moveMo,
+			})
 		}
 	}
-	activeCities := make(map[string]int, len(wv.Countries))
-	for _, ci := range wv.Cities {
-		activeCities[ci.CountryISO3]++
-	}
-	for iso, n := range activeCities {
-		if n > citiesPerCountry[iso] {
-			citiesPerCountry[iso] = n
+
+	computeCOL := func(gdp float64) float64 {
+		if gdp <= 0 {
+			return 55
 		}
+		return math.Round(clampFloat(math.Pow(gdp/65000.0, 0.42)*100.0, 25, 165))
+	}
+	computeHealth := func(le, illMult float64) int {
+		if le <= 0 {
+			le = 73
+		}
+		sc := (le-50.0)*2.6 - (illMult-1.0)*18.0
+		return int(math.Round(clampFloat(sc, 15, 98)))
+	}
+	computeSafety := func(stab, rol, homRate float64) int {
+		if stab <= 0 {
+			stab = 55
+		}
+		if rol <= 0 {
+			rol = 50
+		}
+		sc := stab*0.45 + rol*0.55 - homRate*1.4
+		return int(math.Round(clampFloat(sc, 10, 98)))
 	}
 
 	capHint := len(wv.Countries)
@@ -899,28 +1160,49 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 	seen := make(map[string]bool, capHint)
 	for _, c := range wv.Countries {
 		region := ""
-		stability := 0.0
-		if cEnt := e.State.Entities.Get(c.CountryID); cEnt != nil {
+		stability := 55.0
+		gdpPC := 0.0
+		le := 75.0
+		illMult := 1.0
+		rol := 55.0
+		hom := 2.0
+		if cEnt := ws.Entities.Get(c.CountryID); cEnt != nil {
 			stability = cEnt.BaseStats["modern:stat:stability"]
 			if cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok {
 				region = cc.Region
+				gdpPC = cc.GDPPerCapitaUSD
+				le = cc.LifeExpectancy
+				illMult = cc.IllnessRiskMult
+				rol = cc.RuleOfLaw
+				hom = cc.HomicideRatePer100K
 			}
 		}
 		seen[c.ISO3] = true
 		out = append(out, wire.WorldCountryRowDTO{
-			EntityID:     wire.NewEntityIDStr(c.CountryID),
-			ISO3:         c.ISO3,
-			Name:         c.Name,
-			Region:       region,
-			Currency:     c.Currency,
-			Active:       true,
-			GDPGrowth:    c.GDPGrowth,
-			Inflation:    c.Inflation,
-			PolicyRate:   c.PolicyRate,
-			Unemployment: c.Unemployment,
-			Stability:    stability,
-			IncomeTax:    c.IncomeTaxRate,
-			CitiesCount:  citiesPerCountry[c.ISO3],
+			EntityID:        wire.NewEntityIDStr(c.CountryID),
+			ISO3:            c.ISO3,
+			Name:            c.Name,
+			CountryName:     c.Name,
+			Region:          region,
+			Currency:        c.Currency,
+			Active:          true,
+			GDPGrowth:       c.GDPGrowth,
+			GDPPerCapitaUSD: math.Round(gdpPC),
+			COLIndex:        computeCOL(gdpPC),
+			EffectiveTaxPct: math.Round(c.IncomeTaxRate*1000) / 10,
+			HealthcareScore: computeHealth(le, illMult),
+			SafetyScore:     computeSafety(stability, rol, hom),
+			Inflation:       c.Inflation,
+			PolicyRate:      c.PolicyRate,
+			Unemployment:    c.Unemployment,
+			Stability:       stability,
+			IncomeTax:       c.IncomeTaxRate,
+			CitiesCount:     citiesPerCountry[c.ISO3],
+			VisaStatus:      visaStatusByISO[c.ISO3],
+			VisaFreeCount:   visaFreeCount,
+			ActiveVisas:     activeVisasByISO[c.ISO3],
+			Passports:       passports,
+			Cities:          citiesByISO[c.ISO3],
 		})
 	}
 	if e.Bundle != nil && e.Bundle.WorldEarth != nil {
@@ -937,18 +1219,29 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 				name = wc.ISO3
 			}
 			catalogRows = append(catalogRows, wire.WorldCountryRowDTO{
-				ISO3:         wc.ISO3,
-				Name:         name,
-				Region:       wc.Region,
-				Currency:     kernel.ResourceID(strings.ToLower(wc.CurrencyCode)),
-				Active:       false,
-				GDPGrowth:    wc.InitGDPGrowth,
-				Inflation:    wc.InitInflation,
-				PolicyRate:   wc.InitPolicyRate,
-				Unemployment: wc.InitUnemployment,
-				Stability:    wc.InitStability,
-				IncomeTax:    wc.IncomeTaxRate,
-				CitiesCount:  citiesPerCountry[wc.ISO3],
+				ISO3:            wc.ISO3,
+				Name:            name,
+				CountryName:     name,
+				Region:          wc.Region,
+				Currency:        kernel.ResourceID(strings.ToLower(wc.CurrencyCode)),
+				Active:          false,
+				GDPGrowth:       wc.InitGDPGrowth,
+				GDPPerCapitaUSD: math.Round(wc.GDPPerCapitaUSD),
+				COLIndex:        computeCOL(wc.GDPPerCapitaUSD),
+				EffectiveTaxPct: math.Round(wc.IncomeTaxRate*1000) / 10,
+				HealthcareScore: computeHealth(wc.LifeExpectancy, wc.IllnessRiskMult),
+				SafetyScore:     computeSafety(wc.InitStability, wc.RuleOfLaw, wc.HomicideRatePer100K),
+				Inflation:       wc.InitInflation,
+				PolicyRate:      wc.InitPolicyRate,
+				Unemployment:    wc.InitUnemployment,
+				Stability:       wc.InitStability,
+				IncomeTax:       wc.IncomeTaxRate,
+				CitiesCount:     citiesPerCountry[wc.ISO3],
+				VisaStatus:      visaStatusByISO[wc.ISO3],
+				VisaFreeCount:   visaFreeCount,
+				ActiveVisas:     activeVisasByISO[wc.ISO3],
+				Passports:       passports,
+				Cities:          citiesByISO[wc.ISO3],
 			})
 		}
 		slices.SortFunc(catalogRows, func(a, b wire.WorldCountryRowDTO) int {
@@ -1316,6 +1609,7 @@ func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timel
 		Scenarios:       e.WireScenarios(lang),
 		UIVisibility:    &vis,
 		ActiveProcesses: e.QueryActiveProcesses(lang),
+		PlannedActions:  e.QueryPlannedActions(lang),
 	}
 }
 
@@ -1826,6 +2120,8 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"is_home":           ad.IsHome,
 				"intl_tuition_mult": ad.IntlTuitionMult,
 				"lang_gate_ok":      ad.LangGateOK,
+				"lang_ok":           ad.LangGateOK,
+				"lang_track":        ad.LangTrack,
 				"needs_visa":        ad.NeedsVisa,
 				"visa_odds_pct":     ad.VisaOddsPct,
 			})
@@ -1896,20 +2192,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["military_pension_vested"] = chEdu.MilitaryPensionVested
 		out.Meta["military_gi_bill"] = chEdu.MilitaryGIBillEligible
 
-		dests := e.QueryStudyAbroadDestinations(lang)
-		destMaps := make([]map[string]any, 0, len(dests))
-		for _, ds := range dests {
-			destMaps = append(destMaps, map[string]any{
-				"iso3":          ds.ISO3,
-				"name":          ds.Name,
-				"is_home":       ds.IsHome,
-				"lang_ok":       ds.LangGateOK,
-				"lang_track":    ds.LangTrack,
-				"needs_visa":    ds.NeedsVisa,
-				"visa_odds_pct": ds.VisaOddsPct,
-			})
-		}
-		out.Meta["study_abroad"] = destMaps
+		out.Meta["study_abroad"] = abroadMaps
 
 		selTier := strings.TrimSpace(eduReq.DegreeTier)
 		selEstLocal := kernel.Amount(0)
@@ -2155,10 +2438,16 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["civic_track_id"] = cv.CivicTrack
 		out.Meta["is_electoral"] = cv.IsElectoral
 		out.Meta["current_rung"] = cv.Rung
+		out.Meta["in_office"] = cv.InOffice
 		out.Meta["office_role"] = cv.OfficeRole
 		out.Meta["cabinet_portfolio"] = cv.CabinetPortfolio
 		out.Meta["title"] = cv.TitleText
-		out.Meta["approval"] = cv.ApprovalRating
+		if cv.InOffice || cv.CampaignActive {
+			out.Meta["approval"] = cv.ApprovalRating
+		}
+		out.Meta["next_election_months"] = cv.NextCycleMonths
+		out.Meta["next_election_text"] = cv.NextCycleText
+		out.Meta["in_election_window"] = cv.NextCycleMonths <= 3
 		out.Meta["campaign_active"] = cv.CampaignActive
 		out.Meta["party_id"] = cv.PartyID
 		out.Meta["party_name"] = cv.PartyName
@@ -2339,12 +2628,17 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["total"] = len(bl.Goals)
 		for _, g := range bl.Goals {
 			out.Items = append(out.Items, map[string]any{
-				"id":        g.GoalID,
-				"title":     g.Title,
-				"category":  g.CategoryText,
-				"selected":  g.Selected,
-				"completed": g.Completed,
-				"progress":  g.ProgressText,
+				"id":           g.GoalID,
+				"title":        g.Title,
+				"description":  g.Description,
+				"category":     g.CategoryText,
+				"category_id":  g.Category,
+				"selected":     g.Selected,
+				"completed":    g.Completed,
+				"current":      g.Current,
+				"target":       g.Target,
+				"progress_pct": g.ProgressPct,
+				"progress":     g.ProgressText,
 			})
 		}
 	case "query.planner_visa":

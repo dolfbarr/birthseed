@@ -503,6 +503,7 @@ type OwnedItemRow struct {
 	EntityID             kernel.EntityID
 	DefID                string
 	Name                 string
+	Category             string
 	CategoryText         string
 	Surface              string
 	StoreAisle           string

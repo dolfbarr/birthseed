@@ -680,6 +680,7 @@ func (e *Engine) QuerySubscriptions(lang string) SubscriptionsView {
 			EntityID:         ent.ID,
 			DefID:            ic.DefID,
 			Name:             e.RenderTextRef(lang, ent.NameRef),
+			Category:         def.Category,
 			CategoryText:     formatItemCategoryLabel(def.Category, ru),
 			Surface:          surface,
 			Slot:             def.Slot,

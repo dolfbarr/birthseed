@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 	"birthseed/internal/statsdb"
 	"birthseed/internal/storage"
 	"birthseed/packs"
@@ -73,6 +74,16 @@ func HydratePackTables(b *packs.LoadedBundle) {
 	}
 	if cached.worldEarth != nil {
 		storage.SetFullEarthData(cached.worldEarth)
+		fxFallback := make(map[kernel.ResourceID]float64, len(cached.worldEarth.Countries))
+		for _, c := range cached.worldEarth.Countries {
+			if c.CurrencyCode != "" && c.BaseFX > 0 {
+				ccy := kernel.ResourceID(strings.ToLower(strings.TrimSpace(c.CurrencyCode)))
+				if _, exists := fxFallback[ccy]; !exists {
+					fxFallback[ccy] = c.BaseFX
+				}
+			}
+		}
+		modern.SetFallbackFXRates(fxFallback)
 	}
 	if b.Religions != nil {
 		modern.SetReligionData(b.Religions)

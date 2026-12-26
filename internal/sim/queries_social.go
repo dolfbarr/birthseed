@@ -144,52 +144,62 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		stage := modern.RelationStage(rel)
 		stageText := ""
 		if stage != "" {
-			stageText = e.RenderTextRef(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil))
+			stageText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil), otherID, 0)
 		}
 		origin := modern.RelationOrigin(rel)
 		originText := ""
 		if origin != "" {
-			originText = e.RenderTextRef(lang, kernel.NewTextRef("modern.origin."+origin, nil))
+			originText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.origin."+origin, nil), otherID, 0)
 		}
 		intent := modern.RelationIntent(rel)
 		intentText := ""
 		if intent != "" {
-			intentText = e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.intent."+intent, nil))
+			intentText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.dating.intent."+intent, nil), otherID, 0)
 		}
 		genderText := ""
 		if pc.GenderIdentity != "" {
-			genderText = e.RenderTextRef(lang, kernel.NewTextRef("modern.gender."+pc.GenderIdentity, nil))
+			genderText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.gender."+pc.GenderIdentity, nil), otherID, 0)
 		}
 		orientText := ""
 		if pc.RomanticOrientation != "" {
-			orientText = e.RenderTextRef(lang, kernel.NewTextRef("modern.orient."+pc.RomanticOrientation, nil))
+			orientText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.orient."+pc.RomanticOrientation, nil), otherID, 0)
 		}
 
-		compRes := modern.ComputeCompatibility(modern.CompatibilityInput{
-			Seed: ws.Seed, ActorID: ws.ActiveActorID, TargetID: otherID,
-			Actor: actorPC, Target: pc,
-			ActorCareer: actorCar, TargetCareer: tCar,
-			ActorHobbies: actorHob, TargetHobbies: tHob,
-			ActorIntent: socProf.DatingProfile.Intent, TargetIntent: intent,
-			CurrentTick: ws.Clock.Tick,
-		})
-		compatScore := compRes.Score
-		if rel.Meta[modern.MetaCompatibility] > 0 && rel.Kind == kernel.RelAppMatch {
-			compatScore = rel.Meta[modern.MetaCompatibility]
-		}
-		compatTier := modern.CompatTierForScore(compatScore)
+		// PT-22/PT-45: Compatibility is not applicable for deceased NPCs or blood relatives (never emit fake "0% Low").
+		compatApplicable := ent.Alive && !modern.IsBloodRelativeKind(rel.Kind)
+		var compatScore float64
+		var compatTier string
+		var compatTierText string
+		var compatEligible bool
 		var factorViews []CompatFactorView
-		for _, f := range compRes.Factors {
-			sign := "+"
-			if f.Delta < 0 {
-				sign = ""
-			}
-			factorViews = append(factorViews, CompatFactorView{
-				Key:       f.Key,
-				Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_factor."+f.Key, nil)),
-				Delta:     f.Delta,
-				DeltaText: fmt.Sprintf("%s%.0f", sign, f.Delta),
+		if compatApplicable {
+			compRes := modern.ComputeCompatibility(modern.CompatibilityInput{
+				Seed: ws.Seed, ActorID: ws.ActiveActorID, TargetID: otherID,
+				Actor: actorPC, Target: pc,
+				ActorCareer: actorCar, TargetCareer: tCar,
+				ActorHobbies: actorHob, TargetHobbies: tHob,
+				ActorIntent: socProf.DatingProfile.Intent, TargetIntent: intent,
+				CurrentTick: ws.Clock.Tick,
 			})
+			compatScore = compRes.Score
+			compatEligible = compRes.Eligible
+			if rel.Meta[modern.MetaCompatibility] > 0 && rel.Kind == kernel.RelAppMatch {
+				compatScore = rel.Meta[modern.MetaCompatibility]
+			}
+			compatTier = modern.CompatTierForScore(compatScore)
+			compatTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil))
+			for _, f := range compRes.Factors {
+				sign := "+"
+				if f.Delta < 0 {
+					sign = ""
+				}
+				factorViews = append(factorViews, CompatFactorView{
+					Key:       f.Key,
+					Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_factor."+f.Key, nil)),
+					Delta:     f.Delta,
+					DeltaText: fmt.Sprintf("%s%.0f", sign, f.Delta),
+				})
+			}
 		}
 		isSameCity := actorPC.ResidenceCityID != 0 && pc.ResidenceCityID == actorPC.ResidenceCityID
 		isLDR := !isSameCity && pc.ResidenceCityID != 0 && actorPC.ResidenceCityID != 0 &&
@@ -252,7 +262,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			if deathCauseKey == "" {
 				deathCauseKey = modern.DeathCauseUnknown
 			}
-			deathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+deathCauseKey, nil))
+			deathCauseText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.death_cause."+deathCauseKey, nil), otherID, 0)
 			if pc.DeathTick > 0 {
 				deathYear = ws.Clock.Year(pc.DeathTick)
 			}
@@ -285,9 +295,9 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			Compatibility:         compatScore,
 			CompatUncertainty:     rel.Meta[modern.MetaCompatUncertainty],
 			CompatTier:            compatTier,
-			CompatTierText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil)),
+			CompatTierText:        compatTierText,
 			CompatFactors:         factorViews,
-			IsRomanticEligible:    ent.Alive && pc.AgeYears >= 18 && !modern.HasForbiddenRomanticEdge(ws.Graph, ws.ActiveActorID, otherID) && compRes.Eligible,
+			IsRomanticEligible:    ent.Alive && pc.AgeYears >= 18 && !modern.HasForbiddenRomanticEdge(ws.Graph, ws.ActiveActorID, otherID) && compatEligible,
 			IsSameCity:            isSameCity,
 			IsLDR:                 isLDR,
 			VerifiedVideo:         modern.HasRelationTag(rel, "verified_video"),
@@ -315,7 +325,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			Alive:                 ent.Alive,
 			Traits:                slices.Clone(pc.Traits),
 			TraitsText:            traitsText,
-			SchoolStatusText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.school."+schoolKey, nil)),
+			SchoolStatusText:      e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.school."+schoolKey, nil), otherID, 0),
 			ChildSchoolPlan:       childPlan,
 			ChildSchoolPlanText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
 			OccupationText:        occupationText,

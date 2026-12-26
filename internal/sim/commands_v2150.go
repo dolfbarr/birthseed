@@ -60,6 +60,18 @@ func (h *registerBirthHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	// PT-57: Self-filing late birth registration requires youth/adult agency (age 14+);
+	// infants/children cannot self-click $0 legal-aid registration on tick 0.
+	if pc.AgeYears < 14 {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:      "modern.err.age_min_detail",
+			Params:    map[string]kernel.ParamValue{"Min": kernel.IntParam(14)},
+			Status:    wire.ActionStatusAgeLocked,
+			MinAge:    14,
+			PrereqKey: "modern.prereq.register_birth_age14",
+			Detail:    "late birth registration self-filing requires age 14+",
+		}
+	}
 	if pc.IsBirthRegistered() && pc.StatelessCohortID == "" {
 		return ActionPlan{}, &ActionBlockedError{
 			Code:   "modern.err.birth_already_registered",

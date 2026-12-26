@@ -90,8 +90,94 @@ func (e *Engine) QueryLoans(lang string) []LoanRow {
 			MarginCallCount:     lc.MarginCallCount,
 		})
 	}
-	// Surface Income-Contingent Student Loans (ICL) stored on PersonComponent (v2.3.0 S7).
+	// Surface co-borrower loans, pending deferred student loans, overdrafts, and arrears so QueryLoans
+	// reconciles 1:1 with ComputeTotalDebt (PT-19).
+	if ws.Graph != nil {
+		for _, lid := range ws.Entities.ByKind(kernel.KindLoan) {
+			lEnt := ws.Entities.Get(lid)
+			if lEnt == nil || !lEnt.Alive || len(ws.Graph.FindBetween(actor.ID, lid, kernel.RelOwes)) > 0 {
+				continue
+			}
+			lc, ok, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan)
+			if !ok || lc.RemainingPrincipal <= 0 || lc.CoBorrowerID != actor.ID || lc.CoBorrowerShareBps <= 0 || lc.CoBorrowerShareBps >= 10_000 {
+				continue
+			}
+			coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000)
+			if mErr != nil || coDebt <= 0 {
+				continue
+			}
+			out = append(out, LoanRow{
+				LoanID:             lid,
+				ContractID:         lc.ContractID,
+				LoanKind:           "coborrower_" + lc.LoanKind,
+				LoanKindText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.loan.coborrower", nil)),
+				RateType:           lc.RateType,
+				RateTypeText:       rateTypeLabel(lang, lc.RateType),
+				Currency:           lc.Currency,
+				OriginalPrincipal:  coDebt,
+				RemainingPrincipal: coDebt,
+				RemainingText:      e.FormatDisplayMoney(coDebt, lc.Currency),
+				AnnualRate:         lc.AnnualRate,
+				RemainingMonths:    lc.RemainingMonths,
+			})
+		}
+	}
+	if ws.Ledger != nil {
+		if acct, ok := ws.Ledger.Accounts[actor.ID]; ok && len(acct) > 0 {
+			for ccy, bal := range acct {
+				if bal < 0 {
+					od := -bal
+					out = append(out, LoanRow{
+						LoanKind:           "overdraft",
+						LoanKindText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.loan.overdraft", nil)),
+						Currency:           ccy,
+						OriginalPrincipal:  od,
+						RemainingPrincipal: od,
+						RemainingText:      e.FormatDisplayMoney(od, ccy),
+					})
+				}
+			}
+		}
+	}
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.OutflowsForPayer(actor.ID) {
+			if c.ArrearsAmount <= 0 {
+				continue
+			}
+			kindKey := "modern.loan.household_arrears"
+			if c.Kind == "medical_collections" {
+				kindKey = "modern.loan.medical_collections"
+			}
+			out = append(out, LoanRow{
+				ContractID:         c.ID,
+				LoanKind:           "arrears_" + c.Kind,
+				LoanKindText:       e.RenderTextRef(lang, kernel.NewTextRef(kindKey, nil)),
+				Currency:           c.Resource,
+				OriginalPrincipal:  c.ArrearsAmount,
+				RemainingPrincipal: c.ArrearsAmount,
+				RemainingText:      e.FormatDisplayMoney(c.ArrearsAmount, c.Resource),
+			})
+		}
+	}
+	// Surface Income-Contingent & Pending Deferred Student Loans stored on PersonComponent (v2.3.0 S7 / PT-19).
 	if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okP {
+		for _, sl := range pc.PendingStudentLoans {
+			if sl.Principal <= 0 {
+				continue
+			}
+			out = append(out, LoanRow{
+				LoanKind:           "student_deferred",
+				LoanKindText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.loan.pending_student", nil)),
+				RateType:           "fixed",
+				RateTypeText:       rateTypeLabel(lang, "fixed"),
+				Currency:           sl.Currency,
+				OriginalPrincipal:  sl.Principal,
+				RemainingPrincipal: sl.Principal,
+				RemainingText:      e.FormatDisplayMoney(sl.Principal, sl.Currency),
+				AnnualRate:         sl.AnnualRate,
+				RemainingMonths:    sl.TermMonths,
+			})
+		}
 		for _, icl := range pc.ActiveICLLoans {
 			if icl.RemainingPrincipal <= 0 {
 				continue

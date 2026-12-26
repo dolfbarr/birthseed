@@ -211,6 +211,10 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 
 // Preview evaluates cmd strictly via Plan() without mutating WorldState or consuming RNG.
 func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPreviewDTO {
+	return e.previewInternal(lang, env, false)
+}
+
+func (e *Engine) previewInternal(lang string, env kernel.CommandEnvelope, silent bool) wire.ActionPreviewDTO {
 	h, ok := e.handlers[env.Type]
 	if !ok {
 		err := fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
@@ -219,7 +223,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 			Valid:       false,
 			Status:      wire.ActionStatusBlocked,
 			BadgeText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.badge.blocked", nil)),
-			ErrorText:   e.FormatCommandError(lang, err),
+			ErrorText:   e.formatCommandErrorInternal(lang, err, silent),
 		}
 	}
 	plan, err := h.Plan(e.State, env.Payload)
@@ -242,7 +246,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 			CostText:       costTxt,
 			MinAge:         minAge,
 			DurationMonths: e.CommandDurationMonths(env),
-			ErrorText:      e.FormatCommandError(lang, err),
+			ErrorText:      e.formatCommandErrorInternal(lang, err, silent),
 		}
 	}
 	localizeOdds := func(in *wire.OddsBreakdownDTO) *wire.OddsBreakdownDTO {

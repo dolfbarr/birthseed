@@ -139,9 +139,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		// v2.19.0 I3: Low-probability wrongful conviction hazard scaled by weak RuleOfLaw / corruption.
+		// v2.19.0 I3 / PT-55: Continuous calibrated wrongful conviction hazard across all jurisdictions
+		// (high-RuleOfLaw countries retain a realistic non-zero rare tail rather than a hard cutoff).
 		if pc.AgeYears >= 18 && pc.WrongfulConvictionID == "" && len(ws.PendingInterrupts) == 0 {
-			if cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID); hasCC && cc.RuleOfLaw < 68 {
+			if cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID); hasCC {
 				lowInc := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID) < 2_500_000
 				wcHaz := modern.WrongfulConvictionMonthlyHazard(cc.RuleOfLaw, len(pc.CriminalRecord) > 0, lowInc)
 				wcRNG := kernel.SplitRNG(ws.Seed, "wrongful_conv_v2190", ent.ID, ws.Clock.Tick)

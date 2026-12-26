@@ -296,10 +296,17 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 	}
 
 	// Vote & Found Party eligibility checks via read-only Preview.
-	rawVoteDef, _ := MarshalPayload(CastElectionVotePayload{})
-	v.CanVote = e.Preview(lang, kernel.CommandEnvelope{Type: CmdCastElectionVote, Payload: rawVoteDef}).Valid
+	votePartyID := ""
+	for _, pt := range v.Parties {
+		if !pt.Banned {
+			votePartyID = pt.ID
+			break
+		}
+	}
+	rawVoteDef, _ := MarshalPayload(CastElectionVotePayload{PartyID: votePartyID})
+	v.CanVote = votePartyID != "" && e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdCastElectionVote, Payload: rawVoteDef}, true).Valid
 	rawFoundDef, _ := MarshalPayload(FoundPoliticalPartyPayload{Name: e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.default_party_name", nil))})
-	v.CanFoundParty = e.Preview(lang, kernel.CommandEnvelope{Type: CmdFoundPoliticalParty, Payload: rawFoundDef}).Valid
+	v.CanFoundParty = e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdFoundPoliticalParty, Payload: rawFoundDef}, true).Valid
 
 	wage := scaledCivicWage(ws, city, cc)
 	co := pc.CivicOffice

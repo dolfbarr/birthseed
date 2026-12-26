@@ -209,10 +209,20 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		cashRes, _ := parseMoneyMinor(pf.TotalCashReserve.MinorUnits)
 		eqRes, _ := parseMoneyMinor(pf.TotalEquityValue.MinorUnits)
 		totalAssets := cashRes + eqRes + bondRes + cdRes + reRes + bizRes + altRes + itemRes + retRes
+		repayableCount := 0
+		for _, ln := range loans {
+			if ln.RemainingPrincipal > 0 {
+				repayableCount++
+			}
+		}
+		canBankrupt := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdFileBankruptcy}, true).Valid
 		out.Meta["net_worth"] = pf.NetWorthReserve
 		out.Meta["total_assets"] = e.wireMoneyPreferLocal(totalAssets, resCcy, localCcy)
 		out.Meta["total_debt"] = pf.TotalDebtReserve
 		out.Meta["loans_count"] = len(loans)
+		out.Meta["repayable_debt_count"] = repayableCount
+		out.Meta["can_repay_debt"] = repayableCount > 0
+		out.Meta["can_file_bankruptcy"] = canBankrupt
 		buckets := []struct {
 			id  string
 			key string
@@ -620,6 +630,22 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["adoption_months_left"] = fp.AdoptionMonthsLeft
 		out.Meta["can_preserve_fertility"] = fp.CanPreserveFertility
 		out.Meta["preserve_cost"] = fp.PreserveCostText
+		onParentalLeave := false
+		parentalLeaveMonths := 0
+		contraceptionStance := modern.ContraceptionNone
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				if pc.ParentalLeaveUntilTick > ws.Clock.Tick {
+					onParentalLeave = true
+					parentalLeaveMonths = int(pc.ParentalLeaveUntilTick - ws.Clock.Tick)
+				}
+				contraceptionStance = modern.NormalizeContraceptionStance(pc.ContraceptionStance)
+			}
+		}
+		out.Meta["on_parental_leave"] = onParentalLeave
+		out.Meta["parental_leave_months_left"] = parentalLeaveMonths
+		out.Meta["contraception_stance"] = contraceptionStance
+		out.Meta["contraception_text"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.contraception."+contraceptionStance, nil))
 
 	case "query.social_hub":
 		sv := e.QuerySocial(lang)
@@ -789,24 +815,36 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 
+	case "query.planned_actions":
+		planned := e.QueryPlannedActions(lang)
+		out.Meta["count"] = len(planned)
+		for _, pa := range planned {
+			out.Items = append(out.Items, map[string]any{
+				"id":               pa.ID,
+				"command_type":     pa.CommandType,
+				"title":            pa.Title,
+				"subtitle":         pa.Subtitle,
+				"queued_at_tick":   pa.QueuedAtTick,
+				"execute_at_tick":  pa.ExecuteAtTick,
+				"lead_months":      pa.LeadMonths,
+				"months_elapsed":   pa.MonthsElapsed,
+				"months_remaining": pa.MonthsRemaining,
+				"eta_date":         pa.ETADate,
+				"route_tab":        pa.RouteTab,
+				"cancellable":      pa.Cancellable,
+			})
+		}
+
 	case "query.credentials":
 		cv := e.QueryCredentials(lang, true)
 		out.Meta["country_iso3"] = cv.CountryISO3
-		for _, o := range cv.OwnedCredentials {
-			out.Items = append(out.Items, map[string]any{
-				"group":           "owned",
-				"def_id":          o.DefID,
-				"name":            o.Name,
-				"category":        o.CategoryText,
-				"owned":           true,
-				"eligible_now":    false,
-				"exam_odds":       0.0,
-				"cooldown_months": 0,
-				"needs_recert":    false,
-				"relevant":        true,
-			})
-		}
+		// PT-28: Deduplicate owned credentials by def_id so driver_license / licenses never appear twice.
+		seenCredDef := make(map[string]bool, len(cv.Licenses)+len(cv.Certifications)+len(cv.OwnedCredentials))
 		for _, l := range cv.Licenses {
+			if seenCredDef[l.DefID] {
+				continue
+			}
+			seenCredDef[l.DefID] = true
 			out.Items = append(out.Items, map[string]any{
 				"group":           "license",
 				"def_id":          l.DefID,
@@ -823,6 +861,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 		for _, c := range cv.Certifications {
+			if seenCredDef[c.DefID] {
+				continue
+			}
+			seenCredDef[c.DefID] = true
 			out.Items = append(out.Items, map[string]any{
 				"group":           "cert",
 				"def_id":          c.DefID,
@@ -838,6 +880,24 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"relevant":        c.Relevant,
 			})
 		}
+		for _, o := range cv.OwnedCredentials {
+			if seenCredDef[o.DefID] {
+				continue
+			}
+			seenCredDef[o.DefID] = true
+			out.Items = append(out.Items, map[string]any{
+				"group":           "owned",
+				"def_id":          o.DefID,
+				"name":            o.Name,
+				"category":        o.CategoryText,
+				"owned":           true,
+				"eligible_now":    false,
+				"exam_odds":       0.0,
+				"cooldown_months": 0,
+				"needs_recert":    false,
+				"relevant":        true,
+			})
+		}
 
 	case "query.subscriptions":
 		sv := e.QuerySubscriptions(lang)
@@ -845,12 +905,12 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["total_monthly"] = sv.TotalMonthlyText
 		for _, a := range sv.ActivePlans {
 			out.Items = append(out.Items, map[string]any{
-				"group": "active", "entity_id": wire.NewEntityIDStr(a.EntityID), "def_id": a.DefID, "name": a.Name, "upkeep": a.UpkeepText,
+				"group": "active", "entity_id": wire.NewEntityIDStr(a.EntityID), "def_id": a.DefID, "name": a.Name, "category": a.Category, "slot": a.Slot, "upkeep": a.UpkeepText,
 			})
 		}
 		for _, c := range sv.Catalog {
 			out.Items = append(out.Items, map[string]any{
-				"group": "catalog", "def_id": c.DefID, "name": c.Name, "upkeep": e.WireMoney(c.UpkeepLocal, sv.CashCurrency), "owned": c.AlreadyOwned || c.SubscriptionActive, "blocked": c.EligibilityBlocked, "reason": c.EligibilityReason,
+				"group": "catalog", "def_id": c.DefID, "name": c.Name, "category": c.Category, "slot": c.Slot, "upkeep": e.WireMoney(c.UpkeepLocal, sv.CashCurrency), "owned": c.AlreadyOwned || c.SubscriptionActive, "blocked": c.EligibilityBlocked, "reason": c.EligibilityReason,
 			})
 		}
 

@@ -4,9 +4,57 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"birthseed/internal/kernel"
 )
+
+var fallbackFXRegistry atomic.Pointer[map[kernel.ResourceID]float64]
+
+var defaultFallbackFXPerUSD = map[kernel.ResourceID]float64{
+	"usd": 1.0, "eur": 0.92, "gbp": 0.79, "chf": 0.88, "jpy": 150.0, "cny": 7.22,
+	"rub": 92.0, "cad": 1.36, "aud": 1.53, "nzd": 1.66, "sgd": 1.34, "hkd": 7.82,
+	"krw": 1350.0, "twd": 32.0, "inr": 83.5, "brl": 5.05, "mxn": 17.2, "zar": 18.6,
+	"try": 32.5, "ngn": 1550.0, "huf": 365.0, "isk": 138.0, "czk": 23.5, "dkk": 6.88,
+	"pln": 4.02, "sek": 10.6, "nok": 10.8, "ron": 4.58, "bgn": 1.80, "uah": 39.5,
+	"ils": 3.70, "sar": 3.75, "aed": 3.67, "qar": 3.64, "kwd": 0.31, "omr": 0.385,
+	"egp": 47.5, "kes": 132.0, "mad": 10.0, "idr": 15800.0, "thb": 36.2, "vnd": 25000.0,
+	"php": 56.5, "myr": 4.72, "cop": 3950.0, "clp": 950.0, "pen": 3.75, "ars": 880.0,
+	"pkr": 278.0, "bdt": 110.0,
+}
+
+// SetFallbackFXRates installs the read-only 186-country SimLOD baseline FX rates (units per 1 USD)
+// so ConvertCurrencyFX can convert unpromoted currencies cleanly (SYS-04).
+func SetFallbackFXRates(rates map[kernel.ResourceID]float64) {
+	if len(rates) == 0 {
+		return
+	}
+	cp := make(map[kernel.ResourceID]float64, len(rates)+len(defaultFallbackFXPerUSD))
+	for k, v := range defaultFallbackFXPerUSD {
+		cp[k] = v
+	}
+	for k, v := range rates {
+		norm := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(k))))
+		if norm != "" && v > 0 && !math.IsNaN(v) && !math.IsInf(v, 0) {
+			cp[norm] = v
+		}
+	}
+	fallbackFXRegistry.Store(&cp)
+}
+
+// FallbackFXPerUSD returns the baseline local-per-USD FX rate for unpromoted SimLOD currencies.
+func FallbackFXPerUSD(ccy kernel.ResourceID) float64 {
+	norm := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(ccy))))
+	if norm == "" {
+		return 0
+	}
+	if snap := fallbackFXRegistry.Load(); snap != nil {
+		if v := (*snap)[norm]; v > 0 {
+			return v
+		}
+	}
+	return defaultFallbackFXPerUSD[norm]
+}
 
 // Storyteller pacing preset constants controlling narrative gaps, cooldowns, and opportunity cadence.
 const (
@@ -564,7 +612,8 @@ func PickForeignExpatCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry, 
 	return pool[idx].cityID, pool[idx].countryID, true
 }
 
-// ConvertCurrencyFX converts amt from fromCcy to toCcy using Ledger FX rates.
+// ConvertCurrencyFX converts amt from fromCcy to toCcy using live Ledger FX rates,
+// falling back to hydrated 186-country SimLOD FXPerUSD baselines for unpromoted currencies (SYS-04).
 func ConvertCurrencyFX(ws *kernel.WorldState, amt kernel.Amount, fromCcy, toCcy kernel.ResourceID) kernel.Amount {
 	if amt == 0 || ws == nil || ws.Ledger == nil {
 		return amt
@@ -575,7 +624,13 @@ func ConvertCurrencyFX(ws *kernel.WorldState, amt kernel.Amount, fromCcy, toCcy 
 		return amt
 	}
 	fromFX := ws.Ledger.FXRates[from]
+	if fromFX <= 0 || math.IsNaN(fromFX) || math.IsInf(fromFX, 0) {
+		fromFX = FallbackFXPerUSD(from)
+	}
 	toFX := ws.Ledger.FXRates[to]
+	if toFX <= 0 || math.IsNaN(toFX) || math.IsInf(toFX, 0) {
+		toFX = FallbackFXPerUSD(to)
+	}
 	if fromFX <= 0 || toFX <= 0 {
 		return amt
 	}
