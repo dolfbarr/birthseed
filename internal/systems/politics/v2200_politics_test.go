@@ -137,3 +137,124 @@ func TestV2200SpatialElectionsLeaderNPCsGovernanceDriftNoConfAndPostOffice(t *te
 		t.Fatalf("expected redenominated post-office streams (50k/20k), got %+v", pcRed.CivicOffice.PostOffice)
 	}
 }
+
+func TestV320ResolveNPCExecutiveBillCoverage(t *testing.T) {
+	t.Parallel()
+
+	ws, reg, cID, cityID, _, _, actorID := setupCivicWorld("DEU", "eur", 32099)
+	bus := kernel.NewEventBus()
+	sys := politics.New()
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Components: reg, Bus: bus}
+
+	// Hydrate parties first.
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("hydrate tick: %v", err)
+	}
+
+	cEnt := ws.Entities.Get(cID)
+	actor := ws.Entities.Get(actorID)
+
+	// 1. Player IS Head of Government -> NPC executive must NOT auto-sign/veto.
+	pcExec, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcExec.CivicOffice = &modern.CivicOfficeState{
+		CountryID: cID, CountryISO3: "DEU", CityID: cityID, Currency: "eur",
+		Rung: 5, OfficeRole: modern.OfficeRoleHeadOfGov,
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcExec)
+
+	cc, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+	rulingPartyID := cc.Parties[0].ID
+	cc.Parties[0].IsRuling = true
+	cc.ActiveBill = &modern.LegislativeBillState{
+		ID:             "bill_player_exec",
+		PolicyID:       "education_investment",
+		Stage:          modern.BillStageExecutiveDesk,
+		SponsorID:      actorID,
+		SponsorPartyID: rulingPartyID,
+		SupportBps:     8500,
+		LastActionTick: 2,
+	}
+	_ = kernel.SetComponent(cEnt, reg, modern.CompCountry, cc)
+
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick player exec: %v", err)
+	}
+	ccAfter, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+	if ccAfter.ActiveBill == nil || ccAfter.ActiveBill.Stage != modern.BillStageExecutiveDesk {
+		t.Fatalf("expected bill to remain on ExecutiveDesk when player is Head of Government, got %+v", ccAfter.ActiveBill)
+	}
+
+	// 2. Demote player out of Head of Government -> exercise BOTH NPC sign (aligned sponsor with city & fallback city) and NPC veto (unaligned low support).
+	pcExec.CivicOffice.Rung = 2
+	pcExec.CivicOffice.OfficeRole = modern.OfficeRoleLegislator
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcExec)
+
+	var signedWithSponsor, signedNoSponsor, vetoed bool
+	for step := 0; step < 30 && (!signedWithSponsor || !signedNoSponsor || !vetoed); step++ {
+		ccLoop, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+		tickNow := kernel.Tick(10 + step)
+		ws.Clock.Tick = tickNow
+
+		switch step % 3 {
+		case 0:
+			// Aligned ruling sponsor with real SponsorID + city -> high sign odds
+			ccLoop.ActiveBill = &modern.LegislativeBillState{
+				ID:             "bill_sign_sponsor_" + string(rune('a'+step%26)),
+				PolicyID:       "education_investment",
+				Stage:          modern.BillStageExecutiveDesk,
+				SponsorID:      actorID,
+				SponsorPartyID: rulingPartyID,
+				SupportBps:     9000,
+				LastActionTick: tickNow,
+			}
+		case 1:
+			// Aligned ruling sponsor with SponsorID == 0 -> exercises fallback city lookup
+			ccLoop.ActiveBill = &modern.LegislativeBillState{
+				ID:             "bill_sign_nosponsor_" + string(rune('a'+step%26)),
+				PolicyID:       "healthcare_reform",
+				Stage:          modern.BillStageExecutiveDesk,
+				SponsorID:      0,
+				SponsorPartyID: rulingPartyID,
+				SupportBps:     9000,
+				LastActionTick: tickNow,
+			}
+		default:
+			// Unaligned opposition sponsor with low support -> exercises NPC veto path
+			ccLoop.ActiveBill = &modern.LegislativeBillState{
+				ID:             "bill_veto_" + string(rune('a'+step%26)),
+				PolicyID:       "tax_cut",
+				Stage:          modern.BillStageExecutiveDesk,
+				SponsorID:      actorID,
+				SponsorPartyID: "opposition_party_unaligned",
+				SupportBps:     1500,
+				LastActionTick: tickNow,
+			}
+		}
+		_ = kernel.SetComponent(cEnt, reg, modern.CompCountry, ccLoop)
+
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick step %d: %v", step, err)
+		}
+		ccDone, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+		if ccDone.ActiveBill == nil {
+			t.Fatalf("step %d: ActiveBill unexpectedly nil", step)
+		}
+		if ccDone.ActiveBill.Stage == modern.BillStagePassed {
+			switch step % 3 {
+			case 0:
+				signedWithSponsor = true
+			case 1:
+				signedNoSponsor = true
+			}
+		} else if ccDone.ActiveBill.Stage == modern.BillStageVetoed && ccDone.ActiveBill.VetoedByExec {
+			vetoed = true
+		}
+	}
+	if !signedWithSponsor || !signedNoSponsor || !vetoed {
+		t.Fatalf("expected all NPC executive bill branches covered: signedWithSponsor=%v signedNoSponsor=%v vetoed=%v",
+			signedWithSponsor, signedNoSponsor, vetoed)
+	}
+}
