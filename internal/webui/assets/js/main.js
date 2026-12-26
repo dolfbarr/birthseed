@@ -3,7 +3,7 @@
 import { state, $, showToast, setTheme, applyFontScale } from './state.js';
 import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
 import { rpc, connectWS, setPushHandler, setReconnectHandler } from './rpc.js';
-import { bindInfoPopovers } from './ui_kit.js';
+import { bindInfoPopovers, submitModalCommand, setModalError } from './ui_kit.js';
 import { renderBook, renderChronicle } from './render_center.js';
 import {
   renderCommandCatalog,
@@ -70,8 +70,12 @@ import {
   openVitalsModal,
   openIdentityModal,
   submitBusinessLaunchForm,
+  refreshBusinessLaunchPreview,
   submitBusinessLeversForm,
   submitBusinessCapitalForm,
+  switchBusinessLeversTab,
+  refreshBusinessOpsPreview,
+  refreshBusinessCapitalPreview,
   handleIntentAction,
   openNotificationsDrawer,
   openAuditLedgerModal,
@@ -237,7 +241,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-packs', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger', 'dlg-relocate-country', 'dlg-city-compare', 'dlg-trip', 'dlg-lang-course', 'dlg-career-guide', 'dlg-career-modal', 'dlg-auto-invest', 'dlg-hospitality-modal', 'dlg-will-modal', 'dlg-election-ballot', 'dlg-fire-calculator', 'dlg-family-planning'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-packs', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger', 'dlg-relocate-country', 'dlg-city-compare', 'dlg-trip', 'dlg-lang-course', 'dlg-career-guide', 'dlg-career-modal', 'dlg-auto-invest', 'dlg-trade-ticket', 'dlg-hospitality-modal', 'dlg-will-modal', 'dlg-election-ballot', 'dlg-fire-calculator', 'dlg-family-planning'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -247,6 +251,13 @@ function wireBackdropClose() {
       if (outside) dlg.close();
     });
   });
+  const tradeDlg = $('dlg-trade-ticket');
+  if (tradeDlg) {
+    tradeDlg.addEventListener('close', () => {
+      state.tradeMarket = null;
+      state.tradeLiq = null;
+    });
+  }
   // Pressing Escape on Decision Interrupt modal minimizes it cleanly so player can inspect tabs!
   const intrDlg = $('dlg-interrupt');
   if (intrDlg) {
@@ -349,31 +360,54 @@ function wireEvents() {
     btn.addEventListener('click', () => openVitalsModal(btn.dataset.vitalsTab));
   });
 
-  // Dedicated Identity & Transition Modal wiring (UP-71)
+  // Dedicated Identity & Transition Modal wiring (UP-71 / V32-UI-05)
   if ($('btn-id-transition-apply')) {
     $('btn-id-transition-apply').addEventListener('click', async () => {
       const step = ($('id-transition-step') && $('id-transition-step').value) || 'social';
       const target_gender = ($('id-target-gender') && $('id-target-gender').value) || 'woman';
-      const ok = await applyCommand('transition_step', { step, target_gender });
-      if (ok && $('dlg-identity') && $('dlg-identity').open) $('dlg-identity').close();
+      await submitModalCommand(
+        $('dlg-identity'),
+        () => applyCommand('transition_step', { step, target_gender }),
+        'transition_step',
+        {},
+        { errorEl: $('id-modal-error'), submitBtn: $('btn-id-transition-apply'), closeOnSuccess: true },
+      );
     });
   }
   if ($('btn-id-nickname-save')) {
     $('btn-id-nickname-save').addEventListener('click', async () => {
       const custom_nickname = (($('id-nickname-input') && $('id-nickname-input').value) || '').trim();
-      const ok = await applyCommand('set_nickname_epitaph', { custom_nickname });
-      if (ok && $('dlg-identity') && $('dlg-identity').open) $('dlg-identity').close();
+      await submitModalCommand(
+        $('dlg-identity'),
+        () => applyCommand('set_nickname_epitaph', { custom_nickname }),
+        'set_nickname_epitaph',
+        {},
+        { errorEl: $('id-modal-error'), submitBtn: $('btn-id-nickname-save'), closeOnSuccess: true },
+      );
     });
   }
 
-  // Business Launch & Levers Modals wiring (P0-1 / P0-2)
+  // Business Launch & Tabbed Management Modals wiring (P0-1 / P0-2 / V32-UI-06 / V32-UI-20)
   if ($('btn-biz-launch-submit')) $('btn-biz-launch-submit').addEventListener('click', () => submitBusinessLaunchForm());
+  ['biz-launch-sector', 'biz-launch-capital', 'biz-launch-gm'].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener(id === 'biz-launch-capital' ? 'input' : 'change', () => refreshBusinessLaunchPreview());
+  });
+  document.querySelectorAll('[data-biz-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchBusinessLeversTab(btn.dataset.bizTab));
+  });
   if ($('btn-biz-levers-apply')) $('btn-biz-levers-apply').addEventListener('click', () => submitBusinessLeversForm());
   if ($('btn-biz-inject-submit')) $('btn-biz-inject-submit').addEventListener('click', () => submitBusinessCapitalForm());
+  ['biz-lev-hc', 'biz-lev-pricing', 'biz-lev-marketing', 'biz-lev-reinvest', 'biz-lev-gm'].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener(id === 'biz-lev-gm' ? 'change' : 'input', () => refreshBusinessOpsPreview());
+  });
+  if ($('biz-inject-amount')) $('biz-inject-amount').addEventListener('input', () => refreshBusinessCapitalPreview());
   const adjustHC = (delta) => {
     const inp = $('biz-lev-hc');
     if (!inp) return;
     inp.value = String(Math.max(0, Number(inp.value || 0) + delta));
+    refreshBusinessOpsPreview();
   };
   if ($('btn-biz-hc-m5')) $('btn-biz-hc-m5').addEventListener('click', () => adjustHC(-5));
   if ($('btn-biz-hc-m1')) $('btn-biz-hc-m1').addEventListener('click', () => adjustHC(-1));
@@ -589,18 +623,18 @@ function wireEvents() {
       const inp = $('note-modal-input');
       const txt = ((inp && inp.value) || '').trim();
       if (!txt) return;
-      const btn = $('btn-note-modal-save');
-      setButtonLoading(btn, true);
-      try {
-        const ok = await applyCommand('add_journal_note', { text: txt });
-        if (ok) {
-          if (inp) inp.value = '';
-          const dlg = $('dlg-note');
-          if (dlg && dlg.open) dlg.close();
-        }
-      } finally {
-        setButtonLoading(btn, false);
-      }
+      await submitModalCommand(
+        $('dlg-note'),
+        () => applyCommand('add_journal_note', { text: txt }),
+        'add_journal_note',
+        {},
+        {
+          errorEl: $('note-modal-error'),
+          submitBtn: $('btn-note-modal-save'),
+          closeOnSuccess: true,
+          onSuccess: () => { if (inp) inp.value = ''; },
+        },
+      );
     });
   }
 
@@ -651,9 +685,10 @@ function wireEvents() {
       const pbRadio = document.querySelector('input[name="set_price_basis"]:checked');
       const priceBasis = (pbRadio && pbRadio.value) || 'nominal';
       const btn = $('btn-save-settings');
+      setModalError($('set-modal-error'), '');
       setButtonLoading(btn, true);
       try {
-        await savePrefs({
+        const savedOk = await savePrefs({
           theme: $('set-theme').value,
           lang: $('set-lang').value,
           display_currency: $('set-currency').value,
@@ -686,6 +721,10 @@ function wireEvents() {
           music_volume: Number(($('set-audio-music') && $('set-audio-music').value) || 55),
           sfx_volume: Number(($('set-audio-sfx') && $('set-audio-sfx').value) || 65),
         });
+        if (!savedOk) {
+          setModalError($('set-modal-error'), state.lastCommandError || (state.lang === 'ru' ? 'Не удалось сохранить настройки.' : 'Failed to save settings.'));
+          return;
+        }
         if ($('set-autopilot-preset')) {
           state.autopilotPreset = $('set-autopilot-preset').value || 'balanced';
           state.autopilotMilestones = {
@@ -720,10 +759,21 @@ function wireEvents() {
     });
   }
   if ($('btn-fork-submit')) {
-    $('btn-fork-submit').addEventListener('click', () => {
-      forkActive($('fork-name-input').value.trim());
-      $('fork-name-input').value = '';
-      $('dlg-timelines').close();
+    $('btn-fork-submit').addEventListener('click', async () => {
+      const btn = $('btn-fork-submit');
+      setModalError($('tl-modal-error'), '');
+      setButtonLoading(btn, true);
+      try {
+        const ok = await forkActive($('fork-name-input').value.trim());
+        if (ok) {
+          $('fork-name-input').value = '';
+          if ($('dlg-timelines') && $('dlg-timelines').open) $('dlg-timelines').close();
+        } else {
+          setModalError($('tl-modal-error'), state.lastCommandError || (state.lang === 'ru' ? 'Не удалось создать ветку.' : 'Failed to fork timeline.'));
+        }
+      } finally {
+        setButtonLoading(btn, false);
+      }
     });
   }
   if ($('btn-new-timeline')) $('btn-new-timeline').addEventListener('click', () => createTimeline());
@@ -857,13 +907,18 @@ function wireEvents() {
     });
   }
   if ($('btn-launch-begin')) $('btn-launch-begin').addEventListener('click', () => submitLaunchNewWorld());
-  if ($('btn-launch-weekly')) $('btn-launch-weekly').addEventListener('click', async () => { $('dlg-launch').close(); await startChallenge(''); });
+  if ($('btn-launch-weekly')) {
+    $('btn-launch-weekly').addEventListener('click', async () => {
+      const ok = await startChallenge('');
+      if (ok && $('dlg-launch') && $('dlg-launch').open) $('dlg-launch').close();
+    });
+  }
   if ($('btn-launch-code')) {
     $('btn-launch-code').addEventListener('click', async () => {
       const code = (($('launch-code-input') && $('launch-code-input').value) || '').trim();
       if (!code) { showToast(state.lang === 'ru' ? 'Введите код испытания BS25-…' : 'Enter a BS25-… challenge code first.', true); return; }
-      $('dlg-launch').close();
-      await startChallenge(code);
+      const ok = await startChallenge(code);
+      if (ok && $('dlg-launch') && $('dlg-launch').open) $('dlg-launch').close();
     });
   }
   if ($('btn-packs-validate')) $('btn-packs-validate').addEventListener('click', () => validateAllPacks());

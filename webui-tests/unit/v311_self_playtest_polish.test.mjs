@@ -130,7 +130,7 @@ test('SA-03, SA-04, SA-06, SA-15, SA-16: RU sub-nav/chronicle labels, ISO3 local
   assert.equal(t('sub.legacy'), 'Наследие');
   assert.equal(t('story.filter_social'), 'Семья');
   assert.equal(t('story.filter_education'), 'Учёба');
-  assert.equal(t('money.fi_cov'), 'Пассив.:');
+  assert.equal(t('money.fi_cov'), 'Пассивный доход:');
 
   // SA-04 / SA-07b / SA-20: ISO3 country & timeline localization
   assert.equal(localizeCountryISO('USA', '', 'ru'), 'США');
@@ -651,7 +651,7 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   state.bundle = { overview: { currency: 'UAH', cash_local: { currency: 'UAH', symbol: '₴' } } };
   openCreditActionModal('borrow', { canDrawCreditLine: true, age: 25 }, () => {});
   assert.match(crBody.innerHTML, /Сумма \(UAH\)/, 'SA-71: Credit modal amount label displays active local currency');
-  assert.match(crBody.innerHTML, /Валюта займа/, 'SA-71: Credit modal preview shows loan currency row');
+  assert.match(crBody.innerHTML, /Валюта кредита/, 'SA-71: Credit modal preview shows loan currency row');
   assert.match(crBody.innerHTML, /Шанс одобрения/, 'SA-71: Credit modal preview shows approval odds row');
   assert.match(crBody.innerHTML, /₴/, 'SA-71: Credit modal presets include active local currency symbol');
 

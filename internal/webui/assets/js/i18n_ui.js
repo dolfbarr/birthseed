@@ -1,7 +1,9 @@
 /* Complete Bilingual EN/RU UI Localization, Human-Readable Enum Formatters & Typology Axis Helpers */
 
 import { state } from './state.js';
-import { sanitizeCurrencyDisplay } from './format.js';
+import { sanitizeCurrencyDisplay, ISO3_FALLBACK_NAMES } from './format.js';
+
+export { ISO3_FALLBACK_NAMES };
 
 export const UI_DICT = {
   en: {
@@ -599,7 +601,7 @@ export const UI_DICT = {
     'money.portfolio': 'Инвестиции',
     'money.debt': 'Общий долг',
     'money.savings_rate': 'Норма сбережений',
-    'money.fi_cov': 'Пассив.:',
+    'money.fi_cov': 'Пассивный доход:',
     'money.dti': 'Долг к доходу',
     'money.runway': 'Запас прочности',
     'money.months': 'мес.',
@@ -627,7 +629,7 @@ export const UI_DICT = {
     'money.traj_title': 'Динамика капитала и состояния',
     'money.period_monthly': '1 мес.',
     'money.period_annual': '1 год',
-    'money.period_ytd': 'С нач. года',
+    'money.period_ytd': 'С начала года',
     'money.period_5y': '5 лет',
     'money.period_birth': 'С рождения',
     'money.period_inheritance': 'С наследства',
@@ -669,7 +671,7 @@ export const UI_DICT = {
     'prof.no_hobbies': 'Активных хобби пока нет.',
 
     'story.prologue': 'Пролог',
-    'story.no_chapters': 'Нажмите Пробел или +1м, чтобы начать историю персонажа.',
+    'story.no_chapters': 'Нажмите Пробел или +1 мес., чтобы начать историю персонажа.',
     'story.prev': 'Назад',
     'story.next': 'Далее',
     'story.toggle_log': 'Книга / Хроника',
@@ -1013,7 +1015,7 @@ export const ENUM_FALLBACKS = {
     finance: 'Финансы',
     health: 'Здоровье',
     education: 'Образование',
-    crime: 'Право',
+    crime: 'Теневой мир',
     migration: 'Миграция',
     north_america: 'Северная Америка',
     south_america: 'Южная Америка',
@@ -1024,9 +1026,9 @@ export const ENUM_FALLBACKS = {
     europe: 'Европа',
     sub_saharan_africa: 'Африка южнее Сахары',
     africa: 'Африка',
-    mena: 'Ближний Восток и Сев. Африка',
+    mena: 'Ближний Восток и Северная Африка',
     middle_east: 'Ближний Восток',
-    middle_east_north_africa: 'Ближний Восток и Сев. Африка',
+    middle_east_north_africa: 'Ближний Восток и Северная Африка',
     east_asia: 'Восточная Азия',
     south_asia: 'Южная Азия',
     southeast_asia: 'Юго-Восточная Азия',
@@ -1129,54 +1131,6 @@ export function explainTypologyCode(code, lang = state.lang) {
   };
   return Array.from(c).map((ch) => map[ch] || ch).join(' · ');
 }
-
-const ISO3_FALLBACK_NAMES = {
-  USA: { en: 'United States', ru: 'США' },
-  DEU: { en: 'Germany', ru: 'Германия' },
-  JPN: { en: 'Japan', ru: 'Япония' },
-  SGP: { en: 'Singapore', ru: 'Сингапур' },
-  TUR: { en: 'Turkey', ru: 'Турция' },
-  NGA: { en: 'Nigeria', ru: 'Нигерия' },
-  BGR: { en: 'Bulgaria', ru: 'Болгария' },
-  GBR: { en: 'United Kingdom', ru: 'Великобритания' },
-  FRA: { en: 'France', ru: 'Франция' },
-  ESP: { en: 'Spain', ru: 'Испания' },
-  ITA: { en: 'Italy', ru: 'Италия' },
-  CAN: { en: 'Canada', ru: 'Канада' },
-  AUS: { en: 'Australia', ru: 'Австралия' },
-  CHE: { en: 'Switzerland', ru: 'Швейцария' },
-  NLD: { en: 'Netherlands', ru: 'Нидерланды' },
-  SWE: { en: 'Sweden', ru: 'Швеция' },
-  NOR: { en: 'Norway', ru: 'Норвегия' },
-  POL: { en: 'Poland', ru: 'Польша' },
-  RUS: { en: 'Russia', ru: 'Россия' },
-  CHN: { en: 'China', ru: 'Китай' },
-  IND: { en: 'India', ru: 'Индия' },
-  BRA: { en: 'Brazil', ru: 'Бразилия' },
-  MEX: { en: 'Mexico', ru: 'Мексика' },
-  KOR: { en: 'South Korea', ru: 'Южная Корея' },
-  ARE: { en: 'UAE', ru: 'ОАЭ' },
-  PRT: { en: 'Portugal', ru: 'Португалия' },
-  GRC: { en: 'Greece', ru: 'Греция' },
-  AUT: { en: 'Austria', ru: 'Австрия' },
-  BEL: { en: 'Belgium', ru: 'Бельгия' },
-  CZE: { en: 'Czechia', ru: 'Чехия' },
-  IRL: { en: 'Ireland', ru: 'Ирландия' },
-  ISR: { en: 'Israel', ru: 'Израиль' },
-  ARG: { en: 'Argentina', ru: 'Аргентина' },
-  ZAF: { en: 'South Africa', ru: 'ЮАР' },
-  THA: { en: 'Thailand', ru: 'Таиланд' },
-  VNM: { en: 'Vietnam', ru: 'Вьетнам' },
-  IDN: { en: 'Indonesia', ru: 'Индонезия' },
-  MYS: { en: 'Malaysia', ru: 'Малайзия' },
-  NZL: { en: 'New Zealand', ru: 'Новая Зеландия' },
-  UKR: { en: 'Ukraine', ru: 'Украина' },
-  KAZ: { en: 'Kazakhstan', ru: 'Казахстан' },
-  GEO: { en: 'Georgia', ru: 'Грузия' },
-  SRB: { en: 'Serbia', ru: 'Сербия' },
-  ROU: { en: 'Romania', ru: 'Румыния' },
-  HRV: { en: 'Croatia', ru: 'Хорватия' },
-};
 
 export function localizeCountryISO(iso3, fallback = '', lang = state.lang || 'en') {
   const code = String(iso3 || '').toUpperCase().trim();
