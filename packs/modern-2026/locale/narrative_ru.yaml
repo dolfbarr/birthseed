@@ -886,6 +886,76 @@ strings:
     text: "Закреплённое воспоминание"
   modern.anchor.kind.default:
     text: "Веха"
+  modern.anchor.tag.hometown:
+    text: "Родной город"
+  modern.anchor.tag.teen_first_crush:
+    text: "Первая влюблённость"
+  modern.anchor.tag.relocated:
+    text: "Переезд"
+  modern.anchor.tag.mentor:
+    text: "Наставник"
+  modern.anchor.tag.founder:
+    text: "Основатель"
+  modern.anchor.tag.hardship:
+    text: "Испытание"
+  modern.anchor.tag.office:
+    text: "Государственный пост"
+  modern.anchor.tag.local_council:
+    text: "Городской совет"
+  modern.anchor.tag.parliament:
+    text: "Парламент"
+  modern.anchor.tag.mayor:
+    text: "Мэр"
+  modern.anchor.tag.governor:
+    text: "Губернатор"
+  modern.anchor.tag.president:
+    text: "Глава государства"
+  modern.anchor.tag.novel:
+    text: "Роман"
+  modern.anchor.tag.book:
+    text: "Роман"
+  modern.anchor.tag.album:
+    text: "Музыкальный альбом"
+  modern.anchor.tag.music:
+    text: "Музыкальный альбом"
+  modern.anchor.tag.film:
+    text: "Фильм"
+  modern.anchor.tag.painting:
+    text: "Картина"
+  modern.anchor.tag.game:
+    text: "Видеоигра"
+  modern.anchor.tag.poetry:
+    text: "Поэзия"
+  modern.anchor.tag.sculpture:
+    text: "Скульптура"
+  modern.anchor.tag.software:
+    text: "Программный проект"
+  modern.anchor.tag.books_read:
+    text: "Прочитанные книги"
+  modern.anchor.tag.hobby_skill:
+    text: "Мастерство хобби"
+  modern.anchor.tag.whims_fulfilled:
+    text: "Исполненные желания"
+  modern.anchor.tag.vow_months:
+    text: "Жизненный обет"
+  modern.anchor.tag.countries_visited:
+    text: "Путешествия"
+  modern.anchor.tag.net_worth:
+    text: "Финансовая цель"
+  modern.anchor.tag.savings_rate:
+    text: "Привычка сберегать"
+  modern.anchor.tag.childhood_dream:
+    text: "Детская мечта"
+  modern.anchor.tag.childhood_dream_prefix:
+    text: "Мечта: "
+  modern.anchor.tag.gap_year:
+    text: "Год в пути за рубежом"
+  modern.anchor.tag.gap_year_prefix:
+    text: "Год в пути · "
+  modern.anchor.tag.club_tournament:
+    text: "Юношеский турнир"
+  modern.anchor.tag.foundation_grant:
+    text: "Грант фонда"
 
   # v2.11.0 Wave B Foundation strings (payroll arrears, sandbox god-mode, pinned anchors, creator studio incorporation)
   modern.chron.payroll_arrears:

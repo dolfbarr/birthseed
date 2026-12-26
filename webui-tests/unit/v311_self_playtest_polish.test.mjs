@@ -400,4 +400,80 @@ test('SA-39, SA-40, SA-41, SA-42: resetTimelineCaches clears stale domainViews/n
   const powEl = doc._makeNode('div', 'power-content');
   renderPowerPanel('civic', { meta: { next_election_text: 'меньше месяца', parties: [] }, items: [] }, null);
   assert.match(powEl.innerHTML, /kpi-val kpi-val-text">меньше месяца</, 'SA-41: sans-serif kpi-val-text on Next Election');
+
+  // SA-43: renderInterrupts suppresses top-layer #dlg-interrupt while Main Menu overlay is open
+  const { renderInterrupts } = await import('../../internal/webui/assets/js/render_center.js');
+  const mmEl = doc._makeNode('div', 'main-menu-overlay');
+  const intrDlg = doc._makeNode('dialog', 'dlg-interrupt');
+  doc._makeNode('strong', 'dlg-interrupt-title');
+  doc._makeNode('div', 'intr-choices');
+  state.mainMenuOpen = true;
+  mmEl.classList.remove('hidden');
+  renderInterrupts([{ id: 'intr_1', title: { text: 'Decision' }, body: { text: 'Body' }, choices: [{ id: 'c1', label: { text: 'OK' } }] }], () => {}, () => {});
+  assert.equal(Boolean(intrDlg.open), false, 'SA-43: #dlg-interrupt must not open over Main Menu');
+  state.mainMenuOpen = false;
+  mmEl.classList.add('hidden');
+});
+
+test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData syncs gating, wealthy Gen 2 unlocks philanthropy, RU Save/Load localizes Scenario badge', async () => {
+  const doc = createFakeDOM();
+  const { state, resetTimelineCaches } = await import('../../internal/webui/assets/js/state.js');
+  const { renderDeathModal, renderPeopleGroup } = await import('../../internal/webui/assets/js/render_center.js');
+  const { renderSaveLoadModal } = await import('../../internal/webui/assets/js/render_panels.js');
+
+  // SA-44: #dlg-death Download Life Card button contains zero "SVG" jargon in EN & RU
+  const deathBody = doc._makeNode('div', 'death-summary-body');
+  state.bundle = { overview: { age_years: 84, alive: false, currency_symbol: '$' } };
+  for (const lang of ['en', 'ru']) {
+    state.lang = lang;
+    doc.documentElement.lang = lang;
+    renderDeathModal({ meta: { full_name: 'Test Actor', age_years: 84, death_cause: 'Natural', final_nw: { formatted: '$500,000' }, peak_nw: { formatted: '$800,000' } }, items: [] }, { meta: {}, items: [] });
+    assert.doesNotMatch(deathBody.innerHTML, /\bSVG\b/, `SA-44 (${lang}): user-facing death modal must not display raw SVG jargon`);
+  }
+
+  // SA-45 + SA-47: resetTimelineCaches clears actionsHubData; wealthy Gen 2 unlocks Donate Charity & Create Foundation
+  state.actionsHubData = { items: [{ cmd_type: 'donate_charity', available: true, status: 'ready' }] };
+  state.actionsHubSeq = 42;
+  resetTimelineCaches();
+  assert.equal(state.actionsHubData, null, 'SA-45: resetTimelineCaches clears stale actionsHubData');
+  assert.equal(state.actionsHubSeq, -1, 'SA-45: resetTimelineCaches resets actionsHubSeq');
+
+  state.lang = 'en';
+  doc.documentElement.lang = 'en';
+  state.legacySub = 'estate';
+  // Stale Age-0 commands.catalog had need_cash, but fresh actionsHubData + Gen 2 €1.99M cash unlocks both
+  state.commands = [
+    { type: 'donate_charity', available: false, status: 'need_cash' },
+    { type: 'create_foundation', available: false, status: 'need_cash' },
+  ];
+  state.actionsHubData = {
+    items: [
+      { cmd_type: 'donate_charity', available: true, status: 'ready' },
+      { cmd_type: 'create_foundation', available: true, status: 'ready' },
+    ],
+  };
+  state.bundle = {
+    overview: { age_years: 60, cash_local: { minor_units: '199000000', formatted: '€1,990,000.00' } },
+    portfolio: { total_cash_reserve: { minor_units: '215000000', formatted: '€1,990,000.00' } },
+  };
+  const peopleEl = doc._makeNode('div', 'people-content');
+  renderPeopleGroup('legacy', [], {
+    estate: {
+      meta: { heirship_label: 'Civil Law', will_preset: 'intestate', probate_pct: 5, foundation_min_local: { minor_units: '23000000' } },
+      items: [],
+    },
+  }, () => {});
+  assert.match(peopleEl.innerHTML, /data-est-cmd="donate_charity"/, 'SA-47: Donate Charity rendered');
+  assert.match(peopleEl.innerHTML, /data-est-cmd="create_foundation"/, 'SA-47: Create Foundation rendered');
+  assert.doesNotMatch(peopleEl.innerHTML, /Insufficient funds/, 'SA-47: wealthy Gen 2 actor must not show Insufficient funds');
+
+  // SA-48: RU Save/Load modal localizes save_kind "scenario" to "Сценарий"
+  state.lang = 'ru';
+  doc.documentElement.lang = 'ru';
+  const slBody = doc._makeNode('div', 'save-load-body');
+  renderSaveLoadModal([
+    { id: 'tl_sc', character_name: 'Мартин Ромеро', save_kind: 'scenario', city: 'Мадрид', country: 'Испания', year: 2026, month: 1 },
+  ], 'tl_other');
+  assert.match(slBody.innerHTML, /Сценарий/, 'SA-48: RU Save/Load localizes Scenario badge');
+  assert.doesNotMatch(slBody.innerHTML, />Scenario</, 'SA-48: zero untranslated English Scenario pill in RU Save/Load');
 });

@@ -863,7 +863,19 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
     const charName = tl.character_name || tlNameLoc || tl.id;
     const loc = [tl.city, tl.country].filter(Boolean).join(', ');
     const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
-    const kindRu = { manual: 'Вручную', quick_save: 'Быстрое', auto: 'Авто', autosave: 'Авто', branch: 'Ветка', checkpoint: 'Точка' };
+    const kindRu = {
+      manual: 'Вручную',
+      quick_save: 'Быстрое',
+      auto: 'Авто',
+      autosave: 'Авто',
+      branch: 'Ветка',
+      checkpoint: 'Точка',
+      scenario: 'Сценарий',
+      sandbox: 'Песочница',
+      random: 'Случайная',
+      custom: 'Своя',
+      ironman: 'Железная воля',
+    };
     const kindLbl = tl.save_kind
       ? (ru ? (kindRu[String(tl.save_kind).toLowerCase()] || humanizeEnum(tl.save_kind)) : humanizeEnum(tl.save_kind))
       : (ru ? 'Сохранение' : 'Save');

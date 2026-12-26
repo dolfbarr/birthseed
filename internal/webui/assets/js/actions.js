@@ -607,9 +607,33 @@ export async function refreshActionsHub() {
       safeRPC('query.actions_hub', { lang: state.lang }),
       safeRPC('commands.catalog', { lang: state.lang }),
     ]);
-    if (hub) state.actionsHubData = hub;
+    if (hub) {
+      state.actionsHubData = hub;
+      state.actionsHubSeq = state.headSeq;
+      state.actionsHubLang = state.lang;
+    }
     if (cat && Array.isArray(cat.commands)) state.commands = cat.commands;
   } catch { /* ignore */ }
+}
+
+let actionsHubInFlight = null;
+
+export async function refreshActionsHubIfStale(force = false) {
+  if (!force && state.actionsHubData && state.actionsHubSeq === state.headSeq && state.actionsHubLang === state.lang) {
+    return;
+  }
+  if (actionsHubInFlight) return actionsHubInFlight;
+  actionsHubInFlight = (async () => {
+    try {
+      const hub = await safeRPC('query.actions_hub', { lang: state.lang });
+      if (hub) {
+        state.actionsHubData = hub;
+        state.actionsHubSeq = state.headSeq;
+        state.actionsHubLang = state.lang;
+      }
+    } catch { /* ignore */ }
+  })();
+  try { await actionsHubInFlight; } finally { actionsHubInFlight = null; }
 }
 
 export async function openActionInHub(cmdType = '') {
@@ -1497,9 +1521,11 @@ export async function openDeathDialog() {
       () => startEvolvedWorld(),
     );
     const dlg = $('dlg-death');
+    const mmEl = $('main-menu-overlay');
+    const mainMenuVisible = Boolean(state.mainMenuOpen || (mmEl && !mmEl.classList.contains('hidden')));
     const pdfBtn = $('btn-death-pdf-album');
     if (pdfBtn) pdfBtn.addEventListener('click', () => exportPrintableLifeAlbum());
-    if (dlg && !dlg.open) dlg.showModal();
+    if (dlg && !dlg.open && !mainMenuVisible) dlg.showModal();
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1849,11 +1875,15 @@ export async function hydratePeopleSub(sub = state.peopleSub) {
 }
 
 export async function hydrateActiveTab() {
-  if (state.activeTab === 'story') await hydrateStorySub(state.storySub);
-  else if (state.activeTab === 'life') await hydrateLifeSub(state.lifeSub);
-  else if (state.activeTab === 'money') await hydrateMoneySub(state.moneySub);
-  else if (state.activeTab === 'world') await hydrateWorldSub(state.worldSub);
-  else if (state.activeTab === 'people') await hydratePeopleSub(state.peopleSub);
+  const tasks = [];
+  if (state.activeTab === 'story') tasks.push(hydrateStorySub(state.storySub));
+  else if (state.activeTab === 'life') tasks.push(hydrateLifeSub(state.lifeSub));
+  else if (state.activeTab === 'money') tasks.push(hydrateMoneySub(state.moneySub));
+  else if (state.activeTab === 'world') tasks.push(hydrateWorldSub(state.worldSub));
+  else if (state.activeTab === 'people') tasks.push(hydratePeopleSub(state.peopleSub));
+  // SA-45/SA-47: Keep backend Plan() action availability synced on interactive action tabs
+  if (!state.playing && state.activeTab !== 'story') tasks.push(refreshActionsHubIfStale(false));
+  await Promise.all(tasks);
 }
 
 export async function refreshBundle() {
@@ -2094,18 +2124,26 @@ export function reopenInterrupt() {
   renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
 }
 
+let resolveInterruptInFlight = false;
+
 export async function resolveInterrupt(intrId, choiceId) {
-  const shouldResume = Boolean(state.resumePlayAfterInterrupt);
-  const ok = await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId }, { silentToast: true });
-  if (!ok) return;
-  state.minimizedInterruptId = '';
-  state.autopilotPaused = false;
-  state.autopilotPausedByInterrupt = false;
-  const stillPending = state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0;
-  const alive = !state.bundle || !state.bundle.overview || state.bundle.overview.alive !== false;
-  if (shouldResume && !stillPending && alive) {
-    state.resumePlayAfterInterrupt = false;
-    startAutoPlay();
+  if (resolveInterruptInFlight) return;
+  resolveInterruptInFlight = true;
+  try {
+    const shouldResume = Boolean(state.resumePlayAfterInterrupt);
+    const ok = await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId }, { silentToast: true });
+    if (!ok) return;
+    state.minimizedInterruptId = '';
+    state.autopilotPaused = false;
+    state.autopilotPausedByInterrupt = false;
+    const stillPending = state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0;
+    const alive = !state.bundle || !state.bundle.overview || state.bundle.overview.alive !== false;
+    if (shouldResume && !stillPending && alive) {
+      state.resumePlayAfterInterrupt = false;
+      startAutoPlay();
+    }
+  } finally {
+    resolveInterruptInFlight = false;
   }
 }
 
@@ -2826,6 +2864,11 @@ export async function openMainMenu() {
   if (!el) return;
   state.mainMenuOpen = true;
   el.classList.remove('hidden');
+  // SA-43: Never allow top-layer <dialog> interrupts or death modals to trap clicks over Main Menu
+  const intrDlg = $('dlg-interrupt');
+  if (intrDlg && intrDlg.open) intrDlg.close();
+  const deathDlg = $('dlg-death');
+  if (deathDlg && deathDlg.open) deathDlg.close();
   const menuOpts = (wk, hof) => ({
     weekly: wk,
     hof: Array.isArray(hof) ? hof : ((hof && (hof.items || hof.lives)) || []),

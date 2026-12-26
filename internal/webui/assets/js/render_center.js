@@ -40,7 +40,7 @@ import {
 
 function buildAvailabilityMap() {
   const map = new Map();
-  const hub = state && state.actionsHub;
+  const hub = state && (state.actionsHubData || state.actionsHub);
   if (hub && Array.isArray(hub.items)) {
     for (const it of hub.items) {
       if (it && it.cmd_type) map.set(it.cmd_type, it);
@@ -245,7 +245,9 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
     }
   }
 
-  if (isMinimized) {
+  const mmEl = $('main-menu-overlay');
+  const mainMenuVisible = Boolean(state.mainMenuOpen || (mmEl && !mmEl.classList.contains('hidden')));
+  if (isMinimized || mainMenuVisible) {
     if (dlg.open) dlg.close();
   } else if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore if another modal is transitioning */ }
@@ -3333,7 +3335,15 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
       const availMap = buildAvailabilityMap();
       const childHeirs = heirs.filter((h) => h && (h.is_child === true || String(h.relation_kind || '').toLowerCase() === 'child'));
       const pf = (state.bundle && state.bundle.portfolio) || {};
-      const cashReserveMinor = Number((pf.total_cash_reserve && pf.total_cash_reserve.minor_units) || 0);
+      const ov = (state.bundle && state.bundle.overview) || {};
+      const cashReserveMinor = Math.max(
+        Number((pf.total_cash_reserve && pf.total_cash_reserve.minor_units) || 0),
+        Number((ov.cash_local && ov.cash_local.minor_units) || 0),
+      );
+      const foundationMinMinor = Number((m.foundation_min_local && m.foundation_min_local.minor_units) || 25000000);
+      const hasHubAvail = Boolean(state && (state.actionsHubData || state.actionsHub));
+      const donateHasHub = hasHubAvail && availMap.has('donate_charity');
+      const foundationHasHub = hasHubAvail && availMap.has('create_foundation');
       const childTrustBtn = childHeirs.length
         ? gatedActionButton({
             cmd: 'create_child_trust',
@@ -3347,18 +3357,18 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
       const donateBtn = gatedActionButton({
         cmd: 'donate_charity',
         label: ru ? 'Пожертвовать $5K' : 'Donate Charity $5K',
-        availabilityMap: availMap,
-        status: cashReserveMinor >= 500000 ? '' : 'need_cash',
+        availabilityMap: donateHasHub ? availMap : null,
+        status: donateHasHub ? '' : (cashReserveMinor >= 500000 ? 'available' : 'need_cash'),
         reason: ru ? 'Требуется не менее $5,000 наличными' : 'Requires at least $5,000 liquid cash',
         attrs: 'data-est-cmd="donate_charity"',
       });
       const foundationBtn = gatedActionButton({
         cmd: 'create_foundation',
         label: ru ? 'Частный фонд $250K' : 'Create Foundation $250K',
-        availabilityMap: availMap,
-        status: cashReserveMinor >= 25000000 ? '' : 'need_cash',
+        availabilityMap: foundationHasHub ? availMap : null,
+        status: foundationHasHub ? '' : (cashReserveMinor >= foundationMinMinor ? 'available' : 'need_cash'),
         reason: ru ? 'Требуется не менее $250,000 ликвидных средств' : 'Requires at least $250,000 liquid cash',
-        attrs: 'data-est-cmd="create_foundation"',
+        attrs: `data-est-cmd="create_foundation" data-foundation-min="${esc(String(foundationMinMinor))}"`,
       });
 
       el.innerHTML = `
@@ -3406,7 +3416,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
           } else if (cmd === 'donate_charity') {
             onApply('donate_charity', { amount: 500000, cause: 'education' });
           } else if (cmd === 'create_foundation') {
-            onApply('create_foundation', { amount: 25000000, focus: 'education' });
+            onApply('create_foundation', { amount: Number(btn.dataset.foundationMin || 25000000), focus: 'education' });
           }
         });
       });
@@ -3703,7 +3713,7 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
   body.innerHTML = `
     <div class="life-card-preview">${cardSVG}</div>
     <div class="action-row">
-      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку SVG' : 'Download Life Card SVG')}</button>
+      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
       <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
       <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
     </div>
