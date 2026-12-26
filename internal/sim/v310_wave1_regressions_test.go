@@ -489,6 +489,13 @@ func TestV310SYS04FXProgressRingsNPCGenderAndWireDTOs(t *testing.T) {
 			t.Fatalf("PT-13/PT-44: dingbat leaked in trophy %q progress: %q", tr.ID, tr.Progress)
 		}
 	}
+	twDTO, _ := eng.WireQueryGenericView("ru", "query.trophy_wall", nil)
+	if len(twDTO.Items) == 0 {
+		t.Fatal("PT-44: empty query.trophy_wall wire DTO")
+	}
+	if _, ok := twDTO.Items[0]["progress_pct"]; !ok {
+		t.Fatalf("PT-44: query.trophy_wall wire item missing progress_pct: %+v", twDTO.Items[0])
+	}
 	blDTO, _ := eng.WireQueryGenericView("ru", "query.bucket_list", nil)
 	if len(blDTO.Items) == 0 {
 		t.Fatal("PT-44: empty query.bucket_list")

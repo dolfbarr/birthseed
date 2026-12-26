@@ -93,7 +93,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     // 3. Toggling Autopilot ON auto-starts Play and visibly advances multiple months through interrupts without stalling!
     const monthBeforeAuto = await getCurrentMonth(page);
     await page.locator('#btn-autopilot').click();
-    await expect(page.locator('#btn-autopilot')).toHaveClass(/cmd-primary/, { timeout: 5_000 });
+    await expect(page.locator('#btn-autopilot')).toHaveClass(/is-autopilot-active/, { timeout: 5_000 });
     await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
 
     await expect.poll(async () => {
@@ -109,7 +109,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     // Stop Play FIRST so turning Autopilot off at 16x cannot race with an incoming Decision Interrupt!
     await pausePlaySafely(page);
     await page.locator('#btn-autopilot').click();
-    await expect(page.locator('#btn-autopilot')).not.toHaveClass(/cmd-primary/, { timeout: 5_000 });
+    await expect(page.locator('#btn-autopilot')).not.toHaveClass(/is-autopilot-active/, { timeout: 5_000 });
   });
 
   test('Save button, + Note modal, Chronicle bookmarking & infinite scroll, clickable footer shortcuts, and modal backdrop dismissal', async ({ page }) => {
@@ -123,12 +123,13 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await expect(page.locator('#lbl-save')).toHaveText(/Saved|Сохранено/, { timeout: 8_000 });
     await assertNoRawErrorsOrCodes(page, 'After Save');
 
-    // Advance a few months so Chronicle has multiple entries.
-    await page.locator('#btn-step-12').click();
-    await page.waitForTimeout(300);
+    // Advance a few months so Chronicle has multiple entries (#btn-step-12 removed per PT-46).
+    await expect(page.locator('#btn-step-12')).toHaveCount(0);
+    await page.locator('#btn-step-3').click();
+    await page.waitForTimeout(450);
     await dismissInterruptIfOpen(page);
-    await page.locator('#btn-step-12').click();
-    await page.waitForTimeout(300);
+    await page.locator('#btn-step-3').click();
+    await page.waitForTimeout(450);
     await dismissInterruptIfOpen(page);
 
     // 2. Open Chronicle: verify zero legacy inline #chron-note-input or #btn-chron-more, and present sentinel.

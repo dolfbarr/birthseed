@@ -1564,7 +1564,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.23.1</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.1.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

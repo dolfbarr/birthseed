@@ -2927,12 +2927,10 @@ export function openBusinessLaunchModal() {
 export async function submitBusinessLaunchForm() {
   const ov = (state.bundle && state.bundle.overview) || {};
   const cityId = Number(ov.city_id || 1);
-  const name = (($('biz-launch-name') && $('biz-launch-name').value) || '').trim() || (state.lang === 'ru' ? 'Новое предприятие' : 'New Venture');
   const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
   const capUSD = Math.max(5000, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
   const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
   const ok = await applyCommand('start_business', {
-    name,
     city_id: cityId,
     sector_id: sector,
     seed_capital: Math.round(capUSD * 100),

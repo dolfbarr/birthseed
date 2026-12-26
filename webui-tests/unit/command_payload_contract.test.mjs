@@ -54,29 +54,75 @@ function collectRegisteredSimCommands() {
 
 function extractStaticCommandCalls(jsSrc, fileName) {
   const calls = [];
-  const re = /\b(?:onApply|applyCommand)\(\s*'([^']+)'\s*,\s*(\{[\s\S]{0,400}?\})/g;
+  const re = /\b(?:onApply|applyCommand|queuePlannedAction)\(\s*'([^']+)'\s*,\s*(\{[\s\S]{0,400}?\})/g;
   let m;
   while ((m = re.exec(jsSrc))) {
     const cmd = m[1];
     const rawObj = m[2];
+    // Skip nested objects containing another `{` inside that aren't simple literals (still extract top-level keys safely)
     const lineNum = jsSrc.slice(0, m.index).split('\n').length;
     const keys = [];
-    const keyRe = /(?:^|[{,\s])([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g;
-    let km;
-    while ((km = keyRe.exec(rawObj))) {
-      keys.push(km[1]);
-    }
-    // Also detect shorthand property names like `{ preset }` or `{ step, target_gender }`
-    const cleaned = rawObj.slice(1, -1).replace(/['"][^'"]*['"]/g, '');
-    for (const part of cleaned.split(',')) {
-      const trimmed = part.trim();
-      if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(trimmed) && !keys.includes(trimmed)) {
-        keys.push(trimmed);
+    const literalStringValues = {};
+    // Parse top-level properties by scanning depth 0 inside `{ ... }`
+    const inner = rawObj.slice(1, -1);
+    let depth = 0;
+    let inStr = null;
+    let cur = '';
+    const parts = [];
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i];
+      if (inStr) {
+        if (ch === '\\') { cur += ch + (inner[i + 1] || ''); i++; continue; }
+        if (ch === inStr) inStr = null;
+        cur += ch;
+        continue;
+      }
+      if (ch === '\'' || ch === '"' || ch === '`') { inStr = ch; cur += ch; continue; }
+      if (ch === '{' || ch === '[' || ch === '(') depth++;
+      else if (ch === '}' || ch === ']' || ch === ')') depth = Math.max(0, depth - 1);
+      if (ch === ',' && depth === 0) {
+        parts.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
       }
     }
-    calls.push({ cmd, keys, rawObj, file: fileName, line: lineNum });
+    if (cur.trim()) parts.push(cur.trim());
+
+    for (const part of parts) {
+      if (!part || part.startsWith('...')) continue;
+      const kv = /^([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*([\s\S]+)$/.exec(part);
+      if (kv) {
+        const k = kv[1];
+        const v = kv[2].trim();
+        if (!keys.includes(k)) keys.push(k);
+        const litStr = /^['"]([^'"]*)['"]$/.exec(v);
+        if (litStr) {
+          literalStringValues[k] = litStr[1];
+        }
+      } else if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(part)) {
+        if (!keys.includes(part)) keys.push(part);
+      }
+    }
+    calls.push({ cmd, keys, literalStringValues, rawObj, file: fileName, line: lineNum });
   }
   return calls;
+}
+
+function collectCommandCatalogEnums() {
+  // Also parse supplemental runtime enum lists in internal/sim/wire_bridge.go / commands_*.go (PT-58)
+  const extra = new Map();
+  const bridgePath = path.join(ROOT, 'internal/sim/wire_bridge.go');
+  if (fs.existsSync(bridgePath)) {
+    const src = fs.readFileSync(bridgePath, 'utf8');
+    // Match canonical enum slices if present
+    const re = /Cmd([A-Za-z0-9_]+)\s*:\s*map\[string\]\[\]string\{([\s\S]*?)\}/g;
+    let m;
+    while ((m = re.exec(src))) {
+      extra.set(m[1], m[2]);
+    }
+  }
+  return extra;
 }
 
 test('command_payload_contract: every static onApply/applyCommand target exists in Go sim registry', () => {
@@ -103,6 +149,67 @@ test('command_payload_contract: every static onApply/applyCommand target exists 
 
   assert.ok(totalCalls.length >= 40, `expected >=40 static command calls, found ${totalCalls.length}`);
   assert.deepEqual(unknownCmds, [], `unregistered command names found: ${unknownCmds.join(', ')}`);
+});
+
+test('CI Gate 9: every static onApply/applyCommand/queuePlannedAction payload field & enum literal matches command_schema_gen.go', () => {
+  const schemaSrc = fs.readFileSync(SCHEMA_GO_PATH, 'utf8');
+  const schemas = parseGeneratedCommandSchemas(schemaSrc);
+  collectCommandCatalogEnums();
+
+  const jsFiles = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
+  const unknownFields = [];
+  const invalidEnums = [];
+
+  for (const fname of jsFiles) {
+    const src = fs.readFileSync(path.join(JS_DIR, fname), 'utf8');
+    const calls = extractStaticCommandCalls(src, fname);
+    for (const call of calls) {
+      if (call.cmd === '__save_prefs__') continue;
+      const fieldSpecs = schemas.get(call.cmd);
+      if (!fieldSpecs || fieldSpecs.length === 0) continue;
+
+      const byName = new Map(fieldSpecs.map((f) => [f.name, f]));
+      for (const k of call.keys) {
+        if (!byName.has(k)) {
+          unknownFields.push(`${call.file}:${call.line} ${call.cmd} -> unknown field '${k}' (allowed: ${[...byName.keys()].join(', ')})`);
+        }
+      }
+      for (const [k, val] of Object.entries(call.literalStringValues)) {
+        const spec = byName.get(k);
+        if (spec && spec.enumVals && spec.enumVals.length > 0 && val !== '') {
+          if (!spec.enumVals.includes(val)) {
+            invalidEnums.push(`${call.file}:${call.line} ${call.cmd}.${k}='${val}' not in [${spec.enumVals.join(', ')}]`);
+          }
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(unknownFields, [], `CI Gate 9 unknown payload fields:\n${unknownFields.join('\n')}`);
+  assert.deepEqual(invalidEnums, [], `CI Gate 9 invalid enum literals:\n${invalidEnums.join('\n')}`);
+});
+
+test('CI Gate 9 (PT-51 / PT-32 / PT-33): banned broken payloads never reappear in WebUI JS', () => {
+  const readJS = (f) => fs.readFileSync(path.join(JS_DIR, f), 'utf8');
+  const profileJS = readJS('render_profile.js');
+  const powerJS = readJS('render_power.js');
+  const centerJS = readJS('render_center.js');
+
+  // PT-51: update_routine_habits must use 0..100 integer scale (50/80/95), never 0.5/0.8/1.0
+  assert.doesNotMatch(profileJS, /update_routine_habits'[\s\S]{0,120}\b(?:0\.5|0\.8|1\.0)\b/);
+
+  // PT-51: render_power must never send invalid syndicate enums or literal 'latest'
+  assert.doesNotMatch(powerJS, /archetype:\s*'smuggling'/);
+  assert.doesNotMatch(powerJS, /archetype:\s*'cyber_fraud'/);
+  assert.doesNotMatch(powerJS, /racket_id:\s*'protection'/);
+  assert.doesNotMatch(powerJS, /conviction_id:\s*'latest'/);
+
+  // PT-32: World Atlas must never pass raw country ISO3 to take_language_course or target_iso3 to take_vacation
+  assert.doesNotMatch(centerJS, /take_language_course'[\s\S]{0,100}language_id:\s*(?:iso|sel\.iso3|'[A-Z]{3}')/);
+  assert.doesNotMatch(centerJS, /take_vacation'[\s\S]{0,100}target_iso3:/);
+
+  // Wave 3A/3B integration: never call non-existent modern:reproduction_action
+  assert.doesNotMatch(centerJS, /'modern:reproduction_action'/);
 });
 
 test('command_payload_contract: all 8 previously failing desktop buttons send exact Go schema fields', () => {

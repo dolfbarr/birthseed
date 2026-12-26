@@ -699,10 +699,10 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			tier := modern.EffectiveUnionTierForCity(iso, tgt.CapitalDefID)
 			if tier != modern.UnionMarriageEqual && tier != modern.UnionCivilUnion {
 				return ActionPlan{}, &ActionBlockedError{
-				Status:    wire.ActionStatusBlocked,
-				PrereqKey: "modern.prereq.asylum_safe_destination",
-				Detail:    "asylum_destination_unsafe",
-			}
+					Status:    wire.ActionStatusBlocked,
+					PrereqKey: "modern.prereq.asylum_safe_destination",
+					Detail:    "asylum_destination_unsafe",
+				}
 			}
 		}
 		resScale := resCC.CPIIndex / max(state.RedenomFactor[resCC.Currency], 1.0)

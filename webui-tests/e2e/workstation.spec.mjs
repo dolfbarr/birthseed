@@ -94,7 +94,7 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('#tab-life').click();
     await page.locator('[data-life-sub="profile"]').click();
     await expect(page.locator('#life-content')).toContainText('Romantic & Sexual Orientation', { timeout: 10_000 });
-    await page.locator('#bt-reflection-details summary').click();
+    await page.locator('#btn-open-bt-reflection').click();
     await page.locator('input[name="bt_pair_0"][value="1"]').check();
     await page.locator('input[name="bt_pair_3"][value="1"]').check();
     await page.locator('#btn-bt-submit').click();
@@ -103,8 +103,10 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await expect(page.locator('#creative-studio-panel')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#inventor-lab-panel')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#sports-career-panel')).toBeVisible({ timeout: 10_000 });
-    await page.locator('#creative-studio-panel [data-creator-policy="casual"]').click();
-    await expect(page.locator('#creative-studio-panel [data-creator-policy="casual"]')).toHaveClass(/cmd-primary/, { timeout: 10_000 });
+    await page.locator('#btn-open-creator-modal').click();
+    await expect(page.locator('#dlg-career-modal')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#dlg-career-modal [data-creator-policy="casual"]').click();
+    await expect(page.locator('#dlg-career-modal')).toBeHidden({ timeout: 5_000 });
     await page.locator('[data-life-sub="education"]').click();
     await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
     await page.locator('[data-life-sub="health"]').click();
@@ -126,12 +128,11 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('[data-money-sub="businesses"]').click();
     await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 10_000 });
 
-    // Group 4: World -> Unified World Atlas (186-Country Vector Map), Planners, World News
+    // Group 4: World -> Unified World Atlas (186-Country Vector Map), World News (Planners retired per PT-64)
     await page.locator('#tab-world').click();
     await expect(page.locator('#world-content .viz-svg-map')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#world-content .viz-svg-map .map-country').first()).toBeVisible({ timeout: 10_000 });
-    await page.locator('[data-world-sub="planners"]').click();
-    await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-world-sub="planners"]')).toHaveCount(0);
     await page.locator('[data-world-sub="news"]').click();
     await expect(page.locator('#world-content')).not.toBeEmpty({ timeout: 10_000 });
 

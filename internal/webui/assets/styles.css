@@ -1647,7 +1647,6 @@ table.data-table .cmd-btn {
 .map-micro { cursor: pointer; transition: r 120ms ease, filter 120ms ease; }
 .map-micro:hover, .map-micro:focus-visible { filter: brightness(1.14); outline: none; }
 .viz-svg-dag { display: block; width: 100%; height: auto; }
-.map-pin { cursor: pointer; }
 
 .svg-legend-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .leg-item { display: inline-flex; align-items: center; gap: 5px; }
@@ -1748,8 +1747,7 @@ table.data-table .cmd-btn {
   margin-bottom: 10px;
 }
 
-.chronicle-list,
-.chron-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.chronicle-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .chron-year-divider {
   display: flex;
   align-items: center;
@@ -1785,7 +1783,6 @@ table.data-table .cmd-btn {
   font-size: 0.96rem;
 }
 .chron-row-note { border-left: 3px solid var(--accent); }
-.chron-row-news { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: start; }
 .chron-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
 .chron-meta-line { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted-2); }
 .chron-date { font-family: var(--font-mono); color: var(--muted-2); font-size: 0.82rem; }
@@ -1918,15 +1915,6 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   position: relative;
   height: 8px;
   overflow: visible;
-}
-.cap-tick {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  background: var(--text);
-  border-radius: 1px;
-  pointer-events: none;
 }
 
 .vital-rems { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
@@ -2450,7 +2438,6 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   .bottombar { height: auto; flex-wrap: wrap; padding: 6px 10px; }
   .footer-shortcuts { flex-wrap: wrap; }
   .kpi-strip-4 { grid-template-columns: minmax(0, 1fr); }
-  .chron-row-news { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 
 /* Integrated Electron Window Controls inside Single 48px Header (UP-03 / PT-37: folder icon moved to Save/Load) */
@@ -2539,11 +2526,8 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .typology-layout { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: start; margin-top: 8px; }
 .emblem-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .emblem-box svg { width: 120px; height: 120px; display: block; }
-.emblem-28 { width: 28px; height: 28px; display: inline-flex; flex-shrink: 0; }
-.emblem-28 svg { width: 28px; height: 28px; }
 .emblem-24 { width: 22px; height: 22px; display: inline-flex; flex-shrink: 0; vertical-align: middle; margin-right: 4px; }
 .emblem-24 svg { width: 22px; height: 22px; }
-.kin-row-name { display: inline-flex; align-items: center; min-width: 0; }
 .typology-axes-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .axis-bar-block { display: flex; flex-direction: column; gap: 3px; }
 .axis-track { position: relative; height: 7px; border-radius: 9999px; background: var(--surface-3); overflow: visible; }
@@ -2583,12 +2567,11 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .rhythm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 8px; }
 .rhythm-row { display: grid; grid-template-columns: 122px 1fr 28px; align-items: center; gap: 8px; }
 .rhythm-row input[type="range"] { width: 100%; accent-color: var(--accent); }
-.goal-builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; }
 @container (max-width: 580px) {
   .rhythm-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
-  .rhythm-grid, .goal-builder-grid { grid-template-columns: 1fr; }
+  .rhythm-grid { grid-template-columns: 1fr; }
 }
 
 /* --- Phase 4 Primitives, Overlays, Popovers, Main Menu, Save/Load, Vitals Inspector & Regime Banner --- */
@@ -2993,12 +2976,9 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 /* Semantic Utility Classes (Eliminating Static Inline style= per UP-19) */
 .u-pointer { cursor: pointer; }
 .u-center { text-align: center; }
-.u-mb-sm { margin-bottom: 8px; }
-.u-mw-110 { max-width: 110px; }
 .u-mw-180 { max-width: 180px; }
 .u-mw-340 { max-width: 340px; }
 .u-mw-96 { max-width: 96px; }
-.u-w-68 { width: 68px; }
 .u-flex-between { justify-content: space-between; align-items: center; }
 .u-dot-mr { margin-right: 5px; }
 .leg-dot-pos { background: var(--positive); }
@@ -3073,7 +3053,6 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .trait-tip-chip { display: inline-flex; align-items: center; gap: 4px; }
 .conscription-card { border-color: var(--warning-border); background: var(--warning-bg); }
 .detention-card { border-color: var(--negative-border); background: var(--negative-bg); }
-.auto-invest-hero { border-color: var(--accent); background: var(--surface); }
 .mkt-mini-spark { display: block; }
 
 /* 5B Cashflow Sankey, Tax Drawer & Balance Donut (UP-18 / UP-24 / UP-80 / UP-81 / AUD-UI-03) */
@@ -3082,7 +3061,6 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .sankey-node-lbl { font-size: 11px; font-weight: 600; fill: var(--text); }
 .sankey-node-val,
 .sankey-num { font-size: 10px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--muted); }
-.sankey-col-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; fill: var(--muted-2); }
 .tax-drawer-well {
   margin-top: 10px;
   padding: 12px 14px;
@@ -3111,14 +3089,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 }
 .donut-zero-footnote { margin-top: 8px; font-size: 0.80rem; color: var(--muted); }
 
-/* 5C World Atlas Exposure, SVG Family Tree, Social Priority, Coalition & Heir Bars */
-.world-exposure-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
+/* 5C World Atlas, SVG Family Tree, Social Priority, Coalition & Heir Bars */
 .selected-row { background: var(--selected-bg); }
 .ftree-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .ftree-viewport {
@@ -3239,8 +3210,19 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .planned-queue-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .auto-invest-summary { border-color: var(--border); background: var(--surface); margin-top: 10px; }
 .auto-invest-summary.is-active { border-color: var(--accent); }
-.fp-action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.fp-action-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.ftree-band-hdr { pointer-events: none; }
+.ftree-ex-line { stroke-linecap: round; opacity: 0.78; }
+.contact-card { display: flex; flex-direction: column; gap: 6px; }
+.pack-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.schema-field { display: flex; flex-direction: column; gap: 4px; }
+.replay-report { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); }
+.replay-report.is-ok { border-color: var(--positive-border); background: var(--positive-bg); }
+.replay-report.is-err { border-color: var(--negative-border); background: var(--negative-bg); }
+.settings-scroll-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.settings-pane { display: flex; flex-direction: column; gap: 12px; }
+.studio-adv-summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--muted); }
+.launch-mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.notif-drawer { display: flex; flex-direction: column; }
 .secrets-count-badge {
   display: inline-flex;
   align-items: center;

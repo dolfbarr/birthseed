@@ -67,12 +67,15 @@ function ensureDynamicDialog(id, title, sizeClass = 'modal-narrow') {
     document.body.appendChild(dlg);
   }
   if (!dlg || typeof dlg.showModal !== 'function') return null;
-  const titleEl = (dlg.querySelector && dlg.querySelector(`#${id}-title`)) || document.getElementById(`${id}-title`);
+  const titleEl = (dlg.querySelector && (dlg.querySelector(`#${id}-title`) || dlg.querySelector('.modal-title-text'))) || document.getElementById(`${id}-title`);
   if (titleEl) titleEl.textContent = title;
-  const body = (dlg.querySelector && dlg.querySelector(`#${id}-body`)) || document.getElementById(`${id}-body`) || dlg;
+  const body = (dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector('.modal-body'))) || document.getElementById(`${id}-body`) || dlg;
   if (dlg.querySelectorAll) {
     dlg.querySelectorAll('[data-close]').forEach((b) => {
-      b.addEventListener('click', () => dlg.close());
+      if (!b.dataset || !b.dataset.closeBound) {
+        if (b.dataset) b.dataset.closeBound = '1';
+        b.addEventListener('click', () => dlg.close());
+      }
     });
   }
   return { dlg, body };
@@ -337,7 +340,13 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
   });
   const fireBtn = wrap.querySelector('#btn-open-fire-calc');
   if (fireBtn) {
-    fireBtn.addEventListener('click', () => openFIRECalculatorModal(extra.fireData || null));
+    fireBtn.addEventListener('click', () => {
+      if (typeof extra.onOpenFireCalculator === 'function') {
+        extra.onOpenFireCalculator();
+        return;
+      }
+      openFIRECalculatorModal(extra.fireData || null);
+    });
   }
   const taxToggle = wrap.querySelector('#btn-tax-drawer-toggle');
   if (taxToggle) {
@@ -377,9 +386,10 @@ export function openCreditActionModal(mode, ctx, onApply) {
     if (ctx.helocPropId > 0) facilities.push({ id: 'draw_heloc', label: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)' });
     if (ctx.age >= 65 && ctx.helocPropId > 0) facilities.push({ id: 'reverse_mortgage', label: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)' });
   } else {
+    const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
     facilities.push({ id: 'repay_credit_line', label: ru ? 'Погасить кредитную линию' : 'Repay Personal Credit Line' });
     if (ctx.canSbloc) facilities.push({ id: 'repay_sbloc', label: ru ? 'Погасить кредит под портфель' : 'Repay Portfolio Line (SBLOC)' });
-    if (ctx.helocPropId > 0) facilities.push({ id: 'repay_heloc', label: ru ? 'Погасить кредит под залог жилья' : 'Repay Home Equity Line (HELOC)' });
+    if (helocLoan && Number(helocLoan.loan_id) > 0) facilities.push({ id: 'repay_heloc', label: ru ? 'Погасить кредит под залог жилья' : 'Repay Home Equity Line (HELOC)' });
     (ctx.loans || []).forEach((ln) => {
       facilities.push({ id: `loan:${ln.loan_id}`, label: `${ru ? 'Досрочно: ' : 'Prepay: '}${resolveText(ln.label || humanizeEnum(ln.loan_kind), '')} (${formatMoney(ln.remaining)})` });
     });
@@ -424,7 +434,11 @@ export function openCreditActionModal(mode, ctx, onApply) {
       else if (fac === 'draw_sbloc') onApply('draw_sbloc', { amount: amtMinor });
       else if (fac === 'repay_sbloc') onApply('repay_sbloc', { amount: amtMinor });
       else if (fac === 'draw_heloc' && ctx.helocPropId > 0) onApply('modern:cmd:draw_heloc', { property_id: ctx.helocPropId, amount: amtMinor });
-      else if (fac === 'repay_heloc' && ctx.helocPropId > 0) onApply('modern:cmd:repay_heloc', { property_id: ctx.helocPropId, amount: amtMinor });
+      else if (fac === 'repay_heloc') {
+        const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
+        const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
+        if (helocLoanId > 0) onApply('modern:cmd:repay_heloc', { loan_id: helocLoanId, amount: amtMinor });
+      }
       else if (fac === 'reverse_mortgage') onApply('open_reverse_mortgage', { property_id: ctx.helocPropId || 0 });
       else if (fac.startsWith('loan:')) onApply('prepay_loan', { loan_id: Number(fac.slice(5)), amount: amtMinor });
       dlg.close();

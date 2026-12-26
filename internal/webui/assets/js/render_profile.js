@@ -143,12 +143,15 @@ function ensureDynamicDialog(id, title, sizeClass = 'modal-narrow') {
     document.body.appendChild(dlg);
   }
   if (!dlg || typeof dlg.showModal !== 'function') return null;
-  const titleEl = (dlg.querySelector && dlg.querySelector(`#${id}-title`)) || document.getElementById(`${id}-title`);
+  const titleEl = (dlg.querySelector && (dlg.querySelector(`#${id}-title`) || dlg.querySelector('.modal-title-text'))) || document.getElementById(`${id}-title`);
   if (titleEl) titleEl.textContent = title;
-  const body = (dlg.querySelector && dlg.querySelector(`#${id}-body`)) || document.getElementById(`${id}-body`) || dlg;
+  const body = (dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector('.modal-body'))) || document.getElementById(`${id}-body`) || dlg;
   if (dlg.querySelectorAll) {
     dlg.querySelectorAll('[data-close]').forEach((b) => {
-      b.addEventListener('click', () => dlg.close());
+      if (!b.dataset || !b.dataset.closeBound) {
+        if (b.dataset) b.dataset.closeBound = '1';
+        b.addEventListener('click', () => dlg.close());
+      }
     });
   }
   return { dlg, body };
@@ -397,11 +400,9 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         <div class="kv-row divider-top"><span class="muted">${esc(t('prof.heritage'))}</span><span>${esc(resolveText(m.heritage_inline || m.nationality, '—'))}</span></div>
         <div class="kv-row" id="profile-belief-row">
           <span class="muted">${esc(t('prof.belief'))}</span>
-          <span class="footer-btn-group">
-            <span class="bold">${esc(resolveText(m.belief_summary || m.religion_label, '—'))}</span>
-            ${beliefBtnHTML}
-          </span>
+          <span class="bold">${esc(resolveText(m.belief_summary || m.religion_label, '—'))}</span>
         </div>
+        ${beliefBtnHTML ? `<div class="action-row">${beliefBtnHTML}</div>` : ''}
         ${m.church_tax_notice ? `
           <div class="kv-row"><span class="warn small-note">${esc(resolveText(m.church_tax_notice, ''))}</span>
           ${m.can_church_tax_opt_out && age >= 16 ? `<button class="cmd-btn" data-prof-act="opt_out_church_tax" type="button">${esc(t('prof.opt_out_church'))}</button>` : ''}</div>` : ''}
@@ -2495,8 +2496,8 @@ export function openSocialActionModal(kind, m, partner, onApply) {
         <label class="field-label" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
           <select id="wedding-tier-sel" class="select-input">
             <option value="courthouse">${esc(ru ? 'ЗАГС / Скромная регистрация' : 'Courthouse / Intimate')}</option>
-            <option value="standard" selected>${esc(ru ? 'Семейное торжество' : 'Classic Celebration')}</option>
-            <option value="grand">${esc(ru ? 'Пышная свадьба' : 'Grand Gala Wedding')}</option>
+            <option value="modest" selected>${esc(ru ? 'Семейное торжество' : 'Classic Celebration')}</option>
+            <option value="lavish">${esc(ru ? 'Пышная свадьба' : 'Grand Gala Wedding')}</option>
           </select>
         </label>
         <label class="schema-field-inline"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
@@ -2509,9 +2510,9 @@ export function openSocialActionModal(kind, m, partner, onApply) {
     const wedBtn = body.querySelector('#btn-wedding-submit');
     if (wedBtn && onApply) {
       wedBtn.addEventListener('click', () => {
-        const ceremony_tier = (body.querySelector('#wedding-tier-sel') || {}).value || 'standard';
+        const wedding_tier = (body.querySelector('#wedding-tier-sel') || {}).value || 'modest';
         const prenup = Boolean(body.querySelector('#wedding-prenup-chk') && body.querySelector('#wedding-prenup-chk').checked);
-        onApply('social_action', { target_id: Number(partner.person_id || partner.entity_id || 0), kind: 'marry', ceremony_tier, prenup });
+        onApply('marry', { target_id: Number(partner.person_id || partner.entity_id || 0), wedding_tier, prenup });
         dlg.close();
       });
     }
@@ -2543,7 +2544,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 }
 
 // E. Detailed Person / NPC Dossier Modal (#dlg-person-detail · PT-22 / PT-43)
-export function renderPersonDossierModal(detailData, onApply) {
+export function renderPersonDossierModal(detailData, onApply, extra = {}) {
   const dlg = $('dlg-person-detail');
   const body = $('person-detail-modal-body');
   const titleEl = $('dlg-person-detail-title');
@@ -2665,6 +2666,10 @@ export function renderPersonDossierModal(detailData, onApply) {
   if (fpBtn) {
     fpBtn.addEventListener('click', () => {
       dlg.close();
+      if (typeof extra.onOpenFamilyPlanning === 'function') {
+        extra.onOpenFamilyPlanning(m);
+        return;
+      }
       const fpm = (state.domainViews && state.domainViews.family_plan && state.domainViews.family_plan.meta) || {};
       openFamilyPlanningModal(fpm, true, onApply, state.lang);
     });
@@ -2921,6 +2926,10 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
   const fpSpotlightBtn = wrap.querySelector('#btn-spotlight-family-plan');
   if (fpSpotlightBtn) {
     fpSpotlightBtn.addEventListener('click', () => {
+      if (typeof extra.onOpenFamilyPlanning === 'function') {
+        extra.onOpenFamilyPlanning(primaryPartner);
+        return;
+      }
       const fpm = (state.domainViews && state.domainViews.family_plan && state.domainViews.family_plan.meta) || {};
       openFamilyPlanningModal(fpm, true, onApply, extra.lang || state.lang);
     });

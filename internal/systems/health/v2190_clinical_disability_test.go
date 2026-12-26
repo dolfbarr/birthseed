@@ -145,3 +145,82 @@ func TestV2190ClinicalDisabilityAndSEIRCoverage(t *testing.T) {
 		t.Fatalf("expected positive McEwen allostatic load accumulated, got %.3f", hcAfter.AllostaticLoad)
 	}
 }
+
+func TestV2190UnpaidClinicalMedicalCollectionsAndPartialCash(t *testing.T) {
+	t.Parallel()
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(219099, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hhPool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	cty := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cty, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3:             "USA",
+		Currency:         "usd",
+		LifeExpectancy:   79.0,
+		HealthcareRegime: modern.HealthRegimeHOP,
+		HouseholdPoolID:  hhPool.ID,
+		GDPPerCapitaUSD:  75_000,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID:        cty.ID,
+		MedianFormalWage: 500_000,
+		CostOfLivingMult: 1.2,
+	})
+	p := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindPerson,
+		Alive: true,
+		BaseStats: map[kernel.StatID]float64{
+			"core:stat:health": 60,
+			"core:stat:stress": 50,
+		},
+	})
+	ws.ActiveActorID = p.ID
+	_ = kernel.SetComponent(p, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:           45,
+		ResidenceCountryID: cty.ID,
+		ResidenceCityID:    city.ID,
+	})
+	_ = kernel.SetComponent(p, reg, modern.CompHealth, modern.HealthComponent{
+		Oncology: &modern.OncologyState{
+			Active:            true,
+			Site:              modern.ScreenColonoscopy,
+			Stage:             modern.OncologyStage2,
+			MonthsInTreatment: 1,
+		},
+		OrganFailure: &modern.OrganFailureState{
+			Organ:                modern.OrganKindKidney,
+			OnDialysis:           true,
+			OnWaitlist:           true,
+			ImmunosuppressActive: true,
+		},
+		Palliative: &modern.PalliativeCareState{
+			TerminalPrognosis: true,
+			ElectedHospice:    true,
+		},
+	})
+	// Seed minimal cash ($50) so partial payment + unpaid collections accrual + multi-tick arrears stacking all execute.
+	_ = ws.Ledger.Transfer(0, hhPool.ID, p.ID, "usd", 5_000, "test:seed", true)
+
+	sys := health.New()
+	bus := kernel.NewEventBus()
+	for tick := kernel.Tick(1); tick <= 3; tick++ {
+		ws.Clock.Tick = tick
+		ctx := &kernel.TickContext{State: ws, Components: reg, Bus: bus}
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("health tick %d: %v", tick, err)
+		}
+	}
+	var medDebt kernel.Amount
+	for _, c := range ws.Contracts.OutflowsForPayer(p.ID) {
+		if c.Kind == health.MedicalCollectionsContractKind {
+			medDebt += c.ArrearsAmount
+		}
+	}
+	if medDebt <= 0 {
+		t.Fatalf("PT-55: expected unpaid clinical bills to accrue into medical_collections contract, got %d", medDebt)
+	}
+}

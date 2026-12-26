@@ -1196,12 +1196,15 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["total_count"] = tw.TotalCount
 		for _, tr := range tw.Trophies {
 			out.Items = append(out.Items, map[string]any{
-				"id":          tr.ID,
-				"title":       tr.Title,
-				"description": tr.Description,
-				"category":    tr.Category,
-				"unlocked":    tr.Unlocked,
-				"progress":    tr.Progress,
+				"id":           tr.ID,
+				"title":        tr.Title,
+				"description":  tr.Description,
+				"category":     tr.Category,
+				"unlocked":     tr.Unlocked,
+				"progress":     tr.Progress,
+				"current":      tr.Current,
+				"target":       tr.Target,
+				"progress_pct": tr.ProgressPct,
 			})
 		}
 

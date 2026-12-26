@@ -869,7 +869,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
       <div class="edu-studio-grid">
         <label class="field-label" for="edu-deg-select"><span>${esc(ru ? '1. Степень / Программа' : '1. Degree Tier')}</span>
           <select id="edu-deg-select" class="select-input">
-            ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''} ${d.eligible === false ? 'disabled' : ''}>${esc(d.label)} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
+            ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''} ${d.eligible === false ? 'disabled' : ''}>${esc(resolveText(d.label, d.tier))} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
           </select>
         </label>
         <label class="field-label" for="edu-major-select"><span>${esc(ru ? '2. Факультет' : '2. Faculty / Major')}</span>
@@ -909,7 +909,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
       ${ineligibleDegrees.length ? `
       <details class="studio-adv-details">
         <summary class="studio-adv-summary">${esc(ru ? `Недоступные пока программы (${ineligibleDegrees.length})` : `Locked Higher Degrees (${ineligibleDegrees.length})`)}</summary>
-        <div class="form-stack">${ineligibleDegrees.map((d) => `<div class="kv-row"><span class="muted">${esc(d.label)}</span><span class="small-note warn">${esc(d.prereq_text || (ru ? 'Требуется предыдущая степень' : 'Requires prior degree'))}</span></div>`).join('')}</div>
+        <div class="form-stack">${ineligibleDegrees.map((d) => `<div class="kv-row"><span class="muted">${esc(resolveText(d.label, d.tier))}</span><span class="small-note warn">${esc(d.prereq_text || (ru ? 'Требуется предыдущая степень' : 'Requires prior degree'))}</span></div>`).join('')}</div>
       </details>` : ''}
       <div class="edu-summary-bar">
         <div class="small-note">
@@ -1285,7 +1285,7 @@ export function openCareerToolsModal(kind, ctx, onApply) {
     const bg = spMeta.board_games || null;
     const fc = spMeta.favorite_club || null;
     if (titleEl) titleEl.textContent = ru ? 'Спортивная карьера, Олимпиада и клубы' : 'Pro Sports, Olympics, Go/Chess & Fandom';
-    const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(d.label)} · ${esc(formatMoney(d.camp_fee))}</option>`).join('');
+    const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(resolveText(d.label, d.id))} · ${esc(formatMoney(d.camp_fee))}</option>`).join('');
     const leagueSel = proLeagues.map((pl) => `<option value="${esc(pl.id)}"${spMeta.pro_team_league_id === pl.id ? ' selected' : ''}>${esc(pl.label)}</option>`).join('');
 
     body.innerHTML = `
@@ -2591,12 +2591,14 @@ export function openFamilyPlanningModal(fpData, partner, onApply) {
   }
 
   const actionsHtml = [
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: m.trying_to_conceive ? (ru ? 'Приостановить попытки' : 'Pause Trying for Baby') : (ru ? 'Планировать беременность' : 'Try for a Baby'), primary: true, availabilityMap: availMap, attrs: 'data-fp-kind="toggle_ttc"' }),
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: ru ? 'Пренатальная подготовка' : 'Prenatal Preparation', availabilityMap: availMap, attrs: 'data-fp-kind="set_prenatal_prep"' }),
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: ru ? 'Усыновление' : 'Start Adoption', availabilityMap: availMap, attrs: 'data-fp-kind="start_adoption"' }),
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: ru ? 'ЭКО (IVF)' : 'Start IVF', availabilityMap: availMap, attrs: 'data-fp-kind="start_ivf"' }),
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: ru ? 'Суррогатное материнство' : 'Surrogacy', availabilityMap: availMap, attrs: 'data-fp-kind="start_surrogacy"' }),
-    gatedActionButton({ cmd: 'modern:reproduction_action', label: ru ? 'Сохранение фертильности' : 'Preserve Fertility', availabilityMap: availMap, attrs: 'data-fp-kind="preserve_fertility"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: m.trying_to_conceive ? (ru ? 'Приостановить попытки' : 'Pause Trying for Baby') : (ru ? 'Планировать беременность' : 'Try for a Baby'), primary: true, availabilityMap: availMap, attrs: 'data-fp-kind="toggle_ttc"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Пренатальная подготовка' : 'Prenatal Preparation', availabilityMap: availMap, attrs: 'data-fp-kind="set_prenatal_prep"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Усыновление' : 'Start Adoption', availabilityMap: availMap, attrs: 'data-fp-kind="start_adoption"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'ЭКО (IVF)' : 'Start IVF', availabilityMap: availMap, attrs: 'data-fp-kind="start_ivf"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Суррогатное материнство' : 'Surrogacy', availabilityMap: availMap, attrs: 'data-fp-kind="start_surrogacy"' }),
+    gatedActionButton({ cmd: 'modern:family_plan', label: ru ? 'Сохранение фертильности' : 'Preserve Fertility', availabilityMap: availMap, attrs: 'data-fp-kind="preserve_fertility"' }),
+    gatedActionButton({ cmd: 'become_foster_parent', label: ru ? 'Приёмная семья' : 'Become Foster Parent', availabilityMap: availMap, attrs: 'data-fp-cmd="become_foster_parent"' }),
+    gatedActionButton({ cmd: 'accept_kinship_guardianship', label: ru ? 'Опека над роднёй' : 'Kinship Guardianship', availabilityMap: availMap, attrs: 'data-fp-cmd="accept_kinship_guardianship"' }),
     ...(onLeave ? [gatedActionButton({ cmd: 'modern:end_parental_leave_early', label: ru ? `Завершить декрет раньше (${formatMonths(leaveMonths, state.lang)})` : `End Parental Leave Early (${formatMonths(leaveMonths, state.lang)})`, availabilityMap: availMap, attrs: 'data-fp-cmd="modern:end_parental_leave_early"' })] : []),
   ].filter(Boolean).join('');
 
@@ -2636,11 +2638,11 @@ export function openFamilyPlanningModal(fpData, partner, onApply) {
     if (!onApply) return;
     const payload = { kind: btn.dataset.fpKind };
     if (partnerId > 0) payload.partner_id = partnerId;
-    await onApply('modern:reproduction_action', payload);
+    await onApply('modern:family_plan', payload);
     if (dlg.open) dlg.close();
   }));
-  body.querySelectorAll('[data-fp-cmd="modern:end_parental_leave_early"]').forEach((btn) => btn.addEventListener('click', async () => {
-    if (onApply) await onApply('modern:end_parental_leave_early', {});
+  body.querySelectorAll('[data-fp-cmd]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (onApply && btn.dataset.fpCmd) await onApply(btn.dataset.fpCmd, {});
     if (dlg.open) dlg.close();
   }));
 
@@ -2701,7 +2703,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           return;
         }
         const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
-        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
+        if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
       }));
       el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
         if (onApply && btn.dataset.bizGlobal === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5000000 });
@@ -2760,7 +2762,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
         return;
       }
       const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
-      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
+      if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
     }));
     if (onApply) {
       el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
@@ -3035,13 +3037,13 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
             <div class="section-header-row">
               <div>
                 <strong class="card-title">${esc(sel.country_name || sel.name)}</strong>
-                <div class="muted small-note">${esc(sel.region || '')}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
+                <div class="muted small-note">${esc(sel.region ? humanizeEnum(sel.region) : '')}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
               </div>
               <span class="pill ${visaToneClass(selVisaTxt)}">${esc(selVisaTxt)}</span>
             </div>
             <div class="inspector-metrics">
               <div class="kv-row"><span class="muted">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</span><span class="num bold">${esc(fmtGDPPerCap(sel))}</span></div>
-              <div class="kv-row"><span class="muted">${esc(ru ? 'Индекс жизни (CoL)' : 'CoL Index')}</span><span class="num bold">${sel.col_index ? Math.round(sel.col_index) : '—'}</span></div>
+              <div class="kv-row"><span class="muted">${esc(ru ? 'Индекс стоимости жизни' : 'CoL Index')}</span><span class="num bold">${sel.col_index ? Math.round(sel.col_index) : '—'}</span></div>
               <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num bold">${selEffTax > 0 ? `${selEffTax.toFixed(1)}%` : '—'}</span></div>
               <div class="kv-row"><span class="muted">${esc(ru ? 'Медицина' : 'Healthcare')}</span><span class="num bold ${selHealth >= 75 ? 'pos' : ''}">${selHealth > 0 ? `${selHealth}/100` : '—'}</span></div>
               <div class="kv-row"><span class="muted">${esc(ru ? 'Безопасность' : 'Safety')}</span><span class="num bold ${selSafety >= 75 ? 'pos' : ''}">${selSafety}/100</span></div>

@@ -193,23 +193,29 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await expect(page.locator('[data-cf-period="ytd"]')).toHaveClass(/seg-active/, { timeout: 5_000 });
     await expect(page.locator('#money-content')).toContainText(/Earned \(YTD\)|Доходы \(С начала года\)|YTD/i, { timeout: 5_000 });
 
-    // 6. Unified World Atlas 8/4 Split + Inspector select foreign country & relocate (zero errors!)
+    // 6. Unified World Atlas 8/4 Split + Inspector select foreign country & open Relocation & Visas modal (PT-63, zero errors!)
     await page.locator('#tab-world').click();
     await expect(page.locator('.world-atlas-grid .viz-svg-map')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.world-atlas-inspector')).toBeVisible({ timeout: 10_000 });
-    if (!(await page.locator('.world-atlas-inspector [data-relocate-iso]').isVisible())) {
+    if (!(await page.locator('.world-atlas-inspector [data-atlas-relocate-modal]').isVisible())) {
       await page.locator('#world-content .viz-svg-map .map-country[data-map-iso="DEU"], #world-content .viz-svg-map .map-country[data-map-iso="JPN"]').first().click();
     }
-    await expect(page.locator('.world-atlas-inspector [data-relocate-iso]')).toBeVisible({ timeout: 8_000 });
-    await page.locator('.world-atlas-inspector [data-relocate-iso]').click();
+    await expect(page.locator('.world-atlas-inspector [data-atlas-relocate-modal]')).toBeVisible({ timeout: 8_000 });
+    await page.locator('.world-atlas-inspector [data-atlas-relocate-modal]').click();
+    await expect(page.locator('#dlg-relocate-country')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-relocate-country')).toBeHidden({ timeout: 5_000 });
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
-    // 7. Live Bug #1: People & Power -> Legacy -> Set Will succeeds cleanly
+    // 7. Live Bug #1: People & Power -> Legacy -> Display-First Set Will modal succeeds cleanly (SYS-02)
     await page.locator('#tab-people').click();
     await page.locator('[data-people-sub="legacy"]').click();
-    const willBtn = page.locator('[data-est-cmd="set_will"]');
+    const willBtn = page.locator('#btn-open-will-modal');
     await expect(willBtn).toBeVisible({ timeout: 10_000 });
     await willBtn.click();
+    await expect(page.locator('#dlg-will-modal')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#btn-save-will-modal').click();
+    await expect(page.locator('#dlg-will-modal')).toBeHidden({ timeout: 5_000 });
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
     // 8. Child Gender (Age 2 -> Boy/Girl, never Man/Woman), zero Bandwidth, zero (Q1)/(Q3) dates
@@ -269,18 +275,16 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
 
     // Advance until an interrupt opens, then verify zero stat spoilers + Minimize -> Inspect tabs -> Reopen (no silent skip!)
     let opened = false;
-    for (let i = 0; i < 10; i++) {
-      await page.locator('#btn-step-boundary').click();
-      await page.waitForTimeout(350);
+    await page.locator('#btn-step-boundary').click();
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(250);
       if (await page.locator('#dlg-interrupt').isVisible()) {
         opened = true;
         break;
       }
-      await page.locator('#btn-step-12').click();
-      await page.waitForTimeout(300);
-      if (await page.locator('#dlg-interrupt').isVisible()) {
-        opened = true;
-        break;
+      const isRunning = await page.locator('#btn-step-boundary').evaluate((el) => el.classList.contains('is-boundary-running'));
+      if (!isRunning) {
+        await page.locator('#btn-step-3').click();
       }
     }
     expect(opened, 'Stepping through life must trigger a Decision Interrupt modal (no silent skip)').toBe(true);
