@@ -317,6 +317,29 @@ func SharesMobilityBloc(citizenships []string, targetISO3 string) (bool, string)
 	return false, ""
 }
 
+// schengenAreaISOs lists the 29 Schengen Area countries granting 90-day visa-free entry
+// to EU Regulation 2018/1806 Annex II passports (SA-58: e.g. Ukraine -> Germany).
+var schengenAreaISOs = map[string]bool{
+	"AUT": true, "BEL": true, "BGR": true, "CHE": true, "CZE": true,
+	"DEU": true, "DNK": true, "ESP": true, "EST": true, "FIN": true,
+	"FRA": true, "GRC": true, "HRV": true, "HUN": true, "ISL": true,
+	"ITA": true, "LIE": true, "LTU": true, "LUX": true, "LVA": true,
+	"MLT": true, "NLD": true, "NOR": true, "POL": true, "PRT": true,
+	"ROU": true, "SVK": true, "SVN": true, "SWE": true,
+}
+
+// schengenVisaExemptPassports lists non-EEA Tier-2/3 passports exempt from short-stay
+// Schengen visas under EU Regulation 2018/1806 Annex II (biometric passports).
+var schengenVisaExemptPassports = map[string]bool{
+	"ALB": true, "ARE": true, "ARG": true, "BHS": true, "BIH": true,
+	"BRA": true, "BRB": true, "CHL": true, "COL": true, "CRI": true,
+	"GEO": true, "GTM": true, "HKG": true, "HND": true, "ISR": true,
+	"MAC": true, "MDA": true, "MEX": true, "MKD": true, "MNE": true,
+	"MUS": true, "MYS": true, "NIC": true, "PAN": true, "PER": true,
+	"PRY": true, "SLV": true, "SRB": true, "SYC": true, "TWN": true,
+	"UKR": true, "URY": true, "VEN": true,
+}
+
 // RequiresTouristVisa reports whether any passport held by the traveler grants short-stay
 // visa-free entry into targetISO3 (returning e-visa/tourist fee USD when a visa is needed,
 // or blocked=true for sanctioned/empty destinations like PRK).
@@ -332,6 +355,13 @@ func RequiresTouristVisa(passports []string, targetISO3 string, targetGDP float6
 	}
 	if sameBloc, _ := SharesMobilityBloc(passports, target); sameBloc {
 		return false, 0, false
+	}
+	if schengenAreaISOs[target] {
+		for _, p := range passports {
+			if schengenVisaExemptPassports[strings.ToUpper(strings.TrimSpace(p))] {
+				return false, 0, false
+			}
+		}
 	}
 
 	bestTier := 4

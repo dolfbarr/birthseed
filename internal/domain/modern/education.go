@@ -846,6 +846,7 @@ type JobSearchBoardInput struct {
 	Charisma          int
 	MobilityImpaired  bool
 	CoachMonths       int
+	PrevBoardIDs      []string
 	RNG               *kernel.RNG
 }
 
@@ -924,9 +925,13 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 		)
 		jitter := 0.0
 		if in.RNG != nil {
-			jitter = in.RNG.Float64() * 6.0
+			jitter = in.RNG.Float64() * 22.0
 		}
-		sc := scoredCandidate{def: c, baseScore: base, boardScore: base + jitter}
+		stalePenalty := 0.0
+		if len(in.PrevBoardIDs) > 0 && slices.Contains(in.PrevBoardIDs, c.ID) {
+			stalePenalty = 18.0
+		}
+		sc := scoredCandidate{def: c, baseScore: base, boardScore: base + jitter - stalePenalty}
 		fallback = append(fallback, sc)
 		if in.TargetTrack != "" && careerTrackOf(c) != in.TargetTrack {
 			continue

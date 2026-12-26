@@ -2281,6 +2281,18 @@ strings:
     text: "Focus on schoolwork and hobbies"
   modern.story.bereavement.choice_work_unemployed:
     text: "Keep busy with daily routines and plans"
+  modern.rel_side.maternal:
+    text: "maternal"
+  modern.rel_side.paternal:
+    text: "paternal"
+  modern.bw_cap.base:
+    text: "Base monthly capacity"
+  modern.bw_cap.willpower:
+    text: "Willpower ({{.Val}}/20)"
+  modern.bw_cap.mobility:
+    text: "Mobility trait penalty"
+  modern.bw_cap.copd:
+    text: "Chronic COPD penalty"
   modern.story.stress_break_1.title:
     text: "Breaking Point"
   modern.story.stress_break_1.body:
@@ -3190,7 +3202,7 @@ strings:
   modern.hobby.tier.casual:
     text: "Casual Club"
   modern.hobby.tier.competitive:
-    text: "Youth / Comp Team"
+    text: "Club / Regional League"
   modern.hobby.tier.elite:
     text: "National Squad / Academy"
   modern.hobby.discipline.basketball:

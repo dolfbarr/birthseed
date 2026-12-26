@@ -1398,6 +1398,7 @@ export function renderAll(opts = {}) {
       onOpenCityCompareModal: openWorldCityCompareModal,
       onOpenTripModal: openWorldTripModal,
       onOpenLangCourseModal: openWorldLangCourseModal,
+      onOpenStudyAbroadModal: openWorldStudyAbroadModal,
     }, applyCommand, async (iso) => {
       state.mapSelectedIso = iso;
       const list = state.worldCountries || b.countries || [];
@@ -2988,14 +2989,14 @@ export function openBusinessLaunchModal() {
 
 export async function submitBusinessLaunchForm() {
   const ov = (state.bundle && state.bundle.overview) || {};
-  const cityId = Number(ov.city_id || 1);
+  const cityId = Number(ov.city_id || 0);
   const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
-  const capUSD = Math.max(5000, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
+  const capLocal = Math.max(100, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
   const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
   const ok = await applyCommand('start_business', {
     city_id: cityId,
     sector_id: sector,
-    seed_capital: Math.round(capUSD * 100),
+    seed_capital: Math.round(capLocal * 100),
     hire_manager: hireGM,
   });
   if (ok && $('dlg-business-launch') && $('dlg-business-launch').open) {
@@ -3118,6 +3119,14 @@ export async function openWorldLangCourseModal(country) {
   const mob = await safeRPC('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
   if (mob) state.domainViews.mobility = mob;
   openLanguageCourseModal(country, mob || state.domainViews.mobility, applyCommand);
+}
+
+// SA-62: Launch University Enrollment modal pre-targeted to a foreign country from World Atlas
+export async function openWorldStudyAbroadModal(country) {
+  if (!country || !country.iso3) return;
+  stopAutoPlay(false);
+  await refreshEducationOptions({ targetISO3: country.iso3, uniIdx: 0 });
+  openEducationEnrollModal(state.domainViews.education, applyCommand, refreshEducationOptions);
 }
 
 export async function openFireModal() {

@@ -517,4 +517,126 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   renderLaunchModal({ scenarios: [{ id: 'bucket_nomad', title: 'Кочевник списка желаний', difficulty: 'standard', summary: 'Тест' }] }, null, null, [], {});
   assert.match(scenList.innerHTML, /Обычная/, 'SA-52: RU standard difficulty renders as Обычная');
   assert.doesNotMatch(scenList.innerHTML, /Банковский клиринг/, 'SA-52: standard difficulty must never collide with payment rail copy');
+
+  // SA-55..SA-62: Family Tree left rail + sibling bridges, Command Palette single CTA, Side Hustle cards only, School Track 5-card modal, Vitals max-load formula & World Atlas Study Abroad
+  const { buildFamilyTreeHTML } = await import('../../internal/webui/assets/js/render_viz.js');
+  const ftHtml = buildFamilyTreeHTML({
+    items: [
+      { entity_id: '1', name: 'Наталья Гончаренко', relation: 'grandparent', relation_text: 'Бабушка (по матери)', tier: -2, tier_label: 'Бабушки и дедушки', age_years: 74, alive: true },
+      { entity_id: '2', name: 'Оксана Олейник', relation: 'parent', relation_text: 'Мать', tier: -1, tier_label: 'Родители, тёти и дяди', age_years: 47, alive: true, parent_ids: ['1'] },
+      { entity_id: '3', name: 'Анна Гончаренко', relation: 'aunt_uncle', relation_text: 'Тётя (по матери)', tier: -1, tier_label: 'Родители, тёти и дяди', age_years: 38, alive: true, parent_ids: ['1'] },
+      { entity_id: '4', name: 'Дмитрий Олейник', relation: 'parent', relation_text: 'Отец', tier: -1, tier_label: 'Родители, тёти и дяди', age_years: 49, alive: false },
+      { entity_id: '5', name: 'Данила Олейник', relation: 'aunt_uncle', relation_text: 'Дядя (по отцу)', tier: -1, tier_label: 'Родители, тёти и дяди', age_years: 41, alive: true },
+      { entity_id: '6', name: 'София Олейник', relation: 'self', relation_text: 'Персонаж', tier: 0, tier_label: 'Ваше поколение', age_years: 13, alive: true, is_active: true, parent_ids: ['2', '4'] },
+    ],
+    meta: {
+      edges: [
+        { from_id: '1', to_id: '2', kind: 'parent_child' },
+        { from_id: '1', to_id: '3', kind: 'parent_child' },
+        { from_id: '4', to_id: '5', kind: 'sibling' },
+        { from_id: '2', to_id: '4', kind: 'spouse' },
+      ],
+    },
+  });
+  assert.match(ftHtml, /Бабушка \(по матери\)/, 'SA-55: Maternal side shown on grandmother');
+  assert.match(ftHtml, /Дядя \(по отцу\)/, 'SA-55: Paternal side shown on uncle');
+  assert.match(ftHtml, /stroke-dasharray="4 3"/, 'SA-55: Parentless sibling bridge rendered between Father and Paternal Uncle');
+
+  const { renderCommandCatalog } = await import('../../internal/webui/assets/js/render_panels.js');
+  const cmdList = doc._makeNode('div', 'cmd-list');
+  doc._makeNode('div', 'cmd-cat-pills');
+  doc._makeNode('span', 'cmd-footer-meta');
+  doc._makeNode('strong', 'cmd-selected-title');
+  doc._makeNode('div', 'cmd-selected-desc');
+  doc._makeNode('div', 'cmd-preview-box');
+  doc._makeNode('button', 'btn-cmd-apply');
+  state.actionsHubData = { items: [{ id: 'act1', cmd_type: 'set_focus', title: 'Сменить жизненный фокус', subtitle: 'Текущий: Отдых', category: 'health', cat_title: 'Здоровье', available: true }] };
+  renderCommandCatalog('', null, null);
+  assert.doesNotMatch(cmdList.innerHTML, /data-quick-run/, 'SA-59: Left list removes duplicate per-row Execute button');
+
+  const { openCareerToolsModal, renderPeopleGroup: renderPeopleSA64 } = await import('../../internal/webui/assets/js/render_center.js');
+  doc._makeNode('dialog', 'dlg-career-modal');
+  doc._makeNode('strong', 'dlg-career-modal-title');
+  const carBody = doc._makeNode('div', 'career-modal-body');
+  openCareerToolsModal('hustle', { activeHustle: 'tutoring', age: 22 }, () => {});
+  assert.doesNotMatch(carBody.innerHTML, /<select/, 'SA-60: Side Hustle modal removes redundant dropdown');
+  assert.match(carBody.innerHTML, /data-pick-hustle="tutoring"/, 'SA-60: Side Hustle modal renders clickable cards');
+
+  openCareerToolsModal('school_track', { currentTrack: 'stem' }, () => {});
+  assert.match(carBody.innerHTML, /data-pick-track="stem"/, 'SA-61: School Track modal offers canonical stem track');
+  assert.match(carBody.innerHTML, /data-pick-track="humanities"/, 'SA-61: School Track modal offers all 5 tracks');
+  assert.doesNotMatch(carBody.innerHTML, /academic_stem/, 'SA-61: Broken academic_stem enum eliminated');
+
+  // SA-63 & SA-66: Vertical rhythm for inline sub-navs and Markets stack containers
+  assert.match(cssSrc, /\.center-panel\s*>\s*\.sub-nav-inline\s*\{[^}]*margin-bottom:\s*14px/, 'SA-63: Inline sub-nav inside center-panel maintains 14px bottom margin above KPI strip');
+  assert.match(htmlSrc, /id="money-markets-wrap"\s+class="panel-body-stack hidden"/, 'SA-66: Markets wrapper uses panel-body-stack');
+  assert.match(htmlSrc, /id="markets-full-table"\s+class="panel-body-stack"/, 'SA-66: Markets table container separates DCA card from Exchange Terminal card');
+  assert.match(htmlSrc, /id="markets-extended-wrap"\s+class="panel-body-stack"/, 'SA-66: Extended markets container uses panel-body-stack');
+
+  // SA-64: Hide empty Village Diorama card when no archived lives exist
+  const peopleSA64El = doc._makeNode('div', 'people-content');
+  state.legacySub = 'hof';
+  renderPeopleSA64('legacy', { items: [] }, {
+    hall_of_fame: { meta: { total_lives: 0 }, items: [] },
+    my_grain: { total_lives: 0, village_plots: [] },
+    trophy_wall: { meta: {}, items: [] },
+  }, () => {});
+  assert.doesNotMatch(peopleSA64El.innerHTML, /id="village-diorama-card"/, 'SA-64: Empty Village Diorama card hidden when 0 archived lives');
+
+  // SA-65: Stress subline uses plain non-abbreviated copy (no Равн. / Пол / Eq.)
+  const { renderVitals: renderVitalsSA65 } = await import('../../internal/webui/assets/js/render_hud.js');
+  const vitalsSA65El = doc._makeNode('div', 'vitals-inspector');
+  renderVitalsSA65({
+    bars: [
+      { id: 'health', label: { text: 'Здоровье' }, value: 97, max: 100 },
+      { id: 'stress', label: { text: 'Стресс' }, value: 41, max: 100 },
+      { id: 'bandwidth', label: { text: 'Нагрузка' }, value: 25, max: 100 },
+    ],
+    stress_equilibrium: 37,
+    recovery_floor: 23,
+  });
+  assert.match(vitalsSA65El.innerHTML, /Цель 37 · Минимум 23/, 'SA-65: Stress subline renders clear RU copy without abbreviations');
+  assert.doesNotMatch(vitalsSA65El.innerHTML, /Равн\.|Пол \d/, 'SA-65: Cryptic Равн. / Пол abbreviations removed');
+
+  // SA-68: Active Opportunities card sits at top of center workspace (NOT cramped in right sidebar)
+  const rightAsideSrc = htmlSrc.match(/<aside class="pane pane-right"[\s\S]*?<\/aside>/)?.[0] || '';
+  const centerSecSrc = htmlSrc.match(/<section class="pane pane-center"[\s\S]*?<\/section>/)?.[0] || '';
+  assert.ok(!rightAsideSrc.includes('id="opps-card"'), 'SA-68: #opps-card must NOT sit in right sidebar');
+  assert.ok(centerSecSrc.includes('id="opps-card"'), 'SA-68: #opps-card must live at top of center workspace');
+  assert.match(centerSecSrc, /id="opps-list"\s+class="opp-top-grid"/, 'SA-68: #opps-list uses multi-column top grid');
+
+  // SA-69: start_business never hardcodes bogus city_id fallback `|| 1`
+  const actionsSrc = fs.readFileSync(path.join(assetsDir, 'js', 'actions.js'), 'utf8');
+  const centerSrc = fs.readFileSync(path.join(assetsDir, 'js', 'render_center.js'), 'utf8');
+  assert.doesNotMatch(actionsSrc, /ov\.city_id\s*\|\|\s*1\b/, 'SA-69: actions.js must pass city_id: 0 (ResidenceCityID fallback), never hardcoded 1');
+  assert.doesNotMatch(centerSrc, /overview\.city_id\)\s*\|\|\s*1\b/, 'SA-69: render_center.js must pass city_id: 0, never hardcoded 1');
+
+  // SA-70: Decision interrupt modal explains why it appeared while Autopilot is enabled
+  const { renderInterrupts: renderIntrSA70 } = await import('../../internal/webui/assets/js/render_center.js');
+  const intrDlg = doc._makeNode('dialog', 'dlg-interrupt');
+  intrDlg.showModal = () => { intrDlg.open = true; };
+  intrDlg.close = () => { intrDlg.open = false; };
+  doc._makeNode('strong', 'dlg-interrupt-title');
+  doc._makeNode('span', 'intr-date-badge');
+  doc._makeNode('p', 'intr-body');
+  doc._makeNode('div', 'intr-choices');
+  doc._makeNode('div', 'intr-secondary-actions');
+  doc._makeNode('span', 'intr-hotkey-hint');
+  doc._makeNode('div', 'intr-autoresume-pill');
+  const apReasonNode = doc._makeNode('div', 'intr-autopilot-reason');
+  state.autopilotEnabled = true;
+  state.hideDecisionCardsAuto = false;
+  renderIntrSA70([{
+    id: 'i-sa70',
+    title: { text: 'Увольнение' },
+    body: { text: 'Компания проводит сокращение.' },
+    autopilot_pause_reason: { key: 'modern.autopilot.pause.layoff', text: 'Увольнение или сокращение' },
+    choices: [{ id: 'c1', label: { text: 'Принять' } }],
+  }], () => {});
+  assert.ok(!apReasonNode.classList.contains('hidden'), 'SA-70: Autopilot pause reason card must be visible when Autopilot is ON');
+  assert.match(apReasonNode.innerHTML, /Автопилот на паузе/, 'SA-70: Shows Autopilot Paused heading');
+  assert.match(apReasonNode.innerHTML, /Увольнение или сокращение/, 'SA-70: Shows exact milestone guardrail reason');
+  state.autopilotEnabled = false;
+  renderIntrSA70([{ id: 'i-sa70-off', title: { text: 'Выбор' }, body: { text: 'Текст' }, choices: [] }], () => {});
+  assert.ok(apReasonNode.classList.contains('hidden'), 'SA-70: Autopilot pause reason card stays hidden when Autopilot is OFF');
 });

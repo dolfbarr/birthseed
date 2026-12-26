@@ -2283,6 +2283,18 @@ strings:
     text: "Отвлечься учёбой и любимым делом"
   modern.story.bereavement.choice_work_unemployed:
     text: "Занять себя делами и планами"
+  modern.rel_side.maternal:
+    text: "по матери"
+  modern.rel_side.paternal:
+    text: "по отцу"
+  modern.bw_cap.base:
+    text: "Базовый запас нагрузки"
+  modern.bw_cap.willpower:
+    text: "Сила воли ({{.Val}}/20)"
+  modern.bw_cap.mobility:
+    text: "Врождённая особенность подвижности"
+  modern.bw_cap.copd:
+    text: "Снижение из-за ХОБЛ"
   modern.story.stress_break_1.title:
     text: "На пределе сил"
   modern.story.stress_break_1.body:
@@ -3192,9 +3204,9 @@ strings:
   modern.hobby.tier.casual:
     text: "Кружок / секция"
   modern.hobby.tier.competitive:
-    text: "Юношеская / сборная"
+    text: "Клубные турниры"
   modern.hobby.tier.elite:
-    text: "Академия / нац. сборная"
+    text: "Нац. сборная / академия"
   modern.hobby.discipline.basketball:
     text: "Баскетбол"
   modern.hobby.discipline.football:

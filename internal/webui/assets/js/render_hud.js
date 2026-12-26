@@ -11,7 +11,7 @@ import {
   esc,
 } from './format.js';
 import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeTimelineLabel } from './i18n_ui.js';
-import { resolveText } from './ui_kit.js';
+import { resolveText, infoPopover } from './ui_kit.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 
 function cleanLabel(txt, fallbackKey) {
@@ -372,7 +372,7 @@ export function renderVitals(vs, onApply, onOpenInspector) {
     let subline = '';
     if (isStress) {
       const driftStr = Math.abs(stressDrift) >= 0.1 ? `${stressDrift > 0 ? '+' : ''}${stressDrift.toFixed(1)}/${ru ? 'м' : 'mo'}` : '';
-      const compactEq = ru ? `Равн. ${eqTarget} · Пол ${restFloor}` : `Rest ${eqTarget} · Floor ${restFloor}`;
+      const compactEq = ru ? `Цель ${eqTarget} · Минимум ${restFloor}` : `Target ${eqTarget} · Minimum ${restFloor}`;
       subline = `<div class="driver-line"><span class="driver-line-txt">${esc(compactEq)}</span>${driftStr ? `<span class="num ${stressDrift > 0.2 ? 'warn' : stressDrift < -0.2 ? 'pos' : 'muted'}">${esc(driftStr)}</span>` : ''}</div>`;
     } else if (topDriver) {
       const sign = Number(topDriver.delta || 0) > 0 ? '+' : '';
@@ -383,9 +383,24 @@ export function renderVitals(vs, onApply, onOpenInspector) {
     const eqTick = isStress && eqTarget > 0
       ? `<span class="vitals-eq-tick" style="left:${eqTarget}%" title="${esc(ru ? `Равновесный стресс: ${eqTarget}` : `Equilibrium Target: ${eqTarget}`)}"></span>`
       : '';
+    const capDrivers = (vs && Array.isArray(vs.bandwidth_cap_drivers)) ? vs.bandwidth_cap_drivers : [];
+    const bwFormulaTip = isBw && capDrivers.length
+      ? infoPopover({
+          label: ru ? 'Максимальная нагрузка' : 'Maximum Mental Load',
+          what: ru
+            ? 'Ваш месячный запас сил на работу, учёбу, хобби, семью и бизнес. Превышение лимита вызывает перегрузку и рост стресса.'
+            : 'Your monthly cognitive & energy capacity across work, study, hobbies, family, and ventures. Exceeding it causes strain and stress.',
+          formula: `${capDrivers.map((d) => {
+            const lbl = cleanLabel(d.label, (d.label && d.label.key) || d.category);
+            const v = Math.round(Number(d.delta || 0));
+            return `${lbl}: ${v > 0 && d.label && d.label.key !== 'bw_cap_base' ? '+' : ''}${v}`;
+          }).join(' · ')} = ${Math.round(maxVal)}`,
+          improve: ru ? 'Откройте «Разбор (W) → Нагрузка» для детальной раскладки.' : 'Open Inspect (W) → Mental Load for full breakdown.',
+        })
+      : (isBw ? infoTip('tip.bw') : '');
     return `
       <div class="vital-row vital-row-clickable" data-vitals-open="${esc(tabKey)}">
-        <div class="kv-row vital-head-row"><span class="vital-lbl"><span class="vital-lbl-txt">${esc(barLbl)}</span>${isBw ? infoTip('tip.bw') : ''}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
+        <div class="kv-row vital-head-row"><span class="vital-lbl"><span class="vital-lbl-txt">${esc(barLbl)}</span>${bwFormulaTip}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
         <div class="bar-track bar-track-eq"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
         ${subline}
       </div>`;
@@ -499,7 +514,7 @@ export function renderVitalsModal(vs, ov, onApply) {
     body.innerHTML = `
       <div class="kpi-strip kpi-strip-4">
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${Math.round(healthBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Равн. цель' : 'Eq. Target')} ${eq}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Цель стресса' : 'Stress Target')} ${eq}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div><div class="kpi-sub">${esc(ru ? 'Эффективность' : 'Efficiency')} ${effPct}%</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Устойчивость' : 'Resilience')}</div><div class="kpi-val accent">${resScore}/100</div><div class="kpi-sub">${vs && vs.chronic_burnout ? esc(ru ? 'Хрон. выгорание' : 'Chronic Burnout') : esc(ru ? 'Стабильно' : 'Steady')}</div></div>
       </div>
@@ -616,6 +631,16 @@ export function renderVitalsModal(vs, ov, onApply) {
     const effPct = Math.round(Number((vs && vs.efficiency_mult) ?? 1) * 100);
     const strain = Number((vs && vs.strain_level) || 0);
     const bwBar = bars.find((b) => b.id === 'bandwidth' || b.id === 'load');
+    const capDrivers = (vs && Array.isArray(vs.bandwidth_cap_drivers)) ? vs.bandwidth_cap_drivers : [];
+    const capRowsHTML = capDrivers.length
+      ? capDrivers.map((d) => {
+          const v = Math.round(Number(d.delta || 0));
+          const isBase = d.label && d.label.key === 'bw_cap_base';
+          const lbl = cleanLabel(d.label, (d.label && d.label.key) || d.category);
+          const cls = isBase ? '' : (v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted');
+          return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span></div>`;
+        }).join('') + `<div class="kv-row divider-top"><strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong><span class="num bold accent">${bwTotal}</span></div>`
+      : `<div class="muted small-note">${esc(ru ? 'База 100 ± бонус силы воли (1.5 за очко от 10) − штрафы здоровья.' : 'Base 100 ± Willpower bonus (1.5 per point from 10) − health penalties.')}</div>`;
     body.innerHTML = `
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div></div>
@@ -623,7 +648,11 @@ export function renderVitalsModal(vs, ov, onApply) {
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Перегрузка' : 'Strain Level')}</div><div class="kpi-val ${strain > 0 ? 'neg' : 'pos'}">${strain.toFixed(1)}</div></div>
       </div>
       <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Распределение нагрузки и эффективности' : 'Load & Efficiency Breakdown')}</div>
+        <div class="section-title">${esc(ru ? 'Как рассчитывается максимальная нагрузка' : 'How Maximum Mental Load Is Calculated')}</div>
+        ${capRowsHTML}
+      </div>
+      <div class="sub-card">
+        <div class="section-title">${esc(ru ? 'Текущие затраты нагрузки и эффективность' : 'Current Load & Efficiency Breakdown')}</div>
         ${renderDriverList((vs && vs.efficiency_drivers) || (bwBar && bwBar.contributors), ru ? 'Нагрузка в пределах нормы.' : 'Monthly load is within healthy capacity.')}
       </div>`;
     return;

@@ -1473,7 +1473,29 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         const hbId = hbObj ? (hb.id || '') : String(hb);
         const hbLbl = resolveText(hbObj ? (hb.label || hb.name || humanizeEnum(hbId)) : hb, '');
         const hbTier = hbObj ? resolveText(hb.tier, '') : '';
+        const hbTierKey = hbObj ? String(hb.tier_id || hb.tier_key || hb.tier || '').toLowerCase() : '';
         const hbSkill = hbObj ? Math.round(Number(hb.skill || 0)) : 0;
+        const hbMedals = hbObj ? Number(hb.medals || 0) : 0;
+        const isEliteTier = /elite|нац|академ|national/.test(hbTierKey);
+        const isCompTier = !isEliteTier && /comp|клубн|турнир|youth|regional|сборн/.test(hbTierKey);
+        let upgradeBtnHTML = '';
+        if (!isEliteTier) {
+          if (!isCompTier && (age < 10 || hbSkill < 35)) {
+            upgradeBtnHTML = lockedAction({
+              label: ru ? 'Повысить ур.' : 'Upgrade Tier',
+              shortReason: age < 10 ? (ru ? 'С 10 лет' : 'Age 10+') : (ru ? 'Навык 35+' : 'Skill 35+'),
+              reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35' : 'Club / Regional League requires age 10+ and skill >= 35',
+            });
+          } else if (isCompTier && (age < 14 || hbSkill < 70 || (hbMedals < 1 && hbSkill < 80))) {
+            upgradeBtnHTML = lockedAction({
+              label: ru ? 'В сборную' : 'National Squad',
+              shortReason: age < 14 ? (ru ? 'С 14 лет' : 'Age 14+') : (ru ? 'Навык 70+ и медаль' : 'Skill 70+ & Medal'),
+              reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80)' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80)',
+            });
+          } else {
+            upgradeBtnHTML = `<button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button">${esc(isCompTier ? (ru ? 'Отбор в сборную' : 'National Tryout') : (ru ? 'В клубную лигу' : 'Join Club League'))}</button>`;
+          }
+        }
         return `
         <div class="sub-card">
           <div class="kv-row">
@@ -1481,7 +1503,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
             <span class="pill pill-accent">${esc(hbTier ? `${hbTier} · ` : '')}${hbSkill}/100</span>
           </div>
           <div class="action-row divider-top">
-            <button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Повысить ур.' : 'Upgrade Tier')}</button>
+            ${upgradeBtnHTML}
             <button class="cmd-btn" data-hobby-cmd="attend_hobby_club" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Клуб' : 'Club')}</button>
             <button class="cmd-btn" data-hobby-cmd="enter_competition" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Конкурс' : 'Compete')}</button>
             <button class="cmd-btn" data-hobby-cmd="publish_work" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Опубликовать' : 'Publish')}</button>

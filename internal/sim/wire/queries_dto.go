@@ -14,15 +14,16 @@ type InterruptChoiceDTO struct {
 
 // InterruptDTO is a transport-safe pending interrupt payload.
 type InterruptDTO struct {
-	ID        string               `json:"id"`
-	Kind      string               `json:"kind"`
-	Tick      kernel.Tick          `json:"tick"`
-	Title     LocalizedText        `json:"title"`
-	Body      LocalizedText        `json:"body"`
-	Choices   []InterruptChoiceDTO `json:"choices,omitempty"`
-	StoryID   string               `json:"story_id,omitempty"`
-	ActorID   EntityIDStr          `json:"actor_id,omitempty"`
-	DismissOk bool                 `json:"dismiss_ok,omitempty"`
+	ID                   string               `json:"id"`
+	Kind                 string               `json:"kind"`
+	Tick                 kernel.Tick          `json:"tick"`
+	Title                LocalizedText        `json:"title"`
+	Body                 LocalizedText        `json:"body"`
+	Choices              []InterruptChoiceDTO `json:"choices,omitempty"`
+	StoryID              string               `json:"story_id,omitempty"`
+	ActorID              EntityIDStr          `json:"actor_id,omitempty"`
+	DismissOk            bool                 `json:"dismiss_ok,omitempty"`
+	AutopilotPauseReason *LocalizedText       `json:"autopilot_pause_reason,omitempty"`
 }
 
 // OpportunityDTO is a transport-safe time-bounded opportunity card.
@@ -147,6 +148,7 @@ type VitalStatusDTO struct {
 	StressMonthlyDrivers  []VitalContributorDTO `json:"stress_monthly_drivers,omitempty"`
 	BufferSources         []VitalContributorDTO `json:"buffer_sources,omitempty"`
 	EfficiencyDrivers     []VitalContributorDTO `json:"efficiency_drivers,omitempty"`
+	BandwidthCapDrivers   []VitalContributorDTO `json:"bandwidth_cap_drivers,omitempty"`
 	HealthModifiers       []VitalModDTO         `json:"health_modifiers,omitempty"`
 	StressModifiers       []VitalModDTO         `json:"stress_modifiers,omitempty"`
 	ActiveTraumas         []VitalTraumaDTO      `json:"active_traumas,omitempty"`
