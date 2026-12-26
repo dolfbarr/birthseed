@@ -1061,21 +1061,29 @@ export function buildFamilyTreeHTML(treeData) {
     unitsByTier.set(tKey, units);
   });
 
-  // Resolve each unit's parentUnitId (from any member's parents in the previous tier)
+  // Resolve each unit's primary layout parentUnitId AND all genealogical parent->child edges (so BOTH spouses in a couple connect to their respective parents!)
   const childrenOfUnit = new Map();
+  const edgeChildrenOfUnit = new Map();
   sortedTiers.forEach((tKey, tIdx) => {
     if (tIdx === 0) return;
     const units = unitsByTier.get(tKey) || [];
     units.forEach((u) => {
       let foundParentUnit = null;
+      const seenParentUnits = new Set();
       for (const m of u.members) {
         const pset = parentsOf.get(m._id);
         if (pset && pset.size > 0) {
-          const firstPid = Array.from(pset)[0];
-          const pu = unitOfNode.get(firstPid);
-          if (pu) {
-            foundParentUnit = pu;
-            break;
+          for (const pid of pset) {
+            const pu = unitOfNode.get(pid);
+            if (!pu || pu.tier >= u.tier) continue;
+            if (!foundParentUnit) {
+              foundParentUnit = pu;
+            }
+            if (!seenParentUnits.has(pu.unitId)) {
+              seenParentUnits.add(pu.unitId);
+              if (!edgeChildrenOfUnit.has(pu.unitId)) edgeChildrenOfUnit.set(pu.unitId, []);
+              edgeChildrenOfUnit.get(pu.unitId).push(u);
+            }
           }
         }
       }
@@ -1087,7 +1095,20 @@ export function buildFamilyTreeHTML(treeData) {
     });
   });
 
-  // Order units in each tier so children are grouped strictly under their parent unit's left-to-right order!
+  // Collect explicit same-tier sibling pairs so aunts/uncles without a visible shared grandparent still connect cleanly (SA-55)
+  const siblingPairs = [];
+  edges.forEach((ed) => {
+    if (String(ed.kind || '') === 'sibling') {
+      const a = String(ed.from_id || '');
+      const b = String(ed.to_id || '');
+      if (nodeById.has(a) && nodeById.has(b) && a !== b && tierById.get(a) === tierById.get(b)) {
+        siblingPairs.push([a, b]);
+      }
+    }
+  });
+
+  // Order units in each tier so children are grouped strictly under their parent unit's left-to-right order,
+  // and blood siblings without a visible parent sit adjacent for clean bracket bridges!
   const unitXHint = new Map();
   sortedTiers.forEach((tKey, tIdx) => {
     const units = unitsByTier.get(tKey) || [];
@@ -1112,84 +1133,153 @@ export function buildFamilyTreeHTML(treeData) {
     units.forEach((u, idx) => unitXHint.set(u.unitId, idx));
   });
 
-  // Layout geometry: top generation band headers + distinct nuclear-family spacing + dynamic lane gap
-  const nodeW = 166;
-  const nodeH = 62;
+  // SA-55: True Reingold-Tilford / D3-hierarchy bottom-up pedigree layout + non-occluding left generation rail!
+  const nodeW = 174;
+  const nodeH = 64;
   const coupleGap = 24;
-  const siblingGap = 22;
-  const familyGap = 44;
-  const bandH = 24;
-  const bandToNode = 8;
-  const padL = 24;
-  const padR = 24;
-  const padT = 14;
+  const siblingGap = 24;
+  const familyGap = 42;
+  const railW = 152;
+  const padL = railW + 18;
+  const padR = 28;
+  const padT = 24;
   const laneStep = 10;
 
   const unitWidth = (u) => (u.members.length === 2 ? nodeW * 2 + coupleGap : nodeW);
 
-  // Compute each tier's row width and dynamic connector height between tier tIdx and tIdx+1
-  const tierWidths = new Map();
-  const tierConnectorH = new Map();
-  sortedTiers.forEach((tKey, tIdx) => {
-    const units = unitsByTier.get(tKey) || [];
-    let wAcc = 0;
-    units.forEach((u, idx) => {
-      if (idx > 0) {
-        const prev = units[idx - 1];
-        const sameFamily = Boolean(u.parentUnitId && prev.parentUnitId && u.parentUnitId === prev.parentUnitId);
-        wAcc += sameFamily ? siblingGap : familyGap;
+  // Bottom-up subtree width computation (D3/Reingold-Tilford invariant: every parent sits centered over its children!)
+  const subtreeWidth = new Map();
+  for (let tIdx = sortedTiers.length - 1; tIdx >= 0; tIdx -= 1) {
+    const units = unitsByTier.get(sortedTiers[tIdx]) || [];
+    units.forEach((u) => {
+      const ownW = unitWidth(u);
+      const kids = childrenOfUnit.get(u.unitId) || [];
+      if (!kids.length) {
+        subtreeWidth.set(u.unitId, ownW);
+      } else {
+        let kidsW = 0;
+        kids.forEach((cu, idx) => {
+          if (idx > 0) kidsW += siblingGap;
+          kidsW += subtreeWidth.get(cu.unitId) || unitWidth(cu);
+        });
+        subtreeWidth.set(u.unitId, Math.max(ownW, kidsW));
       }
-      wAcc += unitWidth(u);
     });
-    tierWidths.set(tKey, wAcc);
-    // Count how many distinct parent family units drop connectors from this tier to the next
-    const parentFamilyCount = units.filter((u) => (childrenOfUnit.get(u.unitId) || []).length > 0).length;
-    tierConnectorH.set(tIdx, Math.max(36, 22 + Math.max(1, parentFamilyCount) * laneStep));
-  });
+  }
 
-  const maxRowW = Math.max(640, ...Array.from(tierWidths.values()));
-  const svgW = Math.max(700, padL + maxRowW + padR);
-
-  // Compute Y positions per tier (band header strictly ABOVE node cards!)
-  const tierBandY = new Map();
+  // Assign X coordinates top-down: root units occupy their subtree span; child units center strictly beneath their parent!
+  const unitCenterX = new Map();
+  const tierConnectorH = new Map();
   const tierNodeY = new Map();
   let curY = padT;
   sortedTiers.forEach((tKey, tIdx) => {
-    tierBandY.set(tKey, curY);
-    const nY = curY + bandH + bandToNode;
-    tierNodeY.set(tKey, nY);
-    curY = nY + nodeH + (tIdx < sortedTiers.length - 1 ? tierConnectorH.get(tIdx) : 20);
+    const units = unitsByTier.get(tKey) || [];
+    tierNodeY.set(tKey, curY);
+    const parentFamilyCount = units.filter((u) => (edgeChildrenOfUnit.get(u.unitId) || []).length > 0).length;
+    const connH = Math.max(46, 26 + Math.max(1, parentFamilyCount) * laneStep);
+    tierConnectorH.set(tIdx, connH);
+    curY += nodeH + (tIdx < sortedTiers.length - 1 ? connH : 26);
   });
-  const svgH = Math.max(180, curY);
 
-  // Place nodes left-to-right within each tier, aligning single-parent-group rows smoothly
+  // Compute root-level span per tier (units with no parentUnitId) & place children directly under parents
+  let maxTreeRight = padL + 540;
+  const placeSubtree = (u, leftX) => {
+    const span = subtreeWidth.get(u.unitId) || unitWidth(u);
+    const cx = leftX + span / 2;
+    unitCenterX.set(u.unitId, cx);
+    maxTreeRight = Math.max(maxTreeRight, cx + unitWidth(u) / 2);
+    const kids = childrenOfUnit.get(u.unitId) || [];
+    if (!kids.length) return;
+    let kidsTotal = 0;
+    kids.forEach((cu, idx) => {
+      if (idx > 0) kidsTotal += siblingGap;
+      kidsTotal += subtreeWidth.get(cu.unitId) || unitWidth(cu);
+    });
+    let cursor = cx - kidsTotal / 2;
+    kids.forEach((cu) => {
+      const kSpan = subtreeWidth.get(cu.unitId) || unitWidth(cu);
+      placeSubtree(cu, cursor);
+      cursor += kSpan + siblingGap;
+    });
+  };
+
+  sortedTiers.forEach((tKey) => {
+    const units = unitsByTier.get(tKey) || [];
+    // Compute already-placed right edge on this tier so orphan/root units never collide with child subtrees!
+    let cursor = padL;
+    units.forEach((u) => {
+      if (unitCenterX.has(u.unitId)) {
+        const rightEdge = unitCenterX.get(u.unitId) + unitWidth(u) / 2;
+        if (rightEdge + familyGap > cursor) cursor = rightEdge + familyGap;
+      }
+    });
+    // Place root units (units without a parent in an upper tier) in clean left-to-right order
+    const roots = units.filter((u) => !unitCenterX.has(u.unitId));
+    if (roots.length) {
+      // If tier 0, start at padL; otherwise pack cleanly after placed subtrees with familyGap
+      let rx = cursor;
+      roots.forEach((u) => {
+        const span = subtreeWidth.get(u.unitId) || unitWidth(u);
+        placeSubtree(u, rx);
+        rx += span + familyGap;
+      });
+    }
+    // Enforce zero horizontal overlap on every tier after subtree placement (sweep left-to-right)
+    const placed = units.slice().sort((a, b) => (unitCenterX.get(a.unitId) || 0) - (unitCenterX.get(b.unitId) || 0));
+    let minLeft = padL;
+    placed.forEach((u) => {
+      const w = unitWidth(u);
+      const curCx = unitCenterX.get(u.unitId) || (minLeft + w / 2);
+      const left = curCx - w / 2;
+      if (left < minLeft) {
+        unitCenterX.set(u.unitId, minLeft + w / 2);
+      }
+      const finalRight = (unitCenterX.get(u.unitId) || 0) + w / 2;
+      maxTreeRight = Math.max(maxTreeRight, finalRight);
+      minLeft = finalRight + siblingGap;
+    });
+  });
+
+  const svgW = Math.max(760, Math.ceil(maxTreeRight + padR));
+  const svgH = Math.max(200, curY);
+
+  // Place nodes & non-occluding left generation rail labels (ZERO connectors ever cross generation labels!)
   const posById = new Map();
   const unitBounds = new Map();
   const tierLabelsSVG = [];
   const nodesSVG = [];
 
+  const splitRailLabel = (rawLbl) => {
+    const clean = String(rawLbl || '').trim();
+    if (clean.length <= 18) return [clean];
+    const colon = clean.indexOf(':');
+    if (colon > 0 && colon < clean.length - 1) {
+      return [clean.slice(0, colon).trim(), clean.slice(colon + 1).trim()];
+    }
+    const mid = Math.floor(clean.length / 2);
+    const sp = clean.indexOf(' ', mid - 4);
+    if (sp > 0) return [clean.slice(0, sp), clean.slice(sp + 1)];
+    return [clean];
+  };
+
   sortedTiers.forEach((tKey) => {
     const g = byTier.get(tKey);
     const units = unitsByTier.get(tKey) || [];
-    const bandY = tierBandY.get(tKey);
     const y = tierNodeY.get(tKey);
 
-    // Full-width subtle top generation band header (ZERO text-vs-node overlap!)
+    // Non-occluding left generation rail label (lines NEVER cross through it!)
+    const railLines = splitRailLabel(g.label);
+    const railTextY = railLines.length > 1 ? y + 26 : y + 36;
     tierLabelsSVG.push(`
       <g class="ftree-band-hdr" data-tier="${esc(String(tKey))}">
-        <rect class="ftree-band-bg" x="12" y="${bandY.toFixed(1)}" width="${(svgW - 24).toFixed(1)}" height="${bandH}" rx="6" />
-        <text x="24" y="${(bandY + 16).toFixed(1)}" class="ftree-gen-lbl">${esc(String(g.label).toUpperCase())}</text>
+        <rect class="ftree-band-bg" x="12" y="${(y + 4).toFixed(1)}" width="${(railW - 12).toFixed(1)}" height="${(nodeH - 8).toFixed(1)}" rx="6" />
+        ${railLines.map((ln, idx) => `<text x="20" y="${(railTextY + idx * 14).toFixed(1)}" class="ftree-gen-lbl">${esc(ln.length > 20 ? `${ln.slice(0, 19)}…` : ln)}</text>`).join('')}
       </g>`);
 
-    const rowW = tierWidths.get(tKey) || 0;
-    let x = padL + Math.max(0, (svgW - padL - padR - rowW) / 2);
-
-    units.forEach((u, uIdx) => {
-      if (uIdx > 0) {
-        const prev = units[uIdx - 1];
-        const sameFamily = Boolean(u.parentUnitId && prev.parentUnitId && u.parentUnitId === prev.parentUnitId);
-        x += sameFamily ? siblingGap : familyGap;
-      }
+    units.forEach((u) => {
+      const w = unitWidth(u);
+      const cx = unitCenterX.get(u.unitId) || (padL + w / 2);
+      let x = cx - w / 2;
       const uStartX = x;
       u.members.forEach((n, mIdx) => {
         if (mIdx > 0) x += coupleGap;
@@ -1220,9 +1310,9 @@ export function buildFamilyTreeHTML(treeData) {
         nodesSVG.push(`
           <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(n.name || '')}">
             <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 20))}</text>
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(trunc(subTxt, 24))}</text>
-            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 52).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 24))}</text>` : ''}
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 21))}</text>
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(trunc(subTxt, 25))}</text>
+            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 25))}</text>` : ''}
           </g>`);
         x += nodeW;
       });
@@ -1241,7 +1331,8 @@ export function buildFamilyTreeHTML(treeData) {
   // Render genealogical connectors:
   // 1) Clean horizontal marriage bars between adjacent nuclear couples [P1]==[P2]
   // 2) Isolated per-family T-branches with UNIQUE vertical lane midY per family unit!
-  // 3) Dashed ex-partner links
+  // 3) Subtle overhead sibling brackets for blood siblings whose shared parent is not in the tree (SA-55)
+  // 4) Dashed ex-partner links
   const edgesSVG = [];
 
   sortedTiers.forEach((tKey, tIdx) => {
@@ -1269,11 +1360,10 @@ export function buildFamilyTreeHTML(treeData) {
       }
 
       // Dedicated per-family parent -> children bus with unique vertical lane midY
-      const childUnits = childrenOfUnit.get(u.unitId) || [];
+      const childUnits = edgeChildrenOfUnit.get(u.unitId) || [];
       if (childUnits.length > 0) {
         const childPositions = [];
         childUnits.forEach((cu) => {
-          // Connect to the blood child member inside cu (the one whose parentsOf contains a member of u)
           const uMemberIds = new Set(u.members.map((m) => m._id));
           let bloodMember = cu.members.find((cm) => {
             const pset = parentsOf.get(cm._id);
@@ -1283,9 +1373,9 @@ export function buildFamilyTreeHTML(treeData) {
           if (cp) childPositions.push(cp);
         });
         if (childPositions.length > 0) {
-          const nextBandY = tierBandY.get(sortedTiers[tIdx + 1]) ?? (ub.y + nodeH + 40);
-          const baseLaneY = ub.y + nodeH + 10;
-          const maxLaneY = nextBandY - 8;
+          const nextNodeY = tierNodeY.get(sortedTiers[tIdx + 1]) ?? (ub.y + nodeH + 46);
+          const baseLaneY = ub.y + nodeH + 14;
+          const maxLaneY = nextNodeY - 12;
           const rawMidY = baseLaneY + laneIdx * laneStep;
           const midY = Math.min(maxLaneY, rawMidY);
           laneIdx += 1;
@@ -1294,7 +1384,6 @@ export function buildFamilyTreeHTML(treeData) {
           const minX = Math.min(ub.originX, ...childPositions.map((c) => c.cx));
           const maxX = Math.max(ub.originX, ...childPositions.map((c) => c.cx));
           const parts = [
-            // Stem down from couple midpoint (or single parent bottom center) to this family's dedicated lane
             `M ${ub.originX.toFixed(1)} ${ub.originY.toFixed(1)} L ${ub.originX.toFixed(1)} ${midY.toFixed(1)}`,
           ];
           if (Math.abs(maxX - minX) > 0.5) {
@@ -1309,6 +1398,24 @@ export function buildFamilyTreeHTML(treeData) {
         }
       }
     });
+  });
+
+  // SA-55: Draw explicit overhead sibling bracket for blood siblings (e.g. Father <-> Paternal Uncle) when no shared parent node is present
+  const drawnSiblingKeys = new Set();
+  siblingPairs.forEach(([aId, bId]) => {
+    const pa = posById.get(aId);
+    const pb = posById.get(bId);
+    if (!pa || !pb) return;
+    const key = aId < bId ? `${aId}:${bId}` : `${bId}:${aId}`;
+    if (drawnSiblingKeys.has(key)) return;
+    drawnSiblingKeys.add(key);
+    const pA = parentsOf.get(aId);
+    const pB = parentsOf.get(bId);
+    if (pA && pB && Array.from(pA).some((pid) => pB.has(pid))) return; // Already linked via shared parent bus!
+    const topY = Math.max(8, pa.y - 12);
+    edgesSVG.push(
+      `<path class="ftree-branch-line" d="M ${pa.cx.toFixed(1)} ${pa.y.toFixed(1)} L ${pa.cx.toFixed(1)} ${topY.toFixed(1)} L ${pb.cx.toFixed(1)} ${topY.toFixed(1)} L ${pb.cx.toFixed(1)} ${pb.y.toFixed(1)}" fill="none" stroke="var(--muted-2)" stroke-width="1.2" stroke-dasharray="4 3" />`,
+    );
   });
 
   // Render dashed ex-partner connectors cleanly without colliding with parent-child buses

@@ -518,3 +518,60 @@ func TestV311SA53SA54ChildBereavementChoicesAndZeroStrangerPeers(t *testing.T) {
 		}
 	}
 }
+
+func TestV311SA55ToSA58FamilySidesChessGatingBandwidthFormulaAndUKRSchengen(t *testing.T) {
+	t.Parallel()
+
+	// SA-58: Ukrainian biometric passport grants 90-day visa-free entry into Germany & Schengen Area (EU Reg 2018/1806 Annex II).
+	for _, dest := range []string{"DEU", "FRA", "POL", "ITA", "ESP"} {
+		needs, fee, blk := modern.RequiresTouristVisa([]string{"UKR"}, dest, 55_000)
+		if needs || fee != 0 || blk {
+			t.Fatalf("SA-58 RequiresTouristVisa(UKR->%s) = (%v,%d,%v), want visa-free (false,0,false)", dest, needs, fee, blk)
+		}
+	}
+
+	// SA-55 + SA-57: Birth family links aunts/uncles to grandparents with maternal/paternal side labels,
+	// and QueryVitalStatus exposes additive BandwidthCapDrivers formula.
+	eng, err := sim.NewPlayableModernEngine(31155, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		CountryISO3: "UKR",
+		StartingAge: 14,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ft := eng.QueryFamilyTree("ru")
+	sawSideLabel := false
+	for _, n := range ft.Nodes {
+		if n.Relation == kernel.RelAuntUncle || n.Relation == kernel.RelGrandparent {
+			if strings.Contains(n.RelationText, "по матери") || strings.Contains(n.RelationText, "по отцу") {
+				sawSideLabel = true
+			}
+		}
+	}
+	if !sawSideLabel {
+		t.Fatalf("SA-55: expected maternal/paternal side labels on grandparents or aunts/uncles in RU FamilyTree, got %+v", ft.Nodes)
+	}
+	vs := eng.QueryVitalStatus("ru")
+	if len(vs.BandwidthCapDrivers) == 0 {
+		t.Fatal("SA-57: expected non-empty BandwidthCapDrivers explaining max mental load formula")
+	}
+	if vs.BandwidthCapDrivers[0].DriverKey != "bw_cap_base" || vs.BandwidthCapDrivers[0].Delta != 100 {
+		t.Fatalf("SA-57: unexpected base BandwidthCapDriver: %+v", vs.BandwidthCapDrivers[0])
+	}
+
+	// SA-56: Hobby upgrade into national squad requires skill >= 70 + medal (or skill >= 80), NOT skill 55 with 0 medals!
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{
+			Discipline: modern.HobbyChess,
+			Tier:       modern.HobbyTierCompetitive,
+			Skill:      55,
+			Active:     true,
+		}},
+	})
+	rawUpg, _ := sim.MarshalPayload(sim.UpgradeHobbyTierPayload{Discipline: modern.HobbyChess})
+	if prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdUpgradeHobbyTier, Payload: rawUpg}); prev.Valid {
+		t.Fatal("SA-56: Chess skill 55 with 0 medals must NOT be able to join National Squad in 1 click")
+	}
+}

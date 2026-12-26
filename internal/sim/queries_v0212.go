@@ -364,6 +364,49 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			if stage != "" && (rk == kernel.RelSpouse || rk == kernel.RelCivilPartner || rk == kernel.RelPartner || rk == kernel.RelExSpouse || rk == kernel.RelExPartner || stage != modern.StageAcquaintance) {
 				stageText = e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil), otherID, 0)
 			}
+			// SA-55: Resolve maternal/paternal side for grandparents & aunts/uncles so lineage ownership is explicit.
+			relText := e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID)
+			if rk == kernel.RelGrandparent || rk == kernel.RelAuntUncle {
+				sideTag := ""
+				for _, t := range rel.Tags {
+					if t == "maternal" || t == "paternal" {
+						sideTag = t
+						break
+					}
+				}
+				if sideTag == "" {
+					// Infer from parent/sibling graph links on legacy saves
+					for _, pe := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+						parentID := pe.OtherEnd(actor.ID)
+						parentSide := ""
+						for _, pt := range pe.Tags {
+							switch pt {
+							case "mother":
+								parentSide = "maternal"
+							case "father":
+								parentSide = "paternal"
+							}
+						}
+						if parentSide == "" {
+							continue
+						}
+						if rk == kernel.RelGrandparent && len(ws.Graph.FindBetween(parentID, otherID, kernel.RelParent)) > 0 {
+							sideTag = parentSide
+							break
+						}
+						if rk == kernel.RelAuntUncle && len(ws.Graph.FindBetween(parentID, otherID, kernel.RelSibling)) > 0 {
+							sideTag = parentSide
+							break
+						}
+					}
+				}
+				if sideTag != "" {
+					sideLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.rel_side."+sideTag, nil))
+					if sideLbl != "" && !strings.HasPrefix(sideLbl, "[missing:") {
+						relText = fmt.Sprintf("%s (%s)", relText, sideLbl)
+					}
+				}
+			}
 			tier, tierLbl := e.familyTreeTierLabel(tierForRelationKind(rk), lang)
 			cName, oText, sName, cCount := resolvePersonOcc(ent, pc)
 			bYr, dYr, dCause := resolveBirthDeath(ent, pc)
@@ -374,7 +417,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				TierLabel:             tierLbl,
 				Name:                  e.RenderTextRef(lang, ent.NameRef),
 				Relation:              rk,
-				RelationText:          e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
+				RelationText:          relText,
 				Stage:                 stage,
 				StageText:             stageText,
 				BioSex:                pc.BiologicalSex,

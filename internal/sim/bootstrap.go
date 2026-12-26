@@ -1762,12 +1762,15 @@ func (e *Engine) spawnBirthFamily(
 	if famStructure == modern.FamilyStructOrphanFoster {
 		gpCount = 0
 	}
+	var maternalGPID, paternalGPID kernel.EntityID
 	for i := 0; i < gpCount; i++ {
 		gpFemale := i%2 == 0
+		gpSideTag := "maternal"
 		gpAge := startAge + 52 + famRNG.IntN(17)
 		gpHer, gpPool, gpRel, gpObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs
 		gpSurEN, gpSurRU := lineage.MotherSurEN, lineage.MotherSurRU
 		if i%2 == 1 {
+			gpSideTag = "paternal"
 			gpHer, gpPool, gpRel, gpObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs
 			gpSurEN, gpSurRU = lineage.FatherSurEN, lineage.FatherSurRU
 		}
@@ -1775,7 +1778,7 @@ func (e *Engine) spawnBirthFamily(
 			gpObs = stepReligiosityUpOne(gpObs, gpRel)
 		}
 		gpID, err := spawnRelative(
-			fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"},
+			fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, []string{gpSideTag}, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"},
 			gpHer, gpPool, gpRel, gpObs, gpSurEN, gpSurRU, "", "", gpFemale && lineage.SurnameNorm == "shared_family", true, false, "", "", 1,
 		)
 		if err != nil {
@@ -1785,6 +1788,11 @@ func (e *Engine) spawnBirthFamily(
 			firstGuardianID = gpID
 		}
 		if gpID != 0 {
+			if i%2 == 0 && maternalGPID == 0 {
+				maternalGPID = gpID
+			} else if i%2 == 1 && paternalGPID == 0 {
+				paternalGPID = gpID
+			}
 			ws.Graph.Add(kernel.Relation{
 				From:      gpID,
 				To:        playerID,
@@ -1828,15 +1836,17 @@ func (e *Engine) spawnBirthFamily(
 	}
 	for i := 0; i < auCount; i++ {
 		auFemale := i%2 == 0
+		auSideTag := "maternal"
 		auAge := startAge + 24 + famRNG.IntN(17)
 		auHer, auPool, auRel, auObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs
 		auSurEN, auSurRU := lineage.MotherSurEN, lineage.MotherSurRU
 		if i%2 == 1 {
+			auSideTag = "paternal"
 			auHer, auPool, auRel, auObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs
 			auSurEN, auSurRU = lineage.FatherSurEN, lineage.FatherSurRU
 		}
 		auID, err := spawnRelative(
-			fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, auAge, 65, []string{"connected"},
+			fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, []string{auSideTag}, false, &auFemale, auAge, 65, []string{"connected"},
 			auHer, auPool, auRel, auObs, auSurEN, auSurRU, "", "", false, false, false, "", "", 1,
 		)
 		if err != nil {
@@ -1854,8 +1864,10 @@ func (e *Engine) spawnBirthFamily(
 				CreatedAt: ws.Clock.Tick,
 			})
 			parentSideID := motherID
+			sideGPID := maternalGPID
 			if i%2 == 1 {
 				parentSideID = fatherID
+				sideGPID = paternalGPID
 			}
 			if parentSideID != 0 {
 				ws.Graph.Add(kernel.Relation{
@@ -1864,6 +1876,23 @@ func (e *Engine) spawnBirthFamily(
 					Kind:      kernel.RelSibling,
 					Symmetric: true,
 					Strength:  72,
+					CreatedAt: ws.Clock.Tick,
+				})
+			}
+			// SA-55: Link aunt/uncle directly to their matching grandparent so pedigree edges show complete lineage.
+			if sideGPID != 0 {
+				ws.Graph.Add(kernel.Relation{
+					From:      auID,
+					To:        sideGPID,
+					Kind:      kernel.RelParent,
+					Strength:  76,
+					CreatedAt: ws.Clock.Tick,
+				})
+				ws.Graph.Add(kernel.Relation{
+					From:      sideGPID,
+					To:        auID,
+					Kind:      kernel.RelChild,
+					Strength:  76,
 					CreatedAt: ws.Clock.Tick,
 				})
 			}

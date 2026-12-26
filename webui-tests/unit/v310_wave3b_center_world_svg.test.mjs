@@ -232,17 +232,17 @@ test('PT-45: Nuclear-Couple SVG Family Tree keeps couples adjacent, uses distinc
   assert.equal(parentTierBranches.length, 2, 'Expected 2 distinct parent-tier nuclear family branches');
   assert.notEqual(parentTierBranches[0][2], parentTierBranches[1][2], 'Unrelated nuclear families must NEVER share the same horizontal bus midY!');
 
-  // 3. Top generation band headers strictly above nodes (ZERO text-vs-node overlap!)
-  const bandRects = [...treeHTML.matchAll(/class="ftree-band-hdr" data-tier="(-?\d+)"[\s\S]*?<rect class="ftree-band-bg"[^>]*y="([\d.]+)"[^>]*height="([\d.]+)"/g)];
-  const nodeRects = [...treeHTML.matchAll(/data-tier="(-?\d+)"[\s\S]*?<rect class="ftree-node-rect"[^>]*y="([\d.]+)"/g)];
+  // 3. Non-occluding left generation rail strictly left of all nodes (ZERO text-vs-node or line overlap, SA-55!)
+  const bandRects = [...treeHTML.matchAll(/class="ftree-band-hdr" data-tier="(-?\d+)"[\s\S]*?<rect class="ftree-band-bg"[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/g)];
+  const nodeRects = [...treeHTML.matchAll(/data-tier="(-?\d+)"[\s\S]*?<rect class="ftree-node-rect"[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"/g)];
   assert.equal(bandRects.length, 3, 'Expected 3 generation band headers');
   for (const b of bandRects) {
     const tier = b[1];
-    const bandBottom = Number(b[2]) + Number(b[3]);
+    const bandRight = Number(b[2]) + Number(b[4]);
     const tierNodes = nodeRects.filter((n) => n[1] === tier);
     assert.ok(tierNodes.length > 0);
     for (const n of tierNodes) {
-      assert.ok(bandBottom < Number(n[2]), `Band header bottom (${bandBottom}) must sit strictly above node y (${n[2]}) for tier ${tier}`);
+      assert.ok(bandRight < Number(n[2]), `Left-rail band right (${bandRight}) must sit strictly left of node x (${n[2]}) for tier ${tier}`);
     }
   }
 });
@@ -445,7 +445,8 @@ test('PT-04, PT-26..PT-28, PT-39, PT-43, PT-44, PT-64, SYS-02: Zero inline mutat
   const degSelectHtml = eduBody.innerHTML.split('id="edu-deg-select"')[1].split('</select>')[0];
   assert.ok(degSelectHtml.includes('value="bachelors"'), 'Eligible Bachelors must be selectable');
   assert.ok(!degSelectHtml.includes('value="phd"'), 'Ineligible PhD must be filtered out of selectable options at age 18');
-  assert.ok(eduBody.innerHTML.includes('Германия'), 'Must read Wave 1 study_abroad key');
+  assert.ok(eduBody.innerHTML.includes('id="btn-edu-open-atlas"'), 'SA-62: Study abroad country picker relocated to World Atlas');
+  assert.ok(!eduBody.innerHTML.includes('id="edu-country-select"'), 'SA-62: Cluttered inline country dropdown removed from enrollment modal');
 
   // 3. Property Buy Modal: 2x2 grid + compact lockedAction + localized country
   state.worldCountries = [{ iso3: 'BGR', country_name: 'Болгария', name: 'Болгария' }];

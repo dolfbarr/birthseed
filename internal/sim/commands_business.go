@@ -195,7 +195,12 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 	if p.SeedCapital < minSeed {
-		return ActionPlan{}, fmt.Errorf("%w: seed capital must be at least %s", ErrInvalidCommand, h.eng.FormatDisplayMoney(minSeed, cc.Currency))
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: minSeed,
+			RequiredCcy:   cc.Currency,
+			Detail:        fmt.Sprintf("seed capital must be at least %s", h.eng.FormatDisplayMoney(minSeed, cc.Currency)),
+		}
 	}
 	var casinoLicenseFee, casinoLicenseUSD kernel.Amount
 	if modern.IsCasinoArchetype(arch) {

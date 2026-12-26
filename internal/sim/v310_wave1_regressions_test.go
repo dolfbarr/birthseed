@@ -454,6 +454,88 @@ func TestV310PT17PT26PT27PT28PT41PoliticsEducationAndJobBoard(t *testing.T) {
 	if len(pc3.JobBoardDefIDs) == 0 {
 		t.Fatal("PT-41: expected monthly refresh to populate pc.JobBoardDefIDs while JobSearchActive == true")
 	}
+	firstBoard := append([]string(nil), pc3.JobBoardDefIDs...)
+
+	// SA-67: Stopping job search clears stale JobBoardDefIDs; restarting generates a fresh, rotated listing.
+	rawStop, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: false})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: rawStop}); err != nil {
+		t.Fatalf("SA-67 stop job search: %v", err)
+	}
+	pcStopped, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if len(pcStopped.JobBoardDefIDs) != 0 {
+		t.Fatalf("SA-67: expected JobBoardDefIDs cleared when stopping job search, got %v", pcStopped.JobBoardDefIDs)
+	}
+	rawStart, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: true})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: rawStart}); err != nil {
+		t.Fatalf("SA-67 restart job search: %v", err)
+	}
+	pcRestarted, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if len(pcRestarted.JobBoardDefIDs) == 0 {
+		t.Fatal("SA-67: expected fresh JobBoardDefIDs on restarting job search")
+	}
+	// Step another month while searching and verify at least one rotation across restarts/months when candidate pool > 6.
+	resolveAllInterrupts(eng)
+	if _, err := eng.StepOneTick(); err != nil {
+		t.Fatalf("SA-67 StepOneTick: %v", err)
+	}
+	pcMonth2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	sameRestart := len(firstBoard) == len(pcRestarted.JobBoardDefIDs)
+	for i := 0; sameRestart && i < len(firstBoard); i++ {
+		if firstBoard[i] != pcRestarted.JobBoardDefIDs[i] {
+			sameRestart = false
+		}
+	}
+	sameMonth2 := len(pcRestarted.JobBoardDefIDs) == len(pcMonth2.JobBoardDefIDs)
+	for i := 0; sameMonth2 && i < len(pcRestarted.JobBoardDefIDs); i++ {
+		if pcRestarted.JobBoardDefIDs[i] != pcMonth2.JobBoardDefIDs[i] {
+			sameMonth2 = false
+		}
+	}
+	if sameRestart && sameMonth2 {
+		t.Fatalf("SA-67: expected job board openings to rotate across restart or monthly refresh, stayed frozen at %v", firstBoard)
+	}
+
+	// SA-69: start_business with city_id=0 defaults to actor's ResidenceCityID (never failing with invalid city),
+	// and below-minimum seed_capital returns structured ActionStatusNeedCash (never generic ErrInvalidCommand).
+	lowSeedRaw, _ := sim.MarshalPayload(sim.StartBusinessPayload{CityID: 0, SectorID: "tech", SeedCapital: 100})
+	lowPrev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: lowSeedRaw})
+	if lowPrev.Valid {
+		t.Fatal("SA-69: expected 100-minor-unit seed capital to be rejected")
+	}
+	if lowPrev.Status != wire.ActionStatusNeedCash {
+		t.Fatalf("SA-69: expected ActionStatusNeedCash for low seed capital (not generic invalid params), got status=%q err=%q", lowPrev.Status, lowPrev.ErrorText)
+	}
+	okSeedRaw, _ := sim.MarshalPayload(sim.StartBusinessPayload{CityID: 0, SectorID: "tech", SeedCapital: 5_000_000})
+	okPrev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: okSeedRaw})
+	if strings.Contains(okPrev.ErrorText, "Некорректные") || strings.Contains(okPrev.ErrorText, "invalid city") {
+		t.Fatalf("SA-69: start_business with city_id=0 must resolve ResidenceCityID cleanly, got status=%q err=%q", okPrev.Status, okPrev.ErrorText)
+	}
+
+	// SA-70: WireInterrupts populates AutopilotPauseReason when Autopilot is enabled and an interrupt matches a milestone guardrail.
+	pcAP, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcAP.Autopilot.Enabled = true
+	pcAP.Autopilot.Milestones = modern.MilestoneGuardrailsForMode(modern.MilestoneModeStandard)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcAP)
+	ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+		ID:         "sa70-layoff-intr",
+		StoryletID: modern.StoryletCareerLayoffNotice,
+		TargetID:   actor.ID,
+		Title:      kernel.NewTextRef("modern.autopilot.pause.layoff", nil),
+		Body:       kernel.NewTextRef("modern.autopilot.pause.layoff", nil),
+	})
+	wiredIntrs := eng.WireInterrupts("ru")
+	var foundSA70 bool
+	for _, wi := range wiredIntrs {
+		if wi.ID == "sa70-layoff-intr" {
+			foundSA70 = true
+			if wi.AutopilotPauseReason == nil || wi.AutopilotPauseReason.Key != "modern.autopilot.pause.layoff" || wi.AutopilotPauseReason.Text == "" {
+				t.Fatalf("SA-70: expected localized AutopilotPauseReason on layoff interrupt, got %+v", wi.AutopilotPauseReason)
+			}
+		}
+	}
+	if !foundSA70 {
+		t.Fatal("SA-70: expected injected layoff interrupt in WireInterrupts")
+	}
 }
 
 func TestV310SYS04FXProgressRingsNPCGenderAndWireDTOs(t *testing.T) {

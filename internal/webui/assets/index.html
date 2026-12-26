@@ -179,6 +179,19 @@
         <button id="btn-reopen-interrupt" class="cmd-btn cmd-primary" type="button">Reopen Decision</button>
       </div>
 
+      <!-- Top Opportunities Banner Strip (SA-68: compact decision-style bar pinned above center scroll) -->
+      <section class="opp-panel-card hidden" id="opps-card" role="region" aria-labelledby="lbl-opps">
+        <div class="opp-panel-head">
+          <div class="opp-panel-title-wrap">
+            <span class="status-dot pos" aria-hidden="true"></span>
+            <span id="lbl-opps" class="pill pill-accent">Active Opportunities</span>
+            <span id="opps-count" class="num opp-count-badge"></span>
+          </div>
+          <span id="lbl-opps-tag" class="opp-head-tag">Actionable</span>
+        </div>
+        <div id="opps-list" class="opp-top-grid"></div>
+      </section>
+
       <div class="pane-scroll center-scroll">
         <!-- Group 1: Story (Life Book & Chronicle; World News lives strictly under World per PT-11) -->
         <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
@@ -292,11 +305,11 @@
             <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
             <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
           </div>
-          <div id="money-markets-wrap" class="hidden">
+          <div id="money-markets-wrap" class="panel-body-stack hidden">
             <div id="portfolio-summary" class="kpi-strip"></div>
             <div id="trade-ticket" class="trade-ticket hidden"></div>
-            <div id="markets-full-table" class="data-table-wrap"></div>
-            <div id="markets-extended-wrap"></div>
+            <div id="markets-full-table" class="panel-body-stack"></div>
+            <div id="markets-extended-wrap" class="panel-body-stack"></div>
           </div>
           <div id="money-content" class="panel-body-stack"></div>
         </div>
@@ -334,21 +347,9 @@
       </div>
     </section>
 
-    <!-- RIGHT PANE: Top-Visible Opportunities (UP-63) + 3-Bar Vitals (UP-06) + Close Bonds -->
-    <aside class="pane pane-right" aria-label="Diagnostics and Opportunities">
+    <!-- RIGHT PANE: 3-Bar Vitals (UP-06) + Close Bonds -->
+    <aside class="pane pane-right" aria-label="Diagnostics and Bonds">
       <div class="pane-scroll">
-        <section class="side-card opp-panel-card hidden" id="opps-card">
-          <div class="opp-panel-head">
-            <div class="opp-panel-title-wrap">
-              <span class="status-dot pos" aria-hidden="true"></span>
-              <span id="lbl-opps" class="side-card-title">Active Opportunities</span>
-              <span id="opps-count" class="num opp-count-badge"></span>
-            </div>
-            <span id="lbl-opps-tag" class="opp-head-tag">Actionable</span>
-          </div>
-          <div id="opps-list" class="compact-list"></div>
-        </section>
-
         <section class="side-card" id="vitals-card">
           <div class="section-header-row">
             <h2 id="lbl-vitals" class="side-card-title">Vital Causes</h2>
@@ -454,6 +455,7 @@
         <div class="intr-autoresume-slot">
           <div id="intr-autoresume-pill" class="pill pill-accent" aria-hidden="true"></div>
         </div>
+        <div id="intr-autopilot-reason" class="sub-card hidden" role="status"></div>
         <p id="intr-body" class="interrupt-body"></p>
         <div id="intr-choices" class="interrupt-choices-col"></div>
       </div>

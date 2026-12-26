@@ -525,6 +525,7 @@ func (s *System) tickJobSearchAndInterviews(
 			Charisma:          pc.Innate.Normalized().Charisma,
 			MobilityImpaired:  mobImpaired,
 			CoachMonths:       modern.CoachingMonthsFromHistory(effHist),
+			PrevBoardIDs:      pc.JobBoardDefIDs,
 			RNG:               boardRNG,
 		})
 	}

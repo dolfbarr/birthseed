@@ -493,7 +493,11 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	hustleTitle := pick("Stop Active Side Hustle", "Завершить подработку")
 	if nextHustle != "" {
 		nextHustleText := e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+nextHustle, nil))
-		hustleTitle = pick("Side Hustle -> "+nextHustleText, "Подработка -> "+nextHustleText)
+		if nextHustle == modern.SideHustleTeenPartTime {
+			hustleTitle = nextHustleText
+		} else {
+			hustleTitle = pick("Side Hustle -> "+nextHustleText, "Подработка -> "+nextHustleText)
+		}
 	}
 	hustleSub := pick("Extra income & bandwidth trade-off", "Доп. доход за счёт личного времени")
 	if ch.ActiveSideHustleText != "" {

@@ -1333,6 +1333,9 @@ table.data-table .cmd-btn {
   gap: 6px;
   align-items: center;
 }
+.center-panel > .sub-nav-inline {
+  margin-bottom: 14px;
+}
 
 .sub-pill {
   display: inline-flex;
@@ -1953,15 +1956,31 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
 .bond-sub { font-size: 0.80rem; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bond-score { font-size: 0.88rem; flex-shrink: 0; }
 
-/* 1:1 Stitch Opportunities Card (PT-62 / workstation_shell_light.html:475-505) */
+/* Top Opportunities Decision-Style Banner Strip (PT-62 / SA-68: pinned above center scroll) */
 .opp-panel-card {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  flex-shrink: 0;
+  margin: 10px 24px 0;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.opp-top-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
 }
 .opp-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 .opp-panel-title-wrap {
   display: inline-flex;
@@ -1985,7 +2004,7 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px 9px;
+  padding: 6px 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1993,18 +2012,21 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
 }
 .opp-card-head {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
 }
 .opp-card-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .opp-card-title {
-  font-size: 0.87rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
@@ -2012,9 +2034,11 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   white-space: nowrap;
 }
 .opp-card-sub {
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .branch-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
 .branch-row.active { border-color: var(--accent); background: var(--selected-bg); }
@@ -2023,10 +2047,11 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 .opp-actions .cmd-primary {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .opp-actions .icon-only {
   min-width: 26px;
@@ -2343,9 +2368,6 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-}
-.cmd-row-run-btn {
-  flex-shrink: 0;
 }
 .cmd-item:hover { background: var(--surface-2); }
 .cmd-item.selected { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--selected-bg); color: var(--selected-fg); }

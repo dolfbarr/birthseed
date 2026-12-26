@@ -872,6 +872,7 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 		StressMonthlyDrivers:  toContribs(v.StressMonthlyDrivers),
 		BufferSources:         toContribs(v.BufferSources),
 		EfficiencyDrivers:     toContribs(v.EfficiencyDrivers),
+		BandwidthCapDrivers:   toContribs(v.BandwidthCapDrivers),
 		HealthModifiers:       toMods(v.HealthModifiers),
 		StressModifiers:       toMods(v.StressModifiers),
 		ActiveTraumas:         traumas,
@@ -1472,6 +1473,14 @@ func (e *Engine) WireInterrupts(lang string) []wire.InterruptDTO {
 		return nil
 	}
 	resCur := e.State.ReserveCurrency()
+	var apPC modern.PersonComponent
+	var apEnabled bool
+	if act := e.State.Entities.Get(e.State.ActiveActorID); act != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, e.Components, modern.CompPerson); okPC && pc.Autopilot.Enabled {
+			apPC = pc
+			apEnabled = true
+		}
+	}
 	out := make([]wire.InterruptDTO, 0, len(e.State.PendingInterrupts))
 	for _, intr := range e.State.PendingInterrupts {
 		kind := "storylet"
@@ -1486,6 +1495,19 @@ func (e *Engine) WireInterrupts(lang string) []wire.InterruptDTO {
 			Body:    wire.LocalizedText{Key: intr.Body.Key, Text: e.RenderTextRef(lang, intr.Body)},
 			StoryID: intr.StoryletID,
 			ActorID: wire.NewEntityIDStr(intr.TargetID),
+		}
+		if apEnabled {
+			if matched, reasonKey := matchesInterruptMilestone(intr, apPC.Autopilot.Milestones, apPC); matched && reasonKey != "" {
+				dto.AutopilotPauseReason = &wire.LocalizedText{
+					Key:  reasonKey,
+					Text: e.RenderTextRef(lang, kernel.NewTextRef(reasonKey, nil)),
+				}
+			} else if apPC.Autopilot.PausedReasonKey != "" && (apPC.Autopilot.PausedInterruptID == intr.ID || apPC.Autopilot.PausedTick == e.State.Clock.Tick) {
+				dto.AutopilotPauseReason = &wire.LocalizedText{
+					Key:  apPC.Autopilot.PausedReasonKey,
+					Text: e.RenderTextRef(lang, kernel.NewTextRef(apPC.Autopilot.PausedReasonKey, nil)),
+				}
+			}
 		}
 		applyChoiceGate := func(storyletID string, cDTO *wire.InterruptChoiceDTO) {
 			if storyletID == "" || cDTO == nil {

@@ -151,7 +151,8 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('[data-people-sub="legacy"]').click();
     await expect(page.locator('#people-content')).toContainText('Heirship Regime', { timeout: 10_000 });
     await page.locator('[data-legacy-sub="hof"]').click();
-    await expect(page.locator('#village-diorama-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#people-content .kpi-strip')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#village-diorama-card')).toHaveCount(0);
 
     // Settings Modal: Content Safety Classroom Filter hides Crime sub-tab + Price Basis radio cards
     await page.locator('#tab-people').click();

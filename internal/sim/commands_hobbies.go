@@ -276,16 +276,17 @@ func (h *upgradeHobbyTierHandler) Plan(state *kernel.WorldState, payload json.Ra
 		if pc.AgeYears < 10 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 10, Detail: "competitive tier requires age 10+"}
 		}
-		if cur.Skill < 25 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Skill 25+", PrereqTextRU: "Навык 25+", Detail: "requires skill >= 25"}
+		if cur.Skill < 35 {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Skill 35+", PrereqTextRU: "Навык 35+", Detail: "requires skill >= 35"}
 		}
 		nextTier = modern.HobbyTierCompetitive
 	case modern.HobbyTierCompetitive:
 		if pc.AgeYears < 14 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 14, Detail: "elite squad requires age 14+"}
 		}
-		if cur.Skill < 55 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Skill 55+", PrereqTextRU: "Навык 55+", Detail: "requires skill >= 55"}
+		// SA-56: Prevent instant click-to-national-team without high mastery + tournament award (or elite mastery >= 80).
+		if cur.Skill < 70 || (cur.AwardsCount < 1 && cur.Skill < 80) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Skill 70+ & Medal", PrereqTextRU: "Навык 70+ и медаль", Detail: "requires skill >= 70 and competition medal"}
 		}
 		nextTier = modern.HobbyTierElite
 	default:

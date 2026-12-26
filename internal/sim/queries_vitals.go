@@ -152,6 +152,7 @@ type VitalStatusBreakdownView struct {
 	// Pillar 4: Cognitive Efficiency, Conditions, Work/Promotion & Shocks
 	EfficiencyMult        float64
 	EfficiencyDrivers     []VitalDriverView
+	BandwidthCapDrivers   []VitalDriverView
 	EfficiencyModifiers   []VitalModRow
 	Conditions            []VitalConditionRow
 	SocialIsolationMonths int
@@ -279,6 +280,57 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 	}
 	v.BandwidthCap = bwCap
 	v.BandwidthHeadroom = bwCap - v.BandwidthUsed
+	// SA-57: Expose transparent additive breakdown of maximum mental load capacity to the player.
+	normInnate := pc.Innate.Normalized()
+	willDelta := int(math.Round(float64(normInnate.Willpower-10) * 1.5))
+	v.BandwidthCapDrivers = append(v.BandwidthCapDrivers, VitalDriverView{
+		DriverKey: "bw_cap_base",
+		Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.bw_cap.base", nil)),
+		Delta:     100,
+		Category:  "bandwidth_cap",
+		Unit:      "bw",
+		Severity:  "neutral",
+	})
+	if willDelta != 0 {
+		wSev := "positive"
+		if willDelta < 0 {
+			wSev = "negative"
+		}
+		v.BandwidthCapDrivers = append(v.BandwidthCapDrivers, VitalDriverView{
+			DriverKey: "bw_cap_willpower",
+			Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.bw_cap.willpower", map[string]kernel.ParamValue{
+				"Val": kernel.IntParam(int64(normInnate.Willpower)),
+			})),
+			Delta:    float64(willDelta),
+			Category: "bandwidth_cap",
+			Unit:     "bw",
+			Severity: wSev,
+		})
+	}
+	if modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+		v.BandwidthCapDrivers = append(v.BandwidthCapDrivers, VitalDriverView{
+			DriverKey: "bw_cap_mobility",
+			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.bw_cap.mobility", nil)),
+			Delta:     -5,
+			Category:  "bandwidth_cap",
+			Unit:      "bw",
+			Severity:  "negative",
+		})
+	}
+	if copd, okCOPD := modern.HasChronic(hcPtr, "copd"); okCOPD {
+		cPen := -8.0
+		if copd.Stage == "managed" {
+			cPen = -3.0
+		}
+		v.BandwidthCapDrivers = append(v.BandwidthCapDrivers, VitalDriverView{
+			DriverKey: "bw_cap_copd",
+			Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.bw_cap.copd", nil)),
+			Delta:     cPen,
+			Category:  "bandwidth_cap",
+			Unit:      "bw",
+			Severity:  "negative",
+		})
+	}
 
 	bd := modern.OngoingStressLoadWithBreakdown(inspect.StressInput)
 	v.WorkLifeAmbient = bd.Output.WorkLifeAmbient

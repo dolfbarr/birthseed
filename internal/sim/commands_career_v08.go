@@ -664,6 +664,7 @@ func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc
 		Charisma:          pc.Innate.Normalized().Charisma,
 		MobilityImpaired:  modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr),
 		CoachMonths:       modern.CoachingMonthsFromHistory(effHist),
+		PrevBoardIDs:      pc.JobBoardDefIDs,
 		RNG:               searchRNG,
 	})
 }
@@ -904,6 +905,7 @@ func (e *Engine) hireActorIntoCareer(
 	pc.JobSearchActive = false
 	pc.NotSeekingJob = false
 	pc.JobSearchMonthsActive = 0
+	pc.JobBoardDefIDs = nil
 	pc.ActiveInterview = nil
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, *pc)
 }
@@ -1605,8 +1607,8 @@ func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressRelief, 0, 100)
 	}
 
-	// 4. Refresh Job Board immediately if active or already populated.
-	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
+	// 4. Refresh Job Board immediately after voluntary resignation unless opted out.
+	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 || !pc.NotSeekingJob {
 		h.eng.refreshJobBoard(ws, actor, &pc, car, "job_search_resign")
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {

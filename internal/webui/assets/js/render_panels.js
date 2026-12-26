@@ -453,6 +453,12 @@ export function renderStructuredPreview(prev) {
   const errMsg = localizeActionProse(prev.error_text || prev.error || '', ru);
   const summaryTxt = localizeActionProse(prev.summary || '', ru);
 
+  // SA-59: Hide redundant empty preview box when an intent-only action already shows its subtitle in #cmd-selected-desc.
+  if (ok && prev.intentOnly && !deltas.length && !showOdds && !errMsg) {
+    box.innerHTML = '';
+    return;
+  }
+
   const effectChips = deltas.slice(0, 6).map((d) => {
     const lbl = localizeActionProse(resolveText(d.label, humanizeEnum(d.label && d.label.key)), ru);
     const rawDelta = String(d.delta || d.after || '').trim();
@@ -599,9 +605,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
             <span class="cmd-item-title bold" title="${esc(c.title)}">${esc(c.title)}</span>
             <div class="muted small-note cmd-item-meta">${esc(c.catTitle)}${c.costText ? ` · ${esc(c.costText)}` : ''}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
           </div>
-          ${c.available
-            ? `<button class="cmd-btn cmd-primary cmd-compact cmd-row-run-btn" data-quick-run="${esc(c.key)}" type="button">${esc(t('act.run'))}</button>`
-            : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
+          ${c.available ? '' : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
         </div>
       </div>`;
   }).join('') || `<div class="muted small-note">${esc(t('act.no_matches'))}</div>`;
@@ -657,7 +661,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
       } else if (isIntentOnly && picked.available) {
         renderStructuredPreview({
           valid: true,
-          summary: picked.subtitle || (ru ? 'Переход в соответствующий раздел рабочего пространства.' : 'Navigates directly to the matching workspace panel or modal.'),
+          intentOnly: true,
         });
       } else {
         renderStructuredPreview({
@@ -666,28 +670,13 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
         });
       }
     };
-    item.addEventListener('click', (e) => {
-      if (e.target && e.target.closest && e.target.closest('[data-quick-run]')) return;
+    item.addEventListener('click', () => pick());
+    item.addEventListener('dblclick', () => {
       pick();
+      const picked = filtered.find((x) => x.key === item.dataset.cmdKey) || filtered.find((x) => x.cmdType === item.dataset.cmd);
+      if (picked && picked.available && onQuickRun) onQuickRun(picked);
     });
     item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-  });
-
-  el.querySelectorAll('[data-quick-run]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const picked = filtered.find((x) => x.key === btn.dataset.quickRun);
-      if (!picked || !picked.available) return;
-      state.selectedCmd = picked.cmdType;
-      state.selectedHubItem = picked;
-      state.selectedCmdPayload = picked.payload && typeof picked.payload === 'object' ? { ...picked.payload } : {};
-      if (onQuickRun) {
-        onQuickRun(picked);
-      } else if ($('btn-cmd-apply')) {
-        $('btn-cmd-apply').disabled = false;
-        $('btn-cmd-apply').click();
-      }
-    });
   });
 
   if (!state.selectedHubItem && !state.selectedCmd && filtered.length > 0) {

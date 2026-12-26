@@ -211,6 +211,21 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
     }
   }
 
+  // SA-70: Explain why a decision card appeared while Autopilot is enabled (milestone guardrail / manual choice).
+  const apReasonEl = $('intr-autopilot-reason');
+  if (apReasonEl) {
+    const apOn = Boolean(state.autopilotEnabled || ov.autopilot_enabled || head.autopilot_pause_reason);
+    if (apOn) {
+      const reasonTxt = (head.autopilot_pause_reason && head.autopilot_pause_reason.text)
+        || (ru ? 'Событие требует личного решения (правила паузы на вехах в Автопилоте).' : 'Personal decision required (Autopilot milestone guardrail settings).');
+      apReasonEl.classList.remove('hidden');
+      apReasonEl.innerHTML = `<div class="kv-row"><span>${icon('bot', 'ico-xs')} <strong>${esc(ru ? 'Автопилот на паузе' : 'Autopilot Paused')}</strong></span><span class="pill pill-accent">${esc(reasonTxt)}</span></div>`;
+    } else {
+      apReasonEl.classList.add('hidden');
+      apReasonEl.innerHTML = '';
+    }
+  }
+
   const choices = head.choices && head.choices.length
     ? head.choices
     : [{ id: '', label: { text: ru ? 'Продолжить' : 'Continue' } }];
@@ -874,51 +889,62 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
     { id: 'parents_copay', label: ru ? 'Софинансирование с родителями' : 'Parents Co-Pay Tuition', ok: canParentsCopay },
   ];
 
+  const isForeignTarget = Boolean(selCountry && eduMeta.country_iso3 && String(selCountry).toUpperCase() !== String(eduMeta.country_iso3).toUpperCase());
+  const targetCountryName = resolveCountryName(selCountry || eduMeta.country_iso3, ru ? 'Дома' : 'Home');
+
   body.innerHTML = `
     <div id="education-enrollment-studio" class="form-stack">
-      <div class="kv-row">
-        <span class="muted small-note">${esc(eduMeta.country_note || (ru ? 'Выберите степень, факультет, страну обучения и способ оплаты.' : 'Choose your degree level, faculty, destination country, and tuition financing.'))}</span>
-        <span class="pill pill-accent">${esc(resolveCountryName(eduMeta.country_iso3))} · ${esc(ru ? 'Рейтинг' : 'Credit')} ${Math.round(eduMeta.credit_score || 0)}</span>
+      <div class="section-header-row">
+        <span class="muted small-note">${esc(eduMeta.country_note || (ru ? 'Выберите программу, вуз и способ финансирования.' : 'Choose your program, university tier, and tuition financing.'))}</span>
+        <div class="footer-btn-group">
+          <span class="pill pill-accent">${esc(targetCountryName)}${isForeignTarget ? (ru ? ' · За рубежом' : ' · Abroad') : (ru ? ' · Дома' : ' · Home')}</span>
+          ${isForeignTarget
+            ? `<button id="btn-edu-reset-home" class="cmd-btn cmd-compact" type="button">${esc(ru ? 'Домашние вузы' : 'Domestic Unis')}</button>`
+            : `<button id="btn-edu-open-atlas" class="cmd-btn cmd-compact" type="button">${icon('globe', 'ico-xs')} ${esc(ru ? 'Учёба за рубежом → Атлас' : 'Study Abroad → Atlas')}</button>`}
+        </div>
       </div>
-      <div class="edu-studio-grid">
-        <label class="field-label" for="edu-deg-select"><span>${esc(ru ? '1. Степень / Программа' : '1. Degree Tier')}</span>
-          <select id="edu-deg-select" class="select-input">
-            ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''} ${d.eligible === false ? 'disabled' : ''}>${esc(resolveText(d.label, d.tier))} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field-label" for="edu-major-select"><span>${esc(ru ? '2. Факультет' : '2. Faculty / Major')}</span>
-          <select id="edu-major-select" class="select-input">
-            ${faculties.map((f) => `<option value="${esc(f.id)}" ${f.id === selMajor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field-label" for="edu-spec-select"><span>${esc(ru ? '3. Специализация' : '3. Specialization')}</span>
-          <select id="edu-spec-select" class="select-input">
-            ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
-          </select>
-        </label>
-        <label class="field-label" for="edu-country-select"><span>${esc(ru ? '4. Страна обучения' : '4. Study Country')}</span>
-          <select id="edu-country-select" class="select-input">
-            ${abroadDests.length ? abroadDests.map((ad) => `<option value="${esc(ad.iso3)}" ${ad.iso3 === selCountry ? 'selected' : ''}>${esc(ad.name || resolveCountryName(ad.iso3))}${ad.is_home ? (ru ? ' · Дома' : ' · Home') : ''}</option>`).join('') : `<option value="${esc(eduMeta.country_iso3 || '')}">${esc(resolveCountryName(eduMeta.country_iso3, ru ? 'Дома' : 'Home'))}</option>`}
-          </select>
-        </label>
-        ${uniOpts.length ? `
-        <label class="field-label" for="edu-uni-select"><span>${esc(ru ? '5. Престиж вуза и квота' : '5. University Tier & Seat')}</span>
-          <select id="edu-uni-select" class="select-input">
-            ${uniOpts.map((u, idx) => `<option value="${idx}" ${idx === selUniIdx ? 'selected' : ''}>${esc(stripTUIBrackets(u.title || ''))} · ${esc(u.cost_text || '')} · ${Math.round(u.odds_pct || 0)}%</option>`).join('')}
-          </select>
-        </label>` : ''}
-        <label class="field-label" for="edu-study-mode-select"><span>${esc(ru ? '6. Формат обучения' : '6. Study Mode')}</span>
-          <select id="edu-study-mode-select" class="select-input">
-            <option value="full_time" ${selStudyMode === 'full_time' ? 'selected' : ''}>${esc(ru ? 'Очное' : 'Full-Time')}</option>
-            <option value="part_time_evening" ${selStudyMode === 'part_time_evening' ? 'selected' : ''}>${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
-            <option value="open_university" ${selStudyMode === 'open_university' ? 'selected' : ''}>${esc(ru ? 'Открытый университет' : 'Open University')}</option>
-          </select>
-        </label>
-        <label class="field-label" for="edu-payment-select"><span>${esc(ru ? '7. Оплата обучения' : '7. Tuition Financing')}</span>
-          <select id="edu-payment-select" class="select-input">
-            ${payOptions.map((po) => `<option value="${esc(po.id)}" ${po.id === selPayment ? 'selected' : ''} ${po.ok ? '' : 'disabled'}>${esc(po.label)}${po.ok ? '' : (ru ? ' — недоступно' : ' — unavailable')}</option>`).join('')}
-          </select>
-        </label>
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? '1. Программа и направление' : '1. Program & Field')}</div>
+        <div class="edu-studio-grid">
+          <label class="field-label" for="edu-deg-select"><span>${esc(ru ? 'Степень / Программа' : 'Degree Tier')}</span>
+            <select id="edu-deg-select" class="select-input">
+              ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''} ${d.eligible === false ? 'disabled' : ''}>${esc(resolveText(d.label, d.tier))} · ${esc(formatMonths(d.months || 0, state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field-label" for="edu-major-select"><span>${esc(ru ? 'Факультет' : 'Faculty / Major')}</span>
+            <select id="edu-major-select" class="select-input">
+              ${faculties.map((f) => `<option value="${esc(f.id)}" ${f.id === selMajor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field-label" for="edu-spec-select"><span>${esc(ru ? 'Специализация' : 'Specialization')}</span>
+            <select id="edu-spec-select" class="select-input">
+              ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="sub-card form-stack">
+        <div class="section-title">${esc(ru ? '2. Вуз, формат и оплата' : '2. University, Format & Financing')}</div>
+        <div class="edu-studio-grid">
+          ${uniOpts.length ? `
+          <label class="field-label" for="edu-uni-select"><span>${esc(ru ? 'Престиж вуза и квота' : 'University Tier & Seat')}</span>
+            <select id="edu-uni-select" class="select-input">
+              ${uniOpts.map((u, idx) => `<option value="${idx}" ${idx === selUniIdx ? 'selected' : ''}>${esc(stripTUIBrackets(u.title || ''))} · ${esc(u.cost_text || '')} · ${Math.round(u.odds_pct || 0)}%</option>`).join('')}
+            </select>
+          </label>` : ''}
+          <label class="field-label" for="edu-study-mode-select"><span>${esc(ru ? 'Формат обучения' : 'Study Mode')}</span>
+            <select id="edu-study-mode-select" class="select-input">
+              <option value="full_time" ${selStudyMode === 'full_time' ? 'selected' : ''}>${esc(ru ? 'Очное' : 'Full-Time')}</option>
+              <option value="part_time_evening" ${selStudyMode === 'part_time_evening' ? 'selected' : ''}>${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
+              <option value="open_university" ${selStudyMode === 'open_university' ? 'selected' : ''}>${esc(ru ? 'Открытый университет' : 'Open University')}</option>
+            </select>
+          </label>
+          <label class="field-label" for="edu-payment-select"><span>${esc(ru ? 'Оплата обучения' : 'Tuition Financing')}</span>
+            <select id="edu-payment-select" class="select-input">
+              ${payOptions.map((po) => `<option value="${esc(po.id)}" ${po.id === selPayment ? 'selected' : ''} ${po.ok ? '' : 'disabled'}>${esc(po.label)}${po.ok ? '' : (ru ? ' — недоступно' : ' — unavailable')}</option>`).join('')}
+            </select>
+          </label>
+        </div>
       </div>
       ${ineligibleDegrees.length ? `
       <details class="studio-adv-details">
@@ -938,10 +964,11 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   const degSel = body.querySelector('#edu-deg-select');
   const majSel = body.querySelector('#edu-major-select');
   const specSel = body.querySelector('#edu-spec-select');
-  const ctrySel = body.querySelector('#edu-country-select');
   const uniSel = body.querySelector('#edu-uni-select');
   const modeSel = body.querySelector('#edu-study-mode-select');
   const paySel = body.querySelector('#edu-payment-select');
+  const resetHomeBtn = body.querySelector('#btn-edu-reset-home');
+  const openAtlasBtn = body.querySelector('#btn-edu-open-atlas');
 
   const rehydrateModal = async (patch) => {
     if (onRefreshEducation) {
@@ -951,7 +978,14 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   };
   if (degSel) degSel.addEventListener('change', () => rehydrateModal({ degreeTier: degSel.value, uniIdx: 0 }));
   if (majSel) majSel.addEventListener('change', () => rehydrateModal({ majorId: majSel.value, specId: '' }));
-  if (ctrySel) ctrySel.addEventListener('change', () => rehydrateModal({ targetISO3: ctrySel.value, uniIdx: 0 }));
+  if (resetHomeBtn) resetHomeBtn.addEventListener('click', () => rehydrateModal({ targetISO3: eduMeta.country_iso3 || '', uniIdx: 0 }));
+  if (openAtlasBtn) {
+    openAtlasBtn.addEventListener('click', () => {
+      if (dlg.open) dlg.close();
+      const tabWorld = $('tab-world');
+      if (tabWorld) tabWorld.click();
+    });
+  }
   if (specSel) specSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), specId: specSel.value }; });
   if (uniSel) uniSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), uniIdx: Number(uniSel.value || 0) }; });
   if (modeSel) modeSel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), studyMode: modeSel.value }; });
@@ -975,8 +1009,8 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
         if (chosenUni.tier) payload.institution_tier = chosenUni.tier;
         if (chosenUni.seat) payload.seat_track = chosenUni.seat;
       }
-      if (ctrySel && ctrySel.value && ctrySel.value !== eduMeta.country_iso3) {
-        payload.target_country_iso3 = ctrySel.value;
+      if (isForeignTarget && selCountry) {
+        payload.target_country_iso3 = selCountry;
       }
       await onApply('enroll_education', payload);
       if (dlg.open) dlg.close();
@@ -1232,15 +1266,17 @@ export function openCareerToolsModal(kind, ctx, onApply) {
       ['rideshare', ru ? 'Доставка и поездки' : 'Rideshare / Delivery', ru ? 'Быстрый старт без строгих требований к диплому.' : 'Quick cashflow with minimal credential barriers.'],
       ['handmade_crafts', ru ? 'Ремесло и дизайн' : 'Handmade Crafts', ru ? 'Творческая подработка с потенциалом масштабирования.' : 'Creative side income with craft growth potential.'],
     ];
+    // SA-60: Interactive selectable cards ONLY (no redundant dropdown!).
+    let chosenHustle = activeHustle || 'freelance_dev';
     body.innerHTML = `
       <div class="form-stack">
-        <label class="field-label" for="career-hustle-select"><span>${esc(ru ? 'Выберите направление подработки' : 'Choose Side Hustle')}</span>
-          <select id="career-hustle-select" class="select-input">
-            ${opts.map(([id, lbl]) => `<option value="${id}" ${activeHustle === id ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
-          </select>
-        </label>
+        <div class="muted small-note">${esc(ru ? 'Выберите направление подработки:' : 'Select a side hustle direction:')}</div>
         <div class="card-grid-2">
-          ${opts.map(([id, lbl, desc]) => `<div class="sub-card ${activeHustle === id ? 'selected-card' : ''}"><strong>${esc(lbl)}</strong><div class="muted small-note">${esc(desc)}</div></div>`).join('')}
+          ${opts.map(([id, lbl, desc]) => `
+            <button type="button" class="launch-region-card ${chosenHustle === id ? 'selected' : ''}" data-pick-hustle="${esc(id)}" aria-pressed="${chosenHustle === id ? 'true' : 'false'}">
+              <strong>${esc(lbl)}</strong>
+              <div class="muted small-note">${esc(desc)}</div>
+            </button>`).join('')}
         </div>
         <div class="modal-btn-row modal-btn-end divider-top">
           ${activeHustle ? `<button id="btn-modal-stop-hustle" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
@@ -1248,11 +1284,20 @@ export function openCareerToolsModal(kind, ctx, onApply) {
           <button id="btn-modal-save-hustle" class="cmd-btn cmd-primary" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>
         </div>
       </div>`;
+    body.querySelectorAll('[data-pick-hustle]').forEach((card) => {
+      card.addEventListener('click', () => {
+        chosenHustle = card.dataset.pickHustle || 'freelance_dev';
+        body.querySelectorAll('[data-pick-hustle]').forEach((c) => {
+          const on = c.dataset.pickHustle === chosenHustle;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    });
     const saveBtn = body.querySelector('#btn-modal-save-hustle');
     if (saveBtn && onApply) {
       saveBtn.addEventListener('click', async () => {
-        const sel = body.querySelector('#career-hustle-select');
-        await onApply('toggle_side_hustle', { hustle_id: (sel && sel.value) || 'freelance_dev' });
+        await onApply('toggle_side_hustle', { hustle_id: chosenHustle });
         if (dlg.open) dlg.close();
       });
     }
@@ -1267,6 +1312,49 @@ export function openCareerToolsModal(kind, ctx, onApply) {
     if (incBtn && onApply) {
       incBtn.addEventListener('click', async () => {
         await onApply('incorporate_side_hustle', { hire_manager: false });
+        if (dlg.open) dlg.close();
+      });
+    }
+  } else if (kind === 'school_track') {
+    // SA-61: Full 5-track School Track selector with canonical Go enum values & real admission effects.
+    const curTrack = String((ctx && ctx.currentTrack) || '').toLowerCase();
+    if (titleEl) titleEl.textContent = ru ? 'Профиль старшей школы' : 'Secondary School Track';
+    const tracks = [
+      ['stem', ru ? 'STEM (Математика и науки)' : 'STEM (Math & Sciences)', ru ? '+8% к поступлению на IT, инженерию, естественные науки и медицину.' : '+8% university admission odds for CS, Engineering, Science & Medicine.'],
+      ['economics', ru ? 'Экономика и бизнес' : 'Economics & Business', ru ? '+8% к поступлению на финансы, экономику и менеджмент.' : '+8% university admission odds for Finance, Business & Economics.'],
+      ['humanities', ru ? 'Гуманитарный и право' : 'Humanities & Law', ru ? '+8% к поступлению на право, госслужбу, медиа и искусства.' : '+8% university admission odds for Law, Public Policy, Media & Arts.'],
+      ['trades', ru ? 'Техникум и ремесло' : 'Vocational & Trades', ru ? '+10% к поступлению в прикладные колледжи и на стажировки.' : '+10% odds for vocational colleges, applied tech & trade apprenticeships.'],
+      ['athletics', ru ? 'Спортивный профиль' : 'Athletics Track', ru ? 'Ускоряет рост спортивных навыков и доступ к юношеским лигам.' : 'Boosts athletic progression and competitive youth sports pathways.'],
+    ];
+    let chosenTrack = tracks.some(([id]) => id === curTrack) ? curTrack : 'stem';
+    body.innerHTML = `
+      <div class="form-stack">
+        <div class="muted small-note">${esc(ru ? 'Профиль школы влияет на шансы поступления в профильные факультеты вузов и старт карьеры:' : 'Your secondary track boosts admission odds into matching university faculties and career paths:')}</div>
+        <div class="card-grid-2">
+          ${tracks.map(([id, lbl, desc]) => `
+            <button type="button" class="launch-region-card ${chosenTrack === id ? 'selected' : ''}" data-pick-track="${esc(id)}" aria-pressed="${chosenTrack === id ? 'true' : 'false'}">
+              <strong>${esc(lbl)}</strong>
+              <div class="muted small-note">${esc(desc)}</div>
+            </button>`).join('')}
+        </div>
+        <div class="modal-btn-row modal-btn-end divider-top">
+          <button id="btn-modal-save-track" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>
+        </div>
+      </div>`;
+    body.querySelectorAll('[data-pick-track]').forEach((card) => {
+      card.addEventListener('click', () => {
+        chosenTrack = card.dataset.pickTrack || 'stem';
+        body.querySelectorAll('[data-pick-track]').forEach((c) => {
+          const on = c.dataset.pickTrack === chosenTrack;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    });
+    const saveBtn = body.querySelector('#btn-modal-save-track');
+    if (saveBtn && onApply) {
+      saveBtn.addEventListener('click', async () => {
+        await onApply('enroll_education', { kind: 'secondary_track', track: chosenTrack });
         if (dlg.open) dlg.close();
       });
     }
@@ -1826,8 +1914,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         })}
       </div>` : '';
 
+    const inSecondarySchool = age >= 14 && age <= 18 && !isEnrolled && !earnedDegs.length;
     const extraEduActions = [
-      ...(age >= 14 && age <= 18 ? [gatedActionButton({ cmd: 'enroll_education', label: ru ? 'Профиль школы (STEM)' : 'Select Secondary Track', availabilityMap: availMap, attrs: 'data-edu-act="secondary_track"' })] : []),
+      ...(inSecondarySchool ? [`<button class="cmd-btn" data-edu-act="secondary_track" type="button">${esc(ru ? 'Выбрать профиль школы' : 'Choose School Track')}</button>`] : []),
       ...(age >= 16 ? [
         gatedActionButton({ cmd: 'enroll_education', label: ru ? 'Вечерняя школа' : 'Enroll Night School', availabilityMap: availMap, attrs: 'data-edu-act="night_school"' }),
         gatedActionButton({ cmd: 'enroll_apprenticeship', label: ru ? 'Стажировка (ЧПУ / IT)' : 'Trade Apprenticeship', availabilityMap: availMap, attrs: 'data-edu-act="apprenticeship"' }),
@@ -1886,7 +1975,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         else if (act === 'file_patent') onApply('file_patent', { sector_id: 'tech' });
         else if (act === 'apprenticeship') onApply('enroll_apprenticeship', { trade_spec: 'elec_hvac' });
         else if (act === 'night_school') onApply('enroll_education', { kind: 'night_school' });
-        else if (act === 'secondary_track') onApply('enroll_education', { kind: 'secondary_track', track: 'academic_stem' });
+        else if (act === 'secondary_track') openCareerToolsModal('school_track', { currentTrack: eduMeta.secondary_track || '' }, onApply);
       }));
       el.querySelectorAll('[data-v217-cmd]').forEach((btn) => btn.addEventListener('click', () => {
         const cmd = btn.dataset.v217Cmd;
@@ -2738,7 +2827,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           extraHandlers.onOpenBusinessLaunch();
           return;
         }
-        const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+        const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 0);
         if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
       }));
       el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
@@ -2797,7 +2886,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
         extraHandlers.onOpenBusinessLaunch();
         return;
       }
-      const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+      const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 0);
       if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
     }));
     if (onApply) {
@@ -3135,6 +3224,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
             </div>
             <div class="form-stack divider-top">
               ${age >= 12 ? `<button class="cmd-btn cmd-primary" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>` : ''}
+              ${age >= 16 && !isOwnCountry ? `<button class="cmd-btn" data-atlas-study-abroad="${esc(sel.iso3)}" type="button">${icon('graduation', 'ico-xs')} ${esc(ru ? 'Поступить в вуз страны' : 'Study Abroad Here')}</button>` : ''}
               ${age >= 18 ? `<button class="cmd-btn" data-atlas-trip="${esc(sel.iso3)}" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Поездка / Отпуск' : 'Book Trip / Vacation')}</button>` : ''}
               ${age >= 18 && !isOwnCountry ? `
                 <button class="cmd-btn" data-atlas-compare="${esc(sel.iso3)}" type="button">${icon('scale', 'ico-xs')} ${esc(ru ? 'Сравнить с текущим городом' : 'Compare With Current City')}</button>
@@ -3183,6 +3273,11 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
       if (!target) return;
       if (views.onOpenLangCourseModal) views.onOpenLangCourseModal(target);
       else openLanguageCourseModal(target, views.mobility, onApply);
+    }));
+    el.querySelectorAll('[data-atlas-study-abroad]').forEach((btn) => btn.addEventListener('click', () => {
+      const target = list.find((c) => c.iso3 === btn.dataset.atlasStudyAbroad) || sel;
+      if (!target) return;
+      if (views.onOpenStudyAbroadModal) views.onOpenStudyAbroadModal(target);
     }));
     el.querySelectorAll('[data-atlas-trip]').forEach((btn) => btn.addEventListener('click', () => {
       const target = list.find((c) => c.iso3 === btn.dataset.atlasTrip) || sel;
@@ -3498,7 +3593,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
       const villagePlots = (grain && Array.isArray(grain.village_plots) && grain.village_plots.length) ? grain.village_plots : hofRows;
       const villagePage = Number(state.villagePage || 0);
       const villageTotal = Number((grain && grain.total_lives) || villagePlots.length);
-      const villageHTML = `
+      const villageHTML = villageTotal > 0 && villagePlots.length > 0 ? `
         <div class="card divider-top" id="village-diorama-card">
           ${buildVillageDioramaSVG(villagePlots, { page: villagePage, pageSize: 36, totalCount: villageTotal, darkMode, lang: state.lang })}
           <div class="action-row divider-top">
@@ -3506,7 +3601,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
             <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', 'ico-xs')}</button>
           </div>
           <div id="village-plot-inspector" class="sub-card divider-top hidden"></div>
-        </div>`;
+        </div>` : '';
       el.innerHTML = `
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
