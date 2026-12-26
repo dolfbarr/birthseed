@@ -93,6 +93,7 @@ Run `./bin/birthseed --licenses` anytime to display the bundled EULA, repository
 ## Documentation Index
 
 - [Multi-Version Roadmap (`v0.4.0` – `v5.0.0+`)](docs/architecture/ROADMAP.md) · [Post-`v2.1.0` ADR & Wave Plan](docs/design/V211_TO_V250_ROADMAP_ADR.md)
+- [Global Life-Simulation Research Archive (15 docs, 286 scenarios & commercial open-data catalog)](docs/research/global_life_simulation/README.md)
 - [Design Specifications & Audit Index (59 docs)](docs/design/INDEX.md) · [Changelog](CHANGELOG.md)
 - [Platform Wire, Mod SDK & Multi-Era Spec (`v2.0.0`)](docs/design/V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md) · [Desktop Architecture Research (`v2.1.0`)](docs/design/V210_DESKTOP_ARCHITECTURE_RESEARCH.md)
 - [ADRs](docs/architecture/ADR-0001-universal-kernel.md): [ADR-0001 Kernel](docs/architecture/ADR-0001-universal-kernel.md) · [ADR-0002 Storage/i18n/Wire](docs/architecture/ADR-0002-storage-i18n-wire.md) · [ADR-0003 Hardening Waves](docs/architecture/ADR-0003-architecture-hardening-waves.md)
