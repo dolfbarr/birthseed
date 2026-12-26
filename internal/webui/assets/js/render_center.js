@@ -2946,6 +2946,58 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
     const heldVisaCountries = list.filter((c) => Array.isArray(c.active_visas) && c.active_visas.length > 0);
     const taxResName = resolveCountryName(mobMeta.tax_residency_iso3 || homeISO);
     const activeAlertsCount = Number(geoMeta.active_corridors ?? geoMeta.active_crises ?? 0);
+    const localizeWorldRegion = (raw) => {
+      const k = String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+      if (!k) return '';
+      if (!ru) {
+        const enMap = {
+          south_southeast_asia: 'South & Southeast Asia',
+          middle_east_north_africa: 'Middle East & North Africa',
+          mena: 'Middle East & North Africa',
+          sub_saharan_africa: 'Sub-Saharan Africa',
+          latin_america: 'Latin America & Caribbean',
+          latin_america_caribbean: 'Latin America & Caribbean',
+          latin_america_oceania: 'Latin America & Oceania',
+          east_asia: 'East Asia',
+          east_asia_pacific: 'East Asia & Pacific',
+          north_america: 'North America',
+          western_europe: 'Western Europe',
+          eastern_europe: 'Eastern Europe',
+          europe_central_asia: 'Europe & Central Asia',
+          central_asia: 'Central Asia',
+        };
+        return enMap[k] || humanizeEnum(raw);
+      }
+      const ruMap = {
+        europe: 'Европа',
+        western_europe: 'Западная Европа',
+        eastern_europe: 'Восточная Европа',
+        northern_europe: 'Северная Европа',
+        southern_europe: 'Южная Европа',
+        europe_central_asia: 'Европа и Центральная Азия',
+        north_america: 'Северная Америка',
+        americas: 'Америка',
+        latin_america: 'Латинская Америка',
+        latin_america_caribbean: 'Латинская Америка и Карибы',
+        latin_america_oceania: 'Латинская Америка и Океания',
+        south_america: 'Южная Америка',
+        asia: 'Азия',
+        east_asia: 'Восточная Азия',
+        east_asia_pacific: 'Восточная Азия и Тихоокеанский регион',
+        south_asia: 'Южная Азия',
+        southeast_asia: 'Юго-Восточная Азия',
+        south_southeast_asia: 'Южная и Юго-Восточная Азия',
+        central_asia: 'Центральная Азия',
+        middle_east: 'Ближний Восток',
+        mena: 'Ближний Восток и Северная Африка',
+        middle_east_north_africa: 'Ближний Восток и Северная Африка',
+        africa: 'Африка',
+        sub_saharan_africa: 'Африка южнее Сахары',
+        oceania: 'Океания',
+      };
+      return ruMap[k] || humanizeEnum(raw);
+    };
+    const selRegionTxt = localizeWorldRegion(sel && sel.region);
     const cityResults = Array.isArray(state.globalCityResults) ? state.globalCityResults : [];
 
     const passportStripHTML = `
@@ -3068,7 +3120,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
             <div class="section-header-row">
               <div>
                 <strong class="card-title">${esc(sel.country_name || sel.name)}</strong>
-                <div class="muted small-note">${esc(sel.region ? humanizeEnum(sel.region) : '')}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
+                <div class="muted small-note">${esc(selRegionTxt)}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
               </div>
               <span class="pill ${visaToneClass(selVisaTxt)}">${esc(selVisaTxt)}</span>
             </div>

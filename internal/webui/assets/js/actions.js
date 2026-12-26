@@ -6,6 +6,7 @@ import {
   $,
   showToast,
   clearToasts,
+  resetTimelineCaches,
   pushNotification,
   markAllNotificationsRead,
   updateNotificationBadge,
@@ -1886,7 +1887,7 @@ export async function resync() {
   state.headSeq = res.head_seq || 0;
   state.timelineId = res.timeline_id || state.timelineId;
   if (prevTimelineId && state.timelineId && state.timelineId !== prevTimelineId) {
-    clearToasts();
+    resetTimelineCaches();
   }
   state.bundle = res.workstation;
   state.chronExhausted = false;
@@ -2188,9 +2189,7 @@ export async function advanceTicks(ticks) {
 export async function loadTimeline(id) {
   try {
     stopAutoPlay(false);
-    clearToasts();
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.load', { timeline_id: id });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2241,9 +2240,7 @@ export async function createTimeline() {
   const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
     stopAutoPlay(false);
-    clearToasts();
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.create', { name, launch });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2269,9 +2266,7 @@ export async function startDemoPreset(presetSlug) {
   const cfg = map[presetSlug] || map.age35;
   try {
     stopAutoPlay(false);
-    clearToasts();
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.create', {
       name: cfg.label,
       launch: { mode: cfg.mode, quick_start_preset: cfg.quick_start_preset },
@@ -2299,9 +2294,7 @@ export async function refreshWeeklyChallenge() {
 export async function startChallenge(code = '') {
   try {
     stopAutoPlay(false);
-    clearToasts();
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('challenge.start', code ? { code } : {});
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2710,9 +2703,7 @@ export async function submitLaunchNewWorld() {
   setButtonLoading(btn, true);
   try {
     stopAutoPlay(false);
-    clearToasts();
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const mode = state.launchMode || 'random_birth';
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const launch = collectStudioLaunchPayload();

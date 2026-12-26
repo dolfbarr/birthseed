@@ -105,7 +105,7 @@ test('SA-01, SA-04, SA-22, SA-24, SA-25: HTML & CSS P0 layout, modal flex & comp
 
   // SA-29, SA-33, SA-35, SA-36: Pass 2 responsive, currency & KPI nowrap contracts
   assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?#lbl-actions\s*\{\s*display:\s*none;\s*\}/, 'SA-29: #lbl-actions hidden at <=1120px');
-  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.sub-pill\s*\{[^}]*padding:\s*4px\s+8px;[^}]*font-size:\s*12px;/, 'SA-29: compact .sub-pill at <=1120px');
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)\s*\{[\s\S]*?\.sub-pill\s*\{[^}]*padding:\s*4px\s+7px;[^}]*font-size:\s*11\.5px;/, 'SA-29: compact .sub-pill at <=1120px');
   assert.match(css, /\.kpi-well-val\s*\{[^}]*font-size:\s*12px;[^}]*letter-spacing:\s*-0\.02em;/s, 'SA-33: compact .kpi-well-val for 3-char currency codes');
   assert.match(css, /\.kpi-val\s*\{[^}]*white-space:\s*nowrap;/s, 'SA-35: .kpi-val prevents minus sign wrap');
   assert.match(css, /\.kpi-val-text\s*\{[^}]*white-space:\s*normal;/s, 'SA-35: .kpi-val-text keeps wrapping');
@@ -365,4 +365,39 @@ test('SA-27, SA-30, SA-31, SA-34, SA-35, SA-36: Pass 2 locked labels, credit gat
   // SA-35 & SA-36: Short EN Passive: and Close Kin labels
   assert.equal(t('money.fi_cov'), 'Passive:', 'SA-35: short EN Passive: prevents clipping');
   assert.equal(t('pane.kinship'), 'Close Kin', 'SA-36: short EN Close Kin prevents header collision');
+});
+
+test('SA-39, SA-40, SA-41, SA-42: resetTimelineCaches clears stale domainViews/notifications, RU World Atlas region localization, health plan wrapping & Civic text KPI', async () => {
+  const doc = createFakeDOM();
+  const { state, resetTimelineCaches } = await import('../../internal/webui/assets/js/state.js');
+  const { renderWorldGroup } = await import('../../internal/webui/assets/js/render_center.js');
+  const { renderPowerPanel } = await import('../../internal/webui/assets/js/render_power.js');
+
+  // SA-42: resetTimelineCaches clears stale domainViews, notifications, selectedAtlasISO & historyPts
+  state.domainViews = { mobility: { meta: { tax_residency_iso3: 'GTM' } } };
+  state.notifications = [{ id: 'n-1', text: 'old' }];
+  state.unreadNotifications = 7;
+  state.selectedAtlasISO = 'GTM';
+  state.historyPts = [{ tick: 1, nw: 100 }];
+  resetTimelineCaches();
+  assert.deepEqual(state.domainViews, {}, 'SA-42: domainViews cleared on timeline switch');
+  assert.equal(state.notifications.length, 0, 'SA-42: notifications cleared on timeline switch');
+  assert.equal(state.unreadNotifications, 0, 'SA-42: unread count cleared');
+  assert.equal(state.selectedAtlasISO, '', 'SA-42: selectedAtlasISO cleared');
+
+  // SA-39: World Atlas localizes south_southeast_asia in RU (zero English leak)
+  state.lang = 'ru';
+  doc.documentElement.lang = 'ru';
+  state.bundle = { overview: { country_iso3: 'PHL', age_years: 28, currency_symbol: '₱' } };
+  const worldEl = doc._makeNode('div', 'world-content');
+  renderWorldGroup('map', [
+    { iso3: 'PHL', country_name: 'Филиппины', region: 'south_southeast_asia', cities_count: 6, is_home: true, gdp_per_capita_usd: 4100, visa_free_count: 78 },
+  ], {}, null);
+  assert.match(worldEl.innerHTML, /Южная и Юго-Восточная Азия/, 'SA-39: region localized to RU');
+  assert.doesNotMatch(worldEl.innerHTML, /South Southeast Asia/, 'SA-39: zero untranslated English region in RU');
+
+  // SA-41: Civic Next Election KPI uses .kpi-val-text for text values
+  const powEl = doc._makeNode('div', 'power-content');
+  renderPowerPanel('civic', { meta: { next_election_text: 'меньше месяца', parties: [] }, items: [] }, null);
+  assert.match(powEl.innerHTML, /kpi-val kpi-val-text">меньше месяца</, 'SA-41: sans-serif kpi-val-text on Next Election');
 });

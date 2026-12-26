@@ -418,6 +418,22 @@ export function markTabsDirty() {
   state.dirty.people = true;
 }
 
+export function resetTimelineCaches() {
+  clearToasts();
+  state.domainViews = {};
+  state.fullMarkets = null;
+  state.worldCountries = null;
+  state.selectedAtlasISO = '';
+  state.historyPts = [];
+  state.deathShownTick = -1;
+  state.notifications = [];
+  state.unreadNotifications = 0;
+  state.prevProcessMap = new Map();
+  state.prevUnlockedSet = new Set();
+  updateNotificationBadge();
+  markTabsDirty();
+}
+
 export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress, extra = {}) {
   const nwNum = Number(nwMinorBigInt);
   const existing = state.historyPts.findIndex((p) => p.tick === tick);

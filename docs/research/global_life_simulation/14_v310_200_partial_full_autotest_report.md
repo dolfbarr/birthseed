@@ -337,4 +337,26 @@ Legend: `OK` = Preview valid & `Apply` executed cleanly with conservation intact
 | `CAR-67` | `Partial` | `USA` / Age 42 | 24 | `create_foundation`=OK, `donate_charity`=OK | OK | 0 leaks (36) | Clean (Jan 8°C, USD) |
 | `CAR-69` | `Partial` | `MEX` / Age 26 | 24 | `day_labor`=OK, `toggle_side_hustle(digital_microshop)`=Blk, `borrow_moneylender`=Blk | OK | 0 leaks (39) | Clean (Jan 21°C, MXN) |
 | `CAR-76` | `Partial` | `ITA` / Age 34 | 24 | `start_passion_project(handbuilt_violin)`=Blk, `apply_job(master_tradesperson)`=Blk | OK | 0 leaks (36) | Clean (Jan 4°C, EUR) |
-| `CAR-78` | `Partial` | `USA` / Age 36 | 24 | `set_child_care(family)`=Opaque, `set_parent_care(family_hands_on)`=Blk, `switch_alternative_dwelling(off_grid_cabin)`=Blk, `establish_homestead(permaculture_garden)`=Blk | OK | 0 leaks (33) | opaque_unavailable:set_child_care(family) |
+| `CAR-78` | `Partial` | `USA` / Age 36 | 24 | `set_child_care(family)`=Blk, `set_parent_care(family_hands_on)`=Blk, `switch_alternative_dwelling(off_grid_cabin)`=Blk, `establish_homestead(permaculture_garden)`=Blk | OK | 0 leaks (33) | Clean (`v3.1.1`: localized block, 0 opaque) |
+
+---
+
+## 5. Live Desktop WebUI & Visual Audit Across All 200 Scenarios (`v3.1.1`)
+
+In addition to the Go simulation engine matrix (`TestScenario200FullAndPartialMatrix`), all **200 playable scenarios (`34 Full` + `166 Partial`)** were executed end-to-end inside the compiled **`birthseed 3.1.1 --web`** Desktop WebUI via the permanent Playwright E2E spec [`webui-tests/e2e/v311_scenario_200_desktop_audit.spec.mjs`](../../../webui-tests/e2e/v311_scenario_200_desktop_audit.spec.mjs) backed by the CI-synced 200-scenario fixture [`webui-tests/e2e/fixtures/scenario_200_desktop_specs.json`](../../../webui-tests/e2e/fixtures/scenario_200_desktop_specs.json) (`TestScenario200DesktopSpecsFixtureSync`).
+
+### 5.1 Live Desktop WebUI Scorecard (`200 / 200` Scenarios)
+
+| Dimension | Result (`v3.1.1`) | Verification Scope |
+| :--- | :---: | :--- |
+| **Scenarios Launched & Rendered in Live Chromium** | **`200 / 200` (`100%`)** | `180` RU (Obsidian + Light) + `20` EN (Light) at `1280×800`; `+1m` live ticks on `40` scenarios; `57.8s` runtime |
+| **Uncaught `pageerror` / `console.error`** | **`0` / `0`** | Monitored across all 200 sequential life launches & tab renders |
+| **DOM Geometry, Overflow, Toast & L10n Invariants** | **`200 / 200` PASS (`0` findings)** | Zero horizontal overflow, zero topbar/sub-nav clipping, zero inline mutation forms, zero bare empty tables, zero split `-` KPIs, zero SimLOD `$0` Total Assets mismatches, zero raw macros/Cyrillic-in-EN/untranslated regions |
+| **Visual Screenshot Gallery Reviewed (`read_file`)** | **`28 / 28` Gallery + `4 / 4` Re-Verified** | Spanned all `16 PAT-*`, `FAM-*`, Age-0 newborns, `1960` era, `CHF`/`JPY`/`NGN`/`TRY`/`COP`/`INR`/`MXN`/`PHP`/`CLP`/`CNY`/`GBP`/`EUR`/`USD`/`NZD`/`RUB` |
+
+### 5.2 Desktop UI & Cross-Life State Defects Caught Visually & Fixed (`SA-39`–`SA-42`)
+
+1. **`SA-39` — World Atlas Untranslated Region + Stale Cross-Life Tax Residency (`ok_SC-053_ru_world_map`):** Russian World Atlas displayed raw English `"South Southeast Asia"` and leaked cached `state.domainViews.mobility` (`Гватемала`) from a prior timeline onto a Philippines life. Fixed via localized `localizeWorldRegion` in `render_center.js` and full `resetTimelineCaches()` on every timeline create/load/switch; visually re-verified (`Южная и Юго-Восточная Азия`, `Налоговая резиденция: Филиппины`).
+2. **`SA-40` — Mid-Word Health Plan Break (`ok_SC-135_ru_life_health`):** Wide `₽` price pills squeezed `"Медстраховка Плюс"` into `"Медстраховк / а Плюс"`. Fixed with `.health-plan-row` wrapping + `.health-plan-name { flex: 1 1 130px; min-width: 110px; }` in `render_profile.js` / `styles.css`; visually re-verified unbroken.
+3. **`SA-41` — Monospace Text KPI on Civic `Next Election` (`ok_SC-157_ru_people_civic`):** `"меньше месяца"` rendered in monospace; applied `.kpi-val-text` in `render_power.js` and compacted `<= 1120px` `.sub-pill` padding; visually re-verified.
+4. **`SA-42` — Cross-Life Notification Bell & Cache Leakage:** Centralized `resetTimelineCaches()` in `state.js` (clearing `domainViews`, `notifications`, `unreadNotifications`, `selectedAtlasISO`, `historyPts`, `toasts`, and dirty flags) across all timeline switch paths in `actions.js`; visually re-verified `0` stale bell badges.

@@ -2432,8 +2432,8 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   .topbar-group { gap: 4px; }
   .topbar .cmd-btn { padding: 4px 7px; }
   #lbl-actions { display: none; }
-  .sub-nav { gap: 4px; }
-  .sub-pill { padding: 4px 8px; font-size: 12px; }
+  .sub-nav { gap: 3px; }
+  .sub-pill { padding: 4px 7px; font-size: 11.5px; }
   .kpi-well { padding: 5px 6px; }
   .kpi-well-val { font-size: 11.5px; letter-spacing: -0.025em; }
   .focus-card-btn { padding: 4px 6px; gap: 4px; font-size: 0.81rem; }
@@ -2442,6 +2442,9 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   #kinship-card .side-card-title,
   #btn-view-kinship { white-space: nowrap; font-size: 0.78rem; }
 }
+
+.health-plan-row { flex-wrap: wrap; gap: 6px 10px; }
+.health-plan-name { flex: 1 1 130px; min-width: 110px; overflow-wrap: normal; word-break: normal; }
 
 @media (max-width: 1040px) {
   .topbar { padding: 0 8px; gap: 4px 6px; }

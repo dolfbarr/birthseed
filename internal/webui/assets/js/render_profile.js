@@ -869,8 +869,8 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
           </span>
         </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Дополнительных частных медицинских планов пока нет.' : 'No active private health insurance plans.')}</p>`}
       ${catMedicalPlans.slice(0, 5).map((p) => `
-        <div class="kv-row">
-          <span>${esc(resolveText(p.name, ''))}</span>
+        <div class="kv-row health-plan-row">
+          <span class="health-plan-name">${esc(resolveText(p.name, ''))}</span>
           <span class="footer-btn-group">
             <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
             ${p.blocked

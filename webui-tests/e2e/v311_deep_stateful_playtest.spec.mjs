@@ -230,7 +230,7 @@ test.describe('v3.1.1 Pass 2 Deep Stateful Interactive Playtest (Family, Busines
         .find((r) => /Ликвидные деньги|Liquid Cash/i.test(r.textContent || ''))?.textContent || '';
       return { totalAssetsVal: totalAssetsKpi?.val || '', cashLegend };
     });
-    expect(baronBalanceCheck.totalAssetsVal, 'SA-32: Zurich Total Assets must be non-zero CHF').not.toMatch(/0\.00$/);
+    expect(baronBalanceCheck.totalAssetsVal, 'SA-32: Zurich Total Assets must be non-zero CHF').not.toMatch(/^[^\d]*0\.00$/);
     expect(baronBalanceCheck.cashLegend, 'SA-32: Liquid Cash donut bucket must not be 0.0%').not.toMatch(/\b0\.0%\b/);
 
     if (await page.locator('[data-open-credit="borrow"]').first().isVisible().catch(() => false)) {

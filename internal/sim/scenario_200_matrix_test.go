@@ -16,6 +16,7 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 	"birthseed/packs"
 )
 
@@ -1840,5 +1841,95 @@ func TestScenario200FullAndPartialMatrix(t *testing.T) {
 			records[idx] = rec
 			mu.Unlock()
 		})
+	}
+}
+
+type scenario200DesktopSpec struct {
+	ID          string                `json:"id"`
+	Title       string                `json:"title"`
+	Group       string                `json:"group"`
+	Verdict     string                `json:"verdict"`
+	CountryISO3 string                `json:"country_iso3"`
+	StartingAge int                   `json:"starting_age"`
+	Seed        string                `json:"seed"`
+	Launch      wire.LaunchOptionsDTO `json:"launch"`
+}
+
+func buildScenario200DesktopSpecs() []scenario200DesktopSpec {
+	out := make([]scenario200DesktopSpec, 0, len(scenario200Matrix))
+	for idx, sc := range scenario200Matrix {
+		mode := "custom_birth"
+		if sc.ScenarioID != "" {
+			mode = "scenario"
+		}
+		dto := wire.LaunchOptionsDTO{
+			Mode:                          mode,
+			StartingAge:                   sc.StartingAge,
+			CountryISO3:                   sc.CountryISO3,
+			CityDefID:                     sc.CityDefID,
+			StartingEducation:             sc.StartingEducation,
+			FamilyWealthClass:             sc.WealthClass,
+			BiologicalSex:                 sc.BioSex,
+			GenderIdentity:                sc.Gender,
+			RomanticOrientation:           sc.Orientation,
+			ReligionOverride:              sc.Religion,
+			ReligiosityOverride:           sc.Religiosity,
+			BirthEra:                      sc.BirthEra,
+			ScenarioID:                    sc.ScenarioID,
+			Ironman:                       sc.Ironman,
+			FamilyStructure:               sc.FamilyStructure,
+			MultipleBirthMode:             sc.MultipleBirth,
+			SocialStratumOverride:         sc.SocialStratum,
+			TraditionalLivelihoodOverride: sc.TradLivelihood,
+			BirthRegisteredOverride:       sc.BirthRegistered,
+			BankingTierOverride:           sc.BankingTier,
+			DisabilityOverride:            sc.Disability,
+		}
+		if sc.StartingCashUSD >= 0 {
+			dto.StartingCashMinor = fmt.Sprintf("%d", int64(sc.StartingCashUSD)*100)
+		}
+		out = append(out, scenario200DesktopSpec{
+			ID:          sc.ID,
+			Title:       sc.Title,
+			Group:       sc.Group,
+			Verdict:     sc.Verdict,
+			CountryISO3: sc.CountryISO3,
+			StartingAge: sc.StartingAge,
+			Seed:        fmt.Sprintf("%d", 310_000+idx*17+7),
+			Launch:      dto,
+		})
+	}
+	return out
+}
+
+// TestScenario200DesktopSpecsFixtureSync ensures webui-tests/e2e/fixtures/scenario_200_desktop_specs.json
+// stays 100% synchronized with scenario200Matrix (all 200 Full + Partial scenarios).
+func TestScenario200DesktopSpecsFixtureSync(t *testing.T) {
+	specs := buildScenario200DesktopSpecs()
+	if len(specs) != 200 {
+		t.Fatalf("expected 200 desktop specs, got %d", len(specs))
+	}
+	raw, err := json.MarshalIndent(specs, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal desktop specs: %v", err)
+	}
+	raw = append(raw, '\n')
+
+	fixturePath := filepath.Join("..", "..", "webui-tests", "e2e", "fixtures", "scenario_200_desktop_specs.json")
+	if os.Getenv("BIRTHSEED_UPDATE_DESKTOP_SPECS") == "1" {
+		if err := os.MkdirAll(filepath.Dir(fixturePath), 0o755); err != nil {
+			t.Fatalf("mkdir fixtures: %v", err)
+		}
+		if err := os.WriteFile(fixturePath, raw, 0o644); err != nil {
+			t.Fatalf("write %s: %v", fixturePath, err)
+		}
+		return
+	}
+	disk, err := os.ReadFile(fixturePath)
+	if err != nil {
+		t.Fatalf("read %s (run with BIRTHSEED_UPDATE_DESKTOP_SPECS=1 to generate): %v", fixturePath, err)
+	}
+	if string(disk) != string(raw) {
+		t.Fatalf("%s is out of sync with scenario200Matrix; regenerate with BIRTHSEED_UPDATE_DESKTOP_SPECS=1", fixturePath)
 	}
 }

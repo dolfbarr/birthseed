@@ -485,7 +485,7 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ваш статус' : 'Standing')}</div><div class="kpi-val accent">${esc(m.title || (ru ? 'Гражданин' : 'Private Citizen'))}</div></div>
           ${showApproval
             ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Одобрение' : 'Approval')}</div><div class="kpi-val ${approval >= 50 ? 'pos' : 'warn'}">${esc(String(Math.round(approval)))}%</div></div>`
-            : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Следующие выборы' : 'Next Election')}</div><div class="kpi-val">${esc(nextElectionText)}</div></div>`}
+            : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Следующие выборы' : 'Next Election')}</div><div class="kpi-val kpi-val-text">${esc(nextElectionText)}</div></div>`}
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Верховенство права' : 'Rule of Law')}</div><div class="kpi-val">${Math.round(Number(m.rule_of_law || 0))}/100</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Долг / ВВП' : 'Debt / GDP')}</div><div class="kpi-val">${Math.round(Number(m.debt_to_gdp || 0) * 100)}%</div></div>
         </div>
