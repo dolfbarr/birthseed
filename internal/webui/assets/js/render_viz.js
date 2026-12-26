@@ -679,7 +679,7 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
     const strokeW = isSel ? '1.8' : isLived ? '1.1' : '0.55';
     const title = c
       ? `${c.name} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
-      : iso;
+      : localizeCountryISO(iso, '', ru ? 'ru' : 'en');
     const interactiveAttrs = c
       ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}"`
       : `class="map-country is-empty"`;

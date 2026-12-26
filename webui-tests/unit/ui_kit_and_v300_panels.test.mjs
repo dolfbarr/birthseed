@@ -1297,6 +1297,13 @@ test('v3.1.0 Wave 2 ui_kit.js primitives & regression fixes (SYS-01, PT-40, PT-4
   const deltaBadge = getOrCreate('cf-delta-badge', 'span');
   getOrCreate('svg-chart-wrap', 'div');
   hud.renderTrajectorySVG();
-  assert.match(deltaBadge.textContent, /Капитал 24м:/);
+  assert.match(deltaBadge.textContent, /За 24м:/);
+  // Multi-million 24m delta compacts cleanly so #cf-delta-badge never crowds Chart link in left sidebar.
+  state.historyPts = [
+    { tick: 100, date: '2057-07', nw: 100000000 },
+    { tick: 124, date: '2059-07', nw: 1320000000 },
+  ];
+  hud.renderTrajectorySVG();
+  assert.match(deltaBadge.textContent, /За 24м:.*млн/);
   state.lang = 'en';
 });

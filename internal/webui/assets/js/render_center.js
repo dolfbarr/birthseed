@@ -1,7 +1,7 @@
 /* Center Workspace Renderers: Focused Interrupt Modal, Story, Life, Money, World, People & Power, Death Succession */
 
 import { state, UI_COPY, $, isLightTheme } from './state.js';
-import { formatMoney, formatAge, formatMonths, esc, renderSkeleton } from './format.js';
+import { formatMoney, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
@@ -582,8 +582,15 @@ export function renderTradeTicket(onApply) {
   }
   const pf = (state.bundle && state.bundle.portfolio) || {};
   const ov = (state.bundle && state.bundle.overview) || {};
-  const activeCcy = String((m.price && m.price.currency) || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-  const unitPriceMinor = Number((m.price && (m.price.minor_units ?? m.price.minor)) || 0);
+  const priceObj = (m.price && m.price.display && m.price.display.minor_units) ? m.price.display : (m.price || {});
+  const activeCcy = String(priceObj.currency || (m.price && m.price.currency) || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  const priceSym = String(priceObj.symbol || (activeCcy === 'EUR' ? '€' : activeCcy === 'GBP' ? '£' : activeCcy === 'JPY' ? '¥' : '$'));
+  const unitPriceMinor = Number(priceObj.minor_units ?? priceObj.minor ?? 0);
+  const fmtEstCost = (sharesCount) => {
+    if (unitPriceMinor <= 0) return formatMoney(m.price);
+    const totalMajor = (unitPriceMinor * sharesCount) / 100;
+    return `${priceSym}${totalMajor.toLocaleString(ru ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
   const liq = state.tradeLiq;
   const sellBtns = (liq && liq.items && liq.items.length)
     ? liq.items.map((p) => `<button class="cmd-btn" data-sell-millis="${esc(String(p.qty_millis))}" type="button">${esc(ru ? 'Продать' : 'Sell')} ${esc(p.label)} · ${esc(p.gross_text || '')}</button>`).join('')
@@ -604,7 +611,7 @@ export function renderTradeTicket(onApply) {
         <span>${esc(ru ? 'В портфеле' : 'Held')}: <strong class="num">${m.held_shares || 0}</strong></span>
         <span>${esc(ru ? 'Доступно' : 'Available Cash')}: <strong class="num">${esc(formatMoney(pf.total_cash_reserve || ov.cash_local))}</strong></span>
       </div>
-      <label class="field-label" for="trade-buy-qty"><span>${esc(ru ? `Количество акций (${activeCcy})` : `Shares to Buy (${activeCcy})`)}</span>
+      <label class="field-label" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций' : 'Shares to Buy')}</span>
         <input id="trade-buy-qty" class="text-input num" type="number" min="1" step="1" value="1">
       </label>
       <div class="kv-row small-note">
@@ -620,6 +627,7 @@ export function renderTradeTicket(onApply) {
     </div>`;
 
   if (useModal && modalFoot) {
+    modalFoot.classList.remove('hidden');
     modalFoot.innerHTML = footerHTML;
   }
 
@@ -630,8 +638,8 @@ export function renderTradeTicket(onApply) {
 
   const refreshTradePreview = async () => {
     const shares = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10));
-    if (estCostEl && unitPriceMinor > 0) {
-      estCostEl.textContent = formatMoney({ minor_units: unitPriceMinor * shares, currency: activeCcy });
+    if (estCostEl) {
+      estCostEl.textContent = fmtEstCost(shares);
     }
     if (!prevBox) return;
     try {
@@ -2423,9 +2431,9 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 
   const visaStatusStr = String(country.visa_status || '');
   const activeVisas = Array.isArray(country.active_visas) ? country.active_visas : [];
-  // SA-72: Tourist short-stay visa-free access does NOT grant permanent relocation eligibility;
-  // only citizenship, free-movement bloc, or an active residence/work/study/nomad/golden visa does.
-  const hasVisaAccess = /citizen|граждан|свободн.*перемещ|free movement|оформ|active|held|permit|внж|пмж/i.test(visaStatusStr)
+  // SA-72 / V32-UI-13: Tourist short-stay visa-free access does NOT grant permanent relocation eligibility;
+  // citizenship, free-movement blocs (EU/EEA, EAEU, Mercosur, Trans-Tasman, CTA, GCC), or an active residence/work/study/nomad/golden visa does.
+  const hasVisaAccess = /citizen|граждан|свобода|свободн.*перемещ|free\s*move|freedom|eu\s*\/?\s*eea|ес\s*\/?\s*еэз|еаэс|меркосур|domestic|родная|внутренн|оформ|active|held|permit|внж|пмж/i.test(visaStatusStr)
     || activeVisas.length > 0
     || Boolean(mobMeta.is_citizen)
     || pathways.some((p) => p && p.already_held);
@@ -3311,7 +3319,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
             <div class="section-header-row">
               <div>
                 <strong class="card-title">${esc(sel.country_name || sel.name)}</strong>
-                <div class="muted small-note">${esc(selRegionTxt)}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</div>
+                <div class="muted small-note">${esc(selRegionTxt)}${sel.cities_count ? ` · ${esc(ru ? `${sel.cities_count} ${formatRuPlural(sel.cities_count, 'город', 'города', 'городов')}` : `${sel.cities_count} ${Number(sel.cities_count) === 1 ? 'city' : 'cities'}`)}` : ''}</div>
               </div>
               <span class="pill ${visaToneClass(selVisaTxt)}">${esc(selVisaTxt)}</span>
             </div>

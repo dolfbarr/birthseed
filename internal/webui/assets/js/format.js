@@ -378,6 +378,21 @@ export const ISO3_FALLBACK_NAMES = {
   ZAF: { en: 'South Africa', ru: 'ЮАР' },
   ZMB: { en: 'Zambia', ru: 'Замбия' },
   ZWE: { en: 'Zimbabwe', ru: 'Зимбабве' },
+  // Natural Earth map territories & non-playable polygons (V32-L10N-20)
+  ATA: { en: 'Antarctica', ru: 'Антарктида' },
+  ATF: { en: 'French Southern Territories', ru: 'Французские Южные территории' },
+  CAF: { en: 'Central African Republic', ru: 'Центральноафриканская Республика' },
+  CYN: { en: 'Northern Cyprus', ru: 'Северный Кипр' },
+  ERI: { en: 'Eritrea', ru: 'Эритрея' },
+  ESH: { en: 'Western Sahara', ru: 'Западная Сахара' },
+  FLK: { en: 'Falkland Islands', ru: 'Фолклендские острова' },
+  GNB: { en: 'Guinea-Bissau', ru: 'Гвинея-Бисау' },
+  GNQ: { en: 'Equatorial Guinea', ru: 'Экваториальная Гвинея' },
+  GRL: { en: 'Greenland', ru: 'Гренландия' },
+  NCL: { en: 'New Caledonia', ru: 'Новая Каледония' },
+  SJM: { en: 'Svalbard', ru: 'Шпицберген' },
+  SOL: { en: 'Somaliland', ru: 'Сомалиленд' },
+  XKX: { en: 'Kosovo', ru: 'Косово' },
 };
 
 // Human-readable RPC error formatter — NEVER exposes raw expected_seq, (-32001)/(-32002), sim:, snake_case codes, or [missing:] to users (UP-71).

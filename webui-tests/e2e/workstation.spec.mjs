@@ -52,7 +52,7 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.keyboard.press('Space');
     await page.waitForTimeout(250);
     await expect(page.locator('#footer-seq')).toHaveText(seqAfterStep);
-    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').first().click();
     await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
     // Group 2: Life -> Profile & Identity + Typology Reflection (Age 0 hides Career & Housing subtabs)

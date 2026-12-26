@@ -566,17 +566,21 @@ export function renderPreviewSummaryHTML(res, lang = 'en') {
     parts.push(deltas.map((d) => {
       if (typeof d === 'string') return `<span class="pill">${esc(d)}</span>`;
       const lbl = resolveText(d.label || d.name || d.metric, '');
-      const val = resolveText(d.delta_text || d.value_text || d.text || d.value, '');
+      const val = resolveText(d.delta_text || d.delta || d.after || d.value_text || d.text || d.value, '');
       const txt = lbl && val ? `${lbl}: ${val}` : (lbl || val);
       const tone = d.tone === 'pos' || d.positive ? 'pos' : (d.tone === 'neg' || d.negative ? 'neg' : '');
       return txt ? `<span class="pill ${tone}">${esc(txt)}</span>` : '';
     }).filter(Boolean).join(' '));
   }
-  const oddsText = resolveText(res.odds_text || (res.odds && (res.odds.label || res.odds.text)), '');
+  const oddsObj = res.odds || null;
+  const oddsPct = oddsObj && (oddsObj.final_odds !== undefined || oddsObj.deterministic)
+    ? (oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100))
+    : (typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null);
+  const oddsText = oddsPct !== null
+    ? `${oddsPct}%`
+    : resolveText(res.odds_text || (oddsObj && (oddsObj.label || oddsObj.text)), '');
   if (oddsText) {
     parts.push(`<span class="pill pill-accent">${esc(ru ? 'Шанс' : 'Odds')}: ${esc(oddsText)}</span>`);
-  } else if (typeof res.success_prob === 'number' && Number.isFinite(res.success_prob)) {
-    parts.push(`<span class="pill pill-accent">${esc(ru ? 'Шанс' : 'Odds')}: ${Math.round(res.success_prob * 100)}%</span>`);
   }
   if (res.projected_rate !== undefined && res.projected_rate !== null && res.projected_rate !== '') {
     parts.push(`<span class="pill">${esc(ru ? 'Ставка' : 'Rate')}: ${esc(String(res.projected_rate))}</span>`);

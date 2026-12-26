@@ -6,6 +6,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-26
+
+### Added
+- **Unified Modal Architecture & Live Action Previews (`V32-UI-03`–`V32-UI-06`, `V32-UI-09`, `V32-UI-21`):**
+  - Consolidated modal creation and submission into shared `ensureModalDialog()` (with Chromium/Electron `<select>` bounding-rect backdrop guard) and `submitModalCommand()` in `ui_kit.js`, adding standardized `.modal-title-text` headers, pinned `.modal-foot` (`[Cancel]` left / single primary CTA right), loading states, and `.modal-inline-error` banners across all Desktop modals.
+  - Added dedicated `<dialog id="dlg-trade-ticket">` with native close state cleanup, active cost calculation, and live `sim.preview` order deltas (replacing `#dlg-auto-invest` reuse).
+  - Added reusable `openAmountPickerModal` with active local currency formatting, quick presets, and live `sim.preview` across Retail Banking, Family Office, Remittances, Businesses/Offshore, Estate, and Politics/Underground actions.
+- **Static Error-Mapping & Multi-Country Soak Contracts (`V32-L10N-01`–`V32-L10N-13`, `V32-L10N-20`–`V32-L10N-27`):**
+  - Added `packs/modern-2026/locale/v320_errors_{en,ru}.yaml` and a static Go AST contract test (`TestV320ASTAllActionBlockedErrorsMappedAndLocalized`) guaranteeing zero `ActionBlockedError` details fall back to opaque `"Action currently unavailable."` copy.
+  - Added `TestV320MultiCountryHeadlessSoak50Seeds` (50 seeds × 60 ticks across 12 diverse countries) and `webui-tests/e2e/v320_playtest_and_consistency.spec.mjs` (EUR non-USD live playtest + 16x death-to-heir succession + tightened ISO3 leak detection).
+
+### Changed
+- **UI/UX Consistency & Radical Simplification (`V32-UI-12`, `V32-UI-14`–`V32-UI-18`, `V32-UI-20`, `V32-UI-24`–`V32-UI-26`):**
+  - Collapsed the 11-button Businesses table row into 2 actions (`[Manage]` + `[Exit]`) backed by a 4-tab `#dlg-business-levers` modal (`Operations`, `Capital & Debt`, `Growth & M&A`, `Succession & Exit`) and removed the ignored `#biz-launch-name` input.
+  - Grouped `Life -> Lifestyle` into 2 calm sections (`Daily Living & Routine` and `Personal Pursuits`) with collapsible `<details>` for unstarted Magnum Opus and Collections.
+  - Decluttered `Relationships` contact cards (removed duplicate Compatibility subtitle, suppressed fake `"0% Low"` compatibility on platonic/minor contacts, capped inline controls to 2 + Dossier).
+  - Enforced max-1 `cmd-primary` CTA per card/modal, switched active option toggles to `.active-toggle`, replaced raw `disabled` buttons with `lockedAction()`, standardized prose KPIs onto `.kpi-val-text` and empty views onto `emptyState()`, fixed glued card spacing (`#politics-career-drawer`, `#world-news-geo-wrap`), and compacted 7+ digit 24-month capital delta pills in the left sidebar.
+- **Wire Sanitation & Bilingual L10n Polish (`V32-L10N-14`–`V32-L10N-20`):**
+  - Centrally stripped raw TUI `[...]` brackets on wire (`wire_bridge.go`, `wire_v270.go`, `social_person_detail.go`, `queries_vitals.go`) and removed TUI hotkey tags from shared pack copy.
+  - Expanded `ISO3_FALLBACK_NAMES` to all 186 countries plus Natural Earth map territories (EN & RU), localized Life/Benchmarks `SummaryLabel` country names, eliminated remaining cryptic Russian abbreviations (`бл.`, `гор.`, `г.`, `точ.`, `Выручка/м`, `ОПС`/`ОПЖ`, `казн.`, `нагр.`), and unified Russian glossary terms (`Нагрузка`, `Кредит`, `Продолжительность жизни`, `Теневой мир`).
+
+### Fixed
+- **Engine Logic, Economy, Civic, Migration & Succession (`V32-SIM-01`–`V32-SIM-26`):**
+  - Resolved `BillStageExecutiveDesk` legislative softlocks via NPC executive sign/veto, stopped resetting `ExecTermsServed` on term-limit expiry, enforced rung/role prerequisites and primary guards on `declare_candidacy` / `contest_primary`, aligned preview-vs-execute civic odds (including `ScandalHeat`/`IllicitFundsTaken`), routed `CPARM` Deputy PM strictly through `apply_civic_appointment`, re-normalized `set_national_budget` shares safely, and gated `OPB` out of multi-party voting.
+  - Priced TIPS (`IsInflationLinked`) bonds at live real yields in `EstimateBondMarketValue` & `sellBondHandler` (eliminating instant 30–55% sell losses), preserved co-founder/angel/VC equity in `corporateBuybackHandler` (`<= 10,000 bps`), converted player-reachable `ErrInvalidCommand` gates into structured `&ActionBlockedError`, fixed `repayBusinessDebtHandler` Auto-FX & `buy_bond` default country, aligned `sell_all_assets` loss netting, and included casino license fees in `start_business` cash delta previews.
+  - Validated full upfront relocation costs in `promoteAndRelocateHandler.Plan` before `PromoteCityToActive` mutates world state, cleaned up home leases/RSUs/headcount/currency pools on Study Abroad and Relocation, honored `PartnerMoveOdds`, and preserved strict FIFO ordering in `drainDuePlannedActions` when paused by interrupts.
+  - Supported `RelCivilPartner`, `StageCohabitingCommon`, and `StageSteadyNonMarital` across romance/separation/marriage commands, fixed 5 entity-gender/masculine-RU agreement edge cases, kept parent personal contracts intact and cleared `PlannedActions` on living `pass_to_heir`, and cleared stale Autopilot pause reasons after manual tick advance.
+- **Desktop WebUI Runtime & Mobility Fixes (`V32-UI-01`–`V32-UI-05`, `V32-UI-07`–`V32-UI-11`, `V32-UI-13`):**
+  - Imported `openEducationEnrollModal` in `actions.js` (fixing World Atlas "Study Abroad Here" `ReferenceError`), fixed `#dlg-credit-action` flat `sim.preview` request and `guaranteed_deltas` parsing, fixed `renderDeathModal` peer country `localizeCountryISO` argument order, recognized EU/EEA/EAEU/Mercosur free-movement strings in `#dlg-relocate-country`, hydrated Command Palette Settings/Help dialogs before opening, closed `#planned-queue-popover` when opening Notifications, fixed Estate `cashReserveMinor` currency mixing and `set_tax_retainer` toggle, and deleted duplicate modal implementations.
+
 ## [3.1.1] - 2026-12-26
 
 ### Fixed

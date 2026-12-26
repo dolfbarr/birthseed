@@ -215,11 +215,21 @@ export function renderTrajectorySVG() {
   const first = pts[0];
   const last = pts[pts.length - 1];
   const dNw = Math.round(Number(last.nw || 0) - Number(first.nw || 0));
-  const nwDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
+  const rawDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
+  // Compact large 7+ digit deltas so #cf-delta-badge never crowds the Chart link in the narrow left sidebar.
+  let nwDeltaTxt = rawDeltaTxt;
+  const absMajor = Math.abs(dNw) / 100;
+  if (absMajor >= 1_000_000) {
+    const sign = dNw >= 0 ? '+' : '-';
+    const symMatch = rawDeltaTxt.match(/^[+-]?([^0-9\s.,]+)/);
+    const sym = (symMatch && symMatch[1]) || '$';
+    const compactVal = absMajor >= 1_000_000_000
+      ? `${(absMajor / 1_000_000_000).toFixed(1)}${ru ? ' млрд' : 'B'}`
+      : `${(absMajor / 1_000_000).toFixed(1)}${ru ? ' млн' : 'M'}`;
+    nwDeltaTxt = `${sign}${sym}${compactVal}`;
+  }
   const spanTicks = Math.max(1, Number(last.tick || 0) - Number(first.tick || 0));
-  const periodLabel = ru
-    ? (spanTicks >= 24 ? `Капитал ${spanTicks}м` : `За ${spanTicks}м`)
-    : (spanTicks >= 24 ? `Capital ${spanTicks}m` : `${spanTicks}m`);
+  const periodLabel = ru ? `За ${spanTicks}м` : `${spanTicks}m`;
   const deltaTip = ru
     ? `Изменение чистого капитала за ${spanTicks} мес. (${first.date || ''} → ${last.date || ''})`
     : `Net worth change over ${spanTicks} months (${first.date || ''} → ${last.date || ''})`;
