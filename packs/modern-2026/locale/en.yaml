@@ -2269,10 +2269,18 @@ strings:
     text: "Your {{.Relation}}, {{.Name}} (age {{.Age}}), has passed away (cause: {{.Cause}}). Take time to decide how you and your family will honor their memory."
   modern.story.bereavement.choice_leave:
     text: "Take time off work to mourn"
+  modern.story.bereavement.choice_leave_child:
+    text: "Stay home with family and grieve"
+  modern.story.bereavement.choice_leave_unemployed:
+    text: "Take quiet time to rest and grieve"
   modern.story.bereavement.choice_family:
     text: "Gather close with surviving family"
   modern.story.bereavement.choice_work:
     text: "Throw yourself into work"
+  modern.story.bereavement.choice_work_child:
+    text: "Focus on schoolwork and hobbies"
+  modern.story.bereavement.choice_work_unemployed:
+    text: "Keep busy with daily routines and plans"
   modern.story.stress_break_1.title:
     text: "Breaking Point"
   modern.story.stress_break_1.body:

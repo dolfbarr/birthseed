@@ -245,14 +245,19 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
 
   // 3. Curated Scenarios (10 Scenarios)
   const scenWrap = $('launch-scenarios-list');
+  const diffLabels = ru
+    ? { easy: 'Лёгкая', standard: 'Обычная', medium: 'Средняя', hard: 'Сложная', extreme: 'Экстремальная' }
+    : { easy: 'Easy', standard: 'Standard', medium: 'Medium', hard: 'Hard', extreme: 'Extreme' };
   if (scenWrap && catalog && Array.isArray(catalog.scenarios)) {
     scenWrap.innerHTML = catalog.scenarios.map((s) => {
       const sel = state.launchScenarioId === s.id;
+      const dKey = String(s.difficulty || 'standard').toLowerCase();
+      const dLbl = diffLabels[dKey] || humanizeEnum(dKey);
       return `
         <button type="button" class="launch-scenario-card ${sel ? 'selected' : ''}" data-pick-scen="${esc(s.id)}">
           <div class="section-header-row">
             <strong>${esc(s.title)}</strong>
-            <span class="pill ${sel ? 'pos' : ''}">${esc(humanizeEnum(s.difficulty || 'standard'))}</span>
+            <span class="pill ${sel ? 'pos' : ''}">${esc(dLbl)}</span>
           </div>
           <div class="muted small-note">${esc(s.summary || '')}</div>
         </button>`;

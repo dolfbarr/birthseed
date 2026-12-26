@@ -433,6 +433,18 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 			"Age":   kernel.IntParam(int64(p.AgeYears)),
 			"Cause": kernel.RefParam(causeRef),
 		}
+		// SA-53: Adapt bereavement choices to actor's age & employment status (never offer work/leave to children or unemployed actors).
+		leaveKey := "modern.story.bereavement.choice_leave"
+		workKey := "modern.story.bereavement.choice_work"
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+		employed := hasCar && car.EmployerID != 0
+		if pc.AgeYears < 16 {
+			leaveKey = "modern.story.bereavement.choice_leave_child"
+			workKey = "modern.story.bereavement.choice_work_child"
+		} else if !employed {
+			leaveKey = "modern.story.bereavement.choice_leave_unemployed"
+			workKey = "modern.story.bereavement.choice_work_unemployed"
+		}
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{
 			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletBereavementMourning, p.PersonID, ws.Clock.Tick),
 			StoryletID: modern.StoryletBereavementMourning,
@@ -443,9 +455,9 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 			Title:      kernel.NewTextRef("modern.story.bereavement.title", berParams),
 			Body:       kernel.NewTextRef("modern.story.bereavement.body", berParams),
 			Choices: []kernel.InterruptChoice{
-				{ID: "leave", Label: kernel.NewTextRef("modern.story.bereavement.choice_leave", nil)},
+				{ID: "leave", Label: kernel.NewTextRef(leaveKey, nil)},
 				{ID: "family", Label: kernel.NewTextRef("modern.story.bereavement.choice_family", nil)},
-				{ID: "work", Label: kernel.NewTextRef("modern.story.bereavement.choice_work", nil)},
+				{ID: "work", Label: kernel.NewTextRef(workKey, nil)},
 			},
 		})
 	}

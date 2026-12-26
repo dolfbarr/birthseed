@@ -28,7 +28,7 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	ws := eng.State
 	origActorID := ws.ActiveActorID
 
-	// Verify 3 cohort peers, living birth family tree (Mother, Father, siblings/grandparents/aunts-uncles sharing surname),
+	// Verify ZERO random-stranger cohort peers (SA-54), living birth family tree (Mother, Father, siblings/grandparents/aunts-uncles sharing surname),
 	// 1 adult starter friend, and ZERO legacy starter RelMentor edges at launch.
 	soc := eng.QuerySocial("en")
 	socRU := eng.QuerySocial("ru")
@@ -36,8 +36,8 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	chRU := eng.QueryCharacter("ru")
 	surnameEN := statsdb.ExtractSurname(chEN.FullName)
 	surnameRU := statsdb.ExtractSurname(chRU.FullName)
-	if len(soc.Peers) != 3 || len(soc.Contacts) < 5 {
-		t.Fatalf("expected 3 peers and >=5 family+friend contacts on adult launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	if len(soc.Peers) != 0 || len(soc.Contacts) < 5 {
+		t.Fatalf("expected 0 stranger peers (SA-54) and >=5 family+friend contacts on adult launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
 	}
 	if gotMentors := len(ws.Graph.Outgoing(origActorID, kernel.RelMentor)); gotMentors != 0 {
 		t.Fatalf("expected 0 legacy starter RelMentor edges on adult launch, got %d", gotMentors)
@@ -107,8 +107,17 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		}
 	}
 
-	// 4. SwitchActor to Peer #1 and back to origActorID!
-	peerID := soc.Peers[0].PersonID
+	// 4. SwitchActor to an adult contact (starter friend) and back to origActorID!
+	var peerID kernel.EntityID
+	for _, c := range soc.Contacts {
+		if c.Alive && c.AgeYears >= 18 && c.Relation == kernel.RelFriend {
+			peerID = c.PersonID
+			break
+		}
+	}
+	if peerID == 0 {
+		peerID = soc.Contacts[0].PersonID
+	}
 	mustApply(t, eng, sim.CmdSwitchActor, sim.SwitchActorPayload{TargetPersonID: peerID})
 	if ws.ActiveActorID != peerID {
 		t.Fatalf("expected ActiveActorID=%d after SwitchActor, got %d", peerID, ws.ActiveActorID)
@@ -195,8 +204,8 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		t.Fatalf("randAdult engine: %v", err)
 	}
 	randSoc := randAdult.QuerySocial("en")
-	if len(randSoc.Peers) > 0 {
-		rawSw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: randSoc.Peers[0].PersonID})
+	if len(randSoc.Contacts) > 0 {
+		rawSw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: randSoc.Contacts[0].PersonID})
 		if _, err := randAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: rawSw}); err == nil {
 			t.Fatal("expected switch_actor to be rejected outside Sandbox mode")
 		}
@@ -375,8 +384,8 @@ func TestAge0BirthSpawnsNoLegacyMentorOrFriend(t *testing.T) {
 		t.Fatalf("expected 0 starter RelFriend edges on Age-0 birth, got %d", len(friends))
 	}
 	soc := eng.QuerySocial("en")
-	if len(soc.Peers) != 3 {
-		t.Fatalf("expected 3 cohort peers on Age-0 birth, got %d", len(soc.Peers))
+	if len(soc.Peers) != 0 {
+		t.Fatalf("SA-54: expected 0 stranger cohort peers on Age-0 birth, got %d", len(soc.Peers))
 	}
 	if len(soc.Contacts) < 2 {
 		t.Fatalf("expected birth family contacts on Age-0 birth, got %d", len(soc.Contacts))

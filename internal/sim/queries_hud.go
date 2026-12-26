@@ -121,7 +121,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			}
 		}
 	}
-	for _, k := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelPeer, kernel.RelFriend} {
+	for _, k := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelFriend} {
 		addHeirs(k)
 	}
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {

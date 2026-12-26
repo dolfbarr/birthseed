@@ -503,4 +503,18 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   closeMainMenu();
   assert.equal(mmOverlay.classList.contains('hidden'), true, 'SA-50: closeMainMenu hides overlay');
   assert.equal(doc.documentElement.getAttribute('data-boot-menu'), null, 'SA-50: closeMainMenu unmasks workstation');
+
+  // SA-51 & SA-52: Launch Studio pane uses form-stack spacing, scenario scrollbar has right padding, and "standard" difficulty never renders as "Банковский клиринг"
+  const htmlSrc = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/index.html'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/styles.css'), 'utf8');
+  assert.match(htmlSrc, /id="launch-pane-custom_birth"\s+class="form-stack hidden"/, 'SA-51: Custom Birth pane has form-stack vertical rhythm');
+  assert.match(cssSrc, /\.launch-scenario-list\s*\{[^}]*padding:\s*4px\s+12px/, 'SA-52: Scenario list adds right padding so scrollbar never glues onto cards');
+
+  const { renderLaunchModal } = await import('../../internal/webui/assets/js/render_launch.js');
+  state.lang = 'ru';
+  doc.documentElement.lang = 'ru';
+  const scenList = doc._makeNode('div', 'launch-scenarios-list');
+  renderLaunchModal({ scenarios: [{ id: 'bucket_nomad', title: 'Кочевник списка желаний', difficulty: 'standard', summary: 'Тест' }] }, null, null, [], {});
+  assert.match(scenList.innerHTML, /Обычная/, 'SA-52: RU standard difficulty renders as Обычная');
+  assert.doesNotMatch(scenList.innerHTML, /Банковский клиринг/, 'SA-52: standard difficulty must never collide with payment rail copy');
 });
