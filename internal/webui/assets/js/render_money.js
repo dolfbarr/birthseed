@@ -397,35 +397,113 @@ export function openCreditActionModal(mode, ctx, onApply) {
     });
   }
 
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  const localSym = String((ov.cash_local && ov.cash_local.symbol) || '').trim();
+  const fmtPreset = (n) => (localSym ? `${localSym}${n.toLocaleString()}` : `${n.toLocaleString()} ${localCcy}`);
+
   const defaultAmt = isRepay ? 1000 : 5000;
   const presets = isRepay ? [500, 1000, 5000, 25000] : [1000, 5000, 15000, 50000];
   const defaultFac = ctx.defaultFacility || (facilities[0] && facilities[0].id) || '';
 
   body.innerHTML = `
-    <label class="field-label" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')}</span>
+    <label class="field-label" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')} · <span class="pill pill-subtle">${esc(localCcy)}</span></span>
       <select id="credit-modal-facility" class="select-input">
         ${facilities.map((f) => `<option value="${esc(f.id)}" ${f.id === defaultFac ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
       </select>
     </label>
-    <label class="field-label" for="credit-modal-amount"><span>${esc(ru ? 'Сумма' : 'Amount')}</span>
+    <label class="field-label" for="credit-modal-amount"><span>${esc(ru ? `Сумма (${localCcy})` : `Amount (${localCcy})`)}</span>
       <input id="credit-modal-amount" class="text-input" type="number" min="100" step="100" value="${defaultAmt}">
     </label>
     <div class="action-row">
-      ${presets.map((p) => `<button class="cmd-btn" data-credit-preset="${p}" type="button">${p.toLocaleString()}</button>`).join('')}
+      ${presets.map((p) => `<button class="cmd-btn" data-credit-preset="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
+    </div>
+    <div id="credit-modal-preview" class="sub-card" role="status" aria-live="polite">
+      <div class="kv-row">
+        <span class="muted small-note">${esc(ru ? 'Валюта займа' : 'Loan Currency')}</span>
+        <span class="num bold">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
+      </div>
+      <div class="kv-row">
+        <span class="muted small-note">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
+        <span class="muted small-note">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>
+      </div>
     </div>
     <div class="modal-btn-row modal-btn-end divider-top">
       <button class="cmd-btn" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-credit-modal-submit" class="cmd-btn cmd-primary" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>
     </div>`;
 
+  const buildCommandSpec = () => {
+    const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
+    const amtMajor = Math.max(100, Number((body.querySelector('#credit-modal-amount') || {}).value || defaultAmt));
+    const amtMinor = Math.round(amtMajor * 100);
+    if (fac === 'draw_credit_line') return { cmd: 'draw_credit_line', payload: { amount: amtMinor } };
+    if (fac === 'repay_credit_line') return { cmd: 'repay_credit_line', payload: { amount: amtMinor } };
+    if (fac === 'draw_sbloc') return { cmd: 'draw_sbloc', payload: { amount: amtMinor } };
+    if (fac === 'repay_sbloc') return { cmd: 'repay_sbloc', payload: { amount: amtMinor } };
+    if (fac === 'draw_heloc' && ctx.helocPropId > 0) return { cmd: 'modern:cmd:draw_heloc', payload: { property_id: ctx.helocPropId, amount: amtMinor } };
+    if (fac === 'repay_heloc') {
+      const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
+      const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
+      return helocLoanId > 0 ? { cmd: 'modern:cmd:repay_heloc', payload: { loan_id: helocLoanId, amount: amtMinor } } : null;
+    }
+    if (fac === 'reverse_mortgage') return { cmd: 'open_reverse_mortgage', payload: { property_id: ctx.helocPropId || 0 } };
+    if (fac.startsWith('loan:')) return { cmd: 'prepay_loan', payload: { loan_id: Number(fac.slice(5)), amount: amtMinor } };
+    return null;
+  };
+
+  let previewSeq = 0;
+  const previewBox = body.querySelector('#credit-modal-preview');
+  const submitBtn = body.querySelector('#btn-credit-modal-submit');
+  const refreshCreditPreview = async () => {
+    const spec = buildCommandSpec();
+    if (!spec || !previewBox) return;
+    const mySeq = ++previewSeq;
+    try {
+      const res = await rpc('sim.preview', { lang: state.lang, command: { type: spec.cmd, payload: spec.payload } });
+      if (mySeq !== previewSeq || !res) return;
+      const oddsObj = res.odds || null;
+      const hasOdds = oddsObj && (oddsObj.final_odds !== undefined || oddsObj.deterministic);
+      const oddsPct = hasOdds ? (oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100)) : null;
+      const oddsCls = oddsPct === null ? 'muted' : (oddsPct >= 75 ? 'pos' : oddsPct >= 40 ? 'warn' : 'neg');
+      const deltas = Array.isArray(res.deltas) ? res.deltas.slice(0, 3) : [];
+      const deltaRows = deltas.map((d) => {
+        const lbl = resolveText(d.label, '');
+        const val = d.delta || d.after || '';
+        return lbl && val ? `<div class="kv-row"><span class="muted small-note">${esc(lbl)}</span><span class="num small-note bold">${esc(val)}</span></div>` : '';
+      }).join('');
+      const errBlock = res.valid === false && res.error_text
+        ? `<div class="small-note neg">${esc(res.error_text)}</div>`
+        : '';
+      previewBox.innerHTML = `
+        <div class="kv-row">
+          <span class="muted small-note">${esc(ru ? 'Валюта займа' : 'Loan Currency')}</span>
+          <span class="num bold">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
+        </div>
+        ${oddsPct !== null ? `<div class="kv-row">
+          <span class="muted small-note">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
+          <span class="num bold ${oddsCls}">${oddsPct}%</span>
+        </div>` : ''}
+        ${deltaRows}
+        ${errBlock}`;
+      if (submitBtn) submitBtn.disabled = res.valid === false;
+    } catch {
+      // Offline unit test or transient preview failure: keep currency visible and leave submit enabled.
+    }
+  };
+
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   body.querySelectorAll('[data-credit-preset]').forEach((b) => {
     b.addEventListener('click', () => {
       const inp = body.querySelector('#credit-modal-amount');
       if (inp) inp.value = b.dataset.creditPreset;
+      refreshCreditPreview();
     });
   });
-  const submitBtn = body.querySelector('#btn-credit-modal-submit');
+  const facSel = body.querySelector('#credit-modal-facility');
+  const amtInp = body.querySelector('#credit-modal-amount');
+  if (facSel) facSel.addEventListener('change', () => refreshCreditPreview());
+  if (amtInp) amtInp.addEventListener('input', () => refreshCreditPreview());
   if (submitBtn && onApply) {
     submitBtn.addEventListener('click', () => {
       const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
@@ -447,6 +525,7 @@ export function openCreditActionModal(mode, ctx, onApply) {
     });
   }
   if (!dlg.open) dlg.showModal();
+  refreshCreditPreview();
 }
 
 export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onOpenActions) {

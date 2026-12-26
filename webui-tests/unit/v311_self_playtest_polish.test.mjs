@@ -639,4 +639,19 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   state.autopilotEnabled = false;
   renderIntrSA70([{ id: 'i-sa70-off', title: { text: 'Выбор' }, body: { text: 'Текст' }, choices: [] }], () => {});
   assert.ok(apReasonNode.classList.contains('hidden'), 'SA-70: Autopilot pause reason card stays hidden when Autopilot is OFF');
+
+  // SA-71: Borrow/Draw Credit modal shows active local currency + live approval odds preview
+  const { openCreditActionModal } = await import('../../internal/webui/assets/js/render_money.js');
+  const crDlg = doc._makeNode('dialog', 'dlg-credit-action');
+  crDlg.showModal = () => { crDlg.open = true; };
+  crDlg.close = () => { crDlg.open = false; };
+  doc._makeNode('strong', 'dlg-credit-action-title');
+  const crBody = doc._makeNode('div', 'credit-action-modal-body');
+  state.lang = 'ru';
+  state.bundle = { overview: { currency: 'UAH', cash_local: { currency: 'UAH', symbol: '₴' } } };
+  openCreditActionModal('borrow', { canDrawCreditLine: true, age: 25 }, () => {});
+  assert.match(crBody.innerHTML, /Сумма \(UAH\)/, 'SA-71: Credit modal amount label displays active local currency');
+  assert.match(crBody.innerHTML, /Валюта займа/, 'SA-71: Credit modal preview shows loan currency row');
+  assert.match(crBody.innerHTML, /Шанс одобрения/, 'SA-71: Credit modal preview shows approval odds row');
+  assert.match(crBody.innerHTML, /₴/, 'SA-71: Credit modal presets include active local currency symbol');
 });
