@@ -329,7 +329,14 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 		minDown, _ := kernel.MulDiv(p.PurchasePrice, minPct, 100)
 		if p.DownPayment < minDown {
-			return ActionPlan{}, fmt.Errorf("%w: minimum %d%% down payment required (%d)", ErrInvalidCommand, minPct, minDown)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				Code:          "modern.err.cmd.down_payment_pct",
+				Params:        map[string]kernel.ParamValue{"Pct": kernel.StrParam(fmt.Sprintf("%d", minPct))},
+				RequiredMinor: minDown,
+				RequiredCcy:   tgtCtx.Currency,
+				Detail:        fmt.Sprintf("minimum %d%% down payment required", minPct),
+			}
 		}
 	}
 
@@ -398,9 +405,8 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, dtiCapPct, 100)
 		if monthlyPayment+existingDebtLocal > maxAllowedDebt {
 			return ActionPlan{}, &ActionBlockedError{
-				Status:       wire.ActionStatusPrereq,
-				PrereqTextEN: "Income/DTI",
-				PrereqTextRU: "Доход/ПДН",
+				Status:    wire.ActionStatusPrereq,
+				PrereqKey: "modern.prereq.income_dti",
 				Detail: fmt.Sprintf("mortgage fails %d%% DTI underwriting (payment %s > allowed %s)",
 					dtiCapPct,
 					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, tgtCtx.Currency),

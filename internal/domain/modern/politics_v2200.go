@@ -392,6 +392,9 @@ func CivicRoleIsElectoral(track string, semiConst bool, role string, rung int) b
 	if role == OfficeRoleCabinet {
 		return false // Cabinet Ministers are appointed via coalition/executive selection, not direct ballot
 	}
+	if track == CivicTrackCPARM && role == OfficeRoleVP {
+		return false // V32-SIM-06: Parliamentary Deputy PM is appointed via coalition deal, not direct ballot
+	}
 	effRung := RoleToRung(role, rung)
 	switch track {
 	case CivicTrackCPARM, CivicTrackCPRES:
@@ -1251,5 +1254,92 @@ func BuildVoteOfNoConfidenceInterrupt(now kernel.Tick, surviveOdds float64, diam
 			{ID: "call_snap_election", Label: kernel.NewTextRef("modern.story.v2200_no_confidence.choice_snap", nil)},
 			{ID: "step_down", Label: kernel.NewTextRef("modern.story.v2200_no_confidence.choice_resign", nil)},
 		},
+	}
+}
+
+// ApplyCivicPolicyEffects applies statutory macro/city effects of an enacted civic policy or signed bill.
+// Shared between direct sim commands and NPC executive bill resolution in internal/systems/politics (V32-SIM-01).
+func ApplyCivicPolicyEffects(ws *kernel.WorldState, countryID kernel.EntityID, actor *kernel.Entity, pc *PersonComponent, cc *CountryComponent, city *CityComponent, policyID string, rung int) {
+	if ws == nil || cc == nil {
+		return
+	}
+	taxStep := 0.01
+	ctrlStep := 0.02
+	eduStep := 0.05
+	if rung >= 4 {
+		taxStep = 0.02
+		ctrlStep = 0.04
+		eduStep = 0.08
+	}
+	switch policyID {
+	case CivicPolicyLocalPolicing:
+		if city != nil {
+			city.LocalPolicingBonusUntil = ws.Clock.Tick + 12
+		}
+	case CivicPolicyLocalCostRelief:
+		if city != nil {
+			city.CostOfLivingMult = kernel.Clamp(city.CostOfLivingMult-0.03, 0.25, 2.00)
+		}
+	case CivicPolicyRegionalZoning:
+		if city != nil {
+			city.RentIndex = kernel.Clamp(city.RentIndex*0.97, 0.40, 4.00)
+			city.CostOfLivingMult = kernel.Clamp(city.CostOfLivingMult-0.02, 0.25, 2.00)
+		}
+	case CivicPolicyRegionalInfra:
+		if city != nil {
+			city.PropertyIndex = kernel.Clamp(city.PropertyIndex*1.02, 0.40, 5.00)
+		}
+	case CivicPolicyDisasterPrep:
+		if city != nil {
+			city.BuildingCodeResilience = kernel.Clamp(city.BuildingCodeResilience+0.06, 0.10, 1.00)
+		}
+	case CivicPolicyTaxCut:
+		cc.IncomeTaxRate = kernel.Clamp(cc.IncomeTaxRate-taxStep, 0.00, 0.50)
+	case CivicPolicyTaxHike:
+		cc.IncomeTaxRate = kernel.Clamp(cc.IncomeTaxRate+taxStep, 0.00, 0.50)
+	case CivicPolicyEaseControls:
+		cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate-ctrlStep, 0.00, 0.25)
+	case CivicPolicyEduFunding:
+		if cc.EducationFundingMult <= 0 {
+			cc.EducationFundingMult = 1.0
+		}
+		cc.EducationFundingMult = kernel.Clamp(cc.EducationFundingMult+eduStep, 0.75, 1.30)
+	case CivicPolicyHealthSubsidy:
+		if cc.HealthcareOOPShare <= 0 {
+			cc.HealthcareOOPShare = HealthProfileForISO(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, cc.LifeExpectancy).OOPShare
+		}
+		cc.HealthcareOOPShare = kernel.Clamp(cc.HealthcareOOPShare-0.03, 0.05, 0.75)
+	case CivicPolicyAntiCorruption:
+		cc.AntiCorruptionUntilTick = ws.Clock.Tick + 12
+		cc.RuleOfLaw = kernel.Clamp(cc.RuleOfLaw+2.0, 10, 96)
+		cc.CorruptionIndex = kernel.Clamp(cc.CorruptionIndex+2.0, 10, 96)
+	case CivicPolicyJudicialReform:
+		cc.RuleOfLaw = kernel.Clamp(cc.RuleOfLaw+3.0, 10, 96)
+		cc.CorruptionIndex = kernel.Clamp(cc.CorruptionIndex+2.5, 10, 96)
+	case CivicPolicyDefenseAct:
+		cc.FiscalDeficitPct += 0.006
+		cID := countryID
+		if cID == 0 && pc != nil {
+			cID = pc.ResidenceCountryID
+		}
+		if cEnt := ws.Entities.Get(cID); cEnt != nil {
+			cEnt.BaseStats["modern:stat:stability"] = kernel.Clamp(cEnt.BaseStats["modern:stat:stability"]+2.5, 0, 100)
+		}
+	case CivicPolicyForeignTradeAct:
+		cc.SanctionRisk = kernel.Clamp(cc.SanctionRisk-0.06, 0, 1.0)
+		cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate-0.02, 0, 0.25)
+	case CivicPolicyLaborReform:
+		cc.LayoffEPLMult = kernel.Clamp(cc.LayoffEPLMult+0.05, 0.40, 2.00)
+	case CivicPolicyCivicInfraBill:
+		cc.FiscalDeficitPct += 0.005
+		if city != nil {
+			city.PropertyIndex = kernel.Clamp(city.PropertyIndex*1.015, 0.40, 5.00)
+		}
+	}
+	if pc != nil && pc.CivicOffice != nil {
+		pc.CivicOffice.ApprovalRating = kernel.Clamp(pc.CivicOffice.ApprovalRating+2.5, 5, 95)
+	}
+	if actor != nil {
+		actor.BaseStats["core:stat:reputation"] = kernel.Clamp(actor.BaseStats["core:stat:reputation"]+2.0, 0, 100)
 	}
 }

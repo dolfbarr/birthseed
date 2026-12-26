@@ -2343,10 +2343,34 @@ func moveAccompanyingFamily(
 	targetCountryID kernel.EntityID,
 	targetCityID kernel.EntityID,
 ) int {
+	return moveAccompanyingFamilyExcluding(ctx, actorID, pc, targetISO, targetCountryID, targetCityID, 0)
+}
+
+func moveAccompanyingFamilyExcluding(
+	ctx *kernel.TickContext,
+	actorID kernel.EntityID,
+	pc *modern.PersonComponent,
+	targetISO string,
+	targetCountryID kernel.EntityID,
+	targetCityID kernel.EntityID,
+	skipEntityID kernel.EntityID,
+) int {
 	ws := ctx.State
 	depIDs := collectAccompanyingFamilyIDsForISO(ws, ctx.Components, actorID, targetISO)
 	if len(depIDs) == 0 {
 		return 0
+	}
+	if skipEntityID != 0 {
+		filtered := make([]kernel.EntityID, 0, len(depIDs))
+		for _, id := range depIDs {
+			if id != skipEntityID {
+				filtered = append(filtered, id)
+			}
+		}
+		depIDs = filtered
+		if len(depIDs) == 0 {
+			return 0
+		}
 	}
 	movedSpouse := false
 	for _, id := range depIDs {
@@ -2491,9 +2515,9 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	}
 	if empEnt == nil {
 		if !hasCar || car.EmployerID == 0 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "MNC Job", PrereqTextRU: "Работа в MNC", Detail: "not currently employed"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.mnc_job", Detail: "not currently employed"}
 		}
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "MNC Employer", PrereqTextRU: "Работодатель MNC", Detail: "ict_requires_mnc_employer"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.mnc_employer", Detail: "ict_requires_mnc_employer"}
 	}
 	if effTenure < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: fmt.Sprintf("%d/18m Tenure", effTenure), PrereqTextRU: fmt.Sprintf("Стаж %d/18м", effTenure), Detail: "ict_requires_tenure"}
@@ -2502,7 +2526,7 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rung 2+", PrereqTextRU: "Уровень 2+", Detail: "ict_requires_rung"}
 	}
 	if effPerf < 68 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Perf 68+", PrereqTextRU: "Эфф. 68+", Detail: "ict_requires_performance"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.perf_68", Detail: "ict_requires_performance"}
 	}
 	if empFC.DistressStreak > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "ict_employer_distressed"}
@@ -2937,7 +2961,7 @@ func (h *openForeignSubsidiaryHandler) Plan(state *kernel.WorldState, payload js
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Headcount 50+", PrereqTextRU: "Штат 50+", Detail: "subsidiary_requires_headcount"}
 	}
 	if fc.Productivity < 1.4 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Productivity 1.4+", PrereqTextRU: "Прод. 1.4+", Detail: "subsidiary_requires_productivity"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.prod_14", Detail: "subsidiary_requires_productivity"}
 	}
 	if fc.PositiveEBITDAStreak < 12 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "12m+ EBITDA", PrereqTextRU: "12м+ прибыль", Detail: "subsidiary_requires_ebitda_streak"}

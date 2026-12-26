@@ -236,6 +236,10 @@ func (e *Engine) checkExistingAutopilotPause() (bool, string) {
 	if ws.Clock.Tick == pc.Autopilot.PausedTick {
 		return true, pc.Autopilot.PausedReasonKey
 	}
+	// V32-SIM-26: Clear stale non-interrupt pause reason after manual tick advance.
+	pc.Autopilot.PausedReasonKey = ""
+	pc.Autopilot.PausedTick = 0
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 	return false, ""
 }
 

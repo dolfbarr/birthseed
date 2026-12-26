@@ -424,10 +424,9 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 				}
 			} else if canCivil {
 				return ActionPlan{}, &ActionBlockedError{
-					Status:       wire.ActionStatusPrereq,
-					PrereqTextEN: "Civil Union",
-					PrereqTextRU: "Гражд. союз",
-					Detail:       "modern.err.use_civil_union",
+					Status:    wire.ActionStatusPrereq,
+					PrereqKey: "modern.prereq.civil_union_rec",
+					Detail:    "modern.err.use_civil_union",
 				}
 			} else {
 				cityDefID := ""
@@ -465,7 +464,7 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		}
 	}
 	st := modern.RelationStage(rel)
-	eligible := st == modern.StageEngaged || ((st == modern.StageCohabiting || st == modern.StageExclusive) && rel.Strength >= 75)
+	eligible := st == modern.StageEngaged || ((st == modern.StageCohabiting || st == modern.StageCohabitingCommon || st == modern.StageExclusive) && rel.Strength >= 75)
 	if !eligible {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
@@ -526,7 +525,7 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		After:     "Married",
 		AfterRef:  textRefPtr("modern.stage.married", nil),
 		Delta:     "+Spouse",
-		DeltaRef:  textRefPtr("modern.rel.spouse", nil),
+		DeltaRef:  textRefPtr("modern.rel.spouse", map[string]kernel.ParamValue{targetGenderParamKey: kernel.IntParam(int64(p.TargetID))}), // #nosec G115 -- EntityID fits in int64
 	}}
 	// v2.14.0 D4: Pre-Wedding Financial Disclosure Card inside CmdMarry preview.
 	if partnerEnt := state.Entities.Get(p.TargetID); partnerEnt != nil {
@@ -2299,6 +2298,16 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				}
 			}
 		}
+		// V32-SIM-24: On living pass_to_heir, transfer ONLY contracts tied to transferred loans/properties/businesses;
+		// keep personal contracts (alimony, child_support, dating_subscription, term_life, personal subscriptions) on parent.
+		transferredLoanContracts := make(map[kernel.ContractID]bool)
+		for _, edge := range ws.Graph.Outgoing(p.FromID, kernel.RelOwes) {
+			if loanEnt := ws.Entities.Get(edge.To); loanEnt != nil && loanEnt.Alive {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan); okL && lc.ContractID != 0 {
+					transferredLoanContracts[lc.ContractID] = true
+				}
+			}
+		}
 		changedContracts := false
 		for _, c := range ws.Contracts.ActiveOutflows() {
 			if c.Payer != p.FromID {
@@ -2310,8 +2319,17 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				changedContracts = true
 				continue
 			}
-			c.Payer = p.HeirID
-			changedContracts = true
+			transferContract := transferredLoanContracts[c.ID]
+			if !transferContract {
+				switch c.Kind {
+				case "mortgage", "heloc", "sbloc", "construction_loan", "corp_interest", "property_tax", "hoa", "fo_opex", "credit_line", "auto_loan", "loan", "personal_loan", "business_loan":
+					transferContract = true
+				}
+			}
+			if transferContract {
+				c.Payer = p.HeirID
+				changedContracts = true
+			}
 		}
 		for _, edge := range slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwes)) {
 			targetLoanID := edge.To
@@ -2973,6 +2991,8 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	}
 
 	ws.ActiveActorID = p.HeirID
+	// V32-SIM-24: Clear predecessor-queued planned actions on actor handover so they never run against the heir.
+	ws.PlannedActions = nil
 
 	// Step 5 (Syndicate Legacy): Never transfer CompSyndicate to minors; adult heirs of Capo+ face dismantling vs mantle crossroads.
 	if hasFromSyn && fromSyn.Rank >= modern.SyndRankCapo {

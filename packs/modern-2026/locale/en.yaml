@@ -1113,6 +1113,10 @@ strings:
     text: "{{g:Son-in-Law|Daughter-in-Law|Child-in-Law}}"
   modern.status.living:
     text: "Living"
+  modern.status.active:
+    text: "Active"
+  modern.status.retired:
+    text: "Retired"
   modern.status.deceased:
     text: "Deceased"
   modern.friend_ctx.school:
@@ -1989,9 +1993,9 @@ strings:
   modern.cmd.resign_job.delta:
     text: "Resign (no severance)"
   modern.job_filter.hint_license:
-    text: "Tip: Earn {{.License}} in Licenses [L] to unlock senior {{.Track}} roles."
+    text: "Tip: Earn {{.License}} in Licenses to unlock senior {{.Track}} roles."
   modern.job_filter.hint_recert:
-    text: "Tip: Recertify {{.License}} for {{.Country}} in Licenses [L] to unlock senior {{.Track}} roles."
+    text: "Tip: Recertify {{.License}} for {{.Country}} in Licenses to unlock senior {{.Track}} roles."
   modern.job_filter.hint_degree:
     text: "Tip: Earn a {{.Degree}} ({{.Track}}) to unlock more roles in this field."
   modern.job_filter.hint_experience:
@@ -2244,7 +2248,7 @@ strings:
   modern.odds.scholarship:
     text: "University scholarship grant"
   modern.chron.scholarship_awarded:
-    text: "Won a full-tuition university scholarship grant (valid 24m)! Press [U] to choose your Degree, Faculty, and Specialization."
+    text: "Won a full-tuition university scholarship grant (valid 24m)! Open Education to choose your Degree, Faculty, and Specialization."
   modern.chron.scholarship_stipend:
     text: "Received a university scholarship stipend of {{.Amount}} (+6 Education, +3 Reputation)."
   modern.chron.enrolled_university:
@@ -7996,9 +8000,9 @@ strings:
   modern.story.uni_crossroads_adult.body:
     text: "Evening programs, employer upskilling, and adult-learner grants open a window to return to higher education while balancing adult responsibilities."
   modern.story.uni_crossroads.choice_apply:
-    text: "Review degree programs now [U]"
+    text: "Review degree programs now"
   modern.story.uni_crossroads.choice_scholarship:
-    text: "Apply for a scholarship bridge & open [U]"
+    text: "Apply for a scholarship bridge & open Education"
   modern.story.uni_crossroads.choice_work:
     text: "Defer university and focus on paid work"
   modern.story.campus_midterm_crunch.title:
@@ -9843,7 +9847,7 @@ strings:
   modern.err.cmd.interview_in_progress:
     text: "Finish your active interview before applying to another role."
   modern.err.cmd.max_self_managed_biz:
-    text: "You can self-manage at most 2 businesses. Hire a manager [G] or start with a manager [M]."
+    text: "You can self-manage at most 2 businesses. Hire a manager or start with a manager."
   modern.err.cmd.already_residing_city:
     text: "You already live in this city."
   modern.err.cmd.no_active_spouse:
@@ -9953,7 +9957,7 @@ strings:
   modern.err.cmd.contact_cap_28:
     text: "Active non-family contact cap (28) reached."
   modern.err.cmd.requires_valid_visa:
-    text: "Valid visa, residency, or free-movement rights required before moving to this country (press [V])."
+    text: "Valid visa, residency, or free-movement rights required before moving to this country (open Visas & Mobility)."
   modern.err.cmd.entry_restricted:
     text: "Entry is restricted due to active sanctions or a temporary re-entry ban."
   modern.err.cmd.skilled_work_qual:

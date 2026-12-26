@@ -59,6 +59,9 @@ func (h *refinanceLoanHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if p.LoanID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_loan", Detail: "select an active loan"}
+	}
 	if len(state.Graph.FindBetween(actor.ID, p.LoanID, kernel.RelOwes)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: loan %d not owed by actor", ErrInvalidCommand, p.LoanID)
 	}
@@ -259,6 +262,9 @@ func (h *prepayLoanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	actor, _, city, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if p.LoanID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_loan", Detail: "select an active loan"}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.LoanID, kernel.RelOwes)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: loan %d not owed by actor", ErrInvalidCommand, p.LoanID)

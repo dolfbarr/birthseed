@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"birthseed/internal/domain/modern"
@@ -318,11 +319,11 @@ func (e *Engine) drainDuePlannedActions(ctx *kernel.TickContext, targetTick kern
 	}
 	ws.PlannedActions = remaining
 	executed := 0
-	for _, pa := range due {
+	for i, pa := range due {
 		if len(ws.PendingInterrupts) > 0 {
-			// Re-queue remaining due actions to the front for the next tick once the interrupt clears.
-			ws.PlannedActions = append([]kernel.PlannedAction{pa}, ws.PlannedActions...)
-			continue
+			// V32-SIM-19: Preserve strict FIFO order for remaining due actions when an interrupt pauses draining.
+			ws.PlannedActions = append(slices.Clone(due[i:]), ws.PlannedActions...)
+			break
 		}
 		if _, err := e.Apply(kernel.CommandEnvelope{Type: pa.CommandType, Payload: pa.Payload}); err != nil {
 			titleRef := kernel.NewTextRef(pa.LabelKey, nil)

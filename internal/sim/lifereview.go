@@ -432,24 +432,12 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 
 	statusKey := "active"
-	status := "Active"
 	if !actor.Alive {
 		statusKey = "deceased"
-		status = "Deceased"
 	} else if pc.Retired {
 		statusKey = "retired"
-		status = "Retired"
 	}
-	if ru {
-		switch statusKey {
-		case "deceased":
-			status = "Умер"
-		case "retired":
-			status = "На пенсии"
-		default:
-			status = "Активен"
-		}
-	}
+	status := e.RenderTextRefForEntity(lang, kernel.NewTextRef("modern.status."+statusKey, nil), actor.ID, 0)
 
 	deathCauseText := ""
 	if !actor.Alive {

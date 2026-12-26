@@ -641,7 +641,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
 
 	rel := findAnySocialEdge(state, actor.ID, target.ID, []string{
-		kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelAcquaintance,
+		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelAcquaintance,
 		kernel.RelFriend, kernel.RelColleague, kernel.RelBoss, kernel.RelMentor, kernel.RelExPartner,
 	})
 	if rel == nil {
@@ -694,7 +694,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		if !modern.AreRomanticallyCompatible(pc, tpc) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "target orientation or gender does not match"}
 		}
-		if rel.Kind == kernel.RelPartner || rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelExPartner {
+		if rel.Kind == kernel.RelPartner || rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner || rel.Kind == kernel.RelExPartner {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already romantically linked or former partner"}
 		}
 		if errCD := checkCD(fmt.Sprintf("romance_ask:%d", p.TargetID)); errCD != nil {
@@ -706,7 +706,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageDating
 
 	case "date_night":
-		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated && stage != modern.StageDivorced
+		isActiveSpouse := (rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner) && stage != modern.StageSeparated && stage != modern.StageDivorced
 		if rel.Kind != kernel.RelPartner && !isActiveSpouse {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Dating", PrereqTextRU: "Свидания", Detail: "date_night requires an active dating or romantic partner"}
 		}
@@ -722,8 +722,8 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = stage
 
 	case "shared_trip":
-		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated
-		isDeepPartner := rel.Kind == kernel.RelPartner && (stage == modern.StageExclusive || stage == modern.StageCohabiting || stage == modern.StageEngaged)
+		isActiveSpouse := (rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner) && stage != modern.StageSeparated
+		isDeepPartner := rel.Kind == kernel.RelPartner && (stage == modern.StageExclusive || stage == modern.StageSteadyNonMarital || stage == modern.StageCohabiting || stage == modern.StageCohabitingCommon || stage == modern.StageEngaged)
 		if !isActiveSpouse && !isDeepPartner {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Exclusive", PrereqTextRU: "Пара", Detail: "shared_trip requires exclusive, cohabiting, engaged, or married partner"}
 		}
@@ -765,7 +765,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageExclusive
 
 	case "cohabit":
-		if rel.Kind != kernel.RelPartner || stage != modern.StageExclusive {
+		if rel.Kind != kernel.RelPartner || (stage != modern.StageExclusive && stage != modern.StageSteadyNonMarital) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Exclusive", PrereqTextRU: "Пара", Detail: "cohabit requires exclusive stage"}
 		}
 		if tpc.ResidenceCityID != pc.ResidenceCityID {
@@ -782,12 +782,13 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageCohabiting
 
 	case "propose":
-		if rel.Kind != kernel.RelPartner || (stage != modern.StageCohabiting && stage != modern.StageCohabitingCommon && stage != modern.StageExclusive) {
+		if rel.Kind != kernel.RelPartner || (stage != modern.StageCohabiting && stage != modern.StageCohabitingCommon && stage != modern.StageExclusive && stage != modern.StageSteadyNonMarital) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Exclusive/Cohabiting", PrereqTextRU: "Пара/Быт", Detail: "propose requires exclusive or cohabiting relationship"}
 		}
+		isCohab := stage == modern.StageCohabiting || stage == modern.StageCohabitingCommon
 		reqMonths := 12
 		reqTrust := 72.0
-		if stage == modern.StageCohabiting {
+		if isCohab {
 			reqMonths = 9
 			reqTrust = 70.0
 		}
@@ -802,7 +803,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		if errCD := checkCD(fmt.Sprintf("romance_propose:%d", p.TargetID)); errCD != nil {
 			return ActionPlan{}, errCD
 		}
-		res := modern.ComputeProposeOdds(compat, trust, rom, chBias, stage == modern.StageCohabiting)
+		res := modern.ComputeProposeOdds(compat, trust, rom, chBias, isCohab)
 		finalOdds = res.FinalOdds
 		oddsDTO = oddsFromResult(h.eng, "en", res)
 		nextStageLabel = modern.StageEngaged
@@ -832,7 +833,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageDating
 
 	case "counseling":
-		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageDivorced && stage != modern.StageWidowed
+		isActiveSpouse := (rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner) && stage != modern.StageDivorced && stage != modern.StageWidowed
 		if rel.Kind != kernel.RelPartner && !isActiveSpouse {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Partner", PrereqTextRU: "Партнёр", Detail: "counseling requires an active partner or spouse"}
 		}
@@ -853,7 +854,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = stage
 
 	case "reconcile":
-		if rel.Kind != kernel.RelSpouse || stage != modern.StageSeparated {
+		if (rel.Kind != kernel.RelSpouse && rel.Kind != kernel.RelCivilPartner) || stage != modern.StageSeparated {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Separated", PrereqTextRU: "В раздельном быту", Detail: "reconcile requires a separated spouse"}
 		}
 		if errCD := checkCD(fmt.Sprintf("romance_reconcile:%d", p.TargetID)); errCD != nil {
@@ -870,7 +871,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageMarried
 
 	case "toggle_ldr_travel":
-		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated && stage != modern.StageDivorced && stage != modern.StageWidowed
+		isActiveSpouse := (rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner) && stage != modern.StageSeparated && stage != modern.StageDivorced && stage != modern.StageWidowed
 		isActivePartner := rel.Kind == kernel.RelPartner && stage != modern.StageBrokenUp
 		if (!isActiveSpouse && !isActivePartner) || (!modern.HasRelationTag(rel, "ldr") && rel.Meta[modern.MetaLDRTravelActive] <= 0 && tpc.ResidenceCityID == pc.ResidenceCityID) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Long-Distance", PrereqTextRU: "На расстоянии", Detail: "toggle_ldr_travel requires a long-distance partner or active LDR plan"}
@@ -1289,7 +1290,7 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 	var rel *kernel.Relation
 	if targetID != 0 {
 		rel = findAnySocialEdge(ws, actor.ID, targetID, []string{
-			kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
+			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
 		})
 	}
 
@@ -1299,7 +1300,7 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 		case "ask_date":
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1, -100, 100)
-			if rel != nil && rel.Kind != kernel.RelPartner && rel.Kind != kernel.RelSpouse {
+			if rel != nil && rel.Kind != kernel.RelPartner && rel.Kind != kernel.RelSpouse && rel.Kind != kernel.RelCivilPartner {
 				promoteEdgeToPartner(ws, actor.ID, targetID, rel, false, rel.Kind == kernel.RelBoss)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.romance_started", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}), nil)
 			}

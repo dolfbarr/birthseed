@@ -328,8 +328,8 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.business", nil),
 			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
-			After:  fmt.Sprintf("%s (%s left)", secName, h.eng.FormatDisplayMoney(balBefore-p.SeedCapital, cc.Currency)),
-			Delta:  "-" + h.eng.FormatDisplayMoney(p.SeedCapital, cc.Currency),
+			After:  fmt.Sprintf("%s (%s left)", secName, h.eng.FormatDisplayMoney(balBefore-totalLaunchCash, cc.Currency)),
+			Delta:  "-" + h.eng.FormatDisplayMoney(totalLaunchCash, cc.Currency),
 		}},
 		OnFailure: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
@@ -557,6 +557,9 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 			Detail: "cannot adjust business levers while incarcerated",
 		}
 	}
+	if p.BusinessID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
+	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
 	}
@@ -585,7 +588,7 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 				Detail:       fmt.Sprintf("private practice staffing is capped at %d", maxHC),
 			}
 		}
-		return ActionPlan{}, fmt.Errorf("%w: headcount must be in [1, 250]", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "headcount must be in [1, 250]"}
 	}
 	if archSpec.PricingLocked && math.Abs(p.PricingLever) > 1e-6 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -749,6 +752,9 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 			Detail: "cannot draw business debt while incarcerated",
 		}
 	}
+	if p.BusinessID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
+	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
 	}
@@ -785,7 +791,7 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 		}
 	}
 	if fc.DebtPrincipal+p.Amount > covenantCap {
-		return ActionPlan{}, fmt.Errorf("%w: corporate debt covenant exceeded (new debt %d > cap %d)", ErrInvalidCommand, fc.DebtPrincipal+p.Amount, covenantCap)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "corporate debt covenant exceeded"}
 	}
 	monthlyBps := int64(math.Round((rate / 12.0) * 100_000))
 	interest, _ := kernel.MulDiv(p.Amount, monthlyBps, 100_000)
@@ -889,6 +895,9 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot exit business while incarcerated",
 		}
+	}
+	if p.BusinessID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
 	}
 	rels := state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)
 	if len(rels) == 0 {
@@ -996,6 +1005,9 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			Detail: "cannot manage property occupancy while incarcerated",
 		}
 	}
+	if p.PropertyID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
+	}
 	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
 	}
@@ -1058,10 +1070,11 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	}
 	nextPrimary := nextMode == modern.PropUsePrimary
 	if nextPrimary && prop.CityID != pc.ResidenceCityID {
-		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.same_city", Detail: "primary residence must be in current residence city"}
 	}
 	if nextPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
-		return ActionPlan{}, fmt.Errorf("%w: property occupancy locked until tick %d", ErrInvalidCommand, prop.OccupancyLockUntil)
+		rem := max(int(prop.OccupancyLockUntil-state.Clock.Tick), 1)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "property occupancy locked"}
 	}
 	var oldLeaseID kernel.ContractID
 	var oldLeaseDep kernel.Amount
@@ -1225,6 +1238,9 @@ func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload j
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot expand franchise while incarcerated",
 		}
+	}
+	if p.BusinessID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
