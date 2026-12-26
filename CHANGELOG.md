@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-26
+
+### Fixed
+- **P0 Layout Collisions & Modal Geometry (`SA-01`, `SA-22`, `SA-24`):**
+  - Separated left sidebar `Net / mo` (`#cf-net`) onto its own full-width `.kv-row` and aligned `Full Chart` (`#btn-view-trajectory`) cleanly on the sparkline header row with zero overlap at `1280×800` and `1024×768`.
+  - Added `flex-shrink: 0; min-height: 44px;` to Command Palette `.cmd-item` rows inside `#dlg-actions` so action items never squash vertically.
+  - Fixed `.saveload-controls .search-field-wrap` flex basis inside `#dlg-save-load` to eliminate the vertical void and floating search icon above filter pills.
+- **Navigation, Tables, Visualizations & Data Accuracy (`SA-06`, `SA-11`, `SA-12`, `SA-16`, `SA-17`, `SA-19`):**
+  - Shortened RU Life and People `.sub-nav` pill labels and tightened `.sub-pill` padding so all subtabs fit visibly without clipping at `1280×800`.
+  - Converted Balance Sheet `.donut-layout` to a responsive flex-wrap layout and restored `.donut-leg-row` category label visibility (`minmax(90px, 1fr) auto auto`).
+  - Combined `Ticker` + `Instrument` into a single compact `.mkt-inst-cell` column in Markets so `Trade` fits visibly at `1280×800` without horizontal scrolling.
+  - Replaced clipped mid-word party names inside Politics `.coalition-bar` segments with `%`-only labels (`>= 10%` width) plus a wrapping legend below the bar.
+  - Made World Atlas `186-Country Table` span full center width (zero clipped columns), wired `WireWorldCountries` short-stay visa-free access via `modern.RequiresTouristVisa` (accurate `Visa-Free` / `Без виз` and `visa_free_count` for US/EU/Tier-1 passports), and fixed `AutoExpatTaxRegimeForArrival` duration gating in `QueryCityComparison` / `QueryTaxFIRESimulation` / `QueryVisaMatrix` so Germany and standard worldwide-tax jurisdictions report real effective tax rates instead of `0.0%`.
+- **RU Grammatical Gender, Belief Modal & Action Gating (`SA-02`, `SA-07`, `SA-08`, `SA-13`, `SA-21`, `SA-23`):**
+  - Gender-inflected `ui.orient.*` and `modern.religiosity.*` in Russian (`{{g:...|...|...}}`) and replaced unisex `Свободен / Свободна` in Dating with actor-gendered copy.
+  - Filtered the actor's current religion out of `#dlg-belief` conversion targets.
+  - Fixed truthy `"none"` check on `transition_id` so cisgender/pre-menopausal characters never see `Toggle HRT`, gated `Spinout Deep-Tech` via `gatedActionButton` when the player holds 0 granted patents, gated `Create Child Trust $10K` strictly on living `RelChild` heirs (`relation_kind: "child"`), and gated `Create Foundation $250K` / `Donate Charity $5K` on liquid cash thresholds.
+- **Typography, ISO3 Localization, Sparkline Sync & Compact `1024×768` Polish (`SA-03`–`SA-05`, `SA-07b`, `SA-10`, `SA-14`, `SA-15`, `SA-18`, `SA-20`, `SA-23b`, `SA-25`):**
+  - Shortened Chronicle RU filter pills (`Семья`, `Учёба`), dropped the redundant `ISO` column in Launch Studio, localized country ISO3 codes across Timeline badges, Profile Passports/Tax Residency, and World News Corridors, cleaned Book of Life chapter footer (`Глава 1 из 1`), applied sans-serif `.kpi-val-text` to text-only KPIs, kept World Atlas region pills and map legend on single rows without dangling `|` separators, shortened `Пассив.:` and replaced `state.historyPts` overwrites with tick-preserving `mergeHistoryPts`, emitted canonical `category_id` / `store_aisle` on `query.items` for category-appropriate acquisition icons and sans-serif `.seg-btn` typography, and refined `<= 1120px` sidebar font sizing and header wrapping.
+- **Pass 2 Deep Stateful Polish & SimLOD Balance Sheet (`SA-26`–`SA-36`):**
+  - Added realistic `strictTouristVisaRequiredISOs` gating to `modern.RequiresTouristVisa` so Tier-1/2 passports accurately require visas for restricted destinations (`AFG`, `NGA`, `RUS`, `CHN`, `IRN`, etc.) while keeping OECD/bloc travel visa-free (`~134` visa-free destinations for US passports instead of `185`).
+  - Fixed `wirePortfolioFromEquities` and `WireLedgerBalances` to sum all actor ledger accounts rather than only core pack resources, restoring accurate non-zero `Total Assets` and `Liquid Cash` donut allocations on SimLOD currencies (`CHF`, `COP`, etc.).
+  - Preserved action labels alongside lock reasons in `ui_kit.lockedAction` (`Action · Reason`), excluded cohort peers (`RelPeer`) from Estate `HeirCandidates`, gated `Borrow / Draw` against `draw_credit_line` / SBLOC / HELOC eligibility, cleared `#toast-bar` on timeline/new-life switches, localized scenario timeline labels live across EN↔RU switches (`LocalizeTimelineName`), updated Business Launch/Capital modals to display the active local currency code, prevented negative `.kpi-val` minus-sign wrapping, shortened EN `Passive:` and `Close Kin`, and tightened `<= 1120px` topbar, People `.sub-nav`, `.kpi-well`, and `.focus-card-btn` geometry.
+- **200-Scenario Engine + Live Desktop WebUI Audit (`0` Opaque Blocks, `SA-39`–`SA-42`), Authentic Refugee Names & Research Roadmap Integration:**
+  - Mapped all remaining unlocalized error strings across `start_business`, `marry`, hobby/pro-athlete career eligibility, `manage_special_needs_care`, `set_child_care`, `take_mortgage`, and corporate `business_id` checks so all `200 / 200` playable scenarios pass `TestScenario200FullAndPartialMatrix` with `0` opaque `"Action currently unavailable."` blocks and `0` raw-error fallbacks.
+  - Added the permanent 200-scenario live Desktop WebUI Playwright E2E suite (`webui-tests/e2e/v311_scenario_200_desktop_audit.spec.mjs` + CI-synced `scenario_200_desktop_specs.json`), resolving 4 visually caught Desktop/state issues (`SA-39` localized World Atlas regions in RU, `SA-40` unbroken Health Insurance plan labels on wide currencies, `SA-41` sans-serif `.kpi-val-text` on Civic `Next Election`, and `SA-42` centralized `resetTimelineCaches()` preventing stale `domainViews`/tax-residency/notification-bell bleed across life launches).
+  - Updated `SpawnCharacter` (`InitialCitizenshipISO3`) so cross-border origin scenarios like `refugee_to_founder` (`SYR` in `DEU`) sample authentic origin cultural names rather than host-country defaults, and archived the research/audit roadmap documentation in `ROADMAP.md`.
+
 ## [3.1.0] - 2026-12-26
 
 ### Added

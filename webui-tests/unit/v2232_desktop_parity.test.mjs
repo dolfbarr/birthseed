@@ -409,10 +409,11 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
   const pWrap = doc._makeNode('div', 'people-content');
   doc._makeNode('div', 'people-legacy-sub');
   state.legacySub = 'estate';
+  state.bundle.portfolio = { ...(state.bundle.portfolio || {}), total_cash_reserve: { minor_units: '30000000', formatted: '$300,000' } };
   renderPeopleGroup(
     'legacy',
     [],
-    { estate: { meta: { will_preset: 'equal_family' }, items: [{ entity_id: 401, name: 'Heir A', relation: 'Child', age_years: 12 }] } },
+    { estate: { meta: { will_preset: 'equal_family', has_living_child: true }, items: [{ entity_id: 401, name: 'Heir A', relation: 'Child', is_child: true, age_years: 12 }] } },
     onApply,
   );
   for (const cmd of ['create_child_trust', 'donate_charity', 'create_foundation']) {

@@ -2,7 +2,7 @@
 
 import { state, $, THEMES, getThemeLabel, isLightTheme } from './state.js';
 import { esc, formatMonths } from './format.js';
-import { t, icon, humanizeEnum } from './i18n_ui.js';
+import { t, icon, humanizeEnum, localizeTimelineLabel } from './i18n_ui.js';
 import { resolveText } from './ui_kit.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 
@@ -697,14 +697,10 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 }
 
 function localizeTimelineName(s, ru) {
-  const raw = String(s || '');
-  if (!ru) return raw;
-  return raw
-    .replace(/^Studio\s*·\s*/, 'Конструктор · ')
-    .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
-    .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
-    .replace(/^Random\s*·\s*/, 'Случайная · ')
-    .replace(/^Main$/, 'Основная');
+  const raw = String(s || '')
+    .replace(/^Random\s*·\s*Whole World$/i, ru ? 'Случайная · Весь мир' : 'Random · Whole World')
+    .replace(/^Random\s*·\s*/i, ru ? 'Случайная · ' : 'Random · ');
+  return localizeTimelineLabel(raw, ru ? 'ru' : 'en');
 }
 
 // 1:1 Stitch Editorial Main Menu Overlay (UP-05 / PT-01 / main_menu_save_load_light.html)

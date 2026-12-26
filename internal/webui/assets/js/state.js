@@ -44,7 +44,7 @@ export const UI_COPY = {
     trajectory: '24-Month Trend',
     markets: 'Markets Snapshot',
     vitals: 'Health & Stress Causes',
-    kinship: 'Close Relationships',
+    kinship: 'Close Kin',
     branches: 'Timeline Branches',
     opps: 'Active Opportunities',
     cfCash: 'Liquid Cash',
@@ -314,6 +314,15 @@ export function markAllNotificationsRead() {
   updateNotificationBadge();
 }
 
+export function clearToasts() {
+  if (typeof document === 'undefined') return;
+  const bar = $('toast-bar');
+  if (bar) bar.innerHTML = '';
+  document.querySelectorAll('.modal-toast-host').forEach((host) => {
+    host.innerHTML = '';
+  });
+}
+
 export function showToast(msg, isError = false, kind = '') {
   // UP-67: Never flash background non-error toast while #dlg-interrupt is open.
   const intrDlg = typeof document !== 'undefined' ? document.getElementById('dlg-interrupt') : null;
@@ -409,6 +418,22 @@ export function markTabsDirty() {
   state.dirty.people = true;
 }
 
+export function resetTimelineCaches() {
+  clearToasts();
+  state.domainViews = {};
+  state.fullMarkets = null;
+  state.worldCountries = null;
+  state.selectedAtlasISO = '';
+  state.historyPts = [];
+  state.deathShownTick = -1;
+  state.notifications = [];
+  state.unreadNotifications = 0;
+  state.prevProcessMap = new Map();
+  state.prevUnlockedSet = new Set();
+  updateNotificationBadge();
+  markTabsDirty();
+}
+
 export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress, extra = {}) {
   const nwNum = Number(nwMinorBigInt);
   const existing = state.historyPts.findIndex((p) => p.tick === tick);
@@ -426,5 +451,33 @@ export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress,
   };
   if (existing >= 0) state.historyPts[existing] = pt;
   else state.historyPts.push(pt);
+  state.historyPts.sort((a, b) => Number(a.tick || 0) - Number(b.tick || 0));
   if (state.historyPts.length > 240) state.historyPts = state.historyPts.slice(-240);
+}
+
+export function mergeHistoryPts(incomingPts) {
+  if (!Array.isArray(incomingPts) || !incomingPts.length) return;
+  const byTick = new Map();
+  for (const pt of (state.historyPts || [])) {
+    if (pt && Number.isFinite(Number(pt.tick))) byTick.set(Number(pt.tick), { ...pt });
+  }
+  for (const raw of incomingPts) {
+    if (!raw || !Number.isFinite(Number(raw.tick))) continue;
+    const tick = Number(raw.tick);
+    const prev = byTick.get(tick) || {};
+    byTick.set(tick, {
+      tick,
+      date: raw.date || prev.date || '',
+      nw: raw.nw !== undefined && Number.isFinite(Number(raw.nw)) ? Number(raw.nw) : (prev.nw || 0),
+      hp: raw.hp !== undefined && Number.isFinite(Number(raw.hp)) ? Number(raw.hp) : (prev.hp || 0),
+      st: raw.st !== undefined && Number.isFinite(Number(raw.st)) ? Number(raw.st) : (prev.st || 0),
+      income: raw.income !== undefined ? Number(raw.income) : (prev.income || 0),
+      expenses: raw.expenses !== undefined ? Number(raw.expenses) : (prev.expenses || 0),
+      passive: raw.passive !== undefined ? Number(raw.passive) : (prev.passive || 0),
+      debt: raw.debt !== undefined ? Number(raw.debt) : (prev.debt || 0),
+    });
+  }
+  state.historyPts = Array.from(byTick.values())
+    .sort((a, b) => Number(a.tick || 0) - Number(b.tick || 0))
+    .slice(-240);
 }

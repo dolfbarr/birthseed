@@ -2,7 +2,7 @@
 
 import { $, state } from './state.js';
 import { esc, formatMoney, formatAge, formatMonths, renderSkeleton } from './format.js';
-import { t, icon, humanizeEnum, infoTip, explainTypologyCode } from './i18n_ui.js';
+import { t, icon, humanizeEnum, infoTip, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
 import {
   infoPopover,
   confirmDialog,
@@ -220,6 +220,8 @@ export function openBeliefModal(idMeta, onApply, lang = state.lang) {
   if (!host) return;
   const { dlg, body } = host;
   const curSummary = resolveText((idMeta && (idMeta.belief_summary || idMeta.religion_label)) || '', ru ? 'Не указано' : 'Not specified');
+  const curRelId = String((idMeta && (idMeta.religion_id || idMeta.religion)) || '').toLowerCase().trim();
+  const convertOptions = CANONICAL_RELIGIONS.filter((r) => String(r.id || '').toLowerCase() !== curRelId);
 
   body.innerHTML = `
     <div class="sub-card">
@@ -245,7 +247,7 @@ export function openBeliefModal(idMeta, onApply, lang = state.lang) {
       <div class="section-title">${esc(ru ? 'Перейти в другую религию' : 'Convert to Another Religion')}</div>
       <label class="field-label" for="belief-target-sel"><span>${esc(ru ? 'Новая традиция' : 'Target Religion')}</span>
         <select id="belief-target-sel" class="select-input">
-          ${CANONICAL_RELIGIONS.map((r) => `<option value="${esc(r.id)}">${esc(ru ? r.ru : r.en)}</option>`).join('')}
+          ${convertOptions.map((r) => `<option value="${esc(r.id)}">${esc(ru ? r.ru : r.en)}</option>`).join('')}
         </select>
       </label>
       <div class="modal-btn-row modal-btn-end">
@@ -426,8 +428,8 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
             ${age >= 6 ? `<button class="cmd-btn" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>` : ''}
           </div>
         </div>
-        <div class="kv-row"><span class="muted">${esc(t('prof.passports_lbl'))}</span><span class="bold">${esc(passports.join(', ') || resolveText(m.nationality, '—'))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(t('prof.tax_residency'))}</span><span>${esc(resolveText(m.tax_residency_iso3 || m.residence_country, '—'))}${m.tax_regime_text ? ` · ${esc(resolveText(m.tax_regime_text, ''))}` : ''}</span></div>
+        <div class="kv-row"><span class="muted">${esc(t('prof.passports_lbl'))}</span><span class="bold">${esc(passports.map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || resolveText(m.nationality, '—'))}</span></div>
+        <div class="kv-row"><span class="muted">${esc(t('prof.tax_residency'))}</span><span>${esc(m.tax_residency_iso3 ? localizeCountryISO(m.tax_residency_iso3, m.tax_residency_iso3, state.lang) : resolveText(m.residence_country, '—'))}${m.tax_regime_text ? ` · ${esc(resolveText(m.tax_regime_text, ''))}` : ''}</span></div>
         <div class="chip-row divider-top">
           ${langs.map((lg) => `<span class="pill ${lg.is_native ? 'pos' : lg.is_active ? 'pill-accent' : ''}">${esc(resolveText(lg.name, ''))}${lg.cefr ? `&nbsp;<strong>${esc(lg.cefr)}</strong>` : ''}</span>`).join('') || '<span class="muted">—</span>'}
         </div>
@@ -726,13 +728,9 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
     || /depress|burnout|ptsd|anxiety|bipolar|panic/.test(condStr)
     || isExplicitlyAvailable('toggle_psych_med', availMap),
   );
-  const genderId = String(idMeta.gender_id || '').toLowerCase();
-  const bioSexId = String(idMeta.bio_sex_id || '').toLowerCase();
-  const hasTransIdentity = Boolean(
+  const canToggleHRT = Boolean(
     idMeta.can_toggle_hrt
     || idMeta.hrt_active
-    || idMeta.transition_id
-    || (genderId && bioSexId && ((genderId === 'woman' && bioSexId === 'male') || (genderId === 'man' && bioSexId === 'female') || genderId === 'non_binary'))
     || isExplicitlyAvailable('toggle_hrt', availMap),
   );
   const onSabbatical = Boolean(
@@ -810,7 +808,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
       cmd: 'toggle_hrt',
       label: ru ? 'Гормональная терапия (HRT)' : 'Toggle HRT',
       availabilityMap: availMap,
-      status: age >= 16 && hasTransIdentity ? '' : 'blocked',
+      status: age >= 16 && canToggleHRT ? '' : 'blocked',
       attrs: 'data-health-cmd="toggle_hrt"',
     }),
     age >= 18 ? gatedActionButton({
@@ -871,8 +869,8 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
           </span>
         </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Дополнительных частных медицинских планов пока нет.' : 'No active private health insurance plans.')}</p>`}
       ${catMedicalPlans.slice(0, 5).map((p) => `
-        <div class="kv-row">
-          <span>${esc(resolveText(p.name, ''))}</span>
+        <div class="kv-row health-plan-row">
+          <span class="health-plan-name">${esc(resolveText(p.name, ''))}</span>
           <span class="footer-btn-group">
             <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
             ${p.blocked
@@ -1912,7 +1910,7 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
 
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Поколение' : 'Dynasty Gen')}</div><div class="kpi-val accent">${esc(ru ? `Пок. ${ftm.dynasty_gen || 1}` : `Gen ${ftm.dynasty_gen || 1}`)}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Поколение' : 'Dynasty Gen')}</div><div class="kpi-val-text accent">${esc(ru ? `Пок. ${ftm.dynasty_gen || 1}` : `Gen ${ftm.dynasty_gen || 1}`)}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Живых родных' : 'Living Kin')}</div><div class="kpi-val pos">${ftm.living_count || 0}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ушедших' : 'Deceased')}</div><div class="kpi-val muted">${ftm.deceased_count || 0}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Реликвии' : 'Heirlooms')}</div><div class="kpi-val">${ftm.heirloom_count || 0}</div></div>
@@ -2213,7 +2211,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
 
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val accent">${esc((mm.passports || []).join(', ') || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val-text accent">${esc((mm.passports || []).map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резид.' : 'Tax Residency')}</div><div class="kpi-val">${esc(mm.tax_residency_iso3 || '—')}</div></div>
       ${isCitizen
         ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="kpi-val-text pos">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
@@ -2781,7 +2779,14 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
           <strong class="card-title u-pointer" ${primaryPartner ? `data-open-dossier="${esc(String(primaryPartner.person_id || 0))}"` : ''}>
             ${primaryPartner
               ? `${esc(resolveText(primaryPartner.name, ''))} · ${esc(resolveText(primaryPartner.relation_text || humanizeEnum(primaryPartner.relation), ''))} · ${esc(formatAge(primaryPartner.age_years || 0, extra.lang || state.lang))}`
-              : esc(ru ? 'Свободен / Свободна' : 'Single · Open to Connections')}
+              : (() => {
+                if (!ru) return esc('Single · Open to Connections');
+                const idv = (state.domainViews && state.domainViews.identity && state.domainViews.identity.meta) || {};
+                const ov = (state.bundle && state.bundle.overview) || {};
+                const g = String(idv.gender_id || ov.gender_id || idv.bio_sex_id || ov.bio_sex_id || '').toLowerCase();
+                if (g === 'woman' || g === 'female' || g === 'girl') return esc('Свободна');
+                return esc('Свободен');
+              })()}
           </strong>
           <div class="muted small-note">
             ${primaryPartner

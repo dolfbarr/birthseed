@@ -15,6 +15,7 @@ type EstateCandidateDTO struct {
 	Name         string
 	RelationText string
 	AgeYears     int
+	IsChild      bool
 	EligibleHeir bool
 	EligibleBiz  bool
 }
@@ -314,7 +315,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 
 	// Deterministic candidate lists (Heirs, Guardians, Businesses).
 	seen := map[kernel.EntityID]bool{actor.ID: true}
-	for _, rk := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelFriend, kernel.RelPeer} {
+	for _, rk := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelFriend} {
 		for _, edge := range ws.Graph.Outgoing(actor.ID, rk) {
 			otherID := edge.OtherEnd(actor.ID)
 			if seen[otherID] {
@@ -334,6 +335,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 				Name:         e.RenderTextRef(lang, ent.NameRef),
 				RelationText: e.ResolveRelationLabel(lang, rk, ws.ActiveActorID, otherID),
 				AgeYears:     cpc.AgeYears,
+				IsChild:      rk == kernel.RelChild,
 				EligibleHeir: true,
 				EligibleBiz:  (rk == kernel.RelChild || rk == kernel.RelGrandchild) && cpc.AgeYears >= 18 && cpc.LegalStatus != modern.LegalStatusIncarcerated,
 			}

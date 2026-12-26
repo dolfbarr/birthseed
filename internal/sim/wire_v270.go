@@ -216,6 +216,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			}
 		}
 		canBankrupt := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdFileBankruptcy}, true).Valid
+		creditPrev := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdDrawCreditLine, Payload: json.RawMessage(`{"amount":10000}`)}, true)
 		out.Meta["net_worth"] = pf.NetWorthReserve
 		out.Meta["total_assets"] = e.wireMoneyPreferLocal(totalAssets, resCcy, localCcy)
 		out.Meta["total_debt"] = pf.TotalDebtReserve
@@ -223,6 +224,11 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["repayable_debt_count"] = repayableCount
 		out.Meta["can_repay_debt"] = repayableCount > 0
 		out.Meta["can_file_bankruptcy"] = canBankrupt
+		out.Meta["can_draw_credit"] = creditPrev.Valid
+		if !creditPrev.Valid {
+			out.Meta["draw_credit_reason"] = creditPrev.ErrorText
+			out.Meta["draw_credit_status"] = creditPrev.Status
+		}
 		buckets := []struct {
 			id  string
 			key string
@@ -437,12 +443,15 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["term_life_monthly"] = e.WireMoney(est.TermLifeMonthlyLocal, est.Currency)
 		out.Meta["can_enroll_term_life"] = est.CanEnrollTermLife
 		out.Meta["custody_summary"] = est.CustodySummaryText
+		out.Meta["has_living_child"] = len(est.ChildTrusts) > 0
+		out.Meta["foundation_min_local"] = e.WireMoney(est.FoundationMinLocal, est.Currency)
 		for _, h := range est.HeirCandidates {
 			out.Items = append(out.Items, map[string]any{
 				"group":     "heir",
 				"entity_id": wire.NewEntityIDStr(h.PersonID),
 				"name":      h.Name,
 				"relation":  h.RelationText,
+				"is_child":  h.IsChild,
 				"age_years": h.AgeYears,
 			})
 		}

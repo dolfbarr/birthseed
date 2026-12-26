@@ -5,12 +5,15 @@ import {
   UI_COPY,
   $,
   showToast,
+  clearToasts,
+  resetTimelineCaches,
   pushNotification,
   markAllNotificationsRead,
   updateNotificationBadge,
   setTheme,
   markTabsDirty,
   recordTrajectoryPoint,
+  mergeHistoryPts,
   applyFontScale,
   persistLocalBookmarks,
 } from './state.js';
@@ -28,7 +31,7 @@ import { audioEngine } from './audio_engine.js';
 import { evaluateCoachingTip } from './tutorial.js';
 import { updateDesktopChromeLang } from './desktop_chrome.js';
 import { rpc } from './rpc.js';
-import { t, humanizeEnum } from './i18n_ui.js';
+import { t, humanizeEnum, localizeCountryISO } from './i18n_ui.js';
 import { buildPrintableLifeAlbumHTML } from './render_viz.js';
 import {
   renderHUDAndDossier,
@@ -987,7 +990,6 @@ function applyLocalizedChromeLabels() {
   setText('btn-studio-preset-delete', ru ? 'Удалить' : 'Delete');
   setPlaceholder('launch-city-search', ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Filter 186 countries / 1,116 cities…');
   setText('th-launch-city', ru ? 'Город / Страна' : 'City / Country');
-  setText('th-launch-iso', ru ? 'Код' : 'ISO');
   setText('th-launch-wage', ru ? 'Медиан. зарплата' : 'Median Wage');
   setText('th-launch-col', ru ? 'Инд. цен' : 'COL');
   setText('th-launch-sel', ru ? 'Выбор' : 'Select');
@@ -1095,7 +1097,11 @@ function applyLocalizedChromeLabels() {
     [6, ru ? 'Право и консалтинг' : 'Legal & Advisory'],
     [7, ru ? 'Оборона и аэрокосмос' : 'Defense & Aerospace'],
   ]);
-  setText('lbl-biz-launch-capital', ru ? 'Стартовый капитал (USD)' : 'Seed Capital (USD)');
+  const activeLocalCcy = String(
+    (state.bundle && state.bundle.overview && ((state.bundle.overview.cash_local && state.bundle.overview.cash_local.currency) || state.bundle.overview.currency))
+    || 'USD',
+  ).toUpperCase();
+  setText('lbl-biz-launch-capital', ru ? `Стартовый капитал (${activeLocalCcy})` : `Seed Capital (${activeLocalCcy})`);
   setText('lbl-biz-launch-gm', ru ? 'Нанять директора (снижает нагрузку владельца)' : 'Hire General Manager (reduces founder Load)');
   setText('btn-biz-launch-cancel', ru ? 'Отмена' : 'Cancel');
   setText('btn-biz-launch-submit', ru ? 'Открыть бизнес' : 'Launch Business');
@@ -1108,7 +1114,7 @@ function applyLocalizedChromeLabels() {
   setText('lbl-biz-lev-gm', ru ? 'Нанят генеральный директор' : 'General Manager Active');
   setText('btn-biz-levers-apply', ru ? 'Применить параметры' : 'Apply Levers');
   setText('lbl-biz-inject-hdr', ru ? 'Внести личный капитал' : 'Inject Owner Capital');
-  setText('btn-biz-inject-submit', ru ? 'Внести капитал (USD)' : 'Inject Capital (USD)');
+  setText('btn-biz-inject-submit', ru ? `Внести капитал (${activeLocalCcy})` : `Inject Capital (${activeLocalCcy})`);
 
   setText('dlg-confirm-title', ru ? 'Подтверждение действия' : 'Confirm Action');
   setText('btn-confirm-cancel', ru ? 'Отмена' : 'Cancel');
@@ -1706,7 +1712,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
     state.domainViews.trajectory_meta = (traj && traj.meta) || {};
     if (hs) state.domainViews.housing = hs;
     if (traj && Array.isArray(traj.items) && traj.items.length) {
-      state.historyPts = traj.items.slice(-240).map((pt) => ({
+      mergeHistoryPts(traj.items.slice(-240).map((pt) => ({
         tick: pt.tick,
         date: pt.date || '',
         nw: Number(pt.net_worth_usd || 0),
@@ -1716,7 +1722,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
         expenses: Number(pt.expenses_usd || 0),
         passive: Number(pt.passive_income_usd || 0),
         debt: Number(pt.debt_usd || 0),
-      }));
+      })));
     }
   } else if (sub === 'markets') {
     const [mk, ext] = await Promise.all([safeRPC('query.markets', { lang: state.lang, offset: 0, limit: 60 }), safeRPC('query.markets_extended', p)]);
@@ -1876,9 +1882,13 @@ export async function refreshBundle() {
 }
 
 export async function resync() {
+  const prevTimelineId = state.timelineId;
   const res = await rpc('sim.resync', { lang: state.lang });
   state.headSeq = res.head_seq || 0;
   state.timelineId = res.timeline_id || state.timelineId;
+  if (prevTimelineId && state.timelineId && state.timelineId !== prevTimelineId) {
+    resetTimelineCaches();
+  }
   state.bundle = res.workstation;
   state.chronExhausted = false;
   if (res.workstation && Array.isArray(res.workstation.markets)) state.fullMarkets = res.workstation.markets;
@@ -2179,8 +2189,7 @@ export async function advanceTicks(ticks) {
 export async function loadTimeline(id) {
   try {
     stopAutoPlay(false);
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.load', { timeline_id: id });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2231,8 +2240,7 @@ export async function createTimeline() {
   const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
     stopAutoPlay(false);
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.create', { name, launch });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2258,8 +2266,7 @@ export async function startDemoPreset(presetSlug) {
   const cfg = map[presetSlug] || map.age35;
   try {
     stopAutoPlay(false);
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('timeline.create', {
       name: cfg.label,
       launch: { mode: cfg.mode, quick_start_preset: cfg.quick_start_preset },
@@ -2287,8 +2294,7 @@ export async function refreshWeeklyChallenge() {
 export async function startChallenge(code = '') {
   try {
     stopAutoPlay(false);
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const res = await rpc('challenge.start', code ? { code } : {});
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
@@ -2697,8 +2703,7 @@ export async function submitLaunchNewWorld() {
   setButtonLoading(btn, true);
   try {
     stopAutoPlay(false);
-    state.historyPts = [];
-    state.deathShownTick = -1;
+    resetTimelineCaches();
     const mode = state.launchMode || 'random_birth';
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const launch = collectStudioLaunchPayload();
@@ -2712,7 +2717,7 @@ export async function submitLaunchNewWorld() {
     } else if (mode === 'custom_birth') {
       name = launch.custom_given_en
         ? `${launch.custom_given_en}${launch.custom_surname1_en ? ` ${launch.custom_surname1_en}` : ''}`
-        : (launch.country_iso3 ? `${state.lang === 'ru' ? 'Конструктор' : 'Studio'} · ${launch.country_iso3}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
+        : (launch.country_iso3 ? `Studio · ${String(launch.country_iso3).toUpperCase()}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
     } else if (mode === 'scenario') {
       const scObj = state.launchCatalog && Array.isArray(state.launchCatalog.scenarios)
         ? state.launchCatalog.scenarios.find((s) => s.id === launch.scenario_id)
@@ -2915,9 +2920,15 @@ export function openIdentityModal() {
   if (dlg && !dlg.open) dlg.showModal();
 }
 
-// Business Launch Modal (P0-1)
+// Business Launch Modal (P0-1 / SA-34)
 export function openBusinessLaunchModal() {
   stopAutoPlay(false);
+  const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  if ($('lbl-biz-launch-capital')) {
+    $('lbl-biz-launch-capital').textContent = ru ? `Стартовый капитал (${localCcy})` : `Seed Capital (${localCcy})`;
+  }
   const nameInp = $('biz-launch-name');
   if (nameInp) nameInp.value = '';
   const dlg = $('dlg-business-launch');
@@ -2948,6 +2959,11 @@ export function openBusinessLeversModal(biz, focusCapital = false) {
   stopAutoPlay(false);
   activeLeversBusiness = biz;
   const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const bizCcy = String(biz.currency || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  if ($('btn-biz-inject-submit')) {
+    $('btn-biz-inject-submit').textContent = ru ? `Внести капитал (${bizCcy})` : `Inject Capital (${bizCcy})`;
+  }
   if ($('biz-levers-summary')) {
     $('biz-levers-summary').textContent = `${biz.name} · ${ru ? 'Штат' : 'Staff'}: ${biz.headcount || 0}${biz.max_headcount ? `/${biz.max_headcount}` : ''}`;
   }
@@ -3030,7 +3046,9 @@ export async function openWorldCityCompareModal(country) {
   if (!country) return;
   stopAutoPlay(false);
   state.mapSelectedIso = country.iso3;
-  const cmp = await safeRPC('query.planner_city_compare', { lang: state.lang });
+  const tgtCityDef = (Array.isArray(country.cities) && country.cities[0] && country.cities[0].def_id) || '';
+  const payload = tgtCityDef ? { lang: state.lang, cities: [tgtCityDef] } : { lang: state.lang };
+  const cmp = await safeRPC('query.planner_city_compare', payload);
   if (cmp) state.domainViews.planner_city = cmp;
   openCityCompareModal(country, cmp || state.domainViews.planner_city, () => openWorldRelocateModal(country));
 }

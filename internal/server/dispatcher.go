@@ -834,7 +834,7 @@ func (s *Server) listTimelinesWireLocked(ctx context.Context) []wire.TimelineMet
 		}
 		out = append(out, wire.TimelineMetaDTO{
 			ID:               m.ID,
-			Name:             m.Name,
+			Name:             s.engine.LocalizeTimelineName(lang, m.Name, m.ScenarioID),
 			ParentID:         m.ParentID,
 			ForkTick:         m.ForkTick,
 			ForkSeq:          m.ForkSeq,

@@ -85,7 +85,7 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('#btn-roll-fullname').click();
     await expect(page.locator('#launch-given-en')).not.toHaveValue('', { timeout: 5_000 });
     await page.locator('#launch-city-search').fill('Zurich');
-    await expect(page.locator('#launch-cities-body')).toContainText('CHE', { timeout: 10_000 });
+    await expect(page.locator('#launch-cities-body')).toContainText('Switzerland', { timeout: 10_000 });
     await page.locator('#launch-age-input').fill('28');
     await page.locator('#btn-launch-begin').click();
     await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });

@@ -612,9 +612,9 @@ body {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -835,7 +835,7 @@ dialog[open] > .modal-toast-host {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 6px 7px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -847,7 +847,8 @@ dialog[open] > .modal-toast-host {
   font-weight: 500;
 }
 .kpi-well-val {
-  font-size: 0.96rem;
+  font-size: 12px;
+  letter-spacing: -0.02em;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -857,26 +858,31 @@ dialog[open] > .modal-toast-host {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-}
-.finance-net-line {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  white-space: nowrap;
+  gap: 8px;
   min-width: 0;
 }
 #cf-net,
 .cf-net-val {
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .finance-spark-head {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  gap: 6px;
   min-width: 0;
 }
-.finance-spark-head:has(> .hidden) { display: none; }
+#cf-delta-badge {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finance-spark-head .link-btn {
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 /* Typography & Semantic Helpers (AUD-UI-02: .num is strictly typography-only — NO global text-align: right!) */
 .bold { font-weight: 600; }
@@ -905,8 +911,9 @@ dialog[open] > .modal-toast-host {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
   margin-bottom: 4px;
 }
 .section-header-row > .card-title,
@@ -1308,7 +1315,7 @@ table.data-table .cmd-btn {
 .sub-nav {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   min-height: 40px;
   padding: 0 0 10px;
@@ -1332,13 +1339,13 @@ table.data-table .cmd-btn {
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 12px;
+  padding: 5px 11px;
   border-radius: 9999px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.90rem;
+  font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -1448,9 +1455,10 @@ table.data-table .cmd-btn {
 }
 .kpi-val {
   font-family: var(--font-mono);
-  font-size: 1.25rem;
+  font-size: clamp(14px, 1.35vw, 20px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
   line-height: 1.2;
@@ -1460,6 +1468,7 @@ table.data-table .cmd-btn {
   font-size: 1.08rem;
   font-weight: 600;
   line-height: 1.28;
+  white-space: normal;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: auto;
@@ -1563,14 +1572,18 @@ table.data-table .cmd-btn {
   gap: 14px;
   align-items: start;
 }
+.world-atlas-grid-table {
+  grid-template-columns: minmax(0, 1fr);
+}
 .world-atlas-map-card { padding: 12px; }
 .world-atlas-inspector { gap: 10px; }
 .inspector-metrics { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 
 .map-atlas-box { gap: 10px; }
-.map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.map-region-pills, .map-zoom-controls { display: flex; flex-wrap: wrap; gap: 5px; }
-.map-reg-btn, .map-zoom-btn { padding: 3px 9px; font-size: 0.85rem; min-height: 26px; }
+.map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.map-region-pills { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.map-zoom-controls { display: flex; flex-wrap: nowrap; gap: 4px; flex-shrink: 0; }
+.map-reg-btn, .map-zoom-btn { padding: 3px 7px; font-size: 0.81rem; min-height: 26px; white-space: nowrap; }
 .map-impact-banner {
   padding: 8px 12px;
   border-radius: 8px;
@@ -1607,19 +1620,23 @@ table.data-table .cmd-btn {
 }
 .map-docked-legend {
   position: absolute;
-  left: 12px;
-  bottom: 10px;
+  left: 10px;
+  bottom: 8px;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
+  gap: 7px;
+  padding: 4px 8px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--border);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--muted);
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .viz-svg-map {
   display: block;
@@ -1661,10 +1678,10 @@ table.data-table .cmd-btn {
 .wf-val { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; text-align: right; white-space: nowrap; }
 
 /* Balance Sheet Donut Layout */
-.donut-layout { display: grid; grid-template-columns: minmax(140px, 170px) minmax(0, 1fr); gap: 14px; align-items: center; }
-.donut-svg-box { width: 160px; max-width: 100%; margin: 0 auto; }
+.donut-layout { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.donut-svg-box { flex: 0 0 136px; width: 136px; max-width: 100%; margin: 0 auto; }
 .donut-svg { display: block; width: 100%; height: auto; }
-.donut-legend { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.donut-legend { flex: 1 1 215px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 /* Family Tree Container */
 .ftree-wrap { display: flex; flex-direction: column; gap: 12px; background: var(--surface-2); border-radius: 10px; padding: 14px; }
@@ -1739,7 +1756,7 @@ table.data-table .cmd-btn {
   color: var(--muted-2);
   pointer-events: none;
 }
-.chron-search-input { width: 100%; padding-left: 30px !important; background: var(--surface) !important; }
+.chron-search-input { width: 100%; padding-left: 32px !important; background: var(--surface) !important; }
 .chron-cat-pills { margin-bottom: 12px; }
 .otd-card {
   background: var(--selected-bg);
@@ -2285,6 +2302,11 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   padding-right: 4px;
 }
 .cmd-item {
+  flex-shrink: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -2404,6 +2426,25 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   .center-header { padding: 0 16px; }
   .center-scroll { padding: 14px 16px 20px; }
 }
+
+@media (max-width: 1120px) {
+  .topbar { padding: 0 8px; gap: 4px 6px; }
+  .topbar-group { gap: 4px; }
+  .topbar .cmd-btn { padding: 4px 7px; }
+  #lbl-actions { display: none; }
+  .sub-nav { gap: 3px; }
+  .sub-pill { padding: 4px 7px; font-size: 11.5px; }
+  .kpi-well { padding: 5px 6px; }
+  .kpi-well-val { font-size: 11.5px; letter-spacing: -0.025em; }
+  .focus-card-btn { padding: 4px 6px; gap: 4px; font-size: 0.81rem; }
+  .focus-card-btn.active { padding: 3px 5px; }
+  #kinship-card .section-header-row { flex-wrap: nowrap; gap: 8px; }
+  #kinship-card .side-card-title,
+  #btn-view-kinship { white-space: nowrap; font-size: 0.78rem; }
+}
+
+.health-plan-row { flex-wrap: wrap; gap: 6px 10px; }
+.health-plan-name { flex: 1 1 130px; min-width: 110px; overflow-wrap: normal; word-break: normal; }
 
 @media (max-width: 1040px) {
   .topbar { padding: 0 8px; gap: 4px 6px; }
@@ -2910,7 +2951,18 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+}
+.saveload-controls .search-field-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+.saveload-dialog .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .save-card {
   background: var(--surface);
@@ -3054,6 +3106,34 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .conscription-card { border-color: var(--warning-border); background: var(--warning-bg); }
 .detention-card { border-color: var(--negative-border); background: var(--negative-bg); }
 .mkt-mini-spark { display: block; }
+.mkt-table th,
+.mkt-table td { padding: 6px 5px; font-size: 0.84rem; }
+.mkt-inst-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 170px;
+}
+.mkt-ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.mkt-inst-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
 
 /* 5B Cashflow Sankey, Tax Drawer & Balance Donut (UP-18 / UP-24 / UP-80 / UP-81 / AUD-UI-03) */
 .sankey-wrap { width: 100%; overflow-x: auto; padding: 6px 0; }
@@ -3073,7 +3153,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 }
 .donut-leg-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(90px, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding: 5px 0;
@@ -3081,6 +3161,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   font-size: 0.88rem;
 }
 .donut-leg-row:last-child { border-bottom: none; }
+.donut-leg-row .leg-item { min-width: 0; overflow: hidden; }
 .donut-leg-lbl {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3168,7 +3249,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 6px 14px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -3176,8 +3257,7 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   font-size: 0.84rem;
 }
 .world-passport-strip-title { font-weight: 700; color: var(--accent); }
-.world-passport-item { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.world-passport-sep { color: var(--border-control); }
+.world-passport-item { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .world-table-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .relocate-city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .relocate-city-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }

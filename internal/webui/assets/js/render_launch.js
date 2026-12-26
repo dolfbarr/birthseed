@@ -2,7 +2,7 @@
 
 import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
-import { humanizeEnum } from './i18n_ui.js';
+import { humanizeEnum, localizeTimelineLabel } from './i18n_ui.js';
 import { buildAgingPortraitSVG } from './render_viz.js';
 
 export function renderStudioPreview(poolInfo) {
@@ -201,12 +201,11 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
       return `
         <tr class="${sel ? 'selected-row' : ''}">
           <td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_name)}</span></td>
-          <td>${esc(c.country_iso3)}</td>
           <td class="num">${esc(formatMoney(c.median_formal_wage))}</td>
           <td class="num">${Number(c.col_mult || 1).toFixed(2)}x</td>
           <td><button type="button" class="cmd-btn ${sel ? 'cmd-primary' : ''}" data-pick-city="${esc(c.city_id)}" data-pick-iso="${esc(c.country_iso3)}">${esc(sel ? (ru ? 'Выбран' : 'Selected') : (ru ? 'Выбрать' : 'Select'))}</button></td>
         </tr>`;
-    }).join('') || `<tr><td colspan="5" class="muted">${esc(ru ? 'Подходящие города не найдены.' : 'No matching cities found.')}</td></tr>`;
+    }).join('') || `<tr><td colspan="4" class="muted">${esc(ru ? 'Подходящие города не найдены.' : 'No matching cities found.')}</td></tr>`;
     cityBody.querySelectorAll('[data-pick-city]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.launchCityId = btn.dataset.pickCity;
@@ -280,18 +279,12 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     wkSum.title = ru ? 'Код испытания недели' : (weekly.code || '');
   }
 
-  const locTlName = (name) => {
-    const s = String(name || '');
-    if (ru) {
-      return s
-        .replace(/^Studio\s*·\s*/, 'Конструктор · ')
-        .replace(/^Custom Birth Studio$/, 'Конструктор жизни')
-        .replace(/^Random\s*·\s*Whole World$/, 'Случайная · Весь мир')
-        .replace(/^Random\s*·\s*/, 'Случайная · ')
-        .replace(/^Main$/, 'Основная');
-    }
-    return s;
-  };
+  const locTlName = (name) => localizeTimelineLabel(
+    String(name || '')
+      .replace(/^Random\s*·\s*Whole World$/i, ru ? 'Случайная · Весь мир' : 'Random · Whole World')
+      .replace(/^Random\s*·\s*/i, ru ? 'Случайная · ' : 'Random · '),
+    state.lang,
+  );
 
   // 5. Right Column: Continue Saved Life
   const tlWrap = $('launch-saved-list');

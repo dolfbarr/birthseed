@@ -462,7 +462,7 @@ func (e *Engine) QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
 			asylumOddsPct = int(math.Round(modern.ComputeAsylumRecognitionOddsWithTPS(curStab, curSanc, pc.DocumentedStatePersecution, false, 0.25).FinalOdds * 100))
 		}
 
-		expatRegime, expatFlat, _, _ := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
+		expatRegime, expatFlat, expatDur, _ := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
 		expatSummary := "-"
 		if modern.IsZeroPITISO(iso) {
 			expatSummary = e.lookupLocaleFirst(lang, "ui.mob.tax_regime.zero_pit")
@@ -474,7 +474,7 @@ func (e *Engine) QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
 			if expatSummary == "" {
 				expatSummary = "Territorial"
 			}
-		} else if expatRegime != "" {
+		} else if expatDur > 0 && expatRegime != "" {
 			regLbl := e.lookupLocaleFirst(lang, "ui.mob.expat_regime."+expatRegime, "ui.mob.tax_regime."+expatRegime)
 			if regLbl != "" {
 				expatSummary = regLbl
@@ -498,7 +498,7 @@ func (e *Engine) QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
 				continue
 			}
 		case "zero_tax":
-			if !isZeroOrTerr && expatRegime == "" {
+			if !isZeroOrTerr && expatDur == 0 {
 				continue
 			}
 		case "dual_cit":
@@ -748,8 +748,8 @@ func (e *Engine) QueryCityComparison(lang string, cityDefIDs []string) CityCompa
 			expatActive = true
 			expatFlat = av.ExpatFlatTaxRate
 		} else if !isCurrent {
-			regName, flat, _, _ := modern.AutoExpatTaxRegimeForArrival(cc.ISO3, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
-			if regName != "" {
+			regName, flat, durMo, _ := modern.AutoExpatTaxRegimeForArrival(cc.ISO3, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
+			if durMo > 0 && regName != "" {
 				expatActive = true
 				expatFlat = flat
 			}
@@ -1166,8 +1166,8 @@ func (e *Engine) QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) Ta
 			}
 			expatForeignPassive = true
 		} else if params.AssumeExpatRegime && !isCur {
-			regName, flat, _, fpe := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
-			if regName != "" {
+			regName, flat, durMo, fpe := modern.AutoExpatTaxRegimeForArrival(iso, car.SectorID, actor.BaseStats["core:stat:education"], modern.VisaSkilledWork)
+			if durMo > 0 && regName != "" {
 				expatAct = true
 				expatFlat = flat
 				expatForeignPassive = fpe

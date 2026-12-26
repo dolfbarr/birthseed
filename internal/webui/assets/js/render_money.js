@@ -381,7 +381,9 @@ export function openCreditActionModal(mode, ctx, onApply) {
   }
   const facilities = [];
   if (!isRepay) {
-    facilities.push({ id: 'draw_credit_line', label: ru ? 'Кредитная линия (без залога)' : 'Personal Credit Line' });
+    if (ctx.canDrawCreditLine !== false) {
+      facilities.push({ id: 'draw_credit_line', label: ru ? 'Кредитная линия (без залога)' : 'Personal Credit Line' });
+    }
     if (ctx.canSbloc) facilities.push({ id: 'draw_sbloc', label: ru ? 'Кредит под портфель' : 'Portfolio Credit Line (SBLOC)' });
     if (ctx.helocPropId > 0) facilities.push({ id: 'draw_heloc', label: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)' });
     if (ctx.age >= 65 && ctx.helocPropId > 0) facilities.push({ id: 'reverse_mortgage', label: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)' });
@@ -487,6 +489,26 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
   );
   const eqMinor = Number((state.bundle && state.bundle.portfolio && state.bundle.portfolio.total_equity_value && state.bundle.portfolio.total_equity_value.minor_units) || 0);
   const canSbloc = Boolean(bm.can_sbloc) || eqMinor >= 2500000;
+  const drawCreditEntry = availMap && typeof availMap === 'object'
+    ? (availMap instanceof Map ? availMap.get('draw_credit_line') : (Array.isArray(availMap) ? availMap.find((x) => x && x.cmd_type === 'draw_credit_line') : availMap.draw_credit_line))
+    : null;
+  const canDrawCreditLine = bm.can_draw_credit !== undefined
+    ? Boolean(bm.can_draw_credit)
+    : (drawCreditEntry ? drawCreditEntry.available !== false : true);
+  const drawCreditReason = resolveText(
+    bm.draw_credit_reason || (drawCreditEntry && (drawCreditEntry.lock_reason || drawCreditEntry.reason)),
+    ru ? 'Требуется подтверждённый доход' : 'Verified income required',
+  );
+  const canBorrowAny = canDrawCreditLine || canSbloc || helocPropId > 0;
+  const borrowBtnHtml = canBorrowAny
+    ? `<button class="cmd-btn cmd-primary" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>`
+    : gatedActionButton({
+        cmd: 'draw_credit_line',
+        label: ru ? 'Взять займ' : t('money.borrow_draw'),
+        status: 'locked',
+        reason: drawCreditReason,
+        shortReason: ru ? 'Нужен доход' : 'Income required',
+      });
   const creditScore = Math.round(Number(bm.credit_score || ov.credit_score || 680));
   const creditBand = creditScore >= 760
     ? (ru ? 'Премиальный' : 'Prime')
@@ -664,7 +686,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
         </div>
         ${isAdult ? `
           <div class="action-row divider-top">
-            <button class="cmd-btn cmd-primary" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>
+            ${borrowBtnHtml}
             ${hasRepayableDebt ? `<button class="cmd-btn" data-open-credit="repay" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
             ${canFileBankruptcy ? `<button class="cmd-btn cmd-danger" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Объявить банкротство' : 'File Bankruptcy')}</button>` : ''}
           </div>` : `<div class="muted small-note divider-top">${icon('lock', 'ico-xs')} ${esc(ru ? 'Кредитование с 18 лет' : 'Credit unlocks at 18+')}</div>`}
@@ -713,7 +735,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
   wrap.querySelectorAll('[data-open-credit]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const defaultFacility = btn.dataset.loanPrepay ? `loan:${btn.dataset.loanPrepay}` : '';
-      openCreditActionModal(btn.dataset.openCredit, { age, canSbloc, helocPropId, loans, defaultFacility }, onApply);
+      openCreditActionModal(btn.dataset.openCredit, { age, canDrawCreditLine, canSbloc, helocPropId, loans, defaultFacility }, onApply);
     });
   });
   wrap.querySelectorAll('[data-bank-cmd]').forEach((btn) => {

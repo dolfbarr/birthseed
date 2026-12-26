@@ -1,0 +1,3098 @@
+[
+  {
+    "id": "SC-001",
+    "title": "Zurich Private-Banking Heir \u0026 the Alpine Care Penalty",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "CHE",
+    "starting_age": 0,
+    "seed": "310007",
+    "launch": {
+      "mode": "custom_birth",
+      "country_iso3": "CHE",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-002",
+    "title": "Muscat Royal-Adjacent Heiress Under Sharia Personal Status",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "OMN",
+    "starting_age": 0,
+    "seed": "310024",
+    "launch": {
+      "mode": "custom_birth",
+      "country_iso3": "OMN",
+      "city_def_id": "world:city:omn_muscat",
+      "family_wealth_class": "affluent",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-003",
+    "title": "Seoul Chaebol Succession War \u0026 Conscription Detour",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "KOR",
+    "starting_age": 26,
+    "seed": "310041",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "KOR",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-004",
+    "title": "The Black Widow Infiltrator of Monaco \u0026 Offshore Estates",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "MCO",
+    "starting_age": 28,
+    "seed": "310058",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "MCO",
+      "family_wealth_class": "working_class",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-005",
+    "title": "Manhattan Wall Street \u0026 Ivy League Credential Escalator",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 24,
+    "seed": "310075",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "USA",
+      "city_def_id": "modern:city:nyc",
+      "starting_education": 78,
+      "family_wealth_class": "affluent",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-006",
+    "title": "Singapore Meritocratic Scholar-Bureaucrat \u0026 CPF Dynamo",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "SGP",
+    "starting_age": 22,
+    "seed": "310092",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "SGP",
+      "city_def_id": "modern:city:singapore",
+      "starting_education": 76,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-007",
+    "title": "Beijing Party-State SOE Nomenklatura Cadre",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "CHN",
+    "starting_age": 26,
+    "seed": "310109",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "CHN",
+      "city_def_id": "world:city:chn_beijing",
+      "biological_sex": "male",
+      "social_stratum_override": "hukou_urban"
+    }
+  },
+  {
+    "id": "SC-008",
+    "title": "Mumbai Industrialist Daughter \u0026 the Hindu Undivided Family",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 24,
+    "seed": "310126",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "IND",
+      "city_def_id": "world:city:ind_mumbai",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "female",
+      "social_stratum_override": "general_forward"
+    }
+  },
+  {
+    "id": "SC-009",
+    "title": "Moscow Siloviki-Adjacent Oligarch \u0026 Sanctions Arbitrageur",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "RUS",
+    "starting_age": 32,
+    "seed": "310143",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "RUS",
+      "city_def_id": "modern:city:moscow",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-010",
+    "title": "Tel Aviv Unit 8200 Cyber-Founder to Global Exit",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "ISR",
+    "starting_age": 23,
+    "seed": "310160",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 23,
+      "country_iso3": "ISR",
+      "city_def_id": "world:city:isr_tel_aviv",
+      "starting_education": 72,
+      "biological_sex": "male",
+      "gender_identity": "non_binary"
+    }
+  },
+  {
+    "id": "SC-011",
+    "title": "Oslo Central Banker \u0026 Sovereign-Fund Steward in a High-Trust State",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "NOR",
+    "starting_age": 32,
+    "seed": "310177",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "NOR",
+      "starting_education": 82,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-013",
+    "title": "Sao Paulo 10-Generation Coffee-to-Media Dynasty \u0026 Shadow Power Broker",
+    "group": "PAT-01",
+    "verdict": "Partial",
+    "country_iso3": "BRA",
+    "starting_age": 34,
+    "seed": "310194",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "BRA",
+      "city_def_id": "modern:city:sao_paulo",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-018",
+    "title": "Salinizing Sundarbans Delta: Slow-Onset Climate Abandonment",
+    "group": "PAT-02",
+    "verdict": "Partial",
+    "country_iso3": "BGD",
+    "starting_age": 24,
+    "seed": "310211",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "BGD",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-021",
+    "title": "Bihar Dalit Brick-Kiln Household \u0026 Catastrophic Debt Bondage",
+    "group": "PAT-02",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 22,
+    "seed": "310228",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "IND",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "male",
+      "social_stratum_override": "sc_dalit"
+    }
+  },
+  {
+    "id": "SC-025",
+    "title": "Rural Guatemala Indigenous Coffee Smallholder \u0026 Drought-Debt Collapse",
+    "group": "PAT-02",
+    "verdict": "Partial",
+    "country_iso3": "GTM",
+    "starting_age": 22,
+    "seed": "310245",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "GTM",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "female",
+      "traditional_livelihood_override": "maya_milpa"
+    }
+  },
+  {
+    "id": "SC-026",
+    "title": "Bulgarian Segregated Roma Settlement: Intergenerational Exclusion Inside the EU",
+    "group": "PAT-02",
+    "verdict": "Partial",
+    "country_iso3": "BGR",
+    "starting_age": 20,
+    "seed": "310262",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "BGR",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-027",
+    "title": "Lagos Megacity Street-Market Hustle \u0026 Ajo Savings Pools",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "NGA",
+    "starting_age": 24,
+    "seed": "310279",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "NGA",
+      "city_def_id": "modern:city:lagos",
+      "family_wealth_class": "working_class",
+      "biological_sex": "female",
+      "banking_tier_override": "unbanked"
+    }
+  },
+  {
+    "id": "SC-028",
+    "title": "Dhaka Garment-Subcontract Pieceworker \u0026 Microfinance Tightrope",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "BGD",
+    "starting_age": 23,
+    "seed": "310296",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 23,
+      "country_iso3": "BGD",
+      "city_def_id": "world:city:bgd_dhaka",
+      "family_wealth_class": "working_class",
+      "biological_sex": "female",
+      "banking_tier_override": "unbanked"
+    }
+  },
+  {
+    "id": "SC-029",
+    "title": "Hardcore $0 Street-to-Homestead Rags-to-Riches in the American Rust Belt",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 18,
+    "seed": "310313",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "USA",
+      "starting_cash_minor": "0",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "male",
+      "family_structure": "orphan_foster"
+    }
+  },
+  {
+    "id": "SC-031",
+    "title": "Lima Informal Combi \u0026 Street-Food Vendor Navigating Palanca and Extortion",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "PER",
+    "starting_age": 26,
+    "seed": "310330",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "PER",
+      "biological_sex": "male",
+      "banking_tier_override": "unbanked"
+    }
+  },
+  {
+    "id": "SC-032",
+    "title": "London Algorithmic Delivery Courier Under Zero-Hours Precarity",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 24,
+    "seed": "310347",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "GBR",
+      "city_def_id": "modern:city:london",
+      "family_wealth_class": "working_class",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-033",
+    "title": "Cairo Micro-Workshop Mechanic \u0026 Conscription-Delayed Breadwinner",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "EGY",
+    "starting_age": 23,
+    "seed": "310364",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 23,
+      "country_iso3": "EGY",
+      "family_wealth_class": "working_class",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-034",
+    "title": "Jakarta Motorcycle-Taxi (Ojek) Driver Riding Platform \u0026 Monsoon Volatility",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "IDN",
+    "starting_age": 25,
+    "seed": "310381",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "IDN",
+      "biological_sex": "male",
+      "banking_tier_override": "mobile_money"
+    }
+  },
+  {
+    "id": "SC-035",
+    "title": "Caracas Dollarized Barter \u0026 Hyperinflation Side-Hustler",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "VEN",
+    "starting_age": 30,
+    "seed": "310398",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "VEN",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-036",
+    "title": "Rio de Janeiro Favela Solo Mother Navigating Crossfire \u0026 Benefit Cliffs",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "BRA",
+    "starting_age": 25,
+    "seed": "310415",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "BRA",
+      "city_def_id": "world:city:bra_rio_de_janeiro",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "female",
+      "family_structure": "single_parent"
+    }
+  },
+  {
+    "id": "SC-037",
+    "title": "Jangmadang Female Grey-Market Trader in a Command Economy",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "PRK",
+    "starting_age": 28,
+    "seed": "310432",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "PRK",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-038",
+    "title": "Undocumented Crossing \u0026 Shadow Roofing Work in the North American Corridor",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "MEX",
+    "starting_age": 22,
+    "seed": "310449",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "MEX",
+      "family_wealth_class": "working_class",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-039",
+    "title": "Nairobi Jua Kali Solar-Repair Artisan \u0026 Chama Micro-Lender",
+    "group": "PAT-03",
+    "verdict": "Partial",
+    "country_iso3": "KEN",
+    "starting_age": 26,
+    "seed": "310466",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "KEN",
+      "city_def_id": "world:city:ken_nairobi",
+      "biological_sex": "female",
+      "banking_tier_override": "unbanked"
+    }
+  },
+  {
+    "id": "SC-043",
+    "title": "Kyiv to Warsaw: Ukrainian Mother Under Temporary Protection \u0026 Wartime Separation",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "UKR",
+    "starting_age": 30,
+    "seed": "310483",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "UKR",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-044",
+    "title": "Kuwait's Stateless Bidoon: Born Paperless in a Wealthy Petrostate",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "KWT",
+    "starting_age": 22,
+    "seed": "310500",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "KWT",
+      "biological_sex": "male",
+      "birth_registered_override": "unregistered"
+    }
+  },
+  {
+    "id": "SC-046",
+    "title": "Mediterranean Crossing \u0026 the German Asylum Reception Gauntlet",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "DEU",
+    "starting_age": 0,
+    "seed": "310517",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "DEU",
+      "scenario_id": "refugee_to_founder"
+    }
+  },
+  {
+    "id": "SC-047",
+    "title": "Bogota Self-Settled Venezuelan Doctor Navigating Credential Erasure",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "VEN",
+    "starting_age": 30,
+    "seed": "310534",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "VEN",
+      "starting_education": 82,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-048",
+    "title": "Dominican-Born of Haitian Descent: Stripped of Nationality by Court Ruling",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "DOM",
+    "starting_age": 20,
+    "seed": "310551",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "DOM",
+      "biological_sex": "female",
+      "birth_registered_override": "unregistered"
+    }
+  },
+  {
+    "id": "SC-050",
+    "title": "Kampala to Amsterdam: Persecuted Ugandan LGBTQ+ Asylum Seeker",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "UGA",
+    "starting_age": 24,
+    "seed": "310568",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "UGA",
+      "biological_sex": "male",
+      "gender_identity": "non_binary",
+      "romantic_orientation": "gay"
+    }
+  },
+  {
+    "id": "SC-052",
+    "title": "El Salvador to U.S. Border Asylum Detention \u0026 Safe-Third-Country Limbo",
+    "group": "PAT-04",
+    "verdict": "Partial",
+    "country_iso3": "SLV",
+    "starting_age": 24,
+    "seed": "310585",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "SLV",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-053",
+    "title": "Filipino Domestic Worker Mother in the Gulf Kafala System",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "PHL",
+    "starting_age": 28,
+    "seed": "310602",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "PHL",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-054",
+    "title": "Tajik Seasonal Construction Migrant on the Moscow Corridor",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "TJK",
+    "starting_age": 24,
+    "seed": "310619",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "TJK",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-056",
+    "title": "Indian Software Engineer on the H-1B 60-Day Layoff Clock",
+    "group": "PAT-05",
+    "verdict": "Full",
+    "country_iso3": "IND",
+    "starting_age": 26,
+    "seed": "310636",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "IND",
+      "starting_education": 78,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-057",
+    "title": "Nepali Infrastructure Guest Worker in Doha",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "NPL",
+    "starting_age": 25,
+    "seed": "310653",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "NPL",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-058",
+    "title": "Polish Pediatric Nurse Navigating Post-Brexit UK Residency",
+    "group": "PAT-05",
+    "verdict": "Full",
+    "country_iso3": "POL",
+    "starting_age": 27,
+    "seed": "310670",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "POL",
+      "starting_education": 75,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-059",
+    "title": "Arriving in Madrid with $0 on an Irregular Crossing",
+    "group": "PAT-05",
+    "verdict": "Full",
+    "country_iso3": "SEN",
+    "starting_age": 23,
+    "seed": "310687",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 23,
+      "country_iso3": "SEN",
+      "starting_cash_minor": "0",
+      "family_wealth_class": "extreme_poverty",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-060",
+    "title": "Mexican Seasonal Greenhouse Worker on the Canadian SAWP Circuit",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "MEX",
+    "starting_age": 28,
+    "seed": "310704",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "MEX",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-061",
+    "title": "Kenyan Registered Nurse Bridging to the UK Under Black Tax Pressure",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "KEN",
+    "starting_age": 27,
+    "seed": "310721",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "KEN",
+      "starting_education": 74,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-062",
+    "title": "Ni-Vanuatu Seasonal Horticulture Worker in Regional Australia",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "VUT",
+    "starting_age": 25,
+    "seed": "310738",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "VUT",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-063",
+    "title": "Third-Culture Moroccan-French Engineer Returning to Casablanca",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "FRA",
+    "starting_age": 28,
+    "seed": "310755",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "FRA",
+      "starting_education": 78,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-064",
+    "title": "Moldovan Live-In Eldercare Worker (Badante) in Northern Italy",
+    "group": "PAT-05",
+    "verdict": "Partial",
+    "country_iso3": "MDA",
+    "starting_age": 36,
+    "seed": "310772",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "MDA",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-065",
+    "title": "Digital Nomad \u0026 10 Countries in One Lifetime Geo-Arbitrage Runner",
+    "group": "PAT-05",
+    "verdict": "Full",
+    "country_iso3": "PRT",
+    "starting_age": 0,
+    "seed": "310789",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "PRT",
+      "scenario_id": "global_nomad_bucket_master"
+    }
+  },
+  {
+    "id": "SC-066",
+    "title": "Buenos Aires Schoolteacher Surviving Triple-Digit Peso Collapse",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "ARG",
+    "starting_age": 34,
+    "seed": "310806",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "ARG",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-067",
+    "title": "Istanbul Civil Engineer Squeezed by Lira Devaluation \u0026 Rent Wars",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "TUR",
+    "starting_age": 0,
+    "seed": "310823",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "TUR",
+      "scenario_id": "high_fx_survivor"
+    }
+  },
+  {
+    "id": "SC-069",
+    "title": "Cairo Public Accountant Absorbing Pound Devaluation \u0026 Subsidy Cuts",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "EGY",
+    "starting_age": 30,
+    "seed": "310840",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "EGY",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-070",
+    "title": "Toronto Renter vs. Leveraged Duplex Landlord in a Housing Crisis",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "CAN",
+    "starting_age": 32,
+    "seed": "310857",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "CAN",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-072",
+    "title": "Zurich Engineer Caught in the Swiss 1.5-Earner Motherhood Penalty",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "CHE",
+    "starting_age": 33,
+    "seed": "310874",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 33,
+      "country_iso3": "CHE",
+      "city_def_id": "world:city:che_zurich",
+      "starting_education": 78,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-073",
+    "title": "Johannesburg Logistics Owner Surviving Load-Shedding \u0026 Rand Volatility",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "ZAF",
+    "starting_age": 35,
+    "seed": "310891",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 35,
+      "country_iso3": "ZAF",
+      "city_def_id": "world:city:zaf_johannesburg",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-075",
+    "title": "Ohio Auto-Plant Technician Hit by EV Retooling \u0026 Medical Debt",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 42,
+    "seed": "310908",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 42,
+      "country_iso3": "USA",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-076",
+    "title": "Silicon Valley Engineer Chasing FIRE at 35—and Meeting Sequence Risk",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 35,
+    "seed": "310925",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 35,
+      "country_iso3": "USA",
+      "starting_cash_minor": "30000000000",
+      "starting_education": 82,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-077",
+    "title": "Seoul Chaebol Manager Facing Burnout, Jeonse Fraud \u0026 Forced Early Exit",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "KOR",
+    "starting_age": 44,
+    "seed": "310942",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 44,
+      "country_iso3": "KOR",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-078",
+    "title": "London Mid-Life Analyst Displaced by AI \u0026 Reinventing at 41",
+    "group": "PAT-06",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 41,
+    "seed": "310959",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 41,
+      "country_iso3": "GBR",
+      "city_def_id": "modern:city:london",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-079",
+    "title": "31-Year-Old Italian Architecture Graduate Living with Parents",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 31,
+    "seed": "310976",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 31,
+      "country_iso3": "ITA",
+      "city_def_id": "world:city:ita_milan",
+      "starting_education": 76,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-080",
+    "title": "Croatian 29-Year-Old Trapped by Touristified Rents \u0026 Reinstated Conscription",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "HRV",
+    "starting_age": 29,
+    "seed": "310993",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "HRV",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-081",
+    "title": "21-Year-Old Danish Student Moving Out Under Gender-Neutral Conscription",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "DNK",
+    "starting_age": 21,
+    "seed": "311010",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 21,
+      "country_iso3": "DNK",
+      "city_def_id": "world:city:dnk_aarhus",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-082",
+    "title": "South Korean Youth Caught Between 18-Month Conscription \u0026 Hell Joseon",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "KOR",
+    "starting_age": 18,
+    "seed": "311027",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "KOR",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-083",
+    "title": "Singaporean Young Adult Navigating 24-Month NS \u0026 the HDB BTO Marriage Clock",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "SGP",
+    "starting_age": 18,
+    "seed": "311044",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "SGP",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-084",
+    "title": "Osaka Hikikomori Confronting the 8050 Crisis",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "JPN",
+    "starting_age": 32,
+    "seed": "311061",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "JPN",
+      "city_def_id": "world:city:jpn_osaka",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-085",
+    "title": "Chinese Graduate Lying Flat (Tangping) as a Full-Time Child",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "CHN",
+    "starting_age": 24,
+    "seed": "311078",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "CHN",
+      "starting_education": 74,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-086",
+    "title": "Israeli 18-Year-Old Navigating Gender-Neutral Draft \u0026 Reserve Disruptions",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "ISR",
+    "starting_age": 18,
+    "seed": "311095",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "ISR",
+      "city_def_id": "world:city:isr_tel_aviv",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-087",
+    "title": "Swiss Apprentice Balancing Male Conscription \u0026 Early Debt-Free Independence",
+    "group": "PAT-07",
+    "verdict": "Full",
+    "country_iso3": "CHE",
+    "starting_age": 18,
+    "seed": "311112",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "CHE",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-088",
+    "title": "US Millennial Graduate Squeezed by Non-Dischargeable Student Debt",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 26,
+    "seed": "311129",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "USA",
+      "starting_education": 74,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-090",
+    "title": "Coming Out to a Conservative Family: Acceptance vs. Disownment",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "POL",
+    "starting_age": 20,
+    "seed": "311146",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "POL",
+      "biological_sex": "male",
+      "romantic_orientation": "gay"
+    }
+  },
+  {
+    "id": "SC-091",
+    "title": "Tunisian Female STEM Graduate Facing the MENA Education-Employment Paradox",
+    "group": "PAT-07",
+    "verdict": "Partial",
+    "country_iso3": "TUN",
+    "starting_age": 24,
+    "seed": "311163",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "TUN",
+      "starting_education": 76,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-094",
+    "title": "Filipino Chief Mate on a Flag-of-Convenience Container Ship",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "PHL",
+    "starting_age": 30,
+    "seed": "311180",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "PHL",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-096",
+    "title": "Western Australian Pilbara FIFO Iron-Ore Haul-Truck Operator",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "AUS",
+    "starting_age": 28,
+    "seed": "311197",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "AUS",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-098",
+    "title": "Siberian Arctic Gas-Field Vakhta Rotational Technician",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "RUS",
+    "starting_age": 32,
+    "seed": "311214",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "RUS",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-100",
+    "title": "Chilean High-Altitude Andean Copper \u0026 Lithium Rotational Geologist",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "CHL",
+    "starting_age": 31,
+    "seed": "311231",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 31,
+      "country_iso3": "CHL",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-103",
+    "title": "Fijian UN Peacekeeping Soldier Cycling Through Middle East Buffer Zones",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "FJI",
+    "starting_age": 27,
+    "seed": "311248",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "FJI",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-104",
+    "title": "Indian Foreign Service Diplomat on Rotating Hardship Postings",
+    "group": "PAT-08",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 28,
+    "seed": "311265",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "IND",
+      "city_def_id": "world:city:ind_new_delhi",
+      "starting_education": 80,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-105",
+    "title": "Favela Youth in the Crossfire of Faction Turf and Police Raids",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "BRA",
+    "starting_age": 19,
+    "seed": "311282",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 19,
+      "country_iso3": "BRA",
+      "city_def_id": "world:city:bra_rio_de_janeiro",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-106",
+    "title": "Swept Up Under the State of Exception: Mass-Detention Limbo",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "SLV",
+    "starting_age": 24,
+    "seed": "311299",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "SLV",
+      "city_def_id": "world:city:slv_san_salvador",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-107",
+    "title": "Borderland Extortion and Reluctant Cartel Logistics",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "MEX",
+    "starting_age": 28,
+    "seed": "311316",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "MEX",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-109",
+    "title": "Revolving-Door Parole, Cash Bail, and Collateral Exclusion",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 26,
+    "seed": "311333",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "USA",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-110",
+    "title": "Wrongful Conviction and a 22-Year DNA Exoneration Fight",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 30,
+    "seed": "311350",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "USA",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-111",
+    "title": "From Cape Flats Parolee to Elected Municipal Reformer",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "ZAF",
+    "starting_age": 32,
+    "seed": "311367",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "ZAF",
+      "city_def_id": "world:city:zaf_cape_town",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-113",
+    "title": "Witness Protection: Total Identity Wipe in a Strange Town",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 30,
+    "seed": "311384",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "ITA",
+      "city_def_id": "world:city:ita_naples",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-114",
+    "title": "Public Philanthropist by Day, Illicit Smuggling Boss by Night",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "NGA",
+    "starting_age": 36,
+    "seed": "311401",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "NGA",
+      "city_def_id": "modern:city:lagos",
+      "family_wealth_class": "affluent",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-115",
+    "title": "Procurement Official Climbing the Kleptocratic Kickback Ladder",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "KAZ",
+    "starting_age": 34,
+    "seed": "311418",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "KAZ",
+      "city_def_id": "world:city:kaz_almaty",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-117",
+    "title": "Rock-Bottom Sabotage to Honest Comeback at Age 30",
+    "group": "PAT-09",
+    "verdict": "Partial",
+    "country_iso3": "CAN",
+    "starting_age": 28,
+    "seed": "311435",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "CAN",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-118",
+    "title": "Sandwich-Generation Daughter in a Super-Aged Tokyo Suburb",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "JPN",
+    "starting_age": 42,
+    "seed": "311452",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 42,
+      "country_iso3": "JPN",
+      "city_def_id": "modern:city:tokyo",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-119",
+    "title": "Familistic Care Crunch Between Frail Parents and a Co-Residing Adult Son",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 48,
+    "seed": "311469",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 48,
+      "country_iso3": "ITA",
+      "city_def_id": "world:city:ita_naples",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-120",
+    "title": "Midlife Career vs. Memory-Care Exhaustion in the American Suburbs",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 46,
+    "seed": "311486",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 46,
+      "country_iso3": "USA",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-121",
+    "title": "Black Tax First-Generation Earner Carrying an Extended Household",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "ZAF",
+    "starting_age": 30,
+    "seed": "311503",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "ZAF",
+      "city_def_id": "world:city:zaf_johannesburg",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-122",
+    "title": "Urban Professional Tethered by Mobile-Money Kin Requests",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "KEN",
+    "starting_age": 31,
+    "seed": "311520",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 31,
+      "country_iso3": "KEN",
+      "city_def_id": "world:city:ken_nairobi",
+      "biological_sex": "female",
+      "banking_tier_override": "unbanked"
+    }
+  },
+  {
+    "id": "SC-123",
+    "title": "Skip-Generation Grandmother Raising Left-Behind Grandchildren Under Hukou Limits",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "CHN",
+    "starting_age": 58,
+    "seed": "311537",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 58,
+      "country_iso3": "CHN",
+      "biological_sex": "female",
+      "social_stratum_override": "hukou_rural"
+    }
+  },
+  {
+    "id": "SC-124",
+    "title": "Licensed Foster Carer and Sudden Kinship Guardian in a Crowded Home",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "AUS",
+    "starting_age": 36,
+    "seed": "311554",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "AUS",
+      "city_def_id": "world:city:aus_brisbane",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-125",
+    "title": "Solo Mother Fighting Family Court and Welfare Benefit Cliffs",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 29,
+    "seed": "311571",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "GBR",
+      "city_def_id": "world:city:gbr_leeds",
+      "biological_sex": "female",
+      "family_structure": "single_parent"
+    }
+  },
+  {
+    "id": "SC-126",
+    "title": "Patrilocal Daughter-in-Law Bound to Eldercare and a Disabled Child",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 27,
+    "seed": "311588",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "IND",
+      "biological_sex": "female",
+      "social_stratum_override": "sc_dalit"
+    }
+  },
+  {
+    "id": "SC-127",
+    "title": "Swiss 1.5-Earner Mother Trapped by Childcare Costs and Pension Gaps",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "CHE",
+    "starting_age": 34,
+    "seed": "311605",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "CHE",
+      "city_def_id": "world:city:che_zurich",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-128",
+    "title": "Secret Second Family Across Two Cities Where Divorce Is Illegal",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "PHL",
+    "starting_age": 36,
+    "seed": "311622",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "PHL",
+      "city_def_id": "world:city:phl_manila",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-129",
+    "title": "Sole Breadwinner Son Under Conscription Delay and Nafaqah Duty",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "EGY",
+    "starting_age": 24,
+    "seed": "311639",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "EGY",
+      "city_def_id": "world:city:egy_alexandria",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-130",
+    "title": "Divorced Mother Navigating Sectarian Custody Courts and Crisis Collapse",
+    "group": "PAT-10",
+    "verdict": "Partial",
+    "country_iso3": "LBN",
+    "starting_age": 33,
+    "seed": "311656",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 33,
+      "country_iso3": "LBN",
+      "city_def_id": "world:city:lbn_beirut",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-131",
+    "title": "Employer-Insurance Cliff and Medical Bankruptcy After a Cancer Diagnosis",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 44,
+    "seed": "311673",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 44,
+      "country_iso3": "USA",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-132",
+    "title": "Autoimmune Diagnosis Under Universal Single-Payer Healthcare",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "SWE",
+    "starting_age": 36,
+    "seed": "311690",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "SWE",
+      "city_def_id": "world:city:swe_gothenburg",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-133",
+    "title": "Catastrophic Out-of-Pocket Cardiac Surgery Wiping Out Smallholder Equity",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 48,
+    "seed": "311707",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 48,
+      "country_iso3": "IND",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-134",
+    "title": "Garment Worker's Chronic Respiratory Illness Under Out-of-Pocket Drug Costs",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "BGD",
+    "starting_age": 34,
+    "seed": "311724",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "BGD",
+      "city_def_id": "world:city:bgd_dhaka",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-135",
+    "title": "Male Excess Mortality: Industrial Wear, Alcohol Coping, and Early Cardiac Risk",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "RUS",
+    "starting_age": 46,
+    "seed": "311741",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 46,
+      "country_iso3": "RUS",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-136",
+    "title": "Sugarcane Cutter's Chronic Kidney Disease in the Heat Belt",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "NIC",
+    "starting_age": 36,
+    "seed": "311758",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "NIC",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-137",
+    "title": "Silicosis, Multidrug-Resistant TB, and Cross-Border Mine Retrenchment",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "LSO",
+    "starting_age": 40,
+    "seed": "311775",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 40,
+      "country_iso3": "LSO",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-139",
+    "title": "Olympic Gymnastics Prodigy Sidelined by a Spinal Injury at 21",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "ROU",
+    "starting_age": 21,
+    "seed": "311792",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 21,
+      "country_iso3": "ROU",
+      "city_def_id": "world:city:rou_bucharest",
+      "biological_sex": "female",
+      "disability_override": "mobility_gmfcs2"
+    }
+  },
+  {
+    "id": "SC-140",
+    "title": "Autistic Adult Navigating Sensory Overload, Accommodations, and Bereavement Memory",
+    "group": "PAT-11",
+    "verdict": "Full",
+    "country_iso3": "NLD",
+    "starting_age": 28,
+    "seed": "311809",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "NLD",
+      "city_def_id": "world:city:nld_utrecht",
+      "biological_sex": "female",
+      "gender_identity": "non_binary",
+      "disability_override": "autism"
+    }
+  },
+  {
+    "id": "SC-141",
+    "title": "Insulin Rationing Under Sanctions and Hyperinflationary Drug Shortages",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "IRN",
+    "starting_age": 27,
+    "seed": "311826",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "IRN",
+      "city_def_id": "world:city:irn_isfahan",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-142",
+    "title": "Ten Years of Bedroom Isolation (Hikikomori) Colliding with the 8050 Crisis",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "JPN",
+    "starting_age": 34,
+    "seed": "311843",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "JPN",
+      "city_def_id": "world:city:jpn_osaka",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-143",
+    "title": "The 112-Year Witness: Supercentenarian Longevity in Sardinia",
+    "group": "PAT-11",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 78,
+    "seed": "311860",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 78,
+      "country_iso3": "ITA",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-154",
+    "title": "Breaking Caste Endogamy and Surviving a Village Khap Social Boycott",
+    "group": "PAT-12",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 25,
+    "seed": "311877",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "IND",
+      "city_def_id": "world:city:ind_new_delhi",
+      "biological_sex": "female",
+      "social_stratum_override": "sc_dalit"
+    }
+  },
+  {
+    "id": "SC-155",
+    "title": "Boarding-House Pressure Cooker: Twelve Erratic Residents Under One Roof",
+    "group": "PAT-12",
+    "verdict": "Partial",
+    "country_iso3": "NZL",
+    "starting_age": 26,
+    "seed": "311894",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "NZL",
+      "city_def_id": "world:city:nzl_auckland",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-156",
+    "title": "Caught Between Conservative Parish Policing and Assertive Laicite",
+    "group": "PAT-12",
+    "verdict": "Partial",
+    "country_iso3": "FRA",
+    "starting_age": 25,
+    "seed": "311911",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "FRA",
+      "city_def_id": "world:city:fra_paris",
+      "biological_sex": "female",
+      "religion_override": "sunni_islam",
+      "religiosity_override": "devout"
+    }
+  },
+  {
+    "id": "SC-157",
+    "title": "Grassroots Organizer to Head of State",
+    "group": "PAT-13",
+    "verdict": "Full",
+    "country_iso3": "CHL",
+    "starting_age": 30,
+    "seed": "311928",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "CHL",
+      "city_def_id": "world:city:chl_valparaiso",
+      "starting_education": 75,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-158",
+    "title": "Underground Journalist \u0026 Draft-Age Dissident Under Military Junta",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "MMR",
+    "starting_age": 24,
+    "seed": "311945",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "MMR",
+      "city_def_id": "world:city:mmr_mandalay",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-159",
+    "title": "Wartime Conscription Emigre \u0026 Relocated Engineer",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "RUS",
+    "starting_age": 27,
+    "seed": "311962",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "RUS",
+      "city_def_id": "modern:city:moscow",
+      "starting_education": 76,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-161",
+    "title": "Intelligence \u0026 Defense Whistleblower in Permanent Exile",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 31,
+    "seed": "311979",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 31,
+      "country_iso3": "USA",
+      "starting_education": 80,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-163",
+    "title": "Unelected Power Broker, Shadow Lobbyist \u0026 Media Baron",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 42,
+    "seed": "311996",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 42,
+      "country_iso3": "ITA",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-165",
+    "title": "Radical Climate \u0026 Labor Activist: Litigation vs. Direct Action",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "ZAF",
+    "starting_age": 29,
+    "seed": "312013",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "ZAF",
+      "city_def_id": "world:city:zaf_johannesburg",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-169",
+    "title": "Public School Teacher Rising to District Superintendent Under Patronage Capture",
+    "group": "PAT-13",
+    "verdict": "Partial",
+    "country_iso3": "MEX",
+    "starting_age": 35,
+    "seed": "312030",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 35,
+      "country_iso3": "MEX",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-170",
+    "title": "Olympic Prodigy Sidelined by Catastrophic Injury at 21",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "CHN",
+    "starting_age": 20,
+    "seed": "312047",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "CHN",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-171",
+    "title": "Youth Football Academy Gamble from Coastal Brazil to Europe",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "BRA",
+    "starting_age": 18,
+    "seed": "312064",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 18,
+      "country_iso3": "BRA",
+      "city_def_id": "modern:city:sao_paulo",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-172",
+    "title": "Viral Bedroom Streamer \u0026 Attention-Economy Burnout",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "CAN",
+    "starting_age": 21,
+    "seed": "312081",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 21,
+      "country_iso3": "CAN",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-173",
+    "title": "Uncompromising Indie Filmmaker \u0026 Novelist Refusing Commercial Cuts",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "FRA",
+    "starting_age": 27,
+    "seed": "312098",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "FRA",
+      "city_def_id": "world:city:fra_paris",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-174",
+    "title": "Nobel-Race Frontier Scientist in the Cutthroat Tenure Pipeline",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "DEU",
+    "starting_age": 30,
+    "seed": "312115",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "DEU",
+      "city_def_id": "world:city:deu_munich",
+      "starting_education": 85,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-175",
+    "title": "High-Stakes Emergency Trauma Surgeon Under Malpractice \u0026 Moral Injury",
+    "group": "PAT-14",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 30,
+    "seed": "312132",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "USA",
+      "starting_education": 88,
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-176",
+    "title": "Tech Startup Founder Riding Venture Boom-or-Bust Cycles",
+    "group": "PAT-14",
+    "verdict": "Full",
+    "country_iso3": "ISR",
+    "starting_age": 26,
+    "seed": "312149",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "ISR",
+      "city_def_id": "world:city:isr_tel_aviv",
+      "starting_education": 78,
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-177",
+    "title": "K-Pop Idol Trainee on the Multi-Year Debt \u0026 Contract Treadmill",
+    "group": "PAT-14",
+    "verdict": "Full",
+    "country_iso3": "KOR",
+    "starting_age": 17,
+    "seed": "312166",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 17,
+      "country_iso3": "KOR",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-178",
+    "title": "Near-Miss Conservatory Violinist Pivoting Careers at Age 30",
+    "group": "PAT-14",
+    "verdict": "Full",
+    "country_iso3": "AUT",
+    "starting_age": 28,
+    "seed": "312183",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "AUT",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-179",
+    "title": "Blue-Collar Master Welder \u0026 Port Union Organizer",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "AUS",
+    "starting_age": 26,
+    "seed": "312200",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "AUS",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-180",
+    "title": "Celebrity Philanthropist \u0026 Public Hypocrite Surviving a Leaked Scandal",
+    "group": "PAT-14",
+    "verdict": "Partial",
+    "country_iso3": "ARE",
+    "starting_age": 38,
+    "seed": "312217",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 38,
+      "country_iso3": "ARE",
+      "family_wealth_class": "ultra_wealthy",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-182",
+    "title": "Esports Prodigy Facing the Age-23 Reflex Cliff \u0026 Mandatory National Service",
+    "group": "PAT-14",
+    "verdict": "Full",
+    "country_iso3": "SGP",
+    "starting_age": 19,
+    "seed": "312234",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 19,
+      "country_iso3": "SGP",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-188",
+    "title": "Last Master Artisan of a Hollowed-Out Japanese Mountain Village",
+    "group": "PAT-15",
+    "verdict": "Partial",
+    "country_iso3": "JPN",
+    "starting_age": 58,
+    "seed": "312251",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 58,
+      "country_iso3": "JPN",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-194",
+    "title": "Left-Behind Elders Raising Grandchildren in a Hollowed-Out Rural Village",
+    "group": "PAT-15",
+    "verdict": "Partial",
+    "country_iso3": "CHN",
+    "starting_age": 62,
+    "seed": "312268",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 62,
+      "country_iso3": "CHN",
+      "biological_sex": "female",
+      "social_stratum_override": "hukou_rural"
+    }
+  },
+  {
+    "id": "SC-196",
+    "title": "Perpetual Van-Life Nomad \u0026 Seasonal Adventure Guide",
+    "group": "PAT-16",
+    "verdict": "Partial",
+    "country_iso3": "NZL",
+    "starting_age": 24,
+    "seed": "312285",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "NZL",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-197",
+    "title": "Off-Grid Solar, Well \u0026 Timber Homesteader Escaping Urban Burnout",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "PRT",
+    "starting_age": 34,
+    "seed": "312302",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "PRT",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-198",
+    "title": "Digital Nomad \u0026 Multi-Passport Sovereign Tax Optimizer",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "EST",
+    "starting_age": 27,
+    "seed": "312319",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "EST",
+      "city_def_id": "world:city:est_tallinn",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-199",
+    "title": "10 Countries in One Lifetime Global Nomad Odyssey",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "NLD",
+    "starting_age": 26,
+    "seed": "312336",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "NLD",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "SC-200",
+    "title": "Secular Ascetic \u0026 Radical Minimalist Vow Outside Consumption",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "JPN",
+    "starting_age": 30,
+    "seed": "312353",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "JPN",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-201",
+    "title": "No-Job Hustler Zero-Employment Lifetime Challenge",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 25,
+    "seed": "312370",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "USA",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-203",
+    "title": "Same City, Three Birth Cohorts (1960 vs. 2000 vs. 2026)",
+    "group": "PAT-16",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 20,
+    "seed": "312387",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "GBR",
+      "biological_sex": "male",
+      "birth_era": "1960"
+    }
+  },
+  {
+    "id": "SC-204",
+    "title": "Controlled-Inequality A/B Twins \u0026 What If Timeline-Branch Lab",
+    "group": "PAT-16",
+    "verdict": "Full",
+    "country_iso3": "DNK",
+    "starting_age": 21,
+    "seed": "312404",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 21,
+      "country_iso3": "DNK",
+      "city_def_id": "world:city:dnk_aarhus",
+      "biological_sex": "female",
+      "multiple_birth_mode": "mz_twin"
+    }
+  },
+  {
+    "id": "SC-205",
+    "title": "Pure Trait-Locked Ironman (Volatile Chaos vs. Unbreakable Saint)",
+    "group": "PAT-16",
+    "verdict": "Partial",
+    "country_iso3": "POL",
+    "starting_age": 25,
+    "seed": "312421",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "POL",
+      "city_def_id": "world:city:pol_krakow",
+      "biological_sex": "female",
+      "ironman": true
+    }
+  },
+  {
+    "id": "SC-206",
+    "title": "Global Genealogy Spread (100 Descendants Multi-Continent Tree)",
+    "group": "PAT-16",
+    "verdict": "Partial",
+    "country_iso3": "ARG",
+    "starting_age": 24,
+    "seed": "312438",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "ARG",
+      "biological_sex": "male"
+    }
+  },
+  {
+    "id": "SC-207",
+    "title": "Hands-Off RealLives Biographical Observer (Weighted Global Birth-Lottery)",
+    "group": "PAT-16",
+    "verdict": "Partial",
+    "country_iso3": "NGA",
+    "starting_age": 0,
+    "seed": "312455",
+    "launch": {
+      "mode": "custom_birth",
+      "country_iso3": "NGA",
+      "city_def_id": "modern:city:lagos",
+      "biological_sex": "female"
+    }
+  },
+  {
+    "id": "CAR-01",
+    "title": "The Split-Second Alley Stop (Beat Patrol)",
+    "group": "FAM-01",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 24,
+    "seed": "312472",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-02",
+    "title": "The Golden 48 \u0026 the Compromised Witness (Homicide Detective)",
+    "group": "FAM-01",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 32,
+    "seed": "312489",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-04",
+    "title": "The Envelope in the Locker (Internal Affairs vs Corrupt Precinct)",
+    "group": "FAM-01",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 34,
+    "seed": "312506",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-05",
+    "title": "The Sagging Truss Roof (Municipal Structure Fire)",
+    "group": "FAM-02",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 26,
+    "seed": "312523",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-07",
+    "title": "Hour 18 on the Private Rig (Urban Paramedic)",
+    "group": "FAM-02",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 23,
+    "seed": "312540",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 23,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-09",
+    "title": "Two Bleeding Patients, One Operating Room (ER / Trauma Surgeon)",
+    "group": "FAM-03",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 30,
+    "seed": "312557",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "USA",
+      "starting_education": 86
+    }
+  },
+  {
+    "id": "CAR-10",
+    "title": "The Only Doctor for 120 Kilometers (Rural Primary-Care Physician)",
+    "group": "FAM-03",
+    "verdict": "Partial",
+    "country_iso3": "CAN",
+    "starting_age": 32,
+    "seed": "312574",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "CAN",
+      "starting_education": 85
+    }
+  },
+  {
+    "id": "CAR-11",
+    "title": "Short-Staffed 1:4 ICU Ratio \u0026 Travel Arbitrage (ICU / Travel Nurse)",
+    "group": "FAM-03",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 27,
+    "seed": "312591",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "USA",
+      "starting_education": 74
+    }
+  },
+  {
+    "id": "CAR-12",
+    "title": "The Unconfirmed Cluster Before the Festival (Epidemiologist / Psychiatrist)",
+    "group": "FAM-03",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 33,
+    "seed": "312608",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 33,
+      "country_iso3": "GBR",
+      "starting_education": 84
+    }
+  },
+  {
+    "id": "CAR-13",
+    "title": "The 115-Case Docket \u0026 the Trial Penalty (Public Defender)",
+    "group": "FAM-04",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 28,
+    "seed": "312625",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "USA",
+      "starting_education": 82
+    }
+  },
+  {
+    "id": "CAR-14",
+    "title": "The Flawed Lab Report Before Election Day (Ambitious Prosecutor / DA)",
+    "group": "FAM-04",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 32,
+    "seed": "312642",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "USA",
+      "starting_education": 84
+    }
+  },
+  {
+    "id": "CAR-15",
+    "title": "Year 7 Up-or-Out \u0026 the Toxic Client (BigLaw Associate -\u003e Equity Partner)",
+    "group": "FAM-04",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 29,
+    "seed": "312659",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "USA",
+      "starting_education": 85
+    }
+  },
+  {
+    "id": "CAR-16",
+    "title": "Sentencing Under Public Outrage (Trial / Appellate Judge)",
+    "group": "FAM-04",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 42,
+    "seed": "312676",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 42,
+      "country_iso3": "USA",
+      "starting_education": 88
+    }
+  },
+  {
+    "id": "CAR-17",
+    "title": "The Failing Bridge vs the Stadium Deal (Local Mayor / Councilor)",
+    "group": "FAM-05",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 0,
+    "seed": "312693",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "USA",
+      "scenario_id": "clean_hands_politician"
+    }
+  },
+  {
+    "id": "CAR-18",
+    "title": "The Budget Vote \u0026 the Poison-Pill Amendment (National Legislator / Minister)",
+    "group": "FAM-05",
+    "verdict": "Full",
+    "country_iso3": "DEU",
+    "starting_age": 35,
+    "seed": "312710",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 35,
+      "country_iso3": "DEU",
+      "starting_education": 78
+    }
+  },
+  {
+    "id": "CAR-19",
+    "title": "Cables from a Collapsing Capital (Career Diplomat / Ambassador)",
+    "group": "FAM-05",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 29,
+    "seed": "312727",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "USA",
+      "starting_education": 80
+    }
+  },
+  {
+    "id": "CAR-21",
+    "title": "Year 5 of the Tenure Clock \u0026 the Rival Preprint (PhD / Postdoc / Professor)",
+    "group": "FAM-06",
+    "verdict": "Partial",
+    "country_iso3": "JPN",
+    "starting_age": 0,
+    "seed": "312744",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "JPN",
+      "scenario_id": "tokyo_polyglot_scholar"
+    }
+  },
+  {
+    "id": "CAR-22",
+    "title": "The Phase II Toxicity Signal (Biotech / Clinical R\u0026D Director)",
+    "group": "FAM-06",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 34,
+    "seed": "312761",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "USA",
+      "starting_education": 85
+    }
+  },
+  {
+    "id": "CAR-24",
+    "title": "The Altered Image in the Mentor's Landmark Paper (Whistleblower / Fraud Scandal)",
+    "group": "FAM-06",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 29,
+    "seed": "312778",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "GBR",
+      "starting_education": 84
+    }
+  },
+  {
+    "id": "CAR-25",
+    "title": "The Ambiguous Compound \u0026 the Discharge Cliff (Enlisted Combat Soldier -\u003e Veteran)",
+    "group": "FAM-07",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 20,
+    "seed": "312795",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-26",
+    "title": "The Red-X Aircraft \u0026 the Promotion Board (Career Officer / Military Pilot)",
+    "group": "FAM-07",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 19,
+    "seed": "312812",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 19,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-29",
+    "title": "The Short Envelope \u0026 the Suspected Wire (Street Crew Soldier -\u003e Capo)",
+    "group": "FAM-08",
+    "verdict": "Full",
+    "country_iso3": "ITA",
+    "starting_age": 24,
+    "seed": "312829",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "ITA",
+      "city_def_id": "world:city:ita_naples"
+    }
+  },
+  {
+    "id": "CAR-30",
+    "title": "The Seized Container at the Port (Transnational Smuggling / Cartel Logistics)",
+    "group": "FAM-08",
+    "verdict": "Full",
+    "country_iso3": "COL",
+    "starting_age": 0,
+    "seed": "312846",
+    "launch": {
+      "mode": "scenario",
+      "country_iso3": "COL",
+      "scenario_id": "medellin_underworld_kingpin"
+    }
+  },
+  {
+    "id": "CAR-31",
+    "title": "The Audit on the Restaurant Chain (White-Collar Money Launderer / Front Operator)",
+    "group": "FAM-08",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 32,
+    "seed": "312863",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-32",
+    "title": "The Hospital Network Encryption Error (Cybercrime / Ransomware Syndicate Operator)",
+    "group": "FAM-08",
+    "verdict": "Partial",
+    "country_iso3": "RUS",
+    "starting_age": 26,
+    "seed": "312880",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "RUS"
+    }
+  },
+  {
+    "id": "CAR-33",
+    "title": "The Quiet Alarm \u0026 the Waking Homeowner (Lone Burglar / Pickpocket)",
+    "group": "FAM-09",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 24,
+    "seed": "312897",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-34",
+    "title": "The Mark Who Asks for Verification (Solo Con Artist / Forger)",
+    "group": "FAM-09",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 29,
+    "seed": "312914",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "GBR"
+    }
+  },
+  {
+    "id": "CAR-35",
+    "title": "The Unpatched Exchange \u0026 the Bug-Bounty Fork (Lone-Wolf Black-Hat / Scammer)",
+    "group": "FAM-09",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 25,
+    "seed": "312931",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 25,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-36",
+    "title": "The Local Crew Finds Your Stash (Survivalist Black-Market Broker / Poacher)",
+    "group": "FAM-09",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 28,
+    "seed": "312948",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-37",
+    "title": "Friday Payroll \u0026 the Personal Guarantee (Neighborhood Family-Shop Owner)",
+    "group": "FAM-10",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 34,
+    "seed": "312965",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-38",
+    "title": "The Down-Round Term Sheet \u0026 Co-Founder Split (VC-Backed Tech Founder)",
+    "group": "FAM-10",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 27,
+    "seed": "312982",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "USA",
+      "starting_education": 78
+    }
+  },
+  {
+    "id": "CAR-39",
+    "title": "The Whispered Channel Check \u0026 the Drawdown Limit (Investment Banker / Quant)",
+    "group": "FAM-10",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 28,
+    "seed": "312999",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "USA",
+      "city_def_id": "modern:city:nyc",
+      "starting_education": 82
+    }
+  },
+  {
+    "id": "CAR-40",
+    "title": "The Turnaround Mandate \u0026 the Pension Liability (Corporate Climber / Turnaround CEO)",
+    "group": "FAM-10",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 44,
+    "seed": "313016",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 44,
+      "country_iso3": "USA",
+      "family_wealth_class": "ultra_wealthy"
+    }
+  },
+  {
+    "id": "CAR-41",
+    "title": "The Unpermitted Panel \u0026 the Fixed-Price Bid (Master Electrician / Contractor)",
+    "group": "FAM-11",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 26,
+    "seed": "313033",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-42",
+    "title": "The Automation Line \u0026 the Strike Vote (Unionized Factory / Port Worker)",
+    "group": "FAM-11",
+    "verdict": "Partial",
+    "country_iso3": "DEU",
+    "starting_age": 32,
+    "seed": "313050",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "DEU"
+    }
+  },
+  {
+    "id": "CAR-43",
+    "title": "The Minimum-Fuel Diversion \u0026 the Class-1 Medical (Commercial Airline Pilot)",
+    "group": "FAM-11",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 29,
+    "seed": "313067",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-44",
+    "title": "Month 7 at Sea \u0026 the Magic Pipe (Merchant Seafarer / Offshore Saturation Diver)",
+    "group": "FAM-11",
+    "verdict": "Partial",
+    "country_iso3": "PHL",
+    "starting_age": 30,
+    "seed": "313084",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "PHL"
+    }
+  },
+  {
+    "id": "CAR-45",
+    "title": "The Failing Grade \u0026 the District Graduation Metric (Public School Teacher -\u003e Principal)",
+    "group": "FAM-12",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 28,
+    "seed": "313101",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "USA",
+      "starting_education": 72
+    }
+  },
+  {
+    "id": "CAR-49",
+    "title": "The Leaked Oligarch Files \u0026 the Libel Threat (Investigative Journalist)",
+    "group": "FAM-13",
+    "verdict": "Partial",
+    "country_iso3": "GBR",
+    "starting_age": 30,
+    "seed": "313118",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 30,
+      "country_iso3": "GBR"
+    }
+  },
+  {
+    "id": "CAR-50",
+    "title": "Final Cut vs the Studio Distribution Check (Indie Filmmaker / Literary Author)",
+    "group": "FAM-13",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 29,
+    "seed": "313135",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 29,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-51",
+    "title": "The Break-Even Tour \u0026 the Label 360 Deal (Touring Musician / Performing Artist)",
+    "group": "FAM-13",
+    "verdict": "Full",
+    "country_iso3": "KOR",
+    "starting_age": 20,
+    "seed": "313152",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "KOR"
+    }
+  },
+  {
+    "id": "CAR-52",
+    "title": "The Algorithm Cliff \u0026 the Predatory Sponsor (Viral Digital Creator / Influencer)",
+    "group": "FAM-13",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 22,
+    "seed": "313169",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-53",
+    "title": "Contract Year \u0026 the Partial ACL Tear (Youth Academy -\u003e Pro Team Athlete)",
+    "group": "FAM-14",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 20,
+    "seed": "313186",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 20,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-54",
+    "title": "The Brutal Weight Cut \u0026 the Short-Notice Bout (Combat-Sports Fighter)",
+    "group": "FAM-14",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 24,
+    "seed": "313203",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 24,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-55",
+    "title": "Fourth Place by 0.08 Seconds \u0026 the Stipend Cut (Olympic Niche Athlete)",
+    "group": "FAM-14",
+    "verdict": "Full",
+    "country_iso3": "USA",
+    "starting_age": 22,
+    "seed": "313220",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 22,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-56",
+    "title": "Age 23 Burnout \u0026 the Roster Drop (Pro Esports Player -\u003e Coach Pivot)",
+    "group": "FAM-14",
+    "verdict": "Partial",
+    "country_iso3": "KOR",
+    "starting_age": 21,
+    "seed": "313237",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 21,
+      "country_iso3": "KOR"
+    }
+  },
+  {
+    "id": "CAR-57",
+    "title": "The Late Monsoon \u0026 the Predatory Seed Loan (Smallholder Cash-Crop Farmer)",
+    "group": "FAM-15",
+    "verdict": "Partial",
+    "country_iso3": "IND",
+    "starting_age": 32,
+    "seed": "313254",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 32,
+      "country_iso3": "IND"
+    }
+  },
+  {
+    "id": "CAR-58",
+    "title": "The Input Spike \u0026 the Agribusiness Consolidator (Commercial Rancher / Agribusiness)",
+    "group": "FAM-15",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 34,
+    "seed": "313271",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-60",
+    "title": "The FIFO Golden Handcuffs vs the Collapsing Shaft (FIFO Industrial / Artisanal Miner)",
+    "group": "FAM-15",
+    "verdict": "Partial",
+    "country_iso3": "AUS",
+    "starting_age": 28,
+    "seed": "313288",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "AUS"
+    }
+  },
+  {
+    "id": "CAR-61",
+    "title": "The Michelin Star \u0026 the 4% Margin (Line Cook -\u003e Restaurateur)",
+    "group": "FAM-16",
+    "verdict": "Full",
+    "country_iso3": "FRA",
+    "starting_age": 28,
+    "seed": "313305",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 28,
+      "country_iso3": "FRA",
+      "city_def_id": "world:city:fra_paris"
+    }
+  },
+  {
+    "id": "CAR-63",
+    "title": "The 4.68 Rating \u0026 the Transmissions Bill (Algorithmic Delivery / Ride-Hail Driver)",
+    "group": "FAM-16",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 27,
+    "seed": "313322",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 27,
+      "country_iso3": "USA"
+    }
+  },
+  {
+    "id": "CAR-67",
+    "title": "The Foundation Grant \u0026 Mission Drift (Nonprofit / Foundation Director)",
+    "group": "FAM-17",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 42,
+    "seed": "313339",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 42,
+      "country_iso3": "USA",
+      "family_wealth_class": "ultra_wealthy"
+    }
+  },
+  {
+    "id": "CAR-69",
+    "title": "The Municipal Sweep \u0026 the Formalization Cliff (Informal Street Vendor / Repair Tech)",
+    "group": "FAM-18",
+    "verdict": "Partial",
+    "country_iso3": "MEX",
+    "starting_age": 26,
+    "seed": "313356",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 26,
+      "country_iso3": "MEX"
+    }
+  },
+  {
+    "id": "CAR-76",
+    "title": "The 12-Year Tonewood \u0026 the Trembling Hand (Master Luthier / Independent Horologist)",
+    "group": "FAM-19",
+    "verdict": "Partial",
+    "country_iso3": "ITA",
+    "starting_age": 34,
+    "seed": "313373",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 34,
+      "country_iso3": "ITA"
+    }
+  },
+  {
+    "id": "CAR-78",
+    "title": "Invisible Labor, Remote Caretaking \u0026 the Midlife Cliff (Homemaker / Remote Caretaker)",
+    "group": "FAM-19",
+    "verdict": "Partial",
+    "country_iso3": "USA",
+    "starting_age": 36,
+    "seed": "313390",
+    "launch": {
+      "mode": "custom_birth",
+      "starting_age": 36,
+      "country_iso3": "USA"
+    }
+  }
+]
