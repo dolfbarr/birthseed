@@ -39,8 +39,15 @@ const ENGLISH_LEAK_PHRASES_IN_RU = [
 
 export async function openLaunchStudio(page, tab = 'custom_birth', expandAdvanced = false) {
   const overlay = page.locator('#main-menu-overlay');
+  // Guard against bootstrap auto-opening #main-menu-overlay right after isVisible() returns false
   if (!(await overlay.isVisible())) {
-    await page.locator('#btn-main-menu').click();
+    try {
+      await page.locator('#btn-main-menu').click({ timeout: 2_500 });
+    } catch {
+      if (!(await overlay.isVisible())) {
+        await page.locator('#btn-main-menu').click({ timeout: 5_000 });
+      }
+    }
     await expect(overlay).toBeVisible({ timeout: 5_000 });
   }
   await page.locator('#btn-menu-new-life').click();
