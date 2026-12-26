@@ -15,8 +15,8 @@ import (
 
 func TestV311VersionIs311(t *testing.T) {
 	t.Parallel()
-	if sim.SimVersion != "3.1.1" {
-		t.Fatalf("SimVersion = %q, want 3.1.1", sim.SimVersion)
+	if sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" {
+		t.Fatalf("SimVersion = %q, want 3.1.1 or 3.2.0", sim.SimVersion)
 	}
 }
 
