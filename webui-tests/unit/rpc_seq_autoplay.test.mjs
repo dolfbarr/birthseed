@@ -144,8 +144,8 @@ test('formatRPCError never leaks expected_seq, -32001, -32002, -32004, or [missi
     makeRPCError({ code: -32004, message: 'sequence mismatch expected_seq 1 != head_seq 2 (-32004)' }),
     makeRPCError({ code: -32001, message: 'Action unavailable (-32001)' }),
     makeRPCError({ code: -32001, message: '[missing: modern.err.too_young]' }),
-    makeRPCError({ code: -32003, message: 'interrupt pending (-32003)' }),
-    makeRPCError({ code: -32005, message: 'ironman mode locked (-32005)' }),
+    makeRPCError({ code: -32005, message: 'interrupt pending (-32005)' }),
+    makeRPCError({ code: -32003, message: 'ironman mode locked (-32003)' }),
     makeRPCError({ code: -32001, message: 'Need \u060b500 to proceed (-32001)' }),
   ];
 

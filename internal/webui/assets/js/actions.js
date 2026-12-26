@@ -515,7 +515,7 @@ export async function stepUntilBoundary() {
       await NEXT_FRAME();
     }
   } catch (e) {
-    if (e && e.code === -32004) {
+    if (e && (e.code === -32005 || /interrupt pending/i.test(String(e.message || '')))) {
       await refreshBundle();
       reopenInterrupt();
       return;
@@ -1510,10 +1510,12 @@ export async function openDeathDialog() {
       summary,
       reflection,
       async (heirId, petCustody) => {
+        stopAutoPlay(false);
+        state.minimizedInterruptId = '';
         $('dlg-death').close();
         const payload = { heir_id: heirId };
         if (petCustody) payload.pet_custody_override = petCustody;
-        await applyCommand('pass_to_heir', payload);
+        await applyCommand('pass_to_heir', payload, { immediate: true });
       },
       () => {
         $('dlg-death').close();
@@ -2225,6 +2227,14 @@ export async function advanceTicks(ticks) {
     }
     return true;
   } catch (e) {
+    if (e && (e.code === -32005 || /interrupt pending/i.test(String(e.message || '')))) {
+      const wasPlaying = state.playing;
+      if (wasPlaying) state.resumePlayAfterInterrupt = true;
+      stopAutoPlay(wasPlaying);
+      await refreshBundle();
+      reopenInterrupt();
+      return false;
+    }
     stopAutoPlay(false);
     const errMsg = formatRPCError(e, state.lang);
     state.lastCommandError = errMsg;

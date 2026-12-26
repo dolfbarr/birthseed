@@ -170,12 +170,12 @@ export function formatRPCError(err, lang = 'en') {
       ? 'Состояние синхронизировано с сервером. Повторите действие.'
       : 'Session state synchronized. Please try again.';
   }
-  if (code === -32003 || /interrupt pending/i.test(raw)) {
+  if (code === -32005 || /interrupt pending/i.test(raw)) {
     return ru
       ? 'Сначала примите текущее решение.'
       : 'Resolve the pending decision first.';
   }
-  if (code === -32005 || /ironman/i.test(raw)) {
+  if (code === -32003 || /ironman/i.test(raw)) {
     return ru
       ? 'Недоступно в режиме «Железная воля».'
       : 'Not available in Ironman mode.';
