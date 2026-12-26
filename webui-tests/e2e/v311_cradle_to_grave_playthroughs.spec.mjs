@@ -359,6 +359,53 @@ async function exerciseAdultInteractiveJourney(page, prefix, findings, lang) {
 }
 
 test.describe('v3.1.1 Full Cradle-to-Grave Live Desktop Playthroughs (Main Menu -> Birth -> Full Life -> Death -> Heir Gen 2)', () => {
+  test('SA-50..SA-52: Zero-Flicker Main Menu Boot, Launch Studio Spacing & Scenarios Scrollbar/Difficulty', async ({ page }) => {
+    const findings = [];
+    await page.addInitScript(() => {
+      window.birthseedDesktop = {
+        platform: 'linux',
+        isElectron: true,
+        windowAction: async () => {},
+        windowMinimize: async () => {},
+        windowToggleMaximize: async () => {},
+        windowClose: async () => {},
+        openSaveFolder: async () => {},
+        setLang: async () => {},
+        getNativeTheme: async () => 'light',
+      };
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/?lang=ru&theme=light&menu=1', { waitUntil: 'domcontentloaded' });
+    // SA-50: Main menu settles populated with data-boot-menu cleared
+    await expect(page.locator('#main-menu-overlay')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#main-menu-overlay .main-menu-shell')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#btn-menu-new-life')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#btn-menu-new-life').click();
+    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 8_000 });
+
+    // SA-51: Custom Birth pane has vertical rhythm (non-zero gap between preview bar and search row)
+    await page.locator('[data-launch-tab="custom_birth"]').click();
+    await page.waitForTimeout(200);
+    const gapPx = await page.evaluate(() => {
+      const a = document.querySelector('#launch-pane-custom_birth .studio-preview-bar')?.getBoundingClientRect();
+      const b = document.querySelector('#launch-pane-custom_birth .launch-search-row')?.getBoundingClientRect();
+      return a && b ? Math.round(b.top - a.bottom) : 0;
+    });
+    expect(gapPx, 'SA-51: Custom Birth sections must not glue together (gap >= 10px)').toBeGreaterThanOrEqual(10);
+    await auditPlaythroughScreen(page, 'sa51_custom_birth_studio_ru', findings, { lang: 'ru' });
+
+    // SA-52: Scenarios list has right padding for scrollbar and renders "Обычная" instead of "Банковский клиринг"
+    await page.locator('[data-launch-tab="scenario"]').click();
+    await page.waitForTimeout(200);
+    const scenText = await page.locator('#launch-scenarios-list').innerText();
+    expect(scenText, 'SA-52: Scenarios must not show Банковский клиринг').not.toContain('Банковский клиринг');
+    expect(scenText, 'SA-52: Scenarios must localize standard difficulty to Обычная').toContain('Обычная');
+    const padRight = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('launch-scenarios-list')).paddingRight || '0'));
+    expect(padRight, 'SA-52: Scenario list must keep >= 10px right padding from scrollbar').toBeGreaterThanOrEqual(10);
+    await auditPlaythroughScreen(page, 'sa52_scenarios_studio_ru', findings, { lang: 'ru' });
+    expect(findings).toEqual([]);
+  });
+
   test('Playthrough 1 (RU Light · Random Birth #1 Primary Start): Main Menu -> Age 0 -> School -> Teen -> Adult -> Retirement -> #dlg-death -> Heir/Succession', async ({ page }) => {
     test.setTimeout(180_000);
     const findings = [];

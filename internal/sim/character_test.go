@@ -569,6 +569,12 @@ func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
 	ws := eng.State
 	actorID := ws.ActiveActorID
 	pc20, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(actorID), eng.Components, modern.CompPerson)
+	// Ensure sufficient test cash via SFC-conserving household pool transfer before exercising paid synthetic opportunities.
+	if ctryEnt := ws.Entities.Get(pc20.ResidenceCountryID); ctryEnt != nil {
+		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, eng.Components, modern.CompCountry); okCC && cc.HouseholdPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actorID, hud20.CashCurrency, 20_000, "test:opp_stipend", true)
+		}
+	}
 	ws.Opportunities = []kernel.Opportunity{
 		{ID: "mc1", Kind: "cultural_exchange", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 1000, ExpiresAt: ws.Clock.Tick + 5},
 		{ID: "mc2", Kind: "community_project", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 0, ExpiresAt: ws.Clock.Tick + 5},

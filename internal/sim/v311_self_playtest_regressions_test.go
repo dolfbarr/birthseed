@@ -10,6 +10,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/systems/household"
 )
 
 func TestV311VersionIs311(t *testing.T) {
@@ -434,6 +435,86 @@ func TestV311SA46SA49MemoryAnchorTagsAndEduPrestigeLabelsClean(t *testing.T) {
 			if strings.Contains(opt.Title, "[") || strings.Contains(opt.Title, "]") {
 				t.Fatalf("SA-49 (%s): raw TUI bracket in UniOptionRow.Title = %q", lang, opt.Title)
 			}
+		}
+	}
+}
+
+func TestV311SA53SA54ChildBereavementChoicesAndZeroStrangerPeers(t *testing.T) {
+	t.Parallel()
+	// SA-54: Neither Age-0 Random Birth nor Age-25 Custom Birth spawns random stranger RelPeer contacts.
+	for _, opts := range []sim.LaunchOptions{
+		sim.DefaultLaunchOptions(),
+		{Mode: modern.LaunchModeCustomBirth, CountryISO3: "UKR", StartingAge: 11},
+		{Mode: modern.LaunchModeCustomBirth, CountryISO3: "USA", StartingAge: 25},
+	} {
+		eng, err := sim.NewPlayableModernEngine(31154, kernel.CadenceMonthly, opts)
+		if err != nil {
+			t.Fatalf("NewPlayableModernEngine(%+v): %v", opts, err)
+		}
+		if peers := eng.State.Graph.Outgoing(eng.State.ActiveActorID, kernel.RelPeer); len(peers) != 0 {
+			t.Fatalf("SA-54: expected 0 RelPeer edges on launch (%+v), got %d", opts, len(peers))
+		}
+		soc := eng.QuerySocial("ru")
+		if len(soc.Peers) != 0 {
+			t.Fatalf("SA-54: QuerySocial.Peers = %d, want 0", len(soc.Peers))
+		}
+		for _, c := range soc.Contacts {
+			if c.IsPeer || c.Relation == kernel.RelPeer {
+				t.Fatalf("SA-54: stranger peer leaked into Contacts: %+v", c)
+			}
+		}
+	}
+
+	// SA-53: 11-year-old child experiencing parent death must NOT be offered work leave or throwing themselves into work.
+	childEng, err := sim.NewPlayableModernEngine(31153, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		CountryISO3: "UKR",
+		StartingAge: 11,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine(child): %v", err)
+	}
+	ws := childEng.State
+	parents := ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelParent)
+	if len(parents) == 0 {
+		t.Fatal("expected at least 1 living parent on Age-11 launch")
+	}
+	parentID := parents[0].OtherEnd(ws.ActiveActorID)
+	parentEnt := ws.Entities.Get(parentID)
+	parentEnt.Alive = false
+	parentPC, _, _ := kernel.GetComponent[modern.PersonComponent](parentEnt, childEng.Components, modern.CompPerson)
+	ctx := &kernel.TickContext{
+		State:      ws,
+		Bus:        kernel.NewEventBus(),
+		Components: childEng.Components,
+	}
+	if err := household.HandlePersonDied(ctx, kernel.Event{
+		Type: modern.EventPersonDied,
+		Payload: modern.PersonDiedPayload{
+			PersonID: parentID,
+			AgeYears: parentPC.AgeYears,
+		},
+	}); err != nil {
+		t.Fatalf("HandlePersonDied: %v", err)
+	}
+	var berIntr *kernel.PendingInterrupt
+	for i := range ws.PendingInterrupts {
+		if ws.PendingInterrupts[i].StoryletID == modern.StoryletBereavementMourning {
+			berIntr = &ws.PendingInterrupts[i]
+			break
+		}
+	}
+	if berIntr == nil {
+		t.Fatal("SA-53: expected bereavement interrupt queued for child on parent death")
+	}
+	for _, ch := range berIntr.Choices {
+		ruTxt := strings.ToLower(childEng.RenderTextRef("ru", ch.Label))
+		enTxt := strings.ToLower(childEng.RenderTextRef("en", ch.Label))
+		if strings.Contains(ruTxt, "отпуск") || strings.Contains(ruTxt, "работ") {
+			t.Fatalf("SA-53: child bereavement RU choice %q mentions work/leave: %q", ch.ID, ruTxt)
+		}
+		if strings.Contains(enTxt, "work") && !strings.Contains(enTxt, "schoolwork") {
+			t.Fatalf("SA-53: child bereavement EN choice %q mentions work: %q", ch.ID, enTxt)
 		}
 	}
 }

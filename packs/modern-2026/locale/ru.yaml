@@ -2271,10 +2271,18 @@ strings:
     text: "{{g:Name:Ушёл|Ушла|Ушло|Ушли}} из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} {{pl:Age:год|года|лет}}; причина: {{.Cause}}). Выберите, как вы и ваша семья проживёте эти дни."
   modern.story.bereavement.choice_leave:
     text: "Взять отпуск по утрате и сделать паузу"
+  modern.story.bereavement.choice_leave_child:
+    text: "Побыть дома с семьёй и пережить утрату"
+  modern.story.bereavement.choice_leave_unemployed:
+    text: "Сделать паузу и спокойно пережить утрату"
   modern.story.bereavement.choice_family:
     text: "Сплотиться и поддержать родных"
   modern.story.bereavement.choice_work:
     text: "Уйти с головой в работу"
+  modern.story.bereavement.choice_work_child:
+    text: "Отвлечься учёбой и любимым делом"
+  modern.story.bereavement.choice_work_unemployed:
+    text: "Занять себя делами и планами"
   modern.story.stress_break_1.title:
     text: "На пределе сил"
   modern.story.stress_break_1.body:

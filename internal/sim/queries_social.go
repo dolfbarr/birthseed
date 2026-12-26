@@ -381,9 +381,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			addRel(edge, false)
 		}
 	}
-	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelPeer) {
-		addRel(edge, true)
-	}
+	// SA-54: Random stranger RelPeer (cohort peers) mechanic retired — never surface unprompted stranger peers in Social/Contacts.
 	// Preserve canonical categorized order (Family [Mother, Father first!], Partner & Dating, Friends, Work & Boss, Useful & Hobby).
 	catOrder := func(r SocialContactRow) int {
 		switch r.Category {
