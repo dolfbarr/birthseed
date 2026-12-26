@@ -284,7 +284,9 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
 
       await page.locator('[data-legacy-sub="hof"]').click();
-      await expect(page.locator('#village-diorama-card')).toBeVisible({ timeout: 10_000 });
+      // SA-64: Village diorama card is hidden when 0 archived lives exist; Hall of Fame empty state renders cleanly.
+      await expect(page.locator('#village-diorama-card')).toHaveCount(0);
+      await expect(page.locator('#people-content .empty-state')).toBeVisible({ timeout: 10_000 });
 
       await page.locator('[data-legacy-sub="bucket"]').click();
       await expect(page.locator('#people-content .trophy-grid .ach-ring-card').first()).toBeVisible({ timeout: 10_000 });
