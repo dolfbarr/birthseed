@@ -287,7 +287,28 @@ function updatePlayButtonUI() {
   if (btn) btn.classList.toggle('cmd-primary', true);
 }
 
+function updateBoundaryButtonUI() {
+  const btn = $('btn-step-boundary');
+  const lbl = $('lbl-next-event');
+  const running = Boolean(state.boundaryRunning);
+  if (btn) {
+    btn.classList.toggle('seg-active', running);
+    btn.classList.toggle('is-fast-forwarding', running);
+    btn.setAttribute('aria-pressed', running ? 'true' : 'false');
+  }
+  if (lbl) {
+    lbl.textContent = running ? t('top.stop_event') : t('top.next_event');
+  }
+}
+
+export function stopBoundaryLoop() {
+  if (!state.boundaryRunning) return;
+  state.boundaryRunning = false;
+  updateBoundaryButtonUI();
+}
+
 export function stopAutoPlay(preserveResume = false) {
+  stopBoundaryLoop();
   const wasPlaying = state.playing;
   state.playing = false;
   if (!preserveResume) {
@@ -333,6 +354,10 @@ export function startAutoPlay() {
 }
 
 export function toggleAutoPlay() {
+  if (state.boundaryRunning) {
+    stopBoundaryLoop();
+    return;
+  }
   if (state.playing) {
     stopAutoPlay(false);
     return;
@@ -356,37 +381,118 @@ export function cyclePlaySpeed() {
   setPlaySpeed(opts[(idx + 1) % opts.length]);
 }
 
+const NEXT_FRAME = () => new Promise((resolve) => {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+  else setTimeout(resolve, 0);
+});
+
+const BOUNDARY_AGE_MILESTONES = new Set([18, 30, 50, 65, 75]);
+
+// PT-46: Real live max-speed tick-by-tick simulation loop (replaces single-shot 24-tick teleport RPC).
+// Cancellable immediately via Space, Pause, or clicking #btn-step-boundary again; respects Autopilot;
+// records every monthly trajectory point and updates HUD/chart/chronicle live each tick.
 export async function stepUntilBoundary() {
+  if (state.boundaryRunning) {
+    stopBoundaryLoop();
+    return;
+  }
   if (state.advanceInFlight) return;
-  state.advanceInFlight = true;
-  const btn = $('btn-step-boundary');
-  setButtonLoading(btn, true);
+  if (state.playing) stopAutoPlay(false);
+
+  if (state.bundle && state.bundle.overview && state.bundle.overview.alive === false) return;
+  if (!state.autopilotEnabled && state.bundle && Array.isArray(state.bundle.interrupts) && state.bundle.interrupts.length > 0) {
+    reopenInterrupt();
+    return;
+  }
+
+  state.boundaryRunning = true;
+  updateBoundaryButtonUI();
+
   try {
-    let delta;
-    try {
-      delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
-    } catch (e) {
-      if (isSeqError(e)) {
-        await resync();
-        delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
-      } else {
-        throw e;
-      }
+    if (state.autopilotEnabled && state.autopilotPaused && !state.autopilotPausedByInterrupt) {
+      await applyCommand('toggle_autopilot', { resume_after_pause: true }, { silentToast: true });
+      state.autopilotPaused = false;
     }
-    state.headSeq = delta.to_seq ?? state.headSeq;
-    recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
-    audioEngine.playSFX(delta.paused_by_milestone ? 'milestone' : 'tick', { speed: state.playSpeed });
-    markTabsDirty();
-    await refreshBundle();
-    if (delta.paused_by_milestone && delta.paused_reason) {
-      showToast(delta.paused_reason, false, 'milestone');
-    } else if (delta.paused_by_interrupt) {
-      // #dlg-interrupt is opened directly by refreshBundle(); avoid redundant background toast
-    } else if (delta.alive !== false && delta.ticks_executed > 0) {
-      const capMsg = delta.paused_reason || (state.lang === 'ru'
-        ? `За следующие ${delta.ticks_executed} мес. важных событий не произошло`
-        : `No major events over the next ${delta.ticks_executed} months`);
-      showToast(capMsg, false);
+
+    let ticksRun = 0;
+    while (state.boundaryRunning) {
+      const prevOv = (state.bundle && state.bundle.overview) || {};
+      const prevTick = prevOv.tick !== undefined ? Number(prevOv.tick) : null;
+      const prevSeq = state.headSeq;
+      const prevAge = Math.floor(Number(prevOv.age_years || 0));
+
+      state.advanceInFlight = true;
+      let delta;
+      try {
+        const sendOne = () => rpc('sim.advance', {
+          timeline_id: state.timelineId,
+          expected_seq: state.headSeq,
+          idempotency_key: uuidKey(),
+          ticks: 1,
+        });
+        try {
+          delta = await sendOne();
+        } catch (e) {
+          if (isSeqError(e)) {
+            await resync();
+            delta = await sendOne();
+          } else {
+            throw e;
+          }
+        }
+      } finally {
+        state.advanceInFlight = false;
+      }
+
+      const nextSeq = delta.to_seq ?? delta.new_seq ?? delta.head_seq ?? state.headSeq;
+      const nextTick = delta.tick ?? delta.head_tick ?? null;
+      state.headSeq = nextSeq;
+      if (nextTick !== null) {
+        recordTrajectoryPoint(nextTick, delta.date || '', safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
+      }
+      ticksRun += 1;
+      markTabsDirty();
+      await refreshBundle();
+
+      const curOv = (state.bundle && state.bundle.overview) || {};
+      const curAge = Math.floor(Number(curOv.age_years || 0));
+      const hasInterrupt = !state.autopilotEnabled
+        && state.bundle
+        && Array.isArray(state.bundle.interrupts)
+        && state.bundle.interrupts.length > 0;
+
+      if (delta.alive === false || curOv.alive === false) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        break;
+      }
+      if (delta.paused_by_milestone) {
+        state.autopilotPaused = true;
+        state.autopilotPausedByInterrupt = Boolean(delta.paused_by_interrupt);
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        if (delta.paused_reason) {
+          showToast(delta.paused_reason, false, 'milestone');
+        }
+        break;
+      }
+      if (delta.paused_by_interrupt || hasInterrupt) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        break;
+      }
+      if (curAge > prevAge && BOUNDARY_AGE_MILESTONES.has(curAge)) {
+        audioEngine.playSFX('milestone', { speed: state.playSpeed });
+        showToast(
+          state.lang === 'ru' ? `Возрастная веха: ${curAge} лет` : `Age milestone reached: ${curAge}`,
+          false,
+          'milestone',
+        );
+        break;
+      }
+      // Stall / mock-RPC no-progress safety guard (prevents spinning if backend/mock returned 0 ticks)
+      if (delta.ticks_executed === 0 || (ticksRun > 1 && nextSeq === prevSeq && (nextTick === null || nextTick === prevTick))) {
+        break;
+      }
+
+      await NEXT_FRAME();
     }
   } catch (e) {
     if (e && e.code === -32004) {
@@ -394,11 +500,11 @@ export async function stepUntilBoundary() {
       reopenInterrupt();
       return;
     }
-    stopAutoPlay(false);
     showToast(formatRPCError(e, state.lang), true);
   } finally {
-    setButtonLoading(btn, false);
     state.advanceInFlight = false;
+    state.boundaryRunning = false;
+    updateBoundaryButtonUI();
   }
 }
 
@@ -416,7 +522,8 @@ export async function refreshAutopilotStatus() {
     // UP-10: Keep label text constant ('Autopilot' / 'Автопилот') so toggling causes 0px topbar shift!
     if (lbl) lbl.textContent = t('top.auto_off');
     if (btn) {
-      btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+      btn.classList.remove('cmd-primary');
+      btn.classList.toggle('is-autopilot-active', state.autopilotEnabled);
       btn.setAttribute('aria-pressed', state.autopilotEnabled ? 'true' : 'false');
     }
   } catch { /* ignore */ }
@@ -588,16 +695,15 @@ function applyLocalizedChromeLabels() {
   }
 
   updatePlayButtonUI();
+  updateBoundaryButtonUI();
   setText('btn-step-1', ru ? '+1м' : '+1m');
   setText('btn-step-3', ru ? '+3м' : '+3m');
-  setText('btn-step-12', ru ? '+12м' : '+12m');
   setTipAttr('btn-main-menu', ru ? 'Главное меню' : 'Main Menu', true);
   setTipAttr('btn-play', ru ? 'Старт / Пауза (Пробел)' : 'Play / Pause (Space)');
   setTipAttr('btn-speed', ru ? 'Скорость симуляции (1–5)' : 'Cycle Playback Speed (1–5)');
   setTipAttr('btn-step-1', ru ? 'Шаг на 1 месяц (.)' : 'Advance 1 month (.)');
-  setTipAttr('btn-step-3', ru ? 'Шаг на 3 месяца' : 'Advance 3 months');
-  setTipAttr('btn-step-12', ru ? 'Шаг на 12 месяцев' : 'Advance 12 months');
-  setTipAttr('btn-step-boundary', ru ? 'Промотать до следующего события или вехи' : 'Advance to Next Event or Milestone');
+  setTipAttr('btn-step-3', ru ? 'Промотать 3 месяца подряд' : 'Simulate 3 months live');
+  setTipAttr('btn-step-boundary', ru ? 'Симулировать на макс. скорости до события или вехи' : 'Simulate live at max speed until next event or milestone');
   setTipAttr('btn-autopilot', ru ? 'Переключить автопилот' : 'Toggle Autopilot');
   setTipAttr('btn-actions', ru ? 'Центр действий (Ctrl+K или /)' : 'Action Command Palette (Ctrl+K or /)');
   setTipAttr('btn-save', ru ? 'Быстрое сохранение (F5 / Ctrl+S)' : 'Quick Save Snapshot (F5 / Ctrl+S)');
@@ -633,7 +739,7 @@ function applyLocalizedChromeLabels() {
   setAriaSel('#panel-world .sub-nav', ru ? 'Разделы мира' : 'World Views');
   setAriaSel('#panel-people .sub-nav', ru ? 'Разделы людей и власти' : 'People and Power Views');
 
-  setText('lbl-next-event', t('top.next_event'));
+  setText('lbl-next-event', state.boundaryRunning ? t('top.stop_event') : t('top.next_event'));
   setText('lbl-autopilot', t('top.auto_off'));
   setText('lbl-actions', t('top.actions'));
   if (!$('btn-save') || !$('btn-save').classList.contains('is-saved')) {
@@ -646,20 +752,47 @@ function applyLocalizedChromeLabels() {
   setText('lbl-vit-tab-stress', t('vitals.tab.stress'));
   setText('lbl-vit-tab-load', t('vitals.tab.load'));
   setText('lbl-vit-tab-resilience', t('vitals.tab.resilience'));
+  setText('lbl-vit-switch-hint', ru ? 'Вкладка' : 'Switch Tab');
+  setText('lbl-vit-esc-hint', ru ? 'Закрыть' : 'Close');
+  setText('btn-vitals-done', ru ? 'Готово' : 'Done');
   setText('dlg-identity-title', t('identity.title'));
   setText('dlg-biz-launch-title', t('biz.launch_title'));
   setText('dlg-biz-levers-title', t('biz.levers_title'));
   setText('main-menu-subtitle', t('menu.subtitle'));
-  setText('btn-menu-continue', t('menu.continue'));
-  setText('btn-menu-new-life', t('menu.new_life'));
-  setText('btn-menu-load', t('menu.load_life'));
-  setText('btn-menu-settings', t('menu.settings'));
+  setText('lbl-menu-continue', t('menu.continue'));
+  setText('lbl-menu-new-life', t('menu.new_life'));
+  setText('lbl-menu-new-life-sub', ru ? 'Случайное рождение · Конструктор · Сценарии' : 'Random Birth · Custom Sandbox · Scenarios');
+  setText('lbl-menu-load', t('menu.load_life'));
+  setText('lbl-menu-hof', t('menu.hall_of_fame'));
+  setText('lbl-menu-settings', t('menu.settings'));
+  setText('lbl-menu-mods', t('menu.mods'));
+  setText('lbl-menu-tutorial', t('menu.tutorial'));
+  setText('lbl-menu-exit', t('menu.close'));
+  setText('main-menu-meta-stamp', ru ? '186 стран · Макро v4' : '186 Countries · Macro v4');
+  setText('lbl-menu-recent-saves', t('menu.recent_saves'));
+  setText('btn-menu-manage-saves', t('pane.all'));
   setText('dlg-save-load-title', t('save_load.title'));
   setText('btn-sl-quick-save', t('save_load.quick_save'));
   setText('btn-sl-new-life', t('save_load.new_life'));
+  setText('lbl-sl-open-folder', t('save_load.open_folder'));
+  setPlaceholder('sl-search', t('save_load.search'));
+  document.querySelectorAll('[data-sl-filter]').forEach((b) => {
+    const f = b.dataset.slFilter;
+    if (f === 'all') b.textContent = t('save_load.filter_all');
+    else if (f === 'manual') b.textContent = t('save_load.filter_manual');
+    else if (f === 'auto') b.textContent = t('save_load.filter_auto');
+    else if (f === 'branch') b.textContent = t('save_load.filter_branch');
+    else if (f === 'ironman') b.textContent = t('save_load.filter_ironman');
+  });
+  setText('lbl-foot-queue', t('foot.planned'));
+  setText('lbl-planned-queue-head', t('foot.planned'));
   setText('lbl-in-progress', t('foot.in_progress'));
   setText('lbl-in-progress-head', t('foot.in_progress'));
   setText('lbl-notif-head', t('foot.notifications'));
+  setText('lbl-opps-tag', t('opp.actionable'));
+  setText('lbl-cmd-enter-hint', t('act.enter_hint'));
+  setText('lbl-cmd-esc-hint', ru ? 'Закрыть' : 'Close');
+  setText('dlg-packs-title', ru ? 'Моды и языковые пакеты' : 'Mod & Locale Packs');
   setText('lbl-copy-weekly', ru ? 'Копировать код' : 'Copy Code');
 
   setText('lbl-tab-story', t('nav.story'));
@@ -815,7 +948,7 @@ function applyLocalizedChromeLabels() {
   setText('btn-diff-run', t('tl.compare_btn'));
 
   // Launch Studio, Tools & Death modal labels
-  setText('dlg-launch-title', ru ? 'Новая жизнь · Песочница 186 стран и моды' : 'New Life · 186-Country Sandbox & Mod Packs');
+  setText('dlg-launch-title', ru ? 'Новая жизнь · Конструктор 186 стран' : 'New Life · 186-Country Sandbox');
   setText('dlg-tools-title', ru ? 'Повторы, проверка и офлайн-инструменты' : 'Replays, Verification & Offline Tools');
   setText('dlg-death-title', ru ? 'Завершение главы — Наследование' : 'End of Chapter — Succession');
   setText('btn-launch-begin', ru ? 'Начать жизнь' : 'Begin Life');
@@ -1838,6 +1971,22 @@ export async function resolveInterrupt(intrId, choiceId) {
 }
 
 export async function advanceTicks(ticks) {
+  const count = Math.max(1, Number(ticks || 1));
+  if (count > 1) {
+    // PT-46: Multi-month step (+3m) runs real live 1-month ticks sequentially so zero silent jumps remain!
+    for (let i = 0; i < count; i += 1) {
+      const ok = await advanceTicks(1);
+      if (!ok) return false;
+      const ov = (state.bundle && state.bundle.overview) || {};
+      if (ov.alive === false) return true;
+      if (!state.autopilotEnabled && state.bundle && Array.isArray(state.bundle.interrupts) && state.bundle.interrupts.length > 0) {
+        return true;
+      }
+      if (state.autopilotPaused) return true;
+    }
+    return true;
+  }
+
   if (state.advanceInFlight) return false;
   // If Autopilot was paused by a non-interrupt milestone, explicitly acknowledge & clear the pause
   // so clicking Start or +1m resumes cleanly instead of spinning at 0 ticks forever.
@@ -1850,7 +1999,7 @@ export async function advanceTicks(ticks) {
     timeline_id: state.timelineId,
     expected_seq: state.headSeq,
     idempotency_key: uuidKey(),
-    ticks,
+    ticks: 1,
   });
   try {
     let delta;
@@ -2536,19 +2685,36 @@ export async function loadBundledLicenses() {
   }
 }
 
-// Editorial Main Menu Overlay (UP-05)
+// Editorial Main Menu Overlay (UP-05 / PT-01)
 export async function openMainMenu() {
   stopAutoPlay(false);
   const el = $('main-menu-overlay');
   if (!el) return;
   state.mainMenuOpen = true;
   el.classList.remove('hidden');
+  const menuOpts = (wk, hof) => ({
+    weekly: wk,
+    hof: Array.isArray(hof) ? hof : ((hof && (hof.items || hof.lives)) || []),
+    onStartWeekly: async () => {
+      closeMainMenu();
+      await startChallenge('');
+    },
+    onLoadTimeline: async (id) => {
+      closeMainMenu();
+      await loadTimeline(id);
+    },
+  });
   try {
-    const res = await safeRPC('timeline.list', {});
+    const [res, wk, hof] = await Promise.all([
+      safeRPC('timeline.list', {}),
+      safeRPC('challenge.weekly', {}),
+      safeRPC('query.hall_of_fame', { limit: 3 }),
+    ]);
+    if (wk) state.weeklySummary = wk;
     const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
-    renderMainMenu(tls, state.bundle);
+    renderMainMenu(tls, state.bundle, menuOpts(wk, hof));
   } catch {
-    renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle);
+    renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle, menuOpts(state.weeklySummary, []));
   }
 }
 
@@ -2559,15 +2725,26 @@ export function closeMainMenu() {
   if (el) el.classList.add('hidden');
 }
 
-// Save / Load Manager Modal [F9] (UP-59)
-export async function openSaveLoadModal() {
+// Dedicated Mod & Locale Pack Manager Modal (relocated out of #dlg-launch per PT-02)
+export async function openPacksModal() {
   stopAutoPlay(false);
-  const dlg = $('dlg-save-load');
+  const dlg = $('dlg-packs');
   if (dlg && !dlg.open) dlg.showModal();
-  const res = await safeRPC('timeline.list', {});
-  const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
-  const activeId = (res && res.active_timeline_id) || state.timelineId;
-  renderSaveLoadModal(tls, activeId, {
+  try {
+    const packs = await rpc('packs.list', {});
+    state.packsInfo = packs;
+    renderPackManagerCard(packs, launchModalHandlers());
+  } catch (e) {
+    showToast(formatRPCError(e, state.lang), true);
+  }
+}
+
+let cachedSaveLoadTimelines = [];
+let cachedSaveLoadActiveId = '';
+
+export function rerenderSaveLoadModal() {
+  const dlg = $('dlg-save-load');
+  renderSaveLoadModal(cachedSaveLoadTimelines, cachedSaveLoadActiveId || state.timelineId, {
     onLoad: async (id) => {
       if (dlg && dlg.open) dlg.close();
       await loadTimeline(id);
@@ -2577,6 +2754,17 @@ export async function openSaveLoadModal() {
       await forkActive('');
     },
   });
+}
+
+// Save / Load Manager Modal [F9] (UP-59 / UP-60 / PT-37)
+export async function openSaveLoadModal() {
+  stopAutoPlay(false);
+  const dlg = $('dlg-save-load');
+  if (dlg && !dlg.open) dlg.showModal();
+  const res = await safeRPC('timeline.list', {});
+  cachedSaveLoadTimelines = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
+  cachedSaveLoadActiveId = (res && res.active_timeline_id) || state.timelineId;
+  rerenderSaveLoadModal();
 }
 
 // 5-Tab Vitals & Wellbeing Inspector Modal [W] (UP-06 / UP-31)
