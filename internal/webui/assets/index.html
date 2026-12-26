@@ -28,7 +28,6 @@
         <span class="seg-div" aria-hidden="true"></span>
         <button id="btn-step-1" class="seg-btn" type="button" title="Advance 1 month (.)">+1m</button>
         <button id="btn-step-3" class="seg-btn" type="button" title="Advance 3 months">+3m</button>
-        <button id="btn-step-12" class="seg-btn" type="button" title="Advance 12 months">+12m</button>
         <span class="seg-div" aria-hidden="true"></span>
         <button id="btn-step-boundary" class="seg-btn" type="button" title="Advance to Next Event or Milestone">
           <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-skip-forward"></use></svg>
@@ -76,7 +75,9 @@
             <div class="dossier-head-text">
               <div class="dossier-name-row">
                 <div id="dossier-name" class="entity-name">--</div>
-                <span id="badge-timeline" class="pill pill-subtle">Main</span>
+              </div>
+              <div class="dossier-origin-row">
+                <span id="badge-timeline" class="pill pill-subtle pill-trunc"><span class="pill-trunc-text">Main</span></span>
               </div>
               <div id="dossier-sub" class="muted small-note">--</div>
               <div id="dossier-meta" class="meta-line">--</div>
@@ -86,11 +87,10 @@
           <div id="dossier-moodlets" class="moodlet-strip hidden"></div>
         </section>
 
-        <!-- Card 2: Compact Finances & 24m Delta (2-Tile Cash/Net Worth + 40px Emerald Sparkline) -->
+        <!-- Card 2: Compact Finances & 24m Capital Trend -->
         <section class="side-card" id="sidebar-finance-block">
-          <div class="section-header-row">
-            <span id="lbl-cashflow" class="side-card-title">Finances &amp; 24m</span>
-            <span id="cf-delta-badge" class="pill pos hidden">--</span>
+          <div class="section-header-row finance-head-row">
+            <span id="lbl-cashflow" class="side-card-title">Finances</span>
             <button id="btn-view-cashflow" class="link-btn" type="button">Details</button>
           </div>
           <div class="finance-tiles-2">
@@ -104,8 +104,11 @@
             </div>
           </div>
           <div class="finance-mini-row">
-            <span class="muted small-note"><span id="lbl-cf-net">Net / mo</span> <strong id="cf-net" class="num">--</strong></span>
+            <span class="muted small-note finance-net-line"><span id="lbl-cf-net">Net / mo</span> <strong id="cf-net" class="num">--</strong></span>
             <button id="btn-view-trajectory" class="link-btn" type="button">Chart</button>
+          </div>
+          <div class="finance-spark-head">
+            <span id="cf-delta-badge" class="pill pos hidden">--</span>
           </div>
           <div id="svg-chart-wrap" class="svg-chart-wrap"></div>
           <div class="hidden" aria-hidden="true">
@@ -175,12 +178,11 @@
       </div>
 
       <div class="pane-scroll center-scroll">
-        <!-- Group 1: Story (Life Book, Chronicle, World News — Timelines moved to Settings / F6) -->
+        <!-- Group 1: Story (Life Book & Chronicle; World News lives strictly under World per PT-11) -->
         <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
           <div class="sub-nav" role="group" aria-label="Story Views">
             <button class="sub-pill active" data-story-sub="book" type="button">Life Book</button>
             <button class="sub-pill" data-story-sub="chronicle" type="button">Chronicle</button>
-            <button class="sub-pill" data-story-sub="news" type="button">World News</button>
           </div>
           <div id="story-sub-book">
             <div class="memoir-controls">
@@ -297,19 +299,14 @@
           <div id="money-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Group 4: World (Unified Interactive World Atlas + Relocated Planners + World News & Exposure + Remittances) -->
+        <!-- Group 4: World (Unified Interactive World Atlas + World News & Exposure + Remittances; Planners retired per PT-64) -->
         <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
           <div class="sub-nav" role="group" aria-label="World Views">
             <button class="sub-pill active" data-world-sub="map" type="button">World Atlas</button>
-            <button class="sub-pill" data-world-sub="planners" type="button">Planners</button>
             <button class="sub-pill" data-world-sub="news" type="button">World News &amp; Affairs</button>
             <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
           </div>
-          <div id="world-planners-sub" class="sub-nav-inline hidden">
-            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
-            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
-            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
-          </div>
+          <div id="world-planners-sub" class="sub-nav-inline hidden"></div>
           <div id="world-content" class="panel-body-stack"></div>
         </div>
 
@@ -338,8 +335,15 @@
     <!-- RIGHT PANE: Top-Visible Opportunities (UP-63) + 3-Bar Vitals (UP-06) + Close Bonds -->
     <aside class="pane pane-right" aria-label="Diagnostics and Opportunities">
       <div class="pane-scroll">
-        <section class="side-card hidden" id="opps-card">
-          <div id="lbl-opps" class="side-card-title">Active Opportunities</div>
+        <section class="side-card opp-panel-card hidden" id="opps-card">
+          <div class="opp-panel-head">
+            <div class="opp-panel-title-wrap">
+              <span class="status-dot pos" aria-hidden="true"></span>
+              <span id="lbl-opps" class="side-card-title">Active Opportunities</span>
+              <span id="opps-count" class="num opp-count-badge"></span>
+            </div>
+            <span id="lbl-opps-tag" class="opp-head-tag">Actionable</span>
+          </div>
           <div id="opps-list" class="compact-list"></div>
         </section>
 
@@ -376,6 +380,11 @@
       <button id="foot-btn-help" class="footer-shortcut-btn" type="button"><kbd class="keycap">?</kbd> <span id="lbl-foot-help">Shortcuts</span></button>
     </div>
     <div class="bottombar-right">
+      <button id="foot-btn-queue" class="footer-pill-btn hidden" type="button" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-calendar"></use></svg>
+        <span id="lbl-foot-queue">Planned</span>
+        <span id="foot-queue-count" class="num bold">0</span>
+      </button>
       <button id="btn-in-progress" class="footer-pill-btn hidden" type="button" aria-haspopup="dialog" aria-expanded="false">
         <span class="status-dot pos" aria-hidden="true"></span>
         <span id="lbl-in-progress">In Progress</span>
@@ -388,6 +397,15 @@
       <span id="footer-version" class="footer-ver">Birthseed</span>
     </div>
   </footer>
+
+  <!-- Footer Popover: Planned Actions Queue (PT-29 — wired by Wave 3) -->
+  <div id="planned-queue-popover" class="footer-popover hidden" role="dialog" aria-label="Planned Actions">
+    <div class="footer-popover-head">
+      <strong id="lbl-planned-queue-head" class="side-card-title">Planned Actions</strong>
+      <button id="btn-close-planned-queue" class="cmd-btn icon-only cmd-ghost" type="button" aria-label="Close"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+    </div>
+    <div id="planned-queue-list" class="footer-popover-body"></div>
+  </div>
 
   <!-- Footer Popover: Active Processes (UP-68) -->
   <div id="in-progress-popover" class="footer-popover hidden" role="dialog" aria-label="In Progress">
@@ -462,17 +480,20 @@
     </div>
   </dialog>
 
-  <!-- Context-Aware Action Command Center Modal -->
-  <dialog id="dlg-actions" class="modal-dialog modal-wide" aria-labelledby="dlg-actions-title">
+  <!-- Context-Aware Action Command Palette Modal (960x660 Stitch UP-09 / UP-52 / PT-34 / PT-35) -->
+  <dialog id="dlg-actions" class="modal-dialog actions-dialog" aria-labelledby="dlg-actions-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-actions-title" class="accent">Action Command Center</strong>
+        <strong id="dlg-actions-title" class="modal-title-text">Action Command Palette</strong>
         <button class="cmd-btn icon-only" data-close="dlg-actions" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body actions-modal-body">
         <div class="actions-sticky-controls">
           <div class="actions-search-bar">
-            <input id="cmd-search" class="text-input actions-search-input" type="search" placeholder="Search actions by name, category, or effect…" autocomplete="off">
+            <div class="search-field-wrap">
+              <svg class="ico-xs search-field-ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+              <input id="cmd-search" class="text-input chron-search-input actions-search-input" type="search" placeholder="Search actions by name, category, or effect…" autocomplete="off">
+            </div>
             <button id="btn-cmd-toggle-locked" class="cmd-btn" type="button">Show Locked</button>
           </div>
           <div id="cmd-cat-tabs" class="sub-nav-inline actions-cat-tabs"></div>
@@ -492,6 +513,10 @@
             </div>
           </div>
         </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <span class="muted small-note"><kbd class="keycap">Enter</kbd> <span id="lbl-cmd-enter-hint">Run action</span> · <kbd class="keycap">Esc</kbd> <span id="lbl-cmd-esc-hint">Close</span></span>
+        <span id="cmd-footer-meta" class="muted small-note num"></span>
       </div>
     </div>
   </dialog>
@@ -538,14 +563,14 @@
     </div>
   </dialog>
 
-  <!-- Launch Screen & Mod Pack Manager Modal [F5] -->
-  <dialog id="dlg-launch" class="modal-dialog modal-wide" aria-labelledby="dlg-launch-title">
+  <!-- Stitch New Life & 186-Country Constructor Modal (UP-04 / PT-02) -->
+  <dialog id="dlg-launch" class="modal-dialog launch-dialog" aria-labelledby="dlg-launch-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-launch-title" class="accent">New Life, 186-Country Sandbox &amp; Mod Packs</strong>
+        <strong id="dlg-launch-title" class="modal-title-text">New Life · 186-Country Sandbox</strong>
         <button class="cmd-btn icon-only" data-close="dlg-launch" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
-      <div class="modal-body launch-modal-grid">
+      <div class="modal-body launch-studio-body">
         <div class="launch-main-col">
           <div class="center-tabs launch-mode-tabs" role="tablist" aria-label="Launch Mode">
             <button class="center-tab active" data-launch-tab="random_birth" role="tab" aria-selected="true" type="button">Random Birth</button>
@@ -553,8 +578,23 @@
             <button class="center-tab" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">10 Scenarios</button>
           </div>
 
-          <div id="launch-pane-random_birth">
+          <div id="launch-pane-random_birth" class="form-stack">
             <div id="launch-regions-list" class="launch-region-grid"></div>
+            <div class="launch-card launch-weekly-strip">
+              <div class="section-header-row">
+                <span id="lbl-launch-weekly" class="section-title">Weekly Shared-Seed Challenge</span>
+                <button id="btn-launch-copy-weekly" class="cmd-btn cmd-ghost" type="button" title="Copy Weekly Code">
+                  <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg>
+                  <span id="lbl-copy-weekly">Copy Code</span>
+                </button>
+              </div>
+              <div id="launch-weekly-summary" class="muted small-note"></div>
+              <div class="form-row">
+                <button id="btn-launch-weekly" class="cmd-btn" type="button">Launch Weekly</button>
+                <input id="launch-code-input" class="text-input launch-code-field" type="text" placeholder="BS25-…">
+                <button id="btn-launch-code" class="cmd-btn" type="button">Launch</button>
+              </div>
+            </div>
           </div>
 
           <div id="launch-pane-custom_birth" class="hidden">
@@ -567,21 +607,28 @@
                 </div>
                 <div id="studio-name-preview-ru" class="muted small-note"></div>
                 <div id="studio-wildcard-note" class="muted small-note"></div>
-                <div class="form-row studio-action-row">
-                  <button id="btn-studio-wildcard" class="cmd-btn cmd-primary" type="button">Wildcard Roll</button>
-                  <button id="btn-roll-fullname" class="cmd-btn" type="button">Roll Full Name</button>
-                  <select id="studio-preset-select" class="text-input studio-preset-select" aria-label="Saved Character Presets">
-                    <option value="">Saved Presets…</option>
-                  </select>
-                  <input id="studio-preset-name" class="text-input studio-preset-input" type="text" maxlength="48" placeholder="Preset name…">
-                  <button id="btn-studio-preset-save" class="cmd-btn" type="button">Save</button>
-                  <button id="btn-studio-preset-delete" class="cmd-btn" type="button">Delete</button>
+                <div class="studio-action-grid">
+                  <div class="form-row">
+                    <button id="btn-studio-wildcard" class="cmd-btn cmd-primary" type="button">Wildcard Roll</button>
+                    <button id="btn-roll-fullname" class="cmd-btn" type="button">Roll Full Name</button>
+                  </div>
+                  <div class="form-row studio-preset-row">
+                    <select id="studio-preset-select" class="text-input studio-preset-select" aria-label="Saved Character Presets">
+                      <option value="">Saved Presets…</option>
+                    </select>
+                    <input id="studio-preset-name" class="text-input studio-preset-input" type="text" maxlength="48" placeholder="Preset name…">
+                    <button id="btn-studio-preset-save" class="cmd-btn" type="button">Save</button>
+                    <button id="btn-studio-preset-delete" class="cmd-btn" type="button">Delete</button>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="form-row">
-              <input id="launch-city-search" class="text-input" type="search" placeholder="Filter 186 countries / 1,116 cities…">
+            <div class="form-row launch-search-row">
+              <div class="search-field-wrap">
+                <svg class="ico-xs search-field-ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+                <input id="launch-city-search" class="text-input chron-search-input" type="search" placeholder="Filter 186 countries / 1,116 cities…">
+              </div>
               <span id="launch-city-count" class="pill">186 countries · 1,116 cities</span>
             </div>
             <div class="launch-table-scroll">
@@ -681,48 +728,35 @@
           <div id="launch-pane-scenario" class="hidden">
             <div id="launch-scenarios-list" class="launch-scenario-list"></div>
           </div>
-
-          <div class="form-row divider-top">
-            <input id="launch-seed-input" class="text-input" type="text" placeholder="Seed · optional">
-            <button id="btn-launch-reroll" class="cmd-btn" type="button">Reroll</button>
-            <label class="schema-field-inline"><input id="launch-ironman-chk" type="checkbox"> <span id="lbl-launch-ironman">Ironman Lock</span></label>
-            <button id="btn-launch-begin" class="cmd-btn cmd-primary" type="button">Begin Life</button>
-          </div>
         </div>
-
-        <div class="launch-side-col">
-          <div class="launch-card">
-            <div class="section-header-row">
-              <span id="lbl-launch-weekly" class="section-title">Weekly Shared-Seed Challenge</span>
-              <button id="btn-launch-copy-weekly" class="cmd-btn cmd-ghost" type="button" title="Copy Weekly Code">
-                <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg>
-                <span id="lbl-copy-weekly">Copy Code</span>
-              </button>
-            </div>
-            <div id="launch-weekly-summary" class="muted small-note"></div>
-            <div class="form-row">
-              <button id="btn-launch-weekly" class="cmd-btn cmd-primary" type="button">Launch Weekly</button>
-              <input id="launch-code-input" class="text-input" type="text" placeholder="BS25-…">
-              <button id="btn-launch-code" class="cmd-btn" type="button">Launch</button>
-            </div>
-          </div>
-
-          <div class="launch-card">
-            <div id="lbl-launch-saved" class="section-title">Continue Saved Life</div>
-            <div id="launch-saved-list" class="compact-list"></div>
-          </div>
-
-          <div class="launch-card">
-            <div class="section-header-row">
-              <span id="lbl-launch-packs" class="section-title">Mod &amp; Locale Packs</span>
-              <span id="launch-packs-meta" class="muted small-note"></span>
-            </div>
-            <div id="launch-packs-list" class="compact-list"></div>
-            <div class="modal-btn-row">
-              <button id="btn-packs-validate" class="cmd-btn" type="button">Validate Packs</button>
-            </div>
-          </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <div class="form-row">
+          <input id="launch-seed-input" class="text-input launch-seed-field" type="text" placeholder="Seed · optional">
+          <button id="btn-launch-reroll" class="cmd-btn" type="button">Reroll</button>
+          <label class="schema-field-inline"><input id="launch-ironman-chk" type="checkbox"> <span id="lbl-launch-ironman">Ironman Lock</span></label>
         </div>
+        <button id="btn-launch-begin" class="cmd-btn cmd-primary" type="button">Begin Life</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Dedicated Mod & Locale Pack Manager Modal (relocated out of Launch Studio per PT-02) -->
+  <dialog id="dlg-packs" class="modal-dialog" aria-labelledby="dlg-packs-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <div class="footer-btn-group">
+          <strong id="dlg-packs-title" class="modal-title-text">Mod &amp; Locale Packs</strong>
+          <span id="launch-packs-meta" class="muted small-note"></span>
+        </div>
+        <button class="cmd-btn icon-only" data-close="dlg-packs" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body form-stack">
+        <div id="launch-packs-list" class="compact-list"></div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <button id="btn-packs-validate" class="cmd-btn" type="button">Validate Packs</button>
+        <button class="cmd-btn cmd-primary" data-close="dlg-packs" type="button">Done</button>
       </div>
     </div>
   </dialog>
@@ -968,48 +1002,117 @@
     </div>
   </dialog>
 
-  <!-- Editorial Main Menu Overlay (UP-05) -->
+  <!-- Editorial Main Menu Overlay (1:1 Stitch main_menu_save_load_light.html · UP-05 / PT-01) -->
   <div id="main-menu-overlay" class="main-menu-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="main-menu-title">
-    <div class="main-menu-card">
-      <div class="main-menu-header">
-        <div>
-          <h1 id="main-menu-title" class="main-menu-wordmark">Birthseed</h1>
-          <p id="main-menu-subtitle" class="muted small-note">Global Life Simulation Workstation</p>
+    <div class="main-menu-shell">
+      <section class="main-menu-left">
+        <div class="main-menu-top-stack">
+          <div class="main-menu-brand">
+            <h1 id="main-menu-title" class="main-menu-wordmark">Birthseed</h1>
+            <p id="main-menu-subtitle" class="muted small-note">Deterministic 186-Country Life &amp; Macro Simulation</p>
+          </div>
+
+          <div class="main-menu-continue-card">
+            <div id="main-menu-resume-preview"></div>
+            <button id="btn-menu-continue" class="cmd-btn cmd-primary main-menu-continue-btn" type="button">
+              <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-play"></use></svg>
+              <span id="lbl-menu-continue">Continue Latest Life</span>
+            </button>
+          </div>
+
+          <nav class="main-menu-nav" aria-label="Main Menu">
+            <button id="btn-menu-new-life" class="main-menu-nav-btn" type="button">
+              <svg class="ico accent" aria-hidden="true"><use href="icons.svg#i-plus-circle"></use></svg>
+              <span class="main-menu-nav-copy">
+                <span id="lbl-menu-new-life" class="bold">New Life</span>
+                <span id="lbl-menu-new-life-sub" class="muted small-note">Random Birth · Custom Sandbox · Scenarios</span>
+              </span>
+            </button>
+            <button id="btn-menu-load" class="main-menu-nav-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>
+              <span id="lbl-menu-load">Saved Lives &amp; Load</span>
+            </button>
+            <button id="btn-menu-hof" class="main-menu-nav-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="icons.svg#i-trophy"></use></svg>
+              <span id="lbl-menu-hof">Hall of Fame &amp; Past Lives</span>
+            </button>
+            <button id="btn-menu-settings" class="main-menu-nav-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="icons.svg#i-settings"></use></svg>
+              <span id="lbl-menu-settings">Settings</span>
+            </button>
+            <button id="btn-menu-mods" class="main-menu-nav-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="icons.svg#i-globe"></use></svg>
+              <span id="lbl-menu-mods">Mods &amp; Language Packs</span>
+            </button>
+            <button id="btn-menu-tutorial" class="main-menu-nav-btn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="icons.svg#i-book"></use></svg>
+              <span id="lbl-menu-tutorial">Tutorial &amp; Guide</span>
+            </button>
+          </nav>
         </div>
-        <button id="btn-menu-close" class="cmd-btn icon-only cmd-ghost" type="button" aria-label="Return to Workstation">
-          <svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>
-        </button>
-      </div>
-      <div id="main-menu-resume-preview" class="main-menu-resume-preview"></div>
-      <div class="main-menu-actions">
-        <button id="btn-menu-continue" class="cmd-btn cmd-primary main-menu-cta" type="button">Continue Latest Life</button>
-        <button id="btn-menu-new-life" class="cmd-btn main-menu-cta" type="button">New Life</button>
-        <button id="btn-menu-load" class="cmd-btn main-menu-cta" type="button">Load Saved Life</button>
-        <button id="btn-menu-settings" class="cmd-btn cmd-ghost main-menu-cta" type="button">Settings</button>
-      </div>
+
+        <div class="main-menu-foot">
+          <button id="btn-menu-close" class="cmd-btn cmd-ghost" type="button">
+            <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-log-out"></use></svg>
+            <span id="lbl-menu-exit">Return to Workstation</span>
+          </button>
+          <span id="main-menu-meta-stamp" class="muted small-note num">186 Countries</span>
+        </div>
+      </section>
+
+      <section class="main-menu-right">
+        <div class="main-menu-showcase-grid">
+          <div id="main-menu-weekly-card" class="card main-menu-showcase-card"></div>
+          <div id="main-menu-legacy-card" class="card main-menu-showcase-card"></div>
+        </div>
+        <div class="card main-menu-saves-card">
+          <div class="section-header-row">
+            <strong id="lbl-menu-recent-saves" class="card-title">Saved Lives</strong>
+            <button id="btn-menu-manage-saves" class="link-btn" type="button">Open All</button>
+          </div>
+          <div id="main-menu-saves-list" class="save-card-grid"></div>
+        </div>
+      </section>
     </div>
   </div>
 
-  <!-- Save / Load Manager Modal [F9] (UP-59) -->
-  <dialog id="dlg-save-load" class="modal-dialog modal-save-load" aria-labelledby="dlg-save-load-title">
+  <!-- Save / Load Manager Modal [F9] (880x640 Stitch UP-59 / UP-60 / PT-37) -->
+  <dialog id="dlg-save-load" class="modal-dialog saveload-dialog" aria-labelledby="dlg-save-load-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-save-load-title" class="accent">Saved Lives &amp; Branches</strong>
+        <strong id="dlg-save-load-title" class="modal-title-text">Saved Lives &amp; Timelines</strong>
         <div class="footer-btn-group">
+          <button id="btn-sl-open-folder" class="cmd-btn hidden" type="button" title="Open local SQLite save directory">
+            <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>
+            <span id="lbl-sl-open-folder">Saves Folder</span>
+          </button>
           <button id="btn-sl-quick-save" class="cmd-btn cmd-primary" type="button">Quick Save Now</button>
           <button id="btn-sl-new-life" class="cmd-btn" type="button">Start New Life</button>
           <button class="cmd-btn icon-only" data-close="dlg-save-load" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+        </div>
+      </div>
+      <div class="saveload-controls">
+        <div class="search-field-wrap">
+          <svg class="ico-xs search-field-ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+          <input id="sl-search" class="text-input chron-search-input" type="search" placeholder="Filter by name, city, or timeline…" autocomplete="off">
+        </div>
+        <div id="sl-filter-pills" class="sub-nav-inline">
+          <button class="filter-pill active" data-sl-filter="all" type="button">All</button>
+          <button class="filter-pill" data-sl-filter="manual" type="button">Manual</button>
+          <button class="filter-pill" data-sl-filter="auto" type="button">Autosave</button>
+          <button class="filter-pill" data-sl-filter="branch" type="button">Branches</button>
+          <button class="filter-pill" data-sl-filter="ironman" type="button">Ironman</button>
         </div>
       </div>
       <div id="save-load-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 
-  <!-- 5-Tab Vitals & Wellbeing Inspector Modal [W] (UP-06 / UP-31) -->
-  <dialog id="dlg-vitals" class="modal-dialog modal-vitals" aria-labelledby="dlg-vitals-title">
+  <!-- 5-Tab Vitals & Wellbeing Inspector Modal [W] (880x680 Stitch UP-06 / UP-31 / PT-61) -->
+  <dialog id="dlg-vitals" class="modal-dialog vitals-dialog" aria-labelledby="dlg-vitals-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-vitals-title" class="accent">Vitals &amp; Wellbeing Inspector</strong>
+        <strong id="dlg-vitals-title" class="modal-title-text">Vitals &amp; Wellbeing Inspector</strong>
         <button class="cmd-btn icon-only" data-close="dlg-vitals" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="settings-tabs" role="tablist" aria-label="Vitals Categories">
@@ -1020,6 +1123,10 @@
         <button class="settings-tab" data-vitals-tab="resilience" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-resilience">Resilience &amp; Care</span></button>
       </div>
       <div id="vitals-modal-body" class="modal-body form-stack"></div>
+      <div class="modal-foot modal-footer-inline">
+        <span class="muted small-note"><kbd class="keycap">1–5</kbd> <span id="lbl-vit-switch-hint">Switch Tab</span> · <kbd class="keycap">Esc</kbd> <span id="lbl-vit-esc-hint">Close</span></span>
+        <button id="btn-vitals-done" class="cmd-btn cmd-primary" data-close="dlg-vitals" type="button">Done</button>
+      </div>
     </div>
   </dialog>
 

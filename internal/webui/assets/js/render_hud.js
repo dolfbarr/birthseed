@@ -11,10 +11,11 @@ import {
   esc,
 } from './format.js';
 import { t, icon, humanizeEnum, formatCompactMoney, infoTip } from './i18n_ui.js';
+import { resolveText } from './ui_kit.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 
 function cleanLabel(txt, fallbackKey) {
-  const s = String(txt || '').trim();
+  const s = resolveText(txt, '').trim();
   if (!s || s.includes('[missing:')) {
     const suffix = String(fallbackKey || '').split('.').pop();
     return humanizeEnum(suffix || fallbackKey);
@@ -108,8 +109,8 @@ export function renderHUDAndDossier(ov, pf) {
       moodRow.innerHTML = moodChips.map((c) => {
         const cls = Number(c.valence || 0) >= 0 ? 'pos' : 'warn';
         const dur = c.months_left > 0 ? ` · ${formatMonths(c.months_left, state.lang)}` : '';
-        const lbl = c.label || humanizeEnum(c.kind);
-        const tip = c.description || c.tooltip || `${lbl}${dur}`;
+        const lbl = resolveText(c.label, humanizeEnum(c.kind));
+        const tip = resolveText(c.description || c.tooltip, `${lbl}${dur}`);
         return `<span class="pill pill-wrap ${cls}" title="${esc(tip)}">${esc(lbl)}${esc(dur)}</span>`;
       }).join('');
     } else {
@@ -139,7 +140,7 @@ export function renderHUDAndDossier(ov, pf) {
     hintEl.textContent = t(hintKey, t(`focus.hint.${ov.focus}`, ''));
   }
 
-  // Money Snapshot in Left Sidebar (AUD-18 #2: exact display/local currency parity)
+  // Money Snapshot in Left Sidebar (PT-48 / AUD-UI-02 / AUD-UI-06)
   const isReal2026 = (ov.display_price_basis || state.displayPriceBasis) === 'real_2026';
   const nwEl = $('cf-nw');
   if (nwEl) {
@@ -148,17 +149,22 @@ export function renderHUDAndDossier(ov, pf) {
       ? `${formatMoney(ov.net_worth_reserve)} · ${ru ? 'Цены 2026 · Номинал:' : '2026 Real · Nominal:'} ${formatNominalMoney(ov.net_worth_reserve)}`
       : formatMoney(ov.net_worth_reserve);
   }
-  if ($('cf-cash')) $('cf-cash').textContent = formatMoney(ov.cash_local);
+  const cashEl = $('cf-cash');
+  if (cashEl) {
+    cashEl.textContent = formatCompactMoney(ov.cash_local);
+    cashEl.title = formatMoney(ov.cash_local);
+  }
   if ($('cf-in')) $('cf-in').textContent = formatMoney(ov.monthly_income);
   if ($('cf-out')) $('cf-out').textContent = formatMoney(ov.monthly_expenses);
   const netDiff = formatMoneyDiff(ov.monthly_income, ov.monthly_expenses, ov.cash_local);
   if ($('cf-net')) {
     $('cf-net').textContent = netDiff.text;
-    $('cf-net').className = `num bold ${netDiff.minor >= 0n ? 'pos' : 'neg'}`;
+    $('cf-net').className = `num bold cf-net-val ${netDiff.minor >= 0n ? 'pos' : 'neg'}`;
   }
   if ($('cf-equity')) $('cf-equity').textContent = formatMoney(pf.total_equity_value);
   if ($('cf-debt')) $('cf-debt').textContent = formatMoney(pf.total_debt_reserve);
 
+  // PT-05: Clean full-width origin/timeline tag row below character name with inner .pill-trunc-text
   const badgeEl = $('badge-timeline');
   if (badgeEl) {
     const tls = (state.bundle && state.bundle.timelines) || [];
@@ -169,7 +175,7 @@ export function renderHUDAndDossier(ov, pf) {
     } else {
       tlLabel = String(tlLabel).replace(/^Конструктор\s*·\s*/, 'Studio · ').replace(/^Конструктор жизни$/, 'Custom Birth Studio').replace(/^Основная$/, 'Main');
     }
-    badgeEl.textContent = tlLabel;
+    badgeEl.innerHTML = `<span class="pill-trunc-text">${esc(tlLabel)}</span>`;
     badgeEl.title = tlLabel;
     badgeEl.classList.add('pill-trunc');
   }
@@ -191,25 +197,42 @@ export function renderTrajectorySVG() {
   const ru = state.lang === 'ru';
   const ov = (state.bundle && state.bundle.overview) || {};
   const age = Number(ov.age_years || 0);
-  const pts = state.historyPts.slice(-24);
-  const isChildFlatWealth = age < 14 && pts.every((p) => Math.abs(Number(p.nw || 0)) < 10000);
+  const allPts = Array.isArray(state.historyPts) ? state.historyPts : [];
   const deltaBadge = $('cf-delta-badge');
 
-  if (pts.length < 2) {
+  if (allPts.length < 2) {
     if (deltaBadge) deltaBadge.classList.add('hidden');
     wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'График появится после 2 мес.' : 'Trend appears after 2m.')}</div>`;
     return;
   }
 
+  // PT-48: Compute sparkline window strictly by 24-tick horizon (never sparse 8-year .slice(-24)!)
+  const latestPt = allPts[allPts.length - 1];
+  const latestTick = Number(latestPt && latestPt.tick || 0);
+  let pts = allPts.filter((p) => Number(p.tick || 0) >= latestTick - 24);
+  if (pts.length < 2) {
+    pts = allPts.slice(-2);
+  }
+  const isChildFlatWealth = age < 14 && pts.every((p) => Math.abs(Number(p.nw || 0)) < 10000);
+
   const first = pts[0];
   const last = pts[pts.length - 1];
   const dNw = Math.round(Number(last.nw || 0) - Number(first.nw || 0));
   const nwDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
+  const spanTicks = Math.max(1, Number(last.tick || 0) - Number(first.tick || 0));
+  const periodLabel = ru
+    ? (spanTicks >= 24 ? `Капитал ${spanTicks}м` : `За ${spanTicks} мес.`)
+    : (spanTicks >= 24 ? `Capital ${spanTicks}m` : `Over ${spanTicks}m`);
+  const deltaTip = ru
+    ? `Изменение чистого капитала за ${spanTicks} мес. (${first.date || ''} → ${last.date || ''})`
+    : `Net worth change over ${spanTicks} months (${first.date || ''} → ${last.date || ''})`;
+
   if (deltaBadge) {
     if (!isChildFlatWealth) {
       deltaBadge.classList.remove('hidden');
-      deltaBadge.className = `pill ${dNw >= 0 ? 'pos' : 'neg'}`;
-      deltaBadge.textContent = nwDeltaTxt;
+      deltaBadge.className = `pill num ${dNw >= 0 ? 'pos' : 'neg'}`;
+      deltaBadge.textContent = `${periodLabel}: ${nwDeltaTxt}`;
+      deltaBadge.title = deltaTip;
     } else {
       deltaBadge.classList.add('hidden');
     }
@@ -240,7 +263,7 @@ export function renderMiniMarkets(markets) {
   }).join('');
 }
 
-// Persistent Conscription / Incarceration Regime Banner (UP-53)
+// Persistent Conscription / Incarceration Regime Banner (UP-53 / AUD-UI-01)
 export function renderRegimeBanner(bundle, onNavigate) {
   const el = $('regime-banner');
   if (!el) return;
@@ -250,25 +273,25 @@ export function renderRegimeBanner(bundle, onNavigate) {
   const regimeProc = procs.find((p) => p.kind === 'prison' || p.kind === 'conscription') || null;
   if (!regimeProc && !ov.in_prison && !ov.in_conscription) {
     el.classList.add('hidden');
+    el.classList.remove('is-prison');
     el.innerHTML = '';
     return;
   }
   const isPrison = (regimeProc && regimeProc.kind === 'prison') || Boolean(ov.in_prison);
-  const title = (regimeProc && regimeProc.title)
+  const title = resolveText(regimeProc && regimeProc.title, '')
     || (isPrison ? (ru ? 'Лишение свободы' : 'Incarceration Active') : (ru ? 'Срочная военная служба' : 'Military Conscription Active'));
   const rem = regimeProc && regimeProc.months_remaining > 0
     ? formatMonths(regimeProc.months_remaining, state.lang)
     : '';
   const eta = regimeProc && regimeProc.eta_date ? ` · ${regimeProc.eta_date}` : '';
-  const sub = (regimeProc && regimeProc.subtitle)
+  const sub = resolveText(regimeProc && regimeProc.subtitle, '')
     || (isPrison
       ? (ru ? 'Карьера, переезды и часть сделок ограничены до освобождения.' : 'Career, travel, and selected financial actions are restricted until release.')
       : (ru ? 'Военная служба ограничивает гражданскую карьеру и поездки до демобилизации.' : 'Mandatory service restricts civilian career and travel until discharge.'));
   const targetRoute = (regimeProc && regimeProc.route_tab) || (isPrison ? 'people:crime' : 'life:career');
 
   el.classList.remove('hidden');
-  el.classList.toggle('regime-prison', isPrison);
-  el.classList.toggle('regime-conscription', !isPrison);
+  el.classList.toggle('is-prison', isPrison);
   el.innerHTML = `
     <div class="regime-banner-left">
       <span class="pill ${isPrison ? 'pill-crit' : 'warn'}">${icon(isPrison ? 'gavel' : 'alert', 'ico-xs')} ${esc(title)}${rem ? ` · ${esc(rem)}` : ''}${esc(eta)}</span>
@@ -281,8 +304,7 @@ export function renderRegimeBanner(bundle, onNavigate) {
   }
 }
 
-// Tier-1 3-Bar Vitals Sidebar (UP-06 / UP-31 / UP-45): Health, Stress (calm .secondary + Eq tick), Load (BW).
-// Resilience & non-urgent actions moved into #dlg-vitals 5-Tab Inspector!
+// Tier-1 3-Bar Vitals Sidebar (UP-06 / UP-31 / UP-45 / PT-42 / AUD-UI-03)
 export function renderVitals(vs, onApply, onOpenInspector) {
   const el = $('vitals-inspector');
   if (!el) return;
@@ -348,25 +370,26 @@ export function renderVitals(vs, onApply, onOpenInspector) {
           : isStress
             ? 'secondary'
             : 'healthy';
-    const barLbl = cleanLabel(bar.label && bar.label.text, (bar.label && bar.label.key) || bar.id);
+    const barLbl = cleanLabel(bar.label, (bar.label && bar.label.key) || bar.id);
     const topDriver = (bar.contributors || [])[0];
     let subline = '';
     if (isStress) {
-      const driftStr = Math.abs(stressDrift) >= 0.1 ? ` · ${stressDrift > 0 ? '+' : ''}${stressDrift.toFixed(1)}/${ru ? 'м' : 'mo'}` : '';
-      subline = `<div class="driver-line"><span>${esc(ru ? 'Цель равн.' : 'Eq. Target')} ${eqTarget} · ${esc(ru ? 'Пол отдыха' : 'Rest floor')} ${restFloor}</span><span class="num ${stressDrift > 0.2 ? 'warn' : stressDrift < -0.2 ? 'pos' : 'muted'}">${esc(driftStr.replace(/^ · /, ''))}</span></div>`;
+      const driftStr = Math.abs(stressDrift) >= 0.1 ? `${stressDrift > 0 ? '+' : ''}${stressDrift.toFixed(1)}/${ru ? 'м' : 'mo'}` : '';
+      const compactEq = ru ? `Равн. ${eqTarget} · Пол ${restFloor}` : `Rest ${eqTarget} · Floor ${restFloor}`;
+      subline = `<div class="driver-line"><span class="driver-line-txt">${esc(compactEq)}</span>${driftStr ? `<span class="num ${stressDrift > 0.2 ? 'warn' : stressDrift < -0.2 ? 'pos' : 'muted'}">${esc(driftStr)}</span>` : ''}</div>`;
     } else if (topDriver) {
       const sign = Number(topDriver.delta || 0) > 0 ? '+' : '';
       const cls = topDriver.direction === 'positive' ? 'pos' : topDriver.direction === 'negative' ? 'neg' : 'muted';
-      const lbl = cleanLabel(topDriver.label && topDriver.label.text, (topDriver.label && topDriver.label.key) || topDriver.category);
-      subline = `<div class="driver-line"><span>${esc(lbl)}</span><span class="num ${cls}">${sign}${Number(topDriver.delta || 0).toFixed(1)}</span></div>`;
+      const lbl = cleanLabel(topDriver.label, (topDriver.label && topDriver.label.key) || topDriver.category);
+      subline = `<div class="driver-line"><span class="driver-line-txt">${esc(lbl)}</span><span class="num ${cls}">${sign}${Number(topDriver.delta || 0).toFixed(1)}</span></div>`;
     }
     const eqTick = isStress && eqTarget > 0
       ? `<span class="vitals-eq-tick" style="left:${eqTarget}%" title="${esc(ru ? `Равновесный стресс: ${eqTarget}` : `Equilibrium Target: ${eqTarget}`)}"></span>`
       : '';
     return `
       <div class="vital-row vital-row-clickable" data-vitals-open="${esc(tabKey)}">
-        <div class="kv-row"><span class="vital-lbl">${esc(barLbl)}${isBw ? ` ${infoTip('tip.bw')}` : ''}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
-        <div class="bar-track bar-track-cap"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
+        <div class="kv-row vital-head-row"><span class="vital-lbl"><span class="vital-lbl-txt">${esc(barLbl)}</span>${isBw ? infoTip('tip.bw') : ''}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
+        <div class="bar-track bar-track-eq"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
         ${subline}
       </div>`;
   };
@@ -375,15 +398,42 @@ export function renderVitals(vs, onApply, onOpenInspector) {
   html += renderTier1Row(stressBar, 'stress');
   html += renderTier1Row(bwBar, 'load');
 
-  // UP-45: Strictly gate inline sidebar remediations on urgent === true AND never show focus_recover here (already in Left Sidebar Focus!)
+  // PT-42 / UP-45: Match urgent sidebar CTA to actual bottleneck (never show Therapy/Sabbatical for low-stress BW overload!)
+  const stressVal = Number(stressBar.value || 0);
+  const healthVal = Number(healthBar.value || 100);
+  const bwOverloaded = bwUsed > bwTotal;
+  const stressHigh = stressVal >= 60 || Boolean(vs && vs.chronic_burnout);
+  const healthLow = healthVal < 45;
   const rems = (vs && Array.isArray(vs.remediations)) ? vs.remediations : [];
-  const urgentRems = rems
+  const isStressOnlyRem = (r) => {
+    const id = `${r.action_id || ''} ${r.command_type || ''}`.toLowerCase();
+    return /therapy|sabbatical|vacation|psych|counsel|rehab/.test(id);
+  };
+  let urgentRems = rems
     .filter((r) => Boolean(r.urgent) && Boolean(r.available) && Boolean(r.command_type) && r.action_id !== 'focus_recover')
+    .filter((r) => {
+      if (isStressOnlyRem(r) && !stressHigh && !healthLow) return false;
+      return true;
+    })
     .slice(0, 2);
+
+  // If the only bottleneck is Mental Load overload (low stress, good health), offer a direct workload-relief button
+  if (!urgentRems.length && bwOverloaded && !stressHigh && ov.focus !== 'recover') {
+    urgentRems = [{
+      action_id: 'workload_relief',
+      command_type: 'set_focus',
+      payload_json: JSON.stringify({ focus: 'recover' }),
+      label: ru ? 'Снизить нагрузку (Отдых)' : 'Ease Workload (Rest Focus)',
+      subtitle: ru ? 'Переключить фокус месяца на восстановление нагрузки' : 'Switch monthly focus to relieve workload strain',
+      urgent: true,
+      available: true,
+    }];
+  }
+
   if (urgentRems.length) {
     html += `
       <div class="vital-rems">
-        ${urgentRems.map((r, i) => `<button class="cmd-btn cmd-danger" data-rem-idx="${i}" type="button" title="${esc(r.subtitle || '')}">${esc(r.label)}</button>`).join('')}
+        ${urgentRems.map((r, i) => `<button class="cmd-btn ${stressHigh || healthLow ? 'cmd-danger' : ''}" data-rem-idx="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`).join('')}
       </div>`;
   }
 
@@ -413,7 +463,7 @@ export function renderVitals(vs, onApply, onOpenInspector) {
   }
 }
 
-// 5-Tab Vitals & Wellbeing Inspector Modal (#dlg-vitals) [W] (UP-06 / UP-31)
+// 5-Tab Vitals & Wellbeing Inspector Modal (#dlg-vitals) [W] (UP-06 / UP-31 / PT-61 / AUD-UI-04)
 export function renderVitalsModal(vs, ov, onApply) {
   const body = $('vitals-modal-body');
   if (!body) return;
@@ -437,9 +487,9 @@ export function renderVitalsModal(vs, ov, onApply) {
     if (!Array.isArray(list) || !list.length) return `<div class="muted small-note">${esc(emptyTxt)}</div>`;
     return list.map((d) => {
       const val = Number(d.delta ?? d.value ?? 0);
-      const lbl = cleanLabel((d.label && d.label.text) || d.name || d.title, (d.label && d.label.key) || d.category || d.id);
+      const lbl = cleanLabel(d.label || d.name || d.title, (d.label && d.label.key) || d.category || d.id);
       const cls = d.direction === 'positive' ? 'pos' : d.direction === 'negative' ? 'neg' : (val > 0 ? 'warn' : val < 0 ? 'pos' : 'muted');
-      const valTxt = d.value_text || `${val > 0 ? '+' : ''}${val.toFixed(1)}`;
+      const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${val.toFixed(1)}`;
       return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${esc(valTxt)}</span></div>`;
     }).join('');
   };
@@ -452,7 +502,7 @@ export function renderVitalsModal(vs, ov, onApply) {
     body.innerHTML = `
       <div class="kpi-strip kpi-strip-4">
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${Math.round(healthBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Цель равн.' : 'Eq. Target')} ${eq}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Равн. цель' : 'Eq. Target')} ${eq}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div><div class="kpi-sub">${esc(ru ? 'Эффективность' : 'Efficiency')} ${effPct}%</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Устойчивость' : 'Resilience')}</div><div class="kpi-val accent">${resScore}/100</div><div class="kpi-sub">${vs && vs.chronic_burnout ? esc(ru ? 'Хрон. выгорание' : 'Chronic Burnout') : esc(ru ? 'Стабильно' : 'Steady')}</div></div>
       </div>
@@ -490,30 +540,77 @@ export function renderVitalsModal(vs, ov, onApply) {
   }
 
   if (tab === 'stress') {
-    const eq = Math.round(Number((vs && vs.stress_equilibrium) || 0));
+    const stressVal = Math.max(0, Math.min(100, Math.round(Number(stressBar.value || 0))));
+    const eq = Math.max(0, Math.min(100, Math.round(Number((vs && vs.stress_equilibrium) || 0))));
     const amb = Math.round(Number((vs && vs.work_life_ambient) || 0));
     const floor = Math.round(Number((vs && (vs.recovery_floor ?? vs.non_suppressible_floor)) || 0));
     const relief = Number((vs && vs.main_relief_per_month) || 0);
+    const monthlyDrivers = (vs && Array.isArray(vs.stress_monthly_drivers) && vs.stress_monthly_drivers.length)
+      ? vs.stress_monthly_drivers
+      : (stressBar.contributors || []);
+    const netDrift = monthlyDrivers.reduce((acc, d) => acc + Number(d.delta || 0), 0);
+    const settlingLbl = stressVal > eq + 2
+      ? (ru ? 'Снижается к равновесию' : 'Settling Toward Equilibrium')
+      : stressVal < eq - 2
+        ? (ru ? 'Тянется к равновесию' : 'Rising Toward Equilibrium')
+        : (ru ? 'В равновесии' : 'At Equilibrium');
+    const barFillCls = stressVal >= 80 ? 'critical' : stressVal >= 60 ? 'caution' : 'secondary';
+
     body.innerHTML = `
-      <div class="kpi-strip kpi-strip-4">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Равновесная цель' : 'Equilibrium Target')}</div><div class="kpi-val accent">${eq}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пол отдыха' : 'Rest Floor')}</div><div class="kpi-val">${floor}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Фон работа/жизнь' : 'Work-Life Ambient')}</div><div class="kpi-val">${amb}</div></div>
+      <div class="card vitals-stress-hero">
+        <div class="section-header-row">
+          <div class="footer-btn-group">
+            <strong class="card-title">${esc(ru ? 'Текущий уровень стресса' : 'Effective Stress Level')}</strong>
+            <span class="pill ${stressVal >= 60 ? 'warn' : 'pos'}">${esc(settlingLbl)}</span>
+          </div>
+          <span class="num bold">${stressVal} <span class="muted">/ 100</span></span>
+        </div>
+        <div class="vitals-eq-bar-wrap">
+          <div class="bar-track bar-track-eq vitals-stress-track">
+            <div class="bar-fill ${barFillCls}" style="width:${stressVal}%"></div>
+            <span class="vitals-eq-tick" style="left:${eq}%" title="${esc(ru ? `Равновесная цель: ${eq}` : `Equilibrium Target: ${eq}`)}"></span>
+          </div>
+          <div class="kv-row muted small-note num">
+            <span>0 (${esc(ru ? 'Покой' : 'Calm')})</span>
+            <span>${esc(ru ? 'Равновесие' : 'Target Equilibrium')}: ${eq}</span>
+            <span>100 (${esc(ru ? 'Выгорание' : 'Burnout')})</span>
+          </div>
+        </div>
       </div>
+
+      <div class="vitals-eq-box">
+        <div class="section-header-row">
+          <span class="section-title">${esc(ru ? '3-уровневая модель расчёта стресса' : '3-Layer Stress Reconciliation Model')}</span>
+          <span class="muted small-note num">${esc(ru ? 'ед. стресса · /мес.' : 'stress pts · /mo')}</span>
+        </div>
+        <div class="vitals-eq-layer vitals-eq-layer-highlight">
+          <div class="kv-row">
+            <strong>(A) ${esc(ru ? 'Текущий эффективный стресс' : 'Current Effective Stress')}</strong>
+            <span class="num bold">${stressVal}/100</span>
+          </div>
+        </div>
+        <div class="vitals-eq-layer">
+          <div class="kv-row">
+            <strong>(B) ${esc(ru ? 'Равновесная цель отдыха' : 'Resting Equilibrium Target')}</strong>
+            <span class="num bold accent">${eq}</span>
+          </div>
+          <div class="kv-row small-note muted"><span>${esc(ru ? 'Фон работа / жизнь' : 'Work-Life Ambient')}</span><span class="num">${amb}</span></div>
+          <div class="kv-row small-note muted"><span>${esc(ru ? 'Базовый пол отдыха' : 'Recovery Floor')}</span><span class="num">${floor}</span></div>
+          <div class="kv-row small-note muted"><span>${esc(ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity')}</span><span class="num pos">${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${esc(ru ? 'м' : 'mo')}</span></div>
+          <div class="kv-row small-note muted"><span>${esc(ru ? 'Режим восстановления' : 'Recovery Mode')}</span><span class="pill ${vs && vs.is_recovery_mode ? 'pos' : ''}">${esc(vs && vs.is_recovery_mode ? (ru ? 'Активен' : 'Active') : (ru ? 'Обычный' : 'Standard'))}</span></div>
+        </div>
+        <div class="vitals-eq-layer">
+          <div class="kv-row">
+            <strong>(C) ${esc(ru ? 'Прогноз месячного сдвига' : 'Projected Monthly Drift')}</strong>
+            <span class="num bold ${netDrift > 0.2 ? 'warn' : netDrift < -0.2 ? 'pos' : 'muted'}">${netDrift > 0 ? '+' : ''}${netDrift.toFixed(2)}/${esc(ru ? 'м' : 'mo')}</span>
+          </div>
+          ${renderDriverList(monthlyDrivers, ru ? 'Нет заметных источников стресса.' : 'No major stress drivers.')}
+        </div>
+      </div>
+
       <div class="sub-card">
-        <div class="kv-row"><span>${esc(ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity')}</span><span class="num pos bold">${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${esc(ru ? 'м' : 'mo')}</span></div>
-        <div class="kv-row"><span>${esc(ru ? 'Режим восстановления' : 'Recovery Mode')}</span><span class="pill ${vs && vs.is_recovery_mode ? 'pos' : ''}">${esc(vs && vs.is_recovery_mode ? (ru ? 'Активен' : 'Active') : (ru ? 'Обычный' : 'Standard'))}</span></div>
-      </div>
-      <div class="card-grid-2">
-        <div class="sub-card">
-          <div class="section-title">${esc(ru ? 'Драйверы стресса' : 'Stress Monthly Drivers')}</div>
-          ${renderDriverList((vs && vs.stress_monthly_drivers) || stressBar.contributors, ru ? 'Нет заметных источников стресса.' : 'No major stress drivers.')}
-        </div>
-        <div class="sub-card">
-          <div class="section-title">${esc(ru ? 'Драйверы базового пола' : 'Baseline Floor Drivers')}</div>
-          ${renderDriverList((vs && vs.floor_drivers) || (vs && vs.stress_modifiers), ru ? 'Базовый пол на минимуме.' : 'Baseline floor is at minimum.')}
-        </div>
+        <div class="section-title">${esc(ru ? 'Драйверы базового пола' : 'Baseline Floor Drivers')}</div>
+        ${renderDriverList((vs && vs.floor_drivers) || (vs && vs.stress_modifiers), ru ? 'Базовый пол на минимуме.' : 'Baseline floor is at minimum.')}
       </div>`;
     return;
   }
@@ -535,12 +632,31 @@ export function renderVitalsModal(vs, ov, onApply) {
     return;
   }
 
-  // Tab 5: Resilience & Care
+  // Tab 5: Resilience & Care (PT-61: safe LocalizedText unwrapping + real value_text/delta + no focus_recover + hide empty care card)
   const coping = (vs && Array.isArray(vs.coping_traits)) ? vs.coping_traits : [];
   const hab = (vs && Array.isArray(vs.relief_habituation)) ? vs.relief_habituation : [];
   const traumas = (vs && Array.isArray(vs.active_traumas)) ? vs.active_traumas : [];
   const afterglows = (vs && Array.isArray(vs.active_afterglows)) ? vs.active_afterglows : [];
-  const rems = (vs && Array.isArray(vs.remediations)) ? vs.remediations.filter((r) => r.available && r.command_type) : [];
+  const needsCare = Number(stressBar.value || 0) >= 55 || Number(healthBar.value || 100) < 60 || Boolean(vs && vs.chronic_burnout);
+  const rems = (vs && Array.isArray(vs.remediations))
+    ? vs.remediations.filter((r) => r.available && r.command_type && r.action_id !== 'focus_recover' && (r.urgent || needsCare))
+    : [];
+
+  const formatHabVal = (h) => {
+    const explicit = resolveText(h && h.value_text, '');
+    if (explicit) return explicit;
+    if (h && h.effectiveness_pct !== undefined && h.effectiveness_pct !== null) {
+      return `${Math.round(Number(h.effectiveness_pct))}%`;
+    }
+    if (h && h.pct !== undefined && h.pct !== null) {
+      return `${Math.round(Number(h.pct))}%`;
+    }
+    if (h && h.delta !== undefined && h.delta !== null) {
+      const d = Number(h.delta);
+      return `${d > 0 ? '+' : ''}${d.toFixed(1)}`;
+    }
+    return '—';
+  };
 
   body.innerHTML = `
     <div class="kpi-strip">
@@ -548,16 +664,26 @@ export function renderVitalsModal(vs, ov, onApply) {
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные травмы' : 'Active Traumas')}</div><div class="kpi-val ${traumas.length ? 'warn' : 'pos'}">${traumas.length}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Подъёмы' : 'Active Afterglows')}</div><div class="kpi-val pos">${afterglows.length}</div></div>
     </div>
-    ${coping.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Черты совладания' : 'Coping Traits')}</div><div class="chip-row">${coping.map((c) => `<span class="pill">${esc(typeof c === 'string' ? humanizeEnum(c) : (c.label || humanizeEnum(c.id)))}</span>`).join('')}</div></div>` : ''}
-    ${hab.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Привыкание к источникам отдыха' : 'Relief Habituation')}</div>${hab.map((h) => `<div class="kv-row"><span>${esc(h.label || humanizeEnum(h.channel || h.id))}</span><span class="num">${Math.round(Number(h.effectiveness_pct ?? h.pct ?? 100))}%</span></div>`).join('')}</div>` : ''}
+    ${coping.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Черты совладания' : 'Coping Traits')}</div><div class="chip-row">${coping.map((c) => {
+      const lbl = typeof c === 'string'
+        ? humanizeEnum(c)
+        : cleanLabel(c && (c.label || c.name || c.title), (c && c.label && c.label.key) || (c && (c.id || c.category)));
+      const valTxt = c && typeof c === 'object' ? resolveText(c.value_text, '') : '';
+      return `<span class="pill">${esc(lbl)}${valTxt ? ` · ${esc(valTxt)}` : ''}</span>`;
+    }).join('')}</div></div>` : ''}
+    ${hab.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Привыкание к источникам отдыха' : 'Relief Habituation')}</div>${hab.map((h) => {
+      const lbl = cleanLabel(h && (h.label || h.name || h.title), (h && h.label && h.label.key) || (h && (h.channel || h.category || h.id)));
+      return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num">${esc(formatHabVal(h))}</span></div>`;
+    }).join('')}</div>` : ''}
     <div class="sub-card">
       <div class="section-title">${esc(ru ? 'Источники поддержки и буферы' : 'Buffer Sources')}</div>
       ${renderDriverList(vs && vs.buffer_sources, ru ? 'Нет дополнительных буферов.' : 'No extra buffer sources active.')}
     </div>
+    ${rems.length ? `
     <div class="sub-card">
       <div class="section-title">${esc(ru ? 'Доступные действия по восстановлению' : 'Available Care & Relief Actions')}</div>
-      ${rems.length ? `<div class="action-row">${rems.map((r, i) => `<button class="cmd-btn ${r.urgent ? 'cmd-primary' : ''}" data-vitals-rem="${i}" type="button" title="${esc(r.subtitle || '')}">${esc(r.label)}</button>`).join('')}</div>` : `<div class="muted small-note">${esc(ru ? 'Дополнительных срочных мер не требуется.' : 'No extra care actions required right now.')}</div>`}
-    </div>`;
+      <div class="action-row">${rems.map((r, i) => `<button class="cmd-btn ${r.urgent ? 'cmd-primary' : ''}" data-vitals-rem="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`).join('')}</div>
+    </div>` : ''}`;
 
   if (onApply && rems.length) {
     body.querySelectorAll('[data-vitals-rem]').forEach((btn) => {

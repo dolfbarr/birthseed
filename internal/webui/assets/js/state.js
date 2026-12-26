@@ -40,7 +40,7 @@ export const THEME_LABELS = {
 export const UI_COPY = {
   en: {
     dossier: 'Character',
-    cashflow: 'Money Snapshot',
+    cashflow: 'Finances',
     trajectory: '24-Month Trend',
     markets: 'Markets Snapshot',
     vitals: 'Health & Stress Causes',
@@ -59,7 +59,7 @@ export const UI_COPY = {
   },
   ru: {
     dossier: 'Персонаж',
-    cashflow: 'Финансы в месяц',
+    cashflow: 'Финансы',
     trajectory: 'Динамика за 24 мес.',
     markets: 'Сводка рынков',
     vitals: 'Состояние и причины',
@@ -190,9 +190,12 @@ export const state = {
   tradeMarket: null,
   tradeLiq: null,
   playing: false,
+  boundaryRunning: false,
   resumePlayAfterInterrupt: false,
   minimizedInterruptId: '',
   playTimer: null,
+  saveLoadSearch: '',
+  saveLoadFilter: 'all',
   eduDraft: { degreeTier: '', majorId: '', specId: '', uniTier: '', seatTrack: '', paymentMode: 'cash', studyMode: 'full_time', targetISO3: '' },
   propQuoteDraft: { cityId: '', cityDefId: '', propClass: 'residential', propTier: 'apartment_1br', rateType: 'fixed', termMonths: 360, useMode: 'primary', jointSpouse: false, distressed: false },
   propQuoteData: null,
@@ -264,24 +267,33 @@ export function updateNotificationBadge() {
   badge.classList.toggle('hidden', n === 0);
 }
 
-export function pushNotification({
-  message = '',
-  severity = 'info',
-  category = 'milestone',
-  date = '',
-  tick = 0,
-  toast = false,
-} = {}) {
-  const txt = String(message || '').trim();
+export function pushNotification(arg = {}, legacySeverity = '', legacyCategory = '') {
+  const opts = (typeof arg === 'string')
+    ? { message: arg, severity: legacySeverity || 'info', category: legacyCategory || 'milestone' }
+    : (arg || {});
+  const {
+    message = '',
+    text = '',
+    severity = 'info',
+    category = 'milestone',
+    date = '',
+    simDate = '',
+    tick = 0,
+    toast = false,
+  } = opts;
+  const txt = String(message || text || '').trim();
   if (!txt) return;
   const ov = (state.bundle && state.bundle.overview) || {};
+  const resolvedDate = date || simDate || String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim();
   const entry = {
     id: `n-${_notifSeq++}`,
     tick: tick || Number(ov.tick || 0),
-    date: date || String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim(),
+    date: resolvedDate,
+    simDate: resolvedDate,
     category: category || (severity === 'error' ? 'warning' : 'milestone'),
     severity: severity || 'info',
     message: txt,
+    text: txt,
     read: false,
   };
   if (!Array.isArray(state.notifications)) state.notifications = [];

@@ -165,10 +165,15 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     if (el) el.classList.toggle('hidden', m !== mode);
   });
 
-  // 1. Random Birth Regions (UP-76: exclude legacy core_6 region completely)
+  // 1. Random Birth Regions (UP-76 / PT-02: exclude legacy core_6 / "Базовые 6 стран" region completely)
   const regWrap = $('launch-regions-list');
   if (regWrap && catalog && Array.isArray(catalog.regions)) {
-    const cleanRegions = catalog.regions.filter((r) => r && r.key !== 'core_6');
+    const cleanRegions = catalog.regions.filter((r) => {
+      if (!r || r.key === 'core_6') return false;
+      const lbl = String(r.label || '');
+      if (/core\s*6|базовые\s*6/i.test(lbl)) return false;
+      return true;
+    });
     regWrap.innerHTML = cleanRegions.map((r) => `
       <button type="button" class="launch-region-card ${state.launchRegion === r.key ? 'selected' : ''}" data-region-key="${esc(r.key)}">
         <div class="bold">${esc(r.label)}</div>

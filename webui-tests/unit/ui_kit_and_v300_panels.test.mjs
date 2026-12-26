@@ -1201,3 +1201,102 @@ test('desktop_chrome.js mounts window controls & syncs nativeTheme; renderLifeGr
     }, () => {});
   }
 });
+
+test('v3.1.0 Wave 2 ui_kit.js primitives & regression fixes (SYS-01, PT-40, PT-47, PT-48, PT-61, PT-62)', async () => {
+  const { getOrCreate, docEl } = installFakeDOM();
+  const kit = await import('../../internal/webui/assets/js/ui_kit.js');
+  const hud = await import('../../internal/webui/assets/js/render_hud.js');
+  const panels = await import('../../internal/webui/assets/js/render_panels.js');
+  const { state } = await import('../../internal/webui/assets/js/state.js');
+
+  // resolveText never produces [object Object]
+  assert.equal(kit.resolveText({ key: 'k', text: 'Therapy' }), 'Therapy');
+  assert.equal(kit.resolveText({ label: { text: 'Nested' } }), 'Nested');
+  assert.equal(kit.resolveText({}, 'Fallback'), 'Fallback');
+  assert.doesNotMatch(kit.resolveText({ unknown: 1 }, ''), /\[object Object\]/);
+
+  // horizonBar & segmentedControl emit canonical .seg-btn.seg-active
+  docEl.lang = 'ru';
+  const hBar = kit.horizonBar('5y', null, { dataAttr: 'data-traj-horizon', includeInheritance: true });
+  assert.match(hBar, /class="btn-seg horizon-bar"/);
+  assert.match(hBar, /data-traj-horizon="5y"/);
+  assert.match(hBar, /seg-btn seg-active/);
+  assert.match(hBar, /С наследства/);
+  docEl.lang = 'en';
+
+  // lockedAction & gatedActionButton visibility rules (PT-40)
+  const availMap = new Map([
+    ['blocked_cmd', { available: false, status: 'age_locked' }],
+    ['prereq_cmd', { available: false, status: 'prereq' }],
+    ['cash_cmd', { available: false, status: 'need_cash', lock_reason: 'Need $5,000' }],
+    ['ready_cmd', { available: true, status: 'available' }],
+  ]);
+  assert.equal(kit.gatedActionButton({ cmd: 'blocked_cmd', label: 'Hidden', availabilityMap: availMap }), '');
+  assert.equal(kit.gatedActionButton({ cmd: 'prereq_cmd', label: 'Hidden', availabilityMap: availMap }), '');
+  const lockedHtml = kit.gatedActionButton({ cmd: 'cash_cmd', label: 'Buy Car', availabilityMap: availMap, compact: true });
+  assert.match(lockedHtml, /disabled/);
+  assert.match(lockedHtml, /cmd-locked/);
+  assert.match(lockedHtml, /Need \$5,000/);
+  const readyHtml = kit.gatedActionButton({ cmd: 'ready_cmd', label: 'Apply', availabilityMap: availMap, primary: true });
+  assert.match(readyHtml, /cmd-primary/);
+  assert.doesNotMatch(readyHtml, /disabled/);
+
+  // confirmDialog accepts body alias & infoPopover accepts { title, what, why }
+  const dlg = getOrCreate('dlg-confirm', 'dialog');
+  getOrCreate('dlg-confirm-title', 'strong');
+  const bodyEl = getOrCreate('dlg-confirm-body', 'p');
+  const okBtn = getOrCreate('btn-confirm-ok', 'button');
+  getOrCreate('btn-confirm-cancel', 'button');
+  getOrCreate('btn-confirm-cancel-x', 'button');
+  const p = kit.confirmDialog({ title: 'Sell', body: 'Sell all equity holdings?' });
+  assert.equal(bodyEl.textContent, 'Sell all equity holdings?');
+  okBtn.click();
+  assert.equal(await p, true);
+  assert.equal(dlg.open, false);
+
+  const tipHtml = kit.infoPopover({ title: 'Pension', what: 'Monthly benefit', why: 'Work longer' });
+  assert.match(tipHtml, /data-tip-title="Pension"/);
+  assert.match(tipHtml, /data-tip-improve="Work longer"/);
+
+  // PT-61: Vitals Resilience tab unwraps LocalizedText objects without [object Object] or fake 100%, hides focus_recover
+  const vitBody = getOrCreate('vitals-modal-body', 'div');
+  state.lang = 'ru';
+  state.vitalsTab = 'resilience';
+  hud.renderVitalsModal({
+    bars: [{ id: 'health', value: 98, max: 100 }, { id: 'stress', value: 22, max: 100 }],
+    resilience_score: 82,
+    coping_traits: [{ label: { key: 'coping.stoic', text: 'Стойкость' }, value_text: '-10%' }],
+    relief_habituation: [{ label: { key: 'hab.rest', text: 'Отдых' }, value_text: '85%' }],
+    remediations: [{ action_id: 'focus_recover', command_type: 'set_focus', available: true, urgent: false, label: 'Отдых' }],
+  }, { health: 98, stress: 22 }, () => {});
+  assert.doesNotMatch(vitBody.innerHTML, /\[object Object\]/);
+  assert.match(vitBody.innerHTML, /Стойкость/);
+  assert.match(vitBody.innerHTML, /85%/);
+  assert.doesNotMatch(vitBody.innerHTML, /Доступные действия по восстановлению/);
+
+  // PT-47: Notifications drawer hides Clear & filter pills when empty
+  const notifList = getOrCreate('notif-list', 'div');
+  const clearBtn = getOrCreate('btn-notif-clear', 'button');
+  const filterRow = getOrCreate('notif-filter-row', 'div');
+  panels.renderNotificationsDrawer([], 'all');
+  assert.equal(clearBtn.classList.contains('hidden'), true);
+  assert.equal(filterRow.classList.contains('hidden'), true);
+  panels.renderNotificationsDrawer([{ id: '1', severity: 'milestone', message: 'Graduated', date: '2040-06', read: false }], 'all');
+  assert.equal(clearBtn.classList.contains('hidden'), false);
+  assert.equal(filterRow.classList.contains('hidden'), false);
+  assert.match(notifList.innerHTML, /sev-milestone/);
+  assert.match(notifList.innerHTML, /Graduated/);
+
+  // PT-48: Sparkline delta computes strictly over 24-tick horizon and includes explicit period label
+  state.bundle = { overview: { age_years: 30, net_worth_reserve: { symbol: '€', minor_units: '2000000' } } };
+  state.historyPts = [
+    { tick: 10, date: '2050-01', nw: 100000 },
+    { tick: 100, date: '2057-07', nw: 1500000 },
+    { tick: 124, date: '2059-07', nw: 2000000 },
+  ];
+  const deltaBadge = getOrCreate('cf-delta-badge', 'span');
+  getOrCreate('svg-chart-wrap', 'div');
+  hud.renderTrajectorySVG();
+  assert.match(deltaBadge.textContent, /Капитал 24м:/);
+  state.lang = 'en';
+});

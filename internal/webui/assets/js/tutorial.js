@@ -6,8 +6,8 @@ export const TUTORIAL_STEPS = [
     selector: 'header.topbar',
     title_en: 'Time, Speeds & Next Event',
     title_ru: 'Время, скорость и переход к событию',
-    body_en: 'Advance 1m, 3m, or 12m, jump straight to Next Event, adjust 1x–16x Play speeds, or save your progress anytime from the top bar.',
-    body_ru: 'Продвигайте время на +1м, +3м или +12м, переходите к следующему событию, меняйте скорость 1x–16x и сохраняйте прогресс с верхней панели.',
+    body_en: 'Advance 1m or 3m, simulate live to the Next Event, adjust 1x–16x Play speeds, or save your progress anytime from the top bar.',
+    body_ru: 'Продвигайте время на +1м или +3м, симулируйте до следующего события, меняйте скорость 1x–16x и сохраняйте прогресс с верхней панели.',
   },
   {
     id: 'vitals_bw',
