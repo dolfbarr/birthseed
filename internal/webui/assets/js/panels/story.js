@@ -275,8 +275,8 @@ export function renderChronicle(entries, onApply) {
           ${c.cause ? `<div class="${TW.chronCause}">${esc(c.cause)}</div>` : ''}
         </div>
         <div class="${TW.footerBtnGroup}">
-          <button class="${TW.chronStarBtn}" data-pin-seq="${esc(String(c.seq || 0))}" type="button" title="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}" aria-label="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}">${icon('pin', TW.icoXs)}</button>
           <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
+          <button class="${TW.chronStarBtn.replace(/\bchron-star-btn\b/, 'chron-anchor-btn')}" data-pin-seq="${esc(String(c.seq || 0))}" type="button" title="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}" aria-label="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}">${icon('pin', TW.icoXs)}</button>
         </div>
       </article>`);
 	});

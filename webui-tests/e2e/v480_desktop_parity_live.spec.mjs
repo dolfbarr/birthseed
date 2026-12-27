@@ -9,10 +9,8 @@ import {
   assertNoOverlapOrClip,
 } from './helpers/workstation_assertions.mjs';
 
-const BRAIN_SHOT_DIR = '/home/dolf/.gemini/antigravity-cli/brain/18ac4136-bb30-43e9-bf89-7ee7090b449a';
-
 test.describe('Birthseed v4.8.0 Live Desktop Parity E2E', () => {
-  test('Display Currency EUR, 6-Class Non-Residential Real Estate & Stitch Business Command Center', async ({ page }) => {
+  test('Display Currency EUR, 6-Class Non-Residential Real Estate & Stitch Business Command Center', async ({ page }, testInfo) => {
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => {
@@ -103,9 +101,9 @@ test.describe('Birthseed v4.8.0 Live Desktop Parity E2E', () => {
     await assertNoRawErrorsOrCodes(page, 'v4.8.0 Property Buy Commercial Office');
     await assertNoTofuGlyphs(page, 'v4.8.0 Property Buy Commercial Office');
 
-    // Capture live Obsidian Dark commercial property screenshot
+    // Capture live Obsidian Dark commercial property screenshot into Playwright output dir
     await page.waitForTimeout(200);
-    await page.screenshot({ path: `${BRAIN_SHOT_DIR}/v480_live_property_commercial.png`, fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath('v480_live_property_commercial.png'), fullPage: false });
 
     // Switch to residential_multifamily & land_agri_timber -> verify tiers dynamically swap again
     await page.locator('#pq-class-select').selectOption('residential_multifamily');
@@ -164,9 +162,9 @@ test.describe('Birthseed v4.8.0 Live Desktop Parity E2E', () => {
     await assertNoTofuGlyphs(page, 'v4.8.0 Business Command Center');
     await assertNoOverlapOrClip(page, 'v4.8.0 Business Command Center');
 
-    // Capture live Obsidian Dark Business Command Center screenshot
+    // Capture live Obsidian Dark Business Command Center screenshot into Playwright output dir
     await page.waitForTimeout(200);
-    await page.screenshot({ path: `${BRAIN_SHOT_DIR}/v480_live_business_cockpit.png`, fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath('v480_live_business_cockpit.png'), fullPage: false });
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
     expect(pageErrors, `Unexpected page errors: ${pageErrors.join('; ')}`).toEqual([]);
