@@ -714,12 +714,12 @@ test.describe('v3.1.0 Permanent CI/CD Gates (CI Gates 2, 3, 4, 5, 6, 10)', () =>
     expect(finCheck.title.toUpperCase(), 'PT-48: Finances card title must be ФИНАНСЫ (not ФИНАНСЫ В МЕСЯЦ)').toBe('ФИНАНСЫ');
     expect(finCheck.whiteSpace, 'PT-48: #cf-net must enforce white-space: nowrap').toBe('nowrap');
 
-    // 2. PT-62: Right Sidebar Opportunities card header & single-row button geometry (if active opportunity present)
+    // 2. v3.2.1: Opportunities live inside #notif-drawer with compact single-row action buttons
     const oppWrapCheck = await page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll('#opps-card .opp-card'));
+      const cards = Array.from(document.querySelectorAll('#notif-drawer .notif-item[data-notif-kind="opportunity"]'));
       const issues = [];
       for (const c of cards) {
-        const btns = Array.from(c.querySelectorAll('.opp-actions button')).filter((b) => getComputedStyle(b).display !== 'none');
+        const btns = Array.from(c.querySelectorAll('.notif-opp-actions button')).filter((b) => getComputedStyle(b).display !== 'none');
         if (btns.length >= 2) {
           const top0 = btns[0].getBoundingClientRect().top;
           for (const b of btns.slice(1)) {
@@ -731,7 +731,7 @@ test.describe('v3.1.0 Permanent CI/CD Gates (CI Gates 2, 3, 4, 5, 6, 10)', () =>
       }
       return issues;
     });
-    expect(oppWrapCheck, 'PT-62: Opportunities action row must stay single-row').toEqual([]);
+    expect(oppWrapCheck, 'v3.2.1: Opportunities action row inside #notif-drawer must stay compact').toEqual([]);
 
     // 3. PT-36: Profile Identity -> Belief/Religion modal (change_belief)
     await page.locator('#tab-life').click();

@@ -754,6 +754,7 @@ dialog[open] > .modal-toast-host {
 
 .pane-scroll {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -762,6 +763,11 @@ dialog[open] > .modal-toast-host {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.center-panel {
+  min-width: 0;
+  width: 100%;
 }
 
 .center-scroll {
@@ -1286,29 +1292,31 @@ table.data-table .cmd-btn {
   font-weight: 600;
 }
 
-/* Minimized Decision Banner (UP-10: non-shifting overlay inside .pane-center) */
+/* Minimized Decision Banner (v3.2.1: flat single-line slim bar in normal flex flow — zero overlap!) */
 .minimized-decision-banner {
-  position: absolute;
-  top: 48px;
-  left: 24px;
-  right: 24px;
-  z-index: var(--z-sticky);
+  flex-shrink: 0;
+  margin: 8px 24px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   background: var(--surface);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--border-control);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-modal);
 }
 .min-dec-left {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 0.94rem;
+  font-size: 0.90rem;
+}
+.min-dec-left strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Docked Pill Subtabs & Filter Pills (UP-10 / AUD-UI-03: strict single-row 40px non-wrapping scroll strip) */
@@ -1659,6 +1667,11 @@ table.data-table .cmd-btn {
 }
 .map-country { cursor: pointer; transition: fill-opacity 120ms ease, filter 120ms ease; }
 .map-country.is-empty { cursor: default; }
+.map-country.is-visited:not(.is-lived):not(.is-selected) {
+  stroke: var(--positive);
+  stroke-width: 1.25;
+  fill-opacity: 0.92;
+}
 .map-country:not(.is-empty):hover, .map-country:not(.is-empty):focus-visible {
   fill-opacity: 1;
   filter: brightness(1.08);
@@ -1956,108 +1969,19 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
 .bond-sub { font-size: 0.80rem; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bond-score { font-size: 0.88rem; flex-shrink: 0; }
 
-/* Top Opportunities Decision-Style Banner Strip (PT-62 / SA-68: pinned above center scroll) */
-.opp-panel-card {
-  flex-shrink: 0;
-  margin: 10px 24px 0;
-  padding: 8px 14px;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.opp-top-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 170px;
-  overflow-y: auto;
-}
-.opp-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.opp-panel-title-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.opp-count-badge {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.opp-head-tag {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent);
-  white-space: nowrap;
-}
-.opp-card, .branch-row {
+.branch-row {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 10px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.opp-card-head {
-  display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
-.opp-card-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.opp-card-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.opp-card-sub {
-  font-size: 0.79rem;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.branch-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
 .branch-row.active { border-color: var(--accent); background: var(--selected-bg); }
-.opp-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.opp-actions .cmd-primary {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-.opp-actions .icon-only {
-  min-width: 26px;
-  padding: 3px;
-  flex-shrink: 0;
-}
 
 /* Flat 32px Pure-White Bottom Footer & Flat 1px <kbd> Pills */
 .bottombar {
@@ -2143,7 +2067,7 @@ select.select-input {
 .note-textarea { width: 100%; resize: vertical; min-height: 88px; background: var(--surface-2); }
 .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--muted); font-weight: 500; }
 .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.form-stack { display: flex; flex-direction: column; gap: 10px; }
+.form-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .trade-ticket { background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
 
 /* Native Modals — Neutral Hairline Border, Pure White Header, Tinted Footer, Zero Double Scrollbars */
@@ -2821,6 +2745,14 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
 .notif-item.sev-error { border-left-color: var(--negative); background: var(--negative-bg); }
 .notif-item.sev-warning { border-left-color: var(--warning); background: var(--warning-bg); }
 .notif-item.sev-milestone { border-left-color: var(--positive); background: var(--positive-bg); }
+.notif-item.sev-opportunity { border-left-color: var(--accent); background: var(--surface); }
+.notif-opp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
 
 /* Application Main Menu Overlay (1:1 Stitch main_menu_save_load_light.html · UP-05 / PT-01 / SA-50) */
 html[data-boot-menu="1"] #main-menu-overlay.hidden {
@@ -3134,7 +3066,7 @@ html[data-boot-menu="1"] #main-menu-overlay .main-menu-shell {
 .chron-year-ms-badge { margin-left: 6px; font-size: 0.74rem; }
 
 /* 5A / 5B Shared Structural Grids, Info Tips & Studios */
-.card-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.card-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 .studio-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .studio-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .acq-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
@@ -3356,6 +3288,10 @@ html[data-boot-menu="1"] #main-menu-overlay .main-menu-shell {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+@container (max-width: 640px) {
+  .card-grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 960px) {

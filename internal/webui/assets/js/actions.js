@@ -71,6 +71,7 @@ import {
   renderSaveLoadModal,
   renderActiveProcesses,
   renderNotificationsDrawer,
+  setNotificationHandlers,
 } from './render_panels.js';
 import {
   renderLaunchModal,
@@ -95,12 +96,12 @@ const VISIBILITY_SUBTAB_MAP = [
   { key: 'money.balance', tab: 'money', sub: 'balance', sel: '[data-money-sub="balance"]' },
   { key: 'money.markets', tab: 'money', sub: 'markets', sel: '[data-money-sub="markets"]' },
   { key: 'money.businesses', tab: 'money', sub: 'businesses', sel: '[data-money-sub="businesses"]' },
+  { key: 'money.items', altKey: 'people.items', tab: 'money', sub: 'items', sel: '[data-money-sub="items"]' },
   { key: 'money.fo', tab: 'money', sub: 'fo', sel: '[data-money-sub="fo"]' },
   { key: 'world.remit', tab: 'world', sub: 'remit', sel: '[data-world-sub="remit"]' },
   { key: 'people.secrets', tab: 'people', sub: 'secrets', sel: '[data-people-sub="secrets"]' },
   { key: 'people.crime', tab: 'people', sub: 'crime', sel: '[data-people-sub="crime"]' },
   { key: 'people.civic', tab: 'people', sub: 'civic', sel: '[data-people-sub="civic"]' },
-  { key: 'people.items', tab: 'people', sub: 'items', sel: '[data-people-sub="items"]' },
   { key: 'people.legacy.estate', tab: 'people', sub: 'legacy', legacySub: 'estate', sel: '[data-legacy-sub="estate"]' },
   { key: 'people.legacy.retirement', tab: 'people', sub: 'legacy', legacySub: 'retirement', sel: '[data-legacy-sub="retirement"]' },
 ];
@@ -109,6 +110,9 @@ export function isPanelUnlocked(panelKey) {
   const vis = state.bundle && state.bundle.ui_visibility;
   if (!vis || !Array.isArray(vis.unlocked_panels)) return true;
   if (panelKey === 'people.crime' && state.contentFilter === 'classroom') return false;
+  if (panelKey === 'money.items' || panelKey === 'people.items') {
+    return vis.unlocked_panels.includes('money.items') || vis.unlocked_panels.includes('people.items');
+  }
   return vis.unlocked_panels.includes(panelKey);
 }
 
@@ -193,11 +197,11 @@ export function applyUIVisibility(vis) {
   const parentHasNew = { story: false, life: false, money: false, world: false, people: false };
   for (const entry of VISIBILITY_SUBTAB_MAP) {
     const isClassroomBlocked = entry.key === 'people.crime' && state.contentFilter === 'classroom';
-    const ok = unlocked.has(entry.key) && !isClassroomBlocked;
+    const ok = (unlocked.has(entry.key) || (entry.altKey && unlocked.has(entry.altKey))) && !isClassroomBlocked;
     const btn = document.querySelector(entry.sel);
     if (btn) {
       btn.classList.toggle('hidden', !ok);
-      const isNew = ok && newUnlocks.has(entry.key);
+      const isNew = ok && (newUnlocks.has(entry.key) || (entry.altKey && newUnlocks.has(entry.altKey)));
       setUnlockDot(btn, isNew);
       if (isNew) parentHasNew[entry.tab] = true;
     }
@@ -256,8 +260,13 @@ export function applyUIVisibility(vis) {
   }
   if (state.activeTab === 'money') {
     const curKey = `money.${state.moneySub}`;
-    if (!unlocked.has(curKey)) {
-      const firstOpen = ['cashflow', 'balance', 'markets', 'businesses', 'fo'].find((s) => unlocked.has(`money.${s}`));
+    const curUnlocked = state.moneySub === 'items'
+      ? (unlocked.has('money.items') || unlocked.has('people.items'))
+      : unlocked.has(curKey);
+    if (!curUnlocked) {
+      const firstOpen = ['cashflow', 'balance', 'markets', 'businesses', 'items', 'fo'].find((s) => (
+        s === 'items' ? (unlocked.has('money.items') || unlocked.has('people.items')) : unlocked.has(`money.${s}`)
+      ));
       if (firstOpen) state.moneySub = firstOpen;
     }
   }
@@ -269,7 +278,7 @@ export function applyUIVisibility(vis) {
   }
   if (state.activeTab === 'people') {
     const curKey = `people.${state.peopleSub}`;
-    if (['secrets', 'crime', 'civic', 'items'].includes(state.peopleSub) && (!unlocked.has(curKey) || (state.peopleSub === 'crime' && state.contentFilter === 'classroom'))) {
+    if (['secrets', 'crime', 'civic'].includes(state.peopleSub) && (!unlocked.has(curKey) || (state.peopleSub === 'crime' && state.contentFilter === 'classroom'))) {
       state.peopleSub = 'social';
     }
     if (state.peopleSub === 'legacy') {
@@ -771,7 +780,7 @@ function applyLocalizedChromeLabels() {
   setAriaSel('section.pane-center', ru ? 'Основная рабочая область' : 'Primary Workspace');
   setAriaSel('#primary-tablist', ru ? 'Разделы рабочей области' : 'Workspace Sections');
   setAriaSel('#minimized-decision-banner', ru ? 'Ожидающее решение' : 'Pending Decision');
-  setAriaSel('aside.pane-right', ru ? 'Состояние и возможности' : 'Diagnostics and Opportunities');
+  setAriaSel('aside.pane-right', ru ? 'Состояние и связи' : 'Diagnostics and Bonds');
   setAriaSel('#footer-hotkeys', ru ? 'Горячие клавиши' : 'Keyboard Shortcuts');
   setAriaSel('#in-progress-popover', ru ? 'Активные процессы' : 'In Progress');
   setAriaSel('#notif-drawer', ru ? 'Уведомления' : 'Notifications');
@@ -977,6 +986,7 @@ function applyLocalizedChromeLabels() {
   document.querySelectorAll('[data-notif-filter]').forEach((b) => {
     const f = b.dataset.notifFilter;
     if (f === 'all') b.textContent = ru ? 'Все' : 'All';
+    else if (f === 'opportunity') b.textContent = t('notif.filter_opp');
     else if (f === 'milestone') b.textContent = ru ? 'Вехи' : 'Milestones';
     else if (f === 'error') b.textContent = ru ? 'Важное' : 'Alerts';
   });
@@ -1190,6 +1200,7 @@ function applyLocalizedChromeLabels() {
     '[data-money-sub="balance"]': 'sub.balance',
     '[data-money-sub="markets"]': 'sub.markets',
     '[data-money-sub="businesses"]': 'sub.businesses',
+    '[data-money-sub="items"]': 'sub.items',
     '[data-money-sub="fo"]': 'sub.fo',
     '[data-world-sub="map"]': 'sub.map',
     '[data-world-sub="news"]': 'sub.world_news',
@@ -1199,7 +1210,6 @@ function applyLocalizedChromeLabels() {
     '[data-people-sub="secrets"]': 'sub.secrets',
     '[data-people-sub="crime"]': 'sub.crime',
     '[data-people-sub="civic"]': 'sub.civic',
-    '[data-people-sub="items"]': 'sub.items',
     '[data-people-sub="legacy"]': 'sub.legacy',
     '[data-legacy-sub="estate"]': 'sub.legacy_estate',
     '[data-legacy-sub="hof"]': 'sub.legacy_hof',
@@ -1299,8 +1309,12 @@ export function renderAll(opts = {}) {
   renderPlannedQueue(b.planned_actions || [], {
     onCancel: (id) => cancelQueuedAction(id),
   });
+  setNotificationHandlers({ onOppAction: handleOpportunityAction, onReopenDecision: reopenInterrupt });
   if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
-    renderNotificationsDrawer(state.notifications, state.notifFilter);
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      onOppAction: handleOpportunityAction,
+      onReopenDecision: reopenInterrupt,
+    });
   }
   audioEngine.updateSimState({ ageYears: ov.age_years, alive: ov.alive, stress: ov.stress, iso3: ov.country_iso3 });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed || 1}x`;
@@ -1388,6 +1402,8 @@ export function renderAll(opts = {}) {
       loans: state.domainViews.loans,
       markets_ext: state.domainViews.markets_ext,
       businesses: state.domainViews.businesses,
+      items: state.domainViews.items,
+      garage: state.domainViews.garage,
       fo: state.domainViews.fo,
       ledger: state.domainViews.ledger,
       planner_visa: state.domainViews.planner_visa,
@@ -1571,8 +1587,8 @@ export async function selectTradeMarket(m) {
 
 export async function handleOpportunityAction(act, oppId) {
   if (act === 'accept') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'full' });
-  else if (act === 'pin') await applyCommand('pin_opportunity', { opportunity_id: oppId });
-  else if (act === 'dismiss') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' });
+  else if (act === 'pin') await applyCommand('pin_opportunity', { opportunity_id: oppId }, { immediate: true });
+  else if (act === 'dismiss') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' }, { immediate: true });
 }
 
 async function safeRPC(method, params) {
@@ -1741,12 +1757,13 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
 export async function hydrateMoneySub(sub = state.moneySub) {
   if (!isPanelUnlocked('money')) return;
   if (!isPanelUnlocked(`money.${sub}`)) {
-    const fallback = ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger'].find((s) => isPanelUnlocked(`money.${s}`));
+    const fallback = ['cashflow', 'balance', 'markets', 'businesses', 'items', 'fo', 'planners', 'ledger'].find((s) => isPanelUnlocked(`money.${s}`));
     if (!fallback) return;
     sub = fallback;
   }
   state.moneySub = sub;
-  markPanelsSeen(['money', `money.${sub}`]);
+  if (sub === 'items') markPanelsSeen(['money', 'money.items', 'people.items']);
+  else markPanelsSeen(['money', `money.${sub}`]);
   const p = { lang: state.lang };
   if (sub === 'cashflow') {
     const [cf, tx] = await Promise.all([safeRPC('query.cashflow', p), safeRPC('query.tax_breakdown', p)]);
@@ -1783,7 +1800,14 @@ export async function hydrateMoneySub(sub = state.moneySub) {
     state.domainViews.markets_ext = ext;
     state.dirty.markets = false;
   } else if (sub === 'businesses') state.domainViews.businesses = await safeRPC('query.businesses', p);
-  else if (sub === 'fo') state.domainViews.fo = await safeRPC('query.family_office', p);
+  else if (sub === 'items') {
+    const [it, gar] = await Promise.all([
+      safeRPC('query.items', p),
+      safeRPC('query.garage', p),
+    ]);
+    state.domainViews.items = it;
+    state.domainViews.garage = gar;
+  } else if (sub === 'fo') state.domainViews.fo = await safeRPC('query.family_office', p);
   else if (sub === 'ledger') state.domainViews.ledger = await safeRPC('query.sfc_ledger', p);
   else if (sub === 'planners') {
     const pSub = state.plannerSub || 'visa';
@@ -1804,20 +1828,22 @@ export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
   if (sub === 'remit') markPanelsSeen(['world.remit']);
   const p = { lang: state.lang };
   if (sub === 'map') {
+    const worldDirty = Boolean(state.dirty.world);
     const reqs = [];
-    if (!state.worldCountries || state.dirty.world) {
-      reqs.push(safeRPC('query.world_map', p).then((wm) => { state.worldCountries = wm; state.dirty.world = false; }));
+    if (!state.worldCountries || worldDirty) {
+      reqs.push(safeRPC('query.world_map', p).then((wm) => { state.worldCountries = wm; }));
     }
-    if (!state.domainViews.migration_arcs || state.dirty.world) {
+    if (!state.domainViews.migration_arcs || worldDirty) {
       reqs.push(safeRPC('query.migration_arcs', p).then((ma) => { state.domainViews.migration_arcs = ma; }));
     }
     if (!state.domainViews.geo) {
       reqs.push(safeRPC('query.geopolitics', p).then((g) => { state.domainViews.geo = g; }));
     }
-    if (!state.domainViews.mobility) {
+    if (!state.domainViews.mobility || worldDirty) {
       reqs.push(safeRPC('query.mobility', { lang: state.lang, target_iso3: isoOverride || state.mapSelectedIso || '' }).then((mb) => { state.domainViews.mobility = mb; }));
     }
     if (reqs.length) await Promise.all(reqs);
+    state.dirty.world = false;
   } else if (sub === 'news') {
     const [wn, geo] = await Promise.all([safeRPC('query.world_news', p), safeRPC('query.geopolitics', p)]);
     state.domainViews.world_news = wn;
@@ -1982,17 +2008,21 @@ export async function previewSelectedCommand() {
   }
 }
 
-// PT-29: Major time-consuming / multi-month gameplay commands route through sim.queue_action when paused!
-const PAUSED_QUEUEABLE_COMMANDS = new Set([
-  'relocate',
-  'promote_and_relocate',
-  'change_housing',
-  'take_mortgage',
-  'sell_property',
-  'switch_alternative_dwelling',
-  'apply_visa',
-  'take_vacation',
-  'enroll_education',
+// ZERO instantaneous gameplay actions (v3.2.1): ONLY meta/control/interrupt commands execute immediately;
+// EVERY gameplay/world-mutating command routes through sim.queue_action (both paused and playing).
+const IMMEDIATE_META_COMMANDS = new Set([
+  'resolve_interrupt',
+  'toggle_autopilot',
+  'set_focus',
+  'set_cadence',
+  'pass_to_heir',
+  'switch_actor',
+  'toggle_star_chronicle',
+  'add_journal_note',
+  'pin_memory_anchor',
+  'set_nickname_epitaph',
+  'pin_opportunity',
+  '__save_prefs__',
 ]);
 
 export async function queuePlannedAction(type, payload, opts = {}) {
@@ -2028,7 +2058,7 @@ export async function queuePlannedAction(type, payload, opts = {}) {
     }
     const errMsg = formatRPCError(e, state.lang);
     state.lastCommandError = errMsg;
-    showToast(errMsg, true);
+    if (!opts.silentToast) showToast(errMsg, true);
     return false;
   }
 }
@@ -2067,7 +2097,12 @@ export async function applyCommand(type, payload, opts = {}) {
     renderAll({ forceCenter: true });
     return true;
   }
-  if (opts.queue === true || (!state.playing && !opts.immediate && PAUSED_QUEUEABLE_COMMANDS.has(type))) {
+  const isImmediate = Boolean(
+    opts.immediate === true
+    || IMMEDIATE_META_COMMANDS.has(type)
+    || String(type || '').startsWith('sandbox_'),
+  );
+  if (opts.queue === true || !isImmediate) {
     const queued = await queuePlannedAction(type, payload, opts);
     if (queued !== null) return queued;
   }
@@ -2090,6 +2125,12 @@ export async function applyCommand(type, payload, opts = {}) {
         throw e;
       }
     }
+    if (res && res.ok === false) {
+      const errMsg = (res.error_text && String(res.error_text)) || (state.lang === 'ru' ? 'Не удалось выполнить действие.' : 'Action could not be completed.');
+      state.lastCommandError = errMsg;
+      if (!opts.silentToast) showToast(errMsg, true);
+      return false;
+    }
     state.headSeq = res.new_seq ?? res.head_seq ?? state.headSeq;
     markTabsDirty();
     if (!opts.skipRefresh) {
@@ -2107,7 +2148,7 @@ export async function applyCommand(type, payload, opts = {}) {
   } catch (e) {
     const errMsg = formatRPCError(e, state.lang);
     state.lastCommandError = errMsg;
-    showToast(errMsg, true);
+    if (!opts.silentToast) showToast(errMsg, true);
     return false;
   }
 }
@@ -2151,12 +2192,26 @@ export function minimizeInterrupt() {
   const dlg = $('dlg-interrupt');
   if (dlg && dlg.open) dlg.close();
   renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
+  updateNotificationBadge();
+  if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      onOppAction: handleOpportunityAction,
+      onReopenDecision: reopenInterrupt,
+    });
+  }
 }
 
 export function reopenInterrupt() {
   state.minimizedInterruptId = '';
   const intrs = (state.bundle && state.bundle.interrupts) || [];
   renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
+  updateNotificationBadge();
+  if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      onOppAction: handleOpportunityAction,
+      onReopenDecision: reopenInterrupt,
+    });
+  }
 }
 
 let resolveInterruptInFlight = false;
@@ -2493,6 +2548,10 @@ export function switchCenterTab(tab, subOverride = '') {
   if (LEGACY_TAB_MAP[tab]) {
     [targetTab, sub] = LEGACY_TAB_MAP[tab];
     if (subOverride) sub = subOverride;
+  }
+  if (targetTab === 'people' && sub === 'items') {
+    targetTab = 'money';
+    sub = 'items';
   }
   if (!['story', 'life', 'money', 'world', 'people'].includes(targetTab)) targetTab = 'story';
   state.activeTab = targetTab;
@@ -3411,9 +3470,13 @@ export function navigateRouteTab(routeStr) {
   const raw = String(routeStr || '').trim();
   if (!raw) return;
   const parts = raw.split(/[:./]/).filter(Boolean);
-  const tab = parts[0] || 'story';
-  const sub = parts[1] || '';
+  let tab = parts[0] || 'story';
+  let sub = parts[1] || '';
   const tertiary = parts[2] || '';
+  if (tab === 'people' && sub === 'items') {
+    tab = 'money';
+    sub = 'items';
+  }
   if ((tab === 'money' || tab === 'world') && sub === 'planners' && tertiary) state.plannerSub = tertiary;
   if (tab === 'people' && sub === 'legacy' && tertiary) state.legacySub = tertiary;
   switchCenterTab(tab, sub);
@@ -3534,7 +3597,7 @@ const INTENT_ROUTES = {
   open_housing_modal: 'life:housing',
   open_credit_modal: 'money:balance',
   open_mortgage_modal: 'life:housing',
-  open_items_shop: 'people:items',
+  open_items_shop: 'money:items',
   retirement: 'people:legacy:retirement',
   open_global_search: 'world:map',
   open_mobility_modal: 'world:map',
@@ -3654,6 +3717,9 @@ export function openNotificationsDrawer() {
   if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
   if (opening) {
     markAllNotificationsRead();
-    renderNotificationsDrawer(state.notifications, state.notifFilter);
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      onOppAction: handleOpportunityAction,
+      onReopenDecision: reopenInterrupt,
+    });
   }
 }

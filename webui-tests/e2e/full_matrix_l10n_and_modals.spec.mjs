@@ -99,6 +99,12 @@ async function sweepAllTabs(page, lang, vpLabel) {
     }
     await check(`Money/${sub}`);
   }
+  const itemsBtn = page.locator('[data-money-sub="items"]');
+  if (await itemsBtn.isVisible()) {
+    await itemsBtn.click();
+    await expect(page.locator('#money-content .card').first()).toBeVisible({ timeout: 10_000 });
+    await check('Money/Items');
+  }
   const foBtn = page.locator('[data-money-sub="fo"]');
   if (await foBtn.isVisible()) {
     await foBtn.click();
@@ -158,10 +164,6 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#civic-ladder-table')).toBeVisible({ timeout: 10_000 });
   await check('People/Civic');
-
-  await page.locator('[data-people-sub="items"]').click();
-  await expect(page.locator('#people-content .card').first()).toBeVisible({ timeout: 10_000 });
-  await check('People/Items');
 
   await page.locator('[data-people-sub="legacy"]').click();
   await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 10_000 });

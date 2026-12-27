@@ -1,6 +1,6 @@
 /* Birthseed Editorial-Analytics Workstation Entry Point */
 
-import { state, $, showToast, setTheme, applyFontScale } from './state.js';
+import { state, $, showToast, setTheme, applyFontScale, updateNotificationBadge } from './state.js';
 import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
 import { rpc, connectWS, setPushHandler, setReconnectHandler } from './rpc.js';
 import { bindInfoPopovers, submitModalCommand, setModalError } from './ui_kit.js';
@@ -491,6 +491,7 @@ function wireEvents() {
     $('btn-notif-clear').addEventListener('click', () => {
       state.notifications = [];
       state.unreadNotifications = 0;
+      updateNotificationBadge();
       renderNotificationsDrawer(state.notifications, state.notifFilter);
     });
   }

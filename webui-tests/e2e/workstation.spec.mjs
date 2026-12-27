@@ -127,6 +127,8 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await expect(page.locator('#markets-full-table table tbody tr').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-money-sub="businesses"]').click();
     await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 10_000 });
+    await page.locator('[data-money-sub="items"]').click();
+    await expect(page.locator('#money-content .card').first()).toBeVisible({ timeout: 10_000 });
 
     // Group 4: World -> Unified World Atlas (186-Country Vector Map), World News (Planners retired per PT-64)
     await page.locator('#tab-world').click();
@@ -146,8 +148,6 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.24.0)', () => {
     await page.locator('#btn-toggle-politics-career').click();
     await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#civic-ladder-table')).toBeVisible({ timeout: 10_000 });
-    await page.locator('[data-people-sub="items"]').click();
-    await expect(page.locator('#people-content .card').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="legacy"]').click();
     await expect(page.locator('#people-content')).toContainText('Heirship Regime', { timeout: 10_000 });
     await page.locator('[data-legacy-sub="hof"]').click();

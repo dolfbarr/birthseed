@@ -266,8 +266,10 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await page.locator('#btn-toggle-politics-career').click();
       await expect(page.locator('#civic-parties-table')).toBeVisible({ timeout: 10_000 });
 
-      await page.locator('[data-people-sub="items"]').click();
-      await expect(page.locator('#people-content')).not.toBeEmpty({ timeout: 8_000 });
+      await page.locator('#tab-money').click();
+      await page.locator('[data-money-sub="items"]').click();
+      await expect(page.locator('#money-content')).not.toBeEmpty({ timeout: 8_000 });
+      await page.locator('#tab-people').click();
 
       await page.locator('[data-people-sub="legacy"]').click();
       const willBtn = page.locator('#btn-open-will-modal');

@@ -544,7 +544,7 @@ test('actions.js covers all 47-intent routes, business launch/levers/capital, pe
 
   assert.ok(rpcLog.some((r) => r.method === 'query.sfc_ledger'));
   assert.ok(rpcLog.some((r) => r.method === 'query.social_person_detail'));
-  assert.ok(rpcLog.some((r) => r.method === 'sim.apply' && r.params && r.params.type === 'start_business'));
-  assert.ok(rpcLog.some((r) => r.method === 'sim.apply' && r.params && r.params.type === 'set_business_levers'));
-  assert.ok(rpcLog.some((r) => r.method === 'sim.apply' && r.params && r.params.type === 'inject_business_capital'));
+  assert.ok(rpcLog.some((r) => r.method === 'sim.queue_action' && r.params && r.params.type === 'start_business'));
+  assert.ok(rpcLog.some((r) => r.method === 'sim.queue_action' && r.params && r.params.type === 'set_business_levers'));
+  assert.ok(rpcLog.some((r) => r.method === 'sim.queue_action' && r.params && r.params.type === 'inject_business_capital'));
 });

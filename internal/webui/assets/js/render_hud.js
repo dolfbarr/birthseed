@@ -651,6 +651,17 @@ export function renderVitalsModal(vs, ov, onApply) {
           return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span></div>`;
         }).join('') + `<div class="kv-row divider-top"><strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong><span class="num bold accent">${bwTotal}</span></div>`
       : `<div class="muted small-note">${esc(ru ? 'База 100 ± бонус силы воли (1.5 за очко от 10) − штрафы здоровья.' : 'Base 100 ± Willpower bonus (1.5 per point from 10) − health penalties.')}</div>`;
+    const bwContribs = (bwBar && Array.isArray(bwBar.contributors)) ? bwBar.contributors : [];
+    const bwRowsHTML = bwContribs.length
+      ? bwContribs.map((d) => {
+          const val = Number(d.delta ?? d.value ?? 0);
+          const lbl = cleanLabel(d.label || d.name || d.title, (d.label && d.label.key) || d.category || d.id);
+          const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${Math.round(val)}`;
+          const cls = val > 0 ? 'warn' : val < 0 ? 'pos' : 'muted';
+          return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${esc(valTxt)}</span></div>`;
+        }).join('') + `<div class="kv-row divider-top"><strong>${esc(ru ? 'Итого текущая нагрузка' : 'Total Current Load')}</strong><span class="num bold accent">${bwUsed}/${bwTotal}</span></div>`
+      : `<div class="muted small-note">${esc(ru ? 'Нет активных затрат нагрузки.' : 'No active monthly load commitments.')}</div>`;
+    const effDrivers = (vs && Array.isArray(vs.efficiency_drivers)) ? vs.efficiency_drivers : [];
     body.innerHTML = `
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div></div>
@@ -662,8 +673,12 @@ export function renderVitalsModal(vs, ov, onApply) {
         ${capRowsHTML}
       </div>
       <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Текущие затраты нагрузки и эффективность' : 'Current Load & Efficiency Breakdown')}</div>
-        ${renderDriverList((vs && vs.efficiency_drivers) || (bwBar && bwBar.contributors), ru ? 'Нагрузка в пределах нормы.' : 'Monthly load is within healthy capacity.')}
+        <div class="section-title">${esc(ru ? 'Текущие затраты нагрузки' : 'Current Load Breakdown')}</div>
+        ${bwRowsHTML}
+      </div>
+      <div class="sub-card">
+        <div class="section-title">${esc(ru ? 'Факторы эффективности' : 'Efficiency Factors')}</div>
+        ${renderDriverList(effDrivers, ru ? 'Эффективность в пределах нормы.' : 'Efficiency is within healthy range.')}
       </div>`;
     return;
   }
