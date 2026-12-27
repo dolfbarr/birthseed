@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -129,6 +129,27 @@ storybook-build:
 
 check-storybook:
 	node scripts/check_storybook_coverage.mjs
+
+test-property:
+	$(GO) test -race -v ./internal/kernel ./internal/domain/modern ./internal/sim -run ^TestProperty
+	npm --prefix webui-tests run test:property
+
+mutate-all:
+	$(GO) run ./tools/muttest --all --workers 4 --report-md docs/engineering/MUTATION_TESTING_BASELINE.md
+	node scripts/run_js_mutation.mjs --all
+
+mutate-diff:
+	$(GO) run ./tools/muttest --diff HEAD~1
+	node scripts/run_js_mutation.mjs --diff HEAD~1
+
+test-visual:
+	npm --prefix webui-tests run test:visual
+
+test-visual-update:
+	npm --prefix webui-tests run test:visual:update
+
+test-a11y-storybook:
+	npm --prefix webui-tests run test:a11y:storybook
 
 build-css:
 	npm --prefix design run build:css

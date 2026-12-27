@@ -181,9 +181,11 @@ func TestPropertyLedgerDoubleEntryConservation(t *testing.T) {
 func TestPropertyFormatMoneyInvariants(t *testing.T) {
 	t.Parallel()
 
+	zeroDecSyms := map[string]bool{"¥": true, "₩": true, "Rp": true, "₫": true}
+
 	rapid.Check(t, func(rt *rapid.T) {
 		a := Amount(rapid.Int64().Draw(rt, "amount"))
-		sym := rapid.SampledFrom([]string{"$", "€", "£", "¥", "₽", "CHF ", ""}).Draw(rt, "symbol")
+		sym := rapid.SampledFrom([]string{"$", "€", "£", "¥", "₩", "Rp", "₫", "₽", "CHF ", ""}).Draw(rt, "symbol")
 
 		out := FormatMoney(a, sym)
 		if out == "" {
@@ -193,8 +195,37 @@ func TestPropertyFormatMoneyInvariants(t *testing.T) {
 			rt.Fatalf("FormatMoney(%d, %q) emitted non-finite token: %q", a, sym, out)
 		}
 
-		// Sign preservation.
+		wantAbs := new(big.Int).Abs(big.NewInt(int64(a)))
+		isZeroDec := zeroDecSyms[strings.TrimSpace(sym)]
+
+		// Sign preservation (zero-decimal currencies suppress "-0" when rounded magnitude is 0).
 		hasMinus := strings.HasPrefix(out, "-")
+		if isZeroDec {
+			wantWhole := new(big.Int).Add(wantAbs, big.NewInt(50))
+			wantWhole.Div(wantWhole, big.NewInt(100))
+			wantNeg := a < 0 && wantWhole.Sign() > 0
+			if hasMinus != wantNeg {
+				rt.Fatalf("FormatMoney(%d, %q) = %q sign mismatch (want neg=%v)", a, sym, out, wantNeg)
+			}
+			rest := strings.TrimPrefix(out, "-")
+			if !strings.HasPrefix(rest, sym) {
+				rt.Fatalf("FormatMoney(%d, %q) = %q missing symbol prefix %q", a, sym, out, sym)
+			}
+			numPart := strings.TrimPrefix(rest, sym)
+			if strings.ContainsRune(numPart, '.') {
+				rt.Fatalf("FormatMoney(%d, %q) = %q unexpected decimal point for zero-decimal currency", a, sym, out)
+			}
+			digits := strings.ReplaceAll(numPart, ",", "")
+			parsed, ok := new(big.Int).SetString(digits, 10)
+			if !ok {
+				rt.Fatalf("FormatMoney(%d, %q) = %q unparseable digits %q", a, sym, out, digits)
+			}
+			if parsed.Cmp(wantWhole) != 0 {
+				rt.Fatalf("FormatMoney(%d, %q) = %q parsed whole %s != %s", a, sym, out, parsed.String(), wantWhole.String())
+			}
+			return
+		}
+
 		if (a < 0) != hasMinus {
 			rt.Fatalf("FormatMoney(%d, %q) = %q sign mismatch (want neg=%v)", a, sym, out, a < 0)
 		}
@@ -219,7 +250,6 @@ func TestPropertyFormatMoneyInvariants(t *testing.T) {
 		if !ok {
 			rt.Fatalf("FormatMoney(%d, %q) = %q unparseable digits %q", a, sym, out, digits)
 		}
-		wantAbs := new(big.Int).Abs(big.NewInt(int64(a)))
 		if parsed.Cmp(wantAbs) != 0 {
 			rt.Fatalf("FormatMoney(%d, %q) = %q parsed magnitude %s != %s", a, sym, out, parsed.String(), wantAbs.String())
 		}

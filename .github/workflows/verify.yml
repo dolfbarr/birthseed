@@ -250,7 +250,7 @@ jobs:
           if-no-files-found: error
 
   test-tools-misc:
-    name: Race Tests & Coverage (Ingest & Tuishot)
+    name: Race Tests & Coverage (Ingest, Muttest, Tuishot & Wiregen)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [lint]
@@ -268,6 +268,7 @@ jobs:
           -coverprofile=coverage-tools-misc.out
           ./tools/gen_golden/...
           ./tools/ingest/...
+          ./tools/muttest/...
           ./tools/tuishot/...
           ./tools/wiregen/...
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -393,11 +394,13 @@ jobs:
           mkdir -p bin /tmp/pw-data
           CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
           npm --prefix webui-tests install --no-audit --no-fund
+          npm --prefix webui-tests run test:property
           npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
           npm --prefix design install --no-audit --no-fund
           npm --prefix design run check:css
           npx --prefix webui-tests tsc -p sdk/ts/tsconfig.json --noEmit
           npx --prefix webui-tests playwright install --with-deps chromium
+          npm --prefix webui-tests run test:a11y:storybook
           ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &
           SRV_PID=$!
           python3 -m http.server 17778 --bind 127.0.0.1 --directory site >/tmp/pw-site.log 2>&1 &

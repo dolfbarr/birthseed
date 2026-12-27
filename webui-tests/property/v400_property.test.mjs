@@ -173,11 +173,17 @@ test('property: formatMoney/formatCompactMoney/convertReserveDeltaToDisplay hand
 });
 
 test('property: enum, duration, typology, meter, and deflator formatters maintain strict invariants', () => {
+  // Explicit Object.prototype pollution/lookup guard (verified fixed with Object.hasOwn in i18n_ui.js).
+  for (const protoKey of ['toString', 'valueOf', 'constructor', 'hasOwnProperty', '__proto__']) {
+    const res = humanizeEnum(protoKey);
+    assert.equal(typeof res, 'string', `humanizeEnum(${protoKey}) must return string, got ${typeof res}`);
+    assert.ok(res.length > 0);
+  }
+  assert.equal(humanizeEnum('toString'), 'ToString');
+
   fc.assert(
     fc.property(
-      // Exclude Object.prototype keys (e.g. "toString"): fast-check surfaced that ENUM_FALLBACKS[lang][clean]
-      // currently hits Object.prototype methods; tracked for follow-up Object.hasOwn hardening in i18n_ui.js.
-      fc.string({ maxLength: 40 }).filter((s) => !(s in Object.prototype)),
+      fc.string({ maxLength: 40 }),
       fc.double({ min: -1000, max: 10000, noNaN: false }),
       fc.double({ min: -100, max: 100, noNaN: false }),
       fc.constantFrom('en', 'ru'),
