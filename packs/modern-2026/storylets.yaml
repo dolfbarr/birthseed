@@ -5819,6 +5819,7 @@ storylets:
     require_minor_child: true
     min_child_age: 4
     max_child_age: 16
+    required_tags: ["has_multiple_children"]
     weight: 0.16
     choices:
       - id: "mediate_fairly"
@@ -5886,6 +5887,7 @@ storylets:
     cooldown_ticks: 60
     min_age: 68
     allow_retired: true
+    required_tags: ["owns_primary_home"]
     weight: 0.08
     choices:
       - id: "sort_family_keepsakes"
@@ -5912,6 +5914,7 @@ storylets:
     min_age: 62
     allow_retired: true
     require_has_children: true
+    required_tags: ["has_living_grandchild"]
     weight: 0.18
     choices:
       - id: "share_stories"

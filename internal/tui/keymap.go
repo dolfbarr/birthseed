@@ -13,7 +13,7 @@ var cyrillicToQWERTY = map[rune]rune{
 	'ф': 'a', 'ы': 's', 'в': 'd', 'а': 'f', 'п': 'g', 'р': 'h', 'о': 'j', 'л': 'k', 'д': 'l',
 	'х': '[', 'ъ': ']',
 	'Х': '[', 'Ъ': ']',
-	'ж': ':', 'Ж': ':',
+	'ж': ';', 'Ж': ':',
 	'э': '\'', 'Э': '\'',
 	'ё': '`', 'Ё': '~',
 	'я': 'z', 'ч': 'x', 'с': 'c', 'м': 'v', 'и': 'b', 'т': 'n', 'ь': 'm', 'б': ',',
@@ -21,6 +21,19 @@ var cyrillicToQWERTY = map[rune]rune{
 	'Ф': 'A', 'Ы': 'S', 'В': 'D', 'А': 'F', 'П': 'G', 'Р': 'H', 'О': 'J', 'Л': 'K', 'Д': 'L',
 	'Я': 'Z', 'Ч': 'X', 'С': 'C', 'М': 'V', 'И': 'B', 'Т': 'N', 'Ь': 'M', 'Б': ',',
 	'ю': '.', 'Ю': '.',
+}
+
+// NormalizeKeyForLang behaves like NormalizeKey while disambiguating the Russian ЙЦУКЕН
+// physical '/' key (which emits '.') from the physical '.' key (which emits 'ю'/'Ю').
+// In RU mode: physical '/' ('.') maps to "/" (Actions Hub), and 'ю'/'Ю' maps to "." (+1 turn).
+// In EN mode: '/' maps to "/" and '.' maps to ".".
+func NormalizeKeyForLang(msg tea.KeyMsg, lang string) string {
+	if strings.EqualFold(strings.TrimSpace(lang), "ru") && msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && !msg.Alt {
+		if msg.Runes[0] == '.' {
+			return "/"
+		}
+	}
+	return NormalizeKey(msg)
 }
 
 // NormalizeKey translates Russian ЙЦУКЕН letter keys to canonical lowercase QWERTY command keys

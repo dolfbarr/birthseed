@@ -1379,9 +1379,12 @@ func (h *toggleGamblingSelfExclusionHandler) Plan(state *kernel.WorldState, payl
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 	months := p.Months
 	if months <= 0 {

@@ -1,7 +1,7 @@
 /* Center Workspace Renderers: Focused Interrupt Modal, Story, Life, Money, World, People & Power, Death Succession */
 
 import { state, UI_COPY, $, isLightTheme, updateNotificationBadge } from './state.js';
-import { formatMoney, formatBigIntMinor, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from './format.js';
+import { formatMoney, formatBigIntMinor, formatReserveDeltaMinor, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
@@ -39,6 +39,7 @@ import {
   confirmDialog,
   infoPopover,
   resolveText,
+  ensureModalDialog,
   submitModalCommand,
   renderPreviewSummaryHTML,
   openAmountPickerModal,
@@ -821,6 +822,7 @@ export function renderTradeTicket(onApply) {
 export function openAutoInvestModal(onApply) {
   const dlg = $('dlg-auto-invest');
   const body = $('auto-invest-modal-body');
+  const foot = $('auto-invest-modal-foot');
   const titleEl = $('dlg-auto-invest-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
@@ -830,6 +832,9 @@ export function openAutoInvestModal(onApply) {
   const aiRes = Number(state.autoInvestReserveMonths || 6);
   if (titleEl) titleEl.textContent = ru ? 'Автоинвестирование (DCA)' : 'Automated Monthly Investing (DCA)';
 
+  const aiFootHTML = `
+        <button class="cmd-btn" data-close="dlg-auto-invest" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${icon('check', 'ico-xs')} ${esc(ru ? 'Сохранить правило' : 'Save Rule')}</button>`;
   body.innerHTML = `
     <div id="ai-modal-error" class="modal-inline-error hidden" role="alert"></div>
     <div class="muted small-note">${esc(ru
@@ -863,16 +868,15 @@ export function openAutoInvestModal(onApply) {
           </select>
         </label>
       </div>
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-auto-invest" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${icon('check', 'ico-xs')} ${esc(ru ? 'Сохранить правило' : 'Save Rule')}</button>
-      </div>
+      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${aiFootHTML}</div>`}
     </div>`;
+  if (foot) foot.innerHTML = aiFootHTML;
+  const footScope = foot || body;
 
-  const closeBtn = body.querySelector('[data-close="dlg-auto-invest"]');
+  const closeBtn = footScope.querySelector('[data-close="dlg-auto-invest"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
   const errEl = body.querySelector('#ai-modal-error');
-  const saveAIBtn = body.querySelector('#btn-ai-save');
+  const saveAIBtn = footScope.querySelector('#btn-ai-save');
   if (saveAIBtn && onApply) {
     saveAIBtn.addEventListener('click', async () => {
       const mode = (body.querySelector('#ai-mode-sel') && body.querySelector('#ai-mode-sel').value) || 'off';
@@ -1065,6 +1069,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
 export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   const dlg = $('dlg-education-enroll');
   const body = $('edu-enroll-modal-body');
+  const foot = $('edu-enroll-modal-foot');
   const titleEl = $('dlg-edu-enroll-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
@@ -1116,6 +1121,16 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   const isForeignTarget = Boolean(selCountry && eduMeta.country_iso3 && String(selCountry).toUpperCase() !== String(eduMeta.country_iso3).toUpperCase());
   const targetCountryName = resolveCountryName(selCountry || eduMeta.country_iso3, ru ? 'Дома' : 'Home');
 
+  const eduSummaryHTML = `
+        <div class="small-note">
+          <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
+          ${selUni ? ` · ${esc(selUni.cost_text || '')} · ${esc(selUni.payoff_line || '')}` : (selDegObj ? ` · ${esc(selDegObj.tuition_text || '')}` : '')}
+          ${selDegObj && selDegObj.eligible === false && selDegObj.prereq_text ? ` · <span class="warn">${esc(selDegObj.prereq_text)}</span>` : ''}
+        </div>
+        <div class="footer-btn-group">
+          <button class="cmd-btn" data-close="dlg-education-enroll" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-edu-enroll-submit" class="cmd-btn cmd-primary" ${selDegObj && selDegObj.eligible !== false ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
+        </div>`;
   body.innerHTML = `
     <div id="education-enrollment-studio" class="form-stack">
       <div class="section-header-row">
@@ -1176,18 +1191,10 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
         <div class="form-stack">${ineligibleDegrees.map((d) => `<div class="kv-row"><span class="muted">${esc(resolveText(d.label, d.tier))}</span><span class="small-note warn">${esc(d.prereq_text || (ru ? 'Требуется предыдущая степень' : 'Requires prior degree'))}</span></div>`).join('')}</div>
       </details>` : ''}
       <div id="edu-enroll-error" class="modal-inline-error hidden" role="alert"></div>
-      <div class="edu-summary-bar">
-        <div class="small-note">
-          <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
-          ${selUni ? ` · ${esc(selUni.cost_text || '')} · ${esc(selUni.payoff_line || '')}` : (selDegObj ? ` · ${esc(selDegObj.tuition_text || '')}` : '')}
-          ${selDegObj && selDegObj.eligible === false && selDegObj.prereq_text ? ` · <span class="warn">${esc(selDegObj.prereq_text)}</span>` : ''}
-        </div>
-        <div class="action-row">
-          <button class="cmd-btn" data-close="dlg-education-enroll" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-edu-enroll-submit" class="cmd-btn cmd-primary" ${selDegObj && selDegObj.eligible !== false ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
-        </div>
-      </div>
+      ${foot ? '' : `<div class="edu-summary-bar">${eduSummaryHTML}</div>`}
     </div>`;
+  if (foot) foot.innerHTML = eduSummaryHTML;
+  const footScope = foot || body;
 
   const degSel = body.querySelector('#edu-deg-select');
   const majSel = body.querySelector('#edu-major-select');
@@ -1197,7 +1204,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   const paySel = body.querySelector('#edu-payment-select');
   const resetHomeBtn = body.querySelector('#btn-edu-reset-home');
   const openAtlasBtn = body.querySelector('#btn-edu-open-atlas');
-  const closeEduBtn = body.querySelector('[data-close="dlg-education-enroll"]');
+  const closeEduBtn = footScope.querySelector('[data-close="dlg-education-enroll"]');
   if (closeEduBtn) closeEduBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
 
   const rehydrateModal = async (patch) => {
@@ -1222,7 +1229,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
   if (paySel) paySel.addEventListener('change', () => { state.eduDraft = { ...(state.eduDraft || {}), paymentMode: paySel.value }; });
 
   const eduErrEl = body.querySelector('#edu-enroll-error');
-  const submitBtn = body.querySelector('#btn-edu-enroll-submit');
+  const submitBtn = footScope.querySelector('#btn-edu-enroll-submit');
   if (submitBtn && onApply) {
     submitBtn.addEventListener('click', async () => {
       const payMode = (paySel && paySel.value) || 'cash';
@@ -1256,6 +1263,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
 export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshPropertyQuote) {
   const dlg = $('dlg-property-buy');
   const body = $('property-buy-modal-body');
+  const foot = $('property-buy-modal-foot');
   const titleEl = $('dlg-property-buy-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
@@ -1339,13 +1347,14 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
             : ''}
         ${pqMeta.est_monthly_rent_text ? `<span class="muted small-note">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
       </div>` : ''}
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-        <span></span>
-      </div>
+      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
     </div>`;
+  if (foot) {
+    foot.innerHTML = `<button class="cmd-btn" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+  }
+  const footScope = foot || body;
 
-  const pqCloseBtn = body.querySelector('[data-close="dlg-property-buy"]');
+  const pqCloseBtn = footScope.querySelector('[data-close="dlg-property-buy"]');
   if (pqCloseBtn) pqCloseBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
   const pqErrEl = body.querySelector('#prop-buy-error');
   const pqCitySel = body.querySelector('#pq-city-select');
@@ -1420,6 +1429,7 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 export function openCareerGuideModal(eduData, onApply, onRefreshEducation) {
   const dlg = $('dlg-career-guide');
   const body = $('career-guide-modal-body');
+  const foot = $('career-guide-modal-foot');
   const titleEl = $('dlg-career-guide-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
@@ -1478,6 +1488,11 @@ export function openCareerGuideModal(eduData, onApply, onRefreshEducation) {
     if (onRefreshEducation) await onRefreshEducation(patch);
     openEducationEnrollModal(state.domainViews.education || eduData, onApply, onRefreshEducation);
   }));
+  if (foot) {
+    foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-guide" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    const cgClose = foot.querySelector('[data-close="dlg-career-guide"]');
+    if (cgClose) cgClose.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+  }
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
   }
@@ -1500,9 +1515,11 @@ function buildCareerRoadmapTriggerHTML(ru) {
 export function openCareerToolsModal(kind, ctx, onApply) {
   const dlg = $('dlg-career-modal');
   const body = $('career-modal-body');
+  const foot = $('career-modal-foot');
   const titleEl = $('dlg-career-modal-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
+  const footScope = foot || body;
 
   if (kind === 'hustle') {
     const activeHustle = (ctx && ctx.activeHustle) || '';
@@ -1541,6 +1558,11 @@ export function openCareerToolsModal(kind, ctx, onApply) {
       ? activeHustle
       : ((firstEligible && firstEligible.id) || 'gig_delivery');
     const loadWord = ru ? 'Нагрузка' : 'Load';
+    const hustleFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          ${activeHustle ? `<button id="btn-modal-stop-hustle" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
+          ${activeHustle && age >= 18 ? `<button id="btn-modal-incorp-hustle" class="cmd-btn" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
+          <button id="btn-modal-save-hustle" class="cmd-btn cmd-primary" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>`;
     body.innerHTML = `
       <div class="form-stack">
         <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
@@ -1556,17 +1578,11 @@ export function openCareerToolsModal(kind, ctx, onApply) {
               ${!o.eligible && o.error_text ? `<div class="neg small-note">${esc(o.error_text)}</div>` : ''}
             </button>`).join('')}
         </div>
-        <div class="modal-btn-row modal-footer-inline divider-top">
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <div class="action-row">
-            ${activeHustle ? `<button id="btn-modal-stop-hustle" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
-            ${activeHustle && age >= 18 ? `<button id="btn-modal-incorp-hustle" class="cmd-btn" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
-            <button id="btn-modal-save-hustle" class="cmd-btn cmd-primary" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>
-          </div>
-        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${hustleFootHTML}</div>`}
       </div>`;
+    if (foot) foot.innerHTML = hustleFootHTML;
     const errEl = body.querySelector('#career-modal-error');
-    const closeBtn = body.querySelector('[data-close="dlg-career-modal"]');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     body.querySelectorAll('[data-pick-hustle]').forEach((card) => {
       card.addEventListener('click', () => {
@@ -1579,15 +1595,24 @@ export function openCareerToolsModal(kind, ctx, onApply) {
         });
       });
     });
-    const saveBtn = body.querySelector('#btn-modal-save-hustle');
+    const saveBtn = footScope.querySelector('#btn-modal-save-hustle');
     if (saveBtn && onApply) {
       saveBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'toggle_side_hustle', { hustle_id: chosenHustle }, { errorEl: errEl, submitBtn: saveBtn }));
     }
-    const stopBtn = body.querySelector('#btn-modal-stop-hustle');
+    const stopBtn = footScope.querySelector('#btn-modal-stop-hustle');
     if (stopBtn && onApply) {
-      stopBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'toggle_side_hustle', { hustle_id: '' }, { errorEl: errEl, submitBtn: stopBtn }));
+      stopBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Остановить подработку?' : 'Stop Side Hustle?',
+          message: ru ? 'Вы прекратите текущую подработку и потеряете её ежемесячный доход и наработанный прогресс.' : 'You will stop your active side hustle and forfeit its monthly income and momentum.',
+          confirmLabel: ru ? 'Остановить' : 'Stop Hustle',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) submitModalCommand(dlg, onApply, 'toggle_side_hustle', { hustle_id: '' }, { errorEl: errEl, submitBtn: stopBtn });
+      });
     }
-    const incBtn = body.querySelector('#btn-modal-incorp-hustle');
+    const incBtn = footScope.querySelector('#btn-modal-incorp-hustle');
     if (incBtn && onApply) {
       incBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'incorporate_side_hustle', { hire_manager: false }, { errorEl: errEl, submitBtn: incBtn }));
     }
@@ -1603,6 +1628,9 @@ export function openCareerToolsModal(kind, ctx, onApply) {
       ['athletics', ru ? 'Спортивный профиль' : 'Athletics Track', ru ? 'Ускоряет рост спортивных навыков и доступ к юношеским лигам.' : 'Boosts athletic progression and competitive youth sports pathways.'],
     ];
     let chosenTrack = tracks.some(([id]) => id === curTrack) ? curTrack : 'stem';
+    const trackFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-modal-save-track" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>`;
     body.innerHTML = `
       <div class="form-stack">
         <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
@@ -1614,13 +1642,11 @@ export function openCareerToolsModal(kind, ctx, onApply) {
               <div class="muted small-note">${esc(desc)}</div>
             </button>`).join('')}
         </div>
-        <div class="modal-btn-row modal-footer-inline divider-top">
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-modal-save-track" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>
-        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${trackFootHTML}</div>`}
       </div>`;
+    if (foot) foot.innerHTML = trackFootHTML;
     const errEl = body.querySelector('#career-modal-error');
-    const closeBtn = body.querySelector('[data-close="dlg-career-modal"]');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     body.querySelectorAll('[data-pick-track]').forEach((card) => {
       card.addEventListener('click', () => {
@@ -1632,7 +1658,7 @@ export function openCareerToolsModal(kind, ctx, onApply) {
         });
       });
     });
-    const saveBtn = body.querySelector('#btn-modal-save-track');
+    const saveBtn = footScope.querySelector('#btn-modal-save-track');
     if (saveBtn && onApply) {
       saveBtn.addEventListener('click', () => submitModalCommand(dlg, onApply, 'enroll_education', { kind: 'secondary_track', track: chosenTrack }, { errorEl: errEl, submitBtn: saveBtn }));
     }
@@ -1653,13 +1679,11 @@ export function openCareerToolsModal(kind, ctx, onApply) {
         <div class="action-row">
           ${policies.map((pol) => `<button class="cmd-btn${pol.current ? ' active-toggle' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('')}
         </div>
-        <div class="modal-btn-row modal-footer-inline divider-top">
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-          <span></span>
-        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
       </div>`;
+    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
     const errEl = body.querySelector('#career-modal-error');
-    const closeBtn = body.querySelector('[data-close="dlg-career-modal"]');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     body.querySelectorAll('[data-creator-policy]').forEach((btn) => btn.addEventListener('click', () => {
       const nicheEl = body.querySelector('#creator-niche-select');
@@ -1724,14 +1748,12 @@ export function openCareerToolsModal(kind, ctx, onApply) {
             ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
           </div>
         </div>
-        <div class="modal-btn-row modal-footer-inline divider-top">
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-          <span></span>
-        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
       </div>`;
+    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 
     const errEl = body.querySelector('#career-modal-error');
-    const closeBtn = body.querySelector('[data-close="dlg-career-modal"]');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     const fireAndClose = (cmd, payload, btn) => submitModalCommand(dlg, onApply, cmd, payload, { errorEl: errEl, submitBtn: btn });
     body.querySelectorAll('[data-sports-bout]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1755,6 +1777,9 @@ export function openCareerToolsModal(kind, ctx, onApply) {
   } else if (kind === 'commute') {
     const curMode = (ctx && ctx.commuteMode) || 'transit';
     if (titleEl) titleEl.textContent = ru ? 'Способ дороги на работу' : 'Commute Mode';
+    const commuteFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-set-commute" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply Commute')}</button>`;
     body.innerHTML = `
       <div class="form-stack">
         <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
@@ -1766,15 +1791,13 @@ export function openCareerToolsModal(kind, ctx, onApply) {
             <option value="remote" ${curMode === 'remote' ? 'selected' : ''}>${esc(ru ? 'Удалённо' : 'Remote')}</option>
           </select>
         </label>
-        <div class="modal-btn-row modal-footer-inline divider-top">
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-set-commute" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply Commute')}</button>
-        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${commuteFootHTML}</div>`}
       </div>`;
+    if (foot) foot.innerHTML = commuteFootHTML;
     const errEl = body.querySelector('#career-modal-error');
-    const closeBtn = body.querySelector('[data-close="dlg-career-modal"]');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
-    const applyBtn = body.querySelector('#btn-set-commute');
+    const applyBtn = footScope.querySelector('#btn-set-commute');
     if (applyBtn && onApply) {
       applyBtn.addEventListener('click', () => {
         const sel = body.querySelector('#commute-mode-select');
@@ -2100,6 +2123,15 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
             danger: true,
           });
           if (ok) onApply('resign_job', {});
+        } else if (act === 'retire') {
+          const ok = await confirmDialog({
+            title: ru ? 'Выйти на пенсию?' : 'Retire from Workforce?',
+            message: ru ? 'Вы завершите активную карьеру и перейдёте на пенсионное обеспечение.' : 'You will leave active employment and transition into retirement.',
+            confirmLabel: ru ? 'Выйти на пенсию' : 'Retire',
+            cancelLabel: ru ? 'Отмена' : 'Cancel',
+            danger: true,
+          });
+          if (ok) onApply('retire', {});
         } else {
           onApply(act, {});
         }
@@ -2107,8 +2139,15 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       el.querySelectorAll('[data-start-creative]').forEach((btn) => btn.addEventListener('click', () => {
         onApply('start_creative_project', { medium: btn.dataset.startCreative, budget_usd: Number(btn.dataset.creativeBudget || 0) });
       }));
-      el.querySelectorAll('[data-sell-catalog]').forEach((btn) => btn.addEventListener('click', () => {
-        onApply('sell_catalog_rights', {});
+      el.querySelectorAll('[data-sell-catalog]').forEach((btn) => btn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать права на каталог?' : 'Sell Catalog Rights?',
+          message: ru ? 'Вы получите единовременную выплату, но навсегда откажетесь от будущих авторских роялти.' : 'You will receive a lump sum buyout and permanently forfeit all future catalog royalties.',
+          confirmLabel: ru ? 'Продать права' : 'Sell Catalog Rights',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply('sell_catalog_rights', {});
       }));
       el.querySelectorAll('[data-start-proto]').forEach((btn) => btn.addEventListener('click', () => {
         onApply('start_prototype', { domain: btn.dataset.startProto, budget_usd: Number(btn.dataset.protoBudget || 0) });
@@ -2294,10 +2333,79 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       }));
       el.querySelectorAll('[data-v217-cmd]').forEach((btn) => btn.addEventListener('click', () => {
         const cmd = btn.dataset.v217Cmd;
-        if (cmd === 'apply_semester_exchange') onApply(cmd, { target_iso3: 'FRA', months: 6 });
-        else if (cmd === 'start_gap_year') onApply(cmd, { target_iso3: 'AUS' });
-        else if (cmd === 'apply_military_academy') onApply(cmd, { branch: 'officer' });
-        else onApply(cmd, {});
+        if (cmd === 'apply_semester_exchange' || cmd === 'start_gap_year') {
+          const curISO = String(ov.country_iso3 || eduMeta.country_iso3 || '').toUpperCase();
+          const worldList = Array.isArray(state.worldCountries) && state.worldCountries.length
+            ? state.worldCountries
+            : (state.bundle && Array.isArray(state.bundle.countries) ? state.bundle.countries : []);
+          const fallbackISOs = ['GBR', 'DEU', 'FRA', 'JPN', 'CAN', 'AUS', 'USA', 'NLD', 'CHE', 'SGP', 'KOR', 'ESP', 'ITA', 'SWE'];
+          const seen = new Set();
+          const dests = [];
+          const pushIso = (isoRaw, labelRaw = '') => {
+            const iso = String(isoRaw || '').toUpperCase().trim();
+            if (!iso || iso === curISO || seen.has(iso)) return;
+            seen.add(iso);
+            dests.push({ iso, label: labelRaw || resolveCountryName(iso, iso) });
+          };
+          (Array.isArray(eduMeta.study_abroad) ? eduMeta.study_abroad : []).forEach((d) => pushIso(d && (d.iso3 || d.country_iso3), d && (d.country_name || d.name)));
+          worldList.forEach((c) => pushIso(c && c.iso3, c && (c.country_name || c.name)));
+          fallbackISOs.forEach((iso) => pushIso(iso));
+          const defaultIso = (dests[0] && dests[0].iso) || (curISO === 'GBR' ? 'DEU' : 'GBR');
+          const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined';
+          if (canModal) {
+            const isExch = cmd === 'apply_semester_exchange';
+            const dlg = ensureModalDialog(
+              'dlg-edu-dest-picker',
+              isExch ? (ru ? 'Семестр по обмену · Выбор страны' : 'Semester Exchange · Choose Destination') : (ru ? 'Академический год · Выбор страны' : 'Gap Year · Choose Destination'),
+              { sizeClass: 'modal-narrow' },
+            );
+            const body = document.getElementById('dlg-edu-dest-picker-body');
+            const foot = document.getElementById('dlg-edu-dest-picker-foot');
+            if (dlg && body) {
+              body.innerHTML = `
+                <div id="edu-dest-err" class="modal-inline-error hidden" role="alert"></div>
+                <label class="field-label" for="edu-dest-iso-sel"><span>${esc(ru ? 'Страна назначения' : 'Destination Country')}</span>
+                  <select id="edu-dest-iso-sel" class="select-input">
+                    ${dests.slice(0, 60).map((d) => `<option value="${esc(d.iso)}">${esc(resolveText(d.label, d.iso))}</option>`).join('')}
+                  </select>
+                </label>
+                ${isExch ? `<label class="field-label" for="edu-dest-months-sel"><span>${esc(ru ? 'Длительность' : 'Duration')}</span>
+                  <select id="edu-dest-months-sel" class="select-input">
+                    <option value="6" selected>${esc(ru ? '1 семестр (6 мес.)' : '1 Semester (6m)')}</option>
+                    <option value="12">${esc(ru ? '2 семестра (12 мес.)' : '2 Semesters (12m)')}</option>
+                  </select>
+                </label>` : ''}`;
+              const destFootHTML = `
+                <button class="cmd-btn" data-close="dlg-edu-dest-picker" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+                <button id="btn-edu-dest-submit" class="cmd-btn cmd-primary" type="button">${esc(isExch ? (ru ? 'Подать на обмен' : 'Apply for Exchange') : (ru ? 'Начать академ. год' : 'Start Gap Year'))}</button>`;
+              if (foot) {
+                foot.classList.remove('hidden');
+                foot.innerHTML = destFootHTML;
+              } else {
+                body.innerHTML += `<div class="modal-btn-row modal-footer-inline divider-top">${destFootHTML}</div>`;
+              }
+              const fScope = foot || body;
+              fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+              const goBtn = fScope.querySelector('#btn-edu-dest-submit');
+              if (goBtn) {
+                goBtn.addEventListener('click', () => {
+                  const target_iso3 = (body.querySelector('#edu-dest-iso-sel') || {}).value || defaultIso;
+                  const payload = isExch
+                    ? { target_iso3, months: Number((body.querySelector('#edu-dest-months-sel') || {}).value || 6) }
+                    : { target_iso3 };
+                  submitModalCommand(dlg, onApply, cmd, payload, { errorEl: body.querySelector('#edu-dest-err'), submitBtn: goBtn });
+                });
+              }
+              if (!dlg.open) dlg.showModal();
+              return;
+            }
+          }
+          onApply(cmd, cmd === 'apply_semester_exchange' ? { target_iso3: defaultIso, months: 6 } : { target_iso3: defaultIso });
+        } else if (cmd === 'apply_military_academy') {
+          onApply(cmd, { branch: 'officer' });
+        } else {
+          onApply(cmd, {});
+        }
       }));
     }
     return;
@@ -2358,7 +2466,20 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
   }
 
-  const rows = propRows.map((i) => `
+  const formatFloorArea = (sqm) => {
+    const n = Number(sqm || 0);
+    if (state.units === 'imperial') {
+      const sqft = Math.round(n * 10.7639);
+      return `${sqft.toLocaleString(ru ? 'ru-RU' : 'en-US')} ${ru ? 'кв. фут.' : 'sq ft'}`;
+    }
+    return `${Math.round(n)} ${ru ? 'м²' : 'm²'}`;
+  };
+
+  const rows = propRows.map((i) => {
+    const curRenoLvl = Math.max(0, Math.min(2, Number(i.renovation_level || 0)));
+    const nextRenoLvl = Math.min(2, curRenoLvl + 1);
+    const maxRenoReached = curRenoLvl >= 2;
+    return `
       <tr>
         <td>${esc(localizePropertyClass(i.property_class, ru))}</td>
         <td class="bold">${esc(i.name || i.label)}</td>
@@ -2370,11 +2491,12 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
             <button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" data-prop-primary="${i.is_primary ? '1' : '0'}" data-prop-agency="${i.managed_by_agency ? '1' : '0'}" type="button">${esc(i.is_primary ? (ru ? 'Сдать в аренду' : 'List as Rental') : (ru ? 'Сделать основным' : 'Set Primary'))}</button>
             ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="set_property_rent" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда +10%' : 'Set Rent 1.1x')}</button>` : ''}
             <button class="cmd-btn" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
-            <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Реновация' : 'Renovate')}</button>
+            <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" data-prop-reno-lvl="${curRenoLvl}" ${maxRenoReached ? 'disabled' : ''} type="button">${esc(maxRenoReached ? (ru ? 'Макс. ремонт' : 'Max Renovated') : (ru ? `Реновация (ур. ${nextRenoLvl})` : `Renovate (L${nextRenoLvl})`))}</button>
             <button class="cmd-btn cmd-danger" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
-      </tr>`).join('');
+      </tr>`;
+  }).join('');
 
   const commuteLabels = {
     walk: ru ? 'Пешком' : 'Walk',
@@ -2409,7 +2531,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           return `
             <div class="sub-card ${isCur ? 'selected-card' : ''}">
               <div class="kv-row"><strong>${esc(ro.label)}</strong><span class="num bold">${esc(ro.monthly_rent_text)}</span></div>
-              <div class="muted small-note">${ro.area_sqm || 0} ${esc(ru ? 'м²' : 'm²')} · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
+              <div class="muted small-note">${esc(formatFloorArea(ro.area_sqm || 0))} · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
               <button class="cmd-btn ${isCur ? 'active-toggle' : ''}" data-lease-mode="rent" data-lease-tier="${esc(ro.tier)}" ${isCur ? 'disabled' : ''} type="button">${isCur ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Арендовать' : 'Sign Lease')}</button>
             </div>`;
         }).join('')}
@@ -2511,9 +2633,13 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', async () => {
       const act = btn.dataset.propAct;
       const pid = Number(btn.dataset.propId);
-      if (act === 'renovate_property') onApply(act, { property_id: pid, target_level: 1 });
-      else if (act === 'set_property_rent') onApply('set_property_rent', { property_id: pid, rent_ask_mult: 1.1 });
-      else if (act === 'toggle_property_rental') {
+      if (act === 'renovate_property') {
+        const curLvl = Number(btn.dataset.propRenoLvl || 0);
+        const targetLvl = Math.min(2, Math.max(1, curLvl + 1));
+        onApply(act, { property_id: pid, target_level: targetLvl });
+      } else if (act === 'set_property_rent') {
+        onApply('set_property_rent', { property_id: pid, rent_ask_mult: 1.1 });
+      } else if (act === 'toggle_property_rental') {
         const isPrimary = btn.dataset.propPrimary === '1';
         const managed = btn.dataset.propAgency === '1';
         onApply(act, {
@@ -2597,6 +2723,7 @@ export function openHospitalityModal(biz, onApply) {
 export function openRelocateCountryModal(country, mobData, onApply) {
   const dlg = $('dlg-relocate-country');
   const body = $('relocate-country-modal-body');
+  const foot = $('relocate-country-modal-foot');
   const titleEl = $('dlg-relocate-country-title');
   if (!dlg || !body || !country) return;
   const ru = state.lang === 'ru';
@@ -2727,12 +2854,11 @@ export function openRelocateCountryModal(country, mobData, onApply) {
         </div>
       </details>` : ''}
     </div>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      <span></span>
-    </div>`;
+    ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}`;
+  if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+  const footScope = foot || body;
 
-  const relCloseBtn = body.querySelector('[data-close="dlg-relocate-country"]');
+  const relCloseBtn = footScope.querySelector('[data-close="dlg-relocate-country"]');
   if (relCloseBtn) relCloseBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
   const relErrBox = body.querySelector('#relocate-modal-error');
   body.querySelectorAll('[data-rel-city-id]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -2772,6 +2898,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 export function openCityCompareModal(country, compareData, onOpenRelocate) {
   const dlg = $('dlg-city-compare');
   const body = $('city-compare-modal-body');
+  const foot = $('city-compare-modal-foot');
   const titleEl = $('dlg-city-compare-title');
   if (!dlg || !body || !country) return;
   const ru = state.lang === 'ru';
@@ -2819,14 +2946,21 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
         <div class="kv-row"><span class="muted">${esc(ru ? 'Срок переезда' : 'Move Lead-Time')}</span><span class="num">${esc(ru ? `~${(tgtCity && tgtCity.move_months) || 2} мес.` : `~${(tgtCity && tgtCity.move_months) || 2}m`)}</span></div>
       </div>
     </div>
-    <div class="modal-btn-row modal-btn-end divider-top">
+    ${(() => {
+      const cmpFootHTML = `
       <button class="cmd-btn" data-close="dlg-city-compare" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      ${onOpenRelocate ? `<button id="btn-cmp-open-relocate" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Перейти к переезду и визам' : 'Open Relocation & Visas')}</button>` : ''}
-    </div>`;
+      ${onOpenRelocate ? `<button id="btn-cmp-open-relocate" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Перейти к переезду и визам' : 'Open Relocation & Visas')}</button>` : ''}`;
+      if (foot) {
+        foot.innerHTML = cmpFootHTML;
+        return '';
+      }
+      return `<div class="modal-btn-row modal-btn-end divider-top">${cmpFootHTML}</div>`;
+    })()}`;
+  const footScope = foot || body;
 
-  const closeBtn = body.querySelector('[data-close="dlg-city-compare"]');
+  const closeBtn = footScope.querySelector('[data-close="dlg-city-compare"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
-  const relBtn = body.querySelector('#btn-cmp-open-relocate');
+  const relBtn = footScope.querySelector('#btn-cmp-open-relocate');
   if (relBtn && onOpenRelocate) {
     relBtn.addEventListener('click', () => {
       if (dlg.open) dlg.close();
@@ -2842,6 +2976,7 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
 export function openTripModal(country, travelData, isOwnCountry, onApply) {
   const dlg = $('dlg-trip');
   const body = $('trip-modal-body');
+  const foot = $('trip-modal-foot');
   const titleEl = $('dlg-trip-title');
   if (!dlg || !body || !country) return;
   const ru = state.lang === 'ru';
@@ -2877,11 +3012,17 @@ export function openTripModal(country, travelData, isOwnCountry, onApply) {
         </select>
       </label>
       <div id="trip-preview-box" class="preview-box muted small-note">${esc(ru ? 'Расчёт стоимости и эффекта поездки…' : 'Calculating trip cost & effects…')}</div>
-      <div class="modal-btn-row modal-footer-inline divider-top">
+      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">
         <button class="cmd-btn" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
         <button id="btn-submit-trip" class="cmd-btn cmd-primary" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>
-      </div>
+      </div>`}
     </div>`;
+  if (foot) {
+    foot.innerHTML = `
+      <button class="cmd-btn" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-submit-trip" class="cmd-btn cmd-primary" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>`;
+  }
+  const footScope = foot || body;
 
   const buildTripPayload = () => {
     const style = (body.querySelector('#trip-style-select') && body.querySelector('#trip-style-select').value) || 'standard';
@@ -2913,9 +3054,9 @@ export function openTripModal(country, travelData, isOwnCountry, onApply) {
   refreshTripPreview();
 
   const errEl = body.querySelector('#trip-modal-error');
-  const closeBtn = body.querySelector('[data-close="dlg-trip"]');
+  const closeBtn = footScope.querySelector('[data-close="dlg-trip"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
-  const submitBtn = body.querySelector('#btn-submit-trip');
+  const submitBtn = footScope.querySelector('#btn-submit-trip');
   if (submitBtn && onApply) {
     submitBtn.addEventListener('click', async () => {
       // PT-32: Emit schema-valid payload! Only attach target_iso3 when country is active in simulation entities.
@@ -2932,6 +3073,7 @@ export function openTripModal(country, travelData, isOwnCountry, onApply) {
 export function openLanguageCourseModal(country, mobData, onApply) {
   const dlg = $('dlg-lang-course');
   const body = $('lang-course-modal-body');
+  const foot = $('lang-course-modal-foot');
   const titleEl = $('dlg-lang-course-title');
   if (!dlg || !body || !country) return;
   const ru = state.lang === 'ru';
@@ -2973,14 +3115,13 @@ export function openLanguageCourseModal(country, mobData, onApply) {
             </div>`;
         }).join('')}
       </div>
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-        <span></span>
-      </div>
+      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
     </div>`;
+  if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+  const footScope = foot || body;
 
   const errEl = body.querySelector('#lang-course-error');
-  const closeBtn = body.querySelector('[data-close="dlg-lang-course"]');
+  const closeBtn = footScope.querySelector('[data-close="dlg-lang-course"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
   body.querySelectorAll('[data-pick-lang-id]').forEach((btn) => btn.addEventListener('click', () => {
     submitModalCommand(dlg, onApply, 'take_language_course', { language_id: btn.dataset.pickLangId }, { errorEl: errEl, submitBtn: btn });
@@ -3729,13 +3870,22 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
       const hasHubAvail = Boolean(state && (state.actionsHubData || state.actionsHub));
       const donateHasHub = hasHubAvail && availMap.has('donate_charity');
       const foundationHasHub = hasHubAvail && availMap.has('create_foundation');
+      const fmtCashThreshold = (usdMinor, localMoney) => {
+        if (localMoney && ((localMoney.display && localMoney.display.formatted) || localMoney.formatted)) {
+          return formatMoney(localMoney);
+        }
+        return formatReserveDeltaMinor(usdMinor, pf.total_cash_reserve || ov.net_worth_reserve).replace(/^\+/, '');
+      };
+      const childTrustMinTxt = fmtCashThreshold(1000000, m.child_trust_min_local);
+      const donateMinTxt = fmtCashThreshold(500000, m.donate_min_local);
+      const foundationMinTxt = fmtCashThreshold(foundationMinMinor, m.foundation_min_local);
       const childTrustBtn = childHeirs.length
         ? gatedActionButton({
             cmd: 'create_child_trust',
             label: ru ? 'Создать траст ребёнку' : 'Create Child Trust',
             availabilityMap: availMap,
             status: cashReserveMinor >= 1000000 ? '' : 'need_cash',
-            reason: ru ? 'Требуется не менее $10,000 наличными' : 'Requires at least $10,000 liquid cash',
+            reason: ru ? `Требуется не менее ${childTrustMinTxt} наличными` : `Requires at least ${childTrustMinTxt} liquid cash`,
             attrs: 'data-est-cmd="create_child_trust"',
           })
         : '';
@@ -3744,7 +3894,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
         label: ru ? 'Пожертвовать на благотворительность' : 'Donate to Charity',
         availabilityMap: donateHasHub ? availMap : null,
         status: donateHasHub ? '' : (cashReserveMinor >= 500000 ? 'available' : 'need_cash'),
-        reason: ru ? 'Требуется не менее $5,000 наличными' : 'Requires at least $5,000 liquid cash',
+        reason: ru ? `Требуется не менее ${donateMinTxt} наличными` : `Requires at least ${donateMinTxt} liquid cash`,
         attrs: 'data-est-cmd="donate_charity"',
       });
       const foundationBtn = gatedActionButton({
@@ -3752,7 +3902,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
         label: ru ? 'Учредить частный фонд' : 'Create Private Foundation',
         availabilityMap: foundationHasHub ? availMap : null,
         status: foundationHasHub ? '' : (cashReserveMinor >= foundationMinMinor ? 'available' : 'need_cash'),
-        reason: ru ? 'Требуется не менее $250,000 ликвидных средств' : 'Requires at least $250,000 liquid cash',
+        reason: ru ? `Требуется не менее ${foundationMinTxt} ликвидных средств` : `Requires at least ${foundationMinTxt} liquid cash`,
         attrs: `data-est-cmd="create_foundation" data-foundation-min="${esc(String(foundationMinMinor))}"`,
       });
 
@@ -4131,14 +4281,16 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
     reflection = null;
   }
   const body = $('death-summary-body');
+  const foot = $('death-modal-foot');
   if (!body) return;
   const ru = state.lang === 'ru';
   const meta = (summary && summary.meta) || {};
   const ov = (state.bundle && state.bundle.overview) || {};
   const heirs = (summary && summary.items) || [];
+  const eligibleHeirs = heirs.filter((h) => h.eligible);
   const cardSVG = buildShareableLifeCardSVG(summary, ov, state.lang);
-  const heirBtns = heirs.filter((h) => h.eligible).map((h) =>
-    `<button class="cmd-btn cmd-primary" data-heir-id="${esc(h.entity_id)}" type="button">${esc(ru ? 'Продолжить за' : 'Continue as')} ${esc(h.name)} · ${esc(h.relation)} · ${esc(formatAge(h.age_years, state.lang))}</button>`
+  const heirBtns = eligibleHeirs.map((h, idx) =>
+    `<button class="cmd-btn${idx === 0 ? ' cmd-primary' : ''}" data-heir-id="${esc(h.entity_id)}" type="button">${esc(ru ? 'Продолжить за' : 'Continue as')} ${esc(h.name)} · ${esc(h.relation)} · ${esc(formatAge(h.age_years, state.lang))}</button>`
   ).join('');
   const refMeta = (reflection && reflection.meta) || {};
   const refItems = (reflection && reflection.items) || [];
@@ -4207,41 +4359,34 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
         <div class="muted small-note">${esc(refMeta.offline_privacy_footnote || '')}</div>
       </div>`;
   }
+  const deathFootHTML = `
+    <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Питомцы' : 'Pet Custody')}</span>
+      <select id="death-pet-custody" class="compact-select">
+        <option value="transfer_to_heir">${esc(ru ? 'Наследнику' : 'Transfer to Heir')}</option>
+        <option value="rehome_shelter">${esc(ru ? 'В приют' : 'Rehome / Shelter')}</option>
+        <option value="keep_with_retiree">${esc(ru ? 'Оставить в семье' : 'Keep with Retiree')}</option>
+      </select>
+    </label>
+    <div class="footer-btn-group">
+      <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+      <button id="btn-death-evolved-world" class="cmd-btn${eligibleHeirs.length ? '' : ' cmd-primary'}" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
+      ${heirBtns}
+    </div>`;
   body.innerHTML = `
     <div class="form-stack">
       <div class="life-card-preview">${cardSVG}</div>
       <div class="action-row">
         <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
         <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
-        <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
-      </div>
-      <div class="card form-stack">
-        <div class="section-header-row">
-          <strong class="card-title">${esc(meta.full_name || (ru ? 'Персонаж' : 'Character'))} · ${esc(formatAge(meta.age_years || 0, state.lang))}</strong>
-          <span class="pill pill-crit">${esc(meta.death_cause || (ru ? 'Жизнь завершена' : 'Deceased'))}</span>
-        </div>
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</div><div class="kpi-val">${esc(formatMoney(meta.final_nw))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пиковый капитал' : 'Peak Net Worth')}</div><div class="kpi-val pos">${esc(formatMoney(meta.peak_nw))}</div></div>
-        </div>
+        <button id="btn-death-pdf-album" class="cmd-btn" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
       </div>
       ${reflectionHTML}
-      <div class="card form-stack">
-        <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Опека над питомцами' : 'Pet Custody Override')}</span>
-          <select id="death-pet-custody" class="select-input">
-            <option value="transfer_to_heir">${esc(ru ? 'Передать наследнику' : 'Transfer to Heir')}</option>
-            <option value="rehome_shelter">${esc(ru ? 'Приют / новые хозяева' : 'Rehome / Shelter')}</option>
-            <option value="keep_with_retiree">${esc(ru ? 'Оставить в хозяйстве' : 'Keep with Retiree')}</option>
-          </select>
-        </label>
-        ${heirBtns || `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>`}
-        <div class="action-row">
-          <button id="btn-death-evolved-world" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
-          <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
-        </div>
-      </div>
+      ${!eligibleHeirs.length ? `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>` : ''}
+      ${foot ? '' : `<div class="card form-stack">${deathFootHTML}</div>`}
     </div>`;
-  const svgBtn = $('btn-lifecard-svg');
+  if (foot) foot.innerHTML = deathFootHTML;
+  const footScope = foot || body;
+  const svgBtn = body.querySelector('#btn-lifecard-svg') || $('btn-lifecard-svg');
   if (svgBtn) {
     svgBtn.addEventListener('click', async () => {
       const fn = `birthseed_lifecard_${state.timelineId}.svg`;
@@ -4258,7 +4403,7 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
       }
     });
   }
-  const pngBtn = $('btn-lifecard-png');
+  const pngBtn = body.querySelector('#btn-lifecard-png') || $('btn-lifecard-png');
   if (pngBtn) {
     pngBtn.addEventListener('click', () => {
       const blob = new Blob([cardSVG], { type: 'image/svg+xml;charset=utf-8' });
@@ -4279,16 +4424,16 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
       img.src = url;
     });
   }
-  body.querySelectorAll('[data-heir-id]').forEach((btn) => {
+  footScope.querySelectorAll('[data-heir-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const petSel = $('death-pet-custody');
+      const petSel = $('death-pet-custody') || footScope.querySelector('select');
       const petCustody = (petSel && petSel.value) || 'transfer_to_heir';
       if (onHeir) onHeir(Number(btn.dataset.heirId), petCustody);
     });
   });
-  const evolvedBtn = $('btn-death-evolved-world');
+  const evolvedBtn = footScope.querySelector('#btn-death-evolved-world') || $('btn-death-evolved-world');
   if (evolvedBtn && onEvolvedWorld) evolvedBtn.addEventListener('click', onEvolvedWorld);
-  const newBtn = $('btn-death-newlife');
+  const newBtn = footScope.querySelector('#btn-death-newlife') || $('btn-death-newlife');
   if (newBtn && onNewLife) newBtn.addEventListener('click', onNewLife);
   const aiBtn = $('btn-copy-ai-prompt');
   if (aiBtn) {

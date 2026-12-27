@@ -93,15 +93,30 @@ func runExportReplayCLI(args []string, out io.Writer) int {
 	var packIDs multiStringFlag
 	fs.Var(&packIDs, "packs", "optional explicit pack IDs")
 
-	if err := fs.Parse(args); err != nil {
+	normalizedArgs := reorderFlagsFirst(args, map[string]bool{
+		"data-dir": true, "timeline": true, "out": true, "pack-dir": true, "packs": true,
+	})
+	if err := fs.Parse(normalizedArgs); err != nil {
 		return 2
 	}
 	if strings.TrimSpace(*outPath) == "" {
 		_, _ = fmt.Fprintln(out, "error: --out <replay.json> is required")
 		return 2
 	}
+	cleanOutPath, pErr := sanitizeCLIPath(*outPath)
+	if pErr != nil {
+		_, _ = fmt.Fprintf(out, "error: invalid --out path: %v\n", pErr)
+		return 2
+	}
 	dir := strings.TrimSpace(*dataDir)
-	if dir == "" {
+	if dir != "" {
+		cleanDir, dErr := sanitizeCLIPath(dir)
+		if dErr != nil {
+			_, _ = fmt.Fprintf(out, "error: invalid --data-dir path: %v\n", dErr)
+			return 2
+		}
+		dir = cleanDir
+	} else {
 		dir = sim.DefaultDataDir()
 	}
 	ctx := context.Background()
@@ -129,12 +144,13 @@ func runExportReplayCLI(args []string, out io.Writer) int {
 		_, _ = fmt.Fprintf(out, "error: export replay: %v\n", err)
 		return 1
 	}
-	if err := sim.WriteReplayFile(*outPath, bundle); err != nil {
+	if err := sim.WriteReplayFile(cleanOutPath, bundle); err != nil {
 		_, _ = fmt.Fprintf(out, "error: write replay file: %v\n", err)
 		return 1
 	}
+	shaShort := bundle.ExpectedDigest.StateSHA256[:min(12, len(bundle.ExpectedDigest.StateSHA256))]
 	_, _ = fmt.Fprintf(out, "Exported replay (%d commands, tick %d, sha256 %s) -> %s\n",
-		len(bundle.Commands), bundle.ExpectedDigest.FinalTick, bundle.ExpectedDigest.StateSHA256[:12], *outPath)
+		len(bundle.Commands), bundle.ExpectedDigest.FinalTick, shaShort, cleanOutPath)
 	return 0
 }
 
@@ -148,14 +164,22 @@ func runVerifyReplayCLI(args []string, out io.Writer) int {
 	var packIDs multiStringFlag
 	fs.Var(&packIDs, "packs", "optional explicit pack IDs")
 
-	if err := fs.Parse(args); err != nil {
+	normalizedArgs := reorderFlagsFirst(args, map[string]bool{
+		"pack-dir": true, "packs": true,
+	})
+	if err := fs.Parse(normalizedArgs); err != nil {
 		return 2
 	}
 	if fs.NArg() < 1 {
 		_, _ = fmt.Fprintln(out, "usage: birthseed verify-replay [--json] <replay.json>")
 		return 2
 	}
-	bundle, err := sim.ReadReplayFile(fs.Arg(0))
+	cleanInPath, pErr := sanitizeCLIPath(fs.Arg(0))
+	if pErr != nil {
+		_, _ = fmt.Fprintf(out, "error: invalid replay path: %v\n", pErr)
+		return 2
+	}
+	bundle, err := sim.ReadReplayFile(cleanInPath)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "error: read replay: %v\n", err)
 		return 2
@@ -169,8 +193,9 @@ func runVerifyReplayCLI(args []string, out io.Writer) int {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
 	} else if rep.Verified {
+		shaShort := rep.Actual.StateSHA256[:min(16, len(rep.Actual.StateSHA256))]
 		_, _ = fmt.Fprintf(out, "VERIFIED OK · commands=%d · tick=%d · nw_usd=%d · sha256=%s\n",
-			rep.CommandsPlayed, rep.Actual.FinalTick, rep.Actual.NetWorthUSD, rep.Actual.StateSHA256[:16])
+			rep.CommandsPlayed, rep.Actual.FinalTick, rep.Actual.NetWorthUSD, shaShort)
 	} else {
 		_, _ = fmt.Fprintf(out, "VERIFICATION FAILED: %s\n", rep.Error)
 	}

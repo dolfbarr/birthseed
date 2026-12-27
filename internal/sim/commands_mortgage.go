@@ -91,8 +91,9 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail: "available from age 18",
 		}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot take mortgage while incarcerated",
 		}

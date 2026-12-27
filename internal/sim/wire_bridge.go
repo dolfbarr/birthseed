@@ -907,7 +907,7 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 				TargetValue:  v.StressEquilibrium,
 				Max:          100,
 				Status:       stressStatus,
-				Contributors: toContribs(v.StressDrivers),
+				Contributors: toContribs(v.StressMonthlyDrivers),
 			},
 			{
 				ID:           "bandwidth",
@@ -986,26 +986,16 @@ func (e *Engine) wirePortfolioFromEquities(lang string, equities []EquityRow) wi
 			ReturnPct:     eq.UnrealizedPnLPct,
 		})
 	}
-	var totalCashRes, totalDebtRes kernel.Amount
+	var totalCashRes, totalDebtRes, nw kernel.Amount
 	var trajectory []wire.TrajectoryPt
 	if ws.ActiveActorID != 0 {
-		if acc := ws.Ledger.Accounts[ws.ActiveActorID]; len(acc) > 0 {
-			ccys := make([]kernel.ResourceID, 0, len(acc))
-			for ccy, bal := range acc {
-				if bal > 0 {
-					ccys = append(ccys, ccy)
-				}
-			}
-			slices.Sort(ccys)
-			for _, ccy := range ccys {
-				conv, errC := ws.Ledger.ConvertToReserve(ccy, acc[ccy])
-				if errC != nil {
-					conv = modern.ConvertCurrencyFX(ws, acc[ccy], ccy, resCur)
-				}
-				totalCashRes += conv
-			}
-		}
-		totalDebtRes = modern.EstimateTotalDebtReserve(ws, e.Components, ws.ActiveActorID)
+		// QA-18: Single-source-of-truth reserve breakdown guarantees Sidebar Cash == Asset Donut Cash
+		// and Total Assets - Total Debt == Net Worth on every tick and currency.
+		bd := modern.EstimateNetWorthBreakdownUSD(ws, e.Components, ws.ActiveActorID)
+		totalCashRes = bd.CashUSD
+		totalEqReserve = bd.EquitiesUSD
+		totalDebtRes = bd.TotalDebtUSD
+		nw = bd.NetWorthUSD
 		if actorEnt := ws.Entities.Get(ws.ActiveActorID); actorEnt != nil {
 			if pc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okP && len(pc.JournalHistory) > 0 {
 				trajectory = make([]wire.TrajectoryPt, 0, len(pc.JournalHistory))
@@ -1030,7 +1020,6 @@ func (e *Engine) wirePortfolioFromEquities(lang string, equities []EquityRow) wi
 			}
 		}
 	}
-	nw := e.NetWorthUSD(ws.ActiveActorID)
 	return wire.PortfolioDTO{
 		TotalEquityValue: e.wireMoneyPreferLocal(totalEqReserve, resCur, localCur),
 		TotalCashReserve: e.wireMoneyPreferLocal(totalCashRes, resCur, localCur),
@@ -2578,7 +2567,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		}
 		out.Meta["next_election_months"] = cv.NextCycleMonths
 		out.Meta["next_election_text"] = cv.NextCycleText
-		out.Meta["in_election_window"] = cv.NextCycleMonths <= 3
+		out.Meta["in_election_window"] = cv.NextCycleMonths > 0 && cv.NextCycleMonths <= 3
 		out.Meta["campaign_active"] = cv.CampaignActive
 		out.Meta["party_id"] = cv.PartyID
 		out.Meta["party_name"] = cv.PartyName

@@ -159,6 +159,9 @@ type PalliativeCareState struct {
 // RoutineHealthHabits tracks everyday dental, refractive vision, sleep, and diet patterns.
 type RoutineHealthHabits struct {
 	LastDentalCheckupTick kernel.Tick `json:"last_dental_checkup_tick,omitempty"`
+	DentalCheckupCount    int         `json:"dental_checkup_count,omitempty"`
+	LastSymptomWorkupTick kernel.Tick `json:"last_symptom_workup_tick,omitempty"`
+	SymptomWorkupCount    int         `json:"symptom_workup_count,omitempty"`
 	DentalNeglectMonths   int         `json:"dental_neglect_months,omitempty"`
 	VisionKind            string      `json:"vision_kind,omitempty"`
 	VisionCorrected       string      `json:"vision_corrected,omitempty"`

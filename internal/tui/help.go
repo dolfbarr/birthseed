@@ -22,11 +22,11 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 	var bodySrc []string
 	if ru {
 		bodySrc = []string{
-			"  [Space]      Запуск / пауза времени · [.] Шаг · [+ / -] Скорость · [C] Темп",
+			"  [Space]      Запуск / пауза времени · [Ю] Шаг · [+ / -] Скорость · [C] Темп",
 			"  [Мышь]       Клик по кнопкам, вкладкам и строкам · Колёсико — прокрутка",
 			"  [1]..[3]     Разделы · [4] Бизнес · [5] Люди · [6] Мир · [Tab] Подразделы",
 			"  [[ / ]]      Фокус панели (PgUp/PgDn) · [O] В процессе · [Ctrl+N / N] Уведомления",
-			"  [/, Ctrl+P, K] Центр действий · [Ctrl+G] Поиск городов · [Ctrl+A / Alt+A] Авто",
+			"  [/, Ctrl+P]  Центр действий · [Ctrl+G] Поиск городов · [Ctrl+A / Alt+A] Авто",
 			"  [F2]         Настройки · [F4 / T] Зал славы · [W] Инспектор состояния",
 			"  [Жизнь]      [D] Идентичность · [Y] Желания/цели/ритм · [U] Проекты/дом · [G] Цели · [A] Карманные",
 			"  [Бизнес/Поток] [S] Рычаги и штат · [C] Внести капитал · [V] Филиал · [F / O] Семейный офис",
@@ -40,7 +40,7 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 			"  [Mouse]      Click buttons, tabs & rows · Wheel scrolls feeds and modals",
 			"  [1]..[3]     Views · [4] Business · [5] Social · [6] World · [Tab] Sub-views",
 			"  [[ / ]]      Cycle pane (PgUp/PgDn) · [O] In Progress · [Ctrl+N / N] Notification Log",
-			"  [/, Ctrl+P, K] Actions Hub · [Ctrl+G] Global Search · [Ctrl+A / Alt+A] Autopilot",
+			"  [/, Ctrl+P]  Actions Hub · [Ctrl+G] Global Search · [Ctrl+A / Alt+A] Autopilot",
 			"  [F2]         Settings · [F4 / T] Hall of Fame [H]",
 			"  [W/Y/X]      Vital Status [W] · Family Tree [Y] · Visa Matrix [X]",
 			"  [Life]       [D] Identity · [Y] Wishes/Goals/Rhythm · [U] Passion/Sanctuary · [G] Bucket List · [A] Pocket Money",

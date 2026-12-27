@@ -1,0 +1,67 @@
+# Birthseed v3.2.2 Wave A1 — Simulation Mechanics, Error Contracts & Missing Stage/Relief Keys (EN)
+strings:
+  # QA-07: Missing school stage & relief habituation channel labels
+  modern.stage.primary:
+    text: "Primary School"
+  modern.stage.secondary:
+    text: "Secondary School"
+  modern.vital.relief.nature_retreat:
+    text: "Nature Retreat"
+  modern.vital.relief.community_bond:
+    text: "Community Bond"
+  modern.vital.relief.festival:
+    text: "Seasonal Festival"
+  modern.vital.relief.milestone_joy:
+    text: "Life Milestone Joy"
+  modern.vital.relief.civic_pride:
+    text: "Civic Pride"
+  modern.vital.relief.creative_flow:
+    text: "Creative Flow"
+  modern.vital.relief.deepen_bond:
+    text: "Deepening a Bond"
+  modern.vital.relief.date_night:
+    text: "Date Night"
+  modern.vital.relief.shared_trip:
+    text: "Shared Getaway"
+
+  # QA-01: Retirement arbitrage lock & CPF carve-out verification
+  modern.err.v322_retirement_same_tick_lock:
+    text: "Cannot withdraw from a tax-deferred retirement account in the same month as a contribution."
+  modern.err.v322_cpf_housing_prereq:
+    text: "Penalty-free provident housing withdrawal requires an owned home, active mortgage, or self-build project."
+  modern.err.v322_cpf_medical_prereq:
+    text: "Penalty-free provident medical withdrawal requires an active medical condition, symptom, or health need."
+
+  # QA-02: Clinic workup cooldown, vision completion & age gate
+  modern.err.v322_clinic_age_gate:
+    text: "Independent clinic visits require age 16 or older."
+  modern.err.v322_clinic_workup_cd:
+    text: "Clinic visit is on cooldown. Wait before scheduling another appointment of this type."
+  modern.err.v322_vision_already_corrected:
+    text: "Vision correction of this level is already active."
+
+  # QA-04: Palliative care repeat guard
+  modern.err.v322_palliative_already_elected:
+    text: "Requested palliative care and advance directive settings are already in effect."
+
+  # QA-05: Defection cooldown
+  modern.err.v322_defection_cd:
+    text: "You must wait before attempting another defection crossing."
+
+  # QA-06: Legal capacity / youth focus gate
+  modern.err.v322_focus_youth_age:
+    text: "This focus requires age 16 or older."
+
+  # QA-24: Project assist contact eligibility
+  modern.err.v322_project_assist_ineligible:
+    text: "Project assistance requires a working-age professional or career contact."
+
+  # QA-25: IVF menopause / surgical menopause
+  modern.err.ivf_surgical_menopause:
+    text: "Gestational IVF is not medically possible after surgical menopause."
+  modern.err.ivf_menopause:
+    text: "Gestational IVF is not medically eligible after menopause."
+
+  # Live TTY error_codes mapping
+  modern.err.cmd.no_active_actor:
+    text: "No active character is currently selected."

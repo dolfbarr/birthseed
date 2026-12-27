@@ -350,7 +350,7 @@ test('render_launch.js covers EN/RU studio preview, point-buy/sandbox attributes
   assert.equal(studioChanged, 0);
 });
 
-test('render_power.js covers every command handler across secrets, crime, detention, syndicate, gambling, civic, court, garage & acquisitions in EN/RU', () => {
+test('render_power.js covers every command handler across secrets, crime, detention, syndicate, gambling, civic, court, garage & acquisitions in EN/RU', async () => {
   const applied = [];
   const onApply = (cmd, payload) => applied.push({ cmd, payload });
 
@@ -480,6 +480,7 @@ test('render_power.js covers every command handler across secrets, crime, detent
     lastCmdBtns.forEach((b) => b.click());
     if (lastFilterBtns.length > 1) lastFilterBtns[1].click();
   }
+  await new Promise((r) => setTimeout(r, 0));
 
   const cmds = new Set(applied.map((a) => a.cmd));
   for (const must of [

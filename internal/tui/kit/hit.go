@@ -99,6 +99,7 @@ type ScrollTracker struct {
 	Offsets     map[string]int
 	MaxOffsets  map[string]int
 	LastCursors map[string]int
+	LastViewH   map[string]int
 	Rects       []PaneRect
 }
 
@@ -108,6 +109,7 @@ func NewScrollTracker() *ScrollTracker {
 		Offsets:     make(map[string]int),
 		MaxOffsets:  make(map[string]int),
 		LastCursors: make(map[string]int),
+		LastViewH:   make(map[string]int),
 	}
 }
 
@@ -211,8 +213,12 @@ func (s *ScrollTracker) EnsureCursorVisible(id string, cursor, targetStart, targ
 	if s.LastCursors == nil {
 		s.LastCursors = make(map[string]int)
 	}
+	if s.LastViewH == nil {
+		s.LastViewH = make(map[string]int)
+	}
 	prev, seen := s.LastCursors[id]
-	if !seen || prev != cursor {
+	prevH, seenH := s.LastViewH[id]
+	if !seen || prev != cursor || !seenH || prevH != viewH {
 		if targetStart < off {
 			off = MaxInt(targetStart, 0)
 		} else if targetEnd >= off+viewH {
@@ -220,6 +226,7 @@ func (s *ScrollTracker) EnsureCursorVisible(id string, cursor, targetStart, targ
 		}
 		s.SetOffset(id, off)
 		s.LastCursors[id] = cursor
+		s.LastViewH[id] = viewH
 	}
 	return off
 }
@@ -237,6 +244,11 @@ func (s *ScrollTracker) ResetExcept(keep map[string]bool) {
 	for id := range s.MaxOffsets {
 		if !keep[id] {
 			delete(s.MaxOffsets, id)
+		}
+	}
+	for id := range s.LastViewH {
+		if !keep[id] {
+			delete(s.LastViewH, id)
 		}
 	}
 	for id := range s.LastCursors {

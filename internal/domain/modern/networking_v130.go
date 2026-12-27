@@ -203,6 +203,26 @@ func CircleForRelation(rel *kernel.Relation) string {
 	return CircleFriends
 }
 
+// IsEligibleProjectAssistTarget reports whether a contact is a working-age active professional/career
+// contact eligible for "Assist on Project" (excludes minors, retirees, and non-professional kin; QA-24).
+func IsEligibleProjectAssistTarget(rel *kernel.Relation, targetPC PersonComponent, targetCar CareerComponent, targetOwnsBiz bool) bool {
+	if rel == nil || targetPC.AgeYears < 18 || targetPC.Retired {
+		return false
+	}
+	switch rel.Kind {
+	case kernel.RelColleague, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege,
+		kernel.RelClient, kernel.RelInvestor, kernel.RelProfessor:
+		return targetPC.AgeYears < 75
+	case kernel.RelFriend, kernel.RelAcquaintance, kernel.RelServicePro, kernel.RelCoach:
+		return targetPC.AgeYears < 70 && (targetCar.EmployerID != 0 || targetOwnsBiz)
+	default:
+		// Kin (parents, grandparents, aunts/uncles, children, siblings, etc.) and romantic/rival edges
+		// are not default professional project-assist targets unless they hold an active work/business role
+		// AND are not minors/retirees — block non-professional kin completely from project assist.
+		return false
+	}
+}
+
 func stepPriorityTier(base string, delta int) string {
 	order := []string{PrioOff, PrioLow, PrioNorm, PrioHigh}
 	idx := 1

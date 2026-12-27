@@ -128,12 +128,13 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 	closeBtn := m.tr("ui.tui.close_esc")
 	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
-	buildBody := func(w int) ([]string, []PaneHit) {
+	buildBody := func(w int) ([]string, []PaneHit, int, int) {
 		var b []string
 		var hits []PaneHit
+		selStart, selEnd := -1, -1
 		if len(procs) == 0 {
 			b = append(b, WrapStyledLines(m.tr("ui.tui.in_progress.empty"), w, m.Theme.Muted)...)
-			return b, hits
+			return b, hits, selStart, selEnd
 		}
 		for i, p := range procs {
 			sel := i == m.ActiveProcCursor
@@ -173,6 +174,9 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 			b = append(b, ClampLine(sub, w))
 			y2 := len(b) - 1
 			idxCopy := i
+			if sel {
+				selStart, selEnd = y1, y2
+			}
 			for ly := y1; ly <= y2; ly++ {
 				hits = append(hits, PaneHit{
 					LineIdx: ly, X1: 0, X2: maxInt(w-1, 0),
@@ -184,7 +188,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 				})
 			}
 		}
-		return b, hits
+		return b, hits, selStart, selEnd
 	}
 
 	noticeLines := 0
@@ -192,9 +196,13 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 		noticeLines = 1
 	}
 	bodyH := clampInt(fm.MaxBodyH-5-noticeLines, 4, 16)
-	bodyLines, pHits := buildBody(innerW)
+	bodyLines, pHits, selStart, selEnd := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
-		bodyLines, pHits = buildBody(innerW - 1)
+		bodyLines, pHits, selStart, selEnd = buildBody(innerW - 1)
+	}
+	reqOff := m.paneOffset("active_proc_body")
+	if selStart >= 0 && selEnd >= selStart {
+		reqOff = m.ensureCursorVisible("active_proc_body", m.ActiveProcCursor, selStart, selEnd, bodyH)
 	}
 	rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "active_proc_body",
@@ -202,7 +210,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 		Height:   bodyH,
 		Lines:    bodyLines,
 		Hits:     pHits,
-		Offset:   m.paneOffset("active_proc_body"),
+		Offset:   reqOff,
 		ShowRail: true,
 	}, m.Theme)
 	m.setPaneOffset("active_proc_body", actOff)

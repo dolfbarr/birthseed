@@ -949,13 +949,18 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		bodyLines, paneHits, selStart, selEnd = buildEduBody(innerW - 1)
 	}
 	bodyH := clampInt(len(bodyLines), 1, maxBodyCap)
+	eduCurKey := m.EduStep*100000 + m.EduTierCursor
+	switch m.EduStep {
+	case 1:
+		eduCurKey = m.EduStep*100000 + m.EduFacultyCursor
+	case 2:
+		eduCurKey = m.EduStep*100000 + m.EduUniCursor
+	case 3:
+		eduCurKey = m.EduStep*100000 + m.EduSpecCursor*100 + m.EduMinorCursor
+	}
 	off := m.paneOffset("edu_body")
 	if selStart >= 0 && selEnd >= selStart {
-		if selStart < off {
-			off = selStart
-		} else if selEnd >= off+bodyH {
-			off = maxInt(selEnd-bodyH+1, 0)
-		}
+		off = m.ensureCursorVisible("edu_body", eduCurKey, selStart, selEnd, bodyH)
 	}
 	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "edu_body",

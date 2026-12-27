@@ -13,8 +13,8 @@ storylets:
     choices:
       - id: "host_stall"
         label_key: "modern.story.v212_neighborhood_food_festival.c1"
-        cost_usd: 600
-        cash_delta_usd: -600
+        cost_usd: 60000
+        cash_delta_usd: -60000
         reputation_delta: 4
         stress_delta: -2
       - id: "study_market"
@@ -42,8 +42,8 @@ storylets:
         stress_delta: 2
       - id: "air_freight"
         label_key: "modern.story.v212_lab_component_shortage.c2"
-        cost_usd: 1200
-        cash_delta_usd: -1200
+        cost_usd: 120000
+        cash_delta_usd: -120000
         stress_delta: -2
 
   - id: "v212_sports_sparring_offer"
@@ -59,8 +59,8 @@ storylets:
     choices:
       - id: "attend_clinic"
         label_key: "modern.story.v212_sports_sparring_offer.c1"
-        cost_usd: 1500
-        cash_delta_usd: -1500
+        cost_usd: 150000
+        cash_delta_usd: -150000
         health_delta: 4
         reputation_delta: 2
       - id: "local_recovery"

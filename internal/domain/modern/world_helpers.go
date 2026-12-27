@@ -222,67 +222,128 @@ func ComputeLiquidUSD(ws *kernel.WorldState, actorID kernel.EntityID) kernel.Amo
 }
 
 // EstimateNetWorthUSD computes composite character Net Worth in USD minor units
-// (offshore custody + sorted currency cash + market equities + bonds + durable item liquidation +
-// real estate + business equity - active arrears).
-func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
-	if ws == nil || ws.Ledger == nil {
-		return 0
+// NetWorthBreakdownUSD holds the single-source-of-truth reserve-currency balance sheet breakdown
+// guaranteeing TotalAssetsUSD - TotalDebtUSD == NetWorthUSD and exact cash parity (QA-18).
+type NetWorthBreakdownUSD struct {
+	CashUSD           kernel.Amount // Positive liquid wallet balances across Ledger.Accounts
+	SavingsUSD        kernel.Amount // Bank savings accounts (CompSavings)
+	EquitiesUSD       kernel.Amount // Listed equities & ETFs
+	BondsUSD          kernel.Amount // Sovereign & inflation-linked bonds
+	DepositsUSD       kernel.Amount // Certificates of Deposit (CompDeposit)
+	RealEstateUSD     kernel.Amount // Owned & co-owned property shares
+	BusinessesUSD     kernel.Amount // Private firm owner equity
+	RetirementUSD     kernel.Amount // Tax-advantaged retirement wrapper accounts
+	OffshoreUSD       kernel.Amount // Offshore custody balance
+	FamilyOfficeGPUSD kernel.Amount // Family Office GP equity
+	PrivateWealthUSD  kernel.Amount // Active Angel & VC/PE LP commitments
+	CollectiblesUSD   kernel.Amount // Durable items resale value
+	TotalAssetsUSD    kernel.Amount // Exact sum of all asset buckets
+	TotalDebtUSD      kernel.Amount // Overdrafts + primary/co-borrower loans + arrears + student loans
+	NetWorthUSD       kernel.Amount // Exact TotalAssetsUSD - TotalDebtUSD
+}
+
+// ConvertAmountToReserve converts amt from ccy to ws.ReserveCurrency() using exact float64 FX
+// rounding (matching legacy golden snapshots and ConvertCurrencyFX), falling back to SimLOD FX
+// baselines when ccy is unpromoted (QA-18).
+func ConvertAmountToReserve(ws *kernel.WorldState, amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
+	if amt == 0 || ws == nil || ws.Ledger == nil {
+		return amt
+	}
+	resCur := ws.ReserveCurrency()
+	if ccy == "" || ccy == resCur {
+		return amt
+	}
+	fx := ws.Ledger.FXRates[ccy]
+	if fx <= 0 || math.IsNaN(fx) || math.IsInf(fx, 0) {
+		fx = FallbackFXPerUSD(ccy)
+	}
+	if fx <= 0 {
+		fx = 1.0
+	}
+	return kernel.Amount(math.Round(float64(amt) / fx))
+}
+
+func safeAddAmt(dst *kernel.Amount, add kernel.Amount) {
+	if add == 0 {
+		return
+	}
+	if s, err := kernel.SafeAdd(*dst, add); err == nil {
+		*dst = s
+	}
+}
+
+// EstimateNetWorthBreakdownUSD computes the canonical reserve-currency asset, liability, and net worth
+// breakdown for actorID using unified rounding across all buckets (QA-18).
+func EstimateNetWorthBreakdownUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) NetWorthBreakdownUSD {
+	var bd NetWorthBreakdownUSD
+	if ws == nil || ws.Ledger == nil || actorID == 0 {
+		return bd
 	}
 
-	toUSD := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
-		fx := ws.Ledger.FXRates[ccy]
-		if fx <= 0 {
-			fx = 1.0
-		}
-		return kernel.Amount(math.Round(float64(amt) / fx))
+	toRes := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
+		return ConvertAmountToReserve(ws, amt, ccy)
 	}
 
-	var total kernel.Amount
 	if actor := ws.Entities.Get(actorID); actor != nil && reg != nil {
 		if pc, ok, _ := kernel.BorrowComponent[PersonComponent](actor, reg, CompPerson); ok {
 			if pc.OffshoreBalanceUSD > 0 {
-				if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
-					total = s
+				safeAddAmt(&bd.OffshoreUSD, pc.OffshoreBalanceUSD)
+			}
+			for _, acct := range pc.RetirementAccounts {
+				if acct.Balance > 0 {
+					safeAddAmt(&bd.RetirementUSD, toRes(acct.Balance, acct.Currency))
 				}
 			}
-			if retUSD := EstimateTotalRetirementBalanceUSD(ws, *pc); retUSD > 0 {
-				if s, err := kernel.SafeAdd(total, retUSD); err == nil {
-					total = s
+			for _, a := range pc.AngelInvestments {
+				if a.Status == PrivateWealthStatusActive && a.InvestedLocal > 0 {
+					safeAddAmt(&bd.PrivateWealthUSD, toRes(a.InvestedLocal, a.Currency))
 				}
 			}
-			if pwUSD := ComputePrivateWealthPortfolioUSD(ws, *pc); pwUSD > 0 {
-				if s, err := kernel.SafeAdd(total, pwUSD); err == nil {
-					total = s
+			for _, lp := range pc.LPFundCommitments {
+				if lp.Status != PrivateWealthStatusActive {
+					continue
+				}
+				val := lp.CurrentNAVLocal
+				if val <= 0 {
+					val = lp.CalledLocal
+				}
+				if val > 0 {
+					safeAddAmt(&bd.PrivateWealthUSD, toRes(val, lp.Currency))
+				}
+			}
+			for _, sl := range pc.PendingStudentLoans {
+				if sl.Principal > 0 {
+					safeAddAmt(&bd.TotalDebtUSD, toRes(sl.Principal, sl.Currency))
+				}
+			}
+			for _, icl := range pc.ActiveICLLoans {
+				if icl.RemainingPrincipal > 0 {
+					safeAddAmt(&bd.TotalDebtUSD, toRes(icl.RemainingPrincipal, icl.Currency))
 				}
 			}
 		}
 	}
+
 	if acc := ws.Ledger.Accounts[actorID]; len(acc) > 0 {
-		if len(acc) == 1 {
-			for ccy, bal := range acc {
-				if bal != 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(bal, ccy)); err == nil {
-						total = s
-					}
-				}
+		ccys := make([]kernel.ResourceID, 0, len(acc))
+		for ccy, bal := range acc {
+			if bal != 0 {
+				ccys = append(ccys, ccy)
 			}
-		} else {
-			ccys := make([]kernel.ResourceID, 0, len(acc))
-			for ccy, bal := range acc {
-				if bal != 0 {
-					ccys = append(ccys, ccy)
-				}
-			}
-			if len(ccys) > 1 {
-				slices.Sort(ccys)
-			}
-			for _, ccy := range ccys {
-				if s, err := kernel.SafeAdd(total, toUSD(acc[ccy], ccy)); err == nil {
-					total = s
-				}
+		}
+		if len(ccys) > 1 {
+			slices.Sort(ccys)
+		}
+		for _, ccy := range ccys {
+			bal := acc[ccy]
+			if bal > 0 {
+				safeAddAmt(&bd.CashUSD, toRes(bal, ccy))
+			} else if bal < 0 {
+				safeAddAmt(&bd.TotalDebtUSD, toRes(-bal, ccy))
 			}
 		}
 	}
+
 	if reg != nil && ws.Graph != nil {
 		ws.Graph.ForEachOutgoing(actorID, kernel.RelOwns, func(edge *kernel.Relation) bool {
 			target := ws.Entities.Get(edge.To)
@@ -300,29 +361,19 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 					millis = int64(edge.Meta["qty"]) * 1000
 				}
 				if val, err := kernel.MulDiv(mc.Price, millis, 1000); err == nil && val > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(val, mc.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.EquitiesUSD, toRes(val, mc.Currency))
 				}
 			case kernel.KindItem:
 				if sav, okS, _ := kernel.BorrowComponent[SavingsAccountComponent](target, reg, CompSavings); okS && sav.Balance > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(sav.Balance, sav.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.SavingsUSD, toRes(sav.Balance, sav.Currency))
 				} else if dep, okD, _ := kernel.BorrowComponent[DepositComponent](target, reg, CompDeposit); okD && dep.Principal > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(dep.Principal, dep.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.DepositsUSD, toRes(dep.Principal, dep.Currency))
 				} else if bond, ok, _ := kernel.BorrowComponent[BondHoldingComponent](target, reg, CompBond); ok && bond.Principal > 0 {
 					mktVal := EstimateBondMarketValue(ws, reg, *bond)
-					if s, err := kernel.SafeAdd(total, toUSD(mktVal, bond.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.BondsUSD, toRes(mktVal, bond.Currency))
 				} else if item, ok, _ := kernel.BorrowComponent[ItemComponent](target, reg, CompItem); ok && item.PurchasePrice > 0 {
 					resale := EstimateItemResaleValue(*item, ws.Clock.Tick)
-					if s, err := kernel.SafeAdd(total, toUSD(resale, item.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.CollectiblesUSD, toRes(resale, item.Currency))
 				}
 			case kernel.KindProperty:
 				if prop, ok, _ := kernel.BorrowComponent[PropertyComponent](target, reg, CompProperty); ok && prop.CurrentValue > 0 {
@@ -332,17 +383,13 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 							ownerVal = shVal
 						}
 					}
-					if s, err := kernel.SafeAdd(total, toUSD(ownerVal, prop.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.RealEstateUSD, toRes(ownerVal, prop.Currency))
 				}
 			case kernel.KindBusiness:
 				if fc, ok, _ := kernel.BorrowComponent[FirmComponent](target, reg, CompFirm); ok {
 					eq := ComputeOwnerFirmEquityValue(*fc, ws.Ledger.Balance(target.ID, fc.Currency), actorID, ws.Clock.Tick)
 					if eq > 0 {
-						if s, err := kernel.SafeAdd(total, toUSD(eq, fc.Currency)); err == nil {
-							total = s
-						}
+						safeAddAmt(&bd.BusinessesUSD, toRes(eq, fc.Currency))
 					}
 				}
 			case kernel.KindFamilyOffice:
@@ -350,9 +397,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 					nav, _ := ComputeFamilyOfficeNAV(ws, reg, target.ID, fo.Currency)
 					gp := ComputeFamilyOfficeGPEquity(nav, *fo)
 					if gp > 0 {
-						if s, err := kernel.SafeAdd(total, toUSD(gp, fo.Currency)); err == nil {
-							total = s
-						}
+						safeAddAmt(&bd.FamilyOfficeGPUSD, toRes(gp, fo.Currency))
 					}
 				}
 			default:
@@ -366,9 +411,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 			}
 			if prop, ok, _ := kernel.BorrowComponent[PropertyComponent](propEnt, reg, CompProperty); ok && prop.CurrentValue > 0 && prop.CoOwnerID == actorID && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
 				if coVal, mErr := kernel.MulDiv(prop.CurrentValue, prop.CoOwnerShareBps, 10_000); mErr == nil && coVal > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(coVal, prop.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.RealEstateUSD, toRes(coVal, prop.Currency))
 				}
 			}
 		}
@@ -384,9 +427,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 						debtShare = shDebt
 					}
 				}
-				if s, err := kernel.SafeSub(total, toUSD(debtShare, lc.Currency)); err == nil {
-					total = s
-				}
+				safeAddAmt(&bd.TotalDebtUSD, toRes(debtShare, lc.Currency))
 			}
 			return true
 		})
@@ -397,9 +438,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 			}
 			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 && lc.CoBorrowerID == actorID && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
 				if coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000); mErr == nil && coDebt > 0 {
-					if s, err := kernel.SafeSub(total, toUSD(coDebt, lc.Currency)); err == nil {
-						total = s
-					}
+					safeAddAmt(&bd.TotalDebtUSD, toRes(coDebt, lc.Currency))
 				}
 			}
 		}
@@ -407,114 +446,46 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 	if ws.Contracts != nil {
 		for _, c := range ws.Contracts.OutflowsForPayer(actorID) {
 			if c.ArrearsAmount > 0 {
-				if s, err := kernel.SafeSub(total, toUSD(c.ArrearsAmount, c.Resource)); err == nil {
-					total = s
-				}
+				safeAddAmt(&bd.TotalDebtUSD, toRes(c.ArrearsAmount, c.Resource))
 			}
 		}
 	}
-	return total
+
+	safeAddAmt(&bd.TotalAssetsUSD, bd.CashUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.SavingsUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.EquitiesUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.BondsUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.DepositsUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.RealEstateUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.BusinessesUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.RetirementUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.OffshoreUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.FamilyOfficeGPUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.PrivateWealthUSD)
+	safeAddAmt(&bd.TotalAssetsUSD, bd.CollectiblesUSD)
+
+	if nw, err := kernel.SafeSub(bd.TotalAssetsUSD, bd.TotalDebtUSD); err == nil {
+		bd.NetWorthUSD = nw
+	} else {
+		bd.NetWorthUSD = bd.TotalAssetsUSD - bd.TotalDebtUSD
+	}
+	return bd
+}
+
+// EstimateNetWorthUSD computes actorID's canonical reserve-currency net worth
+// (TotalAssetsUSD - TotalDebtUSD) from EstimateNetWorthBreakdownUSD.
+func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
+	return EstimateNetWorthBreakdownUSD(ws, reg, actorID).NetWorthUSD
 }
 
 // EstimateTotalDebtReserve sums all active liabilities for actorID in the world's reserve currency:
 // negative cash overdrafts, primary & co-borrower KindLoan principals, contract arrears, and
 // pending/active student loans.
 func EstimateTotalDebtReserve(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
-	if ws == nil || ws.Ledger == nil || reg == nil || actorID == 0 {
+	if reg == nil {
 		return 0
 	}
-	resCur := ws.ReserveCurrency()
-	toRes := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
-		if amt <= 0 {
-			return 0
-		}
-		if ccy == "" || ccy == resCur {
-			return amt
-		}
-		conv, err := ws.Ledger.ConvertToReserve(ccy, amt)
-		if err != nil {
-			return amt
-		}
-		return conv
-	}
-	var total kernel.Amount
-	if acct, ok := ws.Ledger.Accounts[actorID]; ok && len(acct) > 0 {
-		ccys := make([]kernel.ResourceID, 0, len(acct))
-		for ccy, bal := range acct {
-			if bal < 0 {
-				ccys = append(ccys, ccy)
-			}
-		}
-		if len(ccys) > 1 {
-			slices.Sort(ccys)
-		}
-		for _, ccy := range ccys {
-			if s, err := kernel.SafeAdd(total, toRes(-acct[ccy], ccy)); err == nil {
-				total = s
-			}
-		}
-	}
-	if ws.Graph != nil {
-		ws.Graph.ForEachOutgoing(actorID, kernel.RelOwes, func(debtEdge *kernel.Relation) bool {
-			loanEnt := ws.Entities.Get(debtEdge.To)
-			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
-				return true
-			}
-			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 {
-				debtShare := lc.RemainingPrincipal
-				if shareBps := LoanPrimaryBorrowerShareBps(*lc); shareBps < 10_000 {
-					if shDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, shareBps, 10_000); mErr == nil {
-						debtShare = shDebt
-					}
-				}
-				if s, err := kernel.SafeAdd(total, toRes(debtShare, lc.Currency)); err == nil {
-					total = s
-				}
-			}
-			return true
-		})
-		for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
-			loanEnt := ws.Entities.Get(loanID)
-			if loanEnt == nil || !loanEnt.Alive || len(ws.Graph.FindBetween(actorID, loanID, kernel.RelOwes)) > 0 {
-				continue
-			}
-			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 && lc.CoBorrowerID == actorID && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
-				if coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000); mErr == nil && coDebt > 0 {
-					if s, err := kernel.SafeAdd(total, toRes(coDebt, lc.Currency)); err == nil {
-						total = s
-					}
-				}
-			}
-		}
-	}
-	if ws.Contracts != nil {
-		for _, c := range ws.Contracts.OutflowsForPayer(actorID) {
-			if c.ArrearsAmount > 0 {
-				if s, err := kernel.SafeAdd(total, toRes(c.ArrearsAmount, c.Resource)); err == nil {
-					total = s
-				}
-			}
-		}
-	}
-	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
-		if pc, ok, _ := kernel.BorrowComponent[PersonComponent](actorEnt, reg, CompPerson); ok {
-			for _, sl := range pc.PendingStudentLoans {
-				if sl.Principal > 0 {
-					if s, err := kernel.SafeAdd(total, toRes(sl.Principal, sl.Currency)); err == nil {
-						total = s
-					}
-				}
-			}
-			for _, icl := range pc.ActiveICLLoans {
-				if icl.RemainingPrincipal > 0 {
-					if s, err := kernel.SafeAdd(total, toRes(icl.RemainingPrincipal, icl.Currency)); err == nil {
-						total = s
-					}
-				}
-			}
-		}
-	}
-	return total
+	return EstimateNetWorthBreakdownUSD(ws, reg, actorID).TotalDebtUSD
 }
 
 // GetComplianceRisk returns the canonical ComplianceRisk (0..100) stored on PersonComponent.

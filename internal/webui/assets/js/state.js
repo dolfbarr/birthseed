@@ -448,7 +448,8 @@ export function resetTimelineCaches() {
   state.actionsHubLang = '';
   state.fullMarkets = null;
   state.worldCountries = null;
-  state.selectedAtlasISO = '';
+  state.mapSelectedIso = '';
+  state.bookmarkedSeqs = new Set();
   state.historyPts = [];
   state.deathShownTick = -1;
   state.notifications = [];

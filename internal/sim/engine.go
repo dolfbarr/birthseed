@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "3.2.0"
+const SimVersion = "3.2.2"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -83,6 +83,25 @@ type Engine struct {
 	timelineStore       *storage.TimelineStore
 	timelineID          string
 	worldDataDigest     string
+	launchOpts          LaunchOptions
+	hasLaunchOpts       bool
+}
+
+// SetLaunchOptions stores the non-serialized LaunchOptions used to bootstrap this engine for replay export.
+func (e *Engine) SetLaunchOptions(opts LaunchOptions) {
+	if e == nil {
+		return
+	}
+	e.launchOpts = opts
+	e.hasLaunchOpts = true
+}
+
+// LaunchOptions returns the LaunchOptions recorded when this engine was initialized or loaded, if any.
+func (e *Engine) LaunchOptions() (LaunchOptions, bool) {
+	if e == nil || !e.hasLaunchOpts {
+		return LaunchOptions{}, false
+	}
+	return e.launchOpts, true
 }
 
 // EffectiveWorldDataDigest returns the schema digest for the active worlddata SQLite or default Earth dataset.

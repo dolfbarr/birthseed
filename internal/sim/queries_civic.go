@@ -233,6 +233,10 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 
 	if cc.NextElectionTick > ws.Clock.Tick {
 		v.NextCycleMonths = int(cc.NextElectionTick - ws.Clock.Tick)
+	} else {
+		// QA-26: Uninitialized or newly promoted countries fall back to a scheduled future cycle,
+		// never displaying "< 1 month" / 0 on tick 0.
+		v.NextCycleMonths = int(modern.DefaultNextElectionTick(cc, ws.Clock.Tick) - ws.Clock.Tick)
 	}
 	v.NextCycleText = FormatHumanDuration(v.NextCycleMonths, lang)
 

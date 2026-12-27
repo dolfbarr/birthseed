@@ -418,7 +418,7 @@ export const UI_DICT = {
     'tip.bw': 'Monthly Load: energy capacity spent on work, study, hobbies, social circles, and businesses. Exceeding capacity causes burnout strain.',
     'tip.fi': 'Passive Financial Independence Coverage: share of monthly living expenses covered by passive dividends, rent, interest, and pensions.',
     'tip.dti': 'Debt-to-Income Ratio: monthly scheduled debt payments divided by gross monthly income.',
-    'tip.sfc': 'Stock-Flow Consistent Double-Entry Ledger: every monetary transfer balances to $0.00 across all households, firms, banks, and treasuries.',
+    'tip.sfc': 'Stock-Flow Consistent Double-Entry Ledger: every monetary transfer balances to 0.00 across all households, firms, banks, and treasuries.',
   },
   ru: {
     'nav.story': 'История',
@@ -816,7 +816,7 @@ export const UI_DICT = {
     'tip.bw': 'Месячная нагрузка: запас сил на работу, учёбу, хобби, общение и бизнес. Превышение лимита ведёт к выгоранию.',
     'tip.fi': 'Пассивное покрытие расходов: доля месячных трат, закрываемая дивидендами, арендой, процентами и пенсией.',
     'tip.dti': 'Долговая нагрузка: отношение ежемесячных платежей по кредитам к доходу до налогов.',
-    'tip.sfc': 'Двойная запись баланса: каждый перевод строго сбалансирован с точностью до $0.00 по всей мировой экономике.',
+    'tip.sfc': 'Двойная запись баланса: каждый перевод строго сбалансирован с точностью до 0.00 по всей мировой экономике.',
   },
 };
 

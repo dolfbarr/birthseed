@@ -127,9 +127,12 @@ func TestV211StatusInspectorKeysKeymapAndHelpAccuracy(t *testing.T) {
 		t.Fatalf("expected 'ctrl+l' in status modal to toggle lang to ru, got %q", m.Lang)
 	}
 
-	// Q10: Cyrillic 'ж' normalizes to ':' (v1.0.2 command-palette binding).
-	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'ж'}}); got != ":" {
-		t.Fatalf("expected 'ж' -> ':', got %q", got)
+	// Q10: Cyrillic 'ж' normalizes to ';' (Chronicle scroll-down) and 'Ж' to ':'.
+	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'ж'}}); got != ";" {
+		t.Fatalf("expected 'ж' -> ';', got %q", got)
+	}
+	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'Ж'}}); got != ":" {
+		t.Fatalf("expected 'Ж' -> ':', got %q", got)
 	}
 
 	// Q10: Help overlay accurately reflects tabs 4/5/6 and [W]/[Y]/[X]/[H].

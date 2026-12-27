@@ -31,8 +31,8 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	// 0. Verify CommandDurationMonths == 0 for all 12 new v2.20.0 commands and SimVersion >= "2.20.0".
-	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" && sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" && sim.SimVersion != "3.1.0" && sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" {
-		t.Fatalf("SimVersion = %q, want 2.20.0..3.2.0", sim.SimVersion)
+	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" && sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" && sim.SimVersion != "3.1.0" && sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" && sim.SimVersion != "3.2.2" {
+		t.Fatalf("SimVersion = %q, want 2.20.0..3.2.2", sim.SimVersion)
 	}
 	for _, cmd := range []string{
 		sim.CmdContestPrimary, sim.CmdFoundPoliticalParty, sim.CmdSetPartyPlatform, sim.CmdRecruitPartyCandidate,
@@ -44,7 +44,11 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 		}
 	}
 
-	// 1. J3 Citizen Voting for non-politician adult citizen (PT-17: requires explicit party_id & active election window).
+	// 1. J3 Citizen Voting for non-politician adult citizen (PT-17 / QA-26: requires explicit party_id & active election window).
+	cEntVote := ws.Entities.Get(pc.ResidenceCountryID)
+	ccVote, _, _ := kernel.GetComponent[modern.CountryComponent](cEntVote, eng.Components, modern.CompCountry)
+	ccVote.NextElectionTick = ws.Clock.Tick + 2
+	_ = kernel.SetComponent(cEntVote, eng.Components, modern.CompCountry, ccVote)
 	cvInit := eng.QueryCivicOffice("en")
 	if len(cvInit.Parties) == 0 {
 		t.Fatal("expected seeded country parties")
@@ -258,7 +262,12 @@ func TestV2200ValidationGuardsInterruptBranchesAndAutopilot(t *testing.T) {
 	mustFail(sim.CmdDeclareCandidacy, sim.DeclareCandidacyPayload{TargetRung: 2, NominationPath: "bad_path"})
 	mustFail(sim.CmdApplyCivicAppointment, sim.ApplyCivicAppointmentPayload{TargetRung: 4, TargetRole: modern.OfficeRoleCabinet, Portfolio: "bad_port"})
 
-	// Citizen vote cooldown, explicit party_id & underage block.
+	// Citizen vote cooldown, explicit party_id & underage block (QA-26: open scheduled election window).
+	pcVote2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	cEntVote2 := ws.Entities.Get(pcVote2.ResidenceCountryID)
+	ccVote2, _, _ := kernel.GetComponent[modern.CountryComponent](cEntVote2, eng.Components, modern.CompCountry)
+	ccVote2.NextElectionTick = ws.Clock.Tick + 2
+	_ = kernel.SetComponent(cEntVote2, eng.Components, modern.CompCountry, ccVote2)
 	cv2 := eng.QueryCivicOffice("en")
 	votePID := cv2.Parties[0].ID
 	mustFail(sim.CmdCastElectionVote, sim.CastElectionVotePayload{})

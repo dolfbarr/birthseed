@@ -6,9 +6,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
+	"birthseed/internal/tui/kit"
 )
 
 // HasSavedTimelines reports whether an attached SQLite TimelineStore contains any resumable saved lives.
@@ -118,24 +119,27 @@ func (m *Model) handleTimelineManagerKey(key string) (tea.Model, tea.Cmd) {
 // RenderTimelineManagerModal renders the persistent SQLite saved timeline manager modal.
 func (m *Model) RenderTimelineManagerModal(width, height int) string {
 	m.clearHits()
-	innerW := clampInt(width-6, 56, 100)
-	innerH := clampInt(height-8, 10, 24)
+	fm := kit.ComputeModalFrame(width, height, 100, 78)
+	innerW := fm.InnerW
 
-	var lines []string
-	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.timeline_mgr.title"), innerW)))
-	lines = append(lines, m.Theme.RuleLine(innerW))
+	closeBtn := m.tr("ui.tui.close_esc")
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.timeline_mgr.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
+		m.Theme.Muted.Render(closeBtn),
+		innerW,
+	)
 
-	listStartLine := -1
-	var rowStart, rowEnd int
-	if len(m.TimelineManagerEntries) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.timeline_mgr.empty"), innerW)))
-	} else {
-		listH := maxInt(innerH-6, 4)
-		rowStart = clampInt(m.TimelineManagerCursor-listH/2, 0, maxInt(len(m.TimelineManagerEntries)-listH, 0))
-		rowEnd = minInt(rowStart+listH, len(m.TimelineManagerEntries))
-		listStartLine = len(lines)
-		for i := rowStart; i < rowEnd; i++ {
-			tm := m.TimelineManagerEntries[i]
+	buildBody := func(w int) ([]string, []PaneHit) {
+		if len(m.TimelineManagerEntries) == 0 {
+			return []string{m.Theme.Muted.Render(ClampLine(m.tr("ui.timeline_mgr.empty"), w))}, nil
+		}
+		nameW := 24
+		if w < 78 {
+			nameW = 18
+		}
+		b := make([]string, 0, len(m.TimelineManagerEntries))
+		hits := make([]PaneHit, 0, len(m.TimelineManagerEntries))
+		for i, tm := range m.TimelineManagerEntries {
 			cur := "  "
 			st := m.Theme.Value
 			if i == m.TimelineManagerCursor {
@@ -156,27 +160,64 @@ func (m *Model) RenderTimelineManagerModal(width, height int) string {
 			tickStr := m.trParams("ui.tui.timeline_meta_tick", map[string]kernel.ParamValue{"N": kernel.IntParam(int64(tm.HeadTick))})
 			seqStr := m.trParams("ui.tui.timeline_meta_seq", map[string]kernel.ParamValue{"N": kernel.StrParam(fmt.Sprintf("%d", tm.HeadSeq))})
 			seedStr := m.trParams("ui.tui.timeline_meta_seed", map[string]kernel.ParamValue{"N": kernel.StrParam(fmt.Sprintf("%d", tm.Seed))})
-			row := cur + padRightCols(tm.Name, 24) + "  " + padRightCols(tickStr, 6) + "  " + padRightCols(seqStr, 9) + "  " + seedStr + badge
-			lines = append(lines, st.Render(ClampLine(row, innerW)))
+			row := cur + padRightCols(tm.Name, nameW) + "  " + padRightCols(tickStr, 6) + "  " + padRightCols(seqStr, 9) + "  " + seedStr + badge
+			idx := i
+			hits = append(hits, PaneHit{
+				LineIdx: len(b),
+				X1:      0,
+				X2:      maxInt(w-1, 0),
+				Target: func(mod *Model) tea.Cmd {
+					mod.TimelineManagerCursor = idx
+					return nil
+				},
+			})
+			b = append(b, st.Render(ClampLine(row, w)))
 		}
+		return b, hits
 	}
 
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.timeline_mgr.footer"), innerW)))
-	boxW := minInt(innerW+6, width)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	if listStartLine >= 0 {
-		for i := rowStart; i < rowEnd; i++ {
-			idx := i
-			y := oy + 2 + listStartLine + (i - rowStart)
-			m.addHit(ox+2, y, ox+boxW-3, y, func(mod *Model) tea.Cmd {
-				mod.TimelineManagerCursor = idx
-				return nil
-			})
-		}
+	topLines := []string{
+		hdrLine,
+		m.Theme.RuleLine(innerW),
 	}
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	bottomLines := []string{
+		m.Theme.RuleLine(innerW),
+		m.Theme.Muted.Render(ClampLine(m.tr("ui.timeline_mgr.footer"), innerW)),
+	}
+	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyLines, paneHits := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines, paneHits = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	reqOff := m.paneOffset("timeline_mgr_body")
+	if len(m.TimelineManagerEntries) > 0 {
+		cur := clampInt(m.TimelineManagerCursor, 0, len(m.TimelineManagerEntries)-1)
+		reqOff = m.ensureCursorVisible("timeline_mgr_body", cur, cur, cur, bodyH)
+	}
+	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "timeline_mgr_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("timeline_mgr_body", actOff)
+
+	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
+	lines = append(lines, topLines...)
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, bottomLines...)
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
+		return mod.closeModal("timeline_manager")
+	})
+	m.registerPaneHits(startX, startY+paneRelY, relHits)
+	m.registerPaneRect("timeline_mgr_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }

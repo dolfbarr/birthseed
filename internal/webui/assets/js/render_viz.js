@@ -294,6 +294,23 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
   const netSavings = Math.max(0, totalIn - totalOut);
   const deficit = Math.max(0, totalOut - totalIn);
 
+  // QA-19: Distinguish actual liquid cash/savings drawdown from unpaid deficit / arrears / debt accrual.
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const pf = (state.bundle && state.bundle.portfolio) || {};
+  const hasExplicitCashField = m.liquid_cash !== undefined || m.savings_balance !== undefined;
+  const liquidCashMinor = hasExplicitCashField
+    ? Number((m.liquid_cash && ((m.liquid_cash.display && m.liquid_cash.display.minor_units) ?? m.liquid_cash.minor_units)) || 0)
+      + Number((m.savings_balance && ((m.savings_balance.display && m.savings_balance.display.minor_units) ?? m.savings_balance.minor_units)) || 0)
+    : Number((pf.total_cash_reserve && pf.total_cash_reserve.minor_units) ?? (ov.cash_local && ov.cash_local.minor_units) ?? 1);
+  const hasBundleCashContext = hasExplicitCashField || Boolean(state.bundle && (state.bundle.portfolio || state.bundle.overview));
+  const isUnfundedDeficit = Boolean(
+    m.unfunded_deficit
+    || m.deficit_unfunded
+    || m.arrears_accrued
+    || (m.runway_months !== undefined && Number(m.runway_months) <= 0)
+    || (hasBundleCashContext && liquidCashMinor <= 0),
+  );
+
   if (totalIn <= 0 && totalOut <= 0) {
     return `<div class="muted small-note">${esc(ru ? 'Нет денежных потоков за выбранный период.' : 'No cashflow recorded for this horizon.')}</div>`;
   }
@@ -302,7 +319,15 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
   const leftRaw = [];
   if (activeIn > 0) leftRaw.push({ label: ru ? 'Активный доход' : 'Active Income', value: activeIn, color: 'var(--chart-1)' });
   if (passiveIn > 0) leftRaw.push({ label: ru ? 'Пассивный доход' : 'Passive Income', value: passiveIn, color: 'var(--chart-5)' });
-  if (deficit > 0) leftRaw.push({ label: ru ? 'Из сбережений' : 'Savings Draw', value: deficit, color: 'var(--warning)' });
+  if (deficit > 0) {
+    leftRaw.push({
+      label: isUnfundedDeficit
+        ? (ru ? 'Дефицит / долг' : 'Unpaid Deficit / Arrears')
+        : (ru ? 'Из сбережений' : 'Savings Draw'),
+      value: deficit,
+      color: isUnfundedDeficit ? 'var(--negative)' : 'var(--warning)',
+    });
+  }
   if (!leftRaw.length) leftRaw.push({ label: ru ? 'Доходы' : 'Income', value: Math.max(1, totalOut), color: 'var(--chart-1)' });
 
   const rightRaw = [];
@@ -400,7 +425,9 @@ export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
     ? `${ru ? 'Поток' : 'Total Flow'} ${fmtVal(flowPool)}`
     : `${ru ? 'Поток' : 'Earned'} ${fmtVal(totalIn)}`;
   const hubSub = deficit > 0
-    ? (ru ? `Доход ${fmtVal(totalIn)} · Из сбер. ${fmtVal(deficit)}` : `Income ${fmtVal(totalIn)} · Savings ${fmtVal(deficit)}`)
+    ? (isUnfundedDeficit
+      ? (ru ? `Доход ${fmtVal(totalIn)} · Дефицит ${fmtVal(deficit)}` : `Income ${fmtVal(totalIn)} · Deficit ${fmtVal(deficit)}`)
+      : (ru ? `Доход ${fmtVal(totalIn)} · Из сбер. ${fmtVal(deficit)}` : `Income ${fmtVal(totalIn)} · Savings ${fmtVal(deficit)}`))
     : '';
   const hubTitleY = hubSub ? Math.max(13, hubY - 20) : Math.max(14, hubY - 8);
 
@@ -1718,7 +1745,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.2.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v3.2.2</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

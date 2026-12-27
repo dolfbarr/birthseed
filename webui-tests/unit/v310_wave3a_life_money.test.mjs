@@ -209,12 +209,13 @@ test('Wave 3A Profile: Display-First Reflection modal, Religion change_belief mo
   assert.match(wrap.innerHTML, /Упорная/);
   assert.match(wrap.innerHTML, /Близорукость/);
 
-  // Open Religion/Belief modal -> disaffiliate (become secular)
+  // Open Religion/Belief modal -> disaffiliate (become secular; UX-P0-11 async confirmDialog gate)
   wrap.querySelector('[data-open-belief]').click();
   const beliefDlg = byId.get('dlg-belief');
   assert.equal(beliefDlg.open, true);
   const beliefBody = byId.get('dlg-belief-body');
   beliefBody.querySelector('[data-belief-mode="disaffiliate"]').click();
+  await new Promise((r) => setTimeout(r, 0));
   assert.equal(beliefDlg.open, false);
   assert.deepEqual(applied[0], { cmd: 'change_belief', p: { mode: 'disaffiliate' } });
 

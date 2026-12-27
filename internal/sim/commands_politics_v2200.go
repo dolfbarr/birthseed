@@ -1243,7 +1243,7 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "civic_vote_requires_age_18"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
 	if !actorHasCitizenshipIn(pc, pc.ResidenceCountryID, cc.ISO3) {
@@ -1254,30 +1254,36 @@ func (h *castElectionVoteHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if prof.CivicTrack == modern.CivicTrackOPB || (prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_no_public_ballot_in_regime"}
 	}
-	// PT-17: Gate citizen voting strictly to active national election windows (within 3 months of election tick).
-	if cc.NextElectionTick > 0 {
-		rem := int(cc.NextElectionTick - state.Clock.Tick)
-		if rem > 3 || state.Clock.Tick > cc.NextElectionTick {
-			waitMo := rem - 3
-			if waitMo < 1 {
-				waitMo = max(int(prof.ElectionCycleTicks), 12)
-			}
-			return ActionPlan{}, &ActionBlockedError{
-				Status:         wire.ActionStatusCooldown,
-				CooldownMonths: waitMo,
-				PrereqKey:      "modern.prereq.election_window_open",
-				PrereqParams:   map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(max(rem, 1)))},
-				Detail:         "civic_outside_election_window",
-			}
+	// PT-17 / QA-26: Gate citizen voting strictly to active scheduled national election windows (within 3 months of election tick).
+	// Uninitialized NextElectionTick <= 0 is never treated as an open election window.
+	if cc.NextElectionTick <= 0 {
+		waitMo := max(int(modern.DefaultNextElectionTick(cc, state.Clock.Tick)-state.Clock.Tick), 12)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: waitMo,
+			PrereqKey:      "modern.prereq.election_window_open",
+			PrereqParams:   map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(waitMo))},
+			Detail:         "civic_outside_election_window",
 		}
-		// V32-SIM-08: Key vote eligibility off LastVotedElectionTick != cc.NextElectionTick so snap elections remain votable.
-		if pc.LastVotedElectionTick > 0 && pc.LastVotedElectionTick == cc.NextElectionTick {
-			waitMo := max(rem+1, 1)
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: waitMo, Detail: "civic_already_voted_cycle"}
+	}
+	rem := int(cc.NextElectionTick - state.Clock.Tick)
+	if rem > 3 || state.Clock.Tick > cc.NextElectionTick {
+		waitMo := rem - 3
+		if waitMo < 1 {
+			waitMo = max(int(prof.ElectionCycleTicks), 12)
 		}
-	} else if (pc.VotesCastCount > 0 || pc.LastElectionVoteTick > 0) && state.Clock.Tick < pc.LastElectionVoteTick+24 {
-		rem := int((pc.LastElectionVoteTick + 24) - state.Clock.Tick)
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_already_voted_cycle"}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: waitMo,
+			PrereqKey:      "modern.prereq.election_window_open",
+			PrereqParams:   map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(max(rem, 1)))},
+			Detail:         "civic_outside_election_window",
+		}
+	}
+	// V32-SIM-08: Key vote eligibility off LastVotedElectionTick != cc.NextElectionTick so snap elections remain votable.
+	if pc.LastVotedElectionTick > 0 && pc.LastVotedElectionTick == cc.NextElectionTick {
+		waitMo := max(rem+1, 1)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: waitMo, Detail: "civic_already_voted_cycle"}
 	}
 	if strings.TrimSpace(p.PartyID) == "" {
 		return ActionPlan{}, fmt.Errorf("%w: party_id is required to cast an election ballot", ErrInvalidCommand)
@@ -1930,7 +1936,7 @@ func checkCivicRoleEligibility(pc modern.PersonComponent, syn modern.SyndicatePr
 	if effRung < 1 || effRung > 5 {
 		return fmt.Errorf("%w: target civic rung must be 1..5", ErrInvalidCommand)
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
+	if modern.IsInCustody(pc) {
 		return &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
 	if syn.InWitnessProtection {

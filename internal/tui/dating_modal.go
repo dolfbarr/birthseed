@@ -468,13 +468,9 @@ func (m *Model) RenderDatingModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("dating_body")
-	if m.DatingModalCursor < len(rowLines) {
+	if m.DatingModalCursor >= 0 && m.DatingModalCursor < len(rowLines) {
 		rl := rowLines[m.DatingModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl+1 >= reqOff+paneH {
-			reqOff = maxInt(rl+2-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("dating_body", m.DatingModalCursor, rl, rl+1, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "dating_body",

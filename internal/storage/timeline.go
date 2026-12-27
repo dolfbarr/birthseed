@@ -40,23 +40,24 @@ func sqliteFileURI(dbPath, query string) string {
 
 // TimelineMeta describes one node in the Git-like branching timeline tree.
 type TimelineMeta struct {
-	ID               string      `json:"id"`
-	Name             string      `json:"name"`
-	ParentID         string      `json:"parent_id,omitempty"`
-	ForkTick         kernel.Tick `json:"fork_tick"`
-	ForkSeq          uint64      `json:"fork_seq"`
-	ForkChronSeq     uint64      `json:"fork_chron_seq"`
-	Seed             uint64      `json:"seed"`
-	PackSimHash      string      `json:"pack_sim_hash"`
-	Packs            []string    `json:"packs"`
-	HeadTick         kernel.Tick `json:"head_tick"`
-	HeadSeq          uint64      `json:"head_seq"`
-	HeadChronSeq     uint64      `json:"head_chron_seq"`
-	CreatedAt        int64       `json:"created_at"`
-	IsIronman        bool        `json:"is_ironman,omitempty"`
-	ScenarioID       string      `json:"scenario_id,omitempty"`
-	QuickStartPreset string      `json:"quick_start_preset,omitempty"`
-	WorldEpochYear   int         `json:"world_epoch_year,omitempty"`
+	ID                string      `json:"id"`
+	Name              string      `json:"name"`
+	ParentID          string      `json:"parent_id,omitempty"`
+	ForkTick          kernel.Tick `json:"fork_tick"`
+	ForkSeq           uint64      `json:"fork_seq"`
+	ForkChronSeq      uint64      `json:"fork_chron_seq"`
+	Seed              uint64      `json:"seed"`
+	PackSimHash       string      `json:"pack_sim_hash"`
+	Packs             []string    `json:"packs"`
+	HeadTick          kernel.Tick `json:"head_tick"`
+	HeadSeq           uint64      `json:"head_seq"`
+	HeadChronSeq      uint64      `json:"head_chron_seq"`
+	CreatedAt         int64       `json:"created_at"`
+	IsIronman         bool        `json:"is_ironman,omitempty"`
+	ScenarioID        string      `json:"scenario_id,omitempty"`
+	QuickStartPreset  string      `json:"quick_start_preset,omitempty"`
+	WorldEpochYear    int         `json:"world_epoch_year,omitempty"`
+	LaunchOptionsJSON string      `json:"launch_options_json,omitempty"`
 }
 
 // TelemetryPoint records one numeric time-series measurement for branch diffing.
@@ -230,7 +231,7 @@ func (s *TimelineStore) prepareStatements(ctx context.Context) error {
 		return fmt.Errorf("prepare upsert keyframe: %w", err)
 	}
 	if s.stmtGetTimeline, err = s.reader.PrepareContext(ctx,
-		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year, launch_options_json
 		 FROM timelines WHERE id = ?;`,
 	); err != nil {
 		return fmt.Errorf("prepare get timeline: %w", err)
@@ -373,11 +374,11 @@ func (s *TimelineStore) CreateTimeline(ctx context.Context, meta TimelineMeta, i
 		parent = sql.NullString{String: meta.ParentID, Valid: true}
 	}
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO timelines(id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+		`INSERT INTO timelines(id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year, launch_options_json)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
 		meta.ID, meta.Name, parent, int64(meta.ForkTick), int64(meta.ForkSeq), int64(meta.ForkChronSeq), int64(meta.Seed), // #nosec G115 -- deterministic SQLite int64 representation
 		meta.PackSimHash, string(packsJSON), int64(meta.HeadTick), int64(meta.HeadSeq), int64(meta.HeadChronSeq), meta.CreatedAt, // #nosec G115 -- deterministic SQLite int64 representation
-		isIronmanInt, meta.ScenarioID, meta.QuickStartPreset, meta.WorldEpochYear,
+		isIronmanInt, meta.ScenarioID, meta.QuickStartPreset, meta.WorldEpochYear, meta.LaunchOptionsJSON,
 	); err != nil {
 		_ = tx.Rollback()
 		return fmt.Errorf("insert timeline %s: %w", meta.ID, err)
@@ -410,27 +411,190 @@ func (s *TimelineStore) ForkTimeline(
 		return TimelineMeta{}, fmt.Errorf("%w: timeline %s", ErrIronmanForkForbidden, parentID)
 	}
 	child := TimelineMeta{
-		ID:               childID,
-		Name:             childName,
-		ParentID:         parent.ID,
-		ForkTick:         forkTick,
-		ForkSeq:          forkSeq,
-		ForkChronSeq:     forkChronSeq,
-		Seed:             parent.Seed,
-		PackSimHash:      parent.PackSimHash,
-		Packs:            slices.Clone(parent.Packs),
-		HeadTick:         forkTick,
-		HeadSeq:          forkSeq,
-		HeadChronSeq:     forkChronSeq,
-		CreatedAt:        time.Now().UTC().Unix(),
-		ScenarioID:       parent.ScenarioID,
-		QuickStartPreset: parent.QuickStartPreset,
-		WorldEpochYear:   parent.WorldEpochYear,
+		ID:                childID,
+		Name:              childName,
+		ParentID:          parent.ID,
+		ForkTick:          forkTick,
+		ForkSeq:           forkSeq,
+		ForkChronSeq:      forkChronSeq,
+		Seed:              parent.Seed,
+		PackSimHash:       parent.PackSimHash,
+		Packs:             slices.Clone(parent.Packs),
+		HeadTick:          forkTick,
+		HeadSeq:           forkSeq,
+		HeadChronSeq:      forkChronSeq,
+		CreatedAt:         time.Now().UTC().Unix(),
+		ScenarioID:        parent.ScenarioID,
+		QuickStartPreset:  parent.QuickStartPreset,
+		WorldEpochYear:    parent.WorldEpochYear,
+		LaunchOptionsJSON: parent.LaunchOptionsJSON,
 	}
 	if err := s.CreateTimeline(ctx, child, snapshotAtFork); err != nil {
 		return TimelineMeta{}, err
 	}
 	return child, nil
+}
+
+// RenameTimeline updates the display name of an existing persisted timeline atomically (UX-P0-10).
+func (s *TimelineStore) RenameTimeline(ctx context.Context, id, name string) (TimelineMeta, error) {
+	trimmedID := strings.TrimSpace(id)
+	if trimmedID == "" {
+		return TimelineMeta{}, fmt.Errorf("%w: empty id", ErrTimelineNotFound)
+	}
+	trimmedName := strings.TrimSpace(name)
+	if trimmedName == "" {
+		return TimelineMeta{}, fmt.Errorf("storage: timeline name must not be empty")
+	}
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE timelines SET name = ? WHERE id = ?;`, trimmedName, trimmedID)
+	if err != nil {
+		_ = tx.Rollback()
+		return TimelineMeta{}, fmt.Errorf("rename timeline %s: %w", trimmedID, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		_ = tx.Rollback()
+		return TimelineMeta{}, fmt.Errorf("rename timeline %s rows affected: %w", trimmedID, err)
+	}
+	if affected == 0 {
+		_ = tx.Rollback()
+		return TimelineMeta{}, fmt.Errorf("%w: %s", ErrTimelineNotFound, trimmedID)
+	}
+	if err := tx.Commit(); err != nil {
+		return TimelineMeta{}, fmt.Errorf("commit rename timeline %s: %w", trimmedID, err)
+	}
+	return s.GetTimeline(ctx, trimmedID)
+}
+
+// DeleteTimeline safely removes a persisted timeline and its associated rows in a single SQLite
+// transaction after flushing async keyframes and reparenting/migrating any direct child branches (UX-P0-10).
+func (s *TimelineStore) DeleteTimeline(ctx context.Context, id string) error {
+	trimmedID := strings.TrimSpace(id)
+	if trimmedID == "" {
+		return fmt.Errorf("%w: empty id", ErrTimelineNotFound)
+	}
+	if err := s.FlushAsyncKeyframes(); err != nil {
+		return fmt.Errorf("flush keyframes before delete %s: %w", trimmedID, err)
+	}
+	target, err := s.GetTimeline(ctx, trimmedID)
+	if err != nil {
+		return err
+	}
+
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return err
+	}
+	type childFork struct {
+		id           string
+		forkTick     kernel.Tick
+		forkSeq      uint64
+		forkChronSeq uint64
+	}
+	rows, err := tx.QueryContext(ctx,
+		`SELECT id, fork_tick, fork_seq, fork_chron_seq FROM timelines WHERE parent_id = ?;`,
+		trimmedID,
+	)
+	if err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("query child timelines of %s: %w", trimmedID, err)
+	}
+	var children []childFork
+	for rows.Next() {
+		var (
+			cid                       string
+			fTick, fSeq, fChronSeqVal int64
+		)
+		if scanErr := rows.Scan(&cid, &fTick, &fSeq, &fChronSeqVal); scanErr != nil {
+			_ = rows.Close()
+			_ = tx.Rollback()
+			return fmt.Errorf("scan child timeline of %s: %w", trimmedID, scanErr)
+		}
+		children = append(children, childFork{
+			id:           cid,
+			forkTick:     kernel.Tick(fTick),
+			forkSeq:      uint64(fSeq),         // #nosec G115 -- non-negative seq
+			forkChronSeq: uint64(fChronSeqVal), // #nosec G115 -- non-negative seq
+		})
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		_ = rows.Close()
+		_ = tx.Rollback()
+		return fmt.Errorf("iterate child timelines of %s: %w", trimmedID, rowsErr)
+	}
+	_ = rows.Close()
+
+	var newParent sql.NullString
+	if target.ParentID != "" {
+		newParent = sql.NullString{String: target.ParentID, Valid: true}
+	}
+	for _, c := range children {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json, idempotency_key, result_json)
+			 SELECT ?, seq_no, tick, cmd_type, payload_json, idempotency_key, result_json
+			 FROM command_log
+			 WHERE timeline_id = ? AND seq_no > ? AND seq_no <= ?;`,
+			c.id, trimmedID, int64(target.ForkSeq), int64(c.forkSeq), // #nosec G115 -- non-negative seq
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("migrate command_log from %s to child %s: %w", trimmedID, c.id, err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO chronicle_archive(timeline_id, tick, entry_seq, actor_id, category, world_news, text_json, cause_json)
+			 SELECT ?, tick, entry_seq, actor_id, category, world_news, text_json, cause_json
+			 FROM chronicle_archive
+			 WHERE timeline_id = ? AND entry_seq > ? AND entry_seq <= ?;`,
+			c.id, trimmedID, int64(target.ForkChronSeq), int64(c.forkChronSeq), // #nosec G115 -- non-negative seq
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("migrate chronicle_archive from %s to child %s: %w", trimmedID, c.id, err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO telemetry_monthly(timeline_id, tick, entity_id, metric, value)
+			 SELECT ?, tick, entity_id, metric, value
+			 FROM telemetry_monthly
+			 WHERE timeline_id = ? AND tick <= ?;`,
+			c.id, trimmedID, int64(c.forkTick),
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("migrate telemetry_monthly from %s to child %s: %w", trimmedID, c.id, err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO keyframes(timeline_id, tick, seq_no, state_gzip)
+			 SELECT ?, tick, seq_no, state_gzip
+			 FROM keyframes
+			 WHERE timeline_id = ? AND tick <= ? AND seq_no <= ?;`,
+			c.id, trimmedID, int64(c.forkTick), int64(c.forkSeq), // #nosec G115 -- non-negative seq
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("migrate keyframes from %s to child %s: %w", trimmedID, c.id, err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE timelines SET parent_id = ?, fork_tick = ?, fork_seq = ?, fork_chron_seq = ? WHERE id = ?;`,
+			newParent, int64(target.ForkTick), int64(target.ForkSeq), int64(target.ForkChronSeq), c.id, // #nosec G115 -- non-negative seq
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("reparent child %s of %s: %w", c.id, trimmedID, err)
+		}
+	}
+
+	for _, delSQL := range []string{
+		`DELETE FROM timeline_ui_seen_panels WHERE timeline_id = ?;`,
+		`DELETE FROM telemetry_monthly WHERE timeline_id = ?;`,
+		`DELETE FROM chronicle_archive WHERE timeline_id = ?;`,
+		`DELETE FROM command_log WHERE timeline_id = ?;`,
+		`DELETE FROM keyframes WHERE timeline_id = ?;`,
+		`DELETE FROM timelines WHERE id = ?;`,
+	} {
+		if _, err := tx.ExecContext(ctx, delSQL, trimmedID); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("delete timeline %s (%s): %w", trimmedID, delSQL, err)
+		}
+	}
+	return tx.Commit()
 }
 
 // RecordTurn persists commands, newly emitted chronicle entries, telemetry points, and head pointers
@@ -558,7 +722,7 @@ func scanTimelineMeta(scan func(dest ...any) error) (TimelineMeta, error) {
 	)
 	if err := scan(
 		&m.ID, &m.Name, &parent, &forkTick, &forkSeq, &forkChron, &seed, &m.PackSimHash, &packsJSON,
-		&hTick, &hSeq, &hC, &m.CreatedAt, &isIronmanInt, &m.ScenarioID, &m.QuickStartPreset, &m.WorldEpochYear,
+		&hTick, &hSeq, &hC, &m.CreatedAt, &isIronmanInt, &m.ScenarioID, &m.QuickStartPreset, &m.WorldEpochYear, &m.LaunchOptionsJSON,
 	); err != nil {
 		return TimelineMeta{}, err
 	}
@@ -595,7 +759,7 @@ func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMet
 // ListTimelines returns all timelines sorted by created_at ASC, id ASC.
 func (s *TimelineStore) ListTimelines(ctx context.Context) ([]TimelineMeta, error) {
 	rows, err := s.reader.QueryContext(ctx,
-		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year, launch_options_json
 		 FROM timelines ORDER BY created_at ASC, id ASC;`,
 	)
 	if err != nil {

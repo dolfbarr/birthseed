@@ -425,6 +425,7 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 		`ALTER TABLE command_log DROP COLUMN idempotency_key;`,
 		`ALTER TABLE command_log DROP COLUMN result_json;`,
 		`ALTER TABLE chronicle_archive DROP COLUMN world_news;`,
+		`ALTER TABLE timelines DROP COLUMN launch_options_json;`,
 		`DELETE FROM schema_meta WHERE version > 1;`,
 	} {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {

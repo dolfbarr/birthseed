@@ -125,6 +125,12 @@ func CanCarryIVF(gestPC PersonComponent, gestAlive bool, currentTick kernel.Tick
 	if gestPC.BiologicalSex != BioSexFemale {
 		return false, "biological_sex"
 	}
+	if gestPC.SurgicalMenopause {
+		return false, "surgical_menopause"
+	}
+	if gestPC.MenopauseOccurred || (gestPC.MenopauseAgeMonths > 0 && gestPC.AgeYears*12 >= gestPC.MenopauseAgeMonths) {
+		return false, "menopause"
+	}
 	if (gestPC.TransitionState == TransitionMedical || gestPC.HadMedicalTransition) && !gestPC.FertilityPreserved && !useDonorEgg {
 		return false, "medical_transition"
 	}

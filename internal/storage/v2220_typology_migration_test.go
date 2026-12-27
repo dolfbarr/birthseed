@@ -78,6 +78,7 @@ func TestV2220MigrationV6ToV7AndAspirationProfile(t *testing.T) {
 			birth_country_iso3, birth_city_def_id, final_country_iso3, final_city_def_id,
 			birth_year, end_year, age_years, outcome, launch_mode, seed, archived_at
 		) VALUES ('hof_legacy_v6', 'tl_v6', 7, 'Legacy V6', 'Наследие V6', 'USA', 'nyc', 'USA', 'nyc', 2026, 2096, 70, 'deceased', 'random_birth', 42, 1700000000);`,
+		`ALTER TABLE timelines DROP COLUMN launch_options_json;`,
 		`DELETE FROM schema_meta WHERE version >= 7;`,
 	}
 	for _, stmt := range v6DowngradeStmts {

@@ -1319,7 +1319,63 @@ table.data-table .cmd-btn {
   white-space: nowrap;
 }
 
-/* Docked Pill Subtabs & Filter Pills (UP-10 / AUD-UI-03: strict single-row 40px non-wrapping scroll strip) */
+/* Docked Pill Subtabs & Filter Pills (UP-10 / AUD-UI-03 / UX-P0-6: strict single-row 40px non-wrapping scroll strip with overflow affordance) */
+.sub-nav-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.sub-nav-wrap > .sub-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.sub-nav-wrap.has-overflow-left > .sub-nav {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--text) 28px, var(--text) 100%);
+  mask-image: linear-gradient(to right, transparent 0, var(--text) 28px, var(--text) 100%);
+}
+.sub-nav-wrap.has-overflow-right > .sub-nav {
+  -webkit-mask-image: linear-gradient(to right, var(--text) 0, var(--text) calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, var(--text) 0, var(--text) calc(100% - 28px), transparent 100%);
+}
+.sub-nav-wrap.has-overflow-left.has-overflow-right > .sub-nav {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, var(--text) 28px, var(--text) calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, var(--text) 28px, var(--text) calc(100% - 28px), transparent 100%);
+}
+.sub-nav-scroll {
+  position: absolute;
+  top: 2px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+.sub-nav-scroll:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.sub-nav-scroll-left { left: 0; }
+.sub-nav-scroll-right { right: 0; }
+.sub-nav-wrap.has-overflow-left > .sub-nav-scroll-left,
+.sub-nav-wrap.has-overflow-right > .sub-nav-scroll-right {
+  opacity: 1;
+  pointer-events: auto;
+}
 .sub-nav {
   display: flex;
   flex-wrap: nowrap;
@@ -1470,6 +1526,10 @@ table.data-table .cmd-btn {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
   overflow-wrap: normal;
   word-break: normal;
   line-height: 1.2;
@@ -1505,8 +1565,13 @@ table.data-table .cmd-btn {
 .kv-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .kv-block { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; min-width: 0; }
-.kv-row > span:first-child { overflow-wrap: anywhere; min-width: 0; }
-.kv-row > :last-child { flex-shrink: 0; }
+.kv-row > span:first-child { overflow-wrap: break-word; word-break: normal; min-width: 0; flex: 0 1 auto; }
+.kv-row > :last-child { min-width: 0; text-align: right; overflow-wrap: break-word; word-break: normal; flex: 0 1 auto; }
+.kv-row > button:last-child,
+.kv-row > .pill:last-child,
+.kv-row > svg:last-child,
+.kv-row > .action-row:last-child,
+.kv-row > .footer-btn-group:last-child { flex-shrink: 0; }
 .legal-pill { align-self: flex-start; margin-top: 4px; white-space: normal; }
 
 /* Education & Housing Studios */
@@ -1999,7 +2064,8 @@ table.data-table tr.selected-row { background: var(--selected-bg); color: var(--
   color: var(--muted-2);
   flex-shrink: 0;
 }
-.footer-shortcuts { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; }
+.footer-shortcuts { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; min-width: 0; flex: 1 1 auto; scrollbar-width: none; }
+.footer-shortcuts::-webkit-scrollbar { display: none; }
 .footer-shortcut-btn {
   display: inline-flex;
   align-items: center;
@@ -2029,8 +2095,9 @@ kbd.keycap {
   border: 1px solid var(--border-control);
   border-radius: 4px;
 }
-.footer-ver { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-.bottombar-right, .footer-btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.footer-ver { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.bottombar-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+.footer-btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* Inputs & Selects (UP-01: custom SVG chevron with >= 32px right clearance) */
 .text-input, .compact-select, .select-input, .code-input {
@@ -2140,7 +2207,8 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
-.modal-footer-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.modal-footer-inline { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.modal-footer-split { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .modal-btn-end { justify-content: flex-end; }
 .modal-inline-error {
   padding: 8px 11px;

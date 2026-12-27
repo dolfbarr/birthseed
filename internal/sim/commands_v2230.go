@@ -193,6 +193,9 @@ func (h *confrontFearHandler) Plan(state *kernel.WorldState, raw json.RawMessage
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	var tplID string
 	for _, w := range pc.Whims {
 		if w.ID == p.WhimID && w.Kind == modern.WhimKindFear && !w.Confronted {
@@ -384,6 +387,9 @@ func (h *takeLifeVowHandler) Plan(state *kernel.WorldState, raw json.RawMessage)
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if len(pc.LifeVows) >= modern.MaxLifeVows {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "maximum active life vows reached (3)"}
@@ -735,6 +741,9 @@ func (h *startPassionProjectHandler) Plan(state *kernel.WorldState, raw json.Raw
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	activeCnt := 0
 	for _, pp := range pc.PassionProjects {
@@ -1441,6 +1450,9 @@ func (h *establishHomesteadHandler) Plan(state *kernel.WorldState, raw json.RawM
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	if pc.Homestead != nil {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "homestead already established"}
 	}
@@ -1648,8 +1660,8 @@ func (h *switchAlternativeDwellingHandler) Plan(state *kernel.WorldState, raw js
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot switch dwelling while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if spec.RequiresCoastal {
 		var cityDefID, cityNameEN string

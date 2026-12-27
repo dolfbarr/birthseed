@@ -153,6 +153,12 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	if !modern.CanAccessFormalBanking(pc) {
 		return ActionPlan{}, &ActionBlockedError{
 			Code:   "modern.err.formal_bank_required",
@@ -349,6 +355,9 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 	millis := p.Millis
 	if millis <= 0 {
@@ -652,6 +661,9 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 
 	type sblocHeadroom struct {

@@ -128,6 +128,7 @@ export const DecisionInterruptAndDeathEpilogue = {
         <div class="sb-demo-box sb-stack">
           <div class="sb-section-label">${ru ? 'Финал жизни и наследие (renderDeathModal)' : 'Death Epilogue & Succession (renderDeathModal)'}</div>
           <div id="death-summary-body"></div>
+          <div id="death-modal-foot" class="modal-foot modal-footer-split"></div>
         </div>
       </div>`;
 

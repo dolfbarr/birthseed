@@ -15,7 +15,10 @@ import (
 	"birthseed/internal/kernel"
 )
 
-const ReplayFormatVersion = 1
+const (
+	ReplayFormatVersion  = 1
+	MaxReplayVerifyTicks = 2400
+)
 
 // ErrReplayMismatch indicates that deterministic replay failed to reproduce the recorded outcome or state hash.
 var ErrReplayMismatch = errors.New("sim: replay verification mismatch")
@@ -172,16 +175,39 @@ func ExportReplayFromTimeline(
 			Envelope: cmd,
 		})
 	}
+	launchJSON := strings.TrimSpace(meta.LaunchOptionsJSON)
+	if launchJSON == "" && meta.ParentID != "" {
+		curParent := meta.ParentID
+		visited := map[string]bool{meta.ID: true}
+		for curParent != "" && !visited[curParent] {
+			visited[curParent] = true
+			pMeta, pErr := archive.GetTimeline(ctx, curParent)
+			if pErr != nil {
+				break
+			}
+			if strings.TrimSpace(pMeta.LaunchOptionsJSON) != "" {
+				launchJSON = strings.TrimSpace(pMeta.LaunchOptionsJSON)
+				break
+			}
+			curParent = pMeta.ParentID
+		}
+	}
 	launch := DefaultLaunchOptions()
-	if meta.IsIronman {
-		launch.Ironman = true
-	}
-	if meta.ScenarioID != "" {
-		launch.Mode = LaunchModeScenario
-		launch.ScenarioID = meta.ScenarioID
-	}
-	if meta.QuickStartPreset != "" {
-		launch.QuickStartPreset = meta.QuickStartPreset
+	if launchJSON != "" {
+		if err := json.Unmarshal([]byte(launchJSON), &launch); err != nil {
+			return ReplayBundle{}, fmt.Errorf("decode launch options for timeline %q: %w", timelineID, err)
+		}
+	} else {
+		if meta.IsIronman {
+			launch.Ironman = true
+		}
+		if meta.ScenarioID != "" {
+			launch.Mode = LaunchModeScenario
+			launch.ScenarioID = meta.ScenarioID
+		}
+		if meta.QuickStartPreset != "" {
+			launch.QuickStartPreset = meta.QuickStartPreset
+		}
 	}
 	return BuildReplayBundle(eng, meta.Seed, eng.State.Clock.Cadence, launch, "", records)
 }
@@ -201,6 +227,76 @@ func VerifyReplay(bundle ReplayBundle, packCfg PackLoadConfig) (ReplayVerifyRepo
 		rep.Error = "replay seed must be non-zero"
 		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 	}
+	if strings.TrimSpace(bundle.SimPackHash) == "" {
+		rep.Error = "replay sim_pack_hash is required"
+		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+	}
+	if bundle.TargetTick < 0 || int64(bundle.TargetTick) > MaxReplayVerifyTicks {
+		rep.Error = fmt.Sprintf("replay target_tick %d exceeds maximum allowed bound (%d)", bundle.TargetTick, MaxReplayVerifyTicks)
+		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+	}
+
+	var (
+		prevTick     kernel.Tick
+		plannedTicks int64
+	)
+	for _, rec := range bundle.Commands {
+		if rec.Tick < 0 {
+			rep.Error = fmt.Sprintf("seq %d has negative tick %d", rec.Seq, rec.Tick)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+		if int64(rec.Tick) > MaxReplayVerifyTicks {
+			rep.Error = fmt.Sprintf("seq %d tick %d exceeds maximum allowed bound (%d)", rec.Seq, rec.Tick, MaxReplayVerifyTicks)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+		if rec.Tick < prevTick {
+			rep.Error = fmt.Sprintf("seq %d has non-monotonic tick %d < %d", rec.Seq, rec.Tick, prevTick)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+		if rec.TicksAdvance < 0 {
+			rep.Error = fmt.Sprintf("seq %d has negative ticks_advance %d", rec.Seq, rec.TicksAdvance)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+		if rec.TicksAdvance > MaxReplayVerifyTicks {
+			rep.Error = fmt.Sprintf("seq %d ticks_advance %d exceeds maximum allowed bound (%d)", rec.Seq, rec.TicksAdvance, MaxReplayVerifyTicks)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+		if rec.Envelope.Type == "advance" && len(rec.Envelope.Payload) > 0 {
+			var ap struct {
+				Ticks int64 `json:"ticks"`
+			}
+			if json.Unmarshal(rec.Envelope.Payload, &ap) == nil {
+				if ap.Ticks < 0 {
+					rep.Error = fmt.Sprintf("seq %d has negative advance payload ticks %d", rec.Seq, ap.Ticks)
+					return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+				}
+				if ap.Ticks > MaxReplayVerifyTicks {
+					rep.Error = fmt.Sprintf("seq %d advance payload ticks %d exceeds maximum allowed bound (%d)", rec.Seq, ap.Ticks, MaxReplayVerifyTicks)
+					return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+				}
+			}
+		}
+		if rec.Tick > prevTick {
+			plannedTicks += int64(rec.Tick - prevTick)
+			prevTick = rec.Tick
+		}
+		if rec.TicksAdvance > 0 {
+			plannedTicks += rec.TicksAdvance
+			prevTick += kernel.Tick(rec.TicksAdvance)
+		}
+		if plannedTicks > MaxReplayVerifyTicks || int64(prevTick) > MaxReplayVerifyTicks {
+			rep.Error = fmt.Sprintf("replay total ticks exceed maximum allowed bound (%d)", MaxReplayVerifyTicks)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+	}
+	if bundle.TargetTick > prevTick {
+		plannedTicks += int64(bundle.TargetTick - prevTick)
+		if plannedTicks > MaxReplayVerifyTicks {
+			rep.Error = fmt.Sprintf("replay total ticks exceed maximum allowed bound (%d)", MaxReplayVerifyTicks)
+			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+		}
+	}
+
 	launch := bundle.Launch
 	if bundle.ChallengeCode != "" {
 		spec, err := DecodeChallengeCode(bundle.ChallengeCode)
@@ -223,40 +319,69 @@ func VerifyReplay(bundle ReplayBundle, packCfg PackLoadConfig) (ReplayVerifyRepo
 		rep.Error = err.Error()
 		return rep, err
 	}
-	if bundle.SimPackHash != "" && eng.Bundle.SimPackHash() != bundle.SimPackHash {
+	if eng.Bundle.SimPackHash() != bundle.SimPackHash {
 		rep.Error = fmt.Sprintf("pack hash mismatch: got %s want %s", eng.Bundle.SimPackHash(), bundle.SimPackHash)
 		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
+	}
+
+	var cumulativeExecuted int64
+	advanceToTick := func(target kernel.Tick, label string) error {
+		for eng.State.Clock.Tick < target {
+			if len(eng.State.PendingInterrupts) > 0 {
+				return fmt.Errorf("%s blocked by pending interrupt at tick %d (target %d)", label, eng.State.Clock.Tick, target)
+			}
+			delta := int64(target - eng.State.Clock.Tick)
+			if cumulativeExecuted+delta > MaxReplayVerifyTicks {
+				return fmt.Errorf("%s exceeds maximum replay tick bound (%d)", label, MaxReplayVerifyTicks)
+			}
+			adv, aErr := eng.Advance(delta)
+			if aErr != nil {
+				return fmt.Errorf("%s failed: %v", label, aErr)
+			}
+			cumulativeExecuted += adv.TicksExecuted
+			if cumulativeExecuted > MaxReplayVerifyTicks {
+				return fmt.Errorf("%s exceeds maximum replay tick bound (%d)", label, MaxReplayVerifyTicks)
+			}
+			if adv.TicksExecuted == 0 {
+				return fmt.Errorf("%s stalled at tick %d (target %d, paused_reason=%s)", label, eng.State.Clock.Tick, target, adv.PausedReason)
+			}
+		}
+		return nil
 	}
 
 	played := 0
 	for _, rec := range bundle.Commands {
 		if rec.Tick > eng.State.Clock.Tick {
-			delta := int64(rec.Tick - eng.State.Clock.Tick)
-			if _, aErr := eng.Advance(delta); aErr != nil {
-				rep.Error = fmt.Sprintf("advance to tick %d failed: %v", rec.Tick, aErr)
+			if aErr := advanceToTick(rec.Tick, fmt.Sprintf("advance to tick %d", rec.Tick)); aErr != nil {
+				rep.Error = aErr.Error()
 				return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 			}
 		}
 		if rec.Envelope.Type != "" && rec.Envelope.Type != "advance" {
-			if _, err := eng.Apply(rec.Envelope); err != nil {
+			if err := eng.ApplyLoggedCommand(rec.Envelope); err != nil {
 				rep.Error = fmt.Sprintf("seq %d (%s) apply failed: %v", rec.Seq, rec.Envelope.Type, err)
 				return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 			}
 			played++
 		}
 		if rec.TicksAdvance > 0 {
-			if _, err := eng.Advance(rec.TicksAdvance); err != nil {
-				rep.Error = fmt.Sprintf("seq %d advance %d failed: %v", rec.Seq, rec.TicksAdvance, err)
+			target := eng.State.Clock.Tick + kernel.Tick(rec.TicksAdvance)
+			if aErr := advanceToTick(target, fmt.Sprintf("seq %d advance %d", rec.Seq, rec.TicksAdvance)); aErr != nil {
+				rep.Error = aErr.Error()
 				return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 			}
 			played++
 		}
 	}
 	if bundle.TargetTick > eng.State.Clock.Tick {
-		if _, err := eng.Advance(int64(bundle.TargetTick - eng.State.Clock.Tick)); err != nil {
-			rep.Error = fmt.Sprintf("advance to target tick %d failed: %v", bundle.TargetTick, err)
+		if aErr := advanceToTick(bundle.TargetTick, fmt.Sprintf("advance to target tick %d", bundle.TargetTick)); aErr != nil {
+			rep.Error = aErr.Error()
 			return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 		}
+	}
+	if eng.State.Clock.Tick != bundle.TargetTick {
+		rep.Error = fmt.Sprintf("final tick %d does not match target_tick %d", eng.State.Clock.Tick, bundle.TargetTick)
+		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 	}
 	if err := eng.State.Ledger.VerifyConservation(); err != nil {
 		rep.Error = fmt.Sprintf("ledger conservation failed: %v", err)
@@ -271,12 +396,19 @@ func VerifyReplay(bundle ReplayBundle, packCfg PackLoadConfig) (ReplayVerifyRepo
 	rep.Actual = actual
 
 	if actual.FinalTick != bundle.ExpectedDigest.FinalTick ||
+		actual.FinalAge != bundle.ExpectedDigest.FinalAge ||
+		actual.Alive != bundle.ExpectedDigest.Alive ||
 		actual.NetWorthUSD != bundle.ExpectedDigest.NetWorthUSD ||
+		actual.ScenarioID != bundle.ExpectedDigest.ScenarioID ||
 		actual.ScenarioStatus != bundle.ExpectedDigest.ScenarioStatus ||
 		actual.ScenarioMedal != bundle.ExpectedDigest.ScenarioMedal ||
 		actual.StateSHA256 != bundle.ExpectedDigest.StateSHA256 {
-		rep.Error = fmt.Sprintf("digest mismatch: actual_sha=%s expected_sha=%s actual_nw=%d expected_nw=%d",
-			actual.StateSHA256, bundle.ExpectedDigest.StateSHA256, actual.NetWorthUSD, bundle.ExpectedDigest.NetWorthUSD)
+		rep.Error = fmt.Sprintf("digest mismatch: actual_sha=%s expected_sha=%s actual_nw=%d expected_nw=%d actual_age=%d expected_age=%d actual_alive=%v expected_alive=%v actual_scenario=%q expected_scenario=%q",
+			actual.StateSHA256, bundle.ExpectedDigest.StateSHA256,
+			actual.NetWorthUSD, bundle.ExpectedDigest.NetWorthUSD,
+			actual.FinalAge, bundle.ExpectedDigest.FinalAge,
+			actual.Alive, bundle.ExpectedDigest.Alive,
+			actual.ScenarioID, bundle.ExpectedDigest.ScenarioID)
 		return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 	}
 	rep.Verified = true

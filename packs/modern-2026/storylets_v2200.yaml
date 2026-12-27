@@ -9,6 +9,7 @@ storylets:
     cooldown_ticks: 48
     min_age: 22
     max_age: 80
+    required_tags: ["has_political_affiliation"]
     weight: 0.06
     choices:
       - id: "deliver_reform_keynote"
@@ -82,6 +83,7 @@ storylets:
     body_key: "modern.story.v2200_constitutional_court_ruling.body"
     category: "politics"
     critical: true
+    require_civic_office: true
     cooldown_ticks: 60
     min_age: 21
     max_age: 90

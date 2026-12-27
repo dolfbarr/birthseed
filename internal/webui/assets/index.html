@@ -182,9 +182,13 @@
       <div class="pane-scroll center-scroll">
         <!-- Group 1: Story (Life Book & Chronicle; World News lives strictly under World per PT-11) -->
         <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
-          <div class="sub-nav" role="group" aria-label="Story Views">
-            <button class="sub-pill active" data-story-sub="book" type="button">Life Book</button>
-            <button class="sub-pill" data-story-sub="chronicle" type="button">Chronicle</button>
+          <div class="sub-nav-wrap">
+            <button class="sub-nav-scroll sub-nav-scroll-left" type="button" aria-label="Scroll left" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg></button>
+            <div class="sub-nav" role="group" aria-label="Story Views">
+              <button class="sub-pill active" data-story-sub="book" type="button">Life Book</button>
+              <button class="sub-pill" data-story-sub="chronicle" type="button">Chronicle</button>
+            </div>
+            <button class="sub-nav-scroll sub-nav-scroll-right" type="button" aria-label="Scroll right" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
           </div>
           <div id="story-sub-book">
             <div class="memoir-controls">
@@ -271,27 +275,35 @@
 
         <!-- Group 2: Life -->
         <div id="panel-life" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-life">
-          <div class="sub-nav" role="group" aria-label="Life Views">
-            <button class="sub-pill active" data-life-sub="profile" type="button">Profile</button>
-            <button class="sub-pill" data-life-sub="career" type="button">Career</button>
-            <button class="sub-pill" data-life-sub="education" type="button">Education</button>
-            <button class="sub-pill" data-life-sub="health" type="button">Health</button>
-            <button class="sub-pill" data-life-sub="lifestyle" type="button">Lifestyle</button>
-            <button class="sub-pill" data-life-sub="housing" type="button">Housing</button>
-            <button class="sub-pill" data-life-sub="benchmarks" type="button">Benchmarks</button>
+          <div class="sub-nav-wrap">
+            <button class="sub-nav-scroll sub-nav-scroll-left" type="button" aria-label="Scroll left" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg></button>
+            <div class="sub-nav" role="group" aria-label="Life Views">
+              <button class="sub-pill active" data-life-sub="profile" type="button">Profile</button>
+              <button class="sub-pill" data-life-sub="career" type="button">Career</button>
+              <button class="sub-pill" data-life-sub="education" type="button">Education</button>
+              <button class="sub-pill" data-life-sub="health" type="button">Health</button>
+              <button class="sub-pill" data-life-sub="lifestyle" type="button">Lifestyle</button>
+              <button class="sub-pill" data-life-sub="housing" type="button">Housing</button>
+              <button class="sub-pill" data-life-sub="benchmarks" type="button">Benchmarks</button>
+            </div>
+            <button class="sub-nav-scroll sub-nav-scroll-right" type="button" aria-label="Scroll right" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
           </div>
           <div id="life-content" class="panel-body-stack"></div>
         </div>
 
         <!-- Group 3: Money (Laser-Focused: Planners relocated to World UP-28, Audit Ledger to Settings->Tools UP-29) -->
         <div id="panel-money" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-money">
-          <div class="sub-nav" role="group" aria-label="Money Views">
-            <button class="sub-pill active" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
-            <button class="sub-pill" data-money-sub="balance" type="button">Balance &amp; Credit</button>
-            <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
-            <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
-            <button class="sub-pill" data-money-sub="items" type="button">Inventory</button>
-            <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
+          <div class="sub-nav-wrap">
+            <button class="sub-nav-scroll sub-nav-scroll-left" type="button" aria-label="Scroll left" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg></button>
+            <div class="sub-nav" role="group" aria-label="Money Views">
+              <button class="sub-pill active" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
+              <button class="sub-pill" data-money-sub="balance" type="button">Balance &amp; Credit</button>
+              <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
+              <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
+              <button class="sub-pill" data-money-sub="items" type="button">Inventory</button>
+              <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
+            </div>
+            <button class="sub-nav-scroll sub-nav-scroll-right" type="button" aria-label="Scroll right" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
           </div>
           <div id="money-markets-wrap" class="panel-body-stack hidden">
             <div id="portfolio-summary" class="kpi-strip"></div>
@@ -304,10 +316,14 @@
 
         <!-- Group 4: World (Unified Interactive World Atlas + World News & Exposure + Remittances; Planners retired per PT-64) -->
         <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
-          <div class="sub-nav" role="group" aria-label="World Views">
-            <button class="sub-pill active" data-world-sub="map" type="button">World Atlas</button>
-            <button class="sub-pill" data-world-sub="news" type="button">World News &amp; Affairs</button>
-            <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
+          <div class="sub-nav-wrap">
+            <button class="sub-nav-scroll sub-nav-scroll-left" type="button" aria-label="Scroll left" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg></button>
+            <div class="sub-nav" role="group" aria-label="World Views">
+              <button class="sub-pill active" data-world-sub="map" type="button">World Atlas</button>
+              <button class="sub-pill" data-world-sub="news" type="button">World News &amp; Affairs</button>
+              <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
+            </div>
+            <button class="sub-nav-scroll sub-nav-scroll-right" type="button" aria-label="Scroll right" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
           </div>
           <div id="world-planners-sub" class="sub-nav-inline hidden"></div>
           <div id="world-content" class="panel-body-stack"></div>
@@ -315,13 +331,17 @@
 
         <!-- Group 5: People & Power -->
         <div id="panel-people" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-people">
-          <div class="sub-nav" role="group" aria-label="People and Power Views">
-            <button class="sub-pill active" data-people-sub="social" type="button">Relationships</button>
-            <button class="sub-pill" data-people-sub="kinship" type="button">Family Tree</button>
-            <button class="sub-pill" data-people-sub="secrets" type="button">Secrets</button>
-            <button class="sub-pill" data-people-sub="crime" type="button">Underground</button>
-            <button class="sub-pill" data-people-sub="civic" type="button">Politics</button>
-            <button class="sub-pill" data-people-sub="legacy" type="button">Legacy</button>
+          <div class="sub-nav-wrap">
+            <button class="sub-nav-scroll sub-nav-scroll-left" type="button" aria-label="Scroll left" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg></button>
+            <div class="sub-nav" role="group" aria-label="People and Power Views">
+              <button class="sub-pill active" data-people-sub="social" type="button">Relationships</button>
+              <button class="sub-pill" data-people-sub="kinship" type="button">Family Tree</button>
+              <button class="sub-pill" data-people-sub="secrets" type="button">Secrets</button>
+              <button class="sub-pill" data-people-sub="crime" type="button">Underground</button>
+              <button class="sub-pill" data-people-sub="civic" type="button">Politics</button>
+              <button class="sub-pill" data-people-sub="legacy" type="button">Legacy</button>
+            </div>
+            <button class="sub-nav-scroll sub-nav-scroll-right" type="button" aria-label="Scroll right" tabindex="-1"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
           </div>
           <div id="people-legacy-sub" class="sub-nav-inline hidden">
             <button class="filter-pill active" data-legacy-sub="estate" type="button">Wills &amp; Estate</button>
@@ -447,7 +467,7 @@
         <p id="intr-body" class="interrupt-body"></p>
         <div id="intr-choices" class="interrupt-choices-col"></div>
       </div>
-      <div class="modal-foot modal-footer-inline">
+      <div class="modal-foot modal-footer-split">
         <div id="intr-secondary-actions" class="footer-btn-group"></div>
         <span id="intr-hotkey-hint" class="muted small-note">Press 1–9 to choose · Esc to minimize</span>
       </div>
@@ -507,7 +527,7 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot modal-footer-inline">
+      <div class="modal-foot modal-footer-split">
         <span class="muted small-note"><kbd class="keycap">Enter</kbd> <span id="lbl-cmd-enter-hint">Run action</span> · <kbd class="keycap">Esc</kbd> <span id="lbl-cmd-esc-hint">Close</span></span>
         <span id="cmd-footer-meta" class="muted small-note num"></span>
       </div>
@@ -555,7 +575,6 @@
         <div id="timeline-modal-list" class="form-stack divider-top"></div>
       </div>
       <div class="modal-foot modal-footer-inline">
-        <span></span>
         <button id="btn-timelines-close" class="cmd-btn" data-close="dlg-timelines" type="button">Close</button>
       </div>
     </div>
@@ -728,7 +747,7 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot modal-footer-inline">
+      <div class="modal-foot modal-footer-split">
         <div class="form-row">
           <input id="launch-seed-input" class="text-input launch-seed-field" type="text" placeholder="Seed · optional">
           <button id="btn-launch-reroll" class="cmd-btn" type="button">Reroll</button>
@@ -790,7 +809,6 @@
         </div>
       </div>
       <div class="modal-foot modal-footer-inline">
-        <span></span>
         <button id="btn-tools-close" class="cmd-btn" data-close="dlg-tools" type="button">Close</button>
       </div>
     </div>
@@ -992,7 +1010,6 @@
       </div>
       <div id="shortcuts-body" class="modal-body form-stack"></div>
       <div class="modal-foot modal-footer-inline">
-        <span></span>
         <button id="btn-shortcuts-close" class="cmd-btn" data-close="dlg-shortcuts" type="button">Close</button>
       </div>
     </div>
@@ -1006,6 +1023,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-death" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="death-summary-body" class="modal-body form-stack"></div>
+      <div id="death-modal-foot" class="modal-foot modal-footer-split"></div>
     </div>
   </dialog>
 
@@ -1104,15 +1122,15 @@
         </div>
       </div>
       <div id="save-load-body" class="modal-body form-stack"></div>
-      <div class="modal-foot modal-footer-inline">
+      <div class="modal-foot modal-footer-split">
         <div class="footer-btn-group">
-          <button id="btn-sl-close" class="cmd-btn" data-close="dlg-save-load" type="button">Close</button>
           <button id="btn-sl-open-folder" class="cmd-btn hidden" type="button" title="Open local SQLite save directory">
             <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>
             <span id="lbl-sl-open-folder">Saves Folder</span>
           </button>
         </div>
         <div class="footer-btn-group">
+          <button id="btn-sl-close" class="cmd-btn" data-close="dlg-save-load" type="button">Close</button>
           <button id="btn-sl-new-life" class="cmd-btn" type="button">Start New Life</button>
           <button id="btn-sl-quick-save" class="cmd-btn cmd-primary" type="button">Quick Save Now</button>
         </div>
@@ -1135,7 +1153,7 @@
         <button class="settings-tab" data-vitals-tab="resilience" role="tab" aria-selected="false" type="button"><span id="lbl-vit-tab-resilience">Resilience &amp; Care</span></button>
       </div>
       <div id="vitals-modal-body" class="modal-body form-stack"></div>
-      <div class="modal-foot modal-footer-inline">
+      <div class="modal-foot modal-footer-split">
         <span class="muted small-note"><kbd class="keycap">1–5</kbd> <span id="lbl-vit-switch-hint">Switch Tab</span> · <kbd class="keycap">Esc</kbd> <span id="lbl-vit-esc-hint">Close</span></span>
         <button id="btn-vitals-done" class="cmd-btn cmd-primary" data-close="dlg-vitals" type="button">Done</button>
       </div>
@@ -1326,6 +1344,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-education-enroll" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="edu-enroll-modal-body" class="modal-body form-stack"></div>
+      <div id="edu-enroll-modal-foot" class="modal-foot modal-footer-split"></div>
     </div>
   </dialog>
 
@@ -1337,6 +1356,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-custom-goal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="custom-goal-modal-body" class="modal-body form-stack"></div>
+      <div id="custom-goal-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1348,6 +1368,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-property-buy" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="property-buy-modal-body" class="modal-body form-stack"></div>
+      <div id="property-buy-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1359,6 +1380,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-credit-action" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="credit-action-modal-body" class="modal-body form-stack"></div>
+      <div id="credit-action-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1370,6 +1392,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-person-detail" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="person-detail-modal-body" class="modal-body form-stack"></div>
+      <div id="person-detail-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1381,6 +1404,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-social-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="social-modal-body" class="modal-body form-stack"></div>
+      <div id="social-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1392,6 +1416,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-audit-ledger" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="audit-ledger-modal-body" class="modal-body form-stack"></div>
+      <div id="audit-ledger-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1403,6 +1428,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-relocate-country" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="relocate-country-modal-body" class="modal-body form-stack"></div>
+      <div id="relocate-country-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1413,6 +1439,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-city-compare" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="city-compare-modal-body" class="modal-body form-stack"></div>
+      <div id="city-compare-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1423,6 +1450,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-trip" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="trip-modal-body" class="modal-body form-stack"></div>
+      <div id="trip-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1433,6 +1461,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-lang-course" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="lang-course-modal-body" class="modal-body form-stack"></div>
+      <div id="lang-course-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1443,6 +1472,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-career-guide" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="career-guide-modal-body" class="modal-body form-stack"></div>
+      <div id="career-guide-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1453,6 +1483,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-career-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="career-modal-body" class="modal-body form-stack"></div>
+      <div id="career-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 
@@ -1463,6 +1494,7 @@
         <button class="cmd-btn icon-only" data-close="dlg-auto-invest" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div id="auto-invest-modal-body" class="modal-body form-stack"></div>
+      <div id="auto-invest-modal-foot" class="modal-foot modal-footer-inline"></div>
     </div>
   </dialog>
 

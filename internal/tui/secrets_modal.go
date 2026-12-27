@@ -298,7 +298,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 	}
 
 	bodyH := maxInt(fm.MaxBodyH-6, 6)
-	bodyRendered, _, _, actOff := RenderScrollablePane(ScrollablePane{
+	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "secrets_body",
 		Width:    innerW,
 		Height:   bodyH,
@@ -319,7 +319,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 	}
 	footer := m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII))
 	content := strings.Join([]string{hdr, tabsBar, rule, bodyRendered, rule, footer}, "\n")
-	placed, bx, by, bw, bh := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
-	m.registerPaneRect("secrets_body", bx+2, by+3, maxInt(bw-4, 10), maxInt(bh-6, 4), maxInt(len(lines)-bodyH, 0))
+	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
+	m.registerPaneRect("secrets_body", startX, startY+3, minInt(startX+innerW-1, w-1), minInt(startY+3+bodyH-1, h-1), maxOff)
 	return m.Theme.ClampFrame(placed, w, h)
 }

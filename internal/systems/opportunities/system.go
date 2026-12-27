@@ -68,8 +68,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err != nil || !ok {
 		return err
 	}
-	if pc.AgeYears < 6 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return nil // toddlers (<6) and incarcerated actors do not receive routine opportunity cards
+	if pc.AgeYears < 6 || modern.IsInCustody(pc) {
+		return nil // toddlers (<6) and incarcerated/detained actors do not receive routine opportunity cards
 	}
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
@@ -205,9 +205,37 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	for i := 0; i < targetCount && len(ws.Opportunities) < maxActiveOpportunities; i++ {
 		opp, okOpp := s.buildOpportunity(ctx, pc, car, effHist, activeTags, hasMeister, city, cc, scale, cash, hasCareer, currentRung, peakEffRung, edu, rep, i)
-		if okOpp {
-			ws.Opportunities = append(ws.Opportunities, opp)
+		if !okOpp {
+			continue
 		}
+		// QA-22: Never emit a career offer for the actor's exact currently held role or duplicate an already-pending offer.
+		if opp.CareerDefID != "" {
+			if hasCareer && opp.CareerDefID == car.CareerDefID {
+				continue
+			}
+			dup := false
+			for _, existing := range ws.Opportunities {
+				if existing.CareerDefID != "" && existing.CareerDefID == opp.CareerDefID {
+					dup = true
+					break
+				}
+			}
+			if dup {
+				continue
+			}
+		} else {
+			dup := false
+			for _, existing := range ws.Opportunities {
+				if existing.Kind == opp.Kind && existing.TargetID == opp.TargetID {
+					dup = true
+					break
+				}
+			}
+			if dup {
+				continue
+			}
+		}
+		ws.Opportunities = append(ws.Opportunities, opp)
 	}
 	return nil
 }

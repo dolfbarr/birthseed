@@ -5,10 +5,11 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var taxFIREStrategies = []string{"max_wrapper", "balanced", "taxable_only"}
@@ -79,7 +80,8 @@ func (m *Model) handleTaxFIRESimKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	innerW := clampInt(width-6, 56, 108)
+	fm := kit.ComputeModalFrame(width, height, 108, 78)
+	innerW := fm.InnerW
 
 	var view sim.TaxFIRESimView
 	if m.client() != nil {
@@ -107,101 +109,188 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 		stratText = m.tr("ui.planner.tax_fire.strat_balanced")
 	}
 
-	var lines []string
-	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.tax_fire.title"), innerW)))
+	closeBtn := m.tr("ui.tui.close_esc")
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.planner.tax_fire.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
+		m.Theme.Muted.Render(closeBtn),
+		innerW,
+	)
 	kpi := fmt.Sprintf(
 		pickLang(ru, "FI Number: %s (%d%%) | FIRE Age: %d | Wrapper Alpha: +%s",
 			"Цель ФН: %s (%d%%) | Возраст ФН: %d | Выгода льгот: +%s"),
 		fmtUSD(view.FINumberUSD), view.FIProgressPct, view.ProjectedFIREAge, fmtUSD(view.WrapperTaxAlphaUSD),
 	)
-	lines = append(lines, m.Theme.Positive.Render(ClampLine(kpi, innerW)))
 	ctrl := fmt.Sprintf(
 		pickLang(ru, "SWR [1/2]: %.1f%% | Real Return [3/4]: %.1f%% | Strategy [W]: %s | Pension [P]: %s | Expat [E]: %s",
 			"Изъятие [1/2]: %.1f%% | Доходность [3/4]: %.1f%% | Счета [W]: %s | Пенсия [P]: %s | Экспат [E]: %s"),
 		view.SafeWithdrawalPct, view.ExpectedRealReturnPct, stratText, yesNo(view.IncludeStatePension), yesNo(view.AssumeExpatRegime),
 	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(ctrl, innerW)))
+
+	topLines := []string{
+		hdrLine,
+		m.Theme.Positive.Render(ClampLine(kpi, innerW)),
+		m.Theme.Muted.Render(ClampLine(ctrl, innerW)),
+	}
 	if view.IsUSCitizen {
-		lines = append(lines, m.Theme.Warning.Render(ClampLine(m.tr("ui.planner.tax_fire.us_cbt_note"), innerW)))
+		topLines = append(topLines, m.Theme.Warning.Render(ClampLine(m.tr("ui.planner.tax_fire.us_cbt_note"), innerW)))
 	}
-	lines = append(lines, m.Theme.RuleLine(innerW))
+	topLines = append(topLines, m.Theme.RuleLine(innerW))
 
-	// Trajectory table (compact up to 6 rows).
-	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		padRightCols(m.tr("ui.planner.tax_fire.col_age"), 5)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_year"), 6)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_taxable"), 14)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_wrapper"), 14)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_total"), 14)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_safe_draw"), 14)+
-			m.tr("ui.planner.tax_fire.col_pension"),
-		innerW,
-	)))
-	maxTraj := minInt(len(view.Trajectory), 6)
-	for i := 0; i < maxTraj; i++ {
-		pt := view.Trajectory[i]
-		mark := " "
-		if pt.FIREDone {
-			mark = "*"
-		}
-		row := padRightCols(fmt.Sprintf("%s%d", mark, pt.AgeYears), 5) +
-			padRightCols(fmt.Sprintf("%d", pt.Year), 6) +
-			padRightCols(fmtUSD(pt.TaxableBalanceUSD), 14) +
-			padRightCols(fmtUSD(pt.WrapperBalanceUSD), 14) +
-			padRightCols(fmtUSD(pt.TotalPortfolioUSD), 14) +
-			padRightCols(fmtUSD(pt.SafeAnnualDrawUSD), 14) +
-			fmtUSD(pt.StatePensionAnnUSD)
-		st := m.Theme.Value
-		if pt.FIREDone {
-			st = m.Theme.Positive
-		}
-		lines = append(lines, st.Render(ClampLine(row, innerW)))
+	bottomLines := []string{
+		m.Theme.RuleLine(innerW),
+		m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.tax_fire.footer"), innerW)),
 	}
 
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		padRightCols(m.tr("ui.planner.tax_fire.col_jurisdiction"), 20)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_pit"), 7)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_cgt"), 7)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_annual_tax"), 14)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_savings"), 14)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_move_cost"), 13)+
-			padRightCols(m.tr("ui.planner.tax_fire.col_breakeven"), 11)+
-			m.tr("ui.planner.tax_fire.col_fire"),
-		innerW,
-	)))
-	yrUnit := m.tr("ui.planner.tax_fire.yr_short")
-	for _, jr := range view.Jurisdictions {
-		be := "-"
-		if jr.BreakEvenYears > 0 {
-			be = fmt.Sprintf("%.1f%s", jr.BreakEvenYears, yrUnit)
+	buildBody := func(w int) []string {
+		var b []string
+		compactCols := w < 86
+		if compactCols {
+			b = append(b, m.Theme.Badge.Render(ClampLine(
+				padRightCols(m.tr("ui.planner.tax_fire.col_age"), 4)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_year"), 5)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_taxable"), 11)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_wrapper"), 11)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_total"), 12)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_safe_draw"), 12)+
+					m.tr("ui.planner.tax_fire.col_pension"),
+				w,
+			)))
+		} else {
+			b = append(b, m.Theme.Badge.Render(ClampLine(
+				padRightCols(m.tr("ui.planner.tax_fire.col_age"), 5)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_year"), 6)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_taxable"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_wrapper"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_total"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_safe_draw"), 14)+
+					m.tr("ui.planner.tax_fire.col_pension"),
+				w,
+			)))
 		}
-		cur := " "
-		if jr.IsCurrent {
-			cur = "*"
+		maxTraj := minInt(len(view.Trajectory), 6)
+		for i := 0; i < maxTraj; i++ {
+			pt := view.Trajectory[i]
+			mark := " "
+			if pt.FIREDone {
+				mark = "*"
+			}
+			var row string
+			if compactCols {
+				row = padRightCols(fmt.Sprintf("%s%d", mark, pt.AgeYears), 4) +
+					padRightCols(fmt.Sprintf("%d", pt.Year), 5) +
+					padRightCols(fmtUSD(pt.TaxableBalanceUSD), 11) +
+					padRightCols(fmtUSD(pt.WrapperBalanceUSD), 11) +
+					padRightCols(fmtUSD(pt.TotalPortfolioUSD), 12) +
+					padRightCols(fmtUSD(pt.SafeAnnualDrawUSD), 12) +
+					fmtUSD(pt.StatePensionAnnUSD)
+			} else {
+				row = padRightCols(fmt.Sprintf("%s%d", mark, pt.AgeYears), 5) +
+					padRightCols(fmt.Sprintf("%d", pt.Year), 6) +
+					padRightCols(fmtUSD(pt.TaxableBalanceUSD), 14) +
+					padRightCols(fmtUSD(pt.WrapperBalanceUSD), 14) +
+					padRightCols(fmtUSD(pt.TotalPortfolioUSD), 14) +
+					padRightCols(fmtUSD(pt.SafeAnnualDrawUSD), 14) +
+					fmtUSD(pt.StatePensionAnnUSD)
+			}
+			st := m.Theme.Value
+			if pt.FIREDone {
+				st = m.Theme.Positive
+			}
+			b = append(b, st.Render(ClampLine(row, w)))
 		}
-		row := padRightCols(cur+jr.CountryName+" ("+jr.ISO3+")", 20) +
-			padRightCols(fmt.Sprintf("%.1f%%", jr.EffectivePITPct), 7) +
-			padRightCols(fmt.Sprintf("%.1f%%", jr.EffectiveCGTPct), 7) +
-			padRightCols(fmtUSD(jr.AnnualTaxTotalUSD), 14) +
-			padRightCols(fmtUSD(jr.AnnualTaxSavingsUSD), 14) +
-			padRightCols(fmtUSD(jr.ExitAndMoveCostUSD), 13) +
-			padRightCols(be, 11) +
-			fmt.Sprintf("%d", jr.ProjectedFIREAge)
-		lines = append(lines, m.Theme.Value.Render(ClampLine(row, innerW)))
+
+		b = append(b, m.Theme.RuleLine(w))
+		if compactCols {
+			b = append(b, m.Theme.Badge.Render(ClampLine(
+				padRightCols(m.tr("ui.planner.tax_fire.col_jurisdiction"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_pit"), 6)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_cgt"), 6)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_annual_tax"), 11)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_savings"), 11)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_move_cost"), 10)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_breakeven"), 7)+
+					m.tr("ui.planner.tax_fire.col_fire"),
+				w,
+			)))
+		} else {
+			b = append(b, m.Theme.Badge.Render(ClampLine(
+				padRightCols(m.tr("ui.planner.tax_fire.col_jurisdiction"), 20)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_pit"), 7)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_cgt"), 7)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_annual_tax"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_savings"), 14)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_move_cost"), 13)+
+					padRightCols(m.tr("ui.planner.tax_fire.col_breakeven"), 11)+
+					m.tr("ui.planner.tax_fire.col_fire"),
+				w,
+			)))
+		}
+		yrUnit := m.tr("ui.planner.tax_fire.yr_short")
+		for _, jr := range view.Jurisdictions {
+			be := "-"
+			if jr.BreakEvenYears > 0 {
+				be = fmt.Sprintf("%.1f%s", jr.BreakEvenYears, yrUnit)
+			}
+			cur := " "
+			if jr.IsCurrent {
+				cur = "*"
+			}
+			var row string
+			if compactCols {
+				row = padRightCols(cur+jr.CountryName+" ("+jr.ISO3+")", 14) +
+					padRightCols(fmt.Sprintf("%.0f%%", jr.EffectivePITPct), 6) +
+					padRightCols(fmt.Sprintf("%.0f%%", jr.EffectiveCGTPct), 6) +
+					padRightCols(fmtUSD(jr.AnnualTaxTotalUSD), 11) +
+					padRightCols(fmtUSD(jr.AnnualTaxSavingsUSD), 11) +
+					padRightCols(fmtUSD(jr.ExitAndMoveCostUSD), 10) +
+					padRightCols(be, 7) +
+					fmt.Sprintf("%d", jr.ProjectedFIREAge)
+			} else {
+				row = padRightCols(cur+jr.CountryName+" ("+jr.ISO3+")", 20) +
+					padRightCols(fmt.Sprintf("%.1f%%", jr.EffectivePITPct), 7) +
+					padRightCols(fmt.Sprintf("%.1f%%", jr.EffectiveCGTPct), 7) +
+					padRightCols(fmtUSD(jr.AnnualTaxTotalUSD), 14) +
+					padRightCols(fmtUSD(jr.AnnualTaxSavingsUSD), 14) +
+					padRightCols(fmtUSD(jr.ExitAndMoveCostUSD), 13) +
+					padRightCols(be, 11) +
+					fmt.Sprintf("%d", jr.ProjectedFIREAge)
+			}
+			b = append(b, m.Theme.Value.Render(ClampLine(row, w)))
+		}
+		return b
 	}
 
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	footerLineIdx := len(lines)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.tax_fire.footer"), innerW)))
-	boxW := minInt(innerW+6, width)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	fy := oy + 2 + footerLineIdx
-	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyLines := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	paneRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "tax_fire_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Offset:   m.paneOffset("tax_fire_body"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("tax_fire_body", actOff)
+
+	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
+	lines = append(lines, topLines...)
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, bottomLines...)
+	footerLineIdx := len(lines) - 1
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		return mod.closeModal("tax_fire_sim")
 	})
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	m.registerPaneRect("tax_fire_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
+	m.addHit(startX+maxInt(innerW-14, 0), startY+footerLineIdx, minInt(startX+innerW-1, width-1), startY+footerLineIdx, func(mod *Model) tea.Cmd {
+		return mod.closeModal("tax_fire_sim")
+	})
+	return m.Theme.ClampFrame(placed, width, height)
 }

@@ -198,7 +198,6 @@ func (e *Engine) replayStoredBranchToTick(
 	if err != nil {
 		return nil, err
 	}
-	eng.wireModernRuntime(eng.CapPoolID, nil)
 	cmds, err := store.LoadCommandsAfter(ctx, timelineID, kfSeq, expectedPackHash)
 	if err != nil {
 		return nil, err
@@ -208,7 +207,7 @@ func (e *Engine) replayStoredBranchToTick(
 	for eng.State.Clock.Tick < targetTick {
 		for cmdIdx < len(cmds) && cmds[cmdIdx].Tick <= eng.State.Clock.Tick {
 			if cmds[cmdIdx].Tick >= kfTick && cmds[cmdIdx].Type != "advance" {
-				if _, err := eng.Apply(cmds[cmdIdx]); err != nil {
+				if err := eng.ApplyLoggedCommand(cmds[cmdIdx]); err != nil {
 					return nil, fmt.Errorf("replay cmd seq %d (%s): %w", cmds[cmdIdx].SeqNo, cmds[cmdIdx].Type, err)
 				}
 			}
@@ -225,7 +224,7 @@ func (e *Engine) replayStoredBranchToTick(
 	// Apply any remaining commands logged right at targetTick.
 	for cmdIdx < len(cmds) && cmds[cmdIdx].Tick == targetTick {
 		if cmds[cmdIdx].Type != "advance" {
-			if _, err := eng.Apply(cmds[cmdIdx]); err != nil {
+			if err := eng.ApplyLoggedCommand(cmds[cmdIdx]); err != nil {
 				return nil, fmt.Errorf("replay cmd seq %d (%s): %w", cmds[cmdIdx].SeqNo, cmds[cmdIdx].Type, err)
 			}
 		}
@@ -239,11 +238,17 @@ func (e *Engine) engineFromSnapshot(raw []byte) (*Engine, error) {
 		Bundle:           e.Bundle,
 		Components:       e.Components,
 		CapPoolID:        e.CapPoolID,
+		handlers:         make(map[string]CommandHandler),
 		displayCurrency:  e.displayCurrency,
 		measurementUnits: e.measurementUnits,
 	}
 	if _, err := eng.LoadSnapshot(raw); err != nil {
 		return nil, err
+	}
+	if eng.Bundle != nil {
+		eng.wireModernRuntime(eng.CapPoolID, nil)
+	} else {
+		eng.registerBuiltinCommands()
 	}
 	return eng, nil
 }

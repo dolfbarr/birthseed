@@ -1060,7 +1060,14 @@ function wireEvents() {
       }
       audioEngine.unlockFromGesture();
       toggleAutoPlay();
-    } else if (e.code === 'Period' || e.key === '.') {
+    } else if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
+      e.preventDefault();
+      openShortcutsModal();
+    } else if ((e.code === 'Slash' || e.key === '/') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // QA-55: Check physical Slash BEFORE e.key === '.' so RU ЙЦУКЕН Slash opens Actions Palette instead of +1m advance.
+      e.preventDefault();
+      openActionInHub();
+    } else if ((e.code === 'Period' || (e.key === '.' && e.code !== 'Slash')) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       audioEngine.unlockFromGesture();
       advanceTicks(1);
@@ -1069,15 +1076,9 @@ function wireEvents() {
       const idx = Number(e.code.slice(5)) - 1;
       const speeds = [1, 2, 4, 8, 16];
       if (speeds[idx]) setPlaySpeed(speeds[idx]);
-    } else if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
-      e.preventDefault();
-      openActionInHub();
     } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       openVitalsModal('overview');
-    } else if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
-      e.preventDefault();
-      openShortcutsModal();
     } else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book');
@@ -1106,5 +1107,44 @@ function wireEvents() {
   });
 }
 
+function initSubNavOverflow() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const wraps = document.querySelectorAll('.sub-nav-wrap');
+  wraps.forEach((wrap) => {
+    const nav = wrap.querySelector && wrap.querySelector('.sub-nav');
+    if (!nav) return;
+    const sync = () => {
+      const left = Number(nav.scrollLeft || 0);
+      const cw = Number(nav.clientWidth || 0);
+      const sw = Number(nav.scrollWidth || 0);
+      if (wrap.classList) {
+        wrap.classList.toggle('has-overflow-left', left > 2);
+        wrap.classList.toggle('has-overflow-right', sw > cw + 2 && left + cw < sw - 2);
+      }
+    };
+    nav.addEventListener('scroll', sync, { passive: true });
+    const leftBtn = wrap.querySelector('.sub-nav-scroll-left');
+    const rightBtn = wrap.querySelector('.sub-nav-scroll-right');
+    if (leftBtn) {
+      leftBtn.addEventListener('click', () => {
+        if (typeof nav.scrollBy === 'function') nav.scrollBy({ left: -160, behavior: 'smooth' });
+        else nav.scrollLeft = Math.max(0, Number(nav.scrollLeft || 0) - 160);
+      });
+    }
+    if (rightBtn) {
+      rightBtn.addEventListener('click', () => {
+        if (typeof nav.scrollBy === 'function') nav.scrollBy({ left: 160, behavior: 'smooth' });
+        else nav.scrollLeft = Number(nav.scrollLeft || 0) + 160;
+      });
+    }
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(sync);
+      ro.observe(nav);
+    }
+    sync();
+  });
+}
+
 wireEvents();
+initSubNavOverflow();
 bootstrap().catch((e) => showToast(`${state.lang === 'ru' ? 'Ошибка подключения' : 'Connection failed'}: ${formatRPCError(e, state.lang)}`, true));

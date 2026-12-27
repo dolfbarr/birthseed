@@ -130,8 +130,13 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		hit boxHit
 		idx int
 	}
+	type scenarioHitSpec struct {
+		hit boxHit
+		idx int
+	}
 	var regionHits []regionHitSpec
 	var cityHits []cityHitSpec
+	var scenarioHits []scenarioHitSpec
 	var famHitX, famHitW, genHitX, genHitW, famRelY, genRelY int
 	famRelY = -1
 	genRelY = -1
@@ -454,6 +459,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == sim.LaunchModeRandomBirth)
 		var rightCol []string
 		var rHits []cityHitSpec
+		var rScenHits []scenarioHitSpec
 		var rFamRel, rGenRel, rChipRel int
 		var rWrapped bool
 		if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
@@ -466,7 +472,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					cur = "> "
 					st = m.Theme.Selected
 				}
+				relY := len(rightCol)
 				rightCol = append(rightCol, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), rightW)))
+				rScenHits = append(rScenHits, scenarioHitSpec{hit: boxHit{x: 0, relY: relY, w: rightW}, idx: i})
 				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
 					rightCol = append(rightCol, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, rightW)))
 				}
@@ -492,6 +500,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			cityHits = append(cityHits, cityHitSpec{
 				hit: boxHit{x: leftW + gutter, relY: splitStartY + ch.hit.relY, w: rightW},
 				idx: ch.idx,
+			})
+		}
+		for _, sh := range rScenHits {
+			scenarioHits = append(scenarioHits, scenarioHitSpec{
+				hit: boxHit{x: leftW + gutter, relY: splitStartY + sh.hit.relY, w: rightW},
+				idx: sh.idx,
 			})
 		}
 		famRelY = splitStartY + rFamRel
@@ -531,7 +545,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					cur = "> "
 					st = m.Theme.Selected
 				}
+				relY := len(lines)
 				lines = append(lines, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), innerW)))
+				scenarioHits = append(scenarioHits, scenarioHitSpec{
+					hit: boxHit{x: 0, relY: relY, w: innerW},
+					idx: i,
+				})
 				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
 					lines = append(lines, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, innerW)))
 				}
@@ -598,14 +617,103 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	if innerW < 78 {
 		btnSep = " "
 	}
-	btnLine := m.Theme.Positive.Render(startBtn) + btnSep + m.Theme.Badge.Render(rerollBtn) + btnSep +
-		m.Theme.Badge.Render(iconsBtn) + btnSep + m.Theme.Badge.Render(langBtn) + btnSep + m.Theme.Muted.Render(settingsBtn) +
-		btnSep + m.Theme.Badge.Render(m.tr("ui.launch.weekly_btn"))
-	if m.HasSavedTimelines() {
-		contBtn := m.tr("ui.launch.continue_btn")
-		brBtn := m.tr("ui.launch.branches_btn")
-		btnLine = m.Theme.Positive.Render(contBtn) + btnSep + m.Theme.Badge.Render(brBtn) + btnSep + btnLine
+	type launchBtnSpec struct {
+		label  string
+		style  lipgloss.Style
+		action func(*Model) tea.Cmd
 	}
+	type launchBtnHit struct {
+		x1, x2 int
+		action func(*Model) tea.Cmd
+	}
+	var btnSpecs []launchBtnSpec
+	if m.HasSavedTimelines() {
+		btnSpecs = append(btnSpecs,
+			launchBtnSpec{
+				label: m.tr("ui.launch.continue_btn"),
+				style: m.Theme.Positive,
+				action: func(mod *Model) tea.Cmd {
+					return mod.ResumeSavedTimeline("")
+				},
+			},
+			launchBtnSpec{
+				label: m.tr("ui.launch.branches_btn"),
+				style: m.Theme.Badge,
+				action: func(mod *Model) tea.Cmd {
+					mod.OpenTimelineManagerModal()
+					return nil
+				},
+			},
+		)
+	}
+	btnSpecs = append(btnSpecs,
+		launchBtnSpec{
+			label: startBtn,
+			style: m.Theme.Positive,
+			action: func(mod *Model) tea.Cmd {
+				return mod.launchCharacterFromFork()
+			},
+		},
+		launchBtnSpec{
+			label: rerollBtn,
+			style: m.Theme.Badge,
+			action: func(mod *Model) tea.Cmd {
+				mod.rerollLaunchSeed()
+				return nil
+			},
+		},
+		launchBtnSpec{
+			label: iconsBtn,
+			style: m.Theme.Badge,
+			action: func(mod *Model) tea.Cmd {
+				mod.CycleIconMode()
+				return nil
+			},
+		},
+		launchBtnSpec{
+			label: langBtn,
+			style: m.Theme.Badge,
+			action: func(mod *Model) tea.Cmd {
+				mod.ToggleLang()
+				return nil
+			},
+		},
+		launchBtnSpec{
+			label: settingsBtn,
+			style: m.Theme.Muted,
+			action: func(mod *Model) tea.Cmd {
+				mod.OpenSettingsModal()
+				return nil
+			},
+		},
+		launchBtnSpec{
+			label: m.tr("ui.launch.weekly_btn"),
+			style: m.Theme.Badge,
+			action: func(mod *Model) tea.Cmd {
+				return mod.launchWeeklyChallenge()
+			},
+		},
+	)
+	var btnParts []string
+	var btnHits []launchBtnHit
+	gap := ansi.StringWidth(btnSep)
+	bx := 0
+	for i, b := range btnSpecs {
+		if i > 0 {
+			bx += gap
+		}
+		bw := ansi.StringWidth(b.label)
+		btnParts = append(btnParts, b.style.Render(b.label))
+		if bx < innerW && bw > 0 {
+			btnHits = append(btnHits, launchBtnHit{
+				x1:     bx,
+				x2:     minInt(bx+bw-1, innerW-1),
+				action: b.action,
+			})
+		}
+		bx += bw
+	}
+	btnLine := strings.Join(btnParts, btnSep)
 	lines = append(lines,
 		FitWidth(btnLine, innerW),
 		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
@@ -671,6 +779,17 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			return nil
 		})
 	}
+	for _, sh := range scenarioHits {
+		idx := sh.idx
+		y := startY + sh.hit.relY
+		x1 := startX + sh.hit.x
+		x2 := minInt(x1+sh.hit.w-1, width-1)
+		m.addHit(x1, y, x2, y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = sim.LaunchModeScenario
+			mod.LaunchScenarioCursor = idx
+			return nil
+		})
+	}
 	if famRelY >= 0 {
 		y := startY + famRelY
 		gy := startY + genRelY
@@ -693,36 +812,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			m.addHit(cx1, cy, cx2, cy, ch.cb)
 		}
 	}
-	sw := ansi.StringWidth(startBtn)
-	rw := ansi.StringWidth(rerollBtn)
-	iw := ansi.StringWidth(iconsBtn)
-	lw := ansi.StringWidth(langBtn)
-	fw := ansi.StringWidth(settingsBtn)
-	gap := ansi.StringWidth(btnSep)
-	bx := startX
-	m.addHit(bx, startY+btnRelY, bx+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
-		return mod.launchCharacterFromFork()
-	})
-	bx += sw + gap
-	m.addHit(bx, startY+btnRelY, bx+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
-		mod.rerollLaunchSeed()
-		return nil
-	})
-	bx += rw + gap
-	m.addHit(bx, startY+btnRelY, bx+iw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
-		mod.CycleIconMode()
-		return nil
-	})
-	bx += iw + gap
-	m.addHit(bx, startY+btnRelY, bx+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
-		mod.ToggleLang()
-		return nil
-	})
-	bx += lw + gap
-	m.addHit(bx, startY+btnRelY, minInt(bx+fw-1, width-1), startY+btnRelY, func(mod *Model) tea.Cmd {
-		mod.OpenSettingsModal()
-		return nil
-	})
+	for _, bh := range btnHits {
+		m.addHit(startX+bh.x1, startY+btnRelY, minInt(startX+bh.x2, width-1), startY+btnRelY, bh.action)
+	}
 
 	return ClampFrame(placed, width, height)
 }
@@ -747,73 +839,116 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	hud := m.cachedHUD()
 	fm := kit.ComputeModalFrame(width, height, 82, 78)
 	innerW := fm.InnerW
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
 
 	badgeTxt := opp.KindLabel
 	if opp.CategoryLabel != "" && opp.TierLabel != "" {
 		badgeTxt = opp.CategoryLabel + " · " + opp.TierLabel
 	}
 	minBtn := m.tr("ui.dock.minimize_btn")
-	lines := []string{
-		m.Theme.JoinLeftRight(
-			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title"))+" "+m.Theme.Muted.Render("["+badgeTxt+"]"),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-		),
-		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
-		m.Theme.CharName.Render(FitWidth(opp.Title, innerW)),
-	}
-	for _, dl := range WrapText(opp.Detail, innerW) {
-		lines = append(lines, m.Theme.Value.Render(FitWidth(dl, innerW)))
-	}
-	lines = append(lines,
-		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s   ·   %s: %s   ·   %s: %s",
-			pickLang(ru, "Full Cost", "Полная цена"), opp.PriceText,
-			pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency),
-			pickLang(ru, "Time Left", "Срок"), sim.FormatHumanDuration(int(opp.ExpiresIn), m.Lang)), innerW)),
-		"",
-		m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Choose How to Respond:", "Выберите вариант действий:"), innerW)),
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title"))+" "+m.Theme.Muted.Render("["+badgeTxt+"]"),
+		m.Theme.Badge.Render(minBtn),
+		innerW,
 	)
 
-	type choiceHit struct {
-		y1, y2 int
-		idx    int
-	}
-	var cHits []choiceHit
 	m.OppChoiceCursor = clampInt(m.OppChoiceCursor, 0, maxInt(len(opp.Choices)-1, 0))
-	for i, ch := range opp.Choices {
-		prefix := "  "
-		if i == m.OppChoiceCursor {
-			prefix = "> "
+	oppCopy := *opp
+	buildBody := func(w int) ([]string, []PaneHit, int, int) {
+		b := []string{
+			m.Theme.CharName.Render(FitWidth(opp.Title, w)),
 		}
-		y1 := len(lines)
-		lockTag := ""
-		if !ch.Affordable {
-			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+		for _, dl := range WrapText(opp.Detail, w) {
+			b = append(b, m.Theme.Value.Render(FitWidth(dl, w)))
 		}
-		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, ch.Label, lockTag), innerW)
-		sub := FitWidth("      "+ch.Summary, innerW)
-		switch {
-		case i == m.OppChoiceCursor:
-			lines = append(lines, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
-		case !ch.Affordable:
-			lines = append(lines, m.Theme.Locked.Render(row), m.Theme.Muted.Render(sub))
-		default:
-			lines = append(lines, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
+		metaLine := fmt.Sprintf("%s: %s   ·   %s: %s   ·   %s: %s",
+			pickLang(ru, "Full Cost", "Полная цена"), opp.PriceText,
+			pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency),
+			pickLang(ru, "Time Left", "Срок"), sim.FormatHumanDuration(int(opp.ExpiresIn), m.Lang))
+		b = append(b, WrapStyledLines(metaLine, w, m.Theme.Muted)...)
+		b = append(b,
+			"",
+			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Choose How to Respond:", "Выберите вариант действий:"), w)),
+		)
+		var pHits []PaneHit
+		selStart, selEnd := -1, -1
+		for i, ch := range opp.Choices {
+			prefix := "  "
+			if i == m.OppChoiceCursor {
+				prefix = "> "
+			}
+			y1 := len(b)
+			lockTag := ""
+			if !ch.Affordable {
+				lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+			}
+			row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, ch.Label, lockTag), w)
+			sub := FitWidth("      "+ch.Summary, w)
+			switch {
+			case i == m.OppChoiceCursor:
+				b = append(b, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
+			case !ch.Affordable:
+				b = append(b, m.Theme.Locked.Render(row), m.Theme.Muted.Render(sub))
+			default:
+				b = append(b, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
+			}
+			y2 := len(b) - 1
+			if i == m.OppChoiceCursor {
+				selStart, selEnd = y1, y2
+			}
+			if ch.Affordable {
+				idx := i
+				for ly := y1; ly <= y2; ly++ {
+					pHits = append(pHits, PaneHit{
+						LineIdx: ly,
+						X1:      0,
+						X2:      maxInt(w-1, 0),
+						Target: func(mod *Model) tea.Cmd {
+							mod.OppChoiceCursor = idx
+							return mod.executeOppChoice(&oppCopy)
+						},
+					})
+				}
+			}
 		}
-		if ch.Affordable {
-			cHits = append(cHits, choiceHit{y1: y1, y2: y1 + 1, idx: i})
-		}
+		return b, pHits, selStart, selEnd
 	}
+
+	chromeLines := 5 // hdr + rule + bottom rule + buttons + footer
+	if m.StatusMsg != "" {
+		chromeLines++
+	}
+	maxBodyH := maxInt(fm.MaxBodyH-chromeLines, 4)
+	bodyLines, paneHits, selStart, selEnd := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines, paneHits, selStart, selEnd = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	reqOff := m.paneOffset("opportunity_body")
+	if selStart >= 0 && selEnd >= selStart {
+		reqOff = m.ensureCursorVisible("opportunity_body", m.OppChoiceCursor, selStart, selEnd, bodyH)
+	}
+	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "opportunity_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("opportunity_body", actOff)
 
 	pinBtn := pickLang(ru, "[P: Pin]", "[P: Закрепить]")
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	btnRelY := len(lines) + 1
+	lines := []string{
+		hdrLine,
+		m.Theme.RuleLine(innerW),
+	}
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, m.Theme.RuleLine(innerW))
+	btnRelY := len(lines)
 	lines = append(lines,
-		"",
 		m.Theme.Badge.Render(pinBtn)+"   "+m.Theme.Muted.Render(closeBtn),
 		m.Theme.Footer.Render(FitWidth(m.tr("ui.opp_modal.footer"), innerW)),
 	)
@@ -823,31 +958,25 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 	minW := ansi.StringWidth(minBtn)
-	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+maxInt(innerW-minW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
 	})
-	oppCopy := *opp
-	for _, ch := range cHits {
-		idx := ch.idx
-		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {
-			mod.OppChoiceCursor = idx
-			return mod.executeOppChoice(&oppCopy)
-		})
-	}
+	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
+	m.registerPaneRect("opportunity_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
 	pw := ansi.StringWidth(pinBtn)
 	cw := ansi.StringWidth(closeBtn)
-	m.addHit(startX, startY+btnRelY, startX+pw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	m.addHit(startX, startY+btnRelY, minInt(startX+pw-1, width-1), startY+btnRelY, func(mod *Model) tea.Cmd {
 		raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: oppCopy.ID})
 		_, _ = mod.client().Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw})
 		return nil
 	})
-	m.addHit(startX+pw+3, startY+btnRelY, startX+pw+3+cw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+pw+3, startY+btnRelY, minInt(startX+pw+3+cw-1, width-1), startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.ActiveOppID = ""
 		return mod.maybeResumeAutoPlay()
 	})
 
-	return ClampFrame(placed, width, height)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 // RenderActionPreviewModal renders the redesigned 5-zone Action Preview modal with borderless delta tables,
@@ -1231,84 +1360,125 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	title := m.client().RenderTextRef(m.Lang, intr.Title)
 	body := m.client().RenderTextRef(m.Lang, intr.Body)
 	minBtn := m.tr("ui.dock.minimize_btn")
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW),
-		"",
-		m.Theme.PanelTitle.Render(FitWidth(title, innerW)),
-	}
-	for _, bl := range WrapText(body, innerW) {
-		lines = append(lines, m.Theme.Value.Render(FitWidth(bl, innerW)))
-	}
-	lines = append(lines, "")
+	hdrLine := m.Theme.JoinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW)
 
-	type choiceHit struct {
-		y1, y2 int
-		idx    int
-	}
-	var cHits []choiceHit
 	ru := m.Lang == "ru"
 	m.InterruptCursor = clampInt(m.InterruptCursor, 0, maxInt(len(intr.Choices)-1, 0))
-	for i, ch := range intr.Choices {
-		affordable := m.client().CanAffordInterruptChoice(intr.StoryletID, ch.ID)
-		blocked := m.client().IsInterruptChoiceBlocked(intr.StoryletID, ch.ID)
-		selectable := affordable && !blocked
-		prefix := "  "
-		if i == m.InterruptCursor {
-			prefix = "> "
+	buildBody := func(w int) ([]string, []PaneHit, int, int) {
+		b := []string{
+			m.Theme.PanelTitle.Render(FitWidth(title, w)),
 		}
-		lockTag := ""
-		if blocked {
-			lockTag = pickLang(ru, " [Condition locked]", " [Недоступно по состоянию]")
-		} else if !affordable {
-			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+		for _, bl := range WrapText(body, w) {
+			b = append(b, m.Theme.Value.Render(FitWidth(bl, w)))
 		}
-		y1 := len(lines)
-		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, sim.StripEventChoiceStatSpoilers(m.client().RenderTextRef(m.Lang, ch.Label)), lockTag), innerW)
-		if i == m.InterruptCursor {
-			lines = append(lines, m.Theme.Selected.Render(row))
-		} else if !selectable {
-			lines = append(lines, m.Theme.Locked.Render(row))
-		} else {
-			lines = append(lines, m.Theme.Value.Render(row))
-		}
-		y2 := y1
-		if fx := m.client().FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
-			fxLines := WrapText(fx, maxInt(innerW-6, 20))
-			for _, fl := range fxLines {
-				sub := FitWidth("      "+fl, innerW)
-				if !selectable {
-					lines = append(lines, m.Theme.Muted.Render(sub))
-				} else if i == m.InterruptCursor {
-					lines = append(lines, m.Theme.Badge.Render(sub))
-				} else {
-					lines = append(lines, m.Theme.Muted.Render(sub))
+		b = append(b, "")
+		var pHits []PaneHit
+		selStart, selEnd := -1, -1
+		for i, ch := range intr.Choices {
+			affordable := m.client().CanAffordInterruptChoice(intr.StoryletID, ch.ID)
+			blocked := m.client().IsInterruptChoiceBlocked(intr.StoryletID, ch.ID)
+			selectable := affordable && !blocked
+			prefix := "  "
+			if i == m.InterruptCursor {
+				prefix = "> "
+			}
+			lockTag := ""
+			if blocked {
+				lockTag = pickLang(ru, " [Condition locked]", " [Недоступно по состоянию]")
+			} else if !affordable {
+				lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+			}
+			y1 := len(b)
+			row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, sim.StripEventChoiceStatSpoilers(m.client().RenderTextRef(m.Lang, ch.Label)), lockTag), w)
+			if i == m.InterruptCursor {
+				b = append(b, m.Theme.Selected.Render(row))
+			} else if !selectable {
+				b = append(b, m.Theme.Locked.Render(row))
+			} else {
+				b = append(b, m.Theme.Value.Render(row))
+			}
+			if fx := m.client().FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
+				fxLines := WrapText(fx, maxInt(w-6, 20))
+				for _, fl := range fxLines {
+					sub := FitWidth("      "+fl, w)
+					if !selectable {
+						b = append(b, m.Theme.Muted.Render(sub))
+					} else if i == m.InterruptCursor {
+						b = append(b, m.Theme.Badge.Render(sub))
+					} else {
+						b = append(b, m.Theme.Muted.Render(sub))
+					}
 				}
-				y2++
+			}
+			y2 := len(b) - 1
+			if i == m.InterruptCursor {
+				selStart, selEnd = y1, y2
+			}
+			if selectable {
+				idx := i
+				for ly := y1; ly <= y2; ly++ {
+					pHits = append(pHits, PaneHit{
+						LineIdx: ly,
+						X1:      0,
+						X2:      maxInt(w-1, 0),
+						Target: func(mod *Model) tea.Cmd {
+							mod.InterruptCursor = idx
+							return mod.resolveActiveInterrupt(intr)
+						},
+					})
+				}
 			}
 		}
-		if selectable {
-			cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
-		}
+		return b, pHits, selStart, selEnd
 	}
+
+	chromeLines := 4 // hdr + top rule + bottom rule + footer
 	if m.StatusMsg != "" {
-		lines = append(lines, "", m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+		chromeLines++
 	}
-	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.interrupt.choose"), innerW)))
+	maxBodyH := maxInt(fm.MaxBodyH-chromeLines, 4)
+	bodyLines, paneHits, selStart, selEnd := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines, paneHits, selStart, selEnd = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	reqOff := m.paneOffset("interrupt_body")
+	if selStart >= 0 && selEnd >= selStart {
+		reqOff = m.ensureCursorVisible("interrupt_body", m.InterruptCursor, selStart, selEnd, bodyH)
+	}
+	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "interrupt_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("interrupt_body", actOff)
+
+	lines := []string{
+		hdrLine,
+		m.Theme.RuleLine(innerW),
+	}
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, m.Theme.RuleLine(innerW))
+	if m.StatusMsg != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+	}
+	lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.interrupt.choose"), innerW)))
+
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, true, m.Theme)
 	minW := ansi.StringWidth(minBtn)
-	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+maxInt(innerW-minW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
 	})
-	for _, ch := range cHits {
-		idx := ch.idx
-		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {
-			mod.InterruptCursor = idx
-			return mod.resolveActiveInterrupt(intr)
-		})
-	}
+	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
+	m.registerPaneRect("interrupt_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
 
-	return ClampFrame(placed, width, height)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 func humanCommandTitle(cmdType string, ru bool) string {

@@ -354,6 +354,19 @@ func (h *networkGiveHandler) Plan(state *kernel.WorldState, payload json.RawMess
 
 	switch p.Kind {
 	case modern.GiveHelpProject:
+		tEnt := state.Entities.Get(p.TargetID)
+		if tEnt == nil || !tEnt.Alive {
+			return ActionPlan{}, fmt.Errorf("%w: invalid contact %d", ErrInvalidCommand, p.TargetID)
+		}
+		tPC, _, _ := kernel.GetComponent[modern.PersonComponent](tEnt, h.eng.Components, modern.CompPerson)
+		tCar, _, _ := kernel.GetComponent[modern.CareerComponent](tEnt, h.eng.Components, modern.CompCareer)
+		tOwnsBiz := h.eng.actorOwnsBusiness(state, tEnt.ID)
+		if !modern.IsEligibleProjectAssistTarget(rel, tPC, tCar, tOwnsBiz) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   ErrorCode("modern.err.v322_project_assist_ineligible"),
+				Status: wire.ActionStatusPrereq,
+			}
+		}
 		cdKey = fmt.Sprintf("network_give:%d", p.TargetID)
 		cdLen = 3
 		trustDelta, favorDelta, stressDiff = 6, 1.5, 3

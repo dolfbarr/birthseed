@@ -5,9 +5,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var (
@@ -76,7 +77,7 @@ func (m *Model) handleVisaMatrixKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	}
-	return m.handleVisaMatrixKey(NormalizeKey(msg))
+	return m.handleVisaMatrixKey(NormalizeKeyForLang(msg, m.Lang))
 }
 
 func (m *Model) handleVisaMatrixKey(key string) (tea.Model, tea.Cmd) {
@@ -155,8 +156,8 @@ func (m *Model) handleVisaMatrixKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	innerW := clampInt(width-6, 56, 108)
-	innerH := clampInt(height-8, 12, 28)
+	fm := kit.ComputeModalFrame(width, height, 108, 78)
+	innerW := fm.InnerW
 
 	var view sim.VisaMatrixView
 	if m.client() != nil {
@@ -184,8 +185,12 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	sortRaw := visaMatrixSortModes[clampInt(m.VisaMatrixSortIdx, 0, len(visaMatrixSortModes)-1)]
 	sortName := m.tr("ui.planner.visa.sort_" + sortRaw)
 
-	var lines []string
-	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.visa.title"), innerW)))
+	closeBtn := m.tr("ui.tui.close_esc")
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.planner.visa.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
+		m.Theme.Muted.Render(closeBtn),
+		innerW,
+	)
 	metaLine := fmt.Sprintf(
 		pickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s | [/] Search: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s | [/] Поиск: %s"),
 		strings.Join(view.PassportISO3s, ","), m.tr(modeKey), view.MatchedCountries, view.TotalCountries, sortName,
@@ -199,38 +204,45 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 			return "-"
 		}(),
 	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(metaLine, innerW)))
-	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	listStartLine := -1
-	var rowScroll int
-	var rowEnd int
-	if len(view.Rows) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.empty"), innerW)))
-	} else {
-		hdr := padRightCols("ISO", 5) + padRightCols(m.tr("ui.planner.visa.col_country"), 19) +
-			padRightCols(m.tr("ui.planner.visa.col_status"), 14) + padRightCols(m.tr("ui.planner.visa.col_odds"), 6) +
-			padRightCols(m.tr("ui.planner.visa.col_pit"), 6) + padRightCols(m.tr("ui.planner.visa.col_expat"), 12) +
-			padRightCols(m.tr("ui.planner.visa.col_col"), 6) + padRightCols(m.tr("ui.planner.visa.col_upfront"), 10) +
-			m.tr("ui.planner.visa.col_dual")
-		lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
-		listH := maxInt(innerH-8, 4)
-		scroll := m.paneOffset("visa_matrix_rows")
-		if m.VisaMatrixCursor < scroll {
-			scroll = m.VisaMatrixCursor
-		} else if m.VisaMatrixCursor >= scroll+listH {
-			scroll = m.VisaMatrixCursor - listH + 1
+	yesText := m.tr("ui.planner.visa.yes")
+	noText := m.tr("ui.planner.visa.no")
+	compactCols := innerW < 86
+	formatHdr := func(w int) string {
+		if compactCols {
+			return ClampLine(
+				padRightCols("ISO", 5)+
+					padRightCols(m.tr("ui.planner.visa.col_country"), 14)+
+					padRightCols(m.tr("ui.planner.visa.col_status"), 12)+
+					padRightCols(m.tr("ui.planner.visa.col_odds"), 5)+
+					padRightCols(m.tr("ui.planner.visa.col_pit"), 5)+
+					padRightCols(m.tr("ui.planner.visa.col_col"), 6)+
+					padRightCols(m.tr("ui.planner.visa.col_upfront"), 9)+
+					m.tr("ui.planner.visa.col_dual"),
+				w,
+			)
 		}
-		scroll = clampInt(scroll, 0, maxInt(len(view.Rows)-listH, 0))
-		m.setPaneOffset("visa_matrix_rows", scroll)
+		return ClampLine(
+			padRightCols("ISO", 5)+
+				padRightCols(m.tr("ui.planner.visa.col_country"), 19)+
+				padRightCols(m.tr("ui.planner.visa.col_status"), 14)+
+				padRightCols(m.tr("ui.planner.visa.col_odds"), 6)+
+				padRightCols(m.tr("ui.planner.visa.col_pit"), 6)+
+				padRightCols(m.tr("ui.planner.visa.col_expat"), 12)+
+				padRightCols(m.tr("ui.planner.visa.col_col"), 6)+
+				padRightCols(m.tr("ui.planner.visa.col_upfront"), 10)+
+				m.tr("ui.planner.visa.col_dual"),
+			w,
+		)
+	}
 
-		rowScroll = scroll
-		rowEnd = minInt(scroll+listH, len(view.Rows))
-		listStartLine = len(lines)
-		yesText := m.tr("ui.planner.visa.yes")
-		noText := m.tr("ui.planner.visa.no")
-		for i := scroll; i < rowEnd; i++ {
-			r := view.Rows[i]
+	buildBody := func(w int) ([]string, []PaneHit) {
+		if len(view.Rows) == 0 {
+			return []string{m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.empty"), w))}, nil
+		}
+		b := make([]string, 0, len(view.Rows))
+		hits := make([]PaneHit, 0, len(view.Rows))
+		for i, r := range view.Rows {
 			dual := noText
 			if r.DualCitAllowed {
 				dual = yesText
@@ -239,60 +251,113 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 			if i == m.VisaMatrixCursor {
 				curMark = ">"
 			}
-			rowStr := padRightCols(curMark+r.ISO3, 5) +
-				padRightCols(r.CountryName, 19) +
-				padRightCols(r.VisaStatusText, 14) +
-				padRightCols(fmt.Sprintf("%3d%%", r.SkilledOddsPct), 6) +
-				padRightCols(fmt.Sprintf("%4.0f%%", r.IncomeTaxPct), 6) +
-				padRightCols(r.ExpatRegimeText, 12) +
-				padRightCols(fmt.Sprintf("%.2fx", r.COLMult), 6) +
-				padRightCols(r.UpfrontCostText, 10) +
-				dual
+			var rowStr string
+			if compactCols {
+				rowStr = padRightCols(curMark+r.ISO3, 5) +
+					padRightCols(r.CountryName, 14) +
+					padRightCols(r.VisaStatusText, 12) +
+					padRightCols(fmt.Sprintf("%3d%%", r.SkilledOddsPct), 5) +
+					padRightCols(fmt.Sprintf("%3.0f%%", r.IncomeTaxPct), 5) +
+					padRightCols(fmt.Sprintf("%.2fx", r.COLMult), 6) +
+					padRightCols(r.UpfrontCostText, 9) +
+					dual
+			} else {
+				rowStr = padRightCols(curMark+r.ISO3, 5) +
+					padRightCols(r.CountryName, 19) +
+					padRightCols(r.VisaStatusText, 14) +
+					padRightCols(fmt.Sprintf("%3d%%", r.SkilledOddsPct), 6) +
+					padRightCols(fmt.Sprintf("%4.0f%%", r.IncomeTaxPct), 6) +
+					padRightCols(r.ExpatRegimeText, 12) +
+					padRightCols(fmt.Sprintf("%.2fx", r.COLMult), 6) +
+					padRightCols(r.UpfrontCostText, 10) +
+					dual
+			}
 			st := m.Theme.Value
 			if i == m.VisaMatrixCursor {
 				st = m.Theme.Selected
 			} else if r.IsCurrentCountry {
 				st = m.Theme.Positive
 			}
-			lines = append(lines, st.Render(ClampLine(rowStr, innerW)))
+			idx := i
+			hits = append(hits, PaneHit{
+				LineIdx: len(b),
+				X1:      0,
+				X2:      maxInt(w-1, 0),
+				Target: func(mod *Model) tea.Cmd {
+					mod.VisaMatrixCursor = idx
+					return nil
+				},
+			})
+			b = append(b, st.Render(ClampLine(rowStr, w)))
 		}
-		if m.VisaMatrixCursor >= 0 && m.VisaMatrixCursor < len(view.Rows) {
-			sel := view.Rows[m.VisaMatrixCursor]
-			dnvYes := noText
-			if sel.DNVEligible {
-				dnvYes = yesText
-			}
-			detail := fmt.Sprintf(
-				pickLang(ru, "%s (%s) | DNV: %s (%d%%) | Nat: %dy | Lang: %s %d%%",
-					"%s (%s) | Кочевник: %s (%d%%) | Гражд.: %dл | Язык: %s %d%%"),
-				sel.PrimaryCityName, sel.ISO3, dnvYes, sel.DNVOddsPct, sel.NaturalizationYears,
-				sel.HostLangName, sel.HostLangFluency,
-			)
-			lines = append(lines, m.Theme.RuleLine(innerW))
-			lines = append(lines, m.Theme.Badge.Render(ClampLine(detail, innerW)))
-		}
+		return b, hits
 	}
 
-	footerLineIdx := len(lines)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.footer"), innerW)))
-	boxW := minInt(innerW+6, width)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	if listStartLine >= 0 {
-		for i := rowScroll; i < rowEnd; i++ {
-			idx := i
-			y := oy + 2 + listStartLine + (i - rowScroll)
-			m.addHit(ox+2, y, ox+boxW-3, y, func(mod *Model) tea.Cmd {
-				mod.VisaMatrixCursor = idx
-				return nil
-			})
-		}
+	topLines := []string{
+		hdrLine,
+		m.Theme.Muted.Render(ClampLine(metaLine, innerW)),
+		m.Theme.RuleLine(innerW),
 	}
-	fy := oy + 2 + footerLineIdx
-	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+	var bottomLines []string
+	if len(view.Rows) > 0 {
+		topLines = append(topLines, m.Theme.Badge.Render(formatHdr(innerW)))
+		sel := view.Rows[m.VisaMatrixCursor]
+		dnvYes := noText
+		if sel.DNVEligible {
+			dnvYes = yesText
+		}
+		detail := fmt.Sprintf(
+			pickLang(ru, "%s (%s) | DNV: %s (%d%%) | Nat: %dy | Lang: %s %d%%",
+				"%s (%s) | Кочевник: %s (%d%%) | Гражд.: %dл | Язык: %s %d%%"),
+			sel.PrimaryCityName, sel.ISO3, dnvYes, sel.DNVOddsPct, sel.NaturalizationYears,
+			sel.HostLangName, sel.HostLangFluency,
+		)
+		bottomLines = append(bottomLines,
+			m.Theme.RuleLine(innerW),
+			m.Theme.Badge.Render(ClampLine(detail, innerW)),
+		)
+	}
+	bottomLines = append(bottomLines,
+		m.Theme.RuleLine(innerW),
+		m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.footer"), innerW)),
+	)
+
+	bodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyLines, paneHits := buildBody(innerW)
+	if len(bodyLines) > bodyH && innerW >= 8 {
+		bodyLines, paneHits = buildBody(innerW - 1)
+	}
+	reqOff := m.paneOffset("visa_matrix_rows")
+	if len(view.Rows) > 0 {
+		reqOff = m.ensureCursorVisible("visa_matrix_rows", m.VisaMatrixCursor, m.VisaMatrixCursor, m.VisaMatrixCursor, bodyH)
+	}
+	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "visa_matrix_rows",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("visa_matrix_rows", actOff)
+
+	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
+	lines = append(lines, topLines...)
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, bottomLines...)
+	footerLineIdx := len(lines) - 1
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		return mod.closeModal("visa_matrix")
 	})
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	m.registerPaneHits(startX, startY+paneRelY, relHits)
+	m.registerPaneRect("visa_matrix_rows", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
+	m.addHit(startX+maxInt(innerW-14, 0), startY+footerLineIdx, minInt(startX+innerW-1, width-1), startY+footerLineIdx, func(mod *Model) tea.Cmd {
+		return mod.closeModal("visa_matrix")
+	})
+	return m.Theme.ClampFrame(placed, width, height)
 }

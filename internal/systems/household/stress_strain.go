@@ -88,7 +88,7 @@ func ApplyV0102StressTick(
 			isRecovery = modern.RoutineAllocIsRecoveryMode(pc.RoutineAlloc)
 		}
 		if ent.ID == ws.ActiveActorID && isRecovery {
-			recoverFloor := math.Min(28.0, math.Max(out.WorkLifeAmbient*0.60, 4.0)) + out.NonSuppressibleFloor
+			recoverFloor := modern.ComputeRecoveryFloor(out)
 			if stress > recoverFloor {
 				dec := math.Min(4.5, (1.8+0.025*(stress-recoverFloor))*recMult)
 				stress = math.Max(recoverFloor, stress-dec)
@@ -113,21 +113,12 @@ func ApplyV0102StressTick(
 	stress = kernel.Clamp(stress, out.NonSuppressibleFloor, 100)
 	health = kernel.Clamp(health, 0, 100)
 
-	// Sustained high stress & Chronic Burnout accelerate monthly health wear down to a 25 HP non-lethal floor (AUD-11).
+	// Sustained high stress & Chronic Burnout accelerate monthly health wear down to a 25 HP non-lethal floor (AUD-11 / QA-17).
 	// Stress/burnout drives productivity collapse, Allostatic Load, and acute medical flares rather than instant age-25 HP=0 death.
-	applyStressOnlyHPWear := func(wear float64) {
-		if health <= 25.0 || wear <= 0 {
-			return
-		}
-		health = math.Max(25.0, health-wear*healthWearMult)
+	if wearDelta := modern.ComputeStressHealthWear(health, stress, pc.ChronicBurnout, healthWearMult); wearDelta < 0 {
+		health += wearDelta
 	}
-	switch {
-	case stress >= 95:
-		wear := 2.2
-		if pc.ChronicBurnout {
-			wear += 0.8
-		}
-		applyStressOnlyHPWear(wear)
+	if stress >= 95 {
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       "stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10),
 			EntityID: ent.ID,
@@ -138,16 +129,6 @@ func ApplyV0102StressTick(
 		}); err != nil {
 			return err
 		}
-	case stress >= 85:
-		wear := 1.4
-		if pc.ChronicBurnout {
-			wear += 0.6
-		}
-		applyStressOnlyHPWear(wear)
-	case pc.ChronicBurnout:
-		applyStressOnlyHPWear(0.9)
-	case stress >= 70:
-		applyStressOnlyHPWear(0.5)
 	}
 	if stress < 95 && ws.Modifiers.HasTarget(ent.ID, statEfficiency) {
 		ws.Modifiers.RemoveByID("stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))

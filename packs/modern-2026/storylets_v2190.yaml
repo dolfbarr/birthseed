@@ -87,6 +87,7 @@ storylets:
     cooldown_ticks: 120
     min_age: 22
     max_age: 65
+    required_tags: ["has_undiagnosed_neuro"]
     weight: 0.04
     choices:
       - id: "schedule_specialist_eval"

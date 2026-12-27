@@ -160,59 +160,21 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}
 
 	case "query.balance_sheet":
-		pf := e.WirePortfolio(lang)
-		mkts := e.QueryMarkets(lang, 0, 10)
-		items := e.QueryItems(lang)
-		bizs := e.QueryBusinesses(lang)
-		ret := e.QueryRetirement(lang)
+		// QA-18: Single-source-of-truth balance sheet from EstimateNetWorthBreakdownUSD includes
+		// CompSavings, Offshore Balance, Family Office GP Equity, and owned+co-owned Properties,
+		// guaranteeing Total Assets - Total Debt == Net Worth and Sidebar Cash == Asset Donut Cash.
 		loans := e.QueryLoans(lang)
-
-		var bondRes, cdRes, reRes, bizRes, altRes, itemRes, retRes kernel.Amount
-		for _, b := range mkts.Bonds {
-			if b.OwnedMarketValue > 0 {
-				bondRes += modern.ConvertCurrencyFX(ws, b.OwnedMarketValue, b.Currency, resCcy)
-			}
-		}
-		for _, d := range mkts.Deposits {
-			if d.Principal+d.AccruedInterest > 0 {
-				cdRes += modern.ConvertCurrencyFX(ws, d.Principal+d.AccruedInterest, d.Currency, resCcy)
-			}
-		}
-		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
-			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
-				for _, ap := range pc.AngelInvestments {
-					if ap.Status == "active" && ap.InvestedLocal > 0 {
-						altRes += modern.ConvertCurrencyFX(ws, ap.InvestedLocal, ap.Currency, resCcy)
-					}
-				}
-				for _, lp := range pc.LPFundCommitments {
-					if lp.Status == "active" && lp.CurrentNAVLocal > 0 {
-						altRes += modern.ConvertCurrencyFX(ws, lp.CurrentNAVLocal, lp.Currency, resCcy)
-					}
-				}
-			}
-		}
-		for _, prop := range items.OwnedProperties {
-			if pEnt := ws.Entities.Get(prop.EntityID); pEnt != nil {
-				if pcProp, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty); okP {
-					reRes += modern.ConvertCurrencyFX(ws, pcProp.CurrentValue, pcProp.Currency, resCcy)
-				}
-			}
-		}
-		for _, it := range items.OwnedItems {
-			itemRes += modern.ConvertCurrencyFX(ws, it.ResaleLocal, items.CashCurrency, resCcy)
-		}
-		for _, bz := range bizs {
-			bizRes += modern.ConvertCurrencyFX(ws, bz.EstimatedOwnerEquity, bz.Currency, resCcy)
-		}
-		for _, acc := range ret.Accounts {
-			retRes += modern.ConvertCurrencyFX(ws, acc.Balance, acc.Currency, resCcy)
-		}
-
+		bd := modern.EstimateNetWorthBreakdownUSD(ws, e.Components, ws.ActiveActorID)
 		localCcy := e.actorLocalCurrency()
-		cashRes, _ := parseMoneyMinor(pf.TotalCashReserve.MinorUnits)
-		eqRes, _ := parseMoneyMinor(pf.TotalEquityValue.MinorUnits)
-		totalAssets := cashRes + eqRes + bondRes + cdRes + reRes + bizRes + altRes + itemRes + retRes
+		cashRes := bd.CashUSD
+		eqRes := bd.EquitiesUSD
+		bondsCDsSavRes := bd.BondsUSD + bd.DepositsUSD + bd.SavingsUSD
+		reRes := bd.RealEstateUSD
+		bizRes := bd.BusinessesUSD
+		retRes := bd.RetirementUSD
+		altRes := bd.PrivateWealthUSD + bd.OffshoreUSD + bd.FamilyOfficeGPUSD
+		itemRes := bd.CollectiblesUSD
+		totalAssets := bd.TotalAssetsUSD
 		repayableCount := 0
 		for _, ln := range loans {
 			if ln.RemainingPrincipal > 0 {
@@ -221,9 +183,9 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}
 		canBankrupt := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdFileBankruptcy}, true).Valid
 		creditPrev := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdDrawCreditLine, Payload: json.RawMessage(`{"amount":10000}`)}, true)
-		out.Meta["net_worth"] = pf.NetWorthReserve
+		out.Meta["net_worth"] = e.wireMoneyPreferLocal(bd.NetWorthUSD, resCcy, localCcy)
 		out.Meta["total_assets"] = e.wireMoneyPreferLocal(totalAssets, resCcy, localCcy)
-		out.Meta["total_debt"] = pf.TotalDebtReserve
+		out.Meta["total_debt"] = e.wireMoneyPreferLocal(bd.TotalDebtUSD, resCcy, localCcy)
 		out.Meta["loans_count"] = len(loans)
 		out.Meta["repayable_debt_count"] = repayableCount
 		out.Meta["can_repay_debt"] = repayableCount > 0
@@ -240,7 +202,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}{
 			{"cash", "ui.balance.cash", cashRes},
 			{"equities", "ui.balance.equities", eqRes},
-			{"bonds_cds", "ui.balance.bonds_cds", bondRes + cdRes},
+			{"bonds_cds", "ui.balance.bonds_cds", bondsCDsSavRes},
 			{"real_estate", "ui.balance.real_estate", reRes},
 			{"businesses", "ui.balance.businesses", bizRes},
 			{"retirement", "ui.balance.retirement", retRes},
@@ -994,11 +956,12 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 
 	case "query.creative_studio":
 		st := e.QueryCreativeStudio(lang)
+		localCcy := e.actorLocalCurrency()
 		out.Meta["unlocked"] = st.Unlocked
 		out.Meta["active_bandwidth"] = st.ActiveBandwidth
-		out.Meta["total_royalties"] = e.WireMoney(st.TotalRoyaltiesUSD, resCcy)
+		out.Meta["total_royalties"] = e.wireMoneyPreferLocal(st.TotalRoyaltiesUSD, resCcy, localCcy)
 		out.Meta["total_awards"] = st.TotalAwards
-		out.Meta["buyout_value"] = e.WireMoney(st.BuyoutValueUSD, resCcy)
+		out.Meta["buyout_value"] = e.wireMoneyPreferLocal(st.BuyoutValueUSD, resCcy, localCcy)
 		if st.Channel != nil {
 			out.Meta["channel"] = map[string]any{
 				"active":         st.Channel.Active,
@@ -1010,8 +973,8 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"momentum":       st.Channel.Momentum,
 				"total_releases": st.Channel.TotalReleases,
 				"burnout_streak": st.Channel.BurnoutStreak,
-				"ad_rev":         e.WireMoney(st.Channel.MonthlyAdRevUSD, resCcy),
-				"sponsor_rev":    e.WireMoney(st.Channel.MonthlySponsorUSD, resCcy),
+				"ad_rev":         e.wireMoneyPreferLocal(st.Channel.MonthlyAdRevUSD, resCcy, localCcy),
+				"sponsor_rev":    e.wireMoneyPreferLocal(st.Channel.MonthlySponsorUSD, resCcy, localCcy),
 			}
 		}
 		if st.ActiveProject != nil {
@@ -1019,7 +982,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"id":            st.ActiveProject.ID,
 				"medium":        st.ActiveProject.Medium,
 				"medium_label":  st.ActiveMediumLabel,
-				"budget":        e.WireMoney(st.ActiveProject.BudgetUSD, resCcy),
+				"budget":        e.wireMoneyPreferLocal(st.ActiveProject.BudgetUSD, resCcy, localCcy),
 				"months_done":   st.ActiveProject.MonthsDone,
 				"months_total":  st.ActiveProject.MonthsTotal,
 				"quality_score": st.ActiveProject.QualityScore,
@@ -1030,8 +993,8 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			projOpts = append(projOpts, map[string]any{
 				"medium":         opt.Medium,
 				"label":          opt.Label,
-				"min_budget":     e.WireMoney(opt.MinBudgetUSD, resCcy),
-				"max_budget":     e.WireMoney(opt.MaxBudgetUSD, resCcy),
+				"min_budget":     e.wireMoneyPreferLocal(opt.MinBudgetUSD, resCcy, localCcy),
+				"max_budget":     e.wireMoneyPreferLocal(opt.MaxBudgetUSD, resCcy, localCcy),
 				"min_budget_usd": int64(opt.MinBudgetUSD),
 				"months":         opt.Months,
 				"bandwidth_cost": opt.BandwidthCost,
@@ -1338,21 +1301,22 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 
 	case "query.inventor_lab":
 		il := e.QueryInventorLab(lang)
+		localCcy := e.actorLocalCurrency()
 		out.Meta["unlocked"] = il.Unlocked
 		out.Meta["active_bandwidth"] = il.ActiveBandwidth
 		out.Meta["active_count"] = il.ActiveCount
 		out.Meta["total_count"] = il.TotalCount
 		out.Meta["max_prototypes"] = il.MaxPrototypes
 		out.Meta["patents_count"] = il.PatentsCount
-		out.Meta["monthly_royalty"] = e.WireMoney(il.MonthlyRoyaltyUSD, resCcy)
-		out.Meta["total_revenue"] = e.WireMoney(il.TotalRevenueUSD, resCcy)
+		out.Meta["monthly_royalty"] = e.wireMoneyPreferLocal(il.MonthlyRoyaltyUSD, resCcy, localCcy)
+		out.Meta["total_revenue"] = e.wireMoneyPreferLocal(il.TotalRevenueUSD, resCcy, localCcy)
 		opts := make([]map[string]any, 0, len(il.Options))
 		for _, opt := range il.Options {
 			opts = append(opts, map[string]any{
 				"domain":         opt.Domain,
 				"label":          opt.Label,
 				"sector_id":      opt.SectorID,
-				"min_budget":     e.WireMoney(opt.MinBudgetUSD, resCcy),
+				"min_budget":     e.wireMoneyPreferLocal(opt.MinBudgetUSD, resCcy, localCcy),
 				"min_budget_usd": int64(opt.MinBudgetUSD),
 				"months":         opt.Months,
 				"min_education":  opt.MinEducation,

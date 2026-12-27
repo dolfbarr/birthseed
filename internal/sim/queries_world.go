@@ -138,9 +138,9 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		}
 		var canReqICT bool
 		var ictBlockReason string
-		if ci.CountryID != curCountryID {
+		if ws.ActiveActorID != 0 && curCountryID != 0 && ci.CountryID != curCountryID {
 			if rawICT, mErr := MarshalPayload(RequestICTPayload{TargetCityID: cityID}); mErr == nil {
-				prevICT := e.Preview(lang, kernel.CommandEnvelope{Type: CmdRequestICT, Payload: rawICT})
+				prevICT := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdRequestICT, Payload: rawICT}, true)
 				canReqICT = prevICT.Valid
 				ictBlockReason = prevICT.ErrorText
 			}
