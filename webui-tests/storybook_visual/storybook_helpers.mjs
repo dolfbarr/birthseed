@@ -70,6 +70,11 @@ export async function ensureStorybookServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (urlPath === '/rpc' && req.method === 'POST') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }));
+        return;
+      }
       const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       const fullPath = path.resolve(staticDir, rel);
       if (
