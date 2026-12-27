@@ -552,6 +552,11 @@ type FirmComponent struct {
 
 	// v2.13.0 Regulated Casino Licensing & Compliance State (omitempty for golden snapshot compat).
 	CasinoCompliance *CasinoComplianceState `json:"casino_compliance,omitempty"`
+
+	// v4.0.0 QA-27: Hiring cooldown, unpaid rent/compliance OpEx arrears, and quarterly post-tax net profit accumulator.
+	HireCooldownUntilTick kernel.Tick   `json:"hire_cooldown_until_tick,omitempty"`
+	OpExArrears           kernel.Amount `json:"opex_arrears,omitempty"`
+	QuarterNetProfitAcc   kernel.Amount `json:"quarter_net_profit_acc,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.

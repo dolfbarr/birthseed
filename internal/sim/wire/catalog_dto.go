@@ -4,14 +4,16 @@ import "birthseed/internal/kernel"
 
 // CommandFieldSchemaDTO describes one parameter accepted in a command payload.
 type CommandFieldSchemaDTO struct {
-	Name        string   `json:"name"`
-	Title       string   `json:"title,omitempty"`
-	Type        string   `json:"type"` // "string" | "int" | "float" | "bool" | "money_minor" | "entity_id"
-	Required    bool     `json:"required,omitempty"`
-	Enum        []string `json:"enum,omitempty"`
-	Default     string   `json:"default,omitempty"`
-	Placeholder string   `json:"placeholder,omitempty"`
-	Description string   `json:"description,omitempty"`
+	Name        string                  `json:"name"`
+	Title       string                  `json:"title,omitempty"`
+	Type        string                  `json:"type"` // "string" | "int" | "float" | "bool" | "money_minor" | "entity_id" | "object"
+	Required    bool                    `json:"required,omitempty"`
+	Enum        []string                `json:"enum,omitempty"`
+	EnumInts    []int                   `json:"enum_ints,omitempty"`
+	Properties  []CommandFieldSchemaDTO `json:"properties,omitempty"`
+	Default     string                  `json:"default,omitempty"`
+	Placeholder string                  `json:"placeholder,omitempty"`
+	Description string                  `json:"description,omitempty"`
 }
 
 // CommandSchemaDTO describes one registered two-phase player command for dynamic GUI forms.
@@ -120,9 +122,9 @@ type NamePoolRequestDTO struct {
 	BiologicalSex     string `json:"biological_sex,omitempty"`
 	BirthEra          string `json:"birth_era,omitempty"`
 	Query             string `json:"query,omitempty"`
-	Limit             int    `json:"limit,omitempty"`
-	Seed              uint64 `json:"seed,omitempty"`
-	PreviewGivenEN    string `json:"preview_given_en,omitempty"`
+	Limit             int     `json:"limit,omitempty"`
+	Seed              SeedStr `json:"seed,omitempty"`
+	PreviewGivenEN    string  `json:"preview_given_en,omitempty"`
 	PreviewGivenRU    string `json:"preview_given_ru,omitempty"`
 	PreviewPatronymEN string `json:"preview_patronym_en,omitempty"`
 	PreviewPatronymRU string `json:"preview_patronym_ru,omitempty"`
@@ -172,13 +174,13 @@ type NamePoolResponseDTO struct {
 
 // WildcardRollRequestDTO asks for a 1-click fun premise custom character configuration (v2.16.0).
 type WildcardRollRequestDTO struct {
-	Lang string `json:"lang,omitempty"`
-	Seed uint64 `json:"seed,omitempty"`
+	Lang string  `json:"lang,omitempty"`
+	Seed SeedStr `json:"seed,omitempty"`
 }
 
 // WildcardRollResponseDTO returns a complete fun custom birth premise ready to populate Custom Birth Studio.
 type WildcardRollResponseDTO struct {
-	Seed       uint64           `json:"seed"`
+	Seed       SeedStr          `json:"seed"`
 	PremiseEN  string           `json:"premise_en"`
 	PremiseRU  string           `json:"premise_ru"`
 	FullNameEN string           `json:"full_name_en"`

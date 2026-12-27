@@ -76,4 +76,23 @@ func TestV200WireBigIntMoneyAndIDRoundTrip(t *testing.T) {
 	if _, err := wire.ContractIDStr("bad").ParseContractID(); err == nil {
 		t.Fatalf("expected invalid ContractIDStr error")
 	}
+
+	bigSeed := (uint64(1) << 54) + 12345
+	sStr := wire.NewSeedStr(bigSeed)
+	rawSeed, err := json.Marshal(sStr)
+	if err != nil {
+		t.Fatalf("marshal SeedStr: %v", err)
+	}
+	var decSeed wire.SeedStr
+	if err := json.Unmarshal(rawSeed, &decSeed); err != nil {
+		t.Fatalf("unmarshal SeedStr string: %v", err)
+	}
+	if parsedSeed, err := decSeed.ParseUint64(); err != nil || parsedSeed != bigSeed {
+		t.Fatalf("SeedStr round-trip failed: got %d err=%v", parsedSeed, err)
+	}
+	// Legacy numeric JSON seed must still unmarshal cleanly for backward compatibility.
+	var legacySeed wire.SeedStr
+	if err := json.Unmarshal([]byte("216088"), &legacySeed); err != nil || legacySeed != "216088" {
+		t.Fatalf("SeedStr legacy numeric unmarshal failed: got %q err=%v", legacySeed, err)
+	}
 }

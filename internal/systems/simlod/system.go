@@ -56,8 +56,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if !modern.IsValidWelfareTier(c.WelfareTier) {
 			c.WelfareTier = modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD)
 		}
-		modern.HydrateSimLODPension(c)
-		modern.HydrateSimLODGovernance(c)
+		if c.StatRetireAge <= 0 || c.WrapperArch == "" {
+			modern.HydrateSimLODPension(c)
+		}
+		if c.CorruptionIndex <= 0 || c.RuleOfLaw <= 0 || c.EnforcementClearanceMult <= 0 || c.SentencingTier == "" {
+			modern.HydrateSimLODGovernance(c)
+		}
 		if isQuarter {
 			byISO[c.ISO3] = c
 		}

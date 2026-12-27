@@ -345,6 +345,46 @@ func LookupTraditionalLivelihood(id string) (TraditionalLivelihoodDef, bool) {
 	return TraditionalLivelihoodDef{}, false
 }
 
+// NormalizeTraditionalLivelihood canonicalizes a raw traditional livelihood ID or common alias
+// to a valid Livelihood* constant, returning "" for unknown/empty values (V2232).
+func NormalizeTraditionalLivelihood(raw string) string {
+	norm := strings.ToLower(strings.TrimSpace(raw))
+	if norm == "" {
+		return ""
+	}
+	if _, ok := LookupTraditionalLivelihood(norm); ok {
+		return norm
+	}
+	aliases := map[string]string{
+		"jeju":                  LivelihoodJejuHaenyeo,
+		"haenyeo":               LivelihoodJejuHaenyeo,
+		"sami":                  LivelihoodSamiReindeer,
+		"sami_reindeer_herding": LivelihoodSamiReindeer,
+		"reindeer_herder":       LivelihoodSamiReindeer,
+		"maasai":                LivelihoodMaasaiPastoral,
+		"maasai_pastoralist":    LivelihoodMaasaiPastoral,
+		"inuit":                 LivelihoodInuitArctic,
+		"inuit_subsistence":     LivelihoodInuitArctic,
+		"malchin":               LivelihoodMongolMalchin,
+		"mongol_malchin":        LivelihoodMongolMalchin,
+		"andean":                LivelihoodAndeanAgro,
+		"quechua":               LivelihoodAndeanAgro,
+		"aymara":                LivelihoodAndeanAgro,
+		"andean_agro":           LivelihoodAndeanAgro,
+		"maya":                  LivelihoodMayaMilpa,
+		"milpa":                 LivelihoodMayaMilpa,
+		"maori":                 LivelihoodMaoriKaitiaki,
+		"kaitiakitanga":         LivelihoodMaoriKaitiaki,
+		"first_nations":         LivelihoodFirstNations,
+		"metis":                 LivelihoodFirstNations,
+		"adivasi":               LivelihoodAdivasiForest,
+	}
+	if canon, ok := aliases[norm]; ok {
+		return canon
+	}
+	return ""
+}
+
 // MatchingDiasporaNetworks wires HeritageOverlap (>= 0.25) to transnational Roma, Jewish, Armenian, Kurdish,
 // and Amazigh mutual-aid and language-preservation networks (zero innate stat bias).
 func MatchingDiasporaNetworks(heritage []HeritageShare) []string {

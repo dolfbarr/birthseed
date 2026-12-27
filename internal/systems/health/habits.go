@@ -79,16 +79,16 @@ func tickHabitsAndYouth(
 			if exists && cur.Stage != modern.HabitStageNone {
 				continue
 			}
-			factors := []statsdb.LogOddsFactor{
+			factors := []modern.LogOddsFactor{
 				{LabelKey: "modern.factor.stress", LogOddsDelta: stressBias},
 				{LabelKey: "modern.factor.bad_company", LogOddsDelta: badBias},
 				{LabelKey: "modern.factor.anxious", LogOddsDelta: anxBias},
 			}
 			if relBias := modern.HabitAbstinenceLogOdds(c.kind, modern.ReligionID(pc.ReligionID), modern.ReligiosityLevel(pc.Religiosity)); relBias != 0 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.belief", LogOddsDelta: relBias})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.belief", LogOddsDelta: relBias})
 			}
-			pAnn := statsdb.ComputeLogOddsProb(c.baseAnn, factors, 0.002, 0.18)
-			if initRNG.Float64() < statsdb.AnnualToTickHazard(pAnn, 12) {
+			pAnn := modern.ComputeLogOddsProb(c.baseAnn, factors, 0.002, 0.18)
+			if initRNG.Float64() < modern.AnnualToTickHazard(pAnn, 12) {
 				hc.Habits = modern.UpsertHabit(hc.Habits, modern.HabitTrackState{
 					Kind:  c.kind,
 					Stage: modern.HabitStageCasual,
@@ -116,22 +116,22 @@ func tickHabitsAndYouth(
 
 			if h.Stage == modern.HabitStageCasual {
 				escRNG := kernel.SplitRNG(ws.Seed, "habit_esc_"+h.Kind, pid, ws.Clock.Tick)
-				var fBuf [4]statsdb.LogOddsFactor
+				var fBuf [4]modern.LogOddsFactor
 				factors := fBuf[:0]
 				if ent.BaseStats[statStress] >= 60 {
-					factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.70})
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.70})
 				}
 				if wil < 10 {
-					factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.willpower", LogOddsDelta: float64(10-wil) * 0.12})
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.willpower", LogOddsDelta: float64(10-wil) * 0.12})
 				}
 				if modern.HasTrait(pc.EarnedTraits, modern.EarnedAnxious) {
-					factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.anxious", LogOddsDelta: 0.45})
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.anxious", LogOddsDelta: 0.45})
 				}
 				if hc.YouthConduct.BadCompanyLevel >= 1 {
-					factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.bad_company", LogOddsDelta: 0.50})
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.bad_company", LogOddsDelta: 0.50})
 				}
-				pEscAnn := statsdb.ComputeLogOddsProb(0.08, factors, 0.02, 0.55)
-				if escRNG.Float64() < statsdb.AnnualToTickHazard(pEscAnn, 12) {
+				pEscAnn := modern.ComputeLogOddsProb(0.08, factors, 0.02, 0.55)
+				if escRNG.Float64() < modern.AnnualToTickHazard(pEscAnn, 12) {
 					h.Stage = modern.HabitStageDependent
 					if isActive {
 						ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.habit_escalated", map[string]kernel.ParamValue{
@@ -177,7 +177,7 @@ func tickHabitsAndYouth(
 				if ent.BaseStats[statStress] >= 75 {
 					odAnn = 0.040
 				}
-				if odRNG.Float64() < statsdb.AnnualToTickHazard(odAnn, 12) {
+				if odRNG.Float64() < modern.AnnualToTickHazard(odAnn, 12) {
 					if isActive && !hasPendingInterrupt(ws, modern.StoryletHabitOverdoseCrisis) {
 						enqueueOverdoseCrisisInterrupt(ws)
 					} else if !isActive && odRNG.Float64() < 0.25 {

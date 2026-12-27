@@ -457,7 +457,7 @@ func (s *System) tickAutonomousNPCLife(
 			if spAge > 55 {
 				spAge = 55
 			}
-			spApt := statsdb.SampleBirthAptitude(rng)
+			spApt := modern.SampleBirthAptitude(rng)
 			spEnt := ws.Entities.Add(kernel.Entity{
 				Kind: kernel.KindPerson,
 				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
@@ -551,7 +551,7 @@ func (s *System) tickAutonomousNPCLife(
 							surRU = statsdb.ExtractSurname(spPC.FullNameRU)
 						}
 						chIdent := statsdb.GenerateRelativeIdentity(rng, cc.ISO3, surEN, surRU, &femaleChild)
-						chApt := statsdb.InheritBirthAptitude(rng, pc.Innate, spPC.Innate, pc.CongenitalTraits, spPC.CongenitalTraits)
+						chApt := modern.InheritBirthAptitude(rng, pc.Innate, spPC.Innate, pc.CongenitalTraits, spPC.CongenitalTraits)
 						babyEnt := ws.Entities.Add(kernel.Entity{
 							Kind: kernel.KindPerson,
 							NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{

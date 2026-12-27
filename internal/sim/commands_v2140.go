@@ -157,6 +157,12 @@ func (h *addJournalNoteHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
+	if len(p.Text) > 16_384 {
+		return ActionPlan{}, fmt.Errorf("%w: note text exceeds maximum length", ErrInvalidCommand)
+	}
+	if p.Seq > 0 && (p.Seq > state.ChronSeqCounter || p.Seq > uint64(1<<53)) {
+		return ActionPlan{}, fmt.Errorf("%w: invalid chronicle sequence %d", ErrInvalidCommand, p.Seq)
+	}
 	clean := truncateRunes(p.Text, modern.MaxPlayerNoteRunes)
 	if clean == "" {
 		return ActionPlan{}, fmt.Errorf("%w: note text cannot be empty", ErrInvalidCommand)

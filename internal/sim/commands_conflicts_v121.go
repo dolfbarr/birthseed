@@ -170,6 +170,9 @@ func (h *setHouseholdFinanceHandler) Plan(state *kernel.WorldState, payload json
 	if partner != nil {
 		partnerID = partner.ID
 	}
+	if math.IsNaN(p.AllowanceFrac) || math.IsInf(p.AllowanceFrac, 0) || p.AllowanceFrac < 0 || p.AllowanceFrac > 0.20+1e-9 {
+		return ActionPlan{}, fmt.Errorf("%w: allowance_frac must be finite and in [0, 0.20]", ErrInvalidCommand)
+	}
 	supID := p.SupporterID
 	allow := clampFloat(p.AllowanceFrac, 0, 0.20)
 	if allow == 0 && mode == modern.FinanceModePartnerSupported {

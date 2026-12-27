@@ -21,7 +21,7 @@ func NewMoneyDTO(a kernel.Amount, r kernel.ResourceID, symbol string) MoneyDTO {
 		MinorUnits: strconv.FormatInt(int64(a), 10),
 		Resource:   r,
 		Symbol:     symbol,
-		Formatted:  kernel.FormatMoney(a, symbol),
+		Formatted:  kernel.FormatMoneyForCurrency(a, r, symbol),
 	}
 }
 
