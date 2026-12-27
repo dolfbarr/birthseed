@@ -216,6 +216,8 @@ func Run(ctx context.Context, cfg RunnerConfig) (RunReport, error) {
 	}
 	defer func() { _ = os.RemoveAll(tempRoot) }()
 
+	warmPackageBuildCache(ctx, cfg, sites)
+
 	results := make([]MutantResult, len(sites))
 	jobs := make(chan int, len(sites))
 	for i := range sites {
@@ -245,6 +247,30 @@ func Run(ctx context.Context, cfg RunnerConfig) (RunReport, error) {
 	wg.Wait()
 
 	return AggregateReport(cfg, results), nil
+}
+
+// warmPackageBuildCache pre-compiles target test packages once before parallel workers start
+// so cold Go build cache compilation does not starve per-mutant timeouts on low-vCPU runners.
+func warmPackageBuildCache(ctx context.Context, cfg RunnerConfig, sites []MutationSite) {
+	if len(sites) == 0 || ctx.Err() != nil {
+		return
+	}
+	seen := make(map[string]struct{}, len(sites))
+	pkgs := make([]string, 0, len(sites))
+	for _, s := range sites {
+		if _, ok := seen[s.Package]; ok {
+			continue
+		}
+		seen[s.Package] = struct{}{}
+		pkgs = append(pkgs, s.Package)
+	}
+	slices.Sort(pkgs)
+	args := append([]string{"test", "-run=^$", "-count=1"}, pkgs...)
+	warmCtx, cancel := context.WithTimeout(ctx, max(cfg.Timeout*2, 30*time.Second))
+	defer cancel()
+	cmd := exec.CommandContext(warmCtx, cfg.GoBin, args...) // #nosec G204 -- controlled Go binary and repo packages
+	cmd.Dir = cfg.RepoRoot
+	_, _ = cmd.CombinedOutput()
 }
 
 func evaluateMutant(

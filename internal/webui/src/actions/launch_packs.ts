@@ -316,6 +316,8 @@ export async function deleteStudioPreset(): Promise<void> {
 export async function openLaunchModal(): Promise<void> {
   stopAutoPlay(false);
   closeMainMenu();
+  const intDlg = $('dlg-interrupt') as HTMLDialogElement | null;
+  if (intDlg && intDlg.open) intDlg.close();
   const dlg = $('dlg-launch') as HTMLDialogElement | null;
   if (dlg && !dlg.open) dlg.showModal();
   const q = inputVal('launch-city-search');
