@@ -49,11 +49,10 @@ Never violate the unidirectional dependency graph:
 - Operate in isolated feature branches / Git worktrees (`.worktrees/<branch>`) for all code and pack work; keep commits small, atomic, and formatted with Conventional Commits (zero AI attribution trailers).
 - **Direct `main` Persistence for Roadmap & Design Docs**: Whenever the user requests adding, updating, or reorganizing items in `docs/architecture/ROADMAP.md` (or archiving verified design/research specifications under `docs/`), commit and push those documentation updates directly on `main` immediately so zero decisions are lost; resolve any rare doc conflicts when merging active feature branches.
 - **CI-First Two-Step Release Tagging (Zero Superseded Tags / No Backports)**: NEVER push `main` and a release tag `vX.Y.Z` simultaneously. Always push `main` first (`git push origin main`), wait for remote `CI (main)` (`ci.yml`) to finish `success` on that exact commit SHA, and only then create and push the signed tag via `./scripts/tag_release.sh vX.Y.Z --push` (which refuses to tag unless GitHub `CI` is green on `HEAD`, `SimVersion` and `CHANGELOG.md` match, and the tag does not already exist). Keep release history strictly forward-only (`vX.Y.Z` -> next minor/patch) without rewriting published tags or backporting superseded tags.
-- Every commit MUST pass `make check` including per-package statement coverage thresholds and CI shard completeness (`TestVerifyWorkflowCoversAllGoPackages`):
-  - `internal/kernel`: `>= 90%`
-  - `internal/config`, `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`, `internal/server`, `internal/webui`: `>= 85%`
-  - `internal/tui`: `>= 75%`
-  - `cmd/birthseed`: `>= 70%`
+- Every commit MUST pass `make check` including uniform `>= 90%` per-package statement coverage thresholds (`scripts/coverage_thresholds.json`), CI shard completeness (`TestVerifyWorkflowCoversAllGoPackages`), and independent `>= 90%` V8 JS/TS line coverage (`scripts/check_js_coverage.mjs`):
+  - **All Go packages** (`internal/*`, `packs`, `cmd/*`, `tools/*`): `>= 90%`
+  - **WebUI** (`internal/webui/assets/js/**/*.js`, all 52 compiled TS modules recursively): `>= 90%`
+  - **Electron** (`desktop/electron/dist/**/*.js`, independent per-package floor): `>= 90%`
 - Update `CHANGELOG.md` under `[Unreleased]` for every user-visible change.
 
 ---
@@ -73,7 +72,7 @@ Never violate the unidirectional dependency graph:
 - **Mandatory Dual-Client Delivery**: Every player-facing feature, tab/subtab, modal, interactive control, simulation command (`sim.Cmd*`), query view (`query.*`), `LaunchOptions` field, or user preference (`config.Config` / `wire.SessionPrefsDTO`) MUST be implemented and tested in **BOTH** the TUI (`internal/tui`) and Desktop/WebUI (`internal/server` + `internal/webui` + `desktop/electron`) within the same release iteration.
 - **Explicit Allowlist Only for Platform-Native Exceptions**: Only strictly platform-native capabilities (e.g., terminal ASCII/Nerd-Font/mouse toggles in TUI; WebAudio procedural soundscape, Electron native file/PDF dialogs, and Steamworks bridge in Desktop) may exist in a single client, and each exception MUST be documented in `docs/engineering/TUI_DESKTOP_PARITY_AND_PLAYTEST_MASTER_LOG.md` (and the automated parity test allowlist once `v2.23.2` lands).
 - **No Read-Only Stubs or Raw JSON Fallbacks**: Never ship a feature as interactive controls in one client and a read-only summary or raw `{}` JSON textarea in the other. Every actionable domain panel must expose direct, localized, form-driven controls in both clients.
-- **Dual-Client Verification Gate**: Any PR adding or modifying player-facing mechanics MUST pass Go tests (`make check`), TUI tests/screenshots, WebUI JS unit + Chromium E2E (`>= 80%` V8 line coverage), and real-Electron Desktop E2E tests before merging.
+- **Dual-Client Verification Gate**: Any PR adding or modifying player-facing mechanics MUST pass Go tests (`make check`), TUI tests/screenshots, WebUI JS unit + Chromium E2E (`>= 90%` V8 line coverage), and real-Electron Desktop E2E (`>= 90%` V8 line coverage) tests before merging.
 
 ---
 

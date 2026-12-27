@@ -234,10 +234,12 @@ func distributeParentShares(parents []qualifyingParentShare, amount kernel.Amoun
 	}
 	var totalCap kernel.Amount
 	maxIdx := 0
+	maxCap := parents[0].TotalCap
 	for i, p := range parents {
 		totalCap += p.TotalCap
-		if p.TotalCap > parents[maxIdx].TotalCap {
+		if p.TotalCap > maxCap {
 			maxIdx = i
+			maxCap = p.TotalCap
 		}
 	}
 	if totalCap <= 0 {

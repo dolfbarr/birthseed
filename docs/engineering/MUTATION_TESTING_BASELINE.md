@@ -1,80 +1,74 @@
-# Mutation Testing Baseline Report (`v4.0.0`)
+# Mutation Testing Baseline & `v4.5.0` Post-Ratchet Report
 
-One-time initial mutation testing baseline executed across Birthseed's core pure-logic Go packages (`tools/muttest`) and pure-logic WebUI JavaScript modules (`@stryker-mutator/core`), per `.agents/rules/mutation-testing.md` and `AGENTS.md` §12.
+Mutation testing comparison across Birthseed's core pure-logic Go packages (`tools/muttest`) and pure-logic WebUI TypeScript/JavaScript modules (`@stryker-mutator/core`), per `.agents/rules/mutation-testing.md` and `AGENTS.md` §12.
 
-- **Recorded (UTC):** `2026-12-27T07:24:01Z`
+- **Initial Baseline (`v4.2.0`, UTC):** `2026-12-27T07:24:01Z`
+- **Post-Ratchet Verification (`v4.5.0`, UTC):** `2026-12-27T15:22:59Z`
 - **Go Toolchain:** `go1.27.5` (`tools/muttest` AST mutator via isolated `go test -overlay`)
-- **JS Toolchain:** `@stryker-mutator/core 10.2.0` (`command` runner over Node `node --test` unit + `fast-check` property suites)
+- **JS Toolchain:** `@stryker-mutator/core 10.2.0` (`command` runner over Node `node --test` zero-dep unit + `fast-check` property suites)
 - **Score Formula:** $\text{Mutation Score} = \frac{\text{Killed} + \text{Timeout}}{\text{Killed} + \text{Timeout} + \text{Survived}} \times 100\%$ (compile errors excluded from denominator)
 
 ---
 
-## 1. Go Core Packages Baseline (`tools/muttest`)
+## 1. Go Core Packages (`tools/muttest --all`)
 
 **Command executed:**
 
 ```bash
-go run ./tools/muttest --all --max-per-file 15 --max-per-pkg 60 --workers 6 --timeout 20s \
-  --report-md /tmp/go_mutation_baseline.md --report-json /tmp/go_mutation_baseline.json
+mise x go@1.27.5 -- go run ./tools/muttest --all --max-per-file 15 --max-per-pkg 60 --workers 6 \
+  --report-md /tmp/v450_go_mut_after.md --report-json /tmp/v450_go_mut_after.json
 ```
 
-**Execution wall time:** `1m31s` (zero workspace mutations; all mutants evaluated via temporary `-overlay` files).
+**Execution wall time:** `1m43s` (zero workspace mutations; all mutants evaluated via temporary `-overlay` files).
 
-| Package | Total | Killed | Timeout | Survived | CompileError | Mutation Score |
-|---|---:|---:|---:|---:|---:|---:|
-| `./internal/sim/wire` | 6 | 6 | 0 | 0 | 0 | **100.0%** |
-| `./internal/storage` | 60 | 49 | 2 | 6 | 3 | **89.5%** |
-| `./internal/i18n` | 46 | 32 | 0 | 12 | 2 | **72.7%** |
-| `./internal/config` | 15 | 9 | 0 | 6 | 0 | **60.0%** |
-| `./internal/kernel` | 60 | 33 | 1 | 25 | 1 | **57.6%** |
-| `./internal/statsdb` | 60 | 21 | 0 | 38 | 1 | **35.6%** |
-| `./internal/domain/modern` | 60 | 20 | 0 | 38 | 2 | **34.5%** |
-| **TOTAL** | **307** | **170** | **3** | **125** | **9** | **58.1%** |
+### Before (`v4.2.0`) vs After (`v4.5.0` Post-Ratchet + Survivor Kills)
 
-### Top Go Surviving-Mutant Improvement Targets
+| Package | `v4.2.0` Baseline | `v4.5.0` Post-Ratchet (Pre-Kill) | `v4.5.0` Post-Kill Final | Killed / Timeout / Survived / CompileErr (Total) | Delta vs `v4.2.0` |
+|---|---:|---:|---:|---|---:|
+| `./internal/sim/wire` | `100.0%` | `100.0%` | **100.0%** | `14 / 0 / 0 / 1 (15)` | `+0.0 pp` |
+| `./internal/statsdb` | `35.6%` | `53.4%` | **100.0%** | `58 / 0 / 0 / 2 (60)` | **+64.4 pp** |
+| `./internal/config` | `60.0%` | `80.0%` | **93.3%** | `14 / 0 / 1 / 0 (15)` | **+33.3 pp** |
+| `./internal/storage` | `89.5%` | `89.5%` | **89.5%** | `49 / 2 / 6 / 3 (60)` | `+0.0 pp` |
+| `./internal/i18n` | `72.7%` | `77.3%` | **88.6%** | `39 / 0 / 5 / 2 (46)` | **+15.9 pp** |
+| `./internal/kernel` | `57.6%` | `59.3%` | **72.9%** | `42 / 1 / 16 / 1 (60)` | **+15.3 pp** |
+| `./internal/domain/modern` | `34.5%` | `34.5%` | **62.1%** | `36 / 0 / 22 / 2 (60)` | **+27.6 pp** |
+| **TOTAL** | **58.1%** (`173/298`) | **64.6%** (`197/305`) | **83.6%** (`255/305`) | **`252 / 3 / 50 / 11 (316)`** | **+25.5 pp** |
 
-1. **`./internal/domain/modern` (`34.5%`, 38 survivors):**
-   - Arithmetic & boundary conditions in pure helper calculators lack exact numeric pin tests (e.g. `careers_exams_v2170.go:171` `/ -> *`, `clinical_v2190.go:434` `+ -> -`, `crime.go:314` `* -> /`, `health_country.go:302` `* -> /`, `macro_first_principles_v2180.go:519` `- -> +`, `politics_v2200.go:627` `* -> /`, `aptitude.go:459` `>= -> >`, `bankruptcy.go:203` `<= -> <`).
-   - Action: Add targeted boundary/exact-value unit and `rapid` property assertions when modifying any domain calculator.
-2. **`./internal/statsdb` (`35.6%`, 38 survivors):**
-   - `internal/statsdb/alias.go:106,118` (`< -> <=`) and `internal/statsdb/aptitude.go:21,42,54` (`+ -> -`, `< -> <=`) show that statistical distribution tests verify coarse ranges rather than exact boundary thresholds and deterministic quantile edges.
-   - Action: Add exact small-table Vose Alias weight boundary tests and aptitude sampler monotonicity tests.
-3. **`./internal/kernel` (`57.6%`, 25 survivors):**
-   - Several survivors are defensive boundary guards (`clock.go:68,94` `<= -> <`, `bus.go:55,96` `> -> >=`, `contracts.go:135` `|| -> &&`).
-   - Action: Add exact zero-boundary unit assertions for `Clock` defaults and `EventBus` subscriber limits.
-4. **`./internal/config` (`60.0%`, 6 survivors) & `./internal/i18n` (`72.7%`, 12 survivors):**
-   - `config.go:292,561,667,765,855,860` normalization boundary guards and `i18n/template.go:115` / `i18n/context.go:142` edge cases.
-5. **`./internal/storage` (`89.5%`, 6 survivors) & `./internal/sim/wire` (`100.0%`, 0 survivors):**
-   - Strong baseline; remaining storage survivors are minor non-critical branches (`fullearth.go:98`, `hall_of_fame.go:286`, `nocow_linux.go:28`, `timeline.go:335`, `worlddata_v3.go:548`).
+### Go Survivor-Kill Suites Added in `v4.5.0`
+
+- `internal/config/v450_mutation_kill_test.go`: exact `MaxConfigBytes` boundary load, empty legacy path fallback guard, and `'z'` BCP-47 language tag upper bound (`60.0% -> 93.3%`).
+- `internal/i18n/v450_mutation_kill_test.go`: plural directive form-count bounds (`<2` / `>4`), explicit `ru` lexeme gender lookup, trailing single `{` template guard, and `FormatHeight`/`FormatSpeed` NaN/Inf/negative guards (`72.7% -> 88.6%`; all 5 remaining `i18n` survivors are mathematically equivalent boundary no-ops at `0`).
+- `internal/kernel/v450_mutation_kill_test.go`: `EventBus.SetLimits` & exact `maxEvents` boundary, `NewClock` zero-cadence default, `ContractStore.Expire` `minExpiry` advancement, `ItemDef.EffectiveSurface`, `EntityStore.Add` non-nil `Tags`, `RelationGraph` directed/symmetric index invariants, `QuoteSwapFX` tiny-rate clamp, `ModifierStack` `minExpiry` Add/Rebuild, `RNG.ensureInit`, `ParseSemVer` empty segment, `DecodeSnapshot` version bounds, and `FormatMoneyForCurrency` zero-decimal currency rule (`57.6% -> 72.9%`).
+- `internal/statsdb/v450_mutation_kill_test.go`: Vose Alias exact `1:3` distribution check (`u < prob[col]`), `SampleBirthEthnicity`/`SampleNonMixedBirthEthnicity` fallbacks, `capturePatEnvelope` casing boundaries, `invNormalCDF` exact quantiles, `FamilyWealthClassProbs` sum conservation, `SampleFamilyWealthForClass` working-class multiplier and trust unlock age splits, and `world_tables_registry` normalization/sort invariants (`35.6% -> 100.0%`, `0` survivors).
+- `internal/domain/modern/v450_mutation_kill_test.go`: exact numeric and logical boundary assertions across `EvaluateFearRealizationStress`, `EvaluateEarnedTraits`, `CommodityCycleMultiplier`, `DietRoutineMonthlyCostMult`, `ComputeOffenseDetectionOdds`, `schoolGapWealthMultiplier`, `DeriveCountryGovernance`, `HealthProfileForISO`, `ComputeBaseLivingCost`, `LanguagesMatch`, `YouthAllowanceAgeBandMult`, `ComputeActuarialInsuranceQuotes`, `ComputeNaturalizationOddsForISO`, `ComputeVoterBlocs`, `ComputeDisputeResolutionOdds`, `ComputeRelocationCostLocal`, `ComputeChildBurden`, `UniTierHiringDeltaForWorkISO`, `deriveSocialAcceptanceBand`, `ComputeGarnishedBankruptcyAmount`, `SelectAdultChildCareer`, and `ComputeCompatibility` (`34.5% -> 62.1%`).
 
 ---
 
-## 2. WebUI JavaScript Baseline (Stryker)
+## 2. WebUI JS/TS Pure Modules (`@stryker-mutator/core`)
 
-**Command executed:**
+**Command executed (`v4.5.0` full `--all` scope across 2,477 mutants):**
 
 ```bash
-node scripts/run_js_mutation.mjs --mutate internal/webui/assets/js/format.js:1-208,internal/webui/assets/js/ui_kit.js:1-110 --concurrency 4
+node scripts/run_js_mutation.mjs --all --concurrency 4
 ```
 
-*(Line ranges focus Stryker on executable formatting, currency, XSS-escaping, text-unwrapping, and core primitive-builder logic while excluding the static 200-entry `ISO3_FALLBACK_NAMES` dictionary table in `format.js:209-415`.)*
+*(Covers all executable pure-logic functions in `internal/webui/assets/js/format.js:1-175,974-1077`, `internal/webui/assets/js/ui_kit.js:1-437`, and `internal/webui/assets/js/i18n_ui.js:924-1047` — 3.6× wider than the `v4.2.0` initial 687-mutant slice while excluding static dictionary/ISO tables.)*
 
-**Execution wall time:** `2m26s` (isolated inside `webui-tests/.stryker-tmp/`).
+**Execution wall time:** `4m10s` (isolated inside `webui-tests/.stryker-tmp/`).
 
-| Module Scope | Total | Killed | Timeout | Survived | NoCoverage | Mutation Score |
-|---|---:|---:|---:|---:|---:|---:|
-| `internal/webui/assets/js/format.js:1-208` | 432 | 136 | 1 | 295 | 0 | **31.71%** |
-| `internal/webui/assets/js/ui_kit.js:1-110` | 255 | 95 | 0 | 160 | 0 | **37.25%** |
-| **TOTAL** | **687** | **231** | **1** | **455** | **0** | **33.77%** |
+### Before (`v4.2.0`) vs After (`v4.5.0` Post-Ratchet + Survivor Kills)
 
-### Top JS Surviving-Mutant & Property-Test Findings
+| Module Scope | `v4.2.0` Baseline (Narrow 687-Mutant Slice) | `v4.5.0` `--all` Pre-Kill (`2,477` Mutants) | `v4.5.0` `--all` Post-Kill Final | Killed / Timeout / Survived (Total) | Delta vs Pre-Kill |
+|---|---:|---:|---:|---|---:|
+| `format.js` (`1-175`, `974-1077`) | `31.71%` *(432)* | `28.63%` | **88.18%** | `618 / 1 / 83 (702)` | **+59.55 pp** |
+| `ui_kit.js` (`1-437`) | `37.25%` *(255)* | `22.32%` | **69.11%** | `904 / 0 / 404 (1,308)` | **+46.79 pp** |
+| `i18n_ui.js` (`924-1047`) | *(not in v4.2.0 slice)* | `10.28%` | **68.09%** | `318 / 0 / 149 (467)` | **+57.81 pp** |
+| **TOTAL** | **33.77%** (`232/687`) | **21.84%** (`541/2,477`) | **74.32%** (`1,841/2,477`) | **`1,840 / 1 / 636 (2,477)`** | **+52.48 pp** *(+40.55 pp vs `v4.2.0`)* |
 
-1. **`format.js:1-208` (`31.71%`, 295 survivors):**
-   - `SCRIPT_LOCKED_CURRENCY_MAP` fallback replacement strings (`lines 6–10`), `uuidKey()` fallback branch (`line 24`), `convertReserveDeltaToDisplay()` scaling thresholds (`|rawBase| >= 100`), `playSpeedDelayMs()` exact millisecond timings, and `formatYearsLabel()` decimal-vs-integer Russian plural branches have survived mutants where tests checked only non-emptiness or one branch.
-2. **`ui_kit.js:1-110` (`37.25%`, 160 survivors):**
-   - `button()` / `badge()` optional attribute branches (`idAttr`, `disAttr`, `titleAttr`, `extra`, `variant === 'icon'`, icon class `'ico'` vs `'ico-xs'`, empty-string fallback branches) had `StringLiteral` and `ConditionalExpression` survivors because existing DOM tests asserted presence of primary classes rather than exact negative/empty-attribute behavior.
-3. **Real Defect Surfaced by `fast-check` Property Tests (`i18n_ui.js`):**
-   - `fast-check` found counterexample `humanizeEnum("toString")` in `internal/webui/assets/js/i18n_ui.js:1094`: `ENUM_FALLBACKS[lang][clean]` performs an unguarded prototype-chain lookup on a plain object, returning `Object.prototype.toString` (`[Function: toString]`) instead of a string. Tracked for follow-up hardening with `Object.hasOwn(...)` in `i18n_ui.js`.
+### JS Survivor-Kill Suite Added in `v4.5.0`
+
+- `webui-tests/unit/v450_mutation_kill.test.mjs` (100% zero-dependency, registered in `webui-tests/stryker.config.mjs`): added exact return-value, boundary, error-code, EN/RU localization, DOM attribute, and modal lifecycle assertions across all 3 pure-logic modules (`+1,300` mutants killed on the full 2,477-mutant sweep).
+- Note: the `v4.2.0` prototype-lookup finding (`humanizeEnum("toString")`) was resolved via `Object.hasOwn(...)` guards in `i18n_ui.ts` and is now locked by both `v400_property.test.mjs` and `v450_mutation_kill.test.mjs`.
 
 ---
 
