@@ -186,8 +186,8 @@ func TestV400WSRFC6455UpgradeMethodRSVAndFragmentation(t *testing.T) {
 			_ = conn.Close()
 			t.Fatalf("expected 101, got %q", status)
 		}
-		writeMaskedWSFrame(t, conn, 0x01, []byte(`{"jsonrpc":"2.0",`))    // FIN=0, Text
-		writeMaskedWSFrame(t, conn, 0x81, []byte(`"id":1}`))              // Interleaved Text!
+		writeMaskedWSFrame(t, conn, 0x01, []byte(`{"jsonrpc":"2.0",`)) // FIN=0, Text
+		writeMaskedWSFrame(t, conn, 0x81, []byte(`"id":1}`))           // Interleaved Text!
 		assertServerCloseCode(t, conn, br, 1002)
 		_ = conn.Close()
 	}

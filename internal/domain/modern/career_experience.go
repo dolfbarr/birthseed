@@ -734,9 +734,9 @@ type InterviewOddsInput struct {
 	CriminalLogDelta      float64 // log-odds shift from EvaluateCriminalCareerImpact
 	LanguageLogDelta      float64 // log-odds penalty (< 0) from ForeignJobLanguageLogDelta
 	UnionBonus            float64 // additive bonus (> 0) from UnionInterviewBonus
-	CrossBorderNoWorkAuth bool // true when applying cross-border remote without employer-country work authorization
-	UnemployedMonths      int  // months unemployed for duration-dependence callback scarring (Kroft et al. QJE)
-	AgeYears              int  // applicant age for 50+ ageism spline (Neumark et al. JPE)
+	CrossBorderNoWorkAuth bool    // true when applying cross-border remote without employer-country work authorization
+	UnemployedMonths      int     // months unemployed for duration-dependence callback scarring (Kroft et al. QJE)
+	AgeYears              int     // applicant age for 50+ ageism spline (Neumark et al. JPE)
 }
 
 // RemoteGeoLocalizationMult computes realistic Employer-of-Record / geographic pay localization
