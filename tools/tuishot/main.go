@@ -4585,23 +4585,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(act212, eng212.Components, modern.CompPerson, pc212)
 
 		addShotKin := func(nameEN, nameRU, relKind, stage string, age int, alive bool) {
-			ent := ws212.Entities.Add(kernel.Entity{
-				Kind:  kernel.KindPerson,
-				Alive: alive,
-				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-					"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU),
-				}),
-			})
-			_ = kernel.SetComponent(ent, eng212.Components, modern.CompPerson, modern.PersonComponent{
-				FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: age,
-				BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
-				ResidenceCityID: pc212.ResidenceCityID, ResidenceCountryID: pc212.ResidenceCountryID,
-			})
-			rel := kernel.Relation{From: act212.ID, To: ent.ID, Kind: relKind, Strength: 84, CreatedAt: 1}
-			if stage != "" {
-				modern.SetRelationStage(&rel, stage, 1)
-			}
-			ws212.Graph.Add(rel)
+			addTuishotKin(ws212, eng212.Components, act212.ID, pc212.ResidenceCityID, pc212.ResidenceCountryID, nameEN, nameRU, relKind, stage, age, alive)
 		}
 		addShotKin("Eleanor Mercer", "Элеонора Мерсер", kernel.RelGrandparent, "", 84, false)
 		addShotKin("Robert Mercer", "Роберт Мерсер", kernel.RelParent, "", 64, true)
@@ -4878,23 +4862,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(act214, eng214.Components, modern.CompPerson, pc214)
 
 		addShotKin214 := func(nameEN, nameRU, relKind, stage string, age int, alive bool) {
-			ent := ws214.Entities.Add(kernel.Entity{
-				Kind:  kernel.KindPerson,
-				Alive: alive,
-				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-					"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU),
-				}),
-			})
-			_ = kernel.SetComponent(ent, eng214.Components, modern.CompPerson, modern.PersonComponent{
-				FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: age,
-				BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
-				ResidenceCityID: pc214.ResidenceCityID, ResidenceCountryID: pc214.ResidenceCountryID,
-			})
-			rel := kernel.Relation{From: act214.ID, To: ent.ID, Kind: relKind, Strength: 84, CreatedAt: 1}
-			if stage != "" {
-				modern.SetRelationStage(&rel, stage, 1)
-			}
-			ws214.Graph.Add(rel)
+			addTuishotKin(ws214, eng214.Components, act214.ID, pc214.ResidenceCityID, pc214.ResidenceCountryID, nameEN, nameRU, relKind, stage, age, alive)
 		}
 		addShotKin214("Eleanor Mercer", "Элеонора Мерсер", kernel.RelGrandparent, "", 84, false)
 		addShotKin214("Robert Mercer", "Роберт Мерсер", kernel.RelParent, "", 64, true)
@@ -5313,6 +5281,33 @@ func CaptureAllShots() ([]shotSpec, error) {
 	}
 
 	return shots, nil
+}
+
+func addTuishotKin(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	actorID, cityID, countryID kernel.EntityID,
+	nameEN, nameRU, relKind, stage string,
+	age int,
+	alive bool,
+) {
+	ent := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindPerson,
+		Alive: alive,
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU),
+		}),
+	})
+	_ = kernel.SetComponent(ent, comps, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: age,
+		BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
+		ResidenceCityID: cityID, ResidenceCountryID: countryID,
+	})
+	rel := kernel.Relation{From: actorID, To: ent.ID, Kind: relKind, Strength: 84, CreatedAt: 1}
+	if stage != "" {
+		modern.SetRelationStage(&rel, stage, 1)
+	}
+	ws.Graph.Add(rel)
 }
 
 func main() {

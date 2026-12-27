@@ -122,157 +122,16 @@ func worldEarthFromPack(src *packs.WorldEarthPackData) *storage.FullEarthTableDa
 		Attributions: make([]storage.DataAttribution, len(src.Attributions)),
 	}
 	for i, c := range src.Countries {
-		out.Countries[i] = storage.WorldCountryRecord{
-			ISO3:                       c.ISO3,
-			NameEN:                     c.NameEN,
-			NameRU:                     c.NameRU,
-			Region:                     c.Region,
-			CurrencyCode:               c.CurrencyCode,
-			CurrencySymbol:             c.CurrencySymbol,
-			BaseFX:                     c.BaseFX,
-			Population:                 c.Population,
-			AnnualBirths:               c.AnnualBirths,
-			GDPPerCapitaUSD:            c.GDPPerCapitaUSD,
-			PotentialGDP:               c.PotentialGDP,
-			InitGDPGrowth:              c.InitGDPGrowth,
-			InitInflation:              c.InitInflation,
-			InitPolicyRate:             c.InitPolicyRate,
-			InitUnemployment:           c.InitUnemployment,
-			InitStability:              c.InitStability,
-			LifeExpectancy:             c.LifeExpectancy,
-			IncomeGini:                 c.IncomeGini,
-			WealthGini:                 c.WealthGini,
-			IncomeTaxRate:              c.IncomeTaxRate,
-			CapGainsTaxRate:            c.CapGainsTaxRate,
-			InheritanceTaxRate:         c.InheritanceTaxRate,
-			TZOffset:                   c.TZOffset,
-			RegimeType:                 c.RegimeType,
-			Tier:                       c.Tier,
-			PrimaryEnrollRate:          c.PrimaryEnrollRate,
-			SecondaryEnrollRate:        c.SecondaryEnrollRate,
-			TertiaryEnrollRate:         c.TertiaryEnrollRate,
-			ChildLabourRate:            c.ChildLabourRate,
-			IllnessRiskMult:            c.IllnessRiskMult,
-			SeismicHazard:              c.SeismicHazard,
-			CrimeRatePer100K:           c.CrimeRatePer100K,
-			TargetInflation:            c.TargetInflation,
-			NaturalUnemp:               c.NaturalUnemp,
-			NeutralRate:                c.NeutralRate,
-			WealthParetoAlpha:          c.WealthParetoAlpha,
-			InformalEmpRate:            c.InformalEmpRate,
-			LayoffEPLMult:              c.LayoffEPLMult,
-			AccountOwnershipRate:       c.AccountOwnershipRate,
-			PovertyHeadcountRate:       c.PovertyHeadcountRate,
-			StrikeDaysPer1K:            c.StrikeDaysPer1K,
-			HousingOverburdenRate:      c.HousingOverburdenRate,
-			InsurancePenetration:       c.InsurancePenetration,
-			HomicideRatePer100K:        c.HomicideRatePer100K,
-			ViolentVictimizationRate:   c.ViolentVictimizationRate,
-			PropertyVictimizationRate:  c.PropertyVictimizationRate,
-			EnforcementClearanceMult:   c.EnforcementClearanceMult,
-			CorruptionIndex:            c.CorruptionIndex,
-			RuleOfLaw:                  c.RuleOfLaw,
-			UpperSecCompletionRate:     c.UpperSecCompletionRate,
-			CMNNHazardMult:             c.CMNNHazardMult,
-			NCDHazardMult:              c.NCDHazardMult,
-			TobaccoPrev:                c.TobaccoPrev,
-			AUDPrev:                    c.AUDPrev,
-			TFR:                        c.TFR,
-			CrudeMarriageRate:          c.CrudeMarriageRate,
-			CrudeDivorceRate:           c.CrudeDivorceRate,
-			ASFRCurveJSON:              c.ASFRCurveJSON,
-			LifeTableQXJSON:            c.LifeTableQXJSON,
-			TaxRegime:                  c.TaxRegime,
-			ExpatRegime:                c.ExpatRegime,
-			RemittanceTaxed:            c.RemittanceTaxed,
-			FEIEThresholdUSD:           c.FEIEThresholdUSD,
-			ExitTaxThresholdUSD:        c.ExitTaxThresholdUSD,
-			EstateExemptionUSD:         c.EstateExemptionUSD,
-			PropCGTExemptMonths:        c.PropCGTExemptMonths,
-			EqCGTExemptMonths:          c.EqCGTExemptMonths,
-			ForcedHeirship:             c.ForcedHeirship,
-			CivilWillOptOut:            c.CivilWillOptOut,
-			StatRetireAge:              c.StatRetireAge,
-			PensionEmpRate:             c.PensionEmpRate,
-			PensionErRate:              c.PensionErRate,
-			PensionVestYears:           c.PensionVestYears,
-			PensionFullYears:           c.PensionFullYears,
-			PensionNetReplRate:         c.PensionNetReplRate,
-			PensionSocialFloor:         c.PensionSocialFloor,
-			WrapperArch:                c.WrapperArch,
-			WrapperKey:                 c.WrapperKey,
-			WrapperAnnualCapUSD:        c.WrapperAnnualCapUSD,
-			WrapperMatchRate:           c.WrapperMatchRate,
-			WelfareTier:                c.WelfareTier,
-			HealthRegime:               c.HealthRegime,
-			HealthOOP:                  c.HealthOOP,
-			PaidSickTier:               c.PaidSickTier,
-			EducationFundingMult:       c.EducationFundingMult,
-			PrimaryLangsCSV:            c.PrimaryLangsCSV,
-			EnglishTier:                c.EnglishTier,
-			CivicTrack:                 c.CivicTrack,
-			SemiConstMonarchy:          c.SemiConstMonarchy,
-			ElectionCycleMos:           c.ElectionCycleMos,
-			ExecTermLimit:              c.ExecTermLimit,
-			GenderLGRTier:              c.GenderLGRTier,
-			GenderMedTier:              c.GenderMedTier,
-			MaritalProp:                c.MaritalProp,
-			DivorceAccess:              c.DivorceAccess,
-			SentencingTier:             c.SentencingTier,
-			VisaCrimStrict:             c.VisaCrimStrict,
-			SameSexUnionTier:           c.SameSexUnionTier,
-			PublicExpressionRestricted: c.PublicExpressionRestricted,
-			ForeignUnionRec:            c.ForeignUnionRec,
-			SameSexParentingTier:       c.SameSexParentingTier,
-			SurrogacyRegime:            c.SurrogacyRegime,
-			ExtraterritorialSurrBan:    c.ExtraterritorialSurrBan,
-			SocialAcceptanceBand:       c.SocialAcceptanceBand,
-		}
+		out.Countries[i] = storage.WorldCountryRecord(c)
 	}
 	for i, ci := range src.Cities {
-		out.Cities[i] = storage.WorldCityRecord{
-			ID:                     ci.ID,
-			CountryISO3:            ci.CountryISO3,
-			NameEN:                 ci.NameEN,
-			NameRU:                 ci.NameRU,
-			Population:             ci.Population,
-			Latitude:               ci.Latitude,
-			Longitude:              ci.Longitude,
-			TZOffset:               ci.TZOffset,
-			MedianFormalWage:       ci.MedianFormalWage,
-			CostOfLivingMult:       ci.CostOfLivingMult,
-			PropertyIndex:          ci.PropertyIndex,
-			RentIndex:              ci.RentIndex,
-			MonthlyDepthUSD:        ci.MonthlyDepthUSD,
-			IsCapital:              ci.IsCapital,
-			SeismicAnnualProb:      ci.SeismicAnnualProb,
-			CycloneAnnualProb:      ci.CycloneAnnualProb,
-			FloodAnnualProb:        ci.FloodAnnualProb,
-			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
-			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
-			BuildingCodeResilience: ci.BuildingCodeResilience,
-			Tier:                   ci.Tier,
-			SectorBonusesJSON:      ci.SectorBonusesJSON,
-			UnionTierOverride:      ci.UnionTierOverride,
-		}
+		out.Cities[i] = storage.WorldCityRecord(ci)
 	}
 	for i, h := range src.Historical {
-		out.Historical[i] = storage.HistoricalSeriesPoint{
-			CountryISO3:      h.CountryISO3,
-			Year:             h.Year,
-			GDPPerCapitaUSD:  h.GDPPerCapitaUSD,
-			LifeExpectancy:   h.LifeExpectancy,
-			EnergyCleanShare: h.EnergyCleanShare,
-		}
+		out.Historical[i] = storage.HistoricalSeriesPoint(h)
 	}
 	for i, a := range src.Attributions {
-		out.Attributions[i] = storage.DataAttribution{
-			SourceID: a.SourceID,
-			Name:     a.Name,
-			License:  a.License,
-			URL:      a.URL,
-			Citation: a.Citation,
-		}
+		out.Attributions[i] = storage.DataAttribution(a)
 	}
 	return out
 }
@@ -291,157 +150,16 @@ func BuildWorldEarthPackData(
 		Attributions: make([]packs.DataAttributionYAML, len(attributions)),
 	}
 	for i, c := range countries {
-		out.Countries[i] = packs.WorldCountryYAML{
-			ISO3:                       c.ISO3,
-			NameEN:                     c.NameEN,
-			NameRU:                     c.NameRU,
-			Region:                     c.Region,
-			CurrencyCode:               c.CurrencyCode,
-			CurrencySymbol:             c.CurrencySymbol,
-			BaseFX:                     c.BaseFX,
-			Population:                 c.Population,
-			AnnualBirths:               c.AnnualBirths,
-			GDPPerCapitaUSD:            c.GDPPerCapitaUSD,
-			PotentialGDP:               c.PotentialGDP,
-			InitGDPGrowth:              c.InitGDPGrowth,
-			InitInflation:              c.InitInflation,
-			InitPolicyRate:             c.InitPolicyRate,
-			InitUnemployment:           c.InitUnemployment,
-			InitStability:              c.InitStability,
-			LifeExpectancy:             c.LifeExpectancy,
-			IncomeGini:                 c.IncomeGini,
-			WealthGini:                 c.WealthGini,
-			IncomeTaxRate:              c.IncomeTaxRate,
-			CapGainsTaxRate:            c.CapGainsTaxRate,
-			InheritanceTaxRate:         c.InheritanceTaxRate,
-			TZOffset:                   c.TZOffset,
-			RegimeType:                 c.RegimeType,
-			Tier:                       c.Tier,
-			PrimaryEnrollRate:          c.PrimaryEnrollRate,
-			SecondaryEnrollRate:        c.SecondaryEnrollRate,
-			TertiaryEnrollRate:         c.TertiaryEnrollRate,
-			ChildLabourRate:            c.ChildLabourRate,
-			IllnessRiskMult:            c.IllnessRiskMult,
-			SeismicHazard:              c.SeismicHazard,
-			CrimeRatePer100K:           c.CrimeRatePer100K,
-			TargetInflation:            c.TargetInflation,
-			NaturalUnemp:               c.NaturalUnemp,
-			NeutralRate:                c.NeutralRate,
-			WealthParetoAlpha:          c.WealthParetoAlpha,
-			InformalEmpRate:            c.InformalEmpRate,
-			LayoffEPLMult:              c.LayoffEPLMult,
-			AccountOwnershipRate:       c.AccountOwnershipRate,
-			PovertyHeadcountRate:       c.PovertyHeadcountRate,
-			StrikeDaysPer1K:            c.StrikeDaysPer1K,
-			HousingOverburdenRate:      c.HousingOverburdenRate,
-			InsurancePenetration:       c.InsurancePenetration,
-			HomicideRatePer100K:        c.HomicideRatePer100K,
-			ViolentVictimizationRate:   c.ViolentVictimizationRate,
-			PropertyVictimizationRate:  c.PropertyVictimizationRate,
-			EnforcementClearanceMult:   c.EnforcementClearanceMult,
-			CorruptionIndex:            c.CorruptionIndex,
-			RuleOfLaw:                  c.RuleOfLaw,
-			UpperSecCompletionRate:     c.UpperSecCompletionRate,
-			CMNNHazardMult:             c.CMNNHazardMult,
-			NCDHazardMult:              c.NCDHazardMult,
-			TobaccoPrev:                c.TobaccoPrev,
-			AUDPrev:                    c.AUDPrev,
-			TFR:                        c.TFR,
-			CrudeMarriageRate:          c.CrudeMarriageRate,
-			CrudeDivorceRate:           c.CrudeDivorceRate,
-			ASFRCurveJSON:              c.ASFRCurveJSON,
-			LifeTableQXJSON:            c.LifeTableQXJSON,
-			TaxRegime:                  c.TaxRegime,
-			ExpatRegime:                c.ExpatRegime,
-			RemittanceTaxed:            c.RemittanceTaxed,
-			FEIEThresholdUSD:           c.FEIEThresholdUSD,
-			ExitTaxThresholdUSD:        c.ExitTaxThresholdUSD,
-			EstateExemptionUSD:         c.EstateExemptionUSD,
-			PropCGTExemptMonths:        c.PropCGTExemptMonths,
-			EqCGTExemptMonths:          c.EqCGTExemptMonths,
-			ForcedHeirship:             c.ForcedHeirship,
-			CivilWillOptOut:            c.CivilWillOptOut,
-			StatRetireAge:              c.StatRetireAge,
-			PensionEmpRate:             c.PensionEmpRate,
-			PensionErRate:              c.PensionErRate,
-			PensionVestYears:           c.PensionVestYears,
-			PensionFullYears:           c.PensionFullYears,
-			PensionNetReplRate:         c.PensionNetReplRate,
-			PensionSocialFloor:         c.PensionSocialFloor,
-			WrapperArch:                c.WrapperArch,
-			WrapperKey:                 c.WrapperKey,
-			WrapperAnnualCapUSD:        c.WrapperAnnualCapUSD,
-			WrapperMatchRate:           c.WrapperMatchRate,
-			WelfareTier:                c.WelfareTier,
-			HealthRegime:               c.HealthRegime,
-			HealthOOP:                  c.HealthOOP,
-			PaidSickTier:               c.PaidSickTier,
-			EducationFundingMult:       c.EducationFundingMult,
-			PrimaryLangsCSV:            c.PrimaryLangsCSV,
-			EnglishTier:                c.EnglishTier,
-			CivicTrack:                 c.CivicTrack,
-			SemiConstMonarchy:          c.SemiConstMonarchy,
-			ElectionCycleMos:           c.ElectionCycleMos,
-			ExecTermLimit:              c.ExecTermLimit,
-			GenderLGRTier:              c.GenderLGRTier,
-			GenderMedTier:              c.GenderMedTier,
-			MaritalProp:                c.MaritalProp,
-			DivorceAccess:              c.DivorceAccess,
-			SentencingTier:             c.SentencingTier,
-			VisaCrimStrict:             c.VisaCrimStrict,
-			SameSexUnionTier:           c.SameSexUnionTier,
-			PublicExpressionRestricted: c.PublicExpressionRestricted,
-			ForeignUnionRec:            c.ForeignUnionRec,
-			SameSexParentingTier:       c.SameSexParentingTier,
-			SurrogacyRegime:            c.SurrogacyRegime,
-			ExtraterritorialSurrBan:    c.ExtraterritorialSurrBan,
-			SocialAcceptanceBand:       c.SocialAcceptanceBand,
-		}
+		out.Countries[i] = packs.WorldCountryYAML(c)
 	}
 	for i, ci := range cities {
-		out.Cities[i] = packs.WorldCityYAML{
-			ID:                     ci.ID,
-			CountryISO3:            ci.CountryISO3,
-			NameEN:                 ci.NameEN,
-			NameRU:                 ci.NameRU,
-			Population:             ci.Population,
-			Latitude:               ci.Latitude,
-			Longitude:              ci.Longitude,
-			TZOffset:               ci.TZOffset,
-			MedianFormalWage:       ci.MedianFormalWage,
-			CostOfLivingMult:       ci.CostOfLivingMult,
-			PropertyIndex:          ci.PropertyIndex,
-			RentIndex:              ci.RentIndex,
-			MonthlyDepthUSD:        ci.MonthlyDepthUSD,
-			IsCapital:              ci.IsCapital,
-			SeismicAnnualProb:      ci.SeismicAnnualProb,
-			CycloneAnnualProb:      ci.CycloneAnnualProb,
-			FloodAnnualProb:        ci.FloodAnnualProb,
-			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
-			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
-			BuildingCodeResilience: ci.BuildingCodeResilience,
-			Tier:                   ci.Tier,
-			SectorBonusesJSON:      ci.SectorBonusesJSON,
-			UnionTierOverride:      ci.UnionTierOverride,
-		}
+		out.Cities[i] = packs.WorldCityYAML(ci)
 	}
 	for i, h := range historical {
-		out.Historical[i] = packs.HistoricalPointYAML{
-			CountryISO3:      h.CountryISO3,
-			Year:             h.Year,
-			GDPPerCapitaUSD:  h.GDPPerCapitaUSD,
-			LifeExpectancy:   h.LifeExpectancy,
-			EnergyCleanShare: h.EnergyCleanShare,
-		}
+		out.Historical[i] = packs.HistoricalPointYAML(h)
 	}
 	for i, a := range attributions {
-		out.Attributions[i] = packs.DataAttributionYAML{
-			SourceID: a.SourceID,
-			Name:     a.Name,
-			License:  a.License,
-			URL:      a.URL,
-			Citation: a.Citation,
-		}
+		out.Attributions[i] = packs.DataAttributionYAML(a)
 	}
 	slices.SortFunc(out.Countries, func(a, b packs.WorldCountryYAML) int { return strings.Compare(a.ISO3, b.ISO3) })
 	slices.SortFunc(out.Cities, func(a, b packs.WorldCityYAML) int {
@@ -547,23 +265,7 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 		SinosphereTaboos:      make([]statsdb.SinosphereTaboo, len(src.SinosphereTaboos)),
 	}
 	for k, p := range src.CulturePools {
-		cp := statsdb.CulturePool{
-			Order:       p.Order,
-			Morph:       p.Morph,
-			DualSurname: p.DualSurname,
-			Patronymic:  p.Patronymic,
-			Honorific:   p.Honorific,
-			WifeRetains: p.WifeRetains,
-			First:       make([]statsdb.BiName, len(p.First)),
-			Last:        make([]statsdb.BiName, len(p.Last)),
-		}
-		for i, n := range p.First {
-			cp.First[i] = statsdb.BiName{EN: n.EN, RU: n.RU, W: slices.Clone(n.W), Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
-		}
-		for i, n := range p.Last {
-			cp.Last[i] = statsdb.BiName{EN: n.EN, RU: n.RU, Wt: n.Wt, Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
-		}
-		out.CulturePools[k] = cp
+		out.CulturePools[k] = culturePoolToStatsdb(p)
 	}
 	for k, v := range src.ISOCultureMap {
 		out.ISOCultureMap[k] = v
@@ -616,6 +318,44 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 	return out
 }
 
+func mapBiNameSlice[In, Out any](src []In, fn func(In) Out) []Out {
+	dst := make([]Out, len(src))
+	for i, v := range src {
+		dst[i] = fn(v)
+	}
+	return dst
+}
+
+func cloneBiNameToStatsdb(n packs.BiNameYAML) statsdb.BiName {
+	out := statsdb.BiName(n)
+	out.W, out.Py, out.Syl = slices.Clone(n.W), slices.Clone(n.Py), slices.Clone(n.Syl)
+	return out
+}
+
+func cloneBiNameToPack(n statsdb.BiName) packs.BiNameYAML {
+	out := packs.BiNameYAML(n)
+	out.W, out.Py, out.Syl = slices.Clone(n.W), slices.Clone(n.Py), slices.Clone(n.Syl)
+	return out
+}
+
+func culturePoolToStatsdb(p packs.CulturePoolYAML) statsdb.CulturePool {
+	return statsdb.CulturePool{
+		Order: p.Order, Morph: p.Morph, DualSurname: p.DualSurname,
+		Patronymic: p.Patronymic, Honorific: p.Honorific, WifeRetains: p.WifeRetains,
+		First: mapBiNameSlice(p.First, cloneBiNameToStatsdb),
+		Last:  mapBiNameSlice(p.Last, cloneBiNameToStatsdb),
+	}
+}
+
+func culturePoolToPack(p statsdb.CulturePool) packs.CulturePoolYAML {
+	return packs.CulturePoolYAML{
+		Order: p.Order, Morph: p.Morph, DualSurname: p.DualSurname,
+		Patronymic: p.Patronymic, Honorific: p.Honorific, WifeRetains: p.WifeRetains,
+		First: mapBiNameSlice(p.First, cloneBiNameToPack),
+		Last:  mapBiNameSlice(p.Last, cloneBiNameToPack),
+	}
+}
+
 // BuildNamesPackData exports the active statsdb naming pools and nationalities into packs.NamesPackData.
 func BuildNamesPackData() packs.NamesPackData {
 	src := statsdb.ExportNamesData()
@@ -631,23 +371,7 @@ func BuildNamesPackData() packs.NamesPackData {
 		SinosphereTaboos:           make([]packs.SinosphereTabooYAML, len(src.SinosphereTaboos)),
 	}
 	for k, p := range src.CulturePools {
-		cp := packs.CulturePoolYAML{
-			Order:       p.Order,
-			Morph:       p.Morph,
-			DualSurname: p.DualSurname,
-			Patronymic:  p.Patronymic,
-			Honorific:   p.Honorific,
-			WifeRetains: p.WifeRetains,
-			First:       make([]packs.BiNameYAML, len(p.First)),
-			Last:        make([]packs.BiNameYAML, len(p.Last)),
-		}
-		for i, n := range p.First {
-			cp.First[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU, W: slices.Clone(n.W), Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
-		}
-		for i, n := range p.Last {
-			cp.Last[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU, Wt: n.Wt, Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
-		}
-		out.CulturePools[k] = cp
+		out.CulturePools[k] = culturePoolToPack(p)
 	}
 	for k, v := range src.ISOCultureMap {
 		out.ISOCultureMap[k] = v

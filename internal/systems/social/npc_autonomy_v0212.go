@@ -358,70 +358,68 @@ func (s *System) tickAutonomousNPCLife(
 					if ws.StoryletCooldowns == nil {
 						ws.StoryletCooldowns = make(map[string]kernel.Tick)
 					}
+					enqueueAutonomyInterrupt := func(
+						storyletID string,
+						cooldown kernel.Tick,
+						amount kernel.Amount,
+						title, body kernel.TextRef,
+						choices []kernel.InterruptChoice,
+					) {
+						ws.StoryletCooldowns[storyletID] = ws.Clock.Tick + cooldown
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", storyletID, ent.ID, ws.Clock.Tick),
+							StoryletID: storyletID,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: int(kernel.PhasePlayer),
+							EventSeq:   ws.NextEventSeq(),
+							TargetID:   ent.ID,
+							Amount:     amount,
+							Resource:   cc.Currency,
+							Title:      title,
+							Body:       body,
+							Choices:    choices,
+						})
+					}
 					switch {
 					case kinRel != "" && bestStrength >= 45 && npcCash < scaledMedWage/2 && actCash >= scaledMedWage*3 &&
 						ws.StoryletCooldowns[modern.StoryletNPCKinBailout] <= ws.Clock.Tick && biRNG.Float64() < 0.08:
 						askAmt := scaledMedWage
-						ws.StoryletCooldowns[modern.StoryletNPCKinBailout] = ws.Clock.Tick + 48
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCKinBailout, ent.ID, ws.Clock.Tick),
-							StoryletID: modern.StoryletNPCKinBailout,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   ent.ID,
-							Amount:     askAmt,
-							Resource:   cc.Currency,
-							Title:      kernel.NewTextRef("modern.story.npc_kin_bailout.title", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID)}),
-							Body:       kernel.NewTextRef("modern.story.npc_kin_bailout.body", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(askAmt, cc.Currency)}),
-							Choices: []kernel.InterruptChoice{
+						enqueueAutonomyInterrupt(
+							modern.StoryletNPCKinBailout, 48, askAmt,
+							kernel.NewTextRef("modern.story.npc_kin_bailout.title", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID)}),
+							kernel.NewTextRef("modern.story.npc_kin_bailout.body", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(askAmt, cc.Currency)}),
+							[]kernel.InterruptChoice{
 								{ID: "decline_politely", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_decline", nil)},
 								{ID: "offer_partial", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_partial", nil)},
 								{ID: "send_bailout", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_full", nil)},
 							},
-						})
+						)
 					case pc.AgeYears >= 24 && pc.AgeYears <= 55 && bestStrength >= 55 && actCash >= scaledMedWage*5 &&
 						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] <= ws.Clock.Tick && biRNG.Float64() < 0.05*typMod.VentureInviteMult:
 						stakeAmt := scaledMedWage * 2
-						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] = ws.Clock.Tick + 60
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCVentureInvite, ent.ID, ws.Clock.Tick),
-							StoryletID: modern.StoryletNPCVentureInvite,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   ent.ID,
-							Amount:     stakeAmt,
-							Resource:   cc.Currency,
-							Title:      kernel.NewTextRef("modern.story.npc_venture_invite.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
-							Body:       kernel.NewTextRef("modern.story.npc_venture_invite.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(stakeAmt, cc.Currency)}),
-							Choices: []kernel.InterruptChoice{
+						enqueueAutonomyInterrupt(
+							modern.StoryletNPCVentureInvite, 60, stakeAmt,
+							kernel.NewTextRef("modern.story.npc_venture_invite.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							kernel.NewTextRef("modern.story.npc_venture_invite.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(stakeAmt, cc.Currency)}),
+							[]kernel.InterruptChoice{
 								{ID: "advise_only", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_advise", nil)},
 								{ID: "coinvest_full", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_invest", nil)},
 								{ID: "pass_invite", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_pass", nil)},
 							},
-						})
+						)
 					case bestStrength >= 5 && bestStrength <= 35 &&
 						ws.StoryletCooldowns[modern.StoryletNPCReconciliation] <= ws.Clock.Tick && biRNG.Float64() < 0.07:
 						dinnerAmt := scaledMedWage / 10
-						ws.StoryletCooldowns[modern.StoryletNPCReconciliation] = ws.Clock.Tick + 48
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCReconciliation, ent.ID, ws.Clock.Tick),
-							StoryletID: modern.StoryletNPCReconciliation,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   ent.ID,
-							Amount:     dinnerAmt,
-							Resource:   cc.Currency,
-							Title:      kernel.NewTextRef("modern.story.npc_reconciliation.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
-							Body:       kernel.NewTextRef("modern.story.npc_reconciliation.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
-							Choices: []kernel.InterruptChoice{
+						enqueueAutonomyInterrupt(
+							modern.StoryletNPCReconciliation, 48, dinnerAmt,
+							kernel.NewTextRef("modern.story.npc_reconciliation.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							kernel.NewTextRef("modern.story.npc_reconciliation.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							[]kernel.InterruptChoice{
 								{ID: "meet_coffee", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_coffee", nil)},
 								{ID: "host_dinner", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_dinner", nil)},
 								{ID: "keep_distance", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_distance", nil)},
 							},
-						})
+						)
 					}
 				}
 			}

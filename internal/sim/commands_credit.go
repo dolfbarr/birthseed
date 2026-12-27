@@ -509,45 +509,61 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 	}, nil
 }
 
-func (h *drawCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(drawCreditLinePlan)
-	if !ok {
-		return fmt.Errorf("%w: invalid draw_credit_line plan", ErrInvalidCommand)
-	}
+type revolvingCreditDrawSpec struct {
+	ActorID      kernel.EntityID
+	LoanEntityID kernel.EntityID
+	CountryID    kernel.EntityID
+	LenderID     kernel.EntityID
+	Currency     kernel.ResourceID
+	Amount       kernel.Amount
+	CreditLimit  kernel.Amount
+	AnnualRate   float64
+	BaseSpread   float64
+	NewMinPay    kernel.Amount
+	TransferTag  string
+	DefID        string
+	LoanKind     string
+	LoanNameKey  string
+	ContractKind string
+	Priority     kernel.ContractPriority
+	ChronicleKey string
+}
+
+func executeRevolvingCreditDraw(ctx *kernel.TickContext, req revolvingCreditDrawSpec) error {
 	ws := ctx.State
-	if p.HHPoolID != 0 && p.Amount > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.Amount, "loan:credit_line_draw", true); err != nil {
+	if req.LenderID != 0 && req.Amount > 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, req.LenderID, req.ActorID, req.Currency, req.Amount, req.TransferTag, true); err != nil {
 			return err
 		}
 	}
 
 	var loanEnt *kernel.Entity
 	var lc modern.LoanComponent
-	if p.LoanEntityID != 0 {
-		loanEnt = ws.Entities.Get(p.LoanEntityID)
+	if req.LoanEntityID != 0 {
+		loanEnt = ws.Entities.Get(req.LoanEntityID)
 		if loanEnt != nil && loanEnt.Alive {
 			lc, _, _ = kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan)
 		}
 	}
 	if loanEnt == nil || !loanEnt.Alive {
 		loanEnt = ws.Entities.Add(kernel.Entity{
-			Kind: kernel.KindLoan, DefID: "modern:loan:credit_line",
-			NameRef: kernel.NewTextRef("modern.loan_kind.credit_line", nil), CreatedAt: ws.Clock.Tick, Alive: true,
+			Kind: kernel.KindLoan, DefID: req.DefID,
+			NameRef: kernel.NewTextRef(req.LoanNameKey, nil), CreatedAt: ws.Clock.Tick, Alive: true,
 		})
-		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
+		ws.Graph.Add(kernel.Relation{From: req.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
 		lc = modern.LoanComponent{
-			LoanKind: modern.LoanKindCreditLine, RateType: modern.RateTypeVariable,
-			CountryID: p.CountryID, Currency: p.Currency, LenderID: p.HHPoolID,
-			InitialRate: p.AnnualRate,
+			LoanKind: req.LoanKind, RateType: modern.RateTypeVariable,
+			CountryID: req.CountryID, Currency: req.Currency, LenderID: req.LenderID,
+			InitialRate: req.AnnualRate,
 		}
 	}
-	lc.RemainingPrincipal += p.Amount
+	lc.RemainingPrincipal += req.Amount
 	if lc.RemainingPrincipal > lc.OriginalPrincipal {
 		lc.OriginalPrincipal = lc.RemainingPrincipal
 	}
-	lc.CreditLimit = p.CreditLimit
-	lc.AnnualRate = p.AnnualRate
-	lc.BaseSpread = p.BaseSpread
+	lc.CreditLimit = req.CreditLimit
+	lc.AnnualRate = req.AnnualRate
+	lc.BaseSpread = req.BaseSpread
 	lc.ResetCadenceTicks = 1
 	lc.NextResetTick = ws.Clock.Tick + 1
 
@@ -557,24 +573,50 @@ func (h *drawCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	}
 	if contract == nil {
 		contract = ws.Contracts.Add(kernel.Contract{
-			Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
-			Payer: p.ActorID, Payee: p.HHPoolID, Resource: p.Currency, Amount: p.NewMinPay,
-			OnDefault: kernel.DefaultAccrueArrears, Source: kernel.NewTextRef("modern.loan_kind.credit_line", nil),
+			Kind: req.ContractKind, Direction: kernel.DirectionOutflow, Priority: req.Priority,
+			Payer: req.ActorID, Payee: req.LenderID, Resource: req.Currency, Amount: req.NewMinPay,
+			OnDefault: kernel.DefaultAccrueArrears, Source: kernel.NewTextRef(req.LoanNameKey, nil),
 			CreatedAt: ws.Clock.Tick, Active: true,
 		})
 		lc.ContractID = contract.ID
 	} else {
-		contract.Amount = p.NewMinPay
+		contract.Amount = req.NewMinPay
 		contract.Active = true
 		ws.Contracts.RebuildIndexes()
 	}
 	if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.credit_line_drawn", map[string]kernel.ParamValue{
-		"Amount": kernel.MoneyValParam(p.Amount, p.Currency),
+	ctx.RecordChronicle("finance", kernel.NewTextRef(req.ChronicleKey, map[string]kernel.ParamValue{
+		"Amount": kernel.MoneyValParam(req.Amount, req.Currency),
 	}), nil)
 	return nil
+}
+
+func (h *drawCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(drawCreditLinePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid draw_credit_line plan", ErrInvalidCommand)
+	}
+	return executeRevolvingCreditDraw(ctx, revolvingCreditDrawSpec{
+		ActorID:      p.ActorID,
+		LoanEntityID: p.LoanEntityID,
+		CountryID:    p.CountryID,
+		LenderID:     p.HHPoolID,
+		Currency:     p.Currency,
+		Amount:       p.Amount,
+		CreditLimit:  p.CreditLimit,
+		AnnualRate:   p.AnnualRate,
+		BaseSpread:   p.BaseSpread,
+		NewMinPay:    p.NewMinPay,
+		TransferTag:  "loan:credit_line_draw",
+		DefID:        "modern:loan:credit_line",
+		LoanKind:     modern.LoanKindCreditLine,
+		LoanNameKey:  "modern.loan_kind.credit_line",
+		ContractKind: "credit_line",
+		Priority:     kernel.PriorityUnsecuredDebt,
+		ChronicleKey: "modern.chron.credit_line_drawn",
+	})
 }
 
 // --- 4. RepayCreditLine ---

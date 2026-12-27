@@ -28,19 +28,32 @@ const (
 	CmdAcceptEnvoyMission              = "accept_envoy_mission"
 )
 
+type commandBinding struct {
+	name    string
+	handler CommandHandler
+}
+
+func (e *Engine) registerCommandBindings(bindings []commandBinding) {
+	for _, b := range bindings {
+		e.RegisterCommand(b.name, b.handler)
+	}
+}
+
 func (e *Engine) registerPoliticsV2200Commands() {
-	e.RegisterCommand(CmdContestPrimary, &contestPrimaryHandler{eng: e})
-	e.RegisterCommand(CmdFoundPoliticalParty, &foundPoliticalPartyHandler{eng: e})
-	e.RegisterCommand(CmdSetPartyPlatform, &setPartyPlatformHandler{eng: e})
-	e.RegisterCommand(CmdRecruitPartyCandidate, &recruitPartyCandidateHandler{eng: e})
-	e.RegisterCommand(CmdDraftLegislation, &draftLegislationHandler{eng: e})
-	e.RegisterCommand(CmdNegotiateAmendment, &negotiateAmendmentHandler{eng: e})
-	e.RegisterCommand(CmdVetoLegislation, &vetoLegislationHandler{eng: e})
-	e.RegisterCommand(CmdSetNationalBudget, &setNationalBudgetHandler{eng: e})
-	e.RegisterCommand(CmdCastElectionVote, &castElectionVoteHandler{eng: e})
-	e.RegisterCommand(CmdPublishPoliticalMemoir, &publishPoliticalMemoirHandler{eng: e})
-	e.RegisterCommand(CmdEstablishPresidentialFoundation, &establishPresidentialFoundationHandler{eng: e})
-	e.RegisterCommand(CmdAcceptEnvoyMission, &acceptEnvoyMissionHandler{eng: e})
+	e.registerCommandBindings([]commandBinding{
+		{CmdContestPrimary, &contestPrimaryHandler{eng: e}},
+		{CmdFoundPoliticalParty, &foundPoliticalPartyHandler{eng: e}},
+		{CmdSetPartyPlatform, &setPartyPlatformHandler{eng: e}},
+		{CmdRecruitPartyCandidate, &recruitPartyCandidateHandler{eng: e}},
+		{CmdDraftLegislation, &draftLegislationHandler{eng: e}},
+		{CmdNegotiateAmendment, &negotiateAmendmentHandler{eng: e}},
+		{CmdVetoLegislation, &vetoLegislationHandler{eng: e}},
+		{CmdSetNationalBudget, &setNationalBudgetHandler{eng: e}},
+		{CmdCastElectionVote, &castElectionVoteHandler{eng: e}},
+		{CmdPublishPoliticalMemoir, &publishPoliticalMemoirHandler{eng: e}},
+		{CmdEstablishPresidentialFoundation, &establishPresidentialFoundationHandler{eng: e}},
+		{CmdAcceptEnvoyMission, &acceptEnvoyMissionHandler{eng: e}},
+	})
 }
 
 func ensureCountryPartiesHydrated(ws *kernel.WorldState, cc *modern.CountryComponent) bool {

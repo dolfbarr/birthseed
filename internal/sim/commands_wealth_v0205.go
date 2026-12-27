@@ -1187,67 +1187,25 @@ func (h *drawSBLOCHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	if !ok {
 		return fmt.Errorf("%w: invalid draw_sbloc plan", ErrInvalidCommand)
 	}
-	ws := ctx.State
-	if p.LenderID != 0 && p.Amount > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.LenderID, p.ActorID, p.Currency, p.Amount, "sbloc:draw", true); err != nil {
-			return err
-		}
-	}
-
-	var loanEnt *kernel.Entity
-	var lc modern.LoanComponent
-	if p.LoanEntityID != 0 {
-		loanEnt = ws.Entities.Get(p.LoanEntityID)
-		if loanEnt != nil && loanEnt.Alive {
-			lc, _, _ = kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan)
-		}
-	}
-	if loanEnt == nil || !loanEnt.Alive {
-		loanEnt = ws.Entities.Add(kernel.Entity{
-			Kind: kernel.KindLoan, DefID: "modern:loan:sbloc",
-			NameRef: kernel.NewTextRef("modern.loan_kind.sbloc", nil), CreatedAt: ws.Clock.Tick, Alive: true,
-		})
-		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
-		lc = modern.LoanComponent{
-			LoanKind: modern.LoanKindSBLOC, RateType: modern.RateTypeVariable,
-			CountryID: p.CountryID, Currency: p.Currency, LenderID: p.LenderID,
-			InitialRate: p.AnnualRate,
-		}
-	}
-	lc.RemainingPrincipal += p.Amount
-	if lc.RemainingPrincipal > lc.OriginalPrincipal {
-		lc.OriginalPrincipal = lc.RemainingPrincipal
-	}
-	lc.CreditLimit = p.CreditLimit
-	lc.AnnualRate = p.AnnualRate
-	lc.BaseSpread = p.BaseSpread
-	lc.ResetCadenceTicks = 1
-	lc.NextResetTick = ws.Clock.Tick + 1
-
-	var contract *kernel.Contract
-	if lc.ContractID != 0 {
-		contract = ws.Contracts.Get(lc.ContractID)
-	}
-	if contract == nil {
-		contract = ws.Contracts.Add(kernel.Contract{
-			Kind: "sbloc", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
-			Payer: p.ActorID, Payee: p.LenderID, Resource: p.Currency, Amount: p.NewMinPay,
-			OnDefault: kernel.DefaultAccrueArrears, Source: kernel.NewTextRef("modern.loan_kind.sbloc", nil),
-			CreatedAt: ws.Clock.Tick, Active: true,
-		})
-		lc.ContractID = contract.ID
-	} else {
-		contract.Amount = p.NewMinPay
-		contract.Active = true
-		ws.Contracts.RebuildIndexes()
-	}
-	if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.sbloc_drawn", map[string]kernel.ParamValue{
-		"Amount": kernel.MoneyValParam(p.Amount, p.Currency),
-	}), nil)
-	return nil
+	return executeRevolvingCreditDraw(ctx, revolvingCreditDrawSpec{
+		ActorID:      p.ActorID,
+		LoanEntityID: p.LoanEntityID,
+		CountryID:    p.CountryID,
+		LenderID:     p.LenderID,
+		Currency:     p.Currency,
+		Amount:       p.Amount,
+		CreditLimit:  p.CreditLimit,
+		AnnualRate:   p.AnnualRate,
+		BaseSpread:   p.BaseSpread,
+		NewMinPay:    p.NewMinPay,
+		TransferTag:  "sbloc:draw",
+		DefID:        "modern:loan:sbloc",
+		LoanKind:     modern.LoanKindSBLOC,
+		LoanNameKey:  "modern.loan_kind.sbloc",
+		ContractKind: "sbloc",
+		Priority:     kernel.PrioritySecuredDebt,
+		ChronicleKey: "modern.chron.sbloc_drawn",
+	})
 }
 
 // --- 7. RepaySBLOC ---

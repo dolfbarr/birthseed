@@ -2738,67 +2738,48 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	}
 	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
 		mkts := e.QueryMarkets("en", 0, 0)
+		tryLiquidate := func(env kernel.CommandEnvelope, candID string, deltaUSD float64) bool {
+			if !e.Preview("en", env).Valid {
+				return false
+			}
+			ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID: candID, IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: deltaUSD},
+			})
+			if !applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				return false
+			}
+			if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+				if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+					pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
+					_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+					*pc = pNow
+				}
+			}
+			*executed++
+			return true
+		}
 		for _, dep := range mkts.Deposits {
 			if dep.Principal > 0 {
 				raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
-				env := kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}
-				if e.Preview("en", env).Valid {
-					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
-					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "redeem_cd", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 80_000}})
-					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
-							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
-								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
-								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
-								*pc = pNow
-							}
-						}
-						*executed++
-						return
-					}
+				if tryLiquidate(kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}, "redeem_cd", 80_000) {
+					return
 				}
 			}
 		}
 		for _, b := range mkts.Bonds {
 			if b.OwnedPrincipal > 0 {
 				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
-				env := kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}
-				if e.Preview("en", env).Valid {
-					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
-					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "sell_bond", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 100_000}})
-					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
-							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
-								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
-								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
-								*pc = pNow
-							}
-						}
-						*executed++
-						return
-					}
+				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}, "sell_bond", 100_000) {
+					return
 				}
 			}
 		}
 		for _, eq := range mkts.Equities {
 			if eq.OwnedMillis >= 1000 {
-				qty := int64(1)
-				raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Qty: qty})
-				env := kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}
-				if e.Preview("en", env).Valid {
-					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
-					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "sell_eq", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 100_000}})
-					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
-							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
-								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
-								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
-								*pc = pNow
-							}
-						}
-						*executed++
-						return
-					}
+				raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Qty: 1})
+				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}, "sell_eq", 100_000) {
+					return
 				}
 			}
 		}
@@ -3909,12 +3890,12 @@ func (e *Engine) manageIncarceratedAutopilotRoutine(prof modern.CharacterProfile
 	return applyScoredEnvelope(e, actor.ID, envR, refR, scR, chronCount)
 }
 
-func pruneSortedTickMap(m *map[string]kernel.Tick, limit int) {
+func pruneSortedTickMapOrdered[K cmp.Ordered](m *map[K]kernel.Tick, limit int) {
 	if m == nil || len(*m) <= limit {
 		return
 	}
 	type kv struct {
-		k string
+		k K
 		v kernel.Tick
 	}
 	list := make([]kv, 0, len(*m))
@@ -3927,34 +3908,17 @@ func pruneSortedTickMap(m *map[string]kernel.Tick, limit int) {
 		}
 		return cmp.Compare(a.k, b.k)
 	})
-	next := make(map[string]kernel.Tick, limit)
+	next := make(map[K]kernel.Tick, limit)
 	for i := 0; i < limit && i < len(list); i++ {
 		next[list[i].k] = list[i].v
 	}
 	*m = next
 }
 
+func pruneSortedTickMap(m *map[string]kernel.Tick, limit int) {
+	pruneSortedTickMapOrdered(m, limit)
+}
+
 func pruneSortedUintTickMap(m *map[uint64]kernel.Tick, limit int) {
-	if m == nil || len(*m) <= limit {
-		return
-	}
-	type kv struct {
-		k uint64
-		v kernel.Tick
-	}
-	list := make([]kv, 0, len(*m))
-	for k, v := range *m {
-		list = append(list, kv{k: k, v: v})
-	}
-	slices.SortFunc(list, func(a, b kv) int {
-		if n := cmp.Compare(b.v, a.v); n != 0 {
-			return n
-		}
-		return cmp.Compare(a.k, b.k)
-	})
-	next := make(map[uint64]kernel.Tick, limit)
-	for i := 0; i < limit && i < len(list); i++ {
-		next[list[i].k] = list[i].v
-	}
-	*m = next
+	pruneSortedTickMapOrdered(m, limit)
 }

@@ -447,6 +447,27 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		hintText = m.tr("ui.launch.hint_sandbox")
 	}
 
+	buildScenarioLines := func(width int) ([]string, []scenarioHitSpec) {
+		scs := m.client().QueryScenarios(m.Lang)
+		out := []string{m.Theme.Badge.Render(ClampLine(m.tr("ui.launch.tab_scenario"), width))}
+		var hits []scenarioHitSpec
+		sel := clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0))
+		for i, sc := range scs {
+			cur := "  "
+			st := m.Theme.Value
+			if i == sel {
+				cur = "> "
+				st = m.Theme.Selected
+			}
+			relY := len(out)
+			out = append(out, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), width)))
+			hits = append(hits, scenarioHitSpec{hit: boxHit{x: 0, relY: relY, w: width}, idx: i})
+			if i == sel {
+				out = append(out, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, width)))
+			}
+		}
+		return out, hits
+	}
 	if wide {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		leftW := innerW * 43 / 100
@@ -463,22 +484,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		var rFamRel, rGenRel, rChipRel int
 		var rWrapped bool
 		if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
-			scs := m.client().QueryScenarios(m.Lang)
-			rightCol = append(rightCol, m.Theme.Badge.Render(ClampLine(m.tr("ui.launch.tab_scenario"), rightW)))
-			for i, sc := range scs {
-				cur := "  "
-				st := m.Theme.Value
-				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
-					cur = "> "
-					st = m.Theme.Selected
-				}
-				relY := len(rightCol)
-				rightCol = append(rightCol, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), rightW)))
-				rScenHits = append(rScenHits, scenarioHitSpec{hit: boxHit{x: 0, relY: relY, w: rightW}, idx: i})
-				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
-					rightCol = append(rightCol, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, rightW)))
-				}
-			}
+			rightCol, rScenHits = buildScenarioLines(rightW)
 		} else {
 			rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped = buildSandboxLines(rightW, m.LaunchMode == sim.LaunchModeCustomBirth, maxCityRows)
 		}
@@ -536,24 +542,13 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				})
 			}
 		} else if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
-			scs := m.client().QueryScenarios(m.Lang)
-			lines = append(lines, m.Theme.Badge.Render(ClampLine(m.tr("ui.launch.tab_scenario"), innerW)))
-			for i, sc := range scs {
-				cur := "  "
-				st := m.Theme.Value
-				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
-					cur = "> "
-					st = m.Theme.Selected
-				}
-				relY := len(lines)
-				lines = append(lines, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), innerW)))
+			scenLines, sHits := buildScenarioLines(innerW)
+			lines = append(lines, scenLines...)
+			for _, sh := range sHits {
 				scenarioHits = append(scenarioHits, scenarioHitSpec{
-					hit: boxHit{x: 0, relY: relY, w: innerW},
-					idx: i,
+					hit: boxHit{x: 0, relY: baseY + sh.hit.relY, w: innerW},
+					idx: sh.idx,
 				})
-				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
-					lines = append(lines, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, innerW)))
-				}
 			}
 		} else {
 			extra := 1
