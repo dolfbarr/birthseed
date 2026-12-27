@@ -2,8 +2,10 @@ package sim
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"birthseed/internal/kernel"
@@ -62,7 +64,7 @@ func ReplayTimelineFromArchive(
 	for fresh.State.Clock.Tick < meta.HeadTick {
 		for cmdIdx < len(cmds) && cmds[cmdIdx].Tick <= fresh.State.Clock.Tick {
 			if cmds[cmdIdx].Tick >= kfTick && cmds[cmdIdx].Type != "advance" {
-				if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
+				if err := fresh.ApplyLoggedCommand(cmds[cmdIdx]); err != nil {
 					return nil, TimelineMeta{}, fmt.Errorf("replay seq %d: %w", cmds[cmdIdx].SeqNo, err)
 				}
 			}
@@ -77,11 +79,17 @@ func ReplayTimelineFromArchive(
 	}
 	for cmdIdx < len(cmds) && cmds[cmdIdx].Tick == meta.HeadTick {
 		if cmds[cmdIdx].Type != "advance" {
-			if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
+			if err := fresh.ApplyLoggedCommand(cmds[cmdIdx]); err != nil {
 				return nil, TimelineMeta{}, fmt.Errorf("replay tail seq %d: %w", cmds[cmdIdx].SeqNo, err)
 			}
 		}
 		cmdIdx++
+	}
+	if strings.TrimSpace(meta.LaunchOptionsJSON) != "" {
+		var restored LaunchOptions
+		if uErr := json.Unmarshal([]byte(meta.LaunchOptionsJSON), &restored); uErr == nil {
+			fresh.SetLaunchOptions(restored)
+		}
 	}
 	fresh.AttachTimelineArchive(archive, timelineID)
 	return fresh, meta, nil
@@ -100,28 +108,40 @@ func PersistInitialTimeline(
 	if archive == nil || eng == nil || eng.State == nil {
 		return nil
 	}
+	if eng.State.IronmanMode {
+		opts.Ironman = true
+	}
+	if opts.StorytellerPreset == "" && eng.State.StorytellerPreset != "" {
+		opts.StorytellerPreset = eng.State.StorytellerPreset
+	}
+	launchJSON, err := json.Marshal(opts)
+	if err != nil {
+		return fmt.Errorf("marshal launch options: %w", err)
+	}
 	snap, err := eng.EncodeSnapshot()
 	if err != nil {
 		return fmt.Errorf("encode initial snapshot: %w", err)
 	}
 	meta := TimelineMeta{
-		ID:               id,
-		Name:             name,
-		Seed:             eng.State.Seed,
-		PackSimHash:      eng.Bundle.SimPackHash(),
-		Packs:            eng.Bundle.Order,
-		HeadTick:         eng.State.Clock.Tick,
-		HeadSeq:          headSeq,
-		HeadChronSeq:     eng.State.ChronSeqCounter,
-		CreatedAt:        time.Now().UTC().Unix(),
-		IsIronman:        eng.State.IronmanMode,
-		ScenarioID:       opts.ScenarioID,
-		QuickStartPreset: opts.QuickStartPreset,
-		WorldEpochYear:   eng.State.Clock.Calendar.StartYear,
+		ID:                id,
+		Name:              name,
+		Seed:              eng.State.Seed,
+		PackSimHash:       eng.Bundle.SimPackHash(),
+		Packs:             eng.Bundle.Order,
+		HeadTick:          eng.State.Clock.Tick,
+		HeadSeq:           headSeq,
+		HeadChronSeq:      eng.State.ChronSeqCounter,
+		CreatedAt:         time.Now().UTC().Unix(),
+		IsIronman:         eng.State.IronmanMode,
+		ScenarioID:        opts.ScenarioID,
+		QuickStartPreset:  opts.QuickStartPreset,
+		WorldEpochYear:    eng.State.Clock.Calendar.StartYear,
+		LaunchOptionsJSON: string(launchJSON),
 	}
 	if err := archive.CreateTimeline(ctx, meta, snap); err != nil {
 		return err
 	}
+	eng.SetLaunchOptions(opts)
 	eng.AttachTimelineArchive(archive, id)
 	return nil
 }

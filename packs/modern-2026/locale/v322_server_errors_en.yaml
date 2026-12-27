@@ -1,0 +1,59 @@
+# Birthseed v3.2.2: Localized Server RPC & Planned Queue Errors (EN)
+strings:
+  # Server RPC validation & protocol errors (QA-08, QA-32, QA-34, UX-P0-10)
+  modern.err.server.parse_error:
+    text: "Invalid request format."
+  modern.err.server.invalid_request:
+    text: "Malformed RPC request."
+  modern.err.server.method_not_found:
+    text: "Requested operation is not supported."
+  modern.err.server.code_required:
+    text: "A challenge code is required."
+  modern.err.server.unsupported_language:
+    text: "The requested language is not supported."
+  modern.err.server.archive_not_configured:
+    text: "Save storage is unavailable in this session."
+  modern.err.server.timeline_id_required:
+    text: "Select a saved timeline first."
+  modern.err.server.timeline_name_required:
+    text: "Enter a name for the timeline."
+  modern.err.server.timeline_not_found:
+    text: "The selected timeline could not be found."
+  modern.err.server.cannot_delete_active_timeline:
+    text: "Switch to another timeline before deleting the active one."
+  modern.err.server.ironman_fork_forbidden:
+    text: "Ironman timelines cannot be forked."
+  modern.err.server.fork_parent_mismatch:
+    text: "You can only fork the currently active timeline."
+  modern.err.server.diff_branches_required:
+    text: "Select two timelines to compare."
+  modern.err.server.engine_not_initialized:
+    text: "Simulation is not initialized yet."
+  modern.err.server.command_type_required:
+    text: "Select an action first."
+  modern.err.server.command_envelope_required:
+    text: "Invalid or incomplete action request."
+  modern.err.server.timeline_mismatch:
+    text: "Request does not match the active timeline. Resync and try again."
+  modern.err.server.seq_mismatch:
+    text: "Timeline state changed before this request ran. Refresh and try again."
+  modern.err.server.planned_action_id_required:
+    text: "Select a queued action first."
+  modern.err.server.preset_name_required:
+    text: "Enter a name for the character preset."
+  modern.err.server.preset_id_required:
+    text: "Select a character preset first."
+  modern.err.server.replay_command_cap:
+    text: "Replay command count exceeds maximum allowed limit."
+  modern.err.server.replay_tick_cap:
+    text: "Replay ticks exceed maximum allowed limit."
+
+  # Planned action queue bounds & conflict errors (QA-11)
+  modern.err.cmd.planned_queue_full:
+    text: "Planned action queue is full (maximum 16 actions)."
+  modern.err.cmd.planned_action_duplicate:
+    text: "A matching or conflicting action is already queued for this month."
+  modern.err.cmd.planned_action_immediate_only:
+    text: "This action executes immediately and cannot be queued."
+  modern.err.cmd.planned_action_not_found:
+    text: "Queued action was not found."

@@ -207,7 +207,9 @@ func (s *Server) handleReplayExportLocked(ctx context.Context, params json.RawMe
 			return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 		}
 		if tlID == s.activeTimelineID {
-			bundle.Launch = s.activeLaunchOpts
+			if meta, mErr := s.archive.GetTimeline(ctx, tlID); mErr == nil && strings.TrimSpace(meta.LaunchOptionsJSON) == "" {
+				bundle.Launch = s.activeLaunchOpts
+			}
 		}
 		return map[string]any{
 			"timeline_id": tlID,
@@ -230,12 +232,15 @@ func (s *Server) handleReplayExportLocked(ctx context.Context, params json.RawMe
 	}, nil, nil
 }
 
-func (s *Server) handleReplayVerifyLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+func (s *Server) handleReplayVerify(params json.RawMessage) (any, *wire.RPCError) {
 	var req struct {
 		Bundle sim.ReplayBundle `json:"bundle"`
 	}
 	if err := json.Unmarshal(params, &req); err != nil {
-		return nil, s.rpcError(wire.CodeInvalidParams, err), nil
+		s.mu.Lock()
+		rpcErr := s.rpcError(wire.CodeInvalidParams, err)
+		s.mu.Unlock()
+		return nil, rpcErr
 	}
 	if req.Bundle.FormatVersion == 0 {
 		// Support passing raw ReplayBundle directly without outer {"bundle": ...} wrapper.
@@ -245,26 +250,71 @@ func (s *Server) handleReplayVerifyLocked(params json.RawMessage) (any, *wire.RP
 		}
 	}
 	if len(req.Bundle.Commands) > MaxReplayVerifyCommands {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "replay command count exceeds maximum allowed bound"}, nil
+		s.mu.Lock()
+		rpcErr := s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.replay_command_cap", nil)
+		s.mu.Unlock()
+		return nil, rpcErr
 	}
-	var totalTicks int64
+	if req.Bundle.TargetTick < 0 || int64(req.Bundle.TargetTick) > MaxReplayVerifyTicks {
+		s.mu.Lock()
+		rpcErr := s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.replay_tick_cap", nil)
+		s.mu.Unlock()
+		return nil, rpcErr
+	}
+	var (
+		totalTicks int64
+		prevTick   int64
+	)
 	for _, cmd := range req.Bundle.Commands {
+		cmdTick := int64(cmd.Tick)
+		if cmdTick < 0 || cmdTick > MaxReplayVerifyTicks || cmd.TicksAdvance > MaxReplayVerifyTicks {
+			s.mu.Lock()
+			rpcErr := s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.replay_tick_cap", nil)
+			s.mu.Unlock()
+			return nil, rpcErr
+		}
+		if cmdTick > prevTick {
+			totalTicks += cmdTick - prevTick
+			prevTick = cmdTick
+		}
 		if cmd.TicksAdvance > 0 {
 			totalTicks += cmd.TicksAdvance
+			prevTick += cmd.TicksAdvance
 		} else if cmd.Envelope.Type == "advance" && len(cmd.Envelope.Payload) > 0 {
 			var ap struct {
 				Ticks int64 `json:"ticks"`
 			}
 			if json.Unmarshal(cmd.Envelope.Payload, &ap) == nil && ap.Ticks > 0 {
 				totalTicks += ap.Ticks
+				prevTick += ap.Ticks
 			}
 		}
-		if totalTicks > MaxReplayVerifyTicks {
-			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "replay total ticks exceed maximum allowed bound"}, nil
+		if totalTicks > MaxReplayVerifyTicks || prevTick > MaxReplayVerifyTicks {
+			s.mu.Lock()
+			rpcErr := s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.replay_tick_cap", nil)
+			s.mu.Unlock()
+			return nil, rpcErr
 		}
 	}
-	rep, _ := sim.VerifyReplay(req.Bundle, s.cfg.PackConfig)
-	return rep, nil, nil
+	if int64(req.Bundle.TargetTick) > prevTick {
+		totalTicks += int64(req.Bundle.TargetTick) - prevTick
+		if totalTicks > MaxReplayVerifyTicks {
+			s.mu.Lock()
+			rpcErr := s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.replay_tick_cap", nil)
+			s.mu.Unlock()
+			return nil, rpcErr
+		}
+	}
+
+	// Snapshot immutable pack config under lock, then execute CPU-heavy replay verification unlocked (QA-32).
+	s.mu.Lock()
+	packCfg := s.cfg.PackConfig
+	packCfg.PackDirs = slices.Clone(packCfg.PackDirs)
+	packCfg.PackIDs = slices.Clone(packCfg.PackIDs)
+	s.mu.Unlock()
+
+	rep, _ := sim.VerifyReplay(req.Bundle, packCfg)
+	return rep, nil
 }
 
 func (s *Server) handleMetaLicensesLocked() (any, *wire.RPCError, *wire.RPCNotification) {
