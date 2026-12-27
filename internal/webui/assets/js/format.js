@@ -537,12 +537,27 @@ export function setButtonLoading(btn, loading) {
     if (btn.dataset && btn.dataset.bsLoading === '1') return;
     if (btn.dataset) btn.dataset.bsLoading = '1';
     btn.disabled = true;
-    if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-busy', 'true');
+    if (typeof btn.setAttribute === 'function') {
+      btn.setAttribute('aria-busy', 'true');
+      if (typeof btn.getAttribute === 'function' && !btn.getAttribute('aria-label')) {
+        const txt = String(btn.textContent || '').trim();
+        if (txt) {
+          btn.setAttribute('aria-label', txt);
+          if (btn.dataset) btn.dataset.bsAutoAriaLabel = '1';
+        }
+      }
+    }
     if (btn.classList) btn.classList.add('is-loading');
   } else {
     if (btn.dataset) delete btn.dataset.bsLoading;
     btn.disabled = false;
-    if (typeof btn.removeAttribute === 'function') btn.removeAttribute('aria-busy');
+    if (typeof btn.removeAttribute === 'function') {
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset && btn.dataset.bsAutoAriaLabel === '1') {
+        btn.removeAttribute('aria-label');
+        delete btn.dataset.bsAutoAriaLabel;
+      }
+    }
     if (btn.classList) btn.classList.remove('is-loading');
   }
 }

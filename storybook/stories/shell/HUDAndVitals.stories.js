@@ -121,8 +121,8 @@ export const VitalsInspectorModal = {
 
     const html = `
       <div class="sb-demo-box sb-stack">
-        <div class="sub-nav">
-          ${tabs.map(([id, lbl]) => `<button class="sub-btn${id === vitalsTab ? ' active' : ''}" data-vitals-tab="${id}" type="button">${lbl}</button>`).join('')}
+        <div class="sub-nav" role="tablist" aria-label="${ru ? 'Разделы показателей' : 'Vitals Sections'}">
+          ${tabs.map(([id, lbl]) => `<button class="sub-btn${id === vitalsTab ? ' active' : ''}" data-vitals-tab="${id}" role="tab" aria-selected="${id === vitalsTab ? 'true' : 'false'}" type="button">${lbl}</button>`).join('')}
         </div>
         <div id="vitals-modal-body"></div>
       </div>`;

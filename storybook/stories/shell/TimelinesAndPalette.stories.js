@@ -120,8 +120,8 @@ export const TimelinesDiffAndShortcuts = {
           <div class="sb-section-label">${ru ? 'Ветки и сравнение (renderTimelines + renderTimelineDiff)' : 'Timelines & Diff'}</div>
           <div id="timeline-modal-list"></div>
           <div class="sb-row">
-            <select id="diff-branch-a" class="text-input"></select>
-            <select id="diff-branch-b" class="text-input"></select>
+            <select id="diff-branch-a" class="text-input" aria-label="${ru ? 'Ветка A' : 'Branch A'}"></select>
+            <select id="diff-branch-b" class="text-input" aria-label="${ru ? 'Ветка B' : 'Branch B'}"></select>
           </div>
           <div id="timeline-diff-result"></div>
         </div>

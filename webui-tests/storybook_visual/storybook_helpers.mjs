@@ -4,7 +4,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const STORYBOOK_STATIC_DIR = path.resolve(__dirname, '../../storybook/storybook-static');
+
+/**
+ * Resolves the Storybook static output directory, honoring BIRTHSEED_STORYBOOK_DIR
+ * (e.g. for cross-version golden baseline captures) and falling back to ../storybook/storybook-static.
+ * @returns {string}
+ */
+export function resolveStorybookStaticDir() {
+  const envDir = (process.env.BIRTHSEED_STORYBOOK_DIR || '').trim();
+  return envDir ? path.resolve(envDir) : path.resolve(__dirname, '../../storybook/storybook-static');
+}
+
+export const STORYBOOK_STATIC_DIR = resolveStorybookStaticDir();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -23,7 +34,8 @@ const MIME_TYPES = {
  * @returns {Array<{id: string, title: string, name: string, importPath?: string}>}
  */
 export function loadBuiltStories() {
-  const indexPath = path.join(STORYBOOK_STATIC_DIR, 'index.json');
+  const staticDir = resolveStorybookStaticDir();
+  const indexPath = path.join(staticDir, 'index.json');
   if (!fs.existsSync(indexPath)) {
     throw new Error(
       `Storybook static bundle not found at ${indexPath}. Run "npm --prefix storybook run build-storybook" (or "make storybook-build") first.`,
@@ -38,7 +50,7 @@ export function loadBuiltStories() {
 
 /**
  * Resolves a live Storybook base URL: either BIRTHSEED_STORYBOOK_URL or an in-process
- * static HTTP server bound to 127.0.0.1:0 serving ../storybook/storybook-static.
+ * static HTTP server bound to 127.0.0.1:0 serving BIRTHSEED_STORYBOOK_DIR / ../storybook/storybook-static.
  * @returns {Promise<{url: string, close: () => Promise<void>}>}
  */
 export async function ensureStorybookServer() {
@@ -47,7 +59,8 @@ export async function ensureStorybookServer() {
     return { url: externalUrl, close: async () => {} };
   }
 
-  const indexPath = path.join(STORYBOOK_STATIC_DIR, 'index.json');
+  const staticDir = resolveStorybookStaticDir();
+  const indexPath = path.join(staticDir, 'index.json');
   if (!fs.existsSync(indexPath)) {
     throw new Error(
       `Storybook static bundle not found at ${indexPath}. Run "npm --prefix storybook run build-storybook" (or "make storybook-build") first.`,
@@ -58,12 +71,17 @@ export async function ensureStorybookServer() {
     const server = http.createServer((req, res) => {
       const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
       const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fullPath = path.resolve(STORYBOOK_STATIC_DIR, rel);
+      const fullPath = path.resolve(staticDir, rel);
       if (
-        !fullPath.startsWith(STORYBOOK_STATIC_DIR)
+        !fullPath.startsWith(staticDir)
         || !fs.existsSync(fullPath)
         || fs.statSync(fullPath).isDirectory()
       ) {
+        if (urlPath === '/favicon.ico') {
+          res.writeHead(204);
+          res.end();
+          return;
+        }
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not found');
         return;

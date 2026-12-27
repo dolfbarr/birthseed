@@ -97,9 +97,16 @@ export function button({
   const disAttr = disabled ? ' disabled' : '';
   const titleAttr = resolvedTitle ? ` title="${esc(resolvedTitle)}"` : '';
   const extra = attrs ? ` ${attrs}` : '';
+  const hasAriaLabel = /\baria-label=/.test(extra);
+  const isLoadingBtn = /\bis-loading\b/.test(className || '');
+  const autoAriaLabel = !hasAriaLabel
+    ? (isLoadingBtn ? (resolvedLabel || resolvedTitle) : (variant === 'icon' ? resolvedTitle : ''))
+    : '';
+  const ariaLabelAttr = autoAriaLabel ? ` aria-label="${esc(autoAriaLabel)}"` : '';
+  const ariaBusyAttr = isLoadingBtn && !/\baria-busy=/.test(extra) ? ' aria-busy="true"' : '';
   const ico = iconId ? svgIcon(iconId, variant === 'icon' ? 'ico' : 'ico-xs') : '';
   const lbl = resolvedLabel ? `<span class="cmd-btn-label">${esc(resolvedLabel)}</span>` : '';
-  return `<button type="${esc(type)}" class="${classes.join(' ')}"${idAttr}${disAttr}${titleAttr}${extra}>${ico}${lbl}</button>`;
+  return `<button type="${esc(type)}" class="${classes.join(' ')}"${idAttr}${disAttr}${titleAttr}${ariaLabelAttr}${ariaBusyAttr}${extra}>${ico}${lbl}</button>`;
 }
 
 export function dangerButton(opts = {}) {

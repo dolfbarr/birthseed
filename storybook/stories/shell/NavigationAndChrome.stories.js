@@ -40,12 +40,12 @@ export const TopbarTabsAndSubNav = {
 
         <div class="sb-section-label">Primary Navigation + Single-Row Sub-Nav with .unlock-dot</div>
         <div class="sb-demo-box sb-stack" style="gap: 10px">
-          <nav class="tab-bar" role="tablist">
-            <button class="tab-btn" type="button">${ru ? 'История' : 'Story'}</button>
-            <button class="tab-btn" type="button">${ru ? 'Жизнь' : 'Life'}</button>
-            <button class="tab-btn active" type="button">${ru ? 'Деньги' : 'Money'}<span class="unlock-dot" aria-hidden="true"></span></button>
-            <button class="tab-btn" type="button">${ru ? 'Мир' : 'World'}</button>
-            <button class="tab-btn" type="button">${ru ? 'Люди и власть' : 'People & Power'}<span class="unlock-dot" aria-hidden="true"></span></button>
+          <nav class="tab-bar" role="tablist" aria-label="${ru ? 'Основные разделы' : 'Primary Navigation'}">
+            <button class="tab-btn" role="tab" aria-selected="false" type="button">${ru ? 'История' : 'Story'}</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button">${ru ? 'Жизнь' : 'Life'}</button>
+            <button class="tab-btn active" role="tab" aria-selected="true" type="button">${ru ? 'Деньги' : 'Money'}<span class="unlock-dot" aria-hidden="true"></span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button">${ru ? 'Мир' : 'World'}</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button">${ru ? 'Люди и власть' : 'People & Power'}<span class="unlock-dot" aria-hidden="true"></span></button>
           </nav>
           <div class="sub-nav">
             <button class="sub-btn active" type="button">${ru ? 'Поток и налоги' : 'Cashflow & Tax'}</button>

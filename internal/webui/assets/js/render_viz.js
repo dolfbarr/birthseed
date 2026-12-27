@@ -795,7 +795,7 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
       </div>
       <div class="map-stage">
         <div class="map-hover-pill" id="world-map-hover-pill">${esc(initialHint)}</div>
-        <svg viewBox="${vb.join(' ')}" class="viz-svg-map" id="world-map-svg" role="img" aria-label="${esc(t('sub.map'))}">
+        <svg viewBox="${vb.join(' ')}" class="viz-svg-map" id="world-map-svg" role="group" aria-label="${esc(t('sub.map'))}">
           <path d="${WORLD_GLOBE_OUTLINE}" class="map-ocean" />
           ${graticuleSVG}
           <g class="map-countries-layer">${countryPolysSVG}</g>
@@ -1369,12 +1369,14 @@ export function buildFamilyTreeHTML(treeData) {
         const pidVal = n.entity_id || n.person_id;
         const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
 
+        const accessibleLabel = [n.name || '', subTxt, occOrTrait].filter(Boolean).join(' · ');
+
         nodesSVG.push(`
-          <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(n.name || '')}">
+          <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(accessibleLabel)}">
             <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 24))}</text>
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(subTxt)}</text>
-            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 30))}</text>` : ''}
+            <text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 24))}</text>
+            <text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(subTxt)}</text>
+            ${occOrTrait ? `<text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 30))}</text>` : ''}
           </g>`);
         x += nodeW;
       });
@@ -1517,7 +1519,7 @@ export function buildFamilyTreeHTML(treeData) {
         </div>
       </div>
       <div class="ftree-viewport">
-        <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="img" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="group" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
           <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
           <g class="ftree-edges">${edgesSVG.join('')}</g>
           <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
@@ -2067,8 +2069,8 @@ export function buildVillageDioramaSVG(plots, opts = {}) {
         <rect x="${x}" y="${y}" width="${cellW - 8}" height="${cellH - 10}" rx="8" fill="${eraSky(p.era_band)}" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.2"/>
         ${dwellingGlyph(p.dwelling_style, x, y, strokeCol)}
         ${flower}
-        <text x="${x + 8}" y="${y + 82}" fill="var(--text)" font-size="10.5" font-weight="600">${esc(shortName)}</text>
-        <text x="${x + 8}" y="${y + 95}" fill="var(--muted)" font-size="9">${esc(label)}</text>
+        <text aria-hidden="true" x="${x + 8}" y="${y + 82}" fill="var(--text)" font-size="10.5" font-weight="600">${esc(shortName)}</text>
+        <text aria-hidden="true" x="${x + 8}" y="${y + 95}" fill="var(--muted)" font-size="9">${esc(label)}</text>
       </g>`;
   }).join('');
 
@@ -2078,7 +2080,7 @@ export function buildVillageDioramaSVG(plots, opts = {}) {
         <strong class="card-title">${esc(ru ? 'Деревня прошлых жизней' : 'Village of Past Lives')}</strong>
         <span class="pill pill-accent">${esc(ru ? `Квартал ${page + 1}/${totalPages} · Всего ${totalCount}` : `District ${page + 1}/${totalPages} · ${totalCount} lives`)}</span>
       </div>
-      <svg viewBox="0 0 ${w} ${h}" class="village-svg" role="img" aria-label="${esc(ru ? 'Диорама деревни прошлых жизней' : 'Village of Past Lives Diorama')}">
+      <svg viewBox="0 0 ${w} ${h}" class="village-svg" role="group" aria-label="${esc(ru ? 'Диорама деревни прошлых жизней' : 'Village of Past Lives Diorama')}">
         <rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="var(--canvas)" />
         ${plotsSVG}
       </svg>
