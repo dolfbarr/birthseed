@@ -622,11 +622,14 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, srcDir) {
         for (const tok of cleaned.split(/\s+/)) {
           recordClass(tok.trim(), rel, lineNo);
         }
-        // Extract only THEN/ELSE branch string literals after `?` or `:` inside ${...} (never equality condition strings)
+        // Extract only THEN/ELSE branch string literals after `?` or `:` inside ${...} (never equality condition strings or typed builder option objects)
         const interpRe = /\$\{([^}]*)\}/g;
         let im;
         while ((im = interpRe.exec(cm[1])) !== null) {
-          const expr = im[1];
+          const expr = im[1].trim();
+          if (/^(?:pillClass|btnClass|chronRowClass|barFillClass|toastChipClass|notifItemClass|calloutClass|modalSizeClass)\s*\(/.test(expr)) {
+            continue;
+          }
           const qIdx = expr.indexOf('?');
           if (qIdx === -1) continue;
           const branchPart = expr.slice(qIdx + 1).replace(/(?:===|!==|==|!=)\s*'[^']*'/g, '');

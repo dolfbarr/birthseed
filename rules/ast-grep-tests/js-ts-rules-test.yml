@@ -69,3 +69,13 @@ valid:
 invalid:
   - "// @ts-ignore\nconst x: number = 'bad';"
   - "/* @ts-nocheck */\nexport const y = 1;"
+---
+id: ts-no-tailwind-arbitrary-values
+valid:
+  - "const cls = 'bg-surface border border-border rounded-lg p-4 w-(--size-sidebar)';"
+  - "const html = `<div class=\"grid grid-cols-(--grid-cols-kpi) gap-2-5\"></div>`;"
+  - "const sel = 'input[type=\"range\"]';"
+invalid:
+  - "const cls = 'bg-[#ff00aa] p-4';"
+  - "const cls = 'p-[13px] text-[15px]';"
+  - "const html = `<div class=\"w-[272px] grid-cols-[1fr_2fr]\"></div>`;"
