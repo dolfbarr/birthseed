@@ -765,14 +765,18 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
     } else {
       savesEl.innerHTML = list.slice(0, 4).map((tl) => {
         const isActive = tl.id === state.timelineId;
-        const charName = tl.character_name || localizeTimelineName(tl.name, ru) || tl.id;
+        const rawName = String(tl.name || '').trim();
+        const isGenericTlName = !rawName || /^(main|new life|random life|custom birth|timeline|life|fork)/i.test(rawName) || rawName === tl.id;
+        const tlNameLoc = localizeTimelineName(rawName, ru);
+        const charName = tl.character_name || tlNameLoc || tl.id;
+        const cardTitle = (!isGenericTlName && tlNameLoc) ? tlNameLoc : charName;
         const tlLoc = [tl.city, tl.country].filter(Boolean).join(', ');
         const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
         return `
           <div class="save-card ${isActive ? 'is-active' : ''}">
             <div class="kv-row">
               <div class="main-menu-save-copy">
-                <strong class="pill-trunc" title="${esc(charName)}"><span class="pill-trunc-text">${esc(charName)}</span></strong>
+                <strong class="pill-trunc" title="${esc(cardTitle)}"><span class="pill-trunc-text">${esc(cardTitle)}</span></strong>
                 <div class="muted small-note num">${esc([tlLoc, dateBit, tl.net_worth_display].filter(Boolean).join(' · '))}</div>
               </div>
               ${isActive
@@ -839,9 +843,17 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
 
   body.innerHTML = `<div class="save-card-grid">${filtered.map((tl) => {
     const isActive = tl.id === activeId;
-    const tlNameLoc = localizeTimelineName(tl.name, ru);
+    const rawName = String(tl.name || '').trim();
+    const isGenericTlName = !rawName || /^(main|new life|random life|custom birth|timeline|life|fork)/i.test(rawName) || rawName === tl.id;
+    const tlNameLoc = localizeTimelineName(rawName, ru);
     const charName = tl.character_name || tlNameLoc || tl.id;
+    const cardTitle = (!isGenericTlName && tlNameLoc) ? tlNameLoc : charName;
     const loc = [tl.city, tl.country].filter(Boolean).join(', ');
+    const subParts = [];
+    if (cardTitle !== charName && tl.character_name) subParts.push(tl.character_name);
+    if (loc) subParts.push(loc);
+    else if (tlNameLoc && tlNameLoc !== cardTitle) subParts.push(tlNameLoc);
+    const subLine = subParts.join(' · ') || '—';
     const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
     const kindRu = {
       manual: 'Вручную',
@@ -863,14 +875,14 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
       <div class="save-card ${isActive ? 'is-active' : ''}">
         <div class="section-header-row">
           <div class="footer-btn-group">
-            <strong class="pill-trunc" title="${esc(charName)}"><span class="pill-trunc-text">${esc(charName)}</span></strong>
+            <strong class="pill-trunc" title="${esc(cardTitle)}"><span class="pill-trunc-text">${esc(cardTitle)}</span></strong>
             ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
             ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
           </div>
           <span class="num pos bold">${esc(tl.net_worth_display || '')}</span>
         </div>
         <div class="kv-row small-note muted">
-          <span>${esc(loc || (tlNameLoc && tlNameLoc !== charName ? tlNameLoc : '—'))}</span>
+          <span>${esc(subLine)}</span>
           <span class="num">${esc(dateBit)}</span>
         </div>
         <div class="action-row divider-top">

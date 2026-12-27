@@ -454,7 +454,7 @@ test.describe('v3.1.1 Full Cradle-to-Grave Live Desktop Playthroughs (Main Menu 
 
     // 2. Age 0 Birth: verify infant progressive disclosure & click a real infant focus
     await auditPlaythroughScreen(page, 'pt1_03_age0_birth_ru', findings, { lang: 'ru' });
-    const firstFocus = page.locator('#focus-card .focus-card-btn').first();
+    const firstFocus = page.locator('#focus-card .focus-card-btn:visible:not([disabled])').first();
     if (await firstFocus.isVisible().catch(() => false)) {
       await firstFocus.click();
       await page.waitForTimeout(150);

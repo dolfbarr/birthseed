@@ -126,6 +126,9 @@ export function renderHUDAndDossier(ov, pf) {
   document.querySelectorAll('.focus-pill').forEach((btn) => {
     const fKey = btn.dataset.focus;
     btn.classList.toggle('active', fKey === ov.focus);
+    const lockedAge16 = fKey === 'grind_career' && age < 16;
+    btn.disabled = lockedAge16;
+    btn.classList.toggle('hidden', lockedAge16);
     const lblKey = isEarlyChild
       ? `focus.early.${fKey}`
       : (isYouth ? `focus.youth.${fKey}` : `focus.${fKey}`);
