@@ -1,48 +1,26 @@
-/* Health & Clinical Care View + Custom Goal & Routine Modals */
-
 import { $, state } from '../state.js';
 import { esc, formatMoney, renderSkeleton } from '../format.js';
-import { t, icon, humanizeEnum, infoTip } from '../i18n_ui.js';
-import {
-  infoPopover,
-  confirmDialog,
-  gatedActionButton,
-  lockedAction,
-  emptyState,
-  resolveText,
-  ensureModalDialog,
-  submitModalCommand,
-} from '../ui_kit.js';
-import {
-  GOAL_METRIC_SPECS,
-  isMedicalSubscription,
-  getAvailabilityMap,
-  isExplicitlyAvailable,
-  canMountInteractiveDialog,
-  ensureDialogHost,
-  normalizeRoutineScore,
-  routineTierLabels,
-} from './profile_shared.js';
-
-// Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72 / V32-UI-05 / V32-UI-06)
+import { icon, t } from '../i18n_ui.js';
+import { emptyState, gatedActionButton, infoPopover, lockedAction, resolveText, submitModalCommand } from '../ui_kit.js';
+import { GOAL_METRIC_SPECS, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, isMedicalSubscription, normalizeRoutineScore, routineTierLabels } from './profile_shared.js';
+// internal/webui/src/panels/profile_health.ts
 export function openCustomGoalModal(onApply, lang = state.lang) {
-  const dlg = $('dlg-custom-goal');
-  const body = $('custom-goal-modal-body');
-  const foot = $('custom-goal-modal-foot');
-  const titleEl = $('dlg-custom-goal-title');
-  if (!dlg || !body) return;
-  const ru = lang === 'ru';
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const activeCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-  const unitForSpec = (s) => (s.id === 'savings_usd' || s.id === 'net_worth_usd'
-    ? (ru ? `${activeCcy} (в экв. USD)` : `${activeCcy} (USD equiv.)`)
-    : (ru ? s.unitRu : s.unitEn));
-  const firstSpec = GOAL_METRIC_SPECS[0];
-  if (titleEl) titleEl.textContent = ru ? 'Новая личная цель' : 'Add Custom Goal';
-  const footBtnsHTML = `
+	const dlg = $('dlg-custom-goal');
+	const body = $('custom-goal-modal-body');
+	const foot = $('custom-goal-modal-foot');
+	const titleEl = $('dlg-custom-goal-title');
+	if (!dlg || !body) return;
+	const ru = lang === 'ru';
+	const ov = state.bundle && state.bundle.overview || {};
+	const cashLocal = ov.cash_local;
+	const activeCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	const unitForSpec = (s) => s.id === 'savings_usd' || s.id === 'net_worth_usd' ? ru ? `${activeCcy} (в экв. USD)` : `${activeCcy} (USD equiv.)` : ru ? s.unitRu : s.unitEn;
+	const firstSpec = GOAL_METRIC_SPECS[0];
+	if (titleEl) titleEl.textContent = ru ? 'Новая личная цель' : 'Add Custom Goal';
+	const footBtnsHTML = `
       <button class="cmd-btn" data-close="dlg-custom-goal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-modal-goal-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить цель' : 'Save Goal')}</button>`;
-  body.innerHTML = `
+	body.innerHTML = `
     <div id="custom-goal-error" class="modal-inline-error hidden" role="alert"></div>
     <label class="field-label" for="modal-goal-title"><span>${esc(ru ? 'Название цели' : 'Goal Name')}</span>
       <input id="modal-goal-title" class="text-input" type="text" maxlength="80" placeholder="${esc(ru ? 'Напр. Финансовая подушка…' : 'e.g. Reach €150,000 Net Worth…')}">
@@ -56,56 +34,51 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
       <input id="modal-goal-target" class="text-input" type="number" min="${firstSpec.min}" max="${firstSpec.max}" value="${firstSpec.def}" placeholder="${esc(ru ? firstSpec.phRu : firstSpec.phEn)}">
     </label>
     ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${footBtnsHTML}</div>`}`;
-  if (foot) foot.innerHTML = footBtnsHTML;
-  const footScope = foot || body;
-
-  footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-  const metricSel = body.querySelector('#modal-goal-metric');
-  const targetInp = body.querySelector('#modal-goal-target');
-  const targetLbl = body.querySelector('#modal-goal-target-lbl');
-  if (metricSel && targetInp && targetLbl) {
-    metricSel.addEventListener('change', () => {
-      const spec = GOAL_METRIC_SPECS.find((s) => s.id === metricSel.value) || firstSpec;
-      targetLbl.textContent = ru ? `Целевое значение · ${unitForSpec(spec)}` : `Target Value · ${unitForSpec(spec)}`;
-      targetInp.min = String(spec.min);
-      targetInp.max = String(spec.max);
-      targetInp.value = String(spec.def);
-      targetInp.placeholder = ru ? spec.phRu : spec.phEn;
-    });
-  }
-  const saveBtn = footScope.querySelector('#btn-modal-goal-save');
-  const errEl = body.querySelector('#custom-goal-error');
-  if (saveBtn) {
-    saveBtn.addEventListener('click', () => {
-      const title = ((body.querySelector('#modal-goal-title') || {}).value || '').trim();
-      const metric = (body.querySelector('#modal-goal-metric') || {}).value || 'savings_usd';
-      const spec = GOAL_METRIC_SPECS.find((s) => s.id === metric) || firstSpec;
-      const target = Number((body.querySelector('#modal-goal-target') || {}).value || spec.def);
-      const finalTitle = title || (ru ? `${spec.ru}: ${target}` : `${spec.en}: ${target}`);
-      submitModalCommand(dlg, onApply, 'add_custom_goal', { title: finalTitle, metric_kind: metric, target_value: Math.max(1, target) }, { errorEl: errEl, submitBtn: saveBtn });
-    });
-  }
-  if (!dlg.open) dlg.showModal();
+	if (foot) foot.innerHTML = footBtnsHTML;
+	const footScope = foot || body;
+	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	const metricSel = body.querySelector('#modal-goal-metric');
+	const targetInp = body.querySelector('#modal-goal-target');
+	const targetLbl = body.querySelector('#modal-goal-target-lbl');
+	if (metricSel && targetInp && targetLbl) metricSel.addEventListener('change', () => {
+		const spec = GOAL_METRIC_SPECS.find((s) => s.id === metricSel.value) || firstSpec;
+		targetLbl.textContent = ru ? `Целевое значение · ${unitForSpec(spec)}` : `Target Value · ${unitForSpec(spec)}`;
+		targetInp.min = String(spec.min);
+		targetInp.max = String(spec.max);
+		targetInp.value = String(spec.def);
+		targetInp.placeholder = ru ? spec.phRu : spec.phEn;
+	});
+	const saveBtn = footScope.querySelector('#btn-modal-goal-save');
+	const errEl = body.querySelector('#custom-goal-error');
+	if (saveBtn) saveBtn.addEventListener('click', () => {
+		const titleInput = body.querySelector('#modal-goal-title');
+		const title = (titleInput ? titleInput.value : '').trim();
+		const metric = metricSel && metricSel.value || 'savings_usd';
+		const spec = GOAL_METRIC_SPECS.find((s) => s.id === metric) || firstSpec;
+		const target = Number(targetInp && targetInp.value || spec.def);
+		const finalTitle = title || (ru ? `${spec.ru}: ${target}` : `${spec.en}: ${target}`);
+		if (onApply) submitModalCommand(dlg, onApply, 'add_custom_goal', {
+			title: finalTitle,
+			metric_kind: metric,
+			target_value: Math.max(1, target)
+		}, {
+			errorEl: errEl,
+			submitBtn: saveBtn
+		});
+	});
+	if (!dlg.open) dlg.showModal();
 }
-
-// Display-First Sleep & Diet Routine Modal (PT-06 / PT-51: canonical 0..100 integer scores 50/80/95!)
 export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
-  const ru = lang === 'ru';
-  const host = ensureDialogHost(
-    'dlg-routine-habits',
-    ru ? 'Режим сна и питания' : 'Sleep & Diet Routine',
-    'modal-narrow',
-  );
-  if (!host) return;
-  const { dlg, body } = host;
-  const curSleep = normalizeRoutineScore(idMeta && (idMeta.sleep_quality ?? (idMeta.routine_habits && idMeta.routine_habits.sleep_quality)), 80);
-  const curDiet = normalizeRoutineScore(idMeta && (idMeta.diet_quality ?? (idMeta.routine_habits && idMeta.routine_habits.diet_quality)), 80);
-
-  body.innerHTML = `
+	const ru = lang === 'ru';
+	const host = ensureDialogHost('dlg-routine-habits', ru ? 'Режим сна и питания' : 'Sleep & Diet Routine', 'modal-narrow');
+	if (!host) return;
+	const { dlg, body } = host;
+	const routineHabits = idMeta && idMeta.routine_habits;
+	const curSleep = normalizeRoutineScore(idMeta && (idMeta.sleep_quality ?? (routineHabits && routineHabits.sleep_quality)), 80);
+	const curDiet = normalizeRoutineScore(idMeta && (idMeta.diet_quality ?? (routineHabits && routineHabits.diet_quality)), 80);
+	body.innerHTML = `
     <div id="routine-habits-error" class="modal-inline-error hidden" role="alert"></div>
-    <div class="muted small-note">${esc(ru
-      ? 'Сон и питание снижают риск хронических болезней, замедляют биовозраст и ускоряют обучение и рост хобби (месячную нагрузку не увеличивают).'
-      : 'Sleep and diet lower chronic disease risk, slow bio-age wear, and boost learning & hobby speed (zero monthly load penalty).')}</div>
+    <div class="muted small-note">${esc(ru ? 'Сон и питание снижают риск хронических болезней, замедляют биовозраст и ускоряют обучение и рост хобби (месячную нагрузку не увеличивают).' : 'Sleep and diet lower chronic disease risk, slow bio-age wear, and boost learning & hobby speed (zero monthly load penalty).')}</div>
     <label class="field-label" for="health-sleep-sel"><span>${esc(ru ? 'Сон' : 'Sleep Routine')}</span>
       <select id="health-sleep-sel" class="select-input">
         <option value="50" ${curSleep === 50 ? 'selected' : ''}>${esc(ru ? 'Средний (50/100)' : 'Moderate (50/100)')}</option>
@@ -124,235 +97,188 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
       <button class="cmd-btn" data-close="dlg-routine-habits" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-save-routine-habits" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить режим' : 'Save Routine')}</button>
     </div>`;
-
-  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-  const saveBtn = body.querySelector('#btn-save-routine-habits');
-  const errEl = body.querySelector('#routine-habits-error');
-  if (saveBtn) {
-    saveBtn.addEventListener('click', () => {
-      const sleep_quality = normalizeRoutineScore((body.querySelector('#health-sleep-sel') || {}).value, 80);
-      const diet_quality = normalizeRoutineScore((body.querySelector('#health-diet-sel') || {}).value, 80);
-      submitModalCommand(dlg, onApply, 'update_routine_habits', { sleep_quality, diet_quality }, { errorEl: errEl, submitBtn: saveBtn });
-    });
-  }
-  if (!dlg.open) dlg.showModal();
+	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	const saveBtn = body.querySelector('#btn-save-routine-habits');
+	const errEl = body.querySelector('#routine-habits-error');
+	if (saveBtn) saveBtn.addEventListener('click', () => {
+		const sleepSel = body.querySelector('#health-sleep-sel');
+		const dietSel = body.querySelector('#health-diet-sel');
+		const sleep_quality = normalizeRoutineScore(sleepSel && sleepSel.value, 80);
+		const diet_quality = normalizeRoutineScore(dietSel && dietSel.value, 80);
+		if (onApply) submitModalCommand(dlg, onApply, 'update_routine_habits', {
+			sleep_quality,
+			diet_quality
+		}, {
+			errorEl: errEl,
+			submitBtn: saveBtn
+		});
+	});
+	if (!dlg.open) dlg.showModal();
 }
-
-// A. Dedicated Health & Clinical Care Panel (UP-66 / UP-57 / PT-06 / PT-07 / PT-40 / PT-51 / SYS-02 / SYS-03)
 export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
-  if (!wrap) return;
-  const ru = (extra.lang || state.lang) === 'ru';
-  if (!idData && !subsData) {
-    wrap.innerHTML = renderSkeleton('cards');
-    return;
-  }
-  const idMeta = (idData && idData.meta) || {};
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const vs = (state.bundle && state.bundle.vital_status) || {};
-  const availMap = getAvailabilityMap(extra);
-  const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
-  const hp = Math.round(Number(ov.health ?? idMeta.health ?? 85));
-  const bioAge = Number(vs.bio_age ?? idMeta.biological_age ?? age ?? 0);
-  const bioDelta = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
-  const bioCls = bioDelta <= 0 ? 'pos' : bioDelta >= 4 ? 'neg' : 'warn';
-  const habits = Array.isArray(idMeta.habits) ? idMeta.habits : [];
-  const subs = (subsData && Array.isArray(subsData.items)) ? subsData.items : [];
-  // PT-07 / SYS-03: Strict medical-only subscription filtering (zero housing/transit/tax-lawyer/gym leaks!)
-  const activeMedicalPlans = subs.filter((s) => s.group === 'active' && isMedicalSubscription(s));
-  const catMedicalPlans = subs.filter((s) => s.group === 'catalog' && isMedicalSubscription(s) && !s.owned);
-  const hcRegime = resolveText((subsData && subsData.meta && subsData.meta.healthcare_regime) || '', ru ? 'Стандарт' : 'Standard');
-
-  const hpStatusLabel = hp >= 80
-    ? (ru ? 'Отличное' : 'Optimal')
-    : hp >= 55
-      ? (ru ? 'Стабильное' : 'Stable')
-      : (ru ? 'Требует внимания' : 'Needs Care');
-
-  const { sleepLabel, dietLabel } = routineTierLabels(
-    idMeta.sleep_quality ?? (idMeta.routine_habits && idMeta.routine_habits.sleep_quality),
-    idMeta.diet_quality ?? (idMeta.routine_habits && idMeta.routine_habits.diet_quality),
-    ru,
-  );
-
-  // Live condition & state inference for deep zero-error gating (PT-06 / PT-40)
-  const conditions = [
-    ...(Array.isArray(idMeta.conditions) ? idMeta.conditions : []),
-    ...(Array.isArray(vs.conditions) ? vs.conditions : []),
-  ];
-  const condStr = conditions.map((c) => resolveText(c && (c.id || c.kind || c.name || c), '').toLowerCase()).join(' ');
-  const hasDisability = Boolean(
-    (Array.isArray(idMeta.disabilities) && idMeta.disabilities.length > 0)
-    || idMeta.has_disability
-    || idMeta.disability_id
-    || /autis|adhd|dyslex|deaf|blind|mobility|disab|neurodiv/.test(condStr)
-    || isExplicitlyAvailable('request_accommodation', availMap),
-  );
-  const hasPsychCondition = Boolean(
-    vs.chronic_burnout
-    || idMeta.has_psych_condition
-    || idMeta.psych_med_active
-    || /depress|burnout|ptsd|anxiety|bipolar|panic/.test(condStr)
-    || isExplicitlyAvailable('toggle_psych_med', availMap),
-  );
-  const canToggleHRT = Boolean(
-    idMeta.can_toggle_hrt
-    || idMeta.hrt_active
-    || isExplicitlyAvailable('toggle_hrt', availMap),
-  );
-  const onSabbatical = Boolean(
-    ov.on_sabbatical
-    || idMeta.on_sabbatical
-    || vs.on_sabbatical
-    || isExplicitlyAvailable('end_sabbatical_early', availMap),
-  );
-  const hasToxicPeer = Boolean(
-    idMeta.has_toxic_peer
-    || ov.has_toxic_peer
-    || isExplicitlyAvailable('distance_peer', availMap),
-  );
-
-  const psychMedActive = Boolean(idMeta.psych_med_active || ov.psych_med_active || vs.psych_med_active);
-  const bioSex = String(idMeta.bio_sex_id || ov.biological_sex || '').toLowerCase();
-  const heavySmoker = habits.some((h) => /smok/i.test(String((h && (h.kind || h.id)) || '')) && /depend|heavy|завис/i.test(String((h && (h.stage || h.stage_text)) || '')));
-  const eligibleCancerPrograms = Array.isArray(idMeta.eligible_cancer_screenings)
-    ? idMeta.eligible_cancer_screenings
-    : (() => {
-        const list = [];
-        if (bioSex === 'female') {
-          if (age >= 21 && age <= 65) list.push('cervical_pap');
-          if (age >= 40 && age <= 74) list.push('mammography');
-        }
-        if (bioSex === 'male' && age >= 50 && age <= 72) list.push('psa');
-        if (age >= 45 && age <= 75) list.push('colonoscopy');
-        if (heavySmoker && age >= 50 && age <= 80) list.push('ldct');
-        return list;
-      })();
-  const CANCER_SCREEN_LABELS = {
-    cervical_pap: ru ? 'Онкоскрининг (ПАП-тест)' : 'Cervical Screening (Pap)',
-    mammography: ru ? 'Маммография' : 'Mammography Screening',
-    colonoscopy: ru ? 'Колоноскопия' : 'Colonoscopy Screening',
-    psa: ru ? 'ПСА-скрининг' : 'PSA Prostate Screening',
-    ldct: ru ? 'КТ-скрининг лёгких' : 'Lung LDCT Screening',
-  };
-  const cancerScreeningBtns = eligibleCancerPrograms.map((prog) => gatedActionButton({
-    cmd: 'cancer_screening',
-    label: CANCER_SCREEN_LABELS[prog] || (ru ? 'Онкоскрининг' : 'Cancer Screening'),
-    availabilityMap: availMap,
-    attrs: `data-cancer-screen="${esc(prog)}"`,
-  }));
-
-  // Wire EVERY clinical & mental-health action through ui_kit.gatedActionButton (PT-40)
-  const clinicalButtons = [
-    age >= 18 ? gatedActionButton({
-      cmd: 'preventive_screening',
-      label: ru ? 'Годовой чекап' : 'Annual Physical',
-      availabilityMap: availMap,
-      primary: true,
-      attrs: 'data-health-cmd="preventive_screening"',
-    }) : '',
-    gatedActionButton({
-      cmd: 'visit_clinic_workup',
-      label: ru ? 'Диагностика симптомов' : 'Clinic Workup',
-      availabilityMap: availMap,
-      attrs: 'data-clinic-workup="symptom_workup"',
-    }),
-    gatedActionButton({
-      cmd: 'visit_clinic_workup',
-      label: ru ? 'Стоматолог' : 'Dental Checkup',
-      availabilityMap: availMap,
-      attrs: 'data-clinic-workup="dental_checkup"',
-    }),
-    gatedActionButton({
-      cmd: 'visit_clinic_workup',
-      label: ru ? 'Очки / зрение' : 'Vision / Glasses',
-      availabilityMap: availMap,
-      attrs: 'data-clinic-workup="glasses"',
-    }),
-    age >= 18 ? gatedActionButton({
-      cmd: 'visit_clinic_workup',
-      label: ru ? 'Лазерная коррекция' : 'LASIK Vision',
-      availabilityMap: availMap,
-      attrs: 'data-clinic-workup="lasik"',
-    }) : '',
-    ...cancerScreeningBtns,
-    age >= 25 ? gatedActionButton({
-      cmd: 'biotech_therapy',
-      label: ru ? 'Биотех-терапия долголетия' : 'Biotech Longevity Therapy',
-      availabilityMap: availMap,
-      attrs: 'data-health-cmd="biotech_therapy"',
-    }) : '',
-    gatedActionButton({
-      cmd: 'request_accommodation',
-      label: ru ? 'Адаптация на работе / учёбе' : 'Request Accommodation',
-      availabilityMap: availMap,
-      status: hasDisability ? '' : 'blocked',
-      attrs: 'data-health-cmd="request_accommodation"',
-    }),
-    gatedActionButton({
-      cmd: 'toggle_psych_med',
-      label: psychMedActive
-        ? (ru ? 'Отменить психотропные препараты' : 'Pause Psych Meds')
-        : (ru ? 'Начать психотерапевтические препараты' : 'Start Psych Meds'),
-      availabilityMap: availMap,
-      status: hasPsychCondition ? '' : 'blocked',
-      attrs: `data-health-cmd="toggle_psych_med" data-psych-med-active="${psychMedActive ? '1' : '0'}"`,
-    }),
-    gatedActionButton({
-      cmd: 'toggle_hrt',
-      label: ru ? 'Гормональная терапия (HRT)' : 'Toggle HRT',
-      availabilityMap: availMap,
-      status: age >= 16 && canToggleHRT ? '' : 'blocked',
-      attrs: 'data-health-cmd="toggle_hrt"',
-    }),
-    age >= 18 ? gatedActionButton({
-      cmd: 'set_organ_donor_status',
-      label: ru ? 'Донор органов: согласие' : 'Organ Donor: Opt In',
-      availabilityMap: availMap,
-      attrs: 'data-organ-donor="opt_in"',
-    }) : '',
-    age >= 65 ? gatedActionButton({
-      cmd: 'elect_palliative_care',
-      label: ru ? 'Паллиативная помощь' : 'Palliative Directive',
-      availabilityMap: availMap,
-      attrs: 'data-health-cmd="elect_palliative_care"',
-    }) : '',
-  ].filter(Boolean);
-
-  const mentalButtons = [
-    age >= 16 ? gatedActionButton({
-      cmd: 'attend_therapy',
-      label: ru ? 'Сеанс психотерапии' : 'Therapy Session',
-      availabilityMap: availMap,
-      primary: true,
-      attrs: 'data-health-cmd="attend_therapy"',
-    }) : '',
-    age >= 18 ? gatedActionButton({
-      cmd: 'take_vacation',
-      label: ru ? 'Восстановительный отпуск' : 'Restorative Vacation',
-      availabilityMap: availMap,
-      attrs: 'data-health-cmd="take_vacation"',
-    }) : '',
-    gatedActionButton({
-      cmd: 'end_sabbatical_early',
-      label: ru ? 'Выйти из саббатикала' : 'End Sabbatical Early',
-      availabilityMap: availMap,
-      status: age >= 18 && onSabbatical ? '' : 'blocked',
-      attrs: 'data-health-cmd="end_sabbatical_early"',
-    }),
-    gatedActionButton({
-      cmd: 'distance_peer',
-      label: ru ? 'Дистанцироваться от токсичного окружения' : 'Distance Toxic Peer',
-      availabilityMap: availMap,
-      status: age >= 12 && hasToxicPeer ? '' : 'blocked',
-      attrs: 'data-health-cmd="distance_peer"',
-    }),
-  ].filter(Boolean);
-
-  const insuranceBodyHTML = age < 18
-    ? `<p class="muted small-note" id="health-insurance-minor-note">${esc(ru
-        ? 'Покрывается семейной / государственной медициной до 18 лет.'
-        : 'Covered under family or public healthcare until age 18.')}</p>`
-    : `
+	if (!wrap) return;
+	const langStr = String(extra.lang || state.lang || 'en');
+	const ru = langStr === 'ru';
+	if (!idData && !subsData) {
+		wrap.innerHTML = renderSkeleton('cards');
+		return;
+	}
+	const idMeta = idData && idData.meta || {};
+	const ov = state.bundle && state.bundle.overview || {};
+	const vs = state.bundle && state.bundle.vital_status || {};
+	const availMap = getAvailabilityMap(extra);
+	const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+	const hp = Math.round(Number(ov.health ?? idMeta.health ?? 85));
+	const bioAge = Number(vs.bio_age ?? idMeta.biological_age ?? age ?? 0);
+	const bioDelta = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
+	const bioCls = bioDelta <= 0 ? 'pos' : bioDelta >= 4 ? 'neg' : 'warn';
+	const habits = Array.isArray(idMeta.habits) ? idMeta.habits : [];
+	const subs = subsData && Array.isArray(subsData.items) ? subsData.items : [];
+	const activeMedicalPlans = subs.filter((s) => s.group === 'active' && isMedicalSubscription(s));
+	const catMedicalPlans = subs.filter((s) => s.group === 'catalog' && isMedicalSubscription(s) && !s.owned);
+	const hcRegime = resolveText(subsData && subsData.meta && subsData.meta.healthcare_regime || '', ru ? 'Стандарт' : 'Standard');
+	const hpStatusLabel = hp >= 80 ? ru ? 'Отличное' : 'Optimal' : hp >= 55 ? ru ? 'Стабильное' : 'Stable' : ru ? 'Требует внимания' : 'Needs Care';
+	const routineHabits = idMeta.routine_habits;
+	const { sleepLabel, dietLabel } = routineTierLabels(idMeta.sleep_quality ?? (routineHabits && routineHabits.sleep_quality), idMeta.diet_quality ?? (routineHabits && routineHabits.diet_quality), ru);
+	const condStr = [...Array.isArray(idMeta.conditions) ? idMeta.conditions : [], ...Array.isArray(vs.conditions) ? vs.conditions : []].map((c) => {
+		const rec = c && typeof c === 'object' ? c : null;
+		return resolveText(rec ? rec.id || rec.kind || rec.name || rec : c, '').toLowerCase();
+	}).join(' ');
+	const hasDisability = Boolean(Array.isArray(idMeta.disabilities) && idMeta.disabilities.length > 0 || idMeta.has_disability || idMeta.disability_id || /autis|adhd|dyslex|deaf|blind|mobility|disab|neurodiv/.test(condStr) || isExplicitlyAvailable('request_accommodation', availMap));
+	const hasPsychCondition = Boolean(vs.chronic_burnout || idMeta.has_psych_condition || idMeta.psych_med_active || /depress|burnout|ptsd|anxiety|bipolar|panic/.test(condStr) || isExplicitlyAvailable('toggle_psych_med', availMap));
+	const canToggleHRT = Boolean(idMeta.can_toggle_hrt || idMeta.hrt_active || isExplicitlyAvailable('toggle_hrt', availMap));
+	const onSabbatical = Boolean(ov.on_sabbatical || idMeta.on_sabbatical || vs.on_sabbatical || isExplicitlyAvailable('end_sabbatical_early', availMap));
+	const hasToxicPeer = Boolean(idMeta.has_toxic_peer || ov.has_toxic_peer || isExplicitlyAvailable('distance_peer', availMap));
+	const psychMedActive = Boolean(idMeta.psych_med_active || ov.psych_med_active || vs.psych_med_active);
+	const bioSex = String(idMeta.bio_sex_id || ov.biological_sex || '').toLowerCase();
+	const heavySmoker = habits.some((h) => /smok/i.test(String(h && (h.kind || h.id) || '')) && /depend|heavy|завис/i.test(String(h && (h.stage || h.stage_text) || '')));
+	const eligibleCancerPrograms = Array.isArray(idMeta.eligible_cancer_screenings) ? idMeta.eligible_cancer_screenings : (() => {
+		const list = [];
+		if (bioSex === 'female') {
+			if (age >= 21 && age <= 65) list.push('cervical_pap');
+			if (age >= 40 && age <= 74) list.push('mammography');
+		}
+		if (bioSex === 'male' && age >= 50 && age <= 72) list.push('psa');
+		if (age >= 45 && age <= 75) list.push('colonoscopy');
+		if (heavySmoker && age >= 50 && age <= 80) list.push('ldct');
+		return list;
+	})();
+	const CANCER_SCREEN_LABELS = {
+		cervical_pap: ru ? 'Онкоскрининг (ПАП-тест)' : 'Cervical Screening (Pap)',
+		mammography: ru ? 'Маммография' : 'Mammography Screening',
+		colonoscopy: ru ? 'Колоноскопия' : 'Colonoscopy Screening',
+		psa: ru ? 'ПСА-скрининг' : 'PSA Prostate Screening',
+		ldct: ru ? 'КТ-скрининг лёгких' : 'Lung LDCT Screening'
+	};
+	const cancerScreeningBtns = eligibleCancerPrograms.map((prog) => gatedActionButton({
+		cmd: 'cancer_screening',
+		label: CANCER_SCREEN_LABELS[prog] || (ru ? 'Онкоскрининг' : 'Cancer Screening'),
+		availabilityMap: availMap,
+		attrs: `data-cancer-screen="${esc(prog)}"`
+	}));
+	const clinicalButtons = [
+		age >= 18 ? gatedActionButton({
+			cmd: 'preventive_screening',
+			label: ru ? 'Годовой чекап' : 'Annual Physical',
+			availabilityMap: availMap,
+			primary: true,
+			attrs: 'data-health-cmd="preventive_screening"'
+		}) : '',
+		gatedActionButton({
+			cmd: 'visit_clinic_workup',
+			label: ru ? 'Диагностика симптомов' : 'Clinic Workup',
+			availabilityMap: availMap,
+			attrs: 'data-clinic-workup="symptom_workup"'
+		}),
+		gatedActionButton({
+			cmd: 'visit_clinic_workup',
+			label: ru ? 'Стоматолог' : 'Dental Checkup',
+			availabilityMap: availMap,
+			attrs: 'data-clinic-workup="dental_checkup"'
+		}),
+		gatedActionButton({
+			cmd: 'visit_clinic_workup',
+			label: ru ? 'Очки / зрение' : 'Vision / Glasses',
+			availabilityMap: availMap,
+			attrs: 'data-clinic-workup="glasses"'
+		}),
+		age >= 18 ? gatedActionButton({
+			cmd: 'visit_clinic_workup',
+			label: ru ? 'Лазерная коррекция' : 'LASIK Vision',
+			availabilityMap: availMap,
+			attrs: 'data-clinic-workup="lasik"'
+		}) : '',
+		...cancerScreeningBtns,
+		age >= 25 ? gatedActionButton({
+			cmd: 'biotech_therapy',
+			label: ru ? 'Биотех-терапия долголетия' : 'Biotech Longevity Therapy',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="biotech_therapy"'
+		}) : '',
+		gatedActionButton({
+			cmd: 'request_accommodation',
+			label: ru ? 'Адаптация на работе / учёбе' : 'Request Accommodation',
+			availabilityMap: availMap,
+			status: hasDisability ? '' : 'blocked',
+			attrs: 'data-health-cmd="request_accommodation"'
+		}),
+		gatedActionButton({
+			cmd: 'toggle_psych_med',
+			label: psychMedActive ? ru ? 'Отменить психотропные препараты' : 'Pause Psych Meds' : ru ? 'Начать психотерапевтические препараты' : 'Start Psych Meds',
+			availabilityMap: availMap,
+			status: hasPsychCondition ? '' : 'blocked',
+			attrs: `data-health-cmd="toggle_psych_med" data-psych-med-active="${psychMedActive ? '1' : '0'}"`
+		}),
+		gatedActionButton({
+			cmd: 'toggle_hrt',
+			label: ru ? 'Гормональная терапия (HRT)' : 'Toggle HRT',
+			availabilityMap: availMap,
+			status: age >= 16 && canToggleHRT ? '' : 'blocked',
+			attrs: 'data-health-cmd="toggle_hrt"'
+		}),
+		age >= 18 ? gatedActionButton({
+			cmd: 'set_organ_donor_status',
+			label: ru ? 'Донор органов: согласие' : 'Organ Donor: Opt In',
+			availabilityMap: availMap,
+			attrs: 'data-organ-donor="opt_in"'
+		}) : '',
+		age >= 65 ? gatedActionButton({
+			cmd: 'elect_palliative_care',
+			label: ru ? 'Паллиативная помощь' : 'Palliative Directive',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="elect_palliative_care"'
+		}) : ''
+	].filter(Boolean);
+	const mentalButtons = [
+		age >= 16 ? gatedActionButton({
+			cmd: 'attend_therapy',
+			label: ru ? 'Сеанс психотерапии' : 'Therapy Session',
+			availabilityMap: availMap,
+			primary: true,
+			attrs: 'data-health-cmd="attend_therapy"'
+		}) : '',
+		age >= 18 ? gatedActionButton({
+			cmd: 'take_vacation',
+			label: ru ? 'Восстановительный отпуск' : 'Restorative Vacation',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="take_vacation"'
+		}) : '',
+		gatedActionButton({
+			cmd: 'end_sabbatical_early',
+			label: ru ? 'Выйти из саббатикала' : 'End Sabbatical Early',
+			availabilityMap: availMap,
+			status: age >= 18 && onSabbatical ? '' : 'blocked',
+			attrs: 'data-health-cmd="end_sabbatical_early"'
+		}),
+		gatedActionButton({
+			cmd: 'distance_peer',
+			label: ru ? 'Дистанцироваться от токсичного окружения' : 'Distance Toxic Peer',
+			availabilityMap: availMap,
+			status: age >= 12 && hasToxicPeer ? '' : 'blocked',
+			attrs: 'data-health-cmd="distance_peer"'
+		})
+	].filter(Boolean);
+	const insuranceBodyHTML = age < 18 ? `<p class="muted small-note" id="health-insurance-minor-note">${esc(ru ? 'Покрывается семейной / государственной медициной до 18 лет.' : 'Covered under family or public healthcare until age 18.')}</p>` : `
       ${activeMedicalPlans.map((p) => `
         <div class="kv-row">
           <span class="bold">${esc(resolveText(p.name, ''))}</span>
@@ -360,19 +286,23 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
             <span class="pill num">${esc(resolveText(p.upkeep, ''))}</span>
             <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
           </span>
-        </div>`).join('') || emptyState({ iconId: 'i-stethoscope', title: ru ? 'Дополнительных частных планов нет' : 'No Active Private Health Plans', description: ru ? 'Оформите дополнительную медицинскую страховку ниже при необходимости.' : 'Enroll in supplemental medical coverage below if needed.' })}
+        </div>`).join('') || emptyState({
+		iconId: 'i-stethoscope',
+		title: ru ? 'Дополнительных частных планов нет' : 'No Active Private Health Plans',
+		description: ru ? 'Оформите дополнительную медицинскую страховку ниже при необходимости.' : 'Enroll in supplemental medical coverage below if needed.'
+	})}
       ${catMedicalPlans.slice(0, 5).map((p) => `
         <div class="kv-row health-plan-row">
           <span class="health-plan-name">${esc(resolveText(p.name, ''))}</span>
           <span class="footer-btn-group">
             <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
-            ${p.blocked
-              ? lockedAction({ label: ru ? 'Недоступно' : 'Unavailable', reason: resolveText(p.reason, '') })
-              : `<button class="cmd-btn cmd-primary" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>`}
+            ${p.blocked ? lockedAction({
+		label: ru ? 'Недоступно' : 'Unavailable',
+		reason: resolveText(p.reason, '')
+	}) : `<button class="cmd-btn cmd-primary" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>`}
           </span>
         </div>`).join('')}`;
-
-  const mentalAndHabitsHTML = (mentalButtons.length || habits.length) ? `
+	const mentalAndHabitsHTML = mentalButtons.length || habits.length ? `
     <div class="${mentalButtons.length && habits.length ? 'card-grid-2' : 'form-stack'}">
       ${mentalButtons.length ? `
         <div class="card" id="mental-health-card">
@@ -384,36 +314,35 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
         <div class="card" id="habits-rehab-card">
           <div class="section-title">${esc(ru ? 'Привычки и программы реабилитации' : 'Habits & Rehab Recovery')}</div>
           ${habits.map((h) => {
-            const hKind = esc(resolveText(h.kind || h.id, ''));
-            const quitBtn = gatedActionButton({
-              cmd: 'quit_habit',
-              label: ru ? 'Бросить' : 'Quit',
-              availabilityMap: availMap,
-              attrs: `data-quit-habit="${hKind}"`,
-            });
-            const outBtn = gatedActionButton({
-              cmd: 'rehab_program',
-              label: ru ? 'Амбулаторно' : 'Outpatient',
-              availabilityMap: availMap,
-              attrs: `data-rehab-kind="${hKind}" data-rehab-mode="outpatient"`,
-            });
-            const inBtn = gatedActionButton({
-              cmd: 'rehab_program',
-              label: ru ? 'Стационар' : 'Inpatient Rehab',
-              availabilityMap: availMap,
-              primary: true,
-              attrs: `data-rehab-kind="${hKind}" data-rehab-mode="inpatient"`,
-            });
-            return `
+		const hKind = esc(resolveText(h.kind || h.id, ''));
+		const quitBtn = gatedActionButton({
+			cmd: 'quit_habit',
+			label: ru ? 'Бросить' : 'Quit',
+			availabilityMap: availMap,
+			attrs: `data-quit-habit="${hKind}"`
+		});
+		const outBtn = gatedActionButton({
+			cmd: 'rehab_program',
+			label: ru ? 'Амбулаторно' : 'Outpatient',
+			availabilityMap: availMap,
+			attrs: `data-rehab-kind="${hKind}" data-rehab-mode="outpatient"`
+		});
+		const inBtn = gatedActionButton({
+			cmd: 'rehab_program',
+			label: ru ? 'Стационар' : 'Inpatient Rehab',
+			availabilityMap: availMap,
+			primary: true,
+			attrs: `data-rehab-kind="${hKind}" data-rehab-mode="inpatient"`
+		});
+		return `
             <div class="kv-row">
               <span>${esc(resolveText(h.label, ''))}<span class="meta-inline">${esc(resolveText(h.stage_text, ''))}</span></span>
               <div class="action-row">${quitBtn}${outBtn}${inBtn}</div>
             </div>`;
-          }).join('')}
+	}).join('')}
         </div>` : ''}
     </div>` : '';
-
-  wrap.innerHTML = `
+	wrap.innerHTML = `
     <div class="card-grid-2" id="health-clinical-panel">
       <div class="card">
         <div class="section-header-row">
@@ -427,11 +356,11 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
               <div class="muted small-note">${esc(ru ? 'Отражает накопленный эффект сна, фитнеса, стресса и профилактики.' : 'Driven by fitness, sleep recovery, preventive care, and chronic stress load.')}</div>
             </div>
             ${infoPopover({
-              label: ru ? 'Биологический возраст' : 'Effective Bio-Age',
-              what: ru ? 'Разница между фактическим возрастом и состоянием организма.' : 'Gap between chronological age and physiological wear.',
-              formula: ru ? 'Фактический возраст + хронический стресс + вредные привычки − фитнес и терапия.' : 'Chronological age − fitness & biotech longevity + stress & habit wear.',
-              improve: ru ? 'Улучшайте сон и питание, проходите скрининги и держите стресс ниже 55.' : 'Improve sleep/diet habits, schedule screenings, and avoid chronic burnout.',
-            })}
+		label: ru ? 'Биологический возраст' : 'Effective Bio-Age',
+		what: ru ? 'Разница между фактическим возрастом и состоянием организма.' : 'Gap between chronological age and physiological wear.',
+		formula: ru ? 'Фактический возраст + хронический стресс + вредные привычки − фитнес и терапия.' : 'Chronological age − fitness & biotech longevity + stress & habit wear.',
+		improve: ru ? 'Улучшайте сон и питание, проходите скрининги и держите стресс ниже 55.' : 'Improve sleep/diet habits, schedule screenings, and avoid chronic burnout.'
+	})}
           </div>
         </div>
         <div class="kpi-strip">
@@ -466,44 +395,64 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
     </div>
 
     ${mentalAndHabitsHTML}`;
-
-  wrap.querySelectorAll('[data-health-cmd]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!onApply) return;
-      const cmd = btn.dataset.healthCmd;
-      if (cmd === 'request_accommodation') onApply('request_accommodation', { mode: 'workplace_iep' });
-      else if (cmd === 'elect_palliative_care') onApply('elect_palliative_care', { elect_hospice: true, advance_directive_dnr: false });
-      else if (cmd === 'toggle_psych_med') onApply('toggle_psych_med', { enable: btn.dataset.psychMedActive !== '1' });
-      else if (cmd === 'toggle_hrt') onApply('toggle_hrt', {});
-      else if (cmd === 'biotech_therapy') onApply('biotech_therapy', {});
-      else if (cmd === 'distance_peer') onApply('distance_peer', {});
-      else if (cmd === 'end_sabbatical_early') onApply('end_sabbatical_early', {});
-      else onApply(cmd, {});
-    });
-  });
-  wrap.querySelectorAll('[data-clinic-workup]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('visit_clinic_workup', { mode: btn.dataset.clinicWorkup }));
-  });
-  wrap.querySelectorAll('[data-cancer-screen]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('cancer_screening', { program: btn.dataset.cancerScreen }));
-  });
-  wrap.querySelectorAll('[data-organ-donor]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('set_organ_donor_status', { status: btn.dataset.organDonor }));
-  });
-  const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
-  if (openRoutineBtn) {
-    openRoutineBtn.addEventListener('click', () => openRoutineHabitsModal(idMeta, onApply, extra.lang || state.lang));
-  }
-  wrap.querySelectorAll('[data-quit-habit]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('quit_habit', { kind: btn.dataset.quitHabit, mode: 'med_assisted' }));
-  });
-  wrap.querySelectorAll('[data-rehab-kind]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('rehab_program', { kind: btn.dataset.rehabKind, mode: btn.dataset.rehabMode || 'outpatient' }));
-  });
-  wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) }));
-  });
-  wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
-    btn.addEventListener('click', () => onApply && onApply('buy_item', { item_def_id: btn.dataset.buySub }));
-  });
+	wrap.querySelectorAll('[data-health-cmd]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			const cmd = btn.dataset.healthCmd || '';
+			if (cmd === 'request_accommodation') onApply('request_accommodation', { mode: 'workplace_iep' });
+			else if (cmd === 'elect_palliative_care') onApply('elect_palliative_care', {
+				elect_hospice: true,
+				advance_directive_dnr: false
+			});
+			else if (cmd === 'toggle_psych_med') onApply('toggle_psych_med', { enable: btn.dataset.psychMedActive !== '1' });
+			else if (cmd === 'toggle_hrt') onApply('toggle_hrt', {});
+			else if (cmd === 'biotech_therapy') onApply('biotech_therapy', {});
+			else if (cmd === 'distance_peer') onApply('distance_peer', {});
+			else if (cmd === 'end_sabbatical_early') onApply('end_sabbatical_early', {});
+			else if (cmd) onApply(cmd, {});
+		});
+	});
+	wrap.querySelectorAll('[data-clinic-workup]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('visit_clinic_workup', { mode: btn.dataset.clinicWorkup });
+		});
+	});
+	wrap.querySelectorAll('[data-cancer-screen]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('cancer_screening', { program: btn.dataset.cancerScreen });
+		});
+	});
+	wrap.querySelectorAll('[data-organ-donor]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('set_organ_donor_status', { status: btn.dataset.organDonor });
+		});
+	});
+	const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
+	if (openRoutineBtn) openRoutineBtn.addEventListener('click', () => openRoutineHabitsModal(idMeta, onApply, langStr));
+	wrap.querySelectorAll('[data-quit-habit]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('quit_habit', {
+				kind: btn.dataset.quitHabit,
+				mode: 'med_assisted'
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-rehab-kind]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('rehab_program', {
+				kind: btn.dataset.rehabKind,
+				mode: btn.dataset.rehabMode || 'outpatient'
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) });
+		});
+	});
+	wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('buy_item', { item_def_id: btn.dataset.buySub });
+		});
+	});
 }

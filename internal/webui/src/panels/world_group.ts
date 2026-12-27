@@ -32,19 +32,30 @@ type WorldGroupState = WebUIState & {
 };
 
 type CountryRowLike = WorldCountryRowDTO & PanelRecord;
+type DomainViewValue = DomainViewsMap[string];
+
+interface WorldGroupViews {
+  migration_arcs?: DomainViewValue;
+  mobility?: DomainViewValue;
+  travel?: DomainViewValue;
+  geo?: DomainViewValue;
+  remit?: DomainViewValue;
+  world_news?: DomainViewValue;
+  planner_city?: DomainViewValue;
+  onSearchGlobalCities?: (q: string) => void;
+  onOpenLangCourseModal?: (target: CountryRowLike) => void;
+  onOpenStudyAbroadModal?: (target: CountryRowLike) => void;
+  onOpenTripModal?: (target: CountryRowLike, own: boolean) => void;
+  onOpenRelocateModal?: (target: CountryRowLike | PanelRecord) => void;
+  onOpenCityCompareModal?: (target: CountryRowLike) => void;
+  [key: string]: unknown;
+}
 
 // 5C.1 Stitch 1:1 Interactive World Atlas + Passports/Visas Strip + 4 Clean Modals (PT-32 / PT-33 / PT-63 / PT-64)
 export function renderWorldGroup(
   sub: string,
   countries: readonly WorldCountryRowDTO[] | null | undefined,
-  views: DomainViewsMap & {
-    onSearchGlobalCities?: (q: string) => void;
-    onOpenLangCourseModal?: (target: CountryRowLike) => void;
-    onOpenStudyAbroadModal?: (target: CountryRowLike) => void;
-    onOpenTripModal?: (target: CountryRowLike, own: boolean) => void;
-    onOpenRelocateModal?: (target: CountryRowLike | PanelRecord) => void;
-    onOpenCityCompareModal?: (target: CountryRowLike) => void;
-  },
+  views: WorldGroupViews,
   onApply: PanelApplyFn,
   onSelectMapISO?: ((iso: string) => void) | null,
   onOpenActions?: ((cmd?: string) => void) | null,

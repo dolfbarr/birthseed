@@ -23,6 +23,7 @@ import { stopAutoPlay } from './visibility_playback.js';
 import { hydrateActiveTab } from './hydration.js';
 import { loadTimeline } from './commands.js';
 import type { NamePoolResponseDTO } from '../types/app.js';
+import type { LicensesResponse } from '../types/renderers.js';
 import type {
   ActionsStateExt,
   DesktopSaveResult,
@@ -477,7 +478,7 @@ export async function verifyReplayJSON(rawText: string): Promise<void> {
 
 export async function loadBundledLicenses(): Promise<void> {
   try {
-    const res = await rpc('meta.licenses', {});
+    const res = await rpc<LicensesResponse>('meta.licenses', {});
     renderLicensesModalText(res);
   } catch (e: unknown) {
     showToast(formatRPCError(e as ErrorLikeInput, state.lang), true);

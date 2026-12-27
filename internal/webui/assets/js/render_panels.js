@@ -105,7 +105,7 @@ export function renderTimelines(timelines, onLoad) {
 		else if (list.length > 1) selB.value = list[1].id;
 	}
 	if (full) full.querySelectorAll('[data-load-tl]').forEach((btn) => {
-		btn.addEventListener('click', () => onLoad && onLoad(btn.dataset.loadTl));
+		btn.addEventListener('click', () => onLoad && onLoad(btn.dataset.loadTl || ''));
 	});
 }
 export function renderTimelineDiff(diff) {
@@ -935,7 +935,7 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
           </div>`;
 			}).join('');
 			if (opts.onLoadTimeline) savesEl.querySelectorAll('[data-menu-load-tl]').forEach((btn) => {
-				btn.addEventListener('click', () => opts.onLoadTimeline && opts.onLoadTimeline(btn.dataset.menuLoadTl));
+				btn.addEventListener('click', () => opts.onLoadTimeline && opts.onLoadTimeline(btn.dataset.menuLoadTl || ''));
 			});
 		}
 	}
@@ -1028,16 +1028,16 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
       </div>`;
 	}).join('')}</div>`;
 	body.querySelectorAll('[data-sl-load]').forEach((btn) => {
-		btn.addEventListener('click', () => handlers.onLoad && handlers.onLoad(btn.dataset.slLoad));
+		btn.addEventListener('click', () => handlers.onLoad && handlers.onLoad(btn.dataset.slLoad || ''));
 	});
 	body.querySelectorAll('[data-sl-fork]').forEach((btn) => {
 		btn.addEventListener('click', () => handlers.onFork && handlers.onFork());
 	});
 	body.querySelectorAll('[data-sl-rename]').forEach((btn) => {
-		btn.addEventListener('click', () => handlers.onRename && handlers.onRename(btn.dataset.slRename));
+		btn.addEventListener('click', () => handlers.onRename && handlers.onRename(btn.dataset.slRename || ''));
 	});
 	body.querySelectorAll('[data-sl-delete]').forEach((btn) => {
-		btn.addEventListener('click', () => handlers.onDelete && handlers.onDelete(btn.dataset.slDelete));
+		btn.addEventListener('click', () => handlers.onDelete && handlers.onDelete(btn.dataset.slDelete || ''));
 	});
 }
 export function renderActiveProcesses(processes, handlers = {}) {
@@ -1075,7 +1075,7 @@ export function renderActiveProcesses(processes, handlers = {}) {
       </div>`;
 	}).join('');
 	listEl.querySelectorAll('[data-proc-jump]').forEach((btn) => {
-		btn.addEventListener('click', () => handlers.onJump && handlers.onJump(btn.dataset.procJump));
+		btn.addEventListener('click', () => handlers.onJump && handlers.onJump(btn.dataset.procJump || ''));
 	});
 	listEl.querySelectorAll('[data-proc-cancel]').forEach((btn) => {
 		btn.addEventListener('click', () => {
@@ -1163,7 +1163,7 @@ export function renderNotificationsDrawer(notifications, filter = 'all', opts = 
 	}
 	listEl.innerHTML = blocks.join('');
 	if (onOppAction) listEl.querySelectorAll('[data-opp-act]').forEach((btn) => {
-		btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct, btn.dataset.oppId));
+		btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct || '', btn.dataset.oppId || ''));
 	});
 	if (onReopenDecision) listEl.querySelectorAll('[data-notif-reopen-decision]').forEach((btn) => {
 		btn.addEventListener('click', () => {

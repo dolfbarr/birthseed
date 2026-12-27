@@ -38,6 +38,8 @@ import {
 import { openVitalsModal, openIdentityModal } from './modals_business.js';
 import type { WorldCountryRowDTO } from '../types/app.js';
 import type { CountryListInput, DomainViewStore } from '../types/actions.js';
+import type { PanelRecord, PanelViewData } from '../types/panels.js';
+import type { CapitalPanelData, FIREPlannerMeta, FIREPoint, GenericDomainView } from '../types/renderers.js';
 
 const domainViews = (): DomainViewStore => state.domainViews as DomainViewStore;
 
@@ -82,13 +84,17 @@ export async function openPersonDossier(personId: number | string): Promise<void
 }
 
 // PT-63 / PT-64 / PT-32 / PT-33: World Atlas 4 Focused Modals + FIRE Calculator + Partner Family Planning
-export async function openWorldRelocateModal(country: WorldCountryRowDTO | null | undefined): Promise<void> {
+export async function openWorldRelocateModal(
+  country: WorldCountryRowDTO | PanelRecord | null | undefined,
+): Promise<void> {
   if (!country) return;
+  const iso3 = String(country.iso3 || '');
+  if (!iso3) return;
   stopAutoPlay(false);
-  state.mapSelectedIso = country.iso3;
-  const mob = await safeRPC('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
+  state.mapSelectedIso = iso3;
+  const mob = await safeRPC<PanelViewData>('query.mobility', { lang: state.lang, target_iso3: iso3 });
   if (mob) domainViews().mobility = mob;
-  openRelocateCountryModal(country, mob || domainViews().mobility, applyCommand);
+  openRelocateCountryModal(country, (mob || domainViews().mobility) as PanelViewData | null | undefined, applyCommand);
 }
 
 export async function openWorldCityCompareModal(country: WorldCountryRowDTO | null | undefined): Promise<void> {
@@ -97,9 +103,9 @@ export async function openWorldCityCompareModal(country: WorldCountryRowDTO | nu
   state.mapSelectedIso = country.iso3;
   const tgtCityDef = (Array.isArray(country.cities) && country.cities[0] && country.cities[0].def_id) || '';
   const payload = tgtCityDef ? { lang: state.lang, cities: [tgtCityDef] } : { lang: state.lang };
-  const cmp = await safeRPC('query.planner_city_compare', payload);
+  const cmp = await safeRPC<PanelViewData>('query.planner_city_compare', payload);
   if (cmp) domainViews().planner_city = cmp;
-  openCityCompareModal(country, cmp || domainViews().planner_city, () => openWorldRelocateModal(country));
+  openCityCompareModal(country, (cmp || domainViews().planner_city) as PanelViewData | null | undefined, () => openWorldRelocateModal(country));
 }
 
 export async function openWorldTripModal(
@@ -108,17 +114,17 @@ export async function openWorldTripModal(
 ): Promise<void> {
   if (!country) return;
   stopAutoPlay(false);
-  const tr = await safeRPC('query.travel', { lang: state.lang });
+  const tr = await safeRPC<PanelViewData>('query.travel', { lang: state.lang });
   if (tr) domainViews().travel = tr;
-  openTripModal(country, tr || domainViews().travel, isOwnCountry, applyCommand);
+  openTripModal(country, (tr || domainViews().travel) as PanelViewData | null | undefined, isOwnCountry, applyCommand);
 }
 
 export async function openWorldLangCourseModal(country: WorldCountryRowDTO | null | undefined): Promise<void> {
   if (!country) return;
   stopAutoPlay(false);
-  const mob = await safeRPC('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
+  const mob = await safeRPC<PanelViewData>('query.mobility', { lang: state.lang, target_iso3: country.iso3 });
   if (mob) domainViews().mobility = mob;
-  openLanguageCourseModal(country, mob || domainViews().mobility, applyCommand);
+  openLanguageCourseModal(country, (mob || domainViews().mobility) as PanelViewData | null | undefined, applyCommand);
 }
 
 // SA-62: Launch University Enrollment modal pre-targeted to a foreign country from World Atlas
@@ -126,21 +132,21 @@ export async function openWorldStudyAbroadModal(country: WorldCountryRowDTO | nu
   if (!country || !country.iso3) return;
   stopAutoPlay(false);
   await refreshEducationOptions({ targetISO3: country.iso3, uniIdx: 0 });
-  openEducationEnrollModal(domainViews().education, applyCommand, refreshEducationOptions);
+  openEducationEnrollModal(domainViews().education as PanelViewData | null | undefined, applyCommand, refreshEducationOptions);
 }
 
 export async function openFireModal(): Promise<void> {
   stopAutoPlay(false);
-  const fire = await safeRPC('query.planner_tax_fire', { lang: state.lang });
-  if (fire) domainViews().planner_fire = fire;
-  await openFIRECalculatorModal(fire || domainViews().planner_fire);
+  const fire = await safeRPC<GenericDomainView<FIREPlannerMeta, FIREPoint>>('query.planner_tax_fire', { lang: state.lang });
+  if (fire) domainViews().planner_fire = fire as unknown as PanelViewData;
+  await openFIRECalculatorModal(fire || (domainViews().planner_fire as GenericDomainView<FIREPlannerMeta, FIREPoint> | null | undefined));
 }
 
 export async function openFamilyPlanningFlow(partner: unknown = null): Promise<void> {
   stopAutoPlay(false);
-  const fp = await safeRPC('query.family_plan', { lang: state.lang });
+  const fp = await safeRPC<PanelViewData>('query.family_plan', { lang: state.lang });
   if (fp) domainViews().family_plan = fp;
-  openFamilyPlanningModal(fp || domainViews().family_plan, Boolean(partner), applyCommand, state.lang);
+  openFamilyPlanningModal((fp || domainViews().family_plan) as PanelViewData | undefined, Boolean(partner), applyCommand, state.lang);
 }
 
 // Relocated Audit Ledger Modal (#dlg-audit-ledger, UP-29 — moved from Money subtab to Settings -> Tools)
@@ -155,8 +161,8 @@ export async function openAuditLedgerModal(): Promise<void> {
   if (titleEl) {
     titleEl.textContent = t('set.open_ledger');
   }
-  const data = await safeRPC('query.sfc_ledger', { lang: state.lang });
-  domainViews().ledger = data;
+  const data = await safeRPC<CapitalPanelData>('query.sfc_ledger', { lang: state.lang });
+  domainViews().ledger = data as unknown as PanelViewData | null;
   renderCapitalPanel(body, 'ledger', data, applyCommand);
   if (foot) {
     foot.innerHTML = `<button class="cmd-btn" data-close="dlg-audit-ledger" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;

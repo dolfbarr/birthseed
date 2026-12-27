@@ -102,7 +102,7 @@ export function resolveTimelineRoot(
 
 export function renderTimelines(
   timelines: readonly TimelineRow[] | null | undefined,
-  onLoad?: ((timelineId: string | undefined) => void) | null,
+  onLoad?: ((timelineId: string) => void) | null,
 ): void {
   const full = $('timeline-modal-list');
   const selA = $('diff-branch-a') as HTMLSelectElement | null;
@@ -157,7 +157,7 @@ export function renderTimelines(
 
   if (full) {
     full.querySelectorAll<HTMLElement>('[data-load-tl]').forEach((btn) => {
-      btn.addEventListener('click', () => onLoad && onLoad(btn.dataset.loadTl));
+      btn.addEventListener('click', () => onLoad && onLoad(btn.dataset.loadTl || ''));
     });
   }
 }
@@ -188,7 +188,7 @@ export function renderTimelineDiff(diff: TimelineDiffLike | null | undefined): v
     <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="num">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="num">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-let _oppActionHandler: ((action: string | undefined, oppId: string | undefined) => void) | null = null;
+let _oppActionHandler: ((action: string, oppId: string) => void) | null = null;
 let _reopenDecisionHandler: (() => void) | null = null;
 
 export function setNotificationHandlers({ onOppAction = null, onReopenDecision = null }: NotificationHandlers = {}): void {
@@ -200,7 +200,7 @@ export function setNotificationHandlers({ onOppAction = null, onReopenDecision =
 export function renderOpportunities(
   opps: readonly OpportunityLike[] | null | undefined,
   copy?: unknown,
-  onOppAction?: ((action: string | undefined, oppId: string | undefined) => void) | null,
+  onOppAction?: ((action: string, oppId: string) => void) | null,
 ): void {
   void copy;
   if (typeof onOppAction === 'function') _oppActionHandler = onOppAction;
@@ -1117,7 +1117,7 @@ export function renderMainMenu(
       }).join('');
       if (opts.onLoadTimeline) {
         savesEl.querySelectorAll<HTMLElement>('[data-menu-load-tl]').forEach((btn) => {
-          btn.addEventListener('click', () => opts.onLoadTimeline && opts.onLoadTimeline(btn.dataset.menuLoadTl));
+          btn.addEventListener('click', () => opts.onLoadTimeline && opts.onLoadTimeline(btn.dataset.menuLoadTl || ''));
         });
       }
     }
@@ -1230,16 +1230,16 @@ export function renderSaveLoadModal(
   }).join('')}</div>`;
 
   body.querySelectorAll<HTMLElement>('[data-sl-load]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onLoad && handlers.onLoad(btn.dataset.slLoad));
+    btn.addEventListener('click', () => handlers.onLoad && handlers.onLoad(btn.dataset.slLoad || ''));
   });
   body.querySelectorAll<HTMLElement>('[data-sl-fork]').forEach((btn) => {
     btn.addEventListener('click', () => handlers.onFork && handlers.onFork());
   });
   body.querySelectorAll<HTMLElement>('[data-sl-rename]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onRename && handlers.onRename(btn.dataset.slRename));
+    btn.addEventListener('click', () => handlers.onRename && handlers.onRename(btn.dataset.slRename || ''));
   });
   body.querySelectorAll<HTMLElement>('[data-sl-delete]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onDelete && handlers.onDelete(btn.dataset.slDelete));
+    btn.addEventListener('click', () => handlers.onDelete && handlers.onDelete(btn.dataset.slDelete || ''));
   });
 }
 
@@ -1290,7 +1290,7 @@ export function renderActiveProcesses(
   }).join('');
 
   listEl.querySelectorAll<HTMLElement>('[data-proc-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onJump && handlers.onJump(btn.dataset.procJump));
+    btn.addEventListener('click', () => handlers.onJump && handlers.onJump(btn.dataset.procJump || ''));
   });
   listEl.querySelectorAll<HTMLElement>('[data-proc-cancel]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1406,7 +1406,7 @@ export function renderNotificationsDrawer(
 
   if (onOppAction) {
     listEl.querySelectorAll<HTMLElement>('[data-opp-act]').forEach((btn) => {
-      btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct, btn.dataset.oppId));
+      btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct || '', btn.dataset.oppId || ''));
     });
   }
   if (onReopenDecision) {

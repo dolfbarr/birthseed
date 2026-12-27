@@ -35,10 +35,12 @@ import type {
   JournalTrajectoryResponse,
 } from '../types/actions.js';
 import type { ResyncBundleDTO } from '../../../../sdk/ts/birthseed-wire.d.ts';
+import type { PanelViewData } from '../types/panels.js';
+import type { LifeAlbumData } from '../types/renderers.js';
 
 const domainViews = (): DomainViewStore => state.domainViews as DomainViewStore;
 
-export async function safeRPC<T = unknown>(
+export async function safeRPC<T = PanelViewData>(
   method: string,
   params?: Record<string, unknown>,
 ): Promise<T | null> {
@@ -75,7 +77,7 @@ export async function hydrateStorySub(sub: string = state.storySub): Promise<voi
       safeRPC<JournalTrajectoryResponse>('query.journal_trajectory', { lang: state.lang }),
     ]);
     views.on_this_day = otd;
-    views.player_notes = (traj && traj.meta && Array.isArray(traj.meta.player_notes))
+    (state.domainViews as Record<string, unknown>).player_notes = (traj && traj.meta && Array.isArray(traj.meta.player_notes))
       ? traj.meta.player_notes
       : [];
   } else if (sub === 'news') views.world_news = await safeRPC('query.world_news', { lang: state.lang });
@@ -99,7 +101,7 @@ export async function saveAspirationProfile(choices: unknown): Promise<void> {
 
 export async function exportPrintableLifeAlbum(): Promise<void> {
   try {
-    const album = await rpc('query.life_album', { lang: state.lang });
+    const album = await rpc<LifeAlbumData>('query.life_album', { lang: state.lang });
     const html = buildPrintableLifeAlbumHTML(album, state.lang);
     const fn = `birthseed_life_album_${state.timelineId || 'life'}.pdf`;
     if (typeof globalThis.birthseedDesktop !== 'undefined' && typeof globalThis.birthseedDesktop.exportPDF === 'function') {

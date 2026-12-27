@@ -61,3 +61,11 @@ valid:
 invalid:
   - "export function parse(raw: any): string { return String(raw); }"
   - "const x = value as any;"
+---
+id: ts-no-ts-ignore
+valid:
+  - "// Regular TypeScript explanatory comment"
+  - "export function safe(v: unknown): string { return String(v); }"
+invalid:
+  - "// @ts-ignore\nconst x: number = 'bad';"
+  - "/* @ts-nocheck */\nexport const y = 1;"

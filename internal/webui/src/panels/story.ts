@@ -218,7 +218,7 @@ export function renderBook(): void {
 }
 
 // 5A.1 Graded Chronicle (UP-55 / UP-56 / UP-58): Exact 12-cell Sentiment × Importance CSS Matrix, 9 canonical Domains, yearly milestone pins, no bottom sentinel copy
-export function renderChronicle(entries: readonly (ChronicleEntryWireDTO & PanelRecord)[] | null | undefined): void {
+export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null | undefined): void {
   const el = $('chronicle-list');
   if (!el) return;
   const ru = state.lang === 'ru';

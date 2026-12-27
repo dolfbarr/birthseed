@@ -239,7 +239,7 @@ export function renderRegimeBanner(bundle, onNavigate) {
     </div>
     <button class="cmd-btn" data-regime-jump="${esc(targetRoute)}" type="button">${esc(ru ? 'Подробнее' : 'Inspect')}</button>`;
 	const jumpBtn = el.querySelector('[data-regime-jump]');
-	if (jumpBtn && onNavigate) jumpBtn.addEventListener('click', () => onNavigate(jumpBtn.dataset.regimeJump));
+	if (jumpBtn && onNavigate) jumpBtn.addEventListener('click', () => onNavigate(jumpBtn.dataset.regimeJump || ''));
 }
 function computeStressMonthlyDrift(vs, stressBar, eqTarget) {
 	if (vs && vs.net_monthly_delta !== void 0 && Number.isFinite(Number(vs.net_monthly_delta))) return Number(vs.net_monthly_delta);

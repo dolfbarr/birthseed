@@ -1,130 +1,112 @@
-/* Money & Wealth Workspace Group Renderer */
-
-import { state, $ } from '../state.js';
-import { formatMoney, esc, renderSkeleton } from '../format.js';
+import { $, state } from '../state.js';
+import { esc, formatMoney } from '../format.js';
 import { rpc } from '../rpc.js';
-import { icon, humanizeEnum } from '../i18n_ui.js';
-import {
-  renderCashflowAndTaxView,
-  renderBalanceAndLoansView,
-  renderFIREPlannerEnhanced,
-} from '../render_money.js';
+import { humanizeEnum, icon } from '../i18n_ui.js';
+import { renderBalanceAndLoansView, renderCashflowAndTaxView } from '../render_money.js';
 import { renderCapitalPanel } from '../render_capital.js';
 import { renderPowerPanel } from '../render_power.js';
-import {
-  emptyState,
-  segmentedControl,
-  lockedAction,
-  gatedActionButton,
-  confirmDialog,
-  infoPopover,
-  resolveText,
-  openAmountPickerModal,
-  submitModalCommand,
-} from '../ui_kit.js';
+import { confirmDialog, gatedActionButton, openAmountPickerModal, submitModalCommand } from '../ui_kit.js';
 import { buildAvailabilityMap, resolveCountryName } from './center_shared.js';
 import { renderFullMarkets } from './markets_modals.js';
 import { openHospitalityModal } from './world_modals.js';
-
+// internal/webui/src/panels/money_group.ts
 export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions, extraHandlers = {}) {
-  const ru = state.lang === 'ru';
-  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
-  document.querySelectorAll('[data-money-sub]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.moneySub === sub);
-  });
-  const mkWrap = $('money-markets-wrap');
-  const plSub = $('money-planners-sub');
-  const el = $('money-content');
-  if (mkWrap) mkWrap.classList.toggle('hidden', sub !== 'markets');
-  if (plSub) plSub.classList.toggle('hidden', sub !== 'planners');
-  if (el) el.classList.toggle('hidden', sub === 'markets');
-
-  if (sub === 'markets') {
-    renderFullMarkets(pf, markets, views.markets_ext, onSelectTrade, onApply);
-    return;
-  }
-  if (!el) return;
-  if (sub === 'cashflow') {
-    renderCashflowAndTaxView(el, views.cashflow, views.tax, onApply);
-    return;
-  }
-  if (sub === 'balance') {
-    renderBalanceAndLoansView(el, views.balance, views.loans, onApply, onOpenActions);
-    return;
-  }
-  if (sub === 'businesses') {
-    const items = (views.businesses && views.businesses.items) || [];
-    const bizMeta = (views.businesses && views.businesses.meta) || {};
-    const contacts = (state.bundle && state.bundle.contacts) || [];
-    const firstLiving = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
-    const availMap = buildAvailabilityMap();
-    const spinEntry = availMap.get('spinout_deep_tech');
-    const spinExplicitAvail = Boolean(spinEntry && (spinEntry.available === true || spinEntry.status === 'available' || spinEntry.status === 'ready'));
-    const hasPatents = Number(bizMeta.granted_patents_count || bizMeta.patents_count || 0) > 0 || spinExplicitAvail;
-    const spinoutBtnHTML = gatedActionButton({
-      cmd: 'spinout_deep_tech',
-      label: ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech',
-      availabilityMap: availMap,
-      status: hasPatents ? '' : 'blocked',
-      attrs: 'data-biz-global="spinout_deep_tech"',
-    });
-    if (!items.length) {
-      el.innerHTML = `
+	const ru = state.lang === 'ru';
+	const age = Number(state.bundle && state.bundle.overview && state.bundle.overview.age_years || 0);
+	document.querySelectorAll('[data-money-sub]').forEach((b) => {
+		b.classList.toggle('active', b.dataset.moneySub === sub);
+	});
+	const mkWrap = $('money-markets-wrap');
+	const plSub = $('money-planners-sub');
+	const el = $('money-content');
+	if (mkWrap) mkWrap.classList.toggle('hidden', sub !== 'markets');
+	if (plSub) plSub.classList.toggle('hidden', sub !== 'planners');
+	if (el) el.classList.toggle('hidden', sub === 'markets');
+	if (sub === 'markets') {
+		renderFullMarkets(pf, markets, views.markets_ext, onSelectTrade, onApply);
+		return;
+	}
+	if (!el) return;
+	if (sub === 'cashflow') {
+		renderCashflowAndTaxView(el, views.cashflow, views.tax, onApply);
+		return;
+	}
+	if (sub === 'balance') {
+		renderBalanceAndLoansView(el, views.balance, views.loans, onApply, onOpenActions);
+		return;
+	}
+	if (sub === 'businesses') {
+		const bizView = views.businesses;
+		const items = bizView && bizView.items || [];
+		const bizMeta = bizView && bizView.meta || {};
+		const availMap = buildAvailabilityMap();
+		const spinEntry = availMap.get('spinout_deep_tech');
+		const spinExplicitAvail = Boolean(spinEntry && (spinEntry.available === true || spinEntry.status === 'available' || spinEntry.status === 'ready'));
+		const hasPatents = Number(bizMeta.granted_patents_count || bizMeta.patents_count || 0) > 0 || spinExplicitAvail;
+		const spinoutBtnHTML = gatedActionButton({
+			cmd: 'spinout_deep_tech',
+			label: ru ? 'Техно-спин-офф' : 'Spinout Deep-Tech',
+			availabilityMap: availMap,
+			status: hasPatents ? '' : 'blocked',
+			attrs: 'data-biz-global="spinout_deep_tech"'
+		});
+		if (!items.length) {
+			el.innerHTML = `
         <div class="discover-card">
           <div class="discover-card-copy">
             <strong class="card-title">${icon('briefcase', 'ico')} ${esc(ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures')}</strong>
-            <div class="muted small-note">${esc(ru
-              ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.'
-              : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
+            <div class="muted small-note">${esc(ru ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.' : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
           </div>
-          ${age >= 18
-            ? `<div class="action-row">
+          ${age >= 18 ? `<div class="action-row">
                 <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
                 ${spinoutBtnHTML}
-              </div>`
-            : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
+              </div>` : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
-      el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-        if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
-          extraHandlers.onOpenBusinessLaunch();
-          return;
-        }
-        const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 0);
-        if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
-      }));
-      el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
-        if (onApply && btn.dataset.bizGlobal === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5000000 });
-      }));
-      return;
-    }
-    const taxRetainerActive = Boolean(bizMeta.tax_retainer_active);
-    const hospCards = items.filter((b) => b.is_hospitality || b.can_expand_venue).map((b) => `
+			el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
+				if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+					extraHandlers.onOpenBusinessLaunch();
+					return;
+				}
+				const cityId = Number((state.bundle && state.bundle.overview || {}).city_id || 0);
+				if (onApply) onApply('start_business', {
+					city_id: cityId,
+					sector_id: 'tech',
+					seed_capital: 25e5
+				});
+			}));
+			el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
+				if (onApply && btn.dataset.bizGlobal === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5e6 });
+			}));
+			return;
+		}
+		const taxRetainerActive = Boolean(bizMeta.tax_retainer_active);
+		const hospCards = items.filter((b) => Boolean(b.is_hospitality) || Boolean(b.can_expand_venue)).map((b) => `
       <div class="card" id="hospitality-ops-panel">
         <div class="section-header-row">
           <div>
             <strong class="card-title">${esc(b.name)} · ${esc(b.archetype_text || humanizeEnum(b.archetype))}</strong>
-            <div class="muted small-note">${b.is_hospitality ? `${esc(ru ? 'Кухня' : 'Cuisine')}: ${esc(b.origin_cuisine_iso3 && b.origin_cuisine_iso3 !== 'LOCAL' ? resolveCountryName(b.origin_cuisine_iso3) : (ru ? 'Местная' : 'Local'))} · ${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(b.reputation_score || 0)}` : ''}</div>
+            <div class="muted small-note">${b.is_hospitality ? `${esc(ru ? 'Кухня' : 'Cuisine')}: ${esc(b.origin_cuisine_iso3 && b.origin_cuisine_iso3 !== 'LOCAL' ? resolveCountryName(b.origin_cuisine_iso3) : ru ? 'Местная' : 'Local')} · ${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(Number(b.reputation_score || 0))}` : ''}</div>
           </div>
           <div class="action-row">
-            <span class="pill">${b.venue_count || 1} ${esc(ru ? 'точек' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(b.hygiene_score || 0)}` : ''}</span>
+            <span class="pill">${Number(b.venue_count || 1)} ${esc(ru ? 'точек' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(Number(b.hygiene_score || 0))}` : ''}</span>
             ${b.is_hospitality ? `<button class="cmd-btn" data-open-hosp-modal="${esc(b.entity_id)}" type="button">${esc(ru ? 'Настроить кухню и сервис' : 'Configure Hospitality')}</button>` : ''}
             ${b.can_expand_venue ? `<button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand New Location')}</button>` : ''}
           </div>
         </div>
       </div>`).join('');
-    el.innerHTML = `
+		el.innerHTML = `
       <div class="action-row">
         <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
         ${spinoutBtnHTML}
-        <button class="cmd-btn${taxRetainerActive ? ' active-toggle' : ''}" data-biz-global="set_tax_retainer" type="button">${esc(taxRetainerActive ? (ru ? 'Налоговый консультант: вкл.' : 'Tax Retainer: On') : (ru ? 'Налоговый консультант' : 'Tax Retainer'))}</button>
+        <button class="cmd-btn${taxRetainerActive ? ' active-toggle' : ''}" data-biz-global="set_tax_retainer" type="button">${esc(taxRetainerActive ? ru ? 'Налоговый консультант: вкл.' : 'Tax Retainer: On' : ru ? 'Налоговый консультант' : 'Tax Retainer')}</button>
         <button class="cmd-btn" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка / мес.' : 'Rev / mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Actions')}</th></tr></thead><tbody>${items.map((b) => `
         <tr>
           <td class="bold">${esc(b.name)}</td>
-          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(b.casino_compliance || 0)}/100</span>` : ''}</td>
-          <td class="num">${b.headcount || 0}</td>
-          <td class="num">${b.venue_count || 1}${b.is_hospitality && b.star_rating ? ` · ${b.star_rating} ${icon('star-filled', 'ico-xs')}` : ''}</td>
+          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(Number(b.casino_compliance || 0))}/100</span>` : ''}</td>
+          <td class="num">${Number(b.headcount || 0)}</td>
+          <td class="num">${Number(b.venue_count || 1)}${b.is_hospitality && b.star_rating ? ` · ${esc(b.star_rating)} ${icon('star-filled', 'ico-xs')}` : ''}</td>
           <td class="num">${esc(formatMoney(b.revenue))}</td>
           <td class="num">${esc(formatMoney(b.trailing_ebitda))}</td>
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
@@ -135,30 +117,39 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
             </div>
           </td>
         </tr>`).join('')}</tbody></table></div>${hospCards}`;
-    el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-      if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
-        extraHandlers.onOpenBusinessLaunch();
-        return;
-      }
-      const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 0);
-      if (onApply) onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
-    }));
-    if (onApply) {
-      el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
-        const g = btn.dataset.bizGlobal;
-        if (g === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5000000 });
-        else if (g === 'set_tax_retainer') onApply('set_tax_retainer', { enable: !taxRetainerActive });
-        else if (g === 'offshore_transfer') {
-          const dlg = openAmountPickerModal({
-            id: 'dlg-offshore-transfer',
-            title: ru ? 'Офшорный перевод' : 'Offshore Transfer',
-            subtitle: ru ? 'Выберите направление, юрисдикцию и сумму перевода.' : 'Choose transfer direction, jurisdiction, and amount.',
-            currency: 'USD',
-            defaultMajor: 25000,
-            minMajor: 1000,
-            stepMajor: 1000,
-            presets: [10000, 25000, 100000, 500000],
-            extraFieldsHtml: `
+		el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
+			if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+				extraHandlers.onOpenBusinessLaunch();
+				return;
+			}
+			const cityId = Number((state.bundle && state.bundle.overview || {}).city_id || 0);
+			if (onApply) onApply('start_business', {
+				city_id: cityId,
+				sector_id: 'tech',
+				seed_capital: 25e5
+			});
+		}));
+		if (onApply) {
+			el.querySelectorAll('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
+				const g = btn.dataset.bizGlobal;
+				if (g === 'spinout_deep_tech') onApply('spinout_deep_tech', { seed_capital: 5e6 });
+				else if (g === 'set_tax_retainer') onApply('set_tax_retainer', { enable: !taxRetainerActive });
+				else if (g === 'offshore_transfer') {
+					if (!openAmountPickerModal({
+						id: 'dlg-offshore-transfer',
+						title: ru ? 'Офшорный перевод' : 'Offshore Transfer',
+						subtitle: ru ? 'Выберите направление, юрисдикцию и сумму перевода.' : 'Choose transfer direction, jurisdiction, and amount.',
+						currency: 'USD',
+						defaultMajor: 25e3,
+						minMajor: 1e3,
+						stepMajor: 1e3,
+						presets: [
+							1e4,
+							25e3,
+							1e5,
+							5e5
+						],
+						extraFieldsHtml: `
               <div class="card-grid-2">
                 <label class="field-label" for="offshore-dir-sel"><span>${esc(ru ? 'Направление' : 'Direction')}</span>
                   <select id="offshore-dir-sel" class="select-input">
@@ -176,68 +167,78 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
                   </select>
                 </label>
               </div>`,
-            confirmLabel: ru ? 'Выполнить перевод' : 'Execute Transfer',
-            buildPayload: (_major, minor, bodyEl) => ({
-              direction: (bodyEl.querySelector('#offshore-dir-sel') && bodyEl.querySelector('#offshore-dir-sel').value) || 'deposit',
-              amount_usd: minor,
-              jurisdiction: (bodyEl.querySelector('#offshore-jur-sel') && bodyEl.querySelector('#offshore-jur-sel').value) || 'CHE',
-            }),
-            onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'offshore_transfer', payload }),
-            onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'offshore_transfer', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
-            lang: state.lang,
-          });
-          if (!dlg) onApply('offshore_transfer', { direction: 'deposit', amount_usd: 2500000, jurisdiction: 'CHE' });
-        }
-      }));
-      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', async () => {
-        const cmd = btn.dataset.bizCmd;
-        const bid = Number(btn.dataset.bizId);
-        const biz = items.find((x) => Number(x.entity_id) === bid) || null;
-        if (cmd === 'manage' || cmd === 'set_business_levers' || cmd === 'inject_business_capital') {
-          if (extraHandlers && typeof extraHandlers.onOpenBusinessLevers === 'function' && biz) {
-            extraHandlers.onOpenBusinessLevers(biz, cmd === 'inject_business_capital' ? 'capital' : 'ops');
-            return;
-          }
-          onApply('set_business_levers', {
-            business_id: bid,
-            headcount: Number((biz && biz.headcount) || 1) + 1,
-            pricing_lever: Number((biz && biz.pricing_lever) ?? 0),
-            marketing_lever: Number((biz && biz.marketing_lever) ?? 0.1),
-            reinvest_lever: Number((biz && biz.reinvest_lever) ?? 0.2),
-            has_gm: Boolean(biz && biz.has_gm),
-          });
-        } else if (cmd === 'exit_business') {
-          const ok = await confirmDialog({
-            title: ru ? 'Продать или закрыть бизнес?' : 'Exit Business?',
-            message: ru ? 'Компания будет продана или ликвидирована, а ваша доля переведена в ликвидные средства.' : 'This venture will be exited and your owner equity settled to cash.',
-            confirmLabel: ru ? 'Продать бизнес' : 'Exit Business',
-            cancelLabel: ru ? 'Отмена' : 'Cancel',
-            danger: true,
-          });
-          if (ok) onApply(cmd, { business_id: bid });
-        }
-      }));
-      el.querySelectorAll('[data-open-hosp-modal]').forEach((btn) => btn.addEventListener('click', () => {
-        const bid = Number(btn.dataset.openHospModal);
-        const biz = items.find((x) => Number(x.entity_id) === bid);
-        if (biz) openHospitalityModal(biz, onApply);
-      }));
-      el.querySelectorAll('[data-expand-venue]').forEach((btn) => btn.addEventListener('click', () => {
-        onApply('expand_venue_location', { business_id: Number(btn.dataset.expandVenue) });
-      }));
-    }
-    return;
-  }
-  if (sub === 'items') {
-    renderPowerPanel(el, 'items', views.items, onApply, { garage: views.garage });
-    return;
-  }
-  if (sub === 'fo' || sub === 'ledger') {
-    renderCapitalPanel(el, sub, views[sub], onApply);
-    return;
-  }
-  if (sub === 'planners') {
-    // Retired standalone planners subtab — show Cashflow / FIRE calculator view cleanly
-    renderCashflowAndTaxView(el, views.cashflow, views.tax, onApply);
-  }
+						confirmLabel: ru ? 'Выполнить перевод' : 'Execute Transfer',
+						buildPayload: (_major, minor, bodyEl) => {
+							const dirSel = bodyEl.querySelector('#offshore-dir-sel');
+							const jurSel = bodyEl.querySelector('#offshore-jur-sel');
+							return {
+								direction: dirSel && dirSel.value || 'deposit',
+								amount_usd: minor,
+								jurisdiction: jurSel && jurSel.value || 'CHE'
+							};
+						},
+						onPreview: (payload) => rpc('sim.preview', {
+							lang: state.lang,
+							type: 'offshore_transfer',
+							payload
+						}),
+						onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'offshore_transfer', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						}),
+						lang: state.lang
+					})) onApply('offshore_transfer', {
+						direction: 'deposit',
+						amount_usd: 25e5,
+						jurisdiction: 'CHE'
+					});
+				}
+			}));
+			el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', async () => {
+				const cmd = btn.dataset.bizCmd;
+				const bid = Number(btn.dataset.bizId);
+				const biz = items.find((x) => Number(x.entity_id) === bid) || null;
+				if (cmd === 'manage' || cmd === 'set_business_levers' || cmd === 'inject_business_capital') {
+					if (extraHandlers && typeof extraHandlers.onOpenBusinessLevers === 'function' && biz) {
+						extraHandlers.onOpenBusinessLevers(biz, cmd === 'inject_business_capital' ? 'capital' : 'ops');
+						return;
+					}
+					onApply('set_business_levers', {
+						business_id: bid,
+						headcount: Number(biz && biz.headcount || 1) + 1,
+						pricing_lever: Number((biz && biz.pricing_lever) ?? 0),
+						marketing_lever: Number((biz && biz.marketing_lever) ?? .1),
+						reinvest_lever: Number((biz && biz.reinvest_lever) ?? .2),
+						has_gm: Boolean(biz && biz.has_gm)
+					});
+				} else if (cmd === 'exit_business') {
+					if (await confirmDialog({
+						title: ru ? 'Продать или закрыть бизнес?' : 'Exit Business?',
+						message: ru ? 'Компания будет продана или ликвидирована, а ваша доля переведена в ликвидные средства.' : 'This venture will be exited and your owner equity settled to cash.',
+						confirmLabel: ru ? 'Продать бизнес' : 'Exit Business',
+						cancelLabel: ru ? 'Отмена' : 'Cancel',
+						danger: true
+					})) onApply(cmd, { business_id: bid });
+				}
+			}));
+			el.querySelectorAll('[data-open-hosp-modal]').forEach((btn) => btn.addEventListener('click', () => {
+				const bid = Number(btn.dataset.openHospModal);
+				const biz = items.find((x) => Number(x.entity_id) === bid);
+				if (biz) openHospitalityModal(biz, onApply);
+			}));
+			el.querySelectorAll('[data-expand-venue]').forEach((btn) => btn.addEventListener('click', () => {
+				onApply('expand_venue_location', { business_id: Number(btn.dataset.expandVenue) });
+			}));
+		}
+		return;
+	}
+	if (sub === 'items') {
+		renderPowerPanel(el, 'items', views.items, onApply, { garage: views.garage });
+		return;
+	}
+	if (sub === 'fo' || sub === 'ledger') {
+		renderCapitalPanel(el, sub, views[sub], onApply);
+		return;
+	}
+	if (sub === 'planners') renderCashflowAndTaxView(el, views.cashflow, views.tax, onApply);
 }

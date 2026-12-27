@@ -26,6 +26,8 @@ import type {
   SocialContactDTO,
   TimelineMetaDTO,
 } from '../../../../sdk/ts/birthseed-wire.d.ts';
+import type { DomainViewsMap } from './panels.js';
+import type { PacksInfoView } from './renderers.js';
 
 export type {
   LaunchOptionsDTO,
@@ -122,7 +124,7 @@ export interface ActionsHubData {
   [key: string]: unknown;
 }
 
-export interface PacksInfoData {
+export interface PacksInfoData extends PacksInfoView {
   enabled_ids?: string[];
   [key: string]: unknown;
 }
@@ -281,7 +283,7 @@ export type GlobalCitiesResponse =
 
 export type ErrorLikeInput = string | RPCErrorLike | Error | null | undefined;
 
-export type DomainViewStore = Record<string, unknown>;
+export type DomainViewStore = DomainViewsMap;
 
 export interface MarketsDomainView {
   items?: MarketRowDTO[];

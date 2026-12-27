@@ -237,7 +237,8 @@ function wireRovingTablist(containerId: string, onSelect: (el: HTMLElement) => v
   if (!list) return;
   list.addEventListener('keydown', (e: KeyboardEvent) => {
     const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
-    const cur = document.activeElement instanceof HTMLElement ? tabs.indexOf(document.activeElement) : -1;
+    const activeEl = document.activeElement as HTMLElement | null;
+    const cur = activeEl ? tabs.indexOf(activeEl) : -1;
     if (cur < 0) return;
     let next = cur;
     if (e.key === 'ArrowRight') next = (cur + 1) % tabs.length;
@@ -519,7 +520,7 @@ function wireEvents(): void {
     });
   });
   document.addEventListener('click', (e) => {
-    const targetNode = e.target instanceof Node ? e.target : null;
+    const targetNode = (e.target || null) as Node | null;
     const pq = $('planned-queue-popover');
     if (pq && !pq.classList.contains('hidden') && (!targetNode || !pq.contains(targetNode)) && e.target !== $('foot-btn-queue')) {
       pq.classList.add('hidden');
@@ -563,7 +564,7 @@ function wireEvents(): void {
       expMenuBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
     });
     document.addEventListener('click', (e) => {
-      const targetNode = e.target instanceof Node ? e.target : null;
+      const targetNode = (e.target || null) as Node | null;
       if (!expMenu.classList.contains('hidden') && (!targetNode || !expMenu.contains(targetNode)) && e.target !== expMenuBtn) {
         closeExportMenu();
       }
@@ -609,8 +610,10 @@ function wireEvents(): void {
     renderChronicle((state.bundle && state.bundle.chronicle) || []);
   });
   $('chronicle-list')?.addEventListener('click', (e) => {
-    const el = e.target instanceof Element ? e.target : null;
-    const btn = el ? (el.closest('.chron-star-btn') as HTMLElement | null) : null;
+    const rawTarget = e.target as { closest?: (sel: string) => Element | null } | null;
+    const btn = (rawTarget && typeof rawTarget.closest === 'function')
+      ? (rawTarget.closest('.chron-star-btn') as HTMLElement | null)
+      : null;
     if (!btn) return;
     const seq = Number(btn.dataset.starSeq || 0);
     if (seq > 0) toggleChronicleBookmark(seq);
@@ -999,7 +1002,9 @@ function wireEvents(): void {
       if (matchShortcutEvent('tutorial_prev', e)) { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
     const openDlg = document.querySelector<HTMLDialogElement>('dialog[open]');
-    const targetEl = e.target instanceof Element ? e.target : null;
+    const targetEl = (e.target && typeof (e.target as { tagName?: unknown }).tagName === 'string')
+      ? (e.target as Element)
+      : null;
     // Number keys 1-5 inside Vitals Inspector switch tabs cleanly (Stitch UP-31)
     if (openDlg && openDlg.id === 'dlg-vitals') {
       const vitTabs = ['overview', 'health', 'stress', 'load', 'resilience'];
@@ -1041,8 +1046,9 @@ function wireEvents(): void {
 
     if (matchShortcutEvent('toggle_play', e)) {
       e.preventDefault();
-      if (document.activeElement instanceof HTMLElement && document.activeElement.tagName === 'BUTTON') {
-        document.activeElement.blur();
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl && activeEl.tagName === 'BUTTON' && typeof activeEl.blur === 'function') {
+        activeEl.blur();
       }
       audioEngine.unlockFromGesture();
       toggleAutoPlay();

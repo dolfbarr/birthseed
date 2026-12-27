@@ -18,6 +18,7 @@ import { safeRPC, refreshBundle } from './hydration.js';
 import { applyCommand, loadTimeline, forkActive, startChallenge } from './commands.js';
 import { launchModalHandlers } from './launch_packs.js';
 import type { ActionPreviewLike, WorldCountryRowDTO } from '../types/app.js';
+import type { MainMenuHofRow, MainMenuOptions, WeeklyChallengeInfo } from '../types/renderers.js';
 import type {
   BusinessItem,
   CountryListInput,
@@ -64,11 +65,11 @@ export async function openMainMenu(): Promise<void> {
   if (intrDlg && intrDlg.open) intrDlg.close();
   const deathDlg = $('dlg-death') as HTMLDialogElement | null;
   if (deathDlg && deathDlg.open) deathDlg.close();
-  const menuOpts = (wk: Record<string, unknown> | null, hof: unknown) => {
-    const hofObj = (hof && typeof hof === 'object') ? (hof as { items?: unknown[]; lives?: unknown[] }) : null;
+  const menuOpts = (wk: Record<string, unknown> | null, hof: unknown): MainMenuOptions => {
+    const hofObj = (hof && typeof hof === 'object') ? (hof as { items?: MainMenuHofRow[]; lives?: MainMenuHofRow[] }) : null;
     return {
-      weekly: wk,
-      hof: Array.isArray(hof) ? hof : ((hofObj && (hofObj.items || hofObj.lives)) || []),
+      weekly: wk as WeeklyChallengeInfo | null,
+      hof: Array.isArray(hof) ? (hof as MainMenuHofRow[]) : ((hofObj && (hofObj.items || hofObj.lives)) || []),
       onStartWeekly: async (): Promise<void> => {
         closeMainMenu();
         await startChallenge('');

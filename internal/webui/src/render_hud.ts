@@ -306,7 +306,7 @@ export function renderMiniMarkets(markets: readonly Partial<MarketRowDTO>[] | nu
 // Persistent Conscription / Incarceration Regime Banner (UP-53 / AUD-UI-01)
 export function renderRegimeBanner(
   bundle: RegimeBundleInput | null | undefined,
-  onNavigate?: ((routeTab: string | undefined) => void) | null,
+  onNavigate?: ((routeTab: string) => void) | null,
 ): void {
   const el = $('regime-banner');
   if (!el) return;
@@ -343,7 +343,7 @@ export function renderRegimeBanner(
     <button class="cmd-btn" data-regime-jump="${esc(targetRoute)}" type="button">${esc(ru ? 'Подробнее' : 'Inspect')}</button>`;
   const jumpBtn = el.querySelector<HTMLElement>('[data-regime-jump]');
   if (jumpBtn && onNavigate) {
-    jumpBtn.addEventListener('click', () => onNavigate(jumpBtn.dataset.regimeJump));
+    jumpBtn.addEventListener('click', () => onNavigate(jumpBtn.dataset.regimeJump || ''));
   }
 }
 

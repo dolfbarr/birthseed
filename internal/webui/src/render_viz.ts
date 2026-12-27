@@ -870,7 +870,7 @@ export function bindWorldMapInteractions(
   container: HTMLElement | null | undefined,
   countries: readonly WorldMapCountry[] | null | undefined,
   overlay: string,
-  onSelectISO?: ((iso: string | undefined) => void) | null,
+  onSelectISO?: ((iso: string) => void) | null,
 ): void {
   if (!container) return;
   const svg = container.querySelector<SVGSVGElement>('#world-map-svg');
@@ -974,14 +974,14 @@ export function bindWorldMapInteractions(
   svg.querySelectorAll<HTMLElement | SVGElement>('[data-map-iso]').forEach((el) => {
     const pick = (): void => {
       if (moved) return;
-      if (onSelectISO) onSelectISO(el.dataset.mapIso);
+      if (onSelectISO) onSelectISO(el.dataset.mapIso || '');
     };
     el.addEventListener('click', pick);
     el.addEventListener('keydown', (e: Event) => {
       const ke = e as KeyboardEvent;
       if (ke.key === 'Enter' || ke.key === ' ') {
         ke.preventDefault();
-        if (onSelectISO) onSelectISO(el.dataset.mapIso);
+        if (onSelectISO) onSelectISO(el.dataset.mapIso || '');
       }
     });
   });

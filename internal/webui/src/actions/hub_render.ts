@@ -87,6 +87,7 @@ import {
   openFamilyPlanningFlow,
 } from './intents_routing.js';
 import type { MarketRowDTO, WorldCountryRowDTO } from '../types/app.js';
+import type { PanelViewData } from '../types/panels.js';
 import type {
   ActionsHubData,
   BirthseedWindow,
@@ -345,7 +346,7 @@ export function renderAll(opts: RenderAllOptions = {}): void {
   const savedScrollTop = centerEl ? centerEl.scrollTop : 0;
 
   if (state.activeTab === 'story') {
-    renderStoryGroup(b.timelines || [], views.world_news);
+    renderStoryGroup(b.timelines || [], views.world_news as PanelViewData | null | undefined);
   } else if (state.activeTab === 'life') {
     renderLifeGroup(state.lifeSub, {
       identity: views.identity,
@@ -519,8 +520,8 @@ export async function startEvolvedWorld(): Promise<boolean> {
 export async function openDeathDialog(): Promise<void> {
   try {
     const [summary, reflection] = await Promise.all([
-      rpc('query.life_summary', { lang: state.lang }),
-      safeRPC('query.life_reflection', { lang: state.lang }),
+      rpc<PanelViewData>('query.life_summary', { lang: state.lang }),
+      safeRPC<PanelViewData>('query.life_reflection', { lang: state.lang }),
     ]);
     renderDeathModal(
       summary,

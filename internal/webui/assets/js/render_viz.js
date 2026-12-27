@@ -1,7 +1,7 @@
 import { esc, formatAge, formatMoney } from './format.js';
 import { formatCompactMoney, localizeCountryISO, t } from './i18n_ui.js';
 import { isLightTheme, state } from './state.js';
-import { WORLD_COUNTRY_CENTROIDS, WORLD_COUNTRY_PATHS, WORLD_GLOBE_OUTLINE, WORLD_GRATICULES, WORLD_MAP_WIDTH, WORLD_SMALL_ISOS, projectNaturalEarth } from './world_geo_data.js';
+import { WORLD_COUNTRY_CENTROIDS, WORLD_COUNTRY_PATHS, WORLD_GLOBE_OUTLINE, WORLD_GRATICULES, WORLD_MAP_HEIGHT, WORLD_MAP_WIDTH, WORLD_SMALL_ISOS, projectNaturalEarth } from './world_geo_data.js';
 // internal/webui/src/render_viz.ts
 /*! Offline Fluid SVG Visualizations with Strict Fixed Gutters & Zero Overlaps (v2.7.0) */
 var CHART_COLORS = [
@@ -524,7 +524,7 @@ var MAP_REGION_VIEWS = {
 		0,
 		0,
 		WORLD_MAP_WIDTH,
-		490
+		WORLD_MAP_HEIGHT
 	],
 	europe: [
 		425,
@@ -784,18 +784,18 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
 	(countries || []).forEach((c) => {
 		if (c && c.iso3) byISO.set(c.iso3, c);
 	});
-	let vb = (svg.getAttribute('viewBox') || `0 0 1000 490`).split(' ').map(Number);
+	let vb = (svg.getAttribute('viewBox') || `0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}`).split(' ').map(Number);
 	const applyVB = () => {
 		vb[2] = Math.max(WORLD_MAP_WIDTH / 6, Math.min(WORLD_MAP_WIDTH, vb[2]));
-		vb[3] = vb[2] * (490 / WORLD_MAP_WIDTH);
+		vb[3] = vb[2] * (WORLD_MAP_HEIGHT / WORLD_MAP_WIDTH);
 		vb[0] = Math.max(-40, Math.min(WORLD_MAP_WIDTH - vb[2] + 40, vb[0]));
-		vb[1] = Math.max(-25, Math.min(490 - vb[3] + 25, vb[1]));
+		vb[1] = Math.max(-25, Math.min(WORLD_MAP_HEIGHT - vb[3] + 25, vb[1]));
 		svg.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
 	};
 	const zoomBy = (factor, anchorX = vb[0] + vb[2] / 2, anchorY = vb[1] + vb[3] / 2) => {
 		const newW = Math.max(WORLD_MAP_WIDTH / 6, Math.min(WORLD_MAP_WIDTH, vb[2] * factor));
 		const ratio = newW / vb[2];
-		const newH = newW * (490 / WORLD_MAP_WIDTH);
+		const newH = newW * (WORLD_MAP_HEIGHT / WORLD_MAP_WIDTH);
 		vb = [
 			anchorX - (anchorX - vb[0]) * ratio,
 			anchorY - (anchorY - vb[1]) * ratio,
@@ -878,14 +878,14 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
 	svg.querySelectorAll('[data-map-iso]').forEach((el) => {
 		const pick = () => {
 			if (moved) return;
-			if (onSelectISO) onSelectISO(el.dataset.mapIso);
+			if (onSelectISO) onSelectISO(el.dataset.mapIso || '');
 		};
 		el.addEventListener('click', pick);
 		el.addEventListener('keydown', (e) => {
 			const ke = e;
 			if (ke.key === 'Enter' || ke.key === ' ') {
 				ke.preventDefault();
-				if (onSelectISO) onSelectISO(el.dataset.mapIso);
+				if (onSelectISO) onSelectISO(el.dataset.mapIso || '');
 			}
 		});
 	});

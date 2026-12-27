@@ -38,6 +38,7 @@ import type {
   ProfileExtraOptions,
   SocialContactDTO,
 } from '../types/panels.js';
+import type { MyGrainSparklinePoint, VillagePlot } from '../types/renderers.js';
 
 export function renderPeopleGroup(
   sub: string,
@@ -376,17 +377,17 @@ export function renderPeopleGroup(
           </div>
           <div class="typology-layout">
             <div class="emblem-box">
-              ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
+              ${buildTypologyEmblemSVG(grain.centroid_axes as readonly number[] | null | undefined, null, darkMode)}
               <div class="small-note bold typo-code-badge u-center" title="${esc(explainTypologyCode(String(grain.centroid_archetype || ''), state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
             </div>
             <div class="typology-axes-col">
               <div class="small-note">${esc(grain.centroid_desc || '')}</div>
               <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
-              ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
+              ${buildMyGrainSparklineSVG(grain.sparkline as readonly MyGrainSparklinePoint[] | null | undefined, state.lang)}
             </div>
           </div>
         </div>` : '';
-      const villagePlots = ((grain && Array.isArray(grain.village_plots) && grain.village_plots.length) ? grain.village_plots : hofRows) as PanelRecord[];
+      const villagePlots = ((grain && Array.isArray(grain.village_plots) && grain.village_plots.length) ? grain.village_plots : hofRows) as VillagePlot[];
       const villagePage = Number(state.villagePage || 0);
       const villageTotal = Number((grain && grain.total_lives) || villagePlots.length);
       const villageHTML = villageTotal > 0 && villagePlots.length > 0 ? `

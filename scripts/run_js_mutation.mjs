@@ -21,10 +21,10 @@ const webuiTestsDir = path.join(repoRoot, 'webui-tests');
 const strykerBin = path.join(webuiTestsDir, 'node_modules', '.bin', 'stryker');
 
 const DEFAULT_PURE_MODULES = [
-  'internal/webui/assets/js/format.js:1-208',
-  'internal/webui/assets/js/format.js:416-548',
-  'internal/webui/assets/js/ui_kit.js:1-404',
-  'internal/webui/assets/js/i18n_ui.js:1066-1210',
+  'internal/webui/assets/js/format.js:1-175',
+  'internal/webui/assets/js/format.js:974-1077',
+  'internal/webui/assets/js/ui_kit.js:1-437',
+  'internal/webui/assets/js/i18n_ui.js:924-1047',
 ];
 
 function parseArgs(argv) {
@@ -59,6 +59,18 @@ function parseArgs(argv) {
     }
   }
   return opts;
+}
+
+function mapTsToCompiledJs(relPath) {
+  if (
+    relPath.startsWith('internal/webui/src/')
+    && !relPath.startsWith('internal/webui/src/types/')
+    && relPath.endsWith('.ts')
+    && !relPath.endsWith('.d.ts')
+  ) {
+    return `internal/webui/assets/js/${relPath.slice('internal/webui/src/'.length, -3)}.js`;
+  }
+  return relPath;
 }
 
 function getDiffChangedJS(gitRef) {
@@ -96,7 +108,23 @@ function getDiffChangedJS(gitRef) {
     const end = start + count - 1;
     targets.push(`${currentFile}:${start}-${end}`);
   }
-  return targets;
+  if (targets.length > 0) return targets;
+
+  // Fallback: if TS sources changed without rebuilt assets/js diff, map changed src/**/*.ts to compiled JS modules.
+  const tsNames = execFileSync('git', ['diff', '--name-only', gitRef, '--', 'internal/webui/src'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  const mapped = [];
+  for (const line of tsNames.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const jsPath = mapTsToCompiledJs(trimmed);
+    if (jsPath !== trimmed && fs.existsSync(path.join(repoRoot, jsPath))) {
+      mapped.push(jsPath);
+    }
+  }
+  return mapped;
 }
 
 function toRepoRelative(filePath) {
@@ -106,7 +134,8 @@ function toRepoRelative(filePath) {
   const abs = path.isAbsolute(rawPath)
     ? rawPath
     : path.resolve(rawPath.startsWith('..') ? webuiTestsDir : repoRoot, rawPath);
-  return path.relative(repoRoot, abs).split(path.sep).join('/') + suffix;
+  const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+  return mapTsToCompiledJs(rel) + suffix;
 }
 
 function main() {

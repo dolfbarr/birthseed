@@ -314,8 +314,8 @@ export interface MyGrainSparklinePoint {
   axes?: number[];
 }
 
-export interface VillagePlot {
-  id: string;
+export interface VillagePlot extends Record<string, unknown> {
+  id?: string;
   full_name?: string;
   era_band?: string;
   dwelling_style?: string;
@@ -501,17 +501,17 @@ export interface RegimeBundleInput {
 /* --- render_launch.ts --- */
 
 export interface LaunchRegionItem {
-  key: string;
+  key?: string;
   label?: string;
   country_count?: number;
   city_count?: number;
 }
 
 export interface LaunchCityItem {
-  city_id: string;
+  city_id?: string;
   city_name?: string;
   country_name?: string;
-  country_iso3: string;
+  country_iso3?: string;
   median_formal_wage?: RendererMoneyLike | null;
   col_mult?: number;
 }
@@ -569,8 +569,8 @@ export interface PacksInfoView {
 
 export interface LaunchModalHandlers {
   onStudioContextChange?: () => void;
-  onResume?: (timelineId: string | undefined) => void;
-  onTogglePack?: (packId: string | undefined) => void;
+  onResume?: (timelineId: string) => void;
+  onTogglePack?: (packId: string) => void;
 }
 
 /* --- render_capital.ts --- */
@@ -904,7 +904,7 @@ export interface PowerItem extends Record<string, unknown> {
 }
 
 export interface GarageVehicleItem extends Record<string, unknown> {
-  id: string;
+  id?: string;
   item_id?: string;
   name?: string;
   kind?: string;
@@ -921,7 +921,7 @@ export interface GarageVehicleItem extends Record<string, unknown> {
 }
 
 export interface GamblingProfileItem extends Record<string, unknown> {
-  id: string;
+  id?: string;
   label?: LocalizedValue;
   min_stake_usd?: number;
 }
@@ -992,7 +992,7 @@ export interface OpportunityLike {
 }
 
 export interface NotificationHandlers {
-  onOppAction?: ((action: string | undefined, oppId: string | undefined) => void) | null;
+  onOppAction?: ((action: string, oppId: string) => void) | null;
   onReopenDecision?: (() => void) | null;
 }
 
@@ -1002,7 +1002,7 @@ export interface NotificationLike extends Partial<NotificationEntry> {
 
 export interface NotificationsDrawerOptions {
   opps?: OpportunityLike[];
-  onOppAction?: ((action: string | undefined, oppId: string | undefined) => void) | null;
+  onOppAction?: ((action: string, oppId: string) => void) | null;
   onReopenDecision?: (() => void) | null;
 }
 
@@ -1067,18 +1067,18 @@ export interface MainMenuOptions {
   weekly?: WeeklyChallengeInfo | null;
   hof?: MainMenuHofRow[];
   onStartWeekly?: () => void;
-  onLoadTimeline?: (timelineId: string | undefined) => void;
+  onLoadTimeline?: (timelineId: string) => void;
 }
 
 export interface SaveLoadHandlers {
-  onLoad?: (timelineId: string | undefined) => void;
+  onLoad?: (timelineId: string) => void;
   onFork?: () => void;
-  onRename?: (timelineId: string | undefined) => void;
-  onDelete?: (timelineId: string | undefined) => void;
+  onRename?: (timelineId: string) => void;
+  onDelete?: (timelineId: string) => void;
 }
 
 export interface ActiveProcessesHandlers {
-  onJump?: (routeTab: string | undefined) => void;
+  onJump?: (routeTab: string) => void;
   onCancel?: (proc: ActiveProcessDTO) => void;
 }
 

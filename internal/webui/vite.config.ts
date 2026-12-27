@@ -335,7 +335,7 @@ export function createEsmBuildConfig(): UserConfig {
     plugins: [birthseedContractCompatPlugin({ isESM: true })],
     build: {
       outDir: OUT_DIR,
-      emptyOutDir: false,
+      emptyOutDir: true,
       minify: false,
       sourcemap: false,
       target: 'es2022',
@@ -344,6 +344,7 @@ export function createEsmBuildConfig(): UserConfig {
         formats: ['es'],
       },
       rollupOptions: {
+        external: (id, importer) => Boolean(importer && (id.startsWith('./') || id.startsWith('../'))),
         output: {
           preserveModules: true,
           preserveModulesRoot: SRC_DIR,

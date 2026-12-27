@@ -1,0 +1,14 @@
+id: ts-no-ts-ignore
+snapshots:
+  "/* @ts-nocheck */\nexport const y = 1;":
+    labels:
+    - source: /* @ts-nocheck */
+      style: primary
+      start: 0
+      end: 17
+  "// @ts-ignore\nconst x: number = 'bad';":
+    labels:
+    - source: // @ts-ignore
+      style: primary
+      start: 0
+      end: 13

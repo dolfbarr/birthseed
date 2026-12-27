@@ -2,10 +2,12 @@ id: ts-no-explicit-any
 language: typescript
 severity: error
 message: "Explicit TypeScript `any` is forbidden; use `unknown` with explicit type narrowing or concrete wire/domain interfaces."
-note: "Preserves compile-time exhaustiveness and strict TypeScript safety across Electron and SDK packages (ADR-0005)."
+note: "Preserves compile-time exhaustiveness and strict TypeScript safety across WebUI, Electron, SDK, and Storybook packages (ADR-0006)."
 files:
+  - "internal/webui/src/**/*.ts"
   - "desktop/electron/src/**/*.ts"
   - "sdk/ts/**/*.ts"
+  - "storybook/**/*.ts"
 rule:
   kind: predefined_type
   regex: "^any$"

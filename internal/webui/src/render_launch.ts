@@ -324,7 +324,7 @@ export function renderLaunchModal(
         <button type="button" class="cmd-btn" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
       </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Сохранённых жизней пока нет.' : 'No saved lives yet.')}</p>`;
     tlWrap.querySelectorAll<HTMLElement>('[data-resume-tl]').forEach((btn) => {
-      btn.addEventListener('click', () => handlers && handlers.onResume && handlers.onResume(btn.dataset.resumeTl));
+      btn.addEventListener('click', () => handlers && handlers.onResume && handlers.onResume(btn.dataset.resumeTl || ''));
     });
   }
 
@@ -377,6 +377,6 @@ export function renderPackManagerCard(
   }).join('') || `<p class="muted small-note">${esc(ru ? 'Активны встроенные пакеты.' : 'Embedded core packs active.')}</p>`;
 
   wrap.querySelectorAll<HTMLElement>('[data-toggle-pack]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers && handlers.onTogglePack && handlers.onTogglePack(btn.dataset.togglePack));
+    btn.addEventListener('click', () => handlers && handlers.onTogglePack && handlers.onTogglePack(btn.dataset.togglePack || ''));
   });
 }

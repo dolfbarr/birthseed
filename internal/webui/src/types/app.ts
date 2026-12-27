@@ -178,14 +178,21 @@ export interface DirtyTabsState {
 }
 
 export interface LaunchCityCatalogEntry {
+  city_id?: string;
+  city_name?: string;
   country_iso3?: string;
   country_name?: string;
   city_def_id?: string;
   name?: string;
+  median_formal_wage?: MoneyLike | null;
+  col_mult?: number;
   [key: string]: unknown;
 }
 
 export interface LaunchCatalogData {
+  total_countries?: number;
+  total_cities?: number;
+  regions?: { key?: string; label?: string; country_count?: number; city_count?: number }[];
   cities?: LaunchCityCatalogEntry[];
   scenarios?: ScenarioRowDTO[];
   [key: string]: unknown;
