@@ -159,7 +159,7 @@ export function renderBook() {
 	}).join('');
 	const milestoneHTML = milestones.length ? `
     <div class="${TW.bookMilestonesWrap}">
-      ${milestones.map((hl) => `<div class="${TW.bookMilestone}">${icon('star-filled', TW.icoXs)} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
+      ${milestones.map((hl) => `<div class="${TW.bookMilestone}">${icon('star-filled', TW.icoXs)} <span><strong>${esc(String(hl.label || '').replace(/^[\u2605\u2606\u270e\u2022\u00b7\s]+/, ''))}:</strong> ${esc(hl.value)}</span></div>`).join('')}
     </div>` : '';
 	art.innerHTML = `
     <div class="${TW.bookMeta}">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>

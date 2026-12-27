@@ -211,7 +211,7 @@ export function renderBook(): void {
 
   const milestoneHTML = milestones.length ? `
     <div class="${TW.bookMilestonesWrap}">
-      ${milestones.map((hl) => `<div class="${TW.bookMilestone}">${icon('star-filled', TW.icoXs)} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
+      ${milestones.map((hl) => `<div class="${TW.bookMilestone}">${icon('star-filled', TW.icoXs)} <span><strong>${esc(String(hl.label || '').replace(/^[\u2605\u2606\u270e\u2022\u00b7\s]+/, ''))}:</strong> ${esc(hl.value)}</span></div>`).join('')}
     </div>` : '';
 
   art.innerHTML = `

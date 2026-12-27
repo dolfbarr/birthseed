@@ -376,7 +376,7 @@ export const TW = {
   inspectorMetrics: 'inspector-metrics flex flex-col gap-1-5 pt-1-5 border-t border-border',
   mapAtlasBox: 'map-atlas-box gap-2-5',
   mapToolbar: 'map-toolbar flex flex-wrap items-center justify-between gap-1-5',
-  mapRegionPills: 'map-region-pills flex flex-nowrap gap-1 overflow-x-auto scrollbar-none',
+  mapRegionPills: 'map-region-pills flex flex-wrap gap-1 min-w-0',
   mapZoomControls: 'map-zoom-controls flex flex-nowrap gap-1 shrink-0',
   mapRegBtn: 'map-reg-btn py-0-75 px-1-75 text-label-sm min-h-(--size-btn-seg-h) whitespace-nowrap',
   mapZoomBtn: 'map-zoom-btn py-0-75 px-1-75 text-label-sm min-h-(--size-btn-seg-h) whitespace-nowrap',
@@ -543,7 +543,9 @@ export interface BtnClassOptions {
 }
 
 const BTN_BASE =
-  'cmd-btn relative inline-flex items-center justify-center gap-1-25 min-h-(--size-btn-h) max-w-full py-1 px-2-5 rounded-md border text-body-md leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed is-toggled:border-accent is-toggled:bg-selected-bg is-toggled:text-selected-fg is-toggled:font-semibold';
+  'cmd-btn relative inline-flex items-center justify-center gap-1-25 max-w-full rounded-md border leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed is-toggled:border-accent is-toggled:bg-selected-bg is-toggled:text-selected-fg is-toggled:font-semibold';
+
+const BTN_SIZE_DEFAULT = 'min-h-(--size-btn-h) py-1 px-2-5 text-body-md';
 
 const BTN_VARIANT_MAP: Readonly<Record<BtnVariant, string>> = {
   secondary:
@@ -562,8 +564,10 @@ const BTN_VARIANT_MAP: Readonly<Record<BtnVariant, string>> = {
 
 export function btnClass(opts: BtnClassOptions = {}): string {
   const variant: BtnVariant = opts.variant ?? 'secondary';
+  const hasCustomSize = Boolean(opts.compact || opts.card || variant === 'icon' || (opts.extra && opts.extra.includes('map-reg-btn')));
   return cx(
     BTN_BASE,
+    !hasCustomSize && BTN_SIZE_DEFAULT,
     BTN_VARIANT_MAP[variant],
     opts.compact && 'cmd-compact min-h-(--size-btn-compact-h) py-0-75 px-2 text-sm-tight',
     opts.card && 'min-h-(--size-btn-card-h) py-1 px-2-5 text-body-compact leading-btn-card overflow-hidden text-ellipsis',
