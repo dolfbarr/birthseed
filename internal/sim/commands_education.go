@@ -1007,7 +1007,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: expBonus})
 			}
 		}
-		odds := statsdb.ComputeOdds(baseRate, factors)
+		odds := computeLogOddsAdapter(baseRate, factors, 0.05, 0.95)
 		if isAbroad && needsStudentVisa {
 			fundsRatio := 1.2
 			reqAmt := studentShare + visaFeeLocal + subsistenceLocal

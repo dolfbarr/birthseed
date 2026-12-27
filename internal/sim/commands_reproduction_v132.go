@@ -997,7 +997,7 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 			} else {
 				chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
 			}
-			chApt := statsdb.InheritBirthAptitude(
+			chApt := modern.InheritBirthAptitude(
 				kernel.SplitRNG(ws.Seed, "adopt_apt_v132", actor.ID, ws.Clock.Tick),
 				pc.Innate, modern.DefaultInnateAttributes(), nil, nil,
 			)

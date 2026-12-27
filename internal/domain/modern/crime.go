@@ -330,6 +330,13 @@ func ComputeOffenseDetectionOdds(in OffenseDetectionInput) LogOddsResult {
 // ComputeCriminalTrialOdds evaluates BJS-recalibrated contested trial acquittal odds clamped [0.04, 0.55].
 // Anchors: Tier 0 Public Defender = 12%, Tier 1 Boutique = 22%, Tier 2 Elite = 35%.
 func ComputeCriminalTrialOdds(defenseTier int, evidence string, priorFelonies int, rep float64, cha int, hasTaxRetainer bool) LogOddsResult {
+	return ComputeCriminalTrialOddsForISO("", defenseTier, evidence, priorFelonies, rep, cha, hasTaxRetainer)
+}
+
+// ComputeCriminalTrialOddsForISO evaluates country-specific contested trial acquittal odds in pure log-odds space.
+// Accounts for prosecutorial pre-indictment screening regimes (e.g., JPN ~99.5-99.8% indicted conviction rate,
+// CHN/RUS/SGP high conviction rates vs adversarial US/GBR/DEU systems).
+func ComputeCriminalTrialOddsForISO(iso3 string, defenseTier int, evidence string, priorFelonies int, rep float64, cha int, hasTaxRetainer bool) LogOddsResult {
 	baseRate := 0.12
 	switch defenseTier {
 	case 1:
@@ -338,6 +345,21 @@ func ComputeCriminalTrialOdds(defenseTier int, evidence string, priorFelonies in
 		baseRate = 0.35
 	}
 	var factors []LogOddsFactor
+	minP, maxP := 0.04, 0.55
+	switch strings.ToUpper(strings.TrimSpace(iso3)) {
+	case "JPN":
+		// Japan Ministry of Justice: ~99.8% indicted conviction rate due to strict pre-indictment screening.
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.jurisdiction_screening", LogOddsDelta: -3.40})
+		minP, maxP = 0.002, 0.08
+	case "CHN", "RUS", "BLR", "PRK", "IRN", "SAU":
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.jurisdiction_screening", LogOddsDelta: -2.20})
+		minP, maxP = 0.005, 0.15
+	case "KOR", "SGP":
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.jurisdiction_screening", LogOddsDelta: -1.10})
+		minP, maxP = 0.02, 0.30
+	case "DEU", "GBR", "CAN", "AUS":
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.jurisdiction_screening", LogOddsDelta: -0.15})
+	}
 	switch evidence {
 	case EvidenceWeak:
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.evidence_weak", LogOddsDelta: 0.40})
@@ -357,7 +379,7 @@ func ComputeCriminalTrialOdds(defenseTier int, evidence string, priorFelonies in
 	if hasTaxRetainer {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.tax_retainer", LogOddsDelta: 0.25})
 	}
-	return ComputeLogOdds(baseRate, factors, 0.04, 0.55)
+	return ComputeLogOdds(baseRate, factors, minP, maxP)
 }
 
 // ComputeSentencingMonths computes USSG-scaled statutory trial sentence and discounted plea term in months.

@@ -301,7 +301,7 @@ func (e *Engine) spawnProtagonistMultiplesV2160(
 			tTraits = slices.Clone(pPC.Traits)
 		} else {
 			tSex, tGen, tOri = modern.SampleIdentity(tRNG)
-			apt := statsdb.SampleBirthAptitude(tRNG)
+			apt := modern.SampleBirthAptitude(tRNG)
 			tInnate = apt.Innate
 			tLatent = modern.SampleLatentAptitudes(tRNG)
 			tCong = apt.CongenitalTraits
@@ -507,7 +507,7 @@ func (e *Engine) WireNamePool(req wire.NamePoolRequestDTO) wire.NamePoolResponse
 		ethList = append(ethList, wire.NamePoolEntryDTO{ID: sp.ID, EN: sp.LabelEN, RU: ruLbl})
 	}
 
-	seed := req.Seed
+	seed, _ := req.Seed.ParseUint64()
 	if seed == 0 {
 		seed = 2160
 	}
@@ -623,7 +623,7 @@ func (e *Engine) WireNamePool(req wire.NamePoolRequestDTO) wire.NamePoolResponse
 
 // WireWildcardRoll generates a deterministic, high-character 1-click fun premise for Custom Birth Studio (F4).
 func (e *Engine) WireWildcardRoll(req wire.WildcardRollRequestDTO) wire.WildcardRollResponseDTO {
-	seed := req.Seed
+	seed, _ := req.Seed.ParseUint64()
 	if seed == 0 {
 		seed = 216042
 	}
@@ -760,7 +760,7 @@ func (e *Engine) WireWildcardRoll(req wire.WildcardRollRequestDTO) wire.Wildcard
 	}
 
 	return wire.WildcardRollResponseDTO{
-		Seed:       seed,
+		Seed:       wire.NewSeedStr(seed),
 		PremiseEN:  premiseEN,
 		PremiseRU:  premiseRU,
 		FullNameEN: ident.FullNameEN,

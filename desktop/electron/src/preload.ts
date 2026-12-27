@@ -26,7 +26,7 @@ export interface BirthseedDesktopBridge {
   isMaximized: () => Promise<boolean>;
   onMaximizedChange: (callback: (maximized: boolean) => void) => () => void;
   openSaveFolder: () => Promise<string>;
-  saveTextFile: (defaultName: string, content: string) => Promise<{ saved: boolean; path?: string }>;
+  saveTextFile: (defaultName: string, content: string) => Promise<{ saved: boolean; path?: string; error?: string }>;
   exportPDF: (defaultName: string, html: string) => Promise<{ saved: boolean; path?: string; error?: string }>;
   getNativeTheme: () => Promise<'dark' | 'light'>;
   onNativeThemeChanged: (callback: (theme: 'dark' | 'light') => void) => () => void;
@@ -46,6 +46,7 @@ const bridge: BirthseedDesktopBridge = {
   windowClose: (): Promise<void> => ipcRenderer.invoke('birthseed:win-close'),
   isMaximized: (): Promise<boolean> => ipcRenderer.invoke('birthseed:win-is-maximized'),
   onMaximizedChange: (callback: (maximized: boolean) => void): (() => void) => {
+    if (typeof callback !== 'function') return () => {};
     const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) => {
       callback(Boolean(maximized));
     };
@@ -55,12 +56,16 @@ const bridge: BirthseedDesktopBridge = {
     };
   },
   openSaveFolder: (): Promise<string> => ipcRenderer.invoke('birthseed:open-save-folder'),
-  saveTextFile: (defaultName: string, content: string): Promise<{ saved: boolean; path?: string }> =>
+  saveTextFile: (
+    defaultName: string,
+    content: string,
+  ): Promise<{ saved: boolean; path?: string; error?: string }> =>
     ipcRenderer.invoke('birthseed:save-text-file', { defaultName, content }),
   exportPDF: (defaultName: string, html: string): Promise<{ saved: boolean; path?: string; error?: string }> =>
     ipcRenderer.invoke('birthseed:export-pdf', { defaultName, html }),
   getNativeTheme: (): Promise<'dark' | 'light'> => ipcRenderer.invoke('birthseed:get-native-theme'),
   onNativeThemeChanged: (callback: (theme: 'dark' | 'light') => void): (() => void) => {
+    if (typeof callback !== 'function') return () => {};
     const listener = (_event: Electron.IpcRendererEvent, theme: 'dark' | 'light') => {
       callback(theme);
     };
@@ -71,6 +76,7 @@ const bridge: BirthseedDesktopBridge = {
   },
   setLang: (lang: DesktopLang): Promise<DesktopLang> => ipcRenderer.invoke('birthseed:set-lang', lang),
   onSidecarStatus: (callback: (status: SidecarStatusEvent) => void): (() => void) => {
+    if (typeof callback !== 'function') return () => {};
     const listener = (_event: Electron.IpcRendererEvent, status: SidecarStatusEvent) => {
       callback(status);
     };

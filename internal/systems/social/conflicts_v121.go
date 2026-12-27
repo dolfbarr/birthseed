@@ -136,13 +136,26 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 			rel.Strength = kernel.Clamp(rel.Strength+1.5, 0, 100)
 		}
 
-		// 2. Workaholism & neglect driver (scaled by country CrudeDivorceRate, v2.18.0 H5).
+		// 2. Workaholism & neglect driver (scaled by country CrudeDivorceRate + log-logistic union-duration curve & education gradient).
 		divMult := 1.0
 		if resCty := ws.Entities.Get(actorPC.ResidenceCountryID); resCty != nil {
 			if rCC, okCC, _ := kernel.BorrowComponent[modern.CountryComponent](resCty, ctx.Components, modern.CompCountry); okCC {
 				_, divMult = modern.DeriveMarriageDivorceRateMults(rCC.CrudeMarriageRate, rCC.CrudeDivorceRate)
 			}
 		}
+		// CDC NSFG log-logistic duration hazard: rises Years 1-3, peaks Years 4-7 ("seven-year itch"), declines after Year 15.
+		unionMonths := int(ws.Clock.Tick - rel.CreatedAt)
+		durMult := 1.0
+		switch {
+		case unionMonths >= 36 && unionMonths <= 96:
+			durMult = 1.25
+		case unionMonths >= 180:
+			durMult = 0.72
+		}
+		if len(actorPC.EarnedDegrees) > 0 || actor.BaseStats["core:stat:education"] >= 65 {
+			durMult *= 0.85 // higher-education marital stability gradient
+		}
+		divMult *= durMult
 		if committed && soc.NeglectStreakMonths >= 4 && !counseling {
 			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+4.5*divMult, 0, 100)
 			rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]-1.8, 0, 100)

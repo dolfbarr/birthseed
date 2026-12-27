@@ -242,16 +242,16 @@ func (s *System) tickFamilyBuildingQueuesV132(
 		}
 		elapsed := ad.TotalMonths - ad.MonthsLeft
 		if elapsed == 2 && !ad.HomeStudyPassed {
-			factors := []statsdb.LogOddsFactor{
+			factors := []modern.LogOddsFactor{
 				{LabelKey: "modern.factor.baseline", LogOddsDelta: kernel.Clamp((actor.BaseStats["core:stat:reputation"]-20)*0.025, -0.4, 0.8)},
 			}
 			if actor.BaseStats[statStress] >= 75 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.high_stress", LogOddsDelta: -0.70})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.high_stress", LogOddsDelta: -0.70})
 			}
 			if actorPC.LegalStatus != modern.LegalStatusClean {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.legal_record", LogOddsDelta: -2.0})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.legal_record", LogOddsDelta: -2.0})
 			}
-			pHomeStudy := statsdb.ComputeLogOddsProb(0.90, factors, 0.45, 0.98)
+			pHomeStudy := modern.ComputeLogOddsProb(0.90, factors, 0.45, 0.98)
 			if kernel.SplitRNG(ws.Seed, "adopt_homestudy_v132", actor.ID, ws.Clock.Tick).Float64() < pHomeStudy {
 				ad.HomeStudyPassed = true
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.adoption_homestudy_passed", nil), nil)
@@ -502,7 +502,7 @@ func (s *System) spawnDeliveredChildren(
 
 	// For MZ multiples, sample the shared biological template once from the first twin/triplet.
 	var mzSex, mzGender, mzOrient string
-	var mzApt statsdb.BirthAptitudeResult
+	var mzApt modern.BirthAptitudeResult
 	var mzLatent modern.LatentAptitudes
 	mzInitialized := false
 
@@ -510,7 +510,7 @@ func (s *System) spawnDeliveredChildren(
 	for i := 0; i < count; i++ {
 		chRNG := kernel.SplitRNG(ws.Seed, "child_name_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
 		var chSex, chGender, chOrient string
-		var chApt statsdb.BirthAptitudeResult
+		var chApt modern.BirthAptitudeResult
 		var childLat modern.LatentAptitudes
 		pALat := modern.EffectiveLatentAptitudes(*parentAPC, ws.Seed, actor.ID)
 		pBLat := pALat
@@ -520,7 +520,7 @@ func (s *System) spawnDeliveredChildren(
 		if count >= 2 && zygosity == modern.ZygosityMZ {
 			if !mzInitialized {
 				mzSex, mzGender, mzOrient = modern.SampleIdentity(chRNG)
-				mzApt = statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+1), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
+				mzApt = modern.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+1), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
 				mzLatent = modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", parentAEnt.ID, ws.Clock.Tick+1))
 				mzInitialized = true
 				chSex, chGender, chOrient = mzSex, mzGender, mzOrient
@@ -530,7 +530,7 @@ func (s *System) spawnDeliveredChildren(
 				// Identical (MZ) twin/triplet shares biological sex, heritage, congenital traits, and r ≈ 0.85 innate/latent traits.
 				chSex, chGender, chOrient = mzSex, mzGender, mzOrient
 				corrRNG := kernel.SplitRNG(ws.Seed, "mz_corr_v2160", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
-				chApt = statsdb.BirthAptitudeResult{
+				chApt = modern.BirthAptitudeResult{
 					Innate:             modern.CorrelatedMZInnate(mzApt.Innate, corrRNG),
 					CongenitalTraits:   slices.Clone(mzApt.CongenitalTraits),
 					RevealedCongenital: slices.Clone(mzApt.RevealedCongenital),
@@ -539,7 +539,7 @@ func (s *System) spawnDeliveredChildren(
 			}
 		} else {
 			chSex, chGender, chOrient = modern.SampleIdentity(chRNG)
-			chApt = statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
+			chApt = modern.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
 		}
 
 		chRel, chObs := modern.InheritChildReligion(

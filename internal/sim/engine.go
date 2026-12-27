@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "3.2.2"
+const SimVersion = "4.0.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -314,6 +314,9 @@ func (e *Engine) SetContentFilter(mode string) {
 			cfs.SetContentFilter(e.contentFilter)
 		}
 	}
+	if e.contentFilter == "classroom" {
+		e.filterClassroomInterrupts()
+	}
 }
 
 // ContentFilter returns the active content safety filter ("standard" | "classroom").
@@ -335,6 +338,9 @@ func (e *Engine) SetLeaveOutFrightening(v bool) {
 		if fs, ok := rs.sys.(frighteningSetter); ok {
 			fs.SetLeaveOutFrightening(v)
 		}
+	}
+	if v {
+		e.filterFrighteningInterrupts()
 	}
 }
 
@@ -405,7 +411,7 @@ func (e *Engine) filterFrighteningInterrupts() {
 
 func isFrighteningInterrupt(intr kernel.PendingInterrupt) bool {
 	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
-	for _, tok := range []string{"disaster", "tsunami", "earthquake", "war_", "kinetic_war", "overdose", "trauma", "assault", "retaliation", "violence", "fatal", "trafficking", "prk_defection", "irregular_crossing"} {
+	for _, tok := range []string{"disaster", "tsunami", "earthquake", "war_", "kinetic_war", "overdose", "trauma", "assault", "retaliation", "violence", "fatal", "trafficking", "prk_defection", "irregular_crossing", "public_expression_citation", "harassment"} {
 		if containsFoldASCII(check, tok) {
 			return true
 		}
@@ -527,7 +533,7 @@ func (e *Engine) filterClassroomInterrupts() {
 
 func isClassroomFilteredInterrupt(intr kernel.PendingInterrupt) bool {
 	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
-	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail", "gambl", "casino", "street_race", "trafficking", "harassment", "prk_defection", "irregular_crossing"} {
+	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail", "gambl", "casino", "street_race", "trafficking", "harassment", "prk_defection", "irregular_crossing", "public_expression_citation"} {
 		if containsFoldASCII(check, tok) {
 			return true
 		}

@@ -177,6 +177,13 @@ type joinSyndicatePlan struct {
 type joinSyndicateHandler struct{ eng *Engine }
 
 func (h *joinSyndicateHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p JoinSyndicatePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -310,6 +317,13 @@ type foundSyndicateCrewPlan struct {
 type foundSyndicateCrewHandler struct{ eng *Engine }
 
 func (h *foundSyndicateCrewHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p FoundSyndicateCrewPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -484,6 +498,13 @@ type promoteSyndicatePlan struct {
 type promoteSyndicateRankHandler struct{ eng *Engine }
 
 func (h *promoteSyndicateRankHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	if len(payload) > 0 {
 		var tmp PromoteSyndicateRankPayload
 		if err := json.Unmarshal(payload, &tmp); err != nil {
@@ -586,6 +607,13 @@ type recruitCrewPlan struct {
 type recruitCrewHandler struct{ eng *Engine }
 
 func (h *recruitCrewHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p RecruitCrewPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -788,6 +816,13 @@ type manageSyndicateRacketPlan struct {
 type manageSyndicateRacketHandler struct{ eng *Engine }
 
 func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p ManageSyndicateRacketPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -947,6 +982,13 @@ type bribeOfficialPlan struct {
 type bribeOfficialHandler struct{ eng *Engine }
 
 func (h *bribeOfficialHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p BribeOfficialPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -1141,6 +1183,13 @@ type syndicateBuyoutPlan struct {
 type syndicateBuyoutCleanHandler struct{ eng *Engine }
 
 func (h *syndicateBuyoutCleanHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	if len(payload) > 0 {
 		var tmp SyndicateBuyoutCleanPayload
 		if err := json.Unmarshal(payload, &tmp); err != nil {
@@ -1271,6 +1320,13 @@ type witnessProtectionPlan struct {
 type acceptWitnessProtectionHandler struct{ eng *Engine }
 
 func (h *acceptWitnessProtectionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "syndicate actions are disabled in classroom mode",
+		}
+	}
 	var p AcceptWitnessProtectionPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)

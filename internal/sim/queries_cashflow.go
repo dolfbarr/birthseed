@@ -572,6 +572,14 @@ func (e *Engine) QueryCashflowForHorizon(lang, horizon string) CashflowBreakdown
 	agg := e.itemAggregateEffects(ws, actor.ID)
 	rentEst, livingEst, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
 	livingEst = household.ApplyGardeningLivingDiscount(livingEst, e.actorHobbies(ws, actor))
+	if hcDiet, okHCDiet, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okHCDiet && hcDiet.RoutineHabits != nil {
+		if dietDelta := modern.DietRoutineLivingDeltaLocal(livingEst, hcDiet.RoutineHabits); dietDelta != 0 {
+			livingEst += dietDelta
+			if livingEst < 50 {
+				livingEst = 50
+			}
+		}
+	}
 	var leaseContractRent kernel.Amount
 	if pc.PrimaryLeaseContractID != 0 {
 		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {

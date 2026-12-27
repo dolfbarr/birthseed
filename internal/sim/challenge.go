@@ -15,14 +15,23 @@ import (
 )
 
 const (
-	challengeCodePrefix = "BS25"
-	challengeCodeVer    = 1
+	challengeCodePrefix      = "BS25"
+	challengeCodeVer         = 1
+	MaxChallengeCodeLen      = 512
+	MaxChallengePayloadBytes = 256
+	maxChallengeB32Len       = 416 // base32(256 bytes) = 410 chars
 )
 
 var (
 	// ErrInvalidChallengeCode indicates a malformed or checksum-corrupted BS25-* challenge seed code.
 	ErrInvalidChallengeCode = errors.New("sim: invalid challenge seed code")
-	challengeBase32         = base32.StdEncoding.WithPadding(base32.NoPadding)
+	// ErrChallengeCodeTooLong indicates a challenge code exceeds MaxChallengeCodeLen / MaxChallengePayloadBytes.
+	ErrChallengeCodeTooLong = errors.New("sim: challenge code exceeds maximum length")
+	// ErrChallengeUnknownScenario indicates a challenge code references an unknown scenario ID.
+	ErrChallengeUnknownScenario = errors.New("sim: challenge references unknown scenario")
+	// ErrChallengePackHashMismatch indicates a challenge code's PackHashPrefix does not match the active bundle.
+	ErrChallengePackHashMismatch = errors.New("sim: challenge pack hash mismatch")
+	challengeBase32              = base32.StdEncoding.WithPadding(base32.NoPadding)
 )
 
 // ChallengeSpec captures the deterministic seed, scenario/region, and Ironman parameters encoded in a BS25-* code (v2.5.0 F9).
@@ -124,8 +133,15 @@ func EncodeChallengeCode(spec ChallengeSpec) string {
 
 // DecodeChallengeCode parses and validates a BS25-<base32>-<crc16> challenge code.
 func DecodeChallengeCode(code string) (ChallengeSpec, error) {
+	// Bound raw input before allocating normalized uppercase/whitespace-stripped copies.
+	if len(code) > MaxChallengeCodeLen*2 {
+		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, ErrChallengeCodeTooLong)
+	}
 	cleaned := strings.ToUpper(strings.TrimSpace(code))
 	cleaned = strings.ReplaceAll(cleaned, " ", "")
+	if len(cleaned) > MaxChallengeCodeLen {
+		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, ErrChallengeCodeTooLong)
+	}
 	parts := strings.Split(cleaned, "-")
 	if len(parts) != 3 || parts[0] != challengeCodePrefix {
 		return ChallengeSpec{}, fmt.Errorf("%w: must start with %s-", ErrInvalidChallengeCode, challengeCodePrefix)
@@ -135,9 +151,18 @@ func DecodeChallengeCode(code string) (ChallengeSpec, error) {
 	if len(checkHex) != 4 || payloadB32 == "" {
 		return ChallengeSpec{}, fmt.Errorf("%w: malformed code segments", ErrInvalidChallengeCode)
 	}
+	if len(payloadB32) > maxChallengeB32Len {
+		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, ErrChallengeCodeTooLong)
+	}
+	if challengeBase32.DecodedLen(len(payloadB32)) > MaxChallengePayloadBytes {
+		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, ErrChallengeCodeTooLong)
+	}
 	raw, err := challengeBase32.DecodeString(payloadB32)
 	if err != nil {
 		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, err)
+	}
+	if len(raw) > MaxChallengePayloadBytes {
+		return ChallengeSpec{}, fmt.Errorf("%w: %w", ErrInvalidChallengeCode, ErrChallengeCodeTooLong)
 	}
 	wantCRC := fmt.Sprintf("%04X", uint16(crc32.ChecksumIEEE(raw)&0xffff))
 	if checkHex != wantCRC {
@@ -150,7 +175,38 @@ func DecodeChallengeCode(code string) (ChallengeSpec, error) {
 	if spec.Version != challengeCodeVer || spec.Seed == 0 {
 		return ChallengeSpec{}, fmt.Errorf("%w: unsupported version or zero seed", ErrInvalidChallengeCode)
 	}
+	spec.ScenarioID = strings.TrimSpace(spec.ScenarioID)
+	spec.BirthRegion = strings.TrimSpace(spec.BirthRegion)
+	spec.WeekCode = strings.TrimSpace(spec.WeekCode)
+	spec.PackHashPrefix = strings.ToLower(strings.TrimSpace(spec.PackHashPrefix))
+	if len(spec.ScenarioID) > 64 || len(spec.BirthRegion) > 32 || len(spec.WeekCode) > 16 || len(spec.PackHashPrefix) > 16 {
+		return ChallengeSpec{}, fmt.Errorf("%w: field exceeds maximum length", ErrInvalidChallengeCode)
+	}
 	return spec, nil
+}
+
+// ValidateChallengeSpec verifies that a decoded challenge spec matches the engine's active pack
+// scenarios and simulation pack hash prefix (when PackHashPrefix is present).
+func (e *Engine) ValidateChallengeSpec(spec ChallengeSpec) error {
+	if e == nil || e.Bundle == nil {
+		return nil
+	}
+	if spec.ScenarioID != "" {
+		if _, ok := e.Bundle.Scenarios[spec.ScenarioID]; !ok {
+			return fmt.Errorf("%w: %q", ErrChallengeUnknownScenario, spec.ScenarioID)
+		}
+	}
+	if spec.PackHashPrefix != "" {
+		activeHash := strings.ToLower(strings.TrimSpace(e.Bundle.SimPackHash()))
+		if activeHash != "" && !strings.HasPrefix(activeHash, strings.ToLower(spec.PackHashPrefix)) {
+			activePrefix := activeHash
+			if len(activePrefix) > 8 {
+				activePrefix = activePrefix[:8]
+			}
+			return fmt.Errorf("%w: got %q, active %q", ErrChallengePackHashMismatch, spec.PackHashPrefix, activePrefix)
+		}
+	}
+	return nil
 }
 
 // LaunchOptionsForChallenge converts a ChallengeSpec into deterministic LaunchOptions.

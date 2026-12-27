@@ -81,6 +81,13 @@ func generateTS() string {
 		wire.CommandCatalogDTO{},
 		wire.TimelineMetaDTO{},
 		wire.LaunchOptionsDTO{},
+		wire.NamePoolRequestDTO{},
+		wire.NamePoolEntryDTO{},
+		wire.NamePoolResponseDTO{},
+		wire.WildcardRollRequestDTO{},
+		wire.WildcardRollResponseDTO{},
+		wire.CharacterPresetDTO{},
+		wire.PresetsListDTO{},
 		wire.TimelineCreateRequestDTO{},
 		wire.TimelineForkRequestDTO{},
 		wire.TimelineMetricDiffDTO{},
@@ -124,6 +131,7 @@ func generateTS() string {
 	buf.WriteString("// Birthseed JSON-RPC 2.0 Wire Contracts (wire_version = 1)\n\n")
 	buf.WriteString("export type EntityIDStr = string;\n")
 	buf.WriteString("export type ContractIDStr = string;\n")
+	buf.WriteString("export type SeedStr = string;\n")
 	buf.WriteString("export type ResourceID = string;\n")
 	buf.WriteString("export type Tick = number;\n\n")
 	buf.WriteString("export const WIRE_VERSION = 1 as const;\n\n")
@@ -159,7 +167,11 @@ func generateTS() string {
 			if optional {
 				optMark = "?"
 			}
-			fmt.Fprintf(&buf, "  %s%s: %s;\n", name, optMark, goTypeToTS(f.Type))
+			tsType := goTypeToTS(f.Type)
+			if slices.Contains(parts[1:], "string") {
+				tsType = "string"
+			}
+			fmt.Fprintf(&buf, "  %s%s: %s;\n", name, optMark, tsType)
 		}
 		buf.WriteString("}\n\n")
 	}
@@ -175,6 +187,8 @@ func goTypeToTS(t reflect.Type) string {
 		return "EntityIDStr"
 	case "ContractIDStr":
 		return "ContractIDStr"
+	case "SeedStr":
+		return "SeedStr"
 	case "ResourceID":
 		return "ResourceID"
 	case "Tick":
@@ -209,6 +223,7 @@ func goTypeToTS(t reflect.Type) string {
 // to its typed payload fields for zero-reflection WebUI Actions Hub form generation (v2.3.0 F2).
 func generateCommandSchemas(simDir string) (string, error) {
 	fset := token.NewFileSet()
+	modernStructs := parseModernStructSchemas(filepath.Join(filepath.Dir(simDir), "domain", "modern"))
 	entries, err := os.ReadDir(simDir)
 	if err != nil {
 		return "", err
@@ -246,35 +261,7 @@ func generateCommandSchemas(simDir string) (string, error) {
 						if !ok || !strings.HasSuffix(s.Name.Name, "Payload") {
 							continue
 						}
-						var fields []wire.CommandFieldSchemaDTO
-						for _, fld := range st.Fields.List {
-							if len(fld.Names) == 0 || !fld.Names[0].IsExported() || fld.Tag == nil {
-								continue
-							}
-							tagRaw, uErr := strconv.Unquote(fld.Tag.Value)
-							if uErr != nil {
-								continue
-							}
-							jTag := reflect.StructTag(tagRaw).Get("json")
-							if jTag == "" || jTag == "-" {
-								continue
-							}
-							parts := strings.Split(jTag, ",")
-							jName := parts[0]
-							if jName == "" {
-								continue
-							}
-							req := !slices.Contains(parts[1:], "omitempty")
-							fType := astExprToWireFieldType(fld.Type, jName)
-							enumVals := extractFieldEnums(tagRaw, fld.Comment)
-							fields = append(fields, wire.CommandFieldSchemaDTO{
-								Name:     jName,
-								Type:     fType,
-								Required: req,
-								Enum:     enumVals,
-							})
-						}
-						structFields[s.Name.Name] = fields
+						structFields[s.Name.Name] = extractStructFields(st, modernStructs)
 					}
 				}
 			case *ast.FuncDecl:
@@ -365,25 +352,146 @@ func generateCommandSchemas(simDir string) (string, error) {
 	for _, k := range keys {
 		fmt.Fprintf(&buf, "\t%q: {\n", k)
 		for _, f := range resolved[k] {
-			var parts []string
-			parts = append(parts, fmt.Sprintf("Name: %q", f.Name))
-			parts = append(parts, fmt.Sprintf("Type: %q", f.Type))
-			if f.Required {
-				parts = append(parts, "Required: true")
-			}
-			if len(f.Enum) > 0 {
-				qVals := make([]string, len(f.Enum))
-				for i, ev := range f.Enum {
-					qVals[i] = strconv.Quote(ev)
-				}
-				parts = append(parts, fmt.Sprintf("Enum: []string{%s}", strings.Join(qVals, ", ")))
-			}
-			fmt.Fprintf(&buf, "\t\t{%s},\n", strings.Join(parts, ", "))
+			fmt.Fprintf(&buf, "\t\t%s,\n", formatFieldSchemaLit(f))
 		}
 		buf.WriteString("\t},\n")
 	}
 	buf.WriteString("}\n")
 	return buf.String(), nil
+}
+
+func formatFieldSchemaLit(f wire.CommandFieldSchemaDTO) string {
+	var parts []string
+	parts = append(parts, fmt.Sprintf("Name: %q", f.Name))
+	parts = append(parts, fmt.Sprintf("Type: %q", f.Type))
+	if f.Required {
+		parts = append(parts, "Required: true")
+	}
+	if len(f.Enum) > 0 {
+		qVals := make([]string, len(f.Enum))
+		for i, ev := range f.Enum {
+			qVals[i] = strconv.Quote(ev)
+		}
+		parts = append(parts, fmt.Sprintf("Enum: []string{%s}", strings.Join(qVals, ", ")))
+	}
+	if len(f.EnumInts) > 0 {
+		iVals := make([]string, len(f.EnumInts))
+		for i, ev := range f.EnumInts {
+			iVals[i] = strconv.Itoa(ev)
+		}
+		parts = append(parts, fmt.Sprintf("EnumInts: []int{%s}", strings.Join(iVals, ", ")))
+	}
+	if len(f.Properties) > 0 {
+		pVals := make([]string, len(f.Properties))
+		for i, prop := range f.Properties {
+			pVals[i] = formatFieldSchemaLit(prop)
+		}
+		parts = append(parts, fmt.Sprintf("Properties: []wire.CommandFieldSchemaDTO{%s}", strings.Join(pVals, ", ")))
+	}
+	return "{" + strings.Join(parts, ", ") + "}"
+}
+
+func parseModernStructSchemas(modernDir string) map[string][]wire.CommandFieldSchemaDTO {
+	out := make(map[string][]wire.CommandFieldSchemaDTO)
+	entries, err := os.ReadDir(modernDir)
+	if err != nil {
+		return out
+	}
+	fset := token.NewFileSet()
+	for _, ent := range entries {
+		if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".go") || strings.HasSuffix(ent.Name(), "_test.go") {
+			continue
+		}
+		f, pErr := parser.ParseFile(fset, filepath.Join(modernDir, ent.Name()), nil, parser.ParseComments)
+		if pErr != nil {
+			continue
+		}
+		for _, decl := range f.Decls {
+			gd, ok := decl.(*ast.GenDecl)
+			if !ok {
+				continue
+			}
+			for _, spec := range gd.Specs {
+				ts, ok := spec.(*ast.TypeSpec)
+				if !ok || !ts.Name.IsExported() {
+					continue
+				}
+				st, ok := ts.Type.(*ast.StructType)
+				if !ok {
+					continue
+				}
+				if fields := extractStructFields(st, nil); len(fields) > 0 {
+					out[ts.Name.Name] = fields
+				}
+			}
+		}
+	}
+	return out
+}
+
+func extractStructFields(st *ast.StructType, modernStructs map[string][]wire.CommandFieldSchemaDTO) []wire.CommandFieldSchemaDTO {
+	var fields []wire.CommandFieldSchemaDTO
+	for _, fld := range st.Fields.List {
+		if len(fld.Names) == 0 || !fld.Names[0].IsExported() || fld.Tag == nil {
+			continue
+		}
+		tagRaw, uErr := strconv.Unquote(fld.Tag.Value)
+		if uErr != nil {
+			continue
+		}
+		jTag := reflect.StructTag(tagRaw).Get("json")
+		if jTag == "" || jTag == "-" {
+			continue
+		}
+		parts := strings.Split(jTag, ",")
+		jName := parts[0]
+		if jName == "" {
+			continue
+		}
+		req := !slices.Contains(parts[1:], "omitempty")
+		fType, props := astExprToWireFieldTypeWithProps(fld.Type, jName, modernStructs)
+		enumVals := extractFieldEnums(tagRaw, fld.Comment)
+		var enumInts []int
+		if fType == "int" && len(enumVals) > 0 {
+			parsed := make([]int, 0, len(enumVals))
+			allInts := true
+			for _, ev := range enumVals {
+				iv, aErr := strconv.Atoi(ev)
+				if aErr != nil {
+					allInts = false
+					break
+				}
+				parsed = append(parsed, iv)
+			}
+			if allInts {
+				enumInts = parsed
+				enumVals = nil
+			}
+		}
+		fields = append(fields, wire.CommandFieldSchemaDTO{
+			Name:       jName,
+			Type:       fType,
+			Required:   req,
+			Enum:       enumVals,
+			EnumInts:   enumInts,
+			Properties: props,
+		})
+	}
+	return fields
+}
+
+func astExprToWireFieldTypeWithProps(e ast.Expr, jsonName string, modernStructs map[string][]wire.CommandFieldSchemaDTO) (string, []wire.CommandFieldSchemaDTO) {
+	if star, ok := e.(*ast.StarExpr); ok {
+		return astExprToWireFieldTypeWithProps(star.X, jsonName, modernStructs)
+	}
+	if sel, ok := e.(*ast.SelectorExpr); ok && modernStructs != nil {
+		if pkgIdent, okPkg := sel.X.(*ast.Ident); okPkg && pkgIdent.Name == "modern" {
+			if props, hasStruct := modernStructs[sel.Sel.Name]; hasStruct {
+				return "object", props
+			}
+		}
+	}
+	return astExprToWireFieldType(e, jsonName), nil
 }
 
 func exprTypeName(e ast.Expr) string {

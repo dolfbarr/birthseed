@@ -7,7 +7,6 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
-	"birthseed/internal/statsdb"
 )
 
 const (
@@ -23,10 +22,11 @@ const (
 // preventive screening dampers, therapy, pets, sabbaticals/medical leaves, aging wear,
 // and raw Age 0+ Gompertz-Makeham mortality for both active protagonists and NPCs.
 type System struct {
-	contentFilter string
+	contentFilter       string
+	leaveOutFrightening bool
 }
 
-// SetContentFilter configures non-serialized classroom mode (disables severe MH crisis mortality tail).
+// SetContentFilter configures non-serialized classroom mode (disables severe MH crisis mortality tail and illicit habits).
 func (s *System) SetContentFilter(mode string) {
 	if s != nil {
 		if mode == "classroom" {
@@ -34,6 +34,13 @@ func (s *System) SetContentFilter(mode string) {
 		} else {
 			s.contentFilter = "standard"
 		}
+	}
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of frightening scenes (MH crisis mortality & overdose lethality).
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
 	}
 }
 
@@ -91,7 +98,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if hasGeo && cityPtr != nil {
 		lifeExp = kernel.Clamp(lifeExp+modern.SubnationalStructuralLEDelta(*cityPtr, pc, ccPtr.ISO3), 45.0, 92.0)
 	}
-	prof := modern.HealthProfileForISO(ccPtr.ISO3, ccPtr.Region, ccPtr.GDPPerCapitaUSD, lifeExp)
+	ccEff := *ccPtr
+	ccEff.LifeExpectancy = lifeExp
+	prof := modern.HealthProfileFor(ccEff)
 
 	car, hasCareer, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	var carPtr *modern.CareerComponent
@@ -267,7 +276,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 
 	// 3b. Habits, addictions, withdrawal/H2 relapse UX & youth truancy/bad-company drift.
-	pChgHab, hChgHab, odDied := tickHabitsAndYouth(ctx, ent, &pc, &hc, cityPtr, ccPtr, hasGeo, isActive)
+	pChgHab, hChgHab, odDied := tickHabitsAndYouth(ctx, ent, &pc, &hc, cityPtr, ccPtr, hasGeo, isActive, s.contentFilter == "classroom", s.leaveOutFrightening)
 	if pChgHab {
 		pcChanged = true
 	}
@@ -530,7 +539,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	if rng == nil {
 		rng = kernel.SplitRNG(in.Seed, "health_step", ent.ID, in.Tick)
 	}
-	var fBuf [8]statsdb.LogOddsFactor
+	var fBuf [8]modern.LogOddsFactor
 
 	if in.RollMorbidity && pc.AgeYears >= 1 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 		screeningDelta := 0.0
@@ -557,28 +566,28 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
+				modern.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 75 || pc.ChronicBurnout {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.45})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.45})
 			}
 			if hp < 50 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.health_low", LogOddsDelta: 0.55})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.health_low", LogOddsDelta: 0.55})
 			}
 			if !in.OwnedPrimary && pc.AgeYears >= 18 && pc.UpkeepShortfallStreak > 0 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.housing", LogOddsDelta: 0.35})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.housing", LogOddsDelta: 0.35})
 			}
 			if modern.HasActiveHabitStage(hc, modern.HabitSmoking, modern.HabitStageDependent) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.30})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.30})
 			}
 			if in.HasHomeMedical {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
 			}
-			pAcute := statsdb.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
+			pAcute := modern.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
 			if in.AcuteHazardMult > 0 && in.AcuteHazardMult != 1.0 {
 				pAcute = kernel.Clamp(pAcute*in.AcuteHazardMult, 0.004, 0.65)
 			}
-			qAcute := statsdb.AnnualToTickHazard(pAcute, 12)
+			qAcute := modern.AnnualToTickHazard(pAcute, 12)
 			if rng.Float64() < qAcute {
 				kind, vector, sev, months := pickAcuteEpisode(rng, pc.AgeYears, in.Profile.Region, pc.ChronicBurnout, stress)
 				treated := "none"
@@ -603,29 +612,29 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			baseInj := 0.035
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.transport", LogOddsDelta: in.InjuryLogOdds},
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta * 0.35},
+				modern.LogOddsFactor{LabelKey: "modern.factor.transport", LogOddsDelta: in.InjuryLogOdds},
+				modern.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta * 0.35},
 			)
 			if in.Employed && (in.TrackID == "trades" || in.TrackID == "public_safety" || in.TrackID == "transport") {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.physical_job", LogOddsDelta: 0.45})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.physical_job", LogOddsDelta: 0.45})
 			}
 			if pc.BandwidthUsed > pc.BandwidthCap {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.overwork", LogOddsDelta: 0.30})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.overwork", LogOddsDelta: 0.30})
 			}
 			if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.70})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.70})
 			}
 			if modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.substance", LogOddsDelta: 0.95})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.habit.kind.substance", LogOddsDelta: 0.95})
 			}
 			if modern.HasTrait(pc.EarnedTraits, modern.EarnedReckless) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.earned.reckless", LogOddsDelta: 0.20})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.earned.reckless", LogOddsDelta: 0.20})
 			}
 			if in.SportsInjuryOdds > 0 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_injury", LogOddsDelta: in.SportsInjuryOdds})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.sports_injury", LogOddsDelta: in.SportsInjuryOdds})
 			}
-			pInj := statsdb.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
-			qInj := statsdb.AnnualToTickHazard(pInj, 12)
+			pInj := modern.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
+			qInj := modern.AnnualToTickHazard(pInj, 12)
 			if in.CrimeHazardDiscount > 0 {
 				qInj *= kernel.Clamp(1.0-in.CrimeHazardDiscount, 0.25, 1.0)
 			}
@@ -661,33 +670,33 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.45 * math.Log(kernel.Clamp(ncdMult, 0.5, 2.2))},
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
+				modern.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.45 * math.Log(kernel.Clamp(ncdMult, 0.5, 2.2))},
+				modern.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 65 || pc.ChronicBurnout {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.40})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.40})
 			}
 			if len(hc.Chronics) > 0 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.chronic_comorbid", LogOddsDelta: 0.30})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.chronic_comorbid", LogOddsDelta: 0.30})
 			}
 			if modern.HasActiveHabitStage(hc, modern.HabitSmoking, modern.HabitStageDependent) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.35})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.35})
 			}
 			if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) ||
 				modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.45})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.45})
 			}
 			if in.SportsNCDOdds < 0 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_protective", LogOddsDelta: in.SportsNCDOdds})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.sports_protective", LogOddsDelta: in.SportsNCDOdds})
 			}
 			if in.HasHomeMedical {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
 			}
-			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
+			pChron := modern.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
 			if in.ChronicHazardMult > 0 && in.ChronicHazardMult != 1.0 {
 				pChron = kernel.Clamp(pChron*in.ChronicHazardMult, 0.0008, 0.25)
 			}
-			qChron := statsdb.AnnualToTickHazard(pChron, 12)
+			qChron := modern.AnnualToTickHazard(pChron, 12)
 			if rng.Float64() < qChron {
 				kind := pickChronicKind(rng, effAge, stress, pc.ChronicBurnout)
 				if _, exists := modern.HasChronic(hc, kind); !exists {

@@ -79,18 +79,18 @@ Birthseed calibrates macroeconomic, demographic, labor, governance, health, educ
 - **`ilo_wspr` (`CC BY 4.0`):** ILO World Social Protection Report 2024–26 (`https://www.social-protection.org/`).
 - **`oecd_sdmx` & `oecd_tax_pensions` (`CC BY 4.0`):** OECD Data & Statistics Open Access Policy (effective July 1, 2024; Education at a Glance, Health Statistics, Taxing Wages, Pensions at a Glance, SOCX, EPL, Housing Overburden, and Insurance Statistics; `https://sdmx.oecd.org/`, `https://www.oecd.org/tax/`).
 - **`eurostat` (`CC BY 4.0`):** Eurostat / European Commission Reuse Policy (2011/833/EU; `edat_*`, `hlth_*`, `crim_*`; `https://ec.europa.eu/eurostat`).
-- **`ipu_parline` (`CC BY`):** Inter-Parliamentary Union Parline parliamentary & constitutional reference (`https://data.ipu.org/`).
+- **`wikidata_constitutional` (`CC0`):** Wikidata Constitutional & Parliamentary Open Data (`https://www.wikidata.org/`), cross-checked with CIA World Factbook (`Public Domain`) and World Bank WGI (`CC BY 4.0`).
 - **`ti_cpi` (`CC BY 4.0`):** Transparency International Corruption Perceptions Index dataset (`https://www.transparency.org/en/cpi`; transformed/normalized into simulation governance scales; no endorsement implied).
 - **`geonames` (`CC BY 4.0`) & `natural_earth` (`Public Domain`):** GeoNames `cities15000` geographical gazetteer (`https://www.geonames.org/`, coordinate/population extracts normalized for city catalog) and Natural Earth administrative boundaries (`https://www.naturalearthdata.com/`).
 - **`wri_aqueduct` (`CC BY 4.0`) & `gdacs` (`CC BY 4.0`):** World Resources Institute Aqueduct Floods (`https://www.wri.org/aqueduct`) and EC JRC / UN-OCHA GDACS (`https://www.gdacs.org/`).
-- **`owid_maddison` (`CC BY 4.0`) & `wid_world` (`CC BY 4.0`):** Original Our World in Data / Maddison Project Database series (`https://ourworldindata.org/`) and WID.world database extracts (`https://wid.world/`).
+- **`ggdc_maddison` (`CC BY 4.0`) & `wid_world` (`CC BY 4.0`):** Groningen Growth and Development Centre (GGDC) Maddison Project Database 2023 (`https://www.rug.nl/ggdc/historicaldevelopment/maddison/`) and raw open WID.world data CSV extracts (`https://wid.world/data/`; excluding non-commercial report PDFs).
 - **U.S. Government Public Domain Works (`Public Domain`, 17 U.S.C. § 105):**
   - `bls_oews`: U.S. Bureau of Labor Statistics OEWS (`https://www.bls.gov/oes/`)
   - `cia_factbook`: CIA World Factbook (`https://www.cia.gov/the-world-factbook/`)
   - `ssa_ssptw`: U.S. SSA Social Security Programs Throughout the World (`https://www.ssa.gov/policy/docs/progdesc/ssptw/`)
   - `us_bjs_fbi`: U.S. Bureau of Justice Statistics & FBI UCR (`https://bjs.ojp.gov/`)
   - `us_cdc_nhis`: U.S. CDC / NCHS Health & NHIS Statistics (`https://www.cdc.gov/nchs/`)
-  - `us_fred`: Federal Reserve Economic Data (FRED, `https://fred.stlouisfed.org/`)
+  - `us_fred`: Federal Reserve Economic Data — U.S. Federal-origin public-domain series only (`https://fred.stlouisfed.org/`, excluding copyrighted third-party series)
   - `us_nces`: U.S. National Center for Education Statistics (`https://nces.ed.gov/`)
   - `usgs_noaa`: USGS Earthquake Hazards (`https://earthquake.usgs.gov/`) & NOAA IBTrACS / NCEI Tsunami
 - **Additional Reference Standards:** Unicode Consortium CLDR (`Unicode-3.0`) and primary public national statutes (civil, family, tax, and penal codes).

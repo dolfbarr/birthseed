@@ -498,8 +498,7 @@ func (h *publishWorkHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		}
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: delta})
 	}
-	odds := statsdb.ComputeOdds(baseRate, factors)
-	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.15, 0.92)
+	odds := computeLogOddsAdapter(baseRate, factors, 0.15, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -772,8 +771,7 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	} else if chosen.Domain == modern.HobbyDomainTech && aggComp.HasMakerGear {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.06})
 	}
-	odds := statsdb.ComputeOdds(baseRate, factors)
-	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.18, 0.90)
+	odds := computeLogOddsAdapter(baseRate, factors, 0.18, 0.90)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{

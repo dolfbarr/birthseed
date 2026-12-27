@@ -3,6 +3,7 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -66,6 +67,9 @@ func (h *sandboxAdjustStatHandler) Plan(state *kernel.WorldState, payload json.R
 	}
 	if err := requireSandboxMode(state, pc); err != nil {
 		return ActionPlan{}, err
+	}
+	if math.IsNaN(p.Value) || math.IsInf(p.Value, 0) {
+		return ActionPlan{}, fmt.Errorf("%w: sandbox stat value must be finite", ErrInvalidCommand)
 	}
 	var lo, hi float64
 	switch kernel.StatID(p.StatID) {
@@ -148,6 +152,10 @@ func (h *sandboxGrantCashHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.Amount == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: sandbox cash amount must be non-zero", ErrInvalidCommand)
 	}
+	const maxSandboxCashGrant kernel.Amount = 100_000_000_000_000 // $1T in minor units (prevents int64 overflow)
+	if p.Amount == math.MinInt64 || p.Amount > maxSandboxCashGrant || p.Amount < -maxSandboxCashGrant {
+		return ActionPlan{}, fmt.Errorf("%w: sandbox cash amount out of safe bounds", ErrInvalidCommand)
+	}
 	ccy := p.Currency
 	if ccy == "" {
 		ccy = cc.Currency
@@ -159,6 +167,20 @@ func (h *sandboxGrantCashHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.Amount < 0 && bal < -p.Amount {
 		return ActionPlan{}, fmt.Errorf("%w: deduction exceeds current balance", ErrInvalidCommand)
 	}
+	nextBal, addErr := kernel.SafeAdd(bal, p.Amount)
+	if addErr != nil {
+		return ActionPlan{}, fmt.Errorf("%w: sandbox cash grant would overflow balance", ErrInvalidCommand)
+	}
+	poolBal := state.Ledger.Balance(cc.HouseholdPoolID, ccy)
+	if p.Amount > 0 {
+		if _, subErr := kernel.SafeSub(poolBal, p.Amount); subErr != nil {
+			return ActionPlan{}, fmt.Errorf("%w: sandbox cash grant would overflow household pool", ErrInvalidCommand)
+		}
+	} else {
+		if _, pAddErr := kernel.SafeAdd(poolBal, -p.Amount); pAddErr != nil {
+			return ActionPlan{}, fmt.Errorf("%w: sandbox cash deduction would overflow household pool", ErrInvalidCommand)
+		}
+	}
 	deltaStr := "+" + h.eng.FormatDisplayMoney(p.Amount, ccy)
 	if p.Amount < 0 {
 		deltaStr = "-" + h.eng.FormatDisplayMoney(-p.Amount, ccy)
@@ -168,7 +190,7 @@ func (h *sandboxGrantCashHandler) Plan(state *kernel.WorldState, payload json.Ra
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("ui.cmd.sandbox_grant_cash", nil),
 			Before: h.eng.FormatDisplayMoney(bal, ccy),
-			After:  h.eng.FormatDisplayMoney(bal+p.Amount, ccy),
+			After:  h.eng.FormatDisplayMoney(nextBal, ccy),
 			Delta:  deltaStr,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

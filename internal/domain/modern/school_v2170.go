@@ -265,39 +265,46 @@ func IsValidMagnetSchool(kind string) bool {
 	}
 }
 
-// MagnetAdmissionOdds computes deterministic admission probability for selective magnet schools (ages 12-15).
+// MagnetAdmissionOdds computes deterministic admission probability for selective magnet schools (ages 12-15)
+// in pure log-odds space.
 func MagnetAdmissionOdds(kind string, edu, health float64, inn InnateAttributes, cong []string, childhoodAct string) float64 {
 	n := inn.Normalized()
-	base := 0.28
+	var factors []LogOddsFactor
 	switch kind {
 	case MagnetGiftedScience:
-		base += clampApt((edu-24.0)*0.014, -0.15, 0.35)
-		base += clampApt(float64(n.Intellect-10)*0.045, -0.18, 0.30)
+		factors = append(factors,
+			LogOddsFactor{LabelKey: "modern.odds.education", LogOddsDelta: clampApt((edu-24.0)*0.065, -0.75, 1.65)},
+			LogOddsFactor{LabelKey: "modern.odds.intellect", LogOddsDelta: clampApt(float64(n.Intellect-10)*0.20, -0.85, 1.40)},
+		)
 		if HasTrait(cong, CongProdigy) || HasTrait(cong, CongQuick) {
-			base += 0.14
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.aptitude", LogOddsDelta: 0.65})
 		}
 		if childhoodAct == ChildActOlympiad || childhoodAct == ChildActCoding {
-			base += 0.12
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.activity", LogOddsDelta: 0.55})
 		}
 	case MagnetArts:
-		base += clampApt((edu-20.0)*0.010, -0.12, 0.25)
-		base += clampApt(float64(n.Charisma-10)*0.040, -0.16, 0.28)
+		factors = append(factors,
+			LogOddsFactor{LabelKey: "modern.odds.education", LogOddsDelta: clampApt((edu-20.0)*0.048, -0.60, 1.20)},
+			LogOddsFactor{LabelKey: "modern.odds.charisma", LogOddsDelta: clampApt(float64(n.Charisma-10)*0.18, -0.75, 1.30)},
+		)
 		if childhoodAct == ChildActArts {
-			base += 0.16
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.activity", LogOddsDelta: 0.72})
 		}
 	case MagnetSports:
-		base += clampApt((health-65.0)*0.008, -0.15, 0.24)
-		base += clampApt(float64(n.Physique-10)*0.050, -0.18, 0.32)
+		factors = append(factors,
+			LogOddsFactor{LabelKey: "modern.odds.health", LogOddsDelta: clampApt((health-65.0)*0.038, -0.70, 1.10)},
+			LogOddsFactor{LabelKey: "modern.odds.physique", LogOddsDelta: clampApt(float64(n.Physique-10)*0.22, -0.85, 1.45)},
+		)
 		if HasTrait(cong, CongSportsTalent) {
-			base += 0.18
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.aptitude", LogOddsDelta: 0.80})
 		}
 		if childhoodAct == ChildActSports {
-			base += 0.16
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.activity", LogOddsDelta: 0.72})
 		}
 	default:
 		return 0
 	}
-	return kernel.Clamp(base, 0.08, 0.94)
+	return ComputeLogOddsProb(0.28, factors, 0.08, 0.94)
 }
 
 // MagnetMonthlyBonuses returns education velocity multiplier, hobby XP velocity multiplier,

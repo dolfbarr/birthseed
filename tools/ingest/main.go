@@ -18,33 +18,26 @@ func run(args []string, out io.Writer) int {
 	fs := flag.NewFlagSet("ingest", flag.ContinueOnError)
 	fs.SetOutput(out)
 	outPath := fs.String("out", "worlddata.sqlite", "output path for immutable worlddata.sqlite")
-	emitYAMLDir := fs.String("emit-yaml", "", "optional pack directory to emit canonical world_earth/religions/tuition_tiers/heritage/names YAML files")
+	emitYAMLDir := fs.String("emit-yaml", "", "optional pack directory to emit canonical sharded world_earth/religions/tuition_tiers/heritage/names_*.yaml files")
 	wbGDPPath := fs.String("wb-gdp", "", "optional World Bank API v2 JSON file for GDP per capita")
 	wbCPIPath := fs.String("wb-cpi", "", "optional World Bank API v2 JSON file for CPI inflation")
 	wbUnempPath := fs.String("wb-unemp", "", "optional World Bank API v2 JSON file for unemployment")
-	bisRatesPath := fs.String("bis-rates", "", "optional BIS SDMX CSV file for central bank policy rates")
-	owidPath := fs.String("owid-csv", "", "optional OWID/Maddison historical series CSV file")
+	owidPath := fs.String("owid-csv", "", "optional direct GGDC Maddison historical series CSV file")
 	geoNamesPath := fs.String("geonames-tsv", "", "optional GeoNames cities15000 TSV file")
-	unescoPriPath := fs.String("unesco-primary", "", "optional UNESCO UIS JSON file for primary net enrollment")
-	unescoSecPath := fs.String("unesco-secondary", "", "optional UNESCO UIS JSON file for secondary net enrollment")
-	unescoTerPath := fs.String("unesco-tertiary", "", "optional UNESCO UIS JSON file for tertiary enrollment")
-	whoLEPath := fs.String("who-le", "", "optional WHO GHO OData JSON file for life expectancy")
 	iloChildPath := fs.String("ilostat-child-labour", "", "optional ILOSTAT CSV file for child labour prevalence")
-	usgsPath := fs.String("usgs-quakes", "", "optional legacy iso3/mag USGS earthquake CSV file")
+	blsOEWSPath := fs.String("bls-oews", "", "optional U.S. BLS OEWS occupation wage CSV file (Public Domain)")
 	usgsCatalogPath := fs.String("usgs-catalog", "", "optional spatial USGS FDSN earthquake CSV (latitude,longitude,mag)")
-	unodcPath := fs.String("unodc-homicide", "", "optional UNODC intentional homicide CSV file")
 	iloInformalPath := fs.String("ilostat-informal", "", "optional ILOSTAT informal employment CSV file")
 	wriFloodPath := fs.String("wri-flood", "", "optional WRI Aqueduct flood exceedance CSV file")
 	noaaCyclonePath := fs.String("noaa-ibtracs", "", "optional NOAA IBTrACS tropical cyclone track CSV file")
 	noaaTsunamiPath := fs.String("noaa-tsunami", "", "optional NOAA NCEI coastal tsunami run-up CSV file")
-	tiCPIPath := fs.String("ti-cpi", "", "optional Transparency International CPI CSV file")
+	tiCPIPath := fs.String("ti-cpi", "", "optional Transparency International CPI tabular CSV file (CC BY 4.0)")
 	unWPPQXPath := fs.String("un-wpp-qx", "", "optional UN WPP 2024 abridged life-table q_x CSV file")
 	unWPPASFRPath := fs.String("un-wpp-asfr", "", "optional UN WPP 2024 7-bin ASFR CSV file")
 	applyEmpiricalV220 := fs.Bool("apply-v220-empirical", false, "apply v2.2.0 empirical city/demographic/historical/estate refinements")
 	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
-	allowNonCommercial := fs.Bool("non-commercial-research", false, "opt-in gate required when using legacy non-commercial research override flags")
 	worldMapGeoJSON := fs.String("world-map-geojson", "", "optional Natural Earth 110m Admin-0 GeoJSON path to regenerate offline WebUI world_geo_data.js")
 	worldMapOut := fs.String("world-map-out", "internal/webui/assets/js/world_geo_data.js", "output JS path for -world-map-geojson")
 	if err := fs.Parse(args); err != nil {
@@ -57,12 +50,6 @@ func run(args []string, out io.Writer) int {
 			return 1
 		}
 		return 0
-	}
-
-	if !*allowNonCommercial && (*bisRatesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||
-		*unescoTerPath != "" || *whoLEPath != "" || *unodcPath != "") {
-		_, _ = fmt.Fprintln(out, "error: legacy non-commercial research override flags (--bis-rates, --unesco-*, --who-le, --unodc-homicide) require explicit --non-commercial-research opt-in")
-		return 2
 	}
 
 	if *applyEmpiricalV220 {
@@ -78,14 +65,13 @@ func run(args []string, out io.Writer) int {
 	cities := bundle.Cities
 	hist := bundle.Historical
 
-	hasOverrides := *wbGDPPath != "" || *wbCPIPath != "" || *wbUnempPath != "" || *bisRatesPath != "" ||
-		*owidPath != "" || *geoNamesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||
-		*unescoTerPath != "" || *whoLEPath != "" || *iloChildPath != "" || *usgsPath != "" ||
-		*usgsCatalogPath != "" || *unodcPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
+	hasOverrides := *wbGDPPath != "" || *wbCPIPath != "" || *wbUnempPath != "" ||
+		*owidPath != "" || *geoNamesPath != "" || *iloChildPath != "" || *blsOEWSPath != "" ||
+		*usgsCatalogPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
 		*noaaCyclonePath != "" || *noaaTsunamiPath != "" || *tiCPIPath != "" ||
 		*unWPPQXPath != "" || *unWPPASFRPath != "" || *applyEmpiricalV220
 
-	var wbGDP, wbCPI, wbUnemp, bisRates map[string]float64
+	var wbGDP, wbCPI, wbUnemp map[string]float64
 	var err error
 	if *wbGDPPath != "" {
 		if wbGDP, err = parseFile(*wbGDPPath, ParseWorldBankJSON); err != nil {
@@ -105,52 +91,25 @@ func run(args []string, out io.Writer) int {
 			return 1
 		}
 	}
-	if *bisRatesPath != "" {
-		if bisRates, err = parseFile(*bisRatesPath, ParseBISPolicyCSV); err != nil {
-			_, _ = fmt.Fprintf(out, "bis-rates error: %v\n", err)
-			return 1
-		}
-	}
-	merged := MergeCountryOverrides(countries, wbGDP, wbCPI, wbUnemp, bisRates)
+	merged := MergeCountryOverrides(countries, wbGDP, wbCPI, wbUnemp, nil)
 
-	var uPri, uSec, uTer, whoLE, iloChild, usgsSeis map[string]float64
-	if *unescoPriPath != "" {
-		if uPri, err = parseFile(*unescoPriPath, ParseUNESCOUISJSON); err != nil {
-			_, _ = fmt.Fprintf(out, "unesco-primary error: %v\n", err)
-			return 1
-		}
-	}
-	if *unescoSecPath != "" {
-		if uSec, err = parseFile(*unescoSecPath, ParseUNESCOUISJSON); err != nil {
-			_, _ = fmt.Fprintf(out, "unesco-secondary error: %v\n", err)
-			return 1
-		}
-	}
-	if *unescoTerPath != "" {
-		if uTer, err = parseFile(*unescoTerPath, ParseUNESCOUISJSON); err != nil {
-			_, _ = fmt.Fprintf(out, "unesco-tertiary error: %v\n", err)
-			return 1
-		}
-	}
-	if *whoLEPath != "" {
-		if whoLE, err = parseFile(*whoLEPath, ParseWHOGHOJSON); err != nil {
-			_, _ = fmt.Fprintf(out, "who-le error: %v\n", err)
-			return 1
-		}
-	}
+	var iloChild map[string]float64
 	if *iloChildPath != "" {
 		if iloChild, err = parseFile(*iloChildPath, ParseILOSTATCSV); err != nil {
 			_, _ = fmt.Fprintf(out, "ilostat-child-labour error: %v\n", err)
 			return 1
 		}
 	}
-	if *usgsPath != "" {
-		if usgsSeis, err = parseFile(*usgsPath, ParseUSGSEarthquakeCSV); err != nil {
-			_, _ = fmt.Fprintf(out, "usgs-quakes error: %v\n", err)
+	merged += MergeV04Overrides(countries, nil, nil, nil, nil, iloChild, nil)
+
+	if *blsOEWSPath != "" {
+		bands, bErr := parseFile(*blsOEWSPath, ParseBLSOEWSCsv)
+		if bErr != nil {
+			_, _ = fmt.Fprintf(out, "bls-oews error: %v\n", bErr)
 			return 1
 		}
+		merged += len(bands)
 	}
-	merged += MergeV04Overrides(countries, uPri, uSec, uTer, whoLE, iloChild, usgsSeis)
 
 	// Reconcile GeoNames coordinates/populations/capitals BEFORE spatial hazard matching (v2.2.0 D1).
 	if *geoNamesPath != "" {
@@ -164,14 +123,8 @@ func run(args []string, out io.Writer) int {
 		merged += ReconcileGeoNamesCities(countries, cities, parsedCities)
 	}
 
-	var unodcHom, iloInformal, tiCPI, wriFlood map[string]float64
+	var iloInformal, tiCPI, wriFlood map[string]float64
 	var usgsCat, noaaCyclones, noaaTsunami []GeoHazardEvent
-	if *unodcPath != "" {
-		if unodcHom, err = parseFile(*unodcPath, ParseUNODCHomicideCSV); err != nil {
-			_, _ = fmt.Fprintf(out, "unodc-homicide error: %v\n", err)
-			return 1
-		}
-	}
 	if *iloInformalPath != "" {
 		if iloInformal, err = parseFile(*iloInformalPath, ParseILOSTATInformalCSV); err != nil {
 			_, _ = fmt.Fprintf(out, "ilostat-informal error: %v\n", err)
@@ -179,6 +132,10 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 	if *tiCPIPath != "" {
+		if fErr := FilterTICPIAsset(*tiCPIPath); fErr != nil {
+			_, _ = fmt.Fprintf(out, "ti-cpi commercial filter error: %v\n", fErr)
+			return 1
+		}
 		if tiCPI, err = parseFile(*tiCPIPath, ParseTICPICSV); err != nil {
 			_, _ = fmt.Fprintf(out, "ti-cpi error: %v\n", err)
 			return 1
@@ -208,7 +165,7 @@ func run(args []string, out io.Writer) int {
 			return 1
 		}
 	}
-	merged += MergeV3Overrides(countries, cities, unodcHom, iloInformal, tiCPI, wriFlood, usgsCat, noaaCyclones)
+	merged += MergeV3Overrides(countries, cities, nil, iloInformal, tiCPI, wriFlood, usgsCat, noaaCyclones)
 	merged += ApplyCityTsunamiCatalog(cities, noaaTsunami)
 
 	if *unWPPQXPath != "" {

@@ -132,13 +132,19 @@ func (s *System) tryAnnualPromotion(
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
 					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
 				prob := modern.PromotionChanceForRung(career.Rung, career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				var promoFactors []modern.LogOddsFactor
 				if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
-					prob = math.Min(prob+uniDelta, 0.90)
+					promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.uni_tier", LogOddsDelta: uniDelta * 4.0})
 				}
 				if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
-					prob = math.Min(prob+0.05, 0.95)
+					promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.publications", LogOddsDelta: 0.25})
 				}
-				prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
+				if netAdj := promoNetworkAdjustment(ws, pid); netAdj != 0 {
+					promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.network", LogOddsDelta: netAdj * 4.0})
+				}
+				if len(promoFactors) > 0 {
+					prob = modern.ComputeLogOddsProb(prob, promoFactors, 0.02, 0.95)
+				}
 				prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 				if prob <= 0 || kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() >= prob {
 					return false
@@ -256,13 +262,19 @@ func (s *System) tryAnnualPromotion(
 				}
 				prob *= 0.25
 			}
+			var promoFactors []modern.LogOddsFactor
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
-				prob = math.Min(prob+uniDelta, 0.90)
+				promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.uni_tier", LogOddsDelta: uniDelta * 4.0})
 			}
 			if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
-				prob = math.Min(prob+0.05, 0.95)
+				promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.publications", LogOddsDelta: 0.25})
 			}
-			prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
+			if netAdj := promoNetworkAdjustment(ws, pid); netAdj != 0 {
+				promoFactors = append(promoFactors, modern.LogOddsFactor{LabelKey: "modern.odds.network", LogOddsDelta: netAdj * 4.0})
+			}
+			if len(promoFactors) > 0 {
+				prob = modern.ComputeLogOddsProb(prob, promoFactors, 0.02, 0.95)
+			}
 			prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
@@ -280,7 +292,7 @@ func (s *System) tryAnnualPromotion(
 			degMatch := step.PreferredDeg != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, step.PreferredDeg, "", workISO3, hasMeister)
 			prob := modern.PromotionChanceForRung(career.Rung, career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
-				prob = math.Min(prob+uniDelta, 0.90)
+				prob = modern.ComputeLogOddsProb(prob, []modern.LogOddsFactor{{LabelKey: "modern.odds.uni_tier", LogOddsDelta: uniDelta * 4.0}}, 0.02, 0.90)
 			}
 			prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {

@@ -1169,6 +1169,35 @@ func NormalizePropertyDefaults(prop *PropertyComponent, cityPropIndex float64) {
 	}
 }
 
+// ComputeMortgageUnderwritingOdds returns CFPB HMDA-calibrated smooth logistic underwriting approval odds
+// (FICO >= 740 ~96%, 620-659 ~70%, 580-619 ~48%, depressed by high DTI, high LTV, and credit crises).
+func ComputeMortgageUnderwritingOdds(creditScore, dtiRatio, ltv float64, creditCrisis bool) LogOddsResult {
+	var factors []LogOddsFactor
+	factors = append(factors, LogOddsFactor{
+		LabelKey:     "modern.odds.credit_score",
+		LogOddsDelta: clampApt((creditScore-660.0)*0.024, -2.10, 2.40),
+	})
+	if dtiRatio > 0.30 {
+		factors = append(factors, LogOddsFactor{
+			LabelKey:     "modern.odds.dti_ratio",
+			LogOddsDelta: -clampApt((dtiRatio-0.30)*7.5, 0, 1.50),
+		})
+	}
+	if ltv > 0.80 {
+		factors = append(factors, LogOddsFactor{
+			LabelKey:     "modern.odds.ltv_ratio",
+			LogOddsDelta: -clampApt((ltv-0.80)*3.5, 0, 0.70),
+		})
+	}
+	if creditCrisis {
+		factors = append(factors, LogOddsFactor{
+			LabelKey:     "modern.odds.credit_shock",
+			LogOddsDelta: -0.85,
+		})
+	}
+	return ComputeLogOdds(0.84, factors, 0.20, 0.99)
+}
+
 // SortedLoanIDsForActor returns canonically sorted alive KindLoan EntityIDs owed by actorID.
 func SortedLoanIDsForActor(ws *kernel.WorldState, actorID kernel.EntityID) []kernel.EntityID {
 	if ws == nil || ws.Graph == nil || actorID == 0 {

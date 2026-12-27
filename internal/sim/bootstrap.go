@@ -983,7 +983,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if ident.Surname2RU != "" {
 		lineage.ChildSur2RU = ident.Surname2RU
 	}
-	apt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
+	apt := modern.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
 	studioInnate, err := applyStudioInnateOverrides(apt.Innate, opts)
 	if err != nil {
 		return 0, err
@@ -1083,7 +1083,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 	initLivelihood := modern.SampleTraditionalLivelihood(cc.ISO3, birthSettlementTier, initStratum, lineage.ChildHer, kernel.SplitRNG(ws.Seed, "birth_livelihood_v2150", person.ID, ws.Clock.Tick))
 	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.TraditionalLivelihoodOverride) != "" {
-		initLivelihood = strings.TrimSpace(opts.TraditionalLivelihoodOverride)
+		initLivelihood = modern.NormalizeTraditionalLivelihood(opts.TraditionalLivelihoodOverride)
 	}
 	initBirthUnregistered := false
 	initStatelessCohort := ""
@@ -1391,7 +1391,7 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			guard.RecordPerson(cIdent.FirstNameEN, cIdent.FullNameEN, splitCSVTokens(cIdent.PyCSV), cIdent.Hz, splitCSVTokens(cIdent.SylCSV), false, false)
 		}
 		cPool := cIdent.Culture
-		cApt := statsdb.SampleBirthAptitude(peerRNG)
+		cApt := modern.SampleBirthAptitude(peerRNG)
 		c := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: "modern:contact:1",
@@ -2087,7 +2087,7 @@ func (e *Engine) fundBirthParents(
 				CreatedAt: ws.Clock.Tick,
 				Alive:     true,
 			})
-			_ = kernel.SetComponent(prop, e.Components, modern.CompProperty, modern.PropertyComponent{
+			propComp := modern.PropertyComponent{
 				CityID:                homeCityID,
 				Currency:              cc.Currency,
 				PurchasePrice:         homeCost,
@@ -2095,7 +2095,9 @@ func (e *Engine) fundBirthParents(
 				IsPrimary:             true,
 				BaselinePropertyIndex: max(city.PropertyIndex, 1.0),
 				BaselineCPIIndex:      max(cc.CPIIndex, 1.0),
-			})
+			}
+			modern.NormalizePropertyDefaults(&propComp, city.PropertyIndex)
+			_ = kernel.SetComponent(prop, e.Components, modern.CompProperty, propComp)
 			ws.Graph.Add(kernel.Relation{From: homeOwner, To: prop.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}
 	}
@@ -2268,9 +2270,36 @@ func (e *Engine) assignBirthParentCareers(
 			continue
 		}
 		roleID := pool[famRNG.IntN(len(pool))]
+		// QA-30: Correlate generated parent career seniority with parent age (e.g. no 40-64yo Junior Developer).
+		pAge := 0
+		if i < len(parentAges) {
+			pAge = parentAges[i]
+		}
+		if pAge >= 35 && roleID == "junior_developer" {
+			if pAge >= 48 {
+				if _, okSr := e.Bundle.Careers["senior_software_engineer"]; okSr {
+					roleID = "senior_software_engineer"
+				}
+			}
+			if roleID == "junior_developer" {
+				if _, okMid := e.Bundle.Careers["software_engineer"]; okMid {
+					roleID = "software_engineer"
+				}
+			}
+		}
 		cdef, ok := e.Bundle.Careers[roleID]
 		if !ok {
 			continue
+		}
+		if pAge >= 40 && cdef.Rung <= 1 && (strings.Contains(cdef.ID, "junior") || strings.Contains(cdef.ID, "intern") || strings.Contains(cdef.ID, "trainee")) {
+			best := cdef
+			for _, cand := range e.Bundle.Careers {
+				if cand.TrackID == cdef.TrackID && cand.Rung == 2 {
+					best = cand
+					break
+				}
+			}
+			cdef = best
 		}
 		employerID := firmsBySector[cdef.SectorID]
 		if employerID == 0 {

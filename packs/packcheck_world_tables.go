@@ -20,9 +20,12 @@ const (
 var approvedCommercialLicenses = map[string]bool{
 	"Public Domain": true,
 	"CC0":           true,
+	"CC0 1.0":       true,
 	"CC BY 3.0 IGO": true,
 	"CC BY 4.0":     true,
 	"CC BY":         true,
+	"OGL v3.0":      true,
+	"Unicode-3.0":   true,
 }
 
 // IsApprovedCommercialLicense reports whether license is strictly commercial-permissive.
@@ -66,6 +69,9 @@ func findBannedAttributionToken(text string) string {
 		"who_gisah", "who_gho", "unesco_uis", "unodc", "bis_opendata",
 		"v_dem", "v-dem", "ef_epi", "world_prison", "world_policy",
 		"ethnologue", "human dignity",
+		// v4.0.0 Tier 0.3 RED commercial ban tokens (Doc 28).
+		"parline", "ihme", "mics", "acled", "gsdb",
+		"wiid", "faolex", "bankofengland", "hmd_input", "hfd_input",
 	} {
 		if strings.Contains(low, bad) {
 			return bad
@@ -75,8 +81,9 @@ func findBannedAttributionToken(text string) string {
 		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
 	})
 	for _, tok := range tokens {
-		if tok == "nc" {
-			return "nc"
+		switch tok {
+		case "nc", "ipu", "imf", "gbd", "dhs", "jst":
+			return tok
 		}
 	}
 	return ""

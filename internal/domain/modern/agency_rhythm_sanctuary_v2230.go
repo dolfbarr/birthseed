@@ -307,6 +307,58 @@ var canonicalWhimTemplates = []WhimTemplate{
 	{ID: "fear_financial_cliff", Kind: WhimKindFear, MinAge: 20, MaxAge: 75, DurationMinMo: 6, DurationMaxMo: 12, MoodletOnDone: MoodletFearConfronted},
 }
 
+// FearRealizationInput captures live actor state used to evaluate whether active unconfronted Fears
+// are currently being realized (v4.0.0 Tier 1: Fear realization stress penalties).
+type FearRealizationInput struct {
+	Employed              bool
+	CareerTenureMonths    int
+	UnemployedMonths      int
+	SocialIsolationMonths int
+	HasLivingContacts     bool
+	HasActiveCraftOrHobby bool
+	AbroadMonths          int
+	HasHeritageRitual     bool
+	UpkeepShortfall       bool
+	LiquidRunwayMonths    float64
+}
+
+// EvaluateFearRealizationStress returns bounded ambient stress (>0) when an active unconfronted Fear
+// in whims is currently realized by the actor's life state (capped <= 5.0).
+func EvaluateFearRealizationStress(whims []ActiveWhim, tick kernel.Tick, in FearRealizationInput) float64 {
+	var pen float64
+	for _, w := range whims {
+		if w.Kind != WhimKindFear || w.Confronted || w.Fulfilled {
+			continue
+		}
+		if w.ExpiresTick > 0 && tick > w.ExpiresTick {
+			continue
+		}
+		switch w.TemplateID {
+		case "fear_stagnant_career":
+			if (!in.Employed && in.UnemployedMonths >= 6) || (in.Employed && in.CareerTenureMonths >= 36) {
+				pen += 2.5
+			}
+		case "fear_outliving_friends":
+			if in.SocialIsolationMonths >= 6 || !in.HasLivingContacts {
+				pen += 3.0
+			}
+		case "fear_unfulfilled_craft":
+			if !in.HasActiveCraftOrHobby {
+				pen += 2.0
+			}
+		case "fear_losing_roots":
+			if in.AbroadMonths >= 24 && !in.HasHeritageRitual {
+				pen += 2.0
+			}
+		case "fear_financial_cliff":
+			if in.UpkeepShortfall || in.LiquidRunwayMonths < 2.0 {
+				pen += 3.5
+			}
+		}
+	}
+	return clampApt(pen, 0, 5.0)
+}
+
 // AllWhimTemplates returns the sorted canonical list of whim & fear templates.
 func AllWhimTemplates() []WhimTemplate {
 	return slices.Clone(canonicalWhimTemplates)

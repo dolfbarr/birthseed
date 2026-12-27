@@ -525,13 +525,13 @@ func GenerateDeterministicLPOffers(
 }
 
 // RollAngelExitMultiple samples empirical power-law angel payoff outcomes using rng:
-// ~55% 0x write-off, ~25% 1x-3x modest return, ~15% 5x-10x win, ~5% 20x-45x unicorn (shifted by TechWave & Investor edge).
+// ~65% 0x write-offs, ~22% 1-2.5x, ~10% 4-7x, ~3% continuous Pareto upper tail (alpha=1.35, 12x..250x unicorn outlier).
 func RollAngelExitMultiple(rng *kernel.RNG, techWaveBonus, investorEdge float64) (status string, mult float64) {
 	if rng == nil {
 		return PrivateWealthStatusExited, 1.5
 	}
-	// Empirical angel distribution calibrated to ~1.8x-2.4x EV (Kauffman/AngelList benchmark, v2.2.0):
-	// ~65% 0x write-offs, ~22% 1-2.5x, ~10% 4-7x, ~3% 12-25x.
+	// Empirical angel power-law distribution (AngelList / PitchBook / Carta benchmark):
+	// continuous Pareto Type-I upper tail above 12x with alpha = 1.65 (finite mean, true unicorn outliers up to 250x).
 	shift := clampApt(techWaveBonus*0.25+investorEdge*0.20, -0.05, 0.08)
 	u := rng.Float64()
 	writeOffCut := math.Max(0.48, 0.65-shift)
@@ -545,7 +545,9 @@ func RollAngelExitMultiple(rng *kernel.RNG, techWaveBonus, investorEdge float64)
 	case u < strongCut:
 		return PrivateWealthStatusExited, 4.0 + rng.Float64()*3.0
 	default:
-		return PrivateWealthStatusExited, 12.0 + rng.Float64()*13.0
+		tailU := math.Max(rng.Float64(), 1e-4)
+		paretoMult := 12.0 * math.Pow(tailU, -1.0/1.65)
+		return PrivateWealthStatusExited, clampApt(paretoMult, 12.0, 250.0)
 	}
 }
 

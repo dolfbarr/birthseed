@@ -46,6 +46,11 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` and `scripts/cov
 - **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
 - **Playthrough Gate (`make playthrough`)**: Scripted 19-scenario multi-year QA suite (`cmd/playthrough`) outputting telemetry under `docs/playthroughs/`.
 - **Visual TUI Regression & Capture Gates (`TestTUIGoldenFrames`, `make shots`)**: Fast deterministic ANSI golden frame diffs run in `internal/tui` (`testdata/tui_golden/*.ansi`); `make shots` runs headless `tools/tuishot` to generate real-app PNG captures into gitignored `docs/playthroughs/screenshots/` (uploaded as CI workflow artifacts).
+- **WebUI Design-System, Storybook 100% & Modularity Gates (`v4.0.0`)**:
+  - `node scripts/check_design_system.mjs`: Zero-violation gate validating `design/tokens.json` WCAG AA/AAA contrast matrices, CSS class/icon symbol integrity, UI kit reuse, and zero hardcoded hex/dingbats recursively across `internal/webui/assets/js/**/*.js` (including split `panels/*.js` and `actions/*.js`).
+  - `node scripts/check_storybook_coverage.mjs`: Enforces **100.0% Storybook component coverage** (`>= 120/120` exported UI components across 34 story files, following ES module barrel re-exports in `render_center.js` and `render_profile.js` into `panels/*.js`).
+  - `node --test webui-tests/unit/*.test.mjs`: Runs the full WebUI unit test suite, including `<800 LOC` decomposition guards on `panels/*.js` and `actions/*.js`, command schema contract parity against `internal/sim/command_schema_gen.go`, EN/RU localization parity, and `v4.0.0` security/protocol/Electron shell contracts (`onSidecarStatus`, `onMaximizedChange`, canceled `saveTextFile`/`exportPDF` handling).
+  - Go server query/action parity: `internal/server/queries_actions*.go` split handlers validated alongside `internal/webui` `embed.FS` compilation via `go test -race ./internal/server/... ./internal/webui/...`.
 
 ## 4. GitHub Actions CI & Release Supply Chain (`.github/workflows/verify.yml`, `.github/workflows/release.yml`)
 

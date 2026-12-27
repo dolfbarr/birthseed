@@ -21,18 +21,40 @@ const (
 )
 
 // System updates country GDP, CPI inflation, unemployment, parity-coupled FX, and atomic currency redenomination.
-type System struct{}
+type System struct {
+	contentFilter       string
+	leaveOutFrightening bool
+}
+
+// SetContentFilter configures non-serialized classroom mode (gates kinetic war shocks).
+func (s *System) SetContentFilter(mode string) {
+	if s == nil {
+		return
+	}
+	if mode == "classroom" {
+		s.contentFilter = "classroom"
+	} else {
+		s.contentFilter = "standard"
+	}
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of frightening scenes (gates kinetic war shocks).
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
+	}
+}
 
 func New() *System { return &System{} }
 
 func (*System) Name() string        { return "macro" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseWorldMacro }
 
-func (*System) Tick(ctx *kernel.TickContext) error {
+func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := stepMacroRegime(ctx); err != nil {
 		return err
 	}
-	if err := tickGeopolitics(ctx); err != nil {
+	if err := tickGeopoliticsWithSafety(ctx, s.contentFilter == "classroom" || s.leaveOutFrightening); err != nil {
 		return err
 	}
 	ws := ctx.State

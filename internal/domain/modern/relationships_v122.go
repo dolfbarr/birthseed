@@ -326,22 +326,40 @@ func CasualEncounterConceptionProb(ageYears int, stance string, health, stress f
 	return math.Max(0, math.Min(0.5, p))
 }
 
-// MonthlyUnplannedConceptionProb computes monthly pregnancy probability across non-TTC fertile partners.
+// MonthlyUnplannedConceptionProb computes monthly pregnancy probability across non-TTC fertile partners
+// using CDC/Trussell Pearl Index failure rates converted via AnnualToTickHazard.
 func MonthlyUnplannedConceptionProb(ageYears int, stance string, health, stress float64) float64 {
+	return MonthlyUnplannedConceptionProbWithAdherence(ageYears, stance, health, stress, 10)
+}
+
+// MonthlyUnplannedConceptionProbWithAdherence models CDC/Trussell Pearl Index failure with
+// typical-vs-perfect adherence variance (stress/low willpower increases typical-use failure on
+// barrier/pill methods while LARC remains near-perfect 0.1%-0.4%/yr).
+func MonthlyUnplannedConceptionProbWithAdherence(ageYears int, stance string, health, stress float64, willpower int) float64 {
 	fAge := ageFecundabilityFactor(ageYears)
 	if fAge <= 0 {
 		return 0
 	}
-	var base float64
+	var pAnnual float64
 	switch NormalizeContraceptionStance(stance) {
 	case ContraceptionBarrierPill:
-		base = 0.0106
+		// Pearl Index typical use (~11% blended pill 7-9% / condom 13-18%) modulated by adherence.
+		var factors []LogOddsFactor
+		if stress >= 70 {
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.35})
+		}
+		if willpower > 0 && willpower != 10 {
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.willpower", LogOddsDelta: clampApt(float64(10-willpower)*0.08, -0.55, 0.55)})
+		}
+		pAnnual = ComputeLogOddsProb(0.11, factors, 0.02, 0.24)
 	case ContraceptionLARC:
-		base = 0.00067
+		// Hormonal/copper IUD: 0.2%-0.8%/yr nearly independent of daily adherence.
+		pAnnual = 0.005
 	default:
-		base = 0.2200
+		// Unprotected typical 1-year conception rate (~85% at peak fertility).
+		pAnnual = 0.85
 	}
-	p := base * fAge
+	p := AnnualToTickHazard(pAnnual, 12) * fAge
 	if health < 50 || stress >= 80 {
 		p *= 0.65
 	}

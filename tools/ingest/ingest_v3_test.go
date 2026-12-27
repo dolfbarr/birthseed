@@ -42,13 +42,11 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 		t.Fatalf("default --strict-sync build exited %d:\n%s", code, buf.String())
 	}
 
-	// Test spatial USGS Haversine catalog, NOAA IBTrACS, UNODC homicide, ILOSTAT informal, TI CPI & WRI flood.
+	// Test spatial USGS Haversine catalog, NOAA IBTrACS, ILOSTAT informal, TI CPI & WRI flood.
 	usgsCat := filepath.Join(tmp, "usgs_cat.csv")
 	_ = os.WriteFile(usgsCat, []byte("latitude,longitude,mag\n35.68,139.65,7.3\n35.72,139.70,6.8\n40.71,-74.01,3.2\n"), 0o600)
 	ibtracs := filepath.Join(tmp, "ibtracs.csv")
 	_ = os.WriteFile(ibtracs, []byte("LAT,LON,WMO_WIND\n25.76,-80.19,110\n25.80,-80.25,95\n52.52,13.40,20\n"), 0o600)
-	unodc := filepath.Join(tmp, "unodc.csv")
-	_ = os.WriteFile(unodc, []byte("Iso3_code,Year,VALUE\nBRA,2024,19.4\nJP,2024,0.22\n"), 0o600)
 	informal := filepath.Join(tmp, "informal.csv")
 	_ = os.WriteFile(informal, []byte("ref_area,time,obs_value\nID,2024,58.4\n"), 0o600)
 	ticpi := filepath.Join(tmp, "ti_cpi.csv")
@@ -60,10 +58,8 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 	buf.Reset()
 	code := run([]string{
 		"--out", dbCustom,
-		"--non-commercial-research",
 		"--usgs-catalog", usgsCat,
 		"--noaa-ibtracs", ibtracs,
-		"--unodc-homicide", unodc,
 		"--ilostat-informal", informal,
 		"--ti-cpi", ticpi,
 		"--wri-flood", wriFlood,
@@ -87,10 +83,6 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 	sgp, err := store.CountryByISO3(ctx, "SGP")
 	if err != nil || sgp.CorruptionIndex != 84 {
 		t.Fatalf("expected SGP TI CPI override 84, got %+v err=%v", sgp, err)
-	}
-	bra, err := store.CountryByISO3(ctx, "BRA")
-	if err != nil || bra.HomicideRatePer100K != 19.4 {
-		t.Fatalf("expected BRA UNODC homicide override 19.4, got %+v err=%v", bra, err)
 	}
 	cities, err := store.ListCitiesByCountry(ctx, "USA")
 	if err != nil {
@@ -125,15 +117,26 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 		}
 	}
 
-	// Verify --emit-yaml writes all 5 canonical YAML world tables cleanly.
+	// Verify --emit-yaml writes sharded names_*.yaml (<=512 KiB each, never monolithic names.yaml).
 	yamlDir := filepath.Join(t.TempDir(), "emitted_pack")
 	var yamlOut bytes.Buffer
 	if code := run([]string{"--emit-yaml", yamlDir, "--out", ""}, &yamlOut); code != 0 {
 		t.Fatalf("--emit-yaml failed (code=%d): %s", code, yamlOut.String())
 	}
-	for _, fn := range []string{"world_earth.yaml", "religions.yaml", "tuition_tiers.yaml", "heritage.yaml", "names.yaml"} {
-		if st, err := os.Stat(filepath.Join(yamlDir, fn)); err != nil || st.Size() < 1000 {
+	if _, err := os.Stat(filepath.Join(yamlDir, "names.yaml")); err == nil {
+		t.Fatal("expected monolithic names.yaml NOT to be emitted")
+	}
+	for _, fn := range []string{
+		"world_earth.yaml", "religions.yaml", "tuition_tiers.yaml", "heritage.yaml",
+		"names_meta.yaml", "names_anglo_west_eu.yaml", "names_slavic_baltic.yaml",
+		"names_east_asia.yaml", "names_south_se_asia.yaml", "names_mena_central_asia.yaml", "names_latam_africa.yaml",
+	} {
+		st, err := os.Stat(filepath.Join(yamlDir, fn))
+		if err != nil || st.Size() < 1000 {
 			t.Fatalf("expected emitted %s > 1KB, err=%v", fn, err)
+		}
+		if strings.HasPrefix(fn, "names_") && st.Size() > maxNamesShardBytes {
+			t.Fatalf("emitted %s exceeds 512 KiB (%d bytes)", fn, st.Size())
 		}
 	}
 }

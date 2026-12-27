@@ -576,3 +576,172 @@ func clampApt(v, lo, hi float64) float64 {
 	}
 	return v
 }
+
+// BirthAptitudeResult holds the deterministic birth roll for hidden RPG attributes and congenital traits.
+type BirthAptitudeResult struct {
+	Innate             InnateAttributes
+	CongenitalTraits   []string
+	RevealedCongenital []string
+}
+
+// SampleBirthAptitude draws a zero-mean balanced 5-attribute RPG profile (mean 10, SD ~2.8, birth clamp [3, 18])
+// plus 0..2 mutually exclusive congenital talents/conditions/fortunes, split into early-visible vs latent traits.
+func SampleBirthAptitude(rng *kernel.RNG) BirthAptitudeResult {
+	draw := func() int {
+		v := int(math.Round(10.0 + rng.NormFloat64()*2.8))
+		return clampIntApt(v, 3, 18)
+	}
+	a := InnateAttributes{
+		Intellect: draw(),
+		Physique:  draw(),
+		Charisma:  draw(),
+		Willpower: draw(),
+		Luck:      draw(),
+	}
+
+	var cong []string
+	add := func(tr string) {
+		if len(cong) < 2 && !HasTrait(cong, tr) {
+			cong = append(cong, tr)
+		}
+	}
+
+	// Independent axis rolls calibrated so most characters have 0-2 distinct innate sparks or flaws.
+	if r := rng.Float64(); r < 0.04 {
+		add(CongProdigy)
+		a.Intellect = clampIntApt(a.Intellect+4, 1, 20)
+	} else if r < 0.14 {
+		add(CongQuick)
+		a.Intellect = clampIntApt(a.Intellect+2, 1, 20)
+	} else if r > 0.91 {
+		add(CongSlowLearner)
+		a.Intellect = clampIntApt(a.Intellect-3, 1, 20)
+	}
+
+	if r := rng.Float64(); r < 0.09 {
+		add(CongSportsTalent)
+		a.Physique = clampIntApt(a.Physique+3, 1, 20)
+	} else if r < 0.17 {
+		add(CongRobust)
+		a.Physique = clampIntApt(a.Physique+2, 1, 20)
+	} else if r > 0.96 {
+		add(CongLame)
+		a.Physique = clampIntApt(a.Physique-3, 1, 20)
+	} else if r > 0.89 {
+		add(CongFrail)
+		a.Physique = clampIntApt(a.Physique-2, 1, 20)
+	}
+
+	if r := rng.Float64(); r < 0.10 {
+		add(CongCharming)
+		a.Charisma = clampIntApt(a.Charisma+3, 1, 20)
+	} else if r > 0.91 {
+		add(CongSociallyAwkward)
+		a.Charisma = clampIntApt(a.Charisma-3, 1, 20)
+	}
+
+	if r := rng.Float64(); r < 0.08 {
+		add(CongCalm)
+		a.Willpower = clampIntApt(a.Willpower+3, 1, 20)
+	} else if r > 0.92 {
+		add(CongHighStrung)
+		a.Willpower = clampIntApt(a.Willpower-3, 1, 20)
+	}
+
+	if r := rng.Float64(); r < 0.08 {
+		add(CongLucky)
+		a.Luck = clampIntApt(a.Luck+4, 1, 20)
+	} else if r > 0.92 {
+		add(CongUnlucky)
+		a.Luck = clampIntApt(a.Luck-4, 1, 20)
+	}
+
+	return BirthAptitudeResult{
+		Innate:             a.Normalized(),
+		CongenitalTraits:   cong,
+		RevealedCongenital: filterEarlyVisible(cong),
+	}
+}
+
+// InheritBirthAptitude blends two parents' hidden RPG attributes with 25% regression to the mean
+// (preventing unbounded dynastic stat runaway over 10+ generations) and hereditary trait transmission.
+func InheritBirthAptitude(
+	rng *kernel.RNG,
+	pA, pB InnateAttributes,
+	pACong, pBCong []string,
+) BirthAptitudeResult {
+	aNorm := pA.Normalized()
+	bNorm := pB.Normalized()
+	blend := func(x, y int) int {
+		mid := 0.5 * float64(x+y)
+		val := 0.75*mid + 0.25*10.0 + rng.NormFloat64()*2.2
+		return clampIntApt(int(math.Round(val)), 1, 20)
+	}
+	child := InnateAttributes{
+		Intellect: blend(aNorm.Intellect, bNorm.Intellect),
+		Physique:  blend(aNorm.Physique, bNorm.Physique),
+		Charisma:  blend(aNorm.Charisma, bNorm.Charisma),
+		Willpower: blend(aNorm.Willpower, bNorm.Willpower),
+		Luck:      blend(aNorm.Luck, bNorm.Luck),
+	}
+
+	// Hereditary congenital traits carry 35% transmission chance (65% if both parents carry it);
+	// non-hereditary fortune/spark rolls remain independent.
+	hereditary := []string{
+		CongProdigy, CongQuick, CongSlowLearner,
+		CongSportsTalent, CongRobust, CongFrail,
+		CongCharming, CongCalm, CongHighStrung,
+	}
+	var cong []string
+	for _, tr := range hereditary {
+		if len(cong) >= 2 {
+			break
+		}
+		inA := HasTrait(pACong, tr)
+		inB := HasTrait(pBCong, tr)
+		if !inA && !inB {
+			continue
+		}
+		prob := 0.35
+		if inA && inB {
+			prob = 0.65
+		}
+		if rng.Float64() < prob {
+			cong = append(cong, tr)
+		}
+	}
+	// Fresh independent fortune spark if child still has room.
+	if len(cong) < 2 {
+		if r := rng.Float64(); r < 0.07 {
+			cong = append(cong, CongLucky)
+		} else if r > 0.93 {
+			cong = append(cong, CongUnlucky)
+		}
+	}
+
+	return BirthAptitudeResult{
+		Innate:             child,
+		CongenitalTraits:   cong,
+		RevealedCongenital: filterEarlyVisible(cong),
+	}
+}
+
+func filterEarlyVisible(cong []string) []string {
+	var vis []string
+	for _, tr := range cong {
+		if IsEarlyVisibleCongenital(tr) {
+			vis = append(vis, tr)
+		}
+	}
+	return vis
+}
+
+func clampIntApt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

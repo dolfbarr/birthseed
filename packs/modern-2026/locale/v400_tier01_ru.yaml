@@ -1,0 +1,95 @@
+# Birthseed v4.0.0 Wave 4.0-C — Tier 0 Legal/Safety Red Lines & Tier 1 Probability/Wiring Repairs (RU)
+strings:
+  # Tier 0.1 & 0.2: Compliance & Content-Safety Error Codes
+  modern.err.v400_interactive_gambling_disabled:
+    text: "Интерактивные ставки в казино отключены для соблюдения возрастных рейтингов."
+  modern.err.v400_classroom_blocked:
+    text: "Это действие отключено в учебном режиме."
+
+  # Tier 1: Sleep & Diet Routine Trade-Off Preview Labels
+  modern.delta.v400_sleep_routine_bw:
+    text: "Режим сна и нагрузка бодрствования"
+  modern.delta.v400_diet_routine_cost:
+    text: "Рацион и расходы на питание"
+
+  # Tier 1: Clinical Onset, Gig Platform & Mortgage Underwriting Chronicles
+  modern.chron.v400_oncology_organic_onset:
+    text: "Обследование выявило онкологическое заболевание, требующее системного лечения."
+  modern.chron.v400_organ_failure_onset:
+    text: "Хроническое поражение перешло в терминальную недостаточность органа, потребовалась постановка в лист ожидания."
+  modern.chron.v400_gig_deactivated:
+    text: "Ваш аккаунт на платформе «{{Hustle}}» был деактивирован алгоритмом после автоматической проверки."
+  modern.chron.v400_mortgage_underwriting_denied:
+    text: "Ипотечный андеррайтинг отклонил заявку с учётом кредитного рейтинга, долговой нагрузки и рыночных рисков."
+
+  # Tier 1: Pure Log-Odds Factor Labels
+  modern.odds.unemp_duration:
+    text: "Длительность безработицы"
+  modern.odds.age_bias:
+    text: "Возрастной барьер при найме"
+  modern.odds.jurisdiction_screening:
+    text: "Прокурорский фильтр юрисдикции"
+  modern.odds.asylum_dest_tier:
+    text: "Политика убежища страны назначения"
+  modern.odds.compliance_risk:
+    text: "Риск комплаенса"
+  modern.odds.indigent_defense:
+    text: "Нагрузка госзащиты"
+  modern.odds.rule_of_law:
+    text: "Верховенство права"
+  modern.odds.retainer:
+    text: "Адвокатское сопровождение"
+  modern.odds.tenure:
+    text: "Отбытый срок"
+  modern.odds.family_ties:
+    text: "Семейные связи с гражданами"
+  modern.odds.broker:
+    text: "Поддержка посредника"
+  modern.odds.credit_score:
+    text: "Кредитный рейтинг"
+  modern.odds.dti_ratio:
+    text: "Коэффициент долговой нагрузки"
+  modern.odds.ltv_ratio:
+    text: "Соотношение кредита к залогу"
+  modern.odds.credit_shock:
+    text: "Ужесточение кредитного рынка"
+  modern.odds.housing_bust:
+    text: "Спад рынка недвижимости"
+  modern.odds.labor_protection:
+    text: "Защита платформенных работников"
+  modern.odds.security:
+    text: "Меры безопасности"
+  modern.odds.policing:
+    text: "Работа полиции"
+  modern.odds.neighborhood:
+    text: "Уровень района"
+  modern.odds.shelter:
+    text: "Жилищная нестабильность"
+  modern.odds.metro:
+    text: "Плотность мегаполиса"
+  modern.odds.youth_exposure:
+    text: "Риск молодого возраста"
+  modern.odds.older_exposure:
+    text: "Сниженный возрастной риск"
+  modern.odds.activity:
+    text: "Профильное внеклассное занятие"
+  modern.odds.health:
+    text: "Физическое здоровье"
+  modern.odds.physique:
+    text: "Физическая форма"
+  modern.factor.smoking:
+    text: "Интенсивное курение"
+  modern.factor.allostatic:
+    text: "Аллостатическая нагрузка"
+  modern.factor.ncd_profile:
+    text: "Профиль НИЗ страны"
+  modern.factor.age:
+    text: "Возрастной фактор"
+  modern.factor.early_exposure:
+    text: "Пик раннего привыкания"
+  modern.factor.late_exposure:
+    text: "Долгосрочная толерантность"
+  modern.factor.youth_initiation:
+    text: "Риск раннего начала (<18)"
+  modern.factor.willpower:
+    text: "Дисциплина соблюдения"

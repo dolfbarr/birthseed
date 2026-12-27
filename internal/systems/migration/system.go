@@ -592,12 +592,13 @@ func (s *System) tickAsylumAndVisas(
 		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.5, 0, 100)
 
 		if v.AdjudicationTick > 0 && ws.Clock.Tick >= v.AdjudicationTick {
-			odds := 0.20
+			hasCounsel := pc.TaxRetainerActive || pc.LegalDefenseTier >= 1 || ent.Tags["retained_counsel"]
+			odds := modern.ComputeAsylumAppealOdds(resCC.ISO3, hasCounsel)
 			if !v.AsylumAppealUsed {
 				origStab, origSanc := s.originCrisisMetrics(ws, v.AsylumOriginISO3, countryByID)
 				_, sogElig, tpsAtTick, sogBoost := modern.EligibleForAsylumPathwayAtTick(v.AsylumOriginISO3, v.AsylumOriginCityDefID, origStab, origSanc, *pc, ws.Clock.Tick)
 				climateTPS := v.IsClimateTPS || tpsAtTick
-				odds = modern.ComputeAsylumRecognitionOddsWithTPS(origStab, origSanc, sogElig, climateTPS, sogBoost).FinalOdds
+				odds = modern.ComputeAsylumRecognitionOddsForDest(resCC.ISO3, origStab, origSanc, sogElig, climateTPS, sogBoost).FinalOdds
 			}
 			rng := kernel.SplitRNG(ws.Seed, "asylum_adjudicate", pid, ws.Clock.Tick)
 			if rng.Float64() < odds {
@@ -677,7 +678,7 @@ func (s *System) tickAsylumAndVisas(
 			}
 		} else if av == nil && pc.IrregularOverstayISO3 != "" && strings.EqualFold(pc.IrregularOverstayISO3, resCC.ISO3) {
 			pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+3.0, 0, 100)
-			deportHazard := 0.04 + 0.08*(pc.ComplianceRisk/100.0)
+			deportHazard := modern.OverstayDeportationMonthlyHazard(resCC.ISO3, pc.ComplianceRisk, len(pc.CriminalRecord) > 0)
 			if kernel.SplitRNG(ws.Seed, "overstay_deport", pid, ws.Clock.Tick).Float64() < deportHazard {
 				if pc.VisaBanUntil == nil {
 					pc.VisaBanUntil = make(map[string]kernel.Tick, 2)

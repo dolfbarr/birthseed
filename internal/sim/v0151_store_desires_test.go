@@ -1,7 +1,6 @@
 package sim_test
 
 import (
-	"math"
 	"strings"
 	"testing"
 
@@ -131,15 +130,15 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 	if !prevPubProEN.Valid || !prevPubProRU.Valid || prevPubProEN.Odds == nil {
 		t.Fatalf("expected valid pro publish_work preview: en=%v ru=%v", prevPubProEN.ErrorText, prevPubProRU.ErrorText)
 	}
-	if prevPubProEN.Odds.FinalOdds-prevPubBase.Odds.FinalOdds < 0.08-1e-6 {
-		t.Fatalf("expected >= +0.08 HasProGear publish odds delta, base=%.4f pro=%.4f", prevPubBase.Odds.FinalOdds, prevPubProEN.Odds.FinalOdds)
+	if prevPubProEN.Odds.FinalOdds-prevPubBase.Odds.FinalOdds <= 0.03 {
+		t.Fatalf("expected positive HasProGear log-odds publish delta, base=%.4f pro=%.4f", prevPubBase.Odds.FinalOdds, prevPubProEN.Odds.FinalOdds)
 	}
 	if prevPubProEN.OnSuccess[0].After == baseRoyalty {
 		t.Fatalf("expected +15%% royalty delta on pro publish_work, stayed %q", baseRoyalty)
 	}
 	var sawProEN, sawProRU bool
 	for _, f := range prevPubProEN.Odds.Factors {
-		if f.Source.Key == "modern.odds.pro_gear" && math.Abs(f.Delta-0.08) <= 1e-6 && strings.TrimSpace(f.Source.Text) != "" && f.Source.Text != f.Source.Key {
+		if f.Source.Key == "modern.odds.pro_gear" && f.Delta > 0.01 && strings.TrimSpace(f.Source.Text) != "" && f.Source.Text != f.Source.Key {
 			sawProEN = true
 		}
 	}
@@ -162,12 +161,12 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 	mustApplyOK(t, eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "luxury_watch"})
 	prevBizStatEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
 	prevBizStatRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
-	if prevBizStatEN.Odds.FinalOdds-prevBizBase.Odds.FinalOdds < 0.04-1e-6 {
-		t.Fatalf("expected >= +0.04 HasStatus startup odds delta, base=%.4f status=%.4f", prevBizBase.Odds.FinalOdds, prevBizStatEN.Odds.FinalOdds)
+	if prevBizStatEN.Odds.FinalOdds-prevBizBase.Odds.FinalOdds <= 0.01 {
+		t.Fatalf("expected positive HasStatus log-odds startup delta, base=%.4f status=%.4f", prevBizBase.Odds.FinalOdds, prevBizStatEN.Odds.FinalOdds)
 	}
 	var sawStatEN, sawStatRU bool
 	for _, f := range prevBizStatEN.Odds.Factors {
-		if f.Source.Key == "modern.odds.status" && math.Abs(f.Delta-0.04) <= 1e-6 && strings.TrimSpace(f.Source.Text) != "" && f.Source.Text != f.Source.Key {
+		if f.Source.Key == "modern.odds.status" && f.Delta > 0.01 && strings.TrimSpace(f.Source.Text) != "" && f.Source.Text != f.Source.Key {
 			sawStatEN = true
 		}
 	}

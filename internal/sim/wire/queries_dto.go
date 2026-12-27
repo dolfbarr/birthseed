@@ -238,7 +238,7 @@ type OverviewDTO struct {
 	ActiveWarKind              string            `json:"active_war_kind,omitempty"`
 	BirthMonth                 int               `json:"birth_month,omitempty"`
 	Zygosity                   string            `json:"zygosity,omitempty"`
-	MultipleBirthGroupID       uint64            `json:"multiple_birth_group_id,omitempty"`
+	MultipleBirthGroupID       uint64            `json:"multiple_birth_group_id,string,omitempty"`
 	BirthOrderInMultiple       int               `json:"birth_order_in_multiple,omitempty"`
 	MenarcheOccurred           bool              `json:"menarche_occurred,omitempty"`
 	VoiceBreakOccurred         bool              `json:"voice_break_occurred,omitempty"`
@@ -315,7 +315,7 @@ type MarketRowDTO struct {
 	Change1MPct   float64           `json:"change_1m_pct"`
 	DividendYield float64           `json:"dividend_yield"`
 	Volatility    float64           `json:"volatility"`
-	HeldShares    int64             `json:"held_shares,omitempty"`
+	HeldShares    int64             `json:"held_shares,string,omitempty"`
 }
 
 // HoldingRowDTO represents one portfolio holding in query.portfolio.
@@ -323,7 +323,7 @@ type HoldingRowDTO struct {
 	MarketID      EntityIDStr `json:"market_id"`
 	Ticker        string      `json:"ticker"`
 	Name          string      `json:"name"`
-	Shares        int64       `json:"shares"`
+	Shares        int64       `json:"shares,string"`
 	AvgCost       MoneyDTO    `json:"avg_cost"`
 	MarketValue   MoneyDTO    `json:"market_value"`
 	UnrealizedPnL MoneyDTO    `json:"unrealized_pnl"`

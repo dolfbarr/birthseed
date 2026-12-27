@@ -1,0 +1,12 @@
+# Birthseed v4.0.0: Localized Security, Challenge & Server Lifecycle Errors (RU)
+strings:
+  modern.err.server.server_closed:
+    text: "Сервер симуляции закрыт."
+  modern.err.server.challenge_code_invalid:
+    text: "Код испытания повреждён или некорректен."
+  modern.err.server.challenge_code_too_long:
+    text: "Код испытания превышает максимально допустимую длину."
+  modern.err.server.challenge_unknown_scenario:
+    text: "Код испытания ссылается на неизвестный сценарий."
+  modern.err.server.challenge_pack_hash_mismatch:
+    text: "Код испытания создан с другим набором пакетов и не может быть загружен здесь."

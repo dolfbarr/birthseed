@@ -480,9 +480,18 @@ func TestV2231WebUIContractBugFixesL10nAndEligibility(t *testing.T) {
 func TestV2231WebUIAllJSQueryRPCsSupportedByServer(t *testing.T) {
 	t.Parallel()
 
-	jsFiles, err := filepath.Glob(filepath.Join("..", "webui", "assets", "js", "*.js"))
+	var jsFiles []string
+	err := filepath.WalkDir(filepath.Join("..", "webui", "assets", "js"), func(p string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !d.IsDir() && strings.HasSuffix(d.Name(), ".js") {
+			jsFiles = append(jsFiles, p)
+		}
+		return nil
+	})
 	if err != nil {
-		t.Fatalf("glob webui js: %v", err)
+		t.Fatalf("walk webui js: %v", err)
 	}
 	if len(jsFiles) == 0 {
 		t.Fatalf("expected webui JS files under ../webui/assets/js")

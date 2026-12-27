@@ -138,6 +138,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				if hc, okHC, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okHC {
 					out.Meta["sleep_quality"] = hc.RoutineHabits.EffectiveSleepQuality()
 					out.Meta["diet_quality"] = hc.RoutineHabits.EffectiveDietQuality()
+					out.Meta["sleep_waking_bw_delta"] = modern.SleepRoutineBandwidthTradeoff(hc.RoutineHabits)
+					out.Meta["diet_prep_bw_delta"] = modern.DietRoutinePrepBandwidth(hc.RoutineHabits)
+					out.Meta["diet_food_cost_mult"] = modern.DietRoutineMonthlyCostMult(hc.RoutineHabits)
+					out.Meta["sleep_rhythm_strict"] = hc.RoutineHabits != nil && hc.RoutineHabits.EffectiveSleepQuality() >= 88.0
 				}
 			}
 		}

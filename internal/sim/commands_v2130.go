@@ -3,7 +3,6 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
 
 	"birthseed/internal/domain/modern"
@@ -1103,24 +1102,12 @@ func (h *enterStreetRaceHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	return nil
 }
 
-// --- 6. GambleSession (Abstract Regulated Gambling, Strictly Negative EV, Zero Positive Stress Buffs, Classroom Suppressed) ---
+// --- 6. GambleSession (Legacy Command Schema Preserved; Interactive Casino Wagering Disabled for ACB R 18+ / PEGI 18 Compliance) ---
 
 type GambleSessionPayload struct {
 	StakeUSD    kernel.Amount   `json:"stake_usd"`
 	GameProfile string          `json:"game_profile"`          // table_low_edge | slots_standard | high_roller
 	BusinessID  kernel.EntityID `json:"business_id,omitempty"` // optional owned casino clearing pool
-}
-
-type gambleSessionPlan struct {
-	ActorID       kernel.EntityID
-	Spec          modern.GamblingProfileSpec
-	StakeUSD      kernel.Amount
-	StakeLocal    kernel.Amount
-	Currency      kernel.ResourceID
-	Counterparty  kernel.EntityID
-	DepthUSD      kernel.Amount
-	NetWorthUSD   kernel.Amount
-	SessionsPrior int
 }
 
 type gambleSessionHandler struct{ eng *Engine }
@@ -1140,220 +1127,25 @@ func (h *gambleSessionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if profID == "" {
 		profID = modern.GambleProfileTableLowEdge
 	}
-	spec, okSpec := modern.LookupGamblingProfile(profID)
-	if !okSpec {
+	if _, okSpec := modern.LookupGamblingProfile(profID); !okSpec {
 		return ActionPlan{}, fmt.Errorf("%w: unknown gambling profile %q", ErrInvalidCommand, p.GameProfile)
 	}
-	actor, pc, city, cc, err := h.eng.activeActorContext(state)
-	if err != nil {
+	if _, _, _, _, err := h.eng.activeActorContext(state); err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot gamble while incarcerated"}
+	return ActionPlan{}, &ActionBlockedError{
+		Code:   ErrCodeInteractiveGamblingDisabled,
+		Status: wire.ActionStatusBlocked,
+		Detail: "interactive casino wagering is disabled under ACB/PEGI age-rating compliance posture",
 	}
-	minAge := modern.MinGamblingAge(cc.ISO3)
-	if pc.AgeYears < minAge {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: minAge, Detail: fmt.Sprintf("legal gambling requires age %d+ in %s", minAge, cc.ISO3)}
-	}
-	if !modern.IsCasinoJurisdictionLegal(cc.ISO3) {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("regulated gambling is prohibited in %s", cc.ISO3)}
-	}
-	if p.StakeUSD < spec.MinStakeUSD || p.StakeUSD > spec.MaxStakeUSD {
-		return ActionPlan{}, fmt.Errorf("%w: stake out of bounds for %s", ErrInvalidCommand, spec.ID)
-	}
-
-	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
-	sessionsPrior := 0
-	var monthlyLoss kernel.Amount
-	var lossLimit kernel.Amount
-	if hc.Gambling != nil {
-		if hc.Gambling.SelfExcludedUntilTick > state.Clock.Tick {
-			left := int(hc.Gambling.SelfExcludedUntilTick - state.Clock.Tick)
-			return ActionPlan{}, &ActionBlockedError{
-				Status:         wire.ActionStatusCooldown,
-				CooldownMonths: left,
-				Detail:         fmt.Sprintf("voluntary gambling self-exclusion active (%d months remaining)", left),
-			}
-		}
-		if hc.Gambling.LastSessionTick == state.Clock.Tick {
-			sessionsPrior = hc.Gambling.MonthlySessions
-			monthlyLoss = hc.Gambling.MonthlyNetLossUSD
-		}
-		lossLimit = hc.Gambling.MonthlyLossLimitUSD
-	}
-	if sessionsPrior >= modern.MaxMonthlyGamblingSessions {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:         wire.ActionStatusCooldown,
-			CooldownMonths: 1,
-			Detail:         fmt.Sprintf("monthly gambling session cap reached (%d/%d)", sessionsPrior, modern.MaxMonthlyGamblingSessions),
-		}
-	}
-	if lossLimit > 0 && monthlyLoss >= lossLimit {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:         wire.ActionStatusBlocked,
-			CooldownMonths: 1,
-			Detail:         "monthly responsible-gambling loss limit reached",
-		}
-	}
-
-	counterparty := cc.HouseholdPoolID
-	if p.BusinessID != 0 {
-		bizEnt := state.Entities.Get(p.BusinessID)
-		if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
-			return ActionPlan{}, fmt.Errorf("%w: invalid casino business %d", ErrInvalidCommand, p.BusinessID)
-		}
-		fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-		if !okF || !modern.IsCasinoArchetype(fc.Archetype) {
-			return ActionPlan{}, fmt.Errorf("%w: business %d is not a casino venue", ErrInvalidCommand, p.BusinessID)
-		}
-		if fc.CasinoCompliance != nil && fc.CasinoCompliance.SuspendedUntilTick > state.Clock.Tick {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "casino venue is currently suspended"}
-		}
-		counterparty = bizEnt.ID
-	}
-
-	resCcy := state.ReserveCurrency()
-	stakeLocal := modern.ConvertCurrencyFX(state, p.StakeUSD, resCcy, cc.Currency)
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, stakeLocal) {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: stakeLocal,
-			RequiredCcy:   cc.Currency,
-			Detail:        "insufficient funds for gambling stake",
-		}
-	}
-
-	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
-	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
-	evLossLocal, _ := kernel.MulDiv(stakeLocal, int64(math.Round(spec.HouseEdgePct*100)), 10_000)
-	return ActionPlan{
-		CommandType: CmdGambleSession,
-		GuaranteedDeltas: []PlanDelta{
-			{
-				Label:  kernel.NewTextRef("modern.delta.gambling_stake", nil),
-				Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
-				After:  h.eng.FormatDisplayMoney(balBefore-stakeLocal, cc.Currency),
-				Delta:  "-" + h.eng.FormatDisplayMoney(stakeLocal, cc.Currency),
-			},
-			{
-				Label:  kernel.NewTextRef("modern.delta.gambling_ev", nil),
-				Before: fmt.Sprintf("-%.0f%% EV", spec.HouseEdgePct),
-				After:  "-" + h.eng.FormatDisplayMoney(evLossLocal, cc.Currency) + " exp.",
-				Delta:  fmt.Sprintf("-%.0f%% house edge", spec.HouseEdgePct),
-			},
-		},
-		Odds: &wire.OddsBreakdownDTO{
-			BaseRate:      spec.WinOdds,
-			FinalOdds:     spec.WinOdds,
-			Deterministic: false,
-		},
-		OnFailure: []PlanDelta{{
-			Label: kernel.NewTextRef("modern.delta.gambling_risk", nil),
-			Before: fmt.Sprintf("%.0f/100", func() float64 {
-				if hc.Gambling != nil {
-					return hc.Gambling.CompulsionRisk
-				}
-				return 0
-			}()),
-			After: "Compulsion & stress risk (zero stress relief)",
-			Delta: fmt.Sprintf("+%.1f risk", spec.CompulsionDelta),
-		}},
-		InternalData: gambleSessionPlan{
-			ActorID:       actor.ID,
-			Spec:          spec,
-			StakeUSD:      p.StakeUSD,
-			StakeLocal:    stakeLocal,
-			Currency:      cc.Currency,
-			Counterparty:  counterparty,
-			DepthUSD:      city.MonthlyDepthUSD,
-			NetWorthUSD:   nwUSD,
-			SessionsPrior: sessionsPrior,
-		},
-	}, nil
 }
 
-func (h *gambleSessionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(gambleSessionPlan)
-	if !ok {
-		return fmt.Errorf("%w: invalid gamble_session plan", ErrInvalidCommand)
+func (h *gambleSessionHandler) Execute(_ *kernel.TickContext, _ ActionPlan) error {
+	return &ActionBlockedError{
+		Code:   ErrCodeInteractiveGamblingDisabled,
+		Status: wire.ActionStatusBlocked,
+		Detail: "interactive casino wagering is disabled under ACB/PEGI age-rating compliance posture",
 	}
-	ws := ctx.State
-	actor := ws.Entities.Get(p.ActorID)
-	depth := p.DepthUSD
-	if depth <= 0 {
-		depth = 1_000_000_000
-	}
-
-	// 1. Transfer stake to counterparty (HouseholdPoolID or owned casino business) via SFC.
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.Counterparty, p.Currency, p.Currency, p.StakeLocal, depth, "gambling:stake"); err != nil {
-		return err
-	}
-
-	// 2. Resolve strictly negative-EV payout deterministically.
-	u := ws.RNG.Float64()
-	grossLocal, won := modern.ResolveGamblingPayout(p.Spec.ID, p.StakeLocal, u)
-	grossUSD := modern.ConvertCurrencyFX(ws, grossLocal, p.Currency, ws.ReserveCurrency())
-	if grossLocal > 0 {
-		allowNeg := p.Counterparty != 0 && ws.Entities.Get(p.Counterparty) != nil && ws.Entities.Get(p.Counterparty).Kind == kernel.KindPool
-		payout := grossLocal
-		if !allowNeg {
-			// Owned casino clears from its own balance; overflow backed by country household pool for SFC conservation.
-			avail := ws.Ledger.Balance(p.Counterparty, p.Currency)
-			if avail < payout {
-				payout = avail
-			}
-		}
-		if payout > 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.Counterparty, p.ActorID, p.Currency, payout, "gambling:payout", allowNeg); err != nil {
-				return err
-			}
-		}
-	}
-
-	// 3. Update GamblingState telemetry, compulsion risk, and stress (STRICTLY zero positive stress relief).
-	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth)
-	if hc.Gambling == nil {
-		hc.Gambling = &modern.GamblingState{}
-	}
-	g := hc.Gambling
-	if g.LastSessionTick != ws.Clock.Tick {
-		g.MonthlySessions = 0
-		g.MonthlyNetLossUSD = 0
-		g.LastLossResetTick = ws.Clock.Tick
-	}
-	g.MonthlySessions++
-	g.LastSessionTick = ws.Clock.Tick
-	g.TotalWageredUSD += p.StakeUSD
-	g.TotalWonUSD += grossUSD
-	if p.StakeUSD > grossUSD {
-		g.MonthlyNetLossUSD += p.StakeUSD - grossUSD
-	}
-
-	riskDelta, stressDelta := modern.ComputeGamblingCompulsionDelta(p.Spec, p.StakeUSD, p.NetWorthUSD, g.MonthlySessions, won)
-	g.CompulsionRisk = kernel.Clamp(g.CompulsionRisk+riskDelta, 0, 100)
-	if g.CompulsionRisk >= 70.0 && !g.CompulsionActive {
-		g.CompulsionActive = true
-		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.gambling_compulsion_onset", nil), nil)
-	}
-	if stressDelta > 0 {
-		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
-	}
-	if err := kernel.SetComponent(actor, ctx.Components, modern.CompHealth, hc); err != nil {
-		return err
-	}
-
-	if won && grossLocal >= p.StakeLocal {
-		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.gambling_win", map[string]kernel.ParamValue{
-			"Profile": kernel.RefParam(kernel.NewTextRef("modern.gambling.profile."+p.Spec.ID, nil)),
-			"Net":     kernel.MoneyValParam(grossLocal-p.StakeLocal, p.Currency),
-		}), nil)
-	} else {
-		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.gambling_loss", map[string]kernel.ParamValue{
-			"Profile": kernel.RefParam(kernel.NewTextRef("modern.gambling.profile."+p.Spec.ID, nil)),
-			"Stake":   kernel.MoneyValParam(p.StakeLocal, p.Currency),
-		}), nil)
-	}
-	return nil
 }
 
 // --- 7. ToggleGamblingSelfExclusion (Voluntary Cooling-Off Lock, Loss Limit & Therapy Recovery) ---
@@ -1712,27 +1504,11 @@ func (e *Engine) QueryGambling(lang string) GamblingView {
 		v.InTherapy = g.InTherapy
 		v.MonthlyLossLimitUSD = g.MonthlyLossLimitUSD
 	}
-	v.Eligible = !classroom && legal && pc.AgeYears >= minAge && !v.SelfExcluded &&
-		pc.LegalStatus != modern.LegalStatusIncarcerated && v.MonthlySessions < modern.MaxMonthlyGamblingSessions &&
-		(v.MonthlyLossLimitUSD <= 0 || v.MonthlyNetLossUSD < v.MonthlyLossLimitUSD)
-	if !classroom {
-		for _, pid := range []string{
-			modern.GambleProfileTableLowEdge,
-			modern.GambleProfileSlotsStandard,
-			modern.GambleProfileHighRoller,
-		} {
-			if spec, ok := modern.LookupGamblingProfile(pid); ok {
-				v.Profiles = append(v.Profiles, GamblingProfileRow{
-					ID:           spec.ID,
-					Label:        e.RenderTextRef(lang, kernel.NewTextRef("modern.gambling.profile."+spec.ID, nil)),
-					HouseEdgePct: spec.HouseEdgePct,
-					ExpectedROI:  spec.ExpectedROI,
-					MinStakeUSD:  spec.MinStakeUSD,
-					MaxStakeUSD:  spec.MaxStakeUSD,
-					WinOdds:      spec.WinOdds,
-				})
-			}
-		}
-	}
+	// Interactive casino wagering is disabled under ACB Sept 2024 / PEGI 18 compliance posture.
+	// Retain self-exclusion & behavioral compulsion recovery projections for narrative/save compatibility.
+	_ = pc
+	_ = lang
+	v.Eligible = false
+	v.Profiles = nil
 	return v
 }

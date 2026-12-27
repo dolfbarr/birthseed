@@ -22,10 +22,31 @@ const (
 // Garden Leave / Severance payouts, dual-track IC/Management promotions & forks,
 // interactive layoff notices, active job-search recruiter invites, and bankruptcy layoffs.
 type System struct {
-	careers     map[string]modern.CareerDef
-	careerIDs   []string
-	faculties   map[string]modern.FacultyDef
-	facultyList []modern.FacultyDef
+	careers             map[string]modern.CareerDef
+	careerIDs           []string
+	faculties           map[string]modern.FacultyDef
+	facultyList         []modern.FacultyDef
+	contentFilter       string
+	leaveOutFrightening bool
+}
+
+// SetContentFilter configures non-serialized classroom mode (suppresses workplace harassment interrupts).
+func (s *System) SetContentFilter(mode string) {
+	if s == nil {
+		return
+	}
+	if mode == "classroom" {
+		s.contentFilter = "classroom"
+	} else {
+		s.contentFilter = "standard"
+	}
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of frightening scenes (suppresses workplace harassment).
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
+	}
 }
 
 func New() *System { return &System{} }
@@ -951,8 +972,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 		}
-		// v2.19.0 I3: Role-tailored Workplace Harassment interrupt (classroom-safe non-graphic framing).
-		if pid == ws.ActiveActorID && pc.AgeYears >= 18 && len(ws.PendingInterrupts) == 0 && career.TenureMonths >= 3 {
+		// v2.19.0 I3: Role-tailored Workplace Harassment interrupt (gated under classroom & leaveOutFrightening).
+		if s.contentFilter != "classroom" && !s.leaveOutFrightening && pid == ws.ActiveActorID && pc.AgeYears >= 18 && len(ws.PendingInterrupts) == 0 && career.TenureMonths >= 3 {
 			harRNG := kernel.SplitRNG(ws.Seed, "work_harass_v2190", pid, ws.Clock.Tick)
 			if harRNG.Float64() < 0.0025 {
 				variant := modern.WorkplaceHarassmentVariantForSector(career.SectorID, career.TrackID)
@@ -1370,6 +1391,26 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			continue
 		}
 		rec.MonthsActive++
+		// Tier 1 Probability Repair: Gig-platform algorithmic deactivation hazard (ILO digital labor platforms: ~5%/yr,
+		// elevated by burnout/high stress, reduced in EU platform-worker protection regimes).
+		if ent.ID == ws.ActiveActorID && hasGeo && (rec.HustleID == modern.SideHustleGigDelivery || rec.HustleID == modern.SideHustleRideshareDriver) && rec.MonthsActive >= 3 {
+			baseDeactAnn := 0.05
+			var dFactors []modern.LogOddsFactor
+			if pc.ChronicBurnout || ent.BaseStats[statStress] >= 75 {
+				dFactors = append(dFactors, modern.LogOddsFactor{LabelKey: "modern.odds.burnout", LogOddsDelta: 0.70})
+			}
+			if cc.Region == "western_europe" || cc.Region == "northern_europe" {
+				dFactors = append(dFactors, modern.LogOddsFactor{LabelKey: "modern.odds.labor_protection", LogOddsDelta: -0.55})
+			}
+			pDeact := modern.AnnualToTickHazard(modern.ComputeLogOddsProb(baseDeactAnn, dFactors, 0.015, 0.18), 12)
+			if kernel.SplitRNG(ws.Seed, "gig_deact_"+rec.HustleID, ent.ID, ws.Clock.Tick).Float64() < pDeact {
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+4.0, 0, 100)
+				ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.v400_gig_deactivated", map[string]kernel.ParamValue{
+					"Hustle": kernel.RefParam(kernel.NewTextRef("modern.hustle."+rec.HustleID, nil)),
+				}), nil)
+				continue
+			}
+		}
 		kept = append(kept, rec)
 		rank++
 		if !hasGeo {

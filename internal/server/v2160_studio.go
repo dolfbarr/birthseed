@@ -33,8 +33,8 @@ func (s *Server) handleWildcardRollLocked(params json.RawMessage) (any, *wire.RP
 		}
 	}
 	req.Lang = s.effectiveLangLocked(req.Lang)
-	if req.Seed == 0 {
-		req.Seed = uint64(time.Now().UTC().UnixNano()) // #nosec G115 -- positive unix nanos
+	if seedVal, err := req.Seed.ParseUint64(); err != nil || seedVal == 0 {
+		req.Seed = wire.NewSeedStr(uint64(time.Now().UTC().UnixNano())) // #nosec G115 -- positive unix nanos
 	}
 	return s.engine.WireWildcardRoll(req), nil, nil
 }

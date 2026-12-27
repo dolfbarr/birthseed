@@ -12,7 +12,28 @@ import (
 // System handles illicit heat decay, solo underground rackets, delayed T2/T3 investigations,
 // high-heat enforcement stings, and restrictive public-expression enforcement citations.
 type System struct {
-	capPoolID kernel.EntityID
+	capPoolID           kernel.EntityID
+	contentFilter       string
+	leaveOutFrightening bool
+}
+
+// SetContentFilter configures classroom mode (suppresses criminal rackets, victimization, and syndicate escalation).
+func (s *System) SetContentFilter(mode string) {
+	if s == nil {
+		return
+	}
+	if mode == "classroom" {
+		s.contentFilter = "classroom"
+	} else {
+		s.contentFilter = "standard"
+	}
+}
+
+// SetLeaveOutFrightening suppresses frightening violent victimization, citations, and syndicate retaliation.
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
+	}
 }
 
 // New constructs the criminal operations & enforcement tick system.
@@ -125,10 +146,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		_, priorFelonies := modern.CountActiveConvictions(pc.CriminalRecord)
 		offshoreOK := pc.OffshoreBalanceUSD >= 5_000_000
 
-		// 2a. Solo Underground Racket recurring loop.
+		classroom := s.contentFilter == "classroom"
+		leaveOutFright := s.leaveOutFrightening
+
+		// 2a. Solo Underground Racket recurring loop (suppressed in classroom mode).
 		if pc.RacketActive {
 			changed = true
-			if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
+			if classroom {
+				pc.RacketActive = false
+			} else if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
 				pc.RacketActive = false
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.racket_toggled", nil), nil)
 			} else if hasGeo && cc.HouseholdPoolID != 0 {
@@ -193,8 +219,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 2b. Delayed T2/T3 white-collar / fencing investigation tails.
-		if len(pc.DelayedInvestigations) > 0 {
+		// 2b. Delayed T2/T3 white-collar / fencing investigation tails (suppressed in classroom mode).
+		if !classroom && len(pc.DelayedInvestigations) > 0 {
 			kept := pc.DelayedInvestigations[:0]
 			triggered := false
 			for i, inv := range pc.DelayedInvestigations {
@@ -236,8 +262,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			pc.DelayedInvestigations = kept
 		}
 
-		// 2c. Proactive high-heat sting (IllicitHeat >= 65).
-		if pc.IllicitHeat >= 65 && pc.PendingCase == nil &&
+		// 2c. Proactive high-heat sting (IllicitHeat >= 65; suppressed in classroom mode).
+		if !classroom && pc.IllicitHeat >= 65 && pc.PendingCase == nil &&
 			pc.LegalStatus != modern.LegalStatusIncarcerated &&
 			pc.LegalStatus != modern.LegalStatusArrested &&
 			!modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
@@ -263,8 +289,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		// 2d. v0.13.1 non-discreet identity public-expression citation in restrictive jurisdictions
-		// (partnered same-sex citations are coordinated in social/identity_v131; share cooldowns).
-		if pc.AgeYears >= 18 && hasGeo && pc.LegalStatus == modern.LegalStatusClean && pc.PendingCase == nil &&
+		// (suppressed under classroom / leaveOutFrightening).
+		if !classroom && !leaveOutFright && pc.AgeYears >= 18 && hasGeo && pc.LegalStatus == modern.LegalStatusClean && pc.PendingCase == nil &&
 			ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] <= ws.Clock.Tick &&
 			ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] <= ws.Clock.Tick &&
 			ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] <= ws.Clock.Tick &&
@@ -302,56 +328,78 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 2e. Schema v3 ambient crime victimization (PropertyVictimizationRate / ViolentVictimizationRate, v2.2.0 D2).
-		if ent.ID == ws.ActiveActorID && hasGeo && pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated &&
-			(cc.PropertyVictimizationRate > 0 || cc.ViolentVictimizationRate > 0) &&
-			ws.StoryletCooldowns["crime_victim_cd"] <= ws.Clock.Tick {
+		// 2e. Schema v3 ambient crime victimization (log-odds age/city/policing/lifestyle stratified with separate channels).
+		if !classroom && ent.ID == ws.ActiveActorID && hasGeo && pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated &&
+			(cc.PropertyVictimizationRate > 0 || cc.ViolentVictimizationRate > 0) {
 			agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, &pc, nil)
-			shield := kernel.Clamp(1.0-agg.CrimeHazardDiscount, 0.25, 1.0)
+			var vicFactors []modern.LogOddsFactor
+			if agg.CrimeHazardDiscount > 0 {
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.security", LogOddsDelta: -kernel.Clamp(agg.CrimeHazardDiscount*2.0, 0, 1.4)})
+			}
 			if city.LocalPolicingBonusUntil > ws.Clock.Tick {
-				shield *= 0.70
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.policing", LogOddsDelta: -0.35})
 			}
 			if pc.LifestyleTier == modern.LifestyleLuxury || pc.LifestyleTier == modern.LifestyleUltra {
-				shield *= 0.75
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.neighborhood", LogOddsDelta: -0.30})
+			} else if pc.HousingMode == modern.HousingEmergency {
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.shelter", LogOddsDelta: 0.65})
 			}
+			if city.Population >= 2_000_000 {
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.metro", LogOddsDelta: 0.25})
+			}
+			if pc.AgeYears >= 16 && pc.AgeYears <= 25 {
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.youth_exposure", LogOddsDelta: 0.35})
+			} else if pc.AgeYears >= 55 {
+				vicFactors = append(vicFactors, modern.LogOddsFactor{LabelKey: "modern.odds.older_exposure", LogOddsDelta: -0.45})
+			}
+
 			rngVic := kernel.SplitRNG(ws.Seed, "ambient_crime_victim", ent.ID, ws.Clock.Tick)
-			if cc.PropertyVictimizationRate > 0 && rngVic.Float64() < modern.AnnualToTickHazard(cc.PropertyVictimizationRate*0.50, 12)*shield {
-				ws.StoryletCooldowns["crime_victim_cd"] = ws.Clock.Tick + 36
-				ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+2.5, 0, 100)
-				cash := ws.Ledger.Balance(ent.ID, cc.Currency)
-				if cash > 0 && cc.HouseholdPoolID != 0 {
-					scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-					capLoss := (scaledW * 35) / 100
-					loss := (cash * 3) / 100
-					if capLoss > 0 && loss > capLoss {
-						loss = capLoss
+			if cc.PropertyVictimizationRate > 0 && ws.StoryletCooldowns["crime_victim_prop_cd"] <= ws.Clock.Tick {
+				propAnn := modern.ComputeLogOddsProb(kernel.Clamp(cc.PropertyVictimizationRate*0.50, 0.002, 0.35), vicFactors, 0.001, 0.40)
+				if rngVic.Float64() < modern.AnnualToTickHazard(propAnn, 12) {
+					ws.StoryletCooldowns["crime_victim_prop_cd"] = ws.Clock.Tick + 18
+					ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+2.5, 0, 100)
+					cash := ws.Ledger.Balance(ent.ID, cc.Currency)
+					if cash > 0 && cc.HouseholdPoolID != 0 {
+						scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+						capLoss := (scaledW * 35) / 100
+						loss := (cash * 3) / 100
+						if capLoss > 0 && loss > capLoss {
+							loss = capLoss
+						}
+						if loss > cash {
+							loss = cash
+						}
+						if loss > 0 {
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, loss, "crime:property_theft", false)
+						}
 					}
-					if loss > cash {
-						loss = cash
-					}
-					if loss > 0 {
-						_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, loss, "crime:property_theft", false)
-					}
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_property", map[string]kernel.ParamValue{
+						"City": kernel.EntityParam(pc.ResidenceCityID),
+					}), nil)
 				}
-				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_property", map[string]kernel.ParamValue{
-					"City": kernel.EntityParam(pc.ResidenceCityID),
-				}), nil)
-			} else if cc.ViolentVictimizationRate > 0 && rngVic.Float64() < modern.AnnualToTickHazard(cc.ViolentVictimizationRate*0.65, 12)*shield {
-				ws.StoryletCooldowns["crime_victim_cd"] = ws.Clock.Tick + 36
-				ent.BaseStats["core:stat:health"] = kernel.Clamp(ent.BaseStats["core:stat:health"]-4.0, 5, 100)
-				ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+4.5, 0, 100)
-				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_violent", map[string]kernel.ParamValue{
-					"City": kernel.EntityParam(pc.ResidenceCityID),
-				}), nil)
+			}
+			if !leaveOutFright && cc.ViolentVictimizationRate > 0 && ws.StoryletCooldowns["crime_victim_viol_cd"] <= ws.Clock.Tick {
+				violAnn := modern.ComputeLogOddsProb(kernel.Clamp(cc.ViolentVictimizationRate*0.65, 0.001, 0.25), vicFactors, 0.0005, 0.30)
+				if rngVic.Float64() < modern.AnnualToTickHazard(violAnn, 12) {
+					ws.StoryletCooldowns["crime_victim_viol_cd"] = ws.Clock.Tick + 24
+					ent.BaseStats["core:stat:health"] = kernel.Clamp(ent.BaseStats["core:stat:health"]-4.0, 5, 100)
+					ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+4.5, 0, 100)
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_violent", map[string]kernel.ParamValue{
+						"City": kernel.EntityParam(pc.ResidenceCityID),
+					}), nil)
+				}
 			}
 		}
 
-		synChangedPC, errSyn := tickSyndicateProfile(ctx, ws, ent, &pc, cc, city, gov, hasGeo, fx)
-		if errSyn != nil {
-			return errSyn
-		}
-		if synChangedPC {
-			changed = true
+		if !classroom && !leaveOutFright {
+			synChangedPC, errSyn := tickSyndicateProfile(ctx, ws, ent, &pc, cc, city, gov, hasGeo, fx)
+			if errSyn != nil {
+				return errSyn
+			}
+			if synChangedPC {
+				changed = true
+			}
 		}
 
 		if changed {

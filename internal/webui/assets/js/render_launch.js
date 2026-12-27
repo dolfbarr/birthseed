@@ -339,7 +339,7 @@ export function renderPackManagerCard(packsInfo, handlers) {
   };
   wrap.innerHTML = packs.map((p) => {
     const isActive = activeSet.has(p.id);
-    const isCore = Boolean(p.builtin);
+    const isCore = Boolean(p.built_in ?? p.builtin);
     return `
       <div class="kv-row pack-row">
         <div>

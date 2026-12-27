@@ -298,8 +298,7 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", sectorID, cityID); bizNet > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
 	}
-	odds := statsdb.ComputeOdds(baseRate, factors)
-	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
+	odds := computeLogOddsAdapter(baseRate, factors, 0.25, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -594,6 +593,15 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 		}
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "headcount must be in [1, 250]"}
 	}
+	if math.IsNaN(p.PricingLever) || math.IsInf(p.PricingLever, 0) || p.PricingLever < -0.20-1e-9 || p.PricingLever > 0.25+1e-9 {
+		return ActionPlan{}, fmt.Errorf("%w: pricing_lever must be finite and in [-0.20, 0.25]", ErrInvalidCommand)
+	}
+	if math.IsNaN(p.MarketingLever) || math.IsInf(p.MarketingLever, 0) || p.MarketingLever < -1e-9 || p.MarketingLever > 0.30+1e-9 {
+		return ActionPlan{}, fmt.Errorf("%w: marketing_lever must be finite and in [0.00, 0.30]", ErrInvalidCommand)
+	}
+	if math.IsNaN(p.ReinvestLever) || math.IsInf(p.ReinvestLever, 0) || p.ReinvestLever < -1e-9 || p.ReinvestLever > 0.50+1e-9 {
+		return ActionPlan{}, fmt.Errorf("%w: reinvest_lever must be finite and in [0.00, 0.50]", ErrInvalidCommand)
+	}
 	if archSpec.PricingLocked && math.Abs(p.PricingLever) > 1e-6 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
@@ -634,8 +642,16 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 		}
 	}
 	if p.Headcount > fc.Headcount {
+		if state.Clock.Tick < fc.HireCooldownUntilTick {
+			rem := int(fc.HireCooldownUntilTick - state.Clock.Tick)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: rem,
+				Detail:         fmt.Sprintf("business hiring cooldown active (%dm remaining)", rem),
+			}
+		}
 		deltaHC := p.Headcount - fc.Headcount
-		maxStep := max(12, fc.Headcount)
+		maxStep := min(25, max(8, fc.Headcount/2))
 		if deltaHC > maxStep {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
@@ -708,6 +724,9 @@ func (h *setBusinessLeversHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	}
 	ent := ctx.State.Entities.Get(p.BusinessID)
 	fc, _, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm)
+	if p.Headcount > fc.Headcount {
+		fc.HireCooldownUntilTick = ctx.State.Clock.Tick + 3
+	}
 	fc.Headcount = p.Headcount
 	fc.PricingLever = p.PricingLever
 	fc.MarketingLever = p.MarketingLever

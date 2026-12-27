@@ -71,6 +71,7 @@ type takeMortgagePlan struct {
 	OldLeaseDeposit  kernel.Amount
 	OldLeaseCcy      kernel.ResourceID
 	OldLeaseHHPoolID kernel.EntityID
+	ApprovalOdds     float64 // 1.0 for cash/prime; HMDA logistic odds for borderline credit/DTI/crisis
 }
 
 type takeMortgageHandler struct{ eng *Engine }
@@ -373,6 +374,8 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	existingDebtLocal := convertResToTarget(h.eng.activeMonthlyDebtLocal(state, actor.ID, resCC.Currency))
 
+	approvalOdds := 1.0
+	var underwritingFactors []wire.OddsFactorDTO
 	if !p.CashPurchase {
 		loanPrincipal := p.PurchasePrice - p.DownPayment
 		ltv := float64(loanPrincipal) / float64(p.PurchasePrice)
@@ -412,6 +415,20 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 					dtiCapPct,
 					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, tgtCtx.Currency),
 					h.eng.FormatDisplayMoney(maxAllowedDebt, tgtCtx.Currency)),
+			}
+		}
+		dtiRatio := 0.0
+		if monthlyIncomeLocal > 0 {
+			dtiRatio = float64(monthlyPayment+existingDebtLocal) / float64(monthlyIncomeLocal)
+		}
+		if cs < 700 || dtiRatio > 0.36 || creditCrisis {
+			uw := modern.ComputeMortgageUnderwritingOdds(cs, dtiRatio, ltv, creditCrisis)
+			approvalOdds = uw.FinalOdds
+			for _, f := range uw.Factors {
+				underwritingFactors = append(underwritingFactors, wire.OddsFactorDTO{
+					Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
+					Delta:  f.Delta,
+				})
 			}
 		}
 	}
@@ -479,10 +496,25 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		})
 	}
 
+	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
+	var guaranteed, onSuccess []PlanDelta
+	if approvalOdds < 1.0 {
+		oddsDTO = &wire.OddsBreakdownDTO{
+			BaseRate:      0.84,
+			Factors:       underwritingFactors,
+			FinalOdds:     approvalOdds,
+			Deterministic: false,
+		}
+		onSuccess = deltas
+	} else {
+		guaranteed = deltas
+	}
+
 	return ActionPlan{
 		CommandType:      CmdTakeMortgage,
-		GuaranteedDeltas: deltas,
-		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		GuaranteedDeltas: guaranteed,
+		OnSuccess:        onSuccess,
+		Odds:             oddsDTO,
 		InternalData: takeMortgagePlan{
 			ActorID:          actor.ID,
 			SpouseID:         spouseID,
@@ -525,6 +557,7 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			OldLeaseDeposit:  oldLeaseDeposit,
 			OldLeaseCcy:      oldLeaseCcy,
 			OldLeaseHHPoolID: oldLeaseHHPoolID,
+			ApprovalOdds:     approvalOdds,
 		},
 	}, nil
 }
@@ -535,6 +568,12 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		return fmt.Errorf("%w: invalid take_mortgage plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	if !p.CashPurchase && p.ApprovalOdds > 0 && p.ApprovalOdds < 1.0 {
+		if ws.RNG.Float64() >= p.ApprovalOdds {
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.v400_mortgage_underwriting_denied", nil), nil)
+			return nil
+		}
+	}
 	if p.NeedsPromotion && p.TargetCityDefID != "" {
 		promotedCtryID, promotedCityID, err := h.eng.PromoteCityToActive(p.TargetCityDefID)
 		if err != nil {

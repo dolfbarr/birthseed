@@ -105,7 +105,7 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 				mr.ActiveShocks = append(mr.ActiveShocks, sh)
 				mr.HousingHeatByCty[cid] = 0.20
 				emitMacroShockStart(ctx, sh, dur)
-			} else if !hasBoom && !hasBust && heat > 0.45 && realRate < 0.0 && rngCty.Float64() < 0.04 {
+			} else if !hasBoom && !hasBust && heat > 0.45 && realRate < 0.0 && rngCty.Float64() < modern.AnnualToTickHazard(0.38, 12) {
 				dur := kernel.Tick(24 + rngCty.IntN(25))
 				sh := modern.ActiveMacroShock{
 					ID:                fmt.Sprintf("boom_%d_%d", cid, ws.Clock.Tick),
@@ -185,7 +185,7 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 			// v2.18.0 H2: Endogenous ShockCurrencyCrisis for high-inflation non-reserve economies (triggers retail FX capital controls).
 			_, hasCurrCrisis := modern.HasActiveShock(mr, modern.ShockCurrencyCrisis, cid)
 			if !isRes && !hasCurrCrisis && cpi > 0.22 && (sancDrag > 0.01 || stab < 55.0) {
-				if rngCty.Float64() < 0.06 {
+				if rngCty.Float64() < modern.AnnualToTickHazard(0.50, 12) {
 					mr.ActiveShocks = append(mr.ActiveShocks, modern.ActiveMacroShock{
 						ID:                fmt.Sprintf("currency_crisis_%d_%d", cid, ws.Clock.Tick),
 						Kind:              modern.ShockCurrencyCrisis,
@@ -208,19 +208,23 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 			break
 		}
 	}
-	tpy := ws.Clock.TicksPerYearFloat()
-	if !hasAnyGlobal && ws.Clock.Tick >= kernel.Tick(ws.Clock.TicksPerYearInt()) && (mr.LastGlobalTick == 0 || ws.Clock.Tick-mr.LastGlobalTick >= kernel.Tick(ws.Clock.TicksPerYearInt()*3)) {
+	tpyInt := ws.Clock.TicksPerYearInt()
+	if tpyInt <= 0 {
+		tpyInt = 12
+	}
+	if !hasAnyGlobal && ws.Clock.Tick >= kernel.Tick(tpyInt) && (mr.LastGlobalTick == 0 || ws.Clock.Tick-mr.LastGlobalTick >= kernel.Tick(tpyInt*3)) {
 		freqMult := modern.StorytellerConfigFor(ws.StorytellerPreset).MacroShockFreqMult
 		if freqMult <= 0 {
 			freqMult = 1.0
 		}
 		rngGlob := kernel.SplitRNG(ws.Seed, "macro_global_shock", 0, ws.Clock.Tick)
-		pEnergy := (0.030 / tpy) * freqMult
-		pCredit := (0.022 / tpy) * freqMult
+		pEnergy := modern.AnnualToTickHazard(kernel.Clamp(0.030*freqMult, 0.001, 0.50), tpyInt)
+		creditAnn := 0.022 * freqMult
 		if hotHousingCount >= 2 {
-			pCredit *= 1.5
+			creditAnn *= 1.5
 		}
-		pTrade := (0.035 / tpy) * freqMult
+		pCredit := modern.AnnualToTickHazard(kernel.Clamp(creditAnn, 0.001, 0.50), tpyInt)
+		pTrade := modern.AnnualToTickHazard(kernel.Clamp(0.035*freqMult, 0.001, 0.50), tpyInt)
 
 		u := rngGlob.Float64()
 		switch {

@@ -1,0 +1,504 @@
+/* People, Social, Kinship, Power, Legacy, Achievements & Hall of Fame */
+
+import { state, $, isLightTheme } from '../state.js';
+import { formatMoney, formatReserveDeltaMinor, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from '../format.js';
+import { rpc } from '../rpc.js';
+import { t, icon, humanizeEnum, explainTypologyCode } from '../i18n_ui.js';
+import {
+  buildTypologyEmblemSVG,
+  buildMyGrainSparklineSVG,
+  buildVillageDioramaSVG,
+} from '../render_viz.js';
+import {
+  renderRelationshipsDatingView,
+  renderKinshipFamilyView,
+} from '../render_profile.js';
+import { renderPowerPanel } from '../render_power.js';
+import { openFIRECalculatorModal } from '../render_money.js';
+import {
+  emptyState,
+  segmentedControl,
+  lockedAction,
+  gatedActionButton,
+  confirmDialog,
+  infoPopover,
+  resolveText,
+  openAmountPickerModal,
+  submitModalCommand,
+} from '../ui_kit.js';
+import {
+  buildAvailabilityMap,
+  resolveCountryName,
+  buildProgressRingSVG,
+} from './center_shared.js';
+import { openWillModal } from './world_modals.js';
+
+export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers = {}) {
+  const el = $('people-content');
+  const legSub = $('people-legacy-sub');
+  if (!el) return;
+  const ru = state.lang === 'ru';
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
+  const darkMode = !isLightTheme(state.theme);
+
+  document.querySelectorAll('[data-people-sub]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.peopleSub === sub);
+  });
+  if (legSub) legSub.classList.toggle('hidden', sub !== 'legacy');
+
+  if (sub === 'social') {
+    renderRelationshipsDatingView(el, views.social_hub, contacts, onApply, {
+      lang: state.lang,
+      ageYears: age,
+      onOpenPersonDossier: extraHandlers.onOpenPersonDossier,
+      onOpenFamilyPlanning: extraHandlers.onOpenFamilyPlanning,
+    });
+    return;
+  }
+  if (sub === 'kinship') {
+    renderKinshipFamilyView(el, views.family_tree, contacts, views.parenting, views.elder_care, views.family_plan, onApply, {
+      lang: state.lang,
+      ageYears: age,
+      onOpenPersonDossier: extraHandlers.onOpenPersonDossier,
+      onOpenFamilyPlanning: extraHandlers.onOpenFamilyPlanning,
+    });
+    return;
+  }
+  if (sub === 'secrets' || sub === 'crime' || sub === 'civic' || sub === 'items') {
+    renderPowerPanel(el, sub, views[sub], onApply, {
+      garage: views.garage,
+      gambling: views.gambling,
+      civil_legal: views.civil_legal,
+    });
+    return;
+  }
+  if (sub === 'legacy') {
+    const lSub = state.legacySub || 'estate';
+    document.querySelectorAll('[data-legacy-sub]').forEach((b) => b.classList.toggle('active', b.dataset.legacySub === lSub));
+
+    // 5C.3 Legacy & Will (UP-49): Editorial Heir & Inheritance Split stacked bar + Estate Tax Preview
+    if (lSub === 'estate') {
+      const est = views.estate;
+      if (!est) { el.innerHTML = renderSkeleton('kpi-table'); return; }
+      const m = (est && est.meta) || {};
+      const heirs = (est && est.items) || [];
+      const curWill = m.will_preset || 'equal_family';
+      const splitParts = curWill === 'charity_legacy'
+        ? [{ lbl: ru ? 'Благотворительность' : 'Charity', pct: 80, cls: 'seg-chart-1' }, { lbl: ru ? 'Наследники' : 'Family', pct: 20, cls: 'seg-chart-2' }]
+        : curWill === 'primary_heir'
+          ? [{ lbl: m.primary_heir_name || (ru ? 'Главный наследник' : 'Primary Heir'), pct: 85, cls: 'seg-chart-1' }, { lbl: ru ? 'Прочие' : 'Statutory', pct: 15, cls: 'seg-chart-3' }]
+          : [{ lbl: ru ? 'Семья поровну' : 'Equal Family Split', pct: 100, cls: 'seg-chart-1' }];
+
+      const availMap = buildAvailabilityMap();
+      const childHeirs = heirs.filter((h) => h && (h.is_child === true || String(h.relation_kind || '').toLowerCase() === 'child'));
+      const pf = (state.bundle && state.bundle.portfolio) || {};
+      const ov = (state.bundle && state.bundle.overview) || {};
+      const activeCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || (pf.total_cash_reserve && pf.total_cash_reserve.currency) || 'USD').toUpperCase();
+      // V32-UI-13: Strictly read USD reserve minor units; never mix local currency minor units via Math.max
+      const cashReserveMinor = Number((pf.total_cash_reserve && (pf.total_cash_reserve.minor_units ?? pf.total_cash_reserve.minor)) || 0);
+      const foundationMinMinor = Number((m.foundation_min_local && (m.foundation_min_local.minor_units ?? m.foundation_min_local.minor)) || 25000000);
+      const hasHubAvail = Boolean(state && (state.actionsHubData || state.actionsHub));
+      const donateHasHub = hasHubAvail && availMap.has('donate_charity');
+      const foundationHasHub = hasHubAvail && availMap.has('create_foundation');
+      const fmtCashThreshold = (usdMinor, localMoney) => {
+        if (localMoney && ((localMoney.display && localMoney.display.formatted) || localMoney.formatted)) {
+          return formatMoney(localMoney);
+        }
+        return formatReserveDeltaMinor(usdMinor, pf.total_cash_reserve || ov.net_worth_reserve).replace(/^\+/, '');
+      };
+      const childTrustMinTxt = fmtCashThreshold(1000000, m.child_trust_min_local);
+      const donateMinTxt = fmtCashThreshold(500000, m.donate_min_local);
+      const foundationMinTxt = fmtCashThreshold(foundationMinMinor, m.foundation_min_local);
+      const childTrustBtn = childHeirs.length
+        ? gatedActionButton({
+            cmd: 'create_child_trust',
+            label: ru ? 'Создать траст ребёнку' : 'Create Child Trust',
+            availabilityMap: availMap,
+            status: cashReserveMinor >= 1000000 ? '' : 'need_cash',
+            reason: ru ? `Требуется не менее ${childTrustMinTxt} наличными` : `Requires at least ${childTrustMinTxt} liquid cash`,
+            attrs: 'data-est-cmd="create_child_trust"',
+          })
+        : '';
+      const donateBtn = gatedActionButton({
+        cmd: 'donate_charity',
+        label: ru ? 'Пожертвовать на благотворительность' : 'Donate to Charity',
+        availabilityMap: donateHasHub ? availMap : null,
+        status: donateHasHub ? '' : (cashReserveMinor >= 500000 ? 'available' : 'need_cash'),
+        reason: ru ? `Требуется не менее ${donateMinTxt} наличными` : `Requires at least ${donateMinTxt} liquid cash`,
+        attrs: 'data-est-cmd="donate_charity"',
+      });
+      const foundationBtn = gatedActionButton({
+        cmd: 'create_foundation',
+        label: ru ? 'Учредить частный фонд' : 'Create Private Foundation',
+        availabilityMap: foundationHasHub ? availMap : null,
+        status: foundationHasHub ? '' : (cashReserveMinor >= foundationMinMinor ? 'available' : 'need_cash'),
+        reason: ru ? `Требуется не менее ${foundationMinTxt} ликвидных средств` : `Requires at least ${foundationMinTxt} liquid cash`,
+        attrs: `data-est-cmd="create_foundation" data-foundation-min="${esc(String(foundationMinMinor))}"`,
+      });
+
+      el.innerHTML = `
+        <div class="kpi-strip kpi-strip-4">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="kpi-val-text accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="kpi-val warn">${m.probate_pct || 0}%</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
+        </div>
+        <div class="card">
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage')}</strong>
+            <span class="pill">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>
+          </div>
+          <div class="heir-split-bar" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
+            ${splitParts.map((sp) => `<div class="heir-split-seg ${sp.cls}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
+          </div>
+          <div class="kv-row"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? 'pos bold' : 'muted'}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
+          ${age >= 18 ? `<div class="action-row divider-top">
+            <button id="btn-open-will-modal" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить завещание' : 'Edit Will & Distribution')}</button>
+            ${m.can_enroll_term_life ? `<button class="cmd-btn" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
+            ${m.term_life_active ? `<button class="cmd-btn" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
+          </div>
+          <div class="action-row divider-top" id="estate-philanthropy-trusts">
+            ${childTrustBtn}
+            ${donateBtn}
+            ${foundationBtn}
+          </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
+          ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)}<span class="meta-inline">${esc(h.relation)}</span></span><span class="muted">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
+        </div>`;
+      const openWillBtn = el.querySelector('#btn-open-will-modal');
+      if (openWillBtn) {
+        openWillBtn.addEventListener('click', () => openWillModal(est, onApply));
+      }
+      el.querySelectorAll('[data-est-cmd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!onApply) return;
+          const cmd = btn.dataset.estCmd;
+          if (cmd === 'manage_term_life') {
+            onApply('manage_term_life', { action: 'enroll', tier: btn.dataset.tlTier || '5x' });
+          } else if (cmd === 'cancel_term_life') {
+            onApply('manage_term_life', { action: 'cancel' });
+          } else if (cmd === 'create_child_trust') {
+            const childOpts = childHeirs.map((c) => `<option value="${esc(String(c.entity_id || c.person_id || 0))}">${esc(c.name)} · ${esc(formatAge(c.age_years || 0, state.lang))}</option>`).join('');
+            const dlg = openAmountPickerModal({
+              id: 'dlg-child-trust',
+              title: ru ? 'Создать детский траст' : 'Create Child Trust',
+              subtitle: ru ? 'Выберите ребёнка, возраст разблокировки и сумму взноса.' : 'Select beneficiary child, unlock age, and trust funding amount.',
+              currency: activeCcy,
+              defaultMajor: 10000,
+              minMajor: 1000,
+              stepMajor: 1000,
+              presets: [10000, 25000, 50000, 100000],
+              extraFieldsHtml: `
+                <div class="card-grid-2">
+                  <label class="field-label" for="trust-child-sel"><span>${esc(ru ? 'Ребёнок' : 'Beneficiary')}</span>
+                    <select id="trust-child-sel" class="select-input">${childOpts}</select>
+                  </label>
+                  <label class="field-label" for="trust-unlock-age"><span>${esc(ru ? 'Возраст разблокировки' : 'Unlock Age')}</span>
+                    <select id="trust-unlock-age" class="select-input">
+                      <option value="18">18</option>
+                      <option value="21" selected>21</option>
+                      <option value="25">25</option>
+                    </select>
+                  </label>
+                </div>`,
+              confirmLabel: ru ? 'Создать траст' : 'Create Trust',
+              buildPayload: (_major, minor, bodyEl) => ({
+                child_id: Number((bodyEl.querySelector('#trust-child-sel') && bodyEl.querySelector('#trust-child-sel').value) || 0),
+                amount: minor,
+                unlock_age: Number((bodyEl.querySelector('#trust-unlock-age') && bodyEl.querySelector('#trust-unlock-age').value) || 21),
+              }),
+              onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'create_child_trust', payload }),
+              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'create_child_trust', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+              lang: state.lang,
+            });
+            if (!dlg && childHeirs.length) {
+              onApply('create_child_trust', { child_id: Number(childHeirs[0].entity_id || childHeirs[0].person_id || 0), amount: 1000000, unlock_age: 21 });
+            }
+          } else if (cmd === 'donate_charity') {
+            const dlg = openAmountPickerModal({
+              id: 'dlg-donate-charity',
+              title: ru ? 'Пожертвование на благотворительность' : 'Charitable Donation',
+              subtitle: ru ? 'Выберите направление и сумму пожертвования.' : 'Select a cause and donation amount.',
+              currency: activeCcy,
+              defaultMajor: 5000,
+              minMajor: 100,
+              stepMajor: 500,
+              presets: [1000, 5000, 25000, 100000],
+              extraFieldsHtml: `
+                <label class="field-label" for="charity-cause-sel"><span>${esc(ru ? 'Направление' : 'Cause')}</span>
+                  <select id="charity-cause-sel" class="select-input">
+                    <option value="education">${esc(ru ? 'Образование' : 'Education')}</option>
+                    <option value="healthcare">${esc(ru ? 'Здравоохранение' : 'Healthcare')}</option>
+                    <option value="climate">${esc(ru ? 'Климат и экология' : 'Climate & Environment')}</option>
+                    <option value="poverty">${esc(ru ? 'Борьба с бедностью' : 'Poverty Relief')}</option>
+                  </select>
+                </label>`,
+              confirmLabel: ru ? 'Пожертвовать' : 'Donate',
+              buildPayload: (_major, minor, bodyEl) => ({
+                amount: minor,
+                cause: (bodyEl.querySelector('#charity-cause-sel') && bodyEl.querySelector('#charity-cause-sel').value) || 'education',
+              }),
+              onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'donate_charity', payload }),
+              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'donate_charity', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+              lang: state.lang,
+            });
+            if (!dlg) onApply('donate_charity', { amount: 500000, cause: 'education' });
+          } else if (cmd === 'create_foundation') {
+            const minMajor = Math.max(10000, Math.round(Number(btn.dataset.foundationMin || 25000000) / 100));
+            const dlg = openAmountPickerModal({
+              id: 'dlg-create-foundation',
+              title: ru ? 'Учредить частный благотворительный фонд' : 'Create Private Foundation',
+              subtitle: ru ? 'Выберите миссию фонда и размер первоначального эндаумента.' : 'Choose foundation focus and initial endowment.',
+              currency: activeCcy,
+              defaultMajor: minMajor,
+              minMajor,
+              stepMajor: 25000,
+              presets: [minMajor, minMajor * 2, minMajor * 4],
+              extraFieldsHtml: `
+                <label class="field-label" for="foundation-focus-sel"><span>${esc(ru ? 'Миссия фонда' : 'Foundation Focus')}</span>
+                  <select id="foundation-focus-sel" class="select-input">
+                    <option value="education">${esc(ru ? 'Образование и наука' : 'Education & Science')}</option>
+                    <option value="healthcare">${esc(ru ? 'Медицина' : 'Healthcare')}</option>
+                    <option value="arts">${esc(ru ? 'Культура и искусство' : 'Arts & Culture')}</option>
+                    <option value="climate">${esc(ru ? 'Экология' : 'Climate')}</option>
+                  </select>
+                </label>`,
+              confirmLabel: ru ? 'Учредить фонд' : 'Create Foundation',
+              buildPayload: (_major, minor, bodyEl) => ({
+                amount: minor,
+                focus: (bodyEl.querySelector('#foundation-focus-sel') && bodyEl.querySelector('#foundation-focus-sel').value) || 'education',
+              }),
+              onPreview: (payload) => rpc('sim.preview', { lang: state.lang, type: 'create_foundation', payload }),
+              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'create_foundation', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+              lang: state.lang,
+            });
+            if (!dlg) onApply('create_foundation', { amount: Number(btn.dataset.foundationMin || 25000000), focus: 'education' });
+          }
+        });
+      });
+      return;
+    }
+    const data = views[`legacy_${lSub}`];
+    if (!data) { el.innerHTML = renderSkeleton('kpi-table'); return; }
+    if (lSub === 'hof') {
+      const hofSum = views.hof_summary || {};
+      const hofMeta = hofSum.meta || {};
+      const hofRows = Array.isArray(hofSum.items) && hofSum.items.length ? hofSum.items : (Array.isArray(data) ? data : []);
+      const tw = views.trophy_wall || {};
+      const twMeta = tw.meta || {};
+      const twItems = tw.items || [];
+      const achFilter = state.achFilter || 'all';
+      const filteredTrophies = twItems.filter((tr) => {
+        if (achFilter === 'unlocked') return Boolean(tr.unlocked);
+        if (achFilter === 'in_progress') return !tr.unlocked;
+        return true;
+      });
+      const rows = hofRows.map((r) => `
+        <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(resolveCountryName(r.birth_country_iso3))}→${esc(resolveCountryName(r.final_country_iso3))}</td><td class="num">${esc(formatAge(r.age_years, state.lang))}</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
+      const trophyHTML = twItems.length ? `
+        <div class="card">
+          <div class="section-header-row">
+            <strong class="card-title">${icon('trophy', 'ico-xs')} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}</strong>
+            ${segmentedControl([
+              { key: 'all', label: `${ru ? 'Все' : 'All'} (${twItems.length})` },
+              { key: 'unlocked', label: `${ru ? 'Открыты' : 'Unlocked'} (${twMeta.unlocked_count || 0})` },
+              { key: 'in_progress', label: ru ? 'В процессе' : 'In Progress' },
+            ], achFilter, 'data-ach-filter')}
+          </div>
+          <div class="trophy-grid">${filteredTrophies.map((tr) => {
+            const curN = Number(tr.current || 0);
+            const tgtN = Number(tr.target || 0);
+            const computedPct = tgtN > 0 ? Math.min(100, Math.round((curN * 100) / tgtN)) : 0;
+            const pct = tr.unlocked ? 100 : (Number(tr.progress_pct) > 0 ? Number(tr.progress_pct) : computedPct);
+            return `<div class="trophy-card ach-ring-card ${tr.unlocked ? 'unlocked' : ''}">
+              ${buildProgressRingSVG(pct, tr.unlocked)}
+              <div class="ach-ring-copy">
+                <div class="bold">${esc(tr.title)}</div>
+                <div class="muted small-note">${esc(tr.description)}</div>
+                <div class="ach-ring-foot"><span class="small-note accent">${esc(tr.progress || '')}</span></div>
+              </div>
+            </div>`;
+          }).join('')}</div>
+        </div>` : '';
+      const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} · ${esc(formatAge(r.age_years, state.lang))}</option>`).join('');
+      const cmp = views.hof_compare && views.hof_compare.meta && views.hof_compare.meta.found ? views.hof_compare.meta : null;
+      const cmpHTML = hofRows.length >= 2 ? `
+        <div class="card">
+          <div class="section-title">${esc(ru ? 'Сравнить две жизни' : 'Compare Two Lives')}</div>
+          <div class="form-row">
+            <select id="hof-cmp-a" class="text-input" data-filter-control="true">${opts}</select>
+            <select id="hof-cmp-b" class="text-input" data-filter-control="true">${opts}</select>
+            <button id="btn-hof-compare" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сравнить' : 'Compare')}</button>
+          </div>
+          ${cmp ? `<div class="kv-row"><span>${esc(ru ? 'Разница возраста' : 'Age Δ')}</span><span class="num bold">${cmp.age_delta >= 0 ? '+' : ''}${cmp.age_delta}${ru ? ' лет' : 'y'}</span></div><div class="kv-row"><span>${esc(ru ? 'Пик капитала Δ' : 'Peak NW Δ')}</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>${esc(ru ? 'Дети Δ' : 'Children Δ')}</span><span class="num">${cmp.children_delta >= 0 ? '+' : ''}${cmp.children_delta}</span></div>` : ''}
+        </div>` : '';
+      const grain = views.my_grain || null;
+      const grainHTML = grain && grain.total_lives > 0 ? `
+        <div class="card" id="my-grain-card">
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature')}</strong>
+            <span class="pill pill-accent">${esc(grain.consistency_band || '')} · ${esc(ru ? 'Разброс' : 'Spread')} ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>
+          </div>
+          <div class="typology-layout">
+            <div class="emblem-box">
+              ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
+              <div class="small-note bold typo-code-badge u-center" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+            </div>
+            <div class="typology-axes-col">
+              <div class="small-note">${esc(grain.centroid_desc || '')}</div>
+              <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
+              ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
+            </div>
+          </div>
+        </div>` : '';
+      const villagePlots = (grain && Array.isArray(grain.village_plots) && grain.village_plots.length) ? grain.village_plots : hofRows;
+      const villagePage = Number(state.villagePage || 0);
+      const villageTotal = Number((grain && grain.total_lives) || villagePlots.length);
+      const villageHTML = villageTotal > 0 && villagePlots.length > 0 ? `
+        <div class="card" id="village-diorama-card">
+          ${buildVillageDioramaSVG(villagePlots, { page: villagePage, pageSize: 36, totalCount: villageTotal, darkMode, lang: state.lang })}
+          <div class="action-row divider-top">
+            <button id="btn-village-prev" class="cmd-btn" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${icon('chevron-left', 'ico-xs')} ${esc(ru ? 'Пред. квартал' : 'Prev District')}</button>
+            <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', 'ico-xs')}</button>
+          </div>
+          <div id="village-plot-inspector" class="sub-card divider-top hidden"></div>
+        </div>` : '';
+      el.innerHTML = `
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Средний возраст' : 'Avg Age')}</div><div class="kpi-val">${esc(formatAge(hofMeta.average_age || 0, state.lang))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
+        </div>
+        ${trophyHTML}
+        ${grainHTML}
+        ${villageHTML}
+        ${rows ? `<div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="num">${esc(ru ? 'Возраст' : 'Age')}</th><th class="num">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="num">${esc(ru ? 'Дети' : 'Kids')}</th><th class="num">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
+          iconId: 'i-trophy',
+          title: ru ? 'Зал славы пока пуст' : 'Hall of Fame Empty',
+          description: ru ? 'Завершённые жизни вашей династии появятся здесь.' : 'Completed lives in your dynasty will be archived here.',
+        })}
+        ${cmpHTML}`;
+      el.querySelectorAll('[data-ach-filter]').forEach((btn) => btn.addEventListener('click', () => {
+        state.achFilter = btn.dataset.achFilter || 'all';
+        renderPeopleGroup(sub, contacts, views, onApply, extraHandlers);
+      }));
+      const vInsp = el.querySelector('#village-plot-inspector');
+      el.querySelectorAll('[data-village-id]').forEach((node) => {
+        const showPlot = () => {
+          const p = villagePlots.find((x) => x.id === node.dataset.villageId);
+          if (!p || !vInsp) return;
+          vInsp.classList.remove('hidden');
+          const pAxes = Array.isArray(p.axes) ? p.axes : [p.axis_horizon || 0, p.axis_venture || 0, p.axis_devotion || 0, p.axis_purpose || 0];
+          const hl = Array.isArray(p.highlights) ? p.highlights : [];
+          vInsp.innerHTML = `
+            <div class="typology-layout">
+              <div class="emblem-box u-mw-96">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
+              <div class="typology-axes-col">
+                <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent typo-code-badge" title="${esc(explainTypologyCode(p.archetype_code || p.archetype_id, state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
+                <div class="muted small-note">${esc(resolveCountryName(p.birth_country_iso3))} → ${esc(resolveCountryName(p.final_country_iso3))} · ${p.birth_year || ''}–${p.end_year || ''} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>
+                ${hl.length ? `<div class="small-note divider-top">${hl.slice(0, 3).map((s) => `<div>• ${esc(s)}</div>`).join('')}</div>` : ''}
+              </div>
+            </div>`;
+        };
+        node.addEventListener('click', showPlot);
+        node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPlot(); } });
+      });
+    } else if (lSub === 'bucket') {
+      // 5C.3 Bucket List & Goals as Uniform Flex-Column Progress-Ring Cards with Real Wave 1 Math (PT-44 / UP-50)
+      const gItems = data.items || [];
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-header-row">
+            <strong class="card-title">${icon('target', 'ico-xs')} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}</strong>
+            <span class="pill pos">${gItems.filter((g) => g.completed).length} / ${gItems.length}</span>
+          </div>
+          <div class="trophy-grid">${gItems.map((g) => {
+            const curN = Number(g.current || 0);
+            const tgtN = Number(g.target || 0);
+            const derivedPct = tgtN > 0 ? Math.min(100, Math.round((curN * 100) / tgtN)) : 0;
+            const pct = g.completed ? 100 : (typeof g.progress_pct === 'number' ? Math.max(0, Math.min(100, g.progress_pct)) : derivedPct);
+            const catRu = {
+              wealth: 'Богатство', finance: 'Финансы', career: 'Карьера', education: 'Образование',
+              family: 'Семья', social: 'Общество', health: 'Здоровье', travel: 'Путешествия',
+              legacy: 'Наследие', culture: 'Культура', civic: 'Общество', business: 'Бизнес',
+              personal: 'Личное', mastery: 'Мастерство', lifestyle: 'Образ жизни',
+            };
+            const catLbl = g.category_label || (ru ? (catRu[String(g.category || '').toLowerCase()] || humanizeEnum(g.category)) : humanizeEnum(g.category));
+            return `<div class="trophy-card ach-ring-card ${g.completed ? 'unlocked' : ''}">
+              ${buildProgressRingSVG(pct, g.completed)}
+              <div class="ach-ring-copy">
+                <div class="bold">${esc(g.title)}</div>
+                <div class="muted small-note">${esc(catLbl)}${g.progress ? ` · ${esc(g.progress)}` : ''}</div>
+                <div class="ach-ring-foot">
+                  ${!g.completed
+                    ? `<button class="cmd-btn ${g.selected ? 'active-toggle' : ''}" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Отслеживается' : 'Tracking') : esc(ru ? 'Взять цель' : 'Track Goal')}</button>`
+                    : `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>`}
+                </div>
+              </div>
+            </div>`;
+          }).join('')}</div>
+        </div>`;
+      if (onApply) {
+        el.querySelectorAll('[data-toggle-bucket]').forEach((btn) => btn.addEventListener('click', () => onApply('toggle_bucket_goal', { goal_id: btn.dataset.toggleBucket })));
+      }
+    } else {
+      // 5C.3 Stage-Aware Pension & Retirement + FIRE Calculator CTA (PT-64 / UP-51)
+      const meta = data.meta || {};
+      const isPayoutPhase = age >= 55 || Boolean(meta.retired);
+      const rows = (data.items || []).map((a) => `<tr><td class="bold">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="num pos">${esc(formatMoney(a.balance))}</td><td class="num">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<button class="cmd-btn" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button>` : '—'}</td></tr>`).join('');
+      const multiP = (views.multi_country_pensions && views.multi_country_pensions.items) || [];
+      const multiRows = multiP.map((mp) => `<tr><td class="bold">${esc(resolveCountryName(mp.iso3))}</td><td class="num">${mp.months}/${mp.vest_months} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="pill pos">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="pill pos">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="muted">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
+      el.innerHTML = `<div class="card">
+        <div class="section-header-row">
+          <div class="kv-lbl-with-tip">
+            <strong class="card-title">${esc(isPayoutPhase ? (ru ? 'Выход на пенсию и выплаты' : 'Retirement Transition & Payout Phase') : (ru ? 'Накопление пенсионного капитала' : 'Pension Accumulation Phase'))}</strong>
+            ${infoPopover({
+              label: ru ? 'Пенсионная система' : 'State & Private Pensions',
+              what: ru ? 'Объединяет государственный стаж по странам (с учётом договоров) и личные налоговые пенсионные счета.' : 'Combines sovereign pension credits (including bilateral totalization treaties) with private tax-advantaged wrappers.',
+              formula: ru ? 'Зависит от накопленных месяцев стажа, среднего дохода и баланса пенсионных счетов.' : 'Calculated from credited tenure months, career earnings, and tax-advantaged wrapper balances.',
+              improve: ru ? 'Регулярные взносы в фазе накопления повышают коэффициент замещения дохода на пенсии.' : 'Consistent contributions during accumulation raise your projected retirement income replacement rate.',
+            })}
+          </div>
+          <div class="action-row">
+            <button id="btn-open-fire-calc" class="cmd-btn" type="button">${icon('trending-up', 'ico-xs')} ${esc(ru ? 'Калькулятор FIRE' : 'FIRE Calculator')}</button>
+            <span class="pill ${isPayoutPhase ? 'pos' : 'pill-accent'}">${esc(isPayoutPhase ? (ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+') : (ru ? 'Фаза накопления' : 'Accumulation Phase'))}</span>
+          </div>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пенсионный возраст' : 'Statutory Retire Age')}</div><div class="kpi-val">${meta.stat_retire_age || 65}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Накопленный стаж' : 'Credited Tenure')}</div><div class="kpi-val">${esc(formatMonths(meta.contrib_months || 0, state.lang))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогноз госпенсии' : 'Projected State Pension')}</div><div class="kpi-val pos">${esc(formatMoney(meta.projected_pension))}</div></div>
+        </div>
+        ${meta.has_wrapper && age >= 18 ? `<div class="action-row">
+          ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="cmd-btn cmd-primary" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}
+          ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="cmd-btn" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
+          <span class="muted small-note">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
+        </div>` : ''}
+        ${rows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="num">${esc(ru ? 'С начала года' : 'YTD')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
+          iconId: 'i-wallet',
+          title: ru ? 'Пенсионных счетов пока нет' : 'No Active Retirement Wrappers',
+          description: ru ? 'Личные налоговые пенсионные счета открываются после начала официальной карьеры.' : 'Tax-advantaged retirement accounts become available once you earn formal income.',
+        })}
+      </div>
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>
+        ${multiRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Месяцы' : 'Months')}</th><th>${esc(ru ? 'Договор' : 'Treaty')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th class="num">${esc(ru ? 'Оценка / мес.' : 'Est. / mo')}</th></tr></thead><tbody>${multiRows}</tbody></table></div>` : emptyState({
+          iconId: 'i-globe',
+          title: ru ? 'Пенсионный стаж ещё не накоплен' : 'No Sovereign Pension Credits Yet',
+          description: ru ? 'Стаж начисляется автоматически за месяцы официальной занятости.' : 'Sovereign pension credits accrue automatically during formal employment.',
+        })}
+      </div>`;
+      const fireBtn = el.querySelector('#btn-open-fire-calc');
+      if (fireBtn) {
+        fireBtn.addEventListener('click', () => {
+          if (extraHandlers && typeof extraHandlers.onOpenFireModal === 'function') extraHandlers.onOpenFireModal();
+          else openFIRECalculatorModal(views.planner_fire);
+        });
+      }
+      if (onApply) {
+        el.querySelectorAll('[data-ret-contrib]').forEach((btn) => btn.addEventListener('click', () => onApply('contribute_retirement', { amount: Number(btn.dataset.retContrib) })));
+        el.querySelectorAll('[data-ret-wd-iso]').forEach((btn) => btn.addEventListener('click', () => onApply('withdraw_retirement', { country_iso3: btn.dataset.retWdIso, amount: Number(btn.dataset.retWdAmt) })));
+      }
+    }
+  }
+}

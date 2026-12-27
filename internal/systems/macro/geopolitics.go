@@ -9,10 +9,10 @@ import (
 	"birthseed/internal/kernel"
 )
 
-// tickGeopolitics runs quarterly deterministic diplomacy: data-driven bilateral sanctions imposition/escalation/lifting,
+// tickGeopoliticsWithSafety runs quarterly deterministic diplomacy: data-driven bilateral sanctions imposition/escalation/lifting,
 // cross-border asset freezes and SFC escrow release, evolving RelHistoricalScar memory, coalition-driven trade pacts,
-// and non-graphic historical/regional kinetic wars (v1.4.0 + v2.15.0 E1/E5).
-func tickGeopolitics(ctx *kernel.TickContext) error {
+// and non-graphic historical/regional kinetic wars (v1.4.0 + v2.15.0 E1/E5), gating kinetic wars under safety modes.
+func tickGeopoliticsWithSafety(ctx *kernel.TickContext, suppressKineticWars bool) error {
 	ws := ctx.State
 	if ws.Clock.Tick <= 0 || !ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
 		return nil
@@ -240,7 +240,7 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 	}
 
 	// 4. v2.15.0 E1: Evolving RelHistoricalScar decay during peace/trade (+0.02/yr = +0.005/qtr) & E5 Historical/Regional Wars (1960-2026).
-	tickHistoricalScarsAndWars(ctx, countryIDs, countries)
+	tickHistoricalScarsAndWars(ctx, countryIDs, countries, suppressKineticWars)
 
 	return nil
 }
@@ -265,7 +265,7 @@ func adjustHistoricalScar(ws *kernel.WorldState, a, b kernel.EntityID, delta flo
 	})
 }
 
-func tickHistoricalScarsAndWars(ctx *kernel.TickContext, countryIDs []kernel.EntityID, countries map[kernel.EntityID]modern.CountryComponent) {
+func tickHistoricalScarsAndWars(ctx *kernel.TickContext, countryIDs []kernel.EntityID, countries map[kernel.EntityID]modern.CountryComponent, suppressKineticWars bool) {
 	ws := ctx.State
 	// A. Decay negative scars slowly with peace/trade (+0.02/yr -> +0.005 per quarter).
 	for _, e := range ws.Graph.ByKind(kernel.RelHistoricalScar) {
@@ -300,6 +300,9 @@ func tickHistoricalScarsAndWars(ctx *kernel.TickContext, countryIDs []kernel.Ent
 			continue
 		}
 		war, active := modern.ActiveHistoricalWarFor(cc.ISO3, calYear)
+		if suppressKineticWars {
+			active = false
+		}
 		changed := false
 		if active {
 			if cc.ActiveWarKind != war.ID {
@@ -327,7 +330,7 @@ func tickHistoricalScarsAndWars(ctx *kernel.TickContext, countryIDs []kernel.Ent
 			}
 			// Non-graphic economic rationing/inflation pressure during active kinetic conflict.
 			cEnt.BaseStats["modern:stat:inflation"] = kernel.Clamp(cEnt.BaseStats["modern:stat:inflation"]+war.InflationBump*0.12, -0.05, 0.45)
-		} else if cc.ActiveWarKind != "" && ws.Clock.Tick >= cc.ActiveWarUntilTick {
+		} else if cc.ActiveWarKind != "" && (suppressKineticWars || ws.Clock.Tick >= cc.ActiveWarUntilTick) {
 			cc.ActiveWarKind = ""
 			cc.ActiveWarUntilTick = 0
 			cc.ActiveWarRivalISO3 = ""

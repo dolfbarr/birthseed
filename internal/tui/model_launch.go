@@ -879,7 +879,7 @@ func (m *Model) rollLaunchCustomName(matches []sim.GlobalCityRow) {
 		EthnicityID:   m.LaunchEthnicity,
 		ReligionID:    m.LaunchReligion,
 		BiologicalSex: sex,
-		Seed:          m.Seed + m.LaunchStudioRollSeq*97 + 1,
+		Seed:          wire.NewSeedStr(m.Seed + m.LaunchStudioRollSeq*97 + 1),
 	})
 	m.LaunchCustomGivenEN = res.RolledGivenEN
 	m.LaunchCustomGivenRU = res.RolledGivenRU
@@ -894,7 +894,7 @@ func (m *Model) applyLaunchWildcardRoll() {
 	m.LaunchStudioRollSeq++
 	res := m.client().WireWildcardRoll(wire.WildcardRollRequestDTO{
 		Lang: m.Lang,
-		Seed: m.Seed + m.LaunchStudioRollSeq*131 + 7,
+		Seed: wire.NewSeedStr(m.Seed + m.LaunchStudioRollSeq*131 + 7),
 	})
 	m.LaunchMode = sim.LaunchModeCustomBirth
 	m.LaunchFamilyClass = res.Launch.FamilyWealthClass

@@ -967,7 +967,7 @@ function wireEvents() {
         await handleIntentAction(item.intentId);
         return;
       }
-      if (!state.selectedCmd) return;
+      if (!state.selectedCmd || state.selectedCmdValid === false) return;
       const payload = (state.selectedCmdPayload && typeof state.selectedCmdPayload === 'object')
         ? state.selectedCmdPayload
         : {};

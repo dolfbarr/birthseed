@@ -5,7 +5,6 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
-	"birthseed/internal/statsdb"
 )
 
 func TestReligionAbstinenceCongregationFloorAndCivilPartnerV131(t *testing.T) {
@@ -16,8 +15,8 @@ func TestReligionAbstinenceCongregationFloorAndCivilPartnerV131(t *testing.T) {
 	if obsDelta >= 0 {
 		t.Fatalf("expected negative abstinence log-odds delta for observant Sunni alcohol, got %v", obsDelta)
 	}
-	secProb := statsdb.ComputeLogOddsProb(0.02, nil, 0.002, 0.18)
-	relProb := statsdb.ComputeLogOddsProb(0.02, []statsdb.LogOddsFactor{{LabelKey: "modern.factor.belief", LogOddsDelta: obsDelta}}, 0.002, 0.18)
+	secProb := modern.ComputeLogOddsProb(0.02, nil, 0.002, 0.18)
+	relProb := modern.ComputeLogOddsProb(0.02, []modern.LogOddsFactor{{LabelKey: "modern.factor.belief", LogOddsDelta: obsDelta}}, 0.002, 0.18)
 	if relProb >= secProb {
 		t.Fatalf("expected religious abstinence prob (%v) < secular (%v)", relProb, secProb)
 	}

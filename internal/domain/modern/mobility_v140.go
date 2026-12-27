@@ -694,6 +694,28 @@ func ComputePermanentResidencyOdds(stayMonths, reqMonths int, hostLangFluency fl
 
 // ComputeNaturalizationOdds computes citizenship naturalization probability (B1 >= 50 gate enforced in Plan).
 func ComputeNaturalizationOdds(stayMonths, reqMonths int, hostLangFluency float64, legalStatus string) LogOddsResult {
+	return ComputeNaturalizationOddsForISO("", stayMonths, reqMonths, hostLangFluency, legalStatus)
+}
+
+// ComputeNaturalizationOddsForISO computes destination-stratified naturalization odds in pure log-odds space
+// (GLOBALCIT / OECD: civic open regimes ~90%, CHE municipal ~78%, closed Gulf/CHN <1%).
+func ComputeNaturalizationOddsForISO(destISO3 string, stayMonths, reqMonths int, hostLangFluency float64, legalStatus string) LogOddsResult {
+	base := 0.90
+	minP, maxP := 0.30, 0.99
+	switch strings.ToUpper(strings.TrimSpace(destISO3)) {
+	case "ARE", "SAU", "QAT", "KWT", "OMN", "BHR":
+		base = 0.008
+		minP, maxP = 0.002, 0.08
+	case "CHN":
+		base = 0.005
+		minP, maxP = 0.001, 0.05
+	case "CHE":
+		base = 0.78
+		minP, maxP = 0.20, 0.95
+	case "JPN", "KOR", "SGP":
+		base = 0.85
+		minP, maxP = 0.20, 0.97
+	}
 	var factors []LogOddsFactor
 	if reqMonths > 0 && stayMonths > reqMonths {
 		extraYrs := float64(stayMonths-reqMonths) / 12.0
@@ -707,7 +729,7 @@ func ComputeNaturalizationOdds(stayMonths, reqMonths int, hostLangFluency float6
 	if legalStatus != "" && legalStatus != LegalStatusClean {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_strict", LogOddsDelta: -1.80})
 	}
-	return ComputeLogOdds(0.90, factors, 0.30, 0.99)
+	return ComputeLogOdds(base, factors, minP, maxP)
 }
 
 // ComputeAsylumRecognitionOdds computes UNHCR/EUAA-calibrated humanitarian recognition odds strictly independent of wealth/edu.
@@ -717,7 +739,28 @@ func ComputeAsylumRecognitionOdds(originStability, originSanctionRisk float64, s
 
 // ComputeAsylumRecognitionOddsWithTPS extends humanitarian asylum odds with an additive Climate TPS factor.
 func ComputeAsylumRecognitionOddsWithTPS(originStability, originSanctionRisk float64, sogiescEligible, climateTPS bool, sogiescBoost float64) LogOddsResult {
+	return ComputeAsylumRecognitionOddsForDest("", originStability, originSanctionRisk, sogiescEligible, climateTPS, sogiescBoost)
+}
+
+// ComputeAsylumRecognitionOddsForDest computes origin × destination asylum recognition odds (UNHCR/EUAA:
+// JPN <2%, HUN/CYP low, DEU/CAN/USA/SWE ~45-58%).
+func ComputeAsylumRecognitionOddsForDest(destISO3 string, originStability, originSanctionRisk float64, sogiescEligible, climateTPS bool, sogiescBoost float64) LogOddsResult {
+	base := 0.28
+	minP, maxP := 0.03, 0.90
 	var factors []LogOddsFactor
+	switch strings.ToUpper(strings.TrimSpace(destISO3)) {
+	case "JPN", "KOR":
+		base = 0.025
+		minP, maxP = 0.005, 0.35
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.asylum_dest_tier", LogOddsDelta: -0.60})
+	case "HUN", "CYP", "POL":
+		base = 0.12
+		minP, maxP = 0.015, 0.65
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.asylum_dest_tier", LogOddsDelta: -0.40})
+	case "CAN", "DEU", "SWE", "NOR", "CHE", "USA", "FRA", "GBR", "AUS":
+		base = 0.42
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.asylum_dest_tier", LogOddsDelta: 0.35})
+	}
 	crisisDelta := 0.0
 	if originStability < 35 {
 		crisisDelta = (35.0 - originStability) * 0.14
@@ -734,7 +777,23 @@ func ComputeAsylumRecognitionOddsWithTPS(originStability, originSanctionRisk flo
 	if climateTPS {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.climate_tps", LogOddsDelta: 1.05})
 	}
-	return ComputeLogOdds(0.28, factors, 0.03, 0.90)
+	return ComputeLogOdds(base, factors, minP, maxP)
+}
+
+// ComputeAsylumAppealOdds computes counsel- and destination-conditioned asylum appeal overturn odds (TRAC/EUAA).
+func ComputeAsylumAppealOdds(destISO3 string, hasLegalCounsel bool) float64 {
+	base := 0.16
+	switch strings.ToUpper(strings.TrimSpace(destISO3)) {
+	case "JPN", "KOR":
+		base = 0.03
+	case "CAN", "DEU", "USA", "GBR", "FRA", "SWE":
+		base = 0.22
+	}
+	var factors []LogOddsFactor
+	if hasLegalCounsel {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.retainer", LogOddsDelta: 0.95})
+	}
+	return ComputeLogOddsProb(base, factors, 0.01, 0.65)
 }
 
 // EligibleForAsylumPathway determines whether origin crisis or v0.13.1 SOGIESC persecution unlocks humanitarian asylum.

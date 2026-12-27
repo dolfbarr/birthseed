@@ -1016,7 +1016,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "property_class", Type: "string", Enum: []string{"residential", "residential_multifamily", "land_agri_timber", "commercial_retail", "commercial_office", "commercial_warehouse"}},
 		{Name: "property_tier", Type: "string"},
 		{Name: "rate_type", Type: "string", Enum: []string{"fixed", "variable"}},
-		{Name: "term_months", Type: "int", Enum: []string{"180", "240", "360"}},
+		{Name: "term_months", Type: "int", EnumInts: []int{180, 240, 360}},
 		{Name: "cash_purchase", Type: "bool"},
 		{Name: "joint_with_spouse", Type: "bool"},
 		{Name: "distressed", Type: "bool"},
@@ -1024,7 +1024,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"toggle_autopilot": {
 		{Name: "enabled", Type: "bool"},
 		{Name: "preset", Type: "string"},
-		{Name: "milestones", Type: "string"},
+		{Name: "milestones", Type: "object", Properties: []wire.CommandFieldSchemaDTO{{Name: "marriage_or_proposal", Type: "bool"}, {Name: "child_birth_or_adoption", Type: "bool"}, {Name: "university_graduation", Type: "bool"}, {Name: "layoff_or_termination", Type: "bool"}, {Name: "arrest_indictment_audit", Type: "bool"}, {Name: "international_relocation", Type: "bool"}, {Name: "chronic_illness_or_crisis", Type: "bool"}, {Name: "death_or_heir_selection", Type: "bool"}}},
 		{Name: "resume_after_pause", Type: "bool"},
 		{Name: "domain_career", Type: "bool"},
 		{Name: "domain_finance", Type: "bool"},

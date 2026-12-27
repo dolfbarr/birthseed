@@ -185,6 +185,13 @@ type commitOffensePlan struct {
 type commitOffenseHandler struct{ eng *Engine }
 
 func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "criminal actions are disabled in classroom mode",
+		}
+	}
 	var p CommitOffensePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -576,6 +583,13 @@ type setPrisonRoutinePlan struct {
 type setPrisonRoutineHandler struct{ eng *Engine }
 
 func (h *setPrisonRoutineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "criminal actions are disabled in classroom mode",
+		}
+	}
 	var p SetPrisonRoutinePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -646,6 +660,13 @@ type launderProceedsPlan struct {
 type launderProceedsHandler struct{ eng *Engine }
 
 func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "criminal actions are disabled in classroom mode",
+		}
+	}
 	var p LaunderProceedsPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -906,6 +927,13 @@ type expungeRecordPlan struct {
 type expungeRecordHandler struct{ eng *Engine }
 
 func (h *expungeRecordHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeClassroomBlocked,
+			Status: wire.ActionStatusBlocked,
+			Detail: "criminal actions are disabled in classroom mode",
+		}
+	}
 	var p ExpungeRecordPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -1349,7 +1377,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		} else { // contest_trial
 			_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
 			hasRet := pc.TaxRetainerActive || actor.Tags["retained_counsel"]
-			tOdds := modern.ComputeCriminalTrialOdds(pc.LegalDefenseTier, lc.EvidenceStrength, priorFel, actor.BaseStats["core:stat:reputation"], pc.Innate.Normalized().Charisma, hasRet)
+			tOdds := modern.ComputeCriminalTrialOddsForISO(lc.CountryISO3, pc.LegalDefenseTier, lc.EvidenceStrength, priorFel, actor.BaseStats["core:stat:reputation"], pc.Innate.Normalized().Charisma, hasRet)
 			if modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge) {
 				tOdds.FinalOdds = clampFloat(tOdds.FinalOdds+0.12, 0.05, 0.90)
 			}

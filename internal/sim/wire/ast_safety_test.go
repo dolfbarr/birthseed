@@ -32,6 +32,7 @@ func TestV212ASTAllWireRPCExportsPreventPrecisionLoss(t *testing.T) {
 	}
 	suspectMoneyOrIDSubstrs := []string{
 		"Amount", "Money", "Cash", "Balance", "Worth", "Price", "USD", "Minor", "Salary", "Debt",
+		"Seed", "GroupID", "Shares",
 	}
 
 	var exprStr func(ast.Expr) string
@@ -87,16 +88,27 @@ func TestV212ASTAllWireRPCExportsPreventPrecisionLoss(t *testing.T) {
 						if bannedTypes[baseType] {
 							t.Errorf("%s.%s (%s) uses raw %s; use MoneyDTO / EntityIDStr instead", ts.Name.Name, ident.Name, name, typeName)
 						}
-						if baseType == "int64" || baseType == "uint64" {
+						jsonTag := ""
+						hasStringEnc := false
+						if fld.Tag != nil {
+							rawTag := strings.Trim(fld.Tag.Value, "`")
+							jsonTag = reflect.StructTag(rawTag).Get("json")
+							for _, opt := range strings.Split(jsonTag, ",")[1:] {
+								if opt == "string" {
+									hasStringEnc = true
+									break
+								}
+							}
+						}
+						if (baseType == "int64" || baseType == "uint64") && !hasStringEnc {
 							for _, sub := range suspectMoneyOrIDSubstrs {
 								if strings.Contains(ident.Name, sub) {
-									t.Errorf("%s.%s (%s) uses raw %s for money-like field; use MoneyDTO", ts.Name.Name, ident.Name, name, typeName)
+									t.Errorf("%s.%s (%s) uses raw %s for JS-unsafe field; use MoneyDTO / SeedStr or ,string json tag", ts.Name.Name, ident.Name, name, typeName)
 								}
 							}
 						}
 						if fld.Tag != nil {
-							rawTag := strings.Trim(fld.Tag.Value, "`")
-							jt := reflect.StructTag(rawTag).Get("json")
+							jt := jsonTag
 							if jt == "" {
 								t.Errorf("%s.%s (%s) missing json tag", ts.Name.Name, ident.Name, name)
 							} else if jt != "-" {

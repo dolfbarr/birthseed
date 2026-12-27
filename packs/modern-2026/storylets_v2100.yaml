@@ -20,16 +20,19 @@ storylets:
         reputation_delta: 6
         stress_delta: -5
         add_tags: ["echo_childhood_honored"]
+        chain_storylet_id: "v210_echo_childhood_old_neighbor"
+        chain_delay_ticks: 12
       - id: "donate_school_archive"
         label_key: "modern.story.v210_echo_childhood_time_capsule.c2"
-        cost_usd: 60000
-        cash_delta_usd: -60000
+        cost_usd: 0
+        cash_delta_wage_mult: -0.15
         reputation_delta: 3
         stress_delta: -3
       - id: "keep_notebook_private"
         label_key: "modern.story.v210_echo_childhood_time_capsule.c3"
         cost_usd: 0
         stress_delta: -4
+        trait_conflict: ["gregarious"]
 
   - id: "v210_echo_childhood_old_neighbor"
     title_key: "modern.story.v210_echo_childhood_old_neighbor.title"
@@ -50,6 +53,7 @@ storylets:
         cash_delta_usd: -120000
         reputation_delta: 5
         stress_delta: -4
+        trait_conflict: ["introverted"]
       - id: "record_oral_history"
         label_key: "modern.story.v210_echo_childhood_old_neighbor.c2"
         cost_usd: 0

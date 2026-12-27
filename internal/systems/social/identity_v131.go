@@ -200,7 +200,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 					continue
 				}
 				effRate := minFloat(0.85, annRate*repMult)
-				pTick := statsdb.AnnualToTickHazard(effRate, tpy)
+				pTick := modern.AnnualToTickHazard(effRate, tpy)
 				expRNG := kernel.SplitRNG(ws.Seed, "identity_exposure_v131", other.ID, ws.Clock.Tick)
 				if expRNG.Float64() < pTick && len(ws.PendingInterrupts) == 0 &&
 					ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] <= ws.Clock.Tick &&
@@ -286,14 +286,14 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 		}
 		baseRate := kernel.Clamp(baseSwitch*splitScale, 0.002, 0.70)
 
-		var factors []statsdb.LogOddsFactor
+		var factors []modern.LogOddsFactor
 		switch modern.ReligiosityLevel(npcPC.Religiosity) {
 		case modern.ReligiositySecular, modern.ReligiosityObservant:
 			// Neutral baseline observability; no log-odds modifier.
 		case modern.ReligiosityCultural:
-			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.cultural_obs", LogOddsDelta: 0.75})
+			factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.cultural_obs", LogOddsDelta: 0.75})
 		case modern.ReligiosityDevout:
-			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.devout_obs", LogOddsDelta: -0.95})
+			factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.devout_obs", LogOddsDelta: -0.95})
 		}
 
 		var parentRels []string
@@ -305,14 +305,14 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 			}
 		}
 		if len(parentRels) >= 2 && parentRels[0] != parentRels[1] {
-			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.interfaith_home", LogOddsDelta: 0.85})
+			factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.interfaith_home", LogOddsDelta: 0.85})
 		}
 		if npcPC.EnrolledDegree != "" && youthBps >= 1500 {
-			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.uni_secular", LogOddsDelta: 0.30})
+			factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.uni_secular", LogOddsDelta: 0.30})
 		}
 		abroad := npcPC.ResidenceCountryID != 0 && npcPC.CitizenshipCountryID != 0 && npcPC.ResidenceCountryID != npcPC.CitizenshipCountryID
 		if abroad {
-			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.abroad", LogOddsDelta: 0.35})
+			factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.abroad", LogOddsDelta: 0.35})
 		}
 		upRel := modern.ReligionID(npcPC.UpbringingReligionID)
 		if upRel == "" {
@@ -320,11 +320,11 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 		}
 		if !abroad && (upRel == modern.ReligionSunniIslam || upRel == modern.ReligionShiaIslam || upRel == modern.ReligionHindu || upRel == modern.ReligionSikh) {
 			if okProf && len(prof.Affiliations) > 0 && prof.Affiliations[0].ID == upRel && prof.Affiliations[0].Bps >= 4000 {
-				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.core_majority", LogOddsDelta: -1.20})
+				factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.core_majority", LogOddsDelta: -1.20})
 			}
 		}
 
-		pSwitch := statsdb.ComputeLogOddsProb(baseRate, factors, 0.005, 0.70)
+		pSwitch := modern.ComputeLogOddsProb(baseRate, factors, 0.005, 0.70)
 		swRNG := kernel.SplitRNG(ws.Seed, "youth_belief_switch", pid, ws.Clock.Tick)
 		if swRNG.Float64() < pSwitch {
 			if npcPC.UpbringingReligionID == "" {
