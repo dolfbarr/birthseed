@@ -1,17 +1,25 @@
 {
   "name": "birthseed-webui-tests",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test:unit": "node --test unit/*.test.mjs",
+    "test:property": "node --test property/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:cov": "node ../scripts/check_js_coverage.mjs"
+    "test:visual": "playwright test --config=playwright.storybook.config.mjs storybook_visual/storybook_visual.spec.mjs",
+    "test:visual:update": "playwright test --config=playwright.storybook.config.mjs storybook_visual/storybook_visual.spec.mjs --update-snapshots",
+    "test:a11y:storybook": "playwright test --config=playwright.storybook.config.mjs storybook_visual/storybook_a11y.spec.mjs",
+    "test:cov": "node ../scripts/check_js_coverage.mjs",
+    "mutate": "node ../scripts/run_js_mutation.mjs --all",
+    "mutate:diff": "node ../scripts/run_js_mutation.mjs --diff HEAD~1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.51.1",
+    "@stryker-mutator/core": "^10.2.0",
     "dependency-cruiser": "^18.9.1",
+    "fast-check": "^5.0.1",
     "typescript": "^5.8.2"
   }
 }

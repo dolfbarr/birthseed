@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-27
+
+### Added
+- **Agent Governance Rules (`.agents/rules/`, `AGENTS.md`):**
+  - Codified `adr-first.md` (mandatory Architecture Decision Record under `docs/architecture/ADR-NNNN-*.md` before architectural code changes), `testing-integrity.md` (existing tests and visual baselines strictly read-only), and `mutation-testing.md` (one-time full mutation baseline plus periodic `--diff`-scoped Zero Surviving Mutants blocking gate).
+- **Property-Based Testing (`pgregory.net/rapid` & `fast-check`):**
+  - Added Go `rapid` invariant suites in `internal/kernel/v400_property_test.go`, `internal/domain/modern/v400_property_test.go`, and `internal/sim/v400_property_test.go`.
+  - Added JS `fast-check` invariant suite in `webui-tests/property/v400_property.test.mjs` (including explicit `Object.prototype` lookup guards on `humanizeEnum`) and wired `npm --prefix webui-tests run test:property` into `.github/workflows/verify.yml` and `make test-property`.
+- **Mutation Testing Platform & Initial Full Baseline (`tools/muttest/`, `scripts/run_js_mutation.mjs`, `docs/engineering/MUTATION_TESTING_BASELINE.md`):**
+  - Built native zero-mutation Go AST mutator `tools/muttest` (`--all`, `--diff`, `--pkg`, `--report-md`, `--report-json`) using isolated `go test -overlay` workers and registered `./tools/muttest/...` in the `test-tools-misc` CI shard.
+  - Added `@stryker-mutator/core` JS mutation wrapper (`webui-tests/stryker.config.mjs`, `scripts/run_js_mutation.mjs`), recorded the one-time full baseline in `docs/engineering/MUTATION_TESTING_BASELINE.md`, and wired `make mutate-all` / `make mutate-diff` (Zero Surviving Mutants policy).
+- **Storybook + Playwright Visual Regression & Full `@axe-core/playwright` Audit (`webui-tests/playwright.storybook.config.mjs`, `webui-tests/storybook_visual/`):**
+  - Added `storybook_visual.spec.mjs` covering 18 representative Storybook stories across Foundations, `ui_kit`, `render_viz`, HUD Chrome, and all Domain Panels in Light Editorial (`theme:light`) and Obsidian Dark (`theme:obsidian`) across EN + RU locales with OS-agnostic snapshot paths (`make test-visual`, `make test-visual-update`).
+  - Added `storybook_a11y.spec.mjs` running `@axe-core/playwright` WCAG 2.1 AA (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) checks across all built Storybook stories in Light and Obsidian Dark themes (`make test-a11y-storybook`), wired into `.github/workflows/verify.yml` alongside live WebUI E2E axe checks.
+
 ## [4.1.0] - 2026-12-27
 
 ### Added

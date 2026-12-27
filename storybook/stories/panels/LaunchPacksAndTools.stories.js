@@ -74,10 +74,10 @@ export const LaunchStudioAndPackManager = {
         <div class="sb-grid-2">
           <div class="sb-demo-box sb-stack">
             <div class="sb-section-label">Launch Modal Regions, Cities & Studio Preview</div>
-            <div class="sub-nav">
-              <button class="sub-btn active" data-launch-tab="random_birth" type="button">Random Birth</button>
-              <button class="sub-btn" data-launch-tab="custom_birth" type="button">Custom Studio</button>
-              <button class="sub-btn" data-launch-tab="scenario" type="button">Scenarios</button>
+            <div class="sub-nav" role="tablist" aria-label="Launch Modes">
+              <button class="sub-btn active" data-launch-tab="random_birth" role="tab" aria-selected="true" type="button">Random Birth</button>
+              <button class="sub-btn" data-launch-tab="custom_birth" role="tab" aria-selected="false" type="button">Custom Studio</button>
+              <button class="sub-btn" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">Scenarios</button>
             </div>
             <div id="launch-pane-random_birth">
               <div id="launch-regions-list" class="sb-row"></div>
@@ -93,8 +93,8 @@ export const LaunchStudioAndPackManager = {
                 </div>
               </div>
               <div class="sb-row" style="margin-top: 8px">
-                <select id="studio-preset-select" class="text-input"></select>
-                <select id="launch-studio-mode" class="text-input"><option value="point_buy" selected>Point Buy</option><option value="sandbox">Sandbox</option></select>
+                <select id="studio-preset-select" class="text-input" aria-label="Studio Preset"></select>
+                <select id="launch-studio-mode" class="text-input" aria-label="Studio Mode"><option value="point_buy" selected>Point Buy</option><option value="sandbox">Sandbox</option></select>
                 <span id="studio-pointbuy-pill" class="pill pill-accent"></span>
               </div>
               <div class="sb-row" style="margin-top: 8px">
