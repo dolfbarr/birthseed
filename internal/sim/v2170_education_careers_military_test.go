@@ -168,7 +168,30 @@ func TestV2170SchoolExamsHigherEdResearchCivilServiceAndMilitary(t *testing.T) {
 		t.Fatalf("take_civil_service_exam: %v", err)
 	}
 
-	// Give actor employment to test Target-ISO3 Sabbatical (updates VisitedISO3s + host language + MemoryAnchor).
+	// Cross-system medical relicensing (DEU license practicing in USA): blocked without English B2, eligible with B2.
+	// Run before abroad sabbatical relocates actor from USA to FRA (where EU Annex V grants DEU->FRA automatic recognition).
+	licEnt := wsA.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "medical_board_license", Alive: true})
+	_ = kernel.SetComponent(licEnt, engA.Components, modern.CompItem, modern.ItemComponent{
+		DefID: "medical_board_license", JurisdictionISO3: "DEU", Surface: string(kernel.SurfaceCredential),
+	})
+	wsA.Graph.Add(kernel.Relation{Kind: kernel.RelOwns, From: actA.ID, To: licEnt.ID})
+	pcRelic, _, _ := kernel.GetComponent[modern.PersonComponent](actA, engA.Components, modern.CompPerson)
+	if pcRelic.LanguageFluencies == nil {
+		pcRelic.LanguageFluencies = make(map[string]float64)
+	}
+	pcRelic.LanguageFluencies[modern.LangEnglish] = 20 // below B2 (60)
+	_ = kernel.SetComponent(actA, engA.Components, modern.CompPerson, pcRelic)
+	rawMed, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "medical_board_license"})
+	if prev := engA.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawMed}); prev.Valid {
+		t.Fatal("expected DEU->USA medical relicensing blocked when English < B2")
+	}
+	pcRelic.LanguageFluencies[modern.LangEnglish] = 85
+	_ = kernel.SetComponent(actA, engA.Components, modern.CompPerson, pcRelic)
+	if prev := engA.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawMed}); !prev.Valid {
+		t.Fatalf("expected DEU->USA medical relicensing eligible at English B2+, got %q", prev.ErrorText)
+	}
+
+	// Give actor employment to test Target-ISO3 Sabbatical (relocates to FRA + updates VisitedISO3s + French boost + MemoryAnchor).
 	var firmID kernel.EntityID
 	for _, fid := range wsA.Entities.ByKind(kernel.KindFirm) {
 		if fEnt := wsA.Entities.Get(fid); fEnt != nil && fEnt.Alive {
@@ -187,24 +210,6 @@ func TestV2170SchoolExamsHigherEdResearchCivilServiceAndMilitary(t *testing.T) {
 	pcSab, _, _ := kernel.GetComponent[modern.PersonComponent](actA, engA.Components, modern.CompPerson)
 	if !slices.Contains(pcSab.VisitedISO3s, "FRA") || pcSab.LanguageFluencies[modern.LangFrench] <= 0 {
 		t.Fatalf("expected FRA in VisitedISO3s and French language boost, got visited=%v langs=%v", pcSab.VisitedISO3s, pcSab.LanguageFluencies)
-	}
-
-	// Cross-system medical relicensing (DEU license practicing in USA): blocked without English B2, starts 12m adaptation with B2.
-	licEnt := wsA.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "medical_board_license", Alive: true})
-	_ = kernel.SetComponent(licEnt, engA.Components, modern.CompItem, modern.ItemComponent{
-		DefID: "medical_board_license", JurisdictionISO3: "DEU", Surface: string(kernel.SurfaceCredential),
-	})
-	wsA.Graph.Add(kernel.Relation{Kind: kernel.RelOwns, From: actA.ID, To: licEnt.ID})
-	pcSab.LanguageFluencies[modern.LangEnglish] = 20 // below B2 (60)
-	_ = kernel.SetComponent(actA, engA.Components, modern.CompPerson, pcSab)
-	rawMed, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "medical_board_license"})
-	if prev := engA.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawMed}); prev.Valid {
-		t.Fatal("expected DEU->USA medical relicensing blocked when English < B2")
-	}
-	pcSab.LanguageFluencies[modern.LangEnglish] = 85
-	_ = kernel.SetComponent(actA, engA.Components, modern.CompPerson, pcSab)
-	if prev := engA.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawMed}); !prev.Valid {
-		t.Fatalf("expected DEU->USA medical relicensing eligible at English B2+, got %q", prev.ErrorText)
 	}
 
 	// 4. G4: Military Academy admission ($0 tuition, cadet stipend) + early obligation buyout on resign_job.
