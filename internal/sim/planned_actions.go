@@ -12,6 +12,28 @@ import (
 	"birthseed/internal/sim/wire"
 )
 
+// MaxPlannedActions caps how many deferred actions may be queued simultaneously (QA-11).
+const MaxPlannedActions = 16
+
+// Canonical command_log entry types for persisted planned-action queue operations (QA-31).
+const (
+	LogCmdQueueAction        = "sim.queue_action"
+	LogCmdCancelQueuedAction = "sim.cancel_queued_action"
+)
+
+// QueueActionLogPayload is the persisted command_log payload for sim.queue_action (QA-31).
+type QueueActionLogPayload struct {
+	Type    string          `json:"type"`
+	Payload json.RawMessage `json:"payload,omitempty"`
+	Lang    string          `json:"lang,omitempty"`
+}
+
+// CancelQueuedActionLogPayload is the persisted command_log payload for sim.cancel_queued_action (QA-31).
+type CancelQueuedActionLogPayload struct {
+	ID   string `json:"id"`
+	Lang string `json:"lang,omitempty"`
+}
+
 // IsImmediateOnlyCommand reports whether cmdType is a meta/control/interrupt command that executes
 // immediately rather than entering the paused PlannedActions queue (PT-29).
 func IsImmediateOnlyCommand(cmdType string) bool {
@@ -239,16 +261,22 @@ func (e *Engine) plannedActionMetadata(lang string, env kernel.CommandEnvelope) 
 }
 
 // QueuePlannedAction validates env via read-only Preview and schedules it in WorldState.PlannedActions
-// for deterministic FIFO execution at ExecuteAtTick (PT-29).
+// for deterministic FIFO execution at ExecuteAtTick (PT-29, QA-11).
 func (e *Engine) QueuePlannedAction(lang string, env kernel.CommandEnvelope) (wire.PlannedActionDTO, error) {
 	if e == nil || e.State == nil {
 		return wire.PlannedActionDTO{}, fmt.Errorf("sim: engine not initialized")
 	}
 	if strings.TrimSpace(env.Type) == "" {
-		return wire.PlannedActionDTO{}, fmt.Errorf("%w: command type is required", ErrInvalidCommand)
+		return wire.PlannedActionDTO{}, &ActionBlockedError{
+			Code:   "modern.err.server.command_type_required",
+			Status: wire.ActionStatusBlocked,
+		}
 	}
 	if IsImmediateOnlyCommand(env.Type) {
-		return wire.PlannedActionDTO{}, fmt.Errorf("%w: %s must be executed immediately", ErrInvalidCommand, env.Type)
+		return wire.PlannedActionDTO{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.planned_action_immediate_only",
+			Status: wire.ActionStatusBlocked,
+		}
 	}
 	prev := e.Preview(lang, env)
 	if !prev.Valid {
@@ -263,16 +291,30 @@ func (e *Engine) QueuePlannedAction(lang string, env kernel.CommandEnvelope) (wi
 
 	ws := e.State
 	normPayload := bytes.TrimSpace(env.Payload)
-	for _, existing := range ws.PlannedActions {
-		if existing.CommandType == env.Type && bytes.Equal(bytes.TrimSpace(existing.Payload), normPayload) {
-			return e.plannedActionToDTO(lang, existing), nil
-		}
-	}
-
 	leadMo := e.PlannedActionLeadMonths(env)
 	if leadMo < 1 {
 		leadMo = 1
 	}
+	execAt := ws.Clock.Tick + kernel.Tick(leadMo)
+
+	for _, existing := range ws.PlannedActions {
+		if existing.CommandType == env.Type &&
+			(bytes.Equal(bytes.TrimSpace(existing.Payload), normPayload) ||
+				existing.QueuedAtTick == ws.Clock.Tick ||
+				existing.ExecuteAtTick == execAt) {
+			return wire.PlannedActionDTO{}, &ActionBlockedError{
+				Code:   "modern.err.cmd.planned_action_duplicate",
+				Status: wire.ActionStatusBlocked,
+			}
+		}
+	}
+	if len(ws.PlannedActions) >= MaxPlannedActions {
+		return wire.PlannedActionDTO{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.planned_queue_full",
+			Status: wire.ActionStatusBlocked,
+		}
+	}
+
 	labelKey, title, subtitle, routeTab := e.plannedActionMetadata(lang, env)
 	id := fmt.Sprintf("plan_%d_%d", ws.Clock.Tick, ws.NextEventSeq())
 	pa := kernel.PlannedAction{
@@ -280,7 +322,7 @@ func (e *Engine) QueuePlannedAction(lang string, env kernel.CommandEnvelope) (wi
 		CommandType:   env.Type,
 		Payload:       append(json.RawMessage(nil), normPayload...),
 		QueuedAtTick:  ws.Clock.Tick,
-		ExecuteAtTick: ws.Clock.Tick + kernel.Tick(leadMo),
+		ExecuteAtTick: execAt,
 		LeadMonths:    leadMo,
 		LabelKey:      labelKey,
 		Title:         title,
@@ -299,7 +341,10 @@ func (e *Engine) CancelPlannedAction(lang, id string) (bool, error) {
 	}
 	target := strings.TrimSpace(id)
 	if target == "" {
-		return false, fmt.Errorf("%w: planned action id is required", ErrInvalidCommand)
+		return false, &ActionBlockedError{
+			Code:   "modern.err.server.planned_action_id_required",
+			Status: wire.ActionStatusBlocked,
+		}
 	}
 	ws := e.State
 	for i, pa := range ws.PlannedActions {
@@ -309,7 +354,50 @@ func (e *Engine) CancelPlannedAction(lang, id string) (bool, error) {
 			return true, nil
 		}
 	}
-	return false, fmt.Errorf("%w: planned action %q not found", ErrInvalidCommand, target)
+	return false, &ActionBlockedError{
+		Code:   "modern.err.cmd.planned_action_not_found",
+		Status: wire.ActionStatusBlocked,
+	}
+}
+
+// ApplyLoggedCommand replays one persisted command_log entry onto Engine, supporting both
+// standard gameplay commands and persisted planned-action queue operations (QA-31).
+func (e *Engine) ApplyLoggedCommand(env kernel.CommandEnvelope) error {
+	switch env.Type {
+	case "", "advance":
+		return nil
+	case LogCmdQueueAction:
+		var p QueueActionLogPayload
+		if err := json.Unmarshal(env.Payload, &p); err != nil {
+			return fmt.Errorf("%w: decode queued action: %v", ErrInvalidCommand, err)
+		}
+		lang := strings.TrimSpace(p.Lang)
+		if lang == "" {
+			lang = "en"
+		}
+		_, err := e.QueuePlannedAction(lang, kernel.CommandEnvelope{
+			TimelineID: env.TimelineID,
+			SeqNo:      env.SeqNo,
+			Tick:       env.Tick,
+			Type:       strings.TrimSpace(p.Type),
+			Payload:    p.Payload,
+		})
+		return err
+	case LogCmdCancelQueuedAction:
+		var p CancelQueuedActionLogPayload
+		if err := json.Unmarshal(env.Payload, &p); err != nil {
+			return fmt.Errorf("%w: decode cancel queued action: %v", ErrInvalidCommand, err)
+		}
+		lang := strings.TrimSpace(p.Lang)
+		if lang == "" {
+			lang = "en"
+		}
+		_, err := e.CancelPlannedAction(lang, p.ID)
+		return err
+	default:
+		_, err := e.Apply(env)
+		return err
+	}
 }
 
 // QueryPlannedActions returns all pending queued actions formatted for Desktop/WebUI/TUI (PT-29).

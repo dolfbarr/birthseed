@@ -172,3 +172,120 @@ func TestV250WasmDemoBridgeHelloChallengeAndCap(t *testing.T) {
 		}
 	}
 }
+
+func TestV322QA35WasmDemoCapAllThreeBypassRPCs(t *testing.T) {
+	ctx := context.Background()
+
+	resolveIfNeeded := func(b *DemoBridge, step int) {
+		bundle := callRPC(t, b, "query.workstation_bundle", map[string]any{"lang": "en", "markets_limit": 2})
+		if bundle.Error != nil {
+			return
+		}
+		var bMap map[string]any
+		if raw, err := json.Marshal(bundle.Result); err == nil {
+			_ = json.Unmarshal(raw, &bMap)
+		}
+		if intrs, ok := bMap["interrupts"].([]any); ok && len(intrs) > 0 {
+			if first, ok := intrs[0].(map[string]any); ok {
+				intrID, _ := first["id"].(string)
+				if choices, ok := first["choices"].([]any); ok && len(choices) > 0 {
+					if c0, ok := choices[0].(map[string]any); ok {
+						choiceID, _ := c0["id"].(string)
+						if intrID != "" && choiceID != "" {
+							_ = callRPC(t, b, "sim.apply", map[string]any{
+								"type":    "resolve_interrupt",
+								"payload": map[string]any{"interrupt_id": intrID, "choice_id": choiceID},
+							})
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Bypass 1: sim.advance with {cadence: "yearly"} (and "240t" / omitted ticks after yearly cadence).
+	b1, err := NewDemoBridge(ctx, 322351, "en", 5)
+	if err != nil {
+		t.Fatalf("NewDemoBridge b1: %v", err)
+	}
+	for i := 0; i < 10 && b1.CurrentTick() < 5; i++ {
+		adv := callRPC(t, b1, "sim.advance", map[string]any{"cadence": "yearly"})
+		if adv.Error != nil {
+			t.Fatalf("yearly advance %d failed: %+v", i, adv.Error)
+		}
+		resolveIfNeeded(b1, i)
+	}
+	if b1.CurrentTick() > 5 {
+		t.Fatalf("QA-35 bypass #1: sim.advance({cadence: yearly}) exceeded maxTicks=5: got %d", b1.CurrentTick())
+	}
+	if b1.CurrentTick() == 5 {
+		capped := callRPC(t, b1, "sim.advance", map[string]any{"cadence": "yearly"})
+		if capped.Error == nil || capped.Error.Code != CodeDemoCapReached {
+			t.Fatalf("expected CodeDemoCapReached on yearly advance at cap, got %+v", capped.Error)
+		}
+	}
+
+	// Also verify custom "<N>t" cadence and omitted ticks after set_cadence("yearly") clamp cleanly.
+	b1b, err := NewDemoBridge(ctx, 322352, "en", 4)
+	if err != nil {
+		t.Fatalf("NewDemoBridge b1b: %v", err)
+	}
+	_ = callRPC(t, b1b, "sim.apply", map[string]any{"type": "set_cadence", "payload": map[string]any{"cadence": "12m"}})
+	for i := 0; i < 8 && b1b.CurrentTick() < 4; i++ {
+		adv := callRPC(t, b1b, "sim.advance", map[string]any{})
+		if adv.Error != nil {
+			t.Fatalf("default-cadence advance %d failed: %+v", i, adv.Error)
+		}
+		resolveIfNeeded(b1b, i)
+	}
+	if b1b.CurrentTick() > 4 {
+		t.Fatalf("QA-35 bypass #1b: omitted-ticks yearly cadence exceeded maxTicks=4: got %d", b1b.CurrentTick())
+	}
+
+	// Bypass 2: sim.step_until_boundary with huge max_ticks (or omitted default 24).
+	b2, err := NewDemoBridge(ctx, 322353, "en", 5)
+	if err != nil {
+		t.Fatalf("NewDemoBridge b2: %v", err)
+	}
+	for i := 0; i < 10 && b2.CurrentTick() < 5; i++ {
+		st := callRPC(t, b2, "sim.step_until_boundary", map[string]any{"max_ticks": 120})
+		if st.Error != nil {
+			t.Fatalf("step_until_boundary %d failed: %+v", i, st.Error)
+		}
+		resolveIfNeeded(b2, i)
+	}
+	if b2.CurrentTick() > 5 {
+		t.Fatalf("QA-35 bypass #2: sim.step_until_boundary exceeded maxTicks=5: got %d", b2.CurrentTick())
+	}
+	if b2.CurrentTick() == 5 {
+		capped := callRPC(t, b2, "sim.step_until_boundary", map[string]any{})
+		if capped.Error == nil || capped.Error.Code != CodeDemoCapReached {
+			t.Fatalf("expected CodeDemoCapReached on step_until_boundary at cap, got %+v", capped.Error)
+		}
+	}
+
+	// Bypass 3: timeline.evolved_world with target_year > DemoMaxTicks or at cap.
+	b3, err := NewDemoBridge(ctx, 322354, "en", DemoMaxTicks)
+	if err != nil {
+		t.Fatalf("NewDemoBridge b3: %v", err)
+	}
+	ev2070 := callRPC(t, b3, "timeline.evolved_world", map[string]any{"target_year": 2070})
+	if ev2070.Error == nil || ev2070.Error.Code != CodeDemoCapReached {
+		t.Fatalf("QA-35 bypass #3: timeline.evolved_world(2070) must return CodeDemoCapReached, got %+v", ev2070.Error)
+	}
+	if b3.CurrentTick() != 0 {
+		t.Fatalf("rejected timeline.evolved_world(2070) mutated tick to %d", b3.CurrentTick())
+	}
+	evFromTick := callRPC(t, b3, "timeline.evolved_world", map[string]any{"from_tick": 121})
+	if evFromTick.Error == nil || evFromTick.Error.Code != CodeDemoCapReached {
+		t.Fatalf("QA-35 bypass #3b: timeline.evolved_world(from_tick=121) must return CodeDemoCapReached, got %+v", evFromTick.Error)
+	}
+
+	// And once at cap, even bare timeline.evolved_world({}) must return CodeDemoCapReached.
+	if b2.CurrentTick() == 5 {
+		evAtCap := callRPC(t, b2, "timeline.evolved_world", map[string]any{})
+		if evAtCap.Error == nil || evAtCap.Error.Code != CodeDemoCapReached {
+			t.Fatalf("QA-35 bypass #3c: timeline.evolved_world at cap must return CodeDemoCapReached, got %+v", evAtCap.Error)
+		}
+	}
+}

@@ -86,7 +86,7 @@ func (s *Server) handlePresetsSaveLocked(params json.RawMessage) (any, *wire.RPC
 	req.Name = strings.TrimSpace(req.Name)
 	req.ID = strings.TrimSpace(req.ID)
 	if req.Name == "" {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "preset name is required"}, nil
+		return nil, s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.preset_name_required", nil), nil
 	}
 	if rs := []rune(req.Name); len(rs) > 48 {
 		req.Name = string(rs[:48])
@@ -123,7 +123,7 @@ func (s *Server) handlePresetsDeleteLocked(params json.RawMessage) (any, *wire.R
 	}
 	id := strings.TrimSpace(req.ID)
 	if id == "" {
-		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "preset id is required"}, nil
+		return nil, s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.preset_id_required", nil), nil
 	}
 	list := s.loadPresetsLocked()
 	next := make([]wire.CharacterPresetDTO, 0, len(list))

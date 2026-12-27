@@ -98,6 +98,7 @@ func TestV212MigrationV3ToV4ToV5AndHoFIndexes(t *testing.T) {
 		`DROP INDEX IF EXISTS idx_command_log_idempotency;`,
 		`ALTER TABLE command_log DROP COLUMN idempotency_key;`,
 		`ALTER TABLE command_log DROP COLUMN result_json;`,
+		`ALTER TABLE timelines DROP COLUMN launch_options_json;`,
 		`DELETE FROM schema_meta WHERE version > 3;`,
 	} {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
