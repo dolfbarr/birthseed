@@ -9,6 +9,64 @@
 @source "../storybook/stories";
 @import "./tailwind.theme.css";
 
+/* Wave 4.6-0: Zero-Bracket State Custom Variants & Atomic Utility Primitives (ADR-0007) */
+@custom-variant is-active (&.active, &.is-active, &.seg-active);
+@custom-variant is-toggled (&.active-toggle);
+@custom-variant is-saved (&.is-saved);
+@custom-variant is-fast-fwd (&.is-fast-forwarding);
+@custom-variant is-autopilot (&.is-autopilot-active);
+@custom-variant is-prison (&.is-prison);
+@custom-variant is-visible (&.is-visible);
+@custom-variant is-panning (&.is-panning);
+@custom-variant is-locked (&.is-locked, &.cmd-locked);
+@custom-variant is-selected (&.selected, &.is-selected, &.selected-row);
+@custom-variant is-unread (&.unread);
+@custom-variant is-deceased (&.is-deceased);
+@custom-variant is-self (&.is-self);
+@custom-variant is-unlocked (&.unlocked);
+@custom-variant is-starred (&.starred);
+@custom-variant is-on (&.on);
+@custom-variant is-disabled (&:disabled, &.is-disabled);
+@custom-variant is-ok (&.is-ok);
+@custom-variant is-err (&.is-err);
+@custom-variant has-checked (&:has(input:checked));
+
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility bg-shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+}
+
+@utility ico-align {
+  vertical-align: var(--offset-ico-baseline);
+}
+
+@utility ico-xs-align {
+  vertical-align: var(--offset-ico-xs-baseline);
+}
+
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility shadow-modal {
+  box-shadow: var(--shadow-modal);
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 /* Custom 6px Pill Scrollbars (Stitch Editorial Standard) */

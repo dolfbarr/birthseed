@@ -501,28 +501,36 @@ function scanStylesCss(stylesPath) {
 // --- CI Gate 1: Bidirectional HTML/JS <-> styles.css Class Integrity + icons.svg Symbol Check ---
 
 function extractCssDefinedClasses(stylesSrc) {
-  // Strip comments and parse rule selectors cleanly (including nested @media / @container / @supports blocks)
+  // Strip comments and parse rule selectors cleanly (including nested @layer / @media / @container / @supports blocks)
   const noComments = stylesSrc.replace(/\/\*[\s\S]*?\*\//g, '');
   const defined = new Set();
-  const blockStack = []; // 'at' for @media/@supports/@container, 'rule' for normal rule blocks
+  const utilityClasses = new Set();
+  const blockStack = []; // 'at', 'layer-utilities', or 'rule'
   let buf = '';
 
   for (let i = 0; i < noComments.length; i++) {
     const ch = noComments[i];
     if (ch === '{') {
       const header = buf.trim();
-      if (/^@(?:media|supports|container)\b/.test(header)) {
+      if (/^@layer\s+utilities\b/.test(header)) {
+        blockStack.push('layer-utilities');
+      } else if (/^@layer\s+(?:base|components)\b/.test(header)) {
+        blockStack.push('at');
+      } else if (/^@(?:media|supports|container)\b/.test(header)) {
         blockStack.push('at');
       } else if (header.startsWith('@')) {
         blockStack.push('rule');
       } else {
         const insideRule = blockStack.includes('rule');
+        const inUtilities = blockStack.includes('layer-utilities');
         if (!insideRule) {
           const selClean = header.replace(/\[[^\]]*\]/g, '');
-          const clsRe = /\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g;
+          const clsRe = /\.((?:\\.|[a-zA-Z0-9_-])+)/g;
           let m;
           while ((m = clsRe.exec(selClean)) !== null) {
-            defined.add(m[1]);
+            const unescaped = m[1].replace(/\\(.)/g, '$1');
+            defined.add(unescaped);
+            if (inUtilities) utilityClasses.add(unescaped);
           }
         }
         blockStack.push('rule');
@@ -537,7 +545,7 @@ function extractCssDefinedClasses(stylesSrc) {
       buf += ch;
     }
   }
-  return defined;
+  return { defined, utilityClasses };
 }
 
 function walkSourceFiles(dir) {
@@ -557,7 +565,7 @@ function walkSourceFiles(dir) {
 
 function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, srcDir) {
   const stylesSrc = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf8') : '';
-  const definedClasses = extractCssDefinedClasses(stylesSrc);
+  const { defined: definedClasses, utilityClasses } = extractCssDefinedClasses(stylesSrc);
 
   // Extract defined symbols from icons.svg
   const definedIcons = new Set();
@@ -686,14 +694,137 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, srcDir) {
   // Also scan raw full file text for any defined class token (handles dynamic template patterns like `tone-${x}`, `chron-${y}`, `cat-${z}`, `seg-${i}`, `desktop-os-${os}`, `is-${s}`, `rhythm-c-${i}`)
   const allAssetText = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 
-  // Known semantic / SVG / structural hook classes that intentionally carry no dedicated CSS rule or are matched via JS/test/SVG hooks
+  // Known semantic / SVG / structural Tier C empty marker hook classes (ADR-0007) that intentionally
+  // carry no dedicated CSS rule or are matched via JS runtime hooks, Playwright E2E, unit tests, or SVG layers.
   const ALLOWED_HOOK_CLASSES = new Set([
+    // State, toggle & lifecycle hooks
     'hidden', 'active', 'is-active', 'is-open', 'is-visible', 'is-empty', 'is-saved', 'is-selected',
+    'is-loading', 'is-fast-forwarding', 'is-autopilot-active', 'is-prison', 'is-panning', 'is-locked',
+    'is-disabled', 'is-ok', 'is-err', 'is-electron-desktop', 'is-self', 'is-deceased', 'is-lived', 'is-visited',
+    'active-toggle', 'seg-active', 'selected', 'selected-row', 'unread', 'unlocked', 'starred', 'on',
+    'has-overflow-left', 'has-overflow-right', 'tutorial-highlight',
+    // Typography, icon & semantic tone markers
     'ico', 'ico-xs', 'ico-sm', 'ico-lg', 'num', 'bold', 'muted', 'pos', 'neg', 'warn', 'accent',
-    'healthy', 'caution', 'critical', 'secondary',
-    'center-panel', 'focus-pill',
-    'ftree-edges', 'ftree-labels', 'ftree-nodes-layer', 'ftree-node-rect', 'ftree-node-title', 'is-self', 'is-deceased',
-    'map-countries-layer', 'map-micros-layer', 'map-alerts-layer', 'map-arcs-layer', 'map-origin-pin', 'map-current-pin', 'is-lived', 'is-visited',
+    'healthy', 'caution', 'critical', 'secondary', 'small-note', 'meta-inline', 'entity-name',
+    'meta-line', 'section-title', 'card-title', 'side-card-title', 'divider-top',
+    // Workstation shell, chrome, navigation & footer markers
+    'topbar', 'topbar-group', 'topbar-brand', 'topbar-transport', 'topbar-controls', 'topbar-vdiv',
+    'topbar-win-controls', 'desktop-win-btn', 'desktop-win-close', 'hud-identity', 'hud-name',
+    'hud-sep', 'hud-sub', 'hud-date-chip', 'autopilot-chip', 'status-dot',
+    'workstation', 'pane', 'pane-left', 'pane-right', 'pane-center', 'pane-scroll',
+    'center-panel', 'center-scroll', 'center-header', 'center-tabs', 'center-tab',
+    'minimized-decision-banner', 'min-dec-left', 'regime-banner', 'regime-banner-left',
+    'sub-nav-wrap', 'sub-nav', 'sub-nav-scroll', 'sub-nav-scroll-left', 'sub-nav-scroll-right',
+    'sub-nav-inline', 'sub-pill', 'filter-pill',
+    'bottombar', 'footer-shortcuts', 'footer-shortcut-btn', 'keycap', 'footer-ver',
+    'bottombar-right', 'footer-btn-group', 'footer-pill-btn', 'notif-badge', 'secrets-count-badge',
+    // Cards, layout grids, KPIs & sidebar markers
+    'panel-body-stack', 'card', 'side-card', 'sub-card', 'selected-card', 'spotlight-card',
+    'discover-card', 'discover-card-copy', 'section-header-row', 'action-row', 'chip-row',
+    'compact-list', 'trade-ticket', 'conscription-card', 'detention-card', 'otd-card',
+    'branch-row', 'studio-adv-details', 'studio-adv-summary', 'life-card-preview', 'sfc-audit-bar',
+    'tax-drawer-well', 'ballot-list', 'ballot-radio-card', 'priority-select-card',
+    'planned-queue-item', 'planned-queue-copy', 'auto-invest-summary', 'contact-card',
+    'pack-row', 'replay-report',
+    'kpi-strip', 'kpi-strip-4', 'kpi-box', 'kpi-lbl', 'kpi-val', 'kpi-val-text', 'kpi-sub', 'kpi-sub-text',
+    'finance-head-row', 'finance-tiles-2', 'kpi-well', 'kpi-well-lbl', 'kpi-well-val',
+    'finance-mini-row', 'cf-net-val', 'finance-spark-head',
+    'dossier-head-row', 'dossier-portrait', 'portrait-svg', 'dossier-head-text',
+    'dossier-name-row', 'dossier-origin-row',
+    'card-grid-2', 'card-grid-3', 'card-grid-4', 'kv-grid-2', 'kv-block', 'kv-row',
+    'kv-lbl-with-tip', 'trait-tip-chip', 'edu-studio-grid', 'edu-summary-bar',
+    'studio-card-grid', 'studio-tile', 'acq-card-grid', 'acq-card', 'tools-grid',
+    'relocate-city-grid', 'relocate-city-card', 'city-compare-grid', 'health-plan-row', 'health-plan-name',
+    // Controls, buttons, pills, forms, modals, popovers & toasts markers
+    'cmd-btn', 'cmd-btn-label', 'cmd-primary', 'cmd-ghost', 'cmd-danger', 'cmd-compact',
+    'cmd-locked', 'cmd-save-cta', 'icon-only', 'link-btn', 'tip-btn', 'btn-seg', 'seg-btn',
+    'seg-div', 'horizon-bar', 'pill', 'badge', 'pill-trunc', 'pill-trunc-text', 'pill-wrap',
+    'pill-subtle', 'pill-accent', 'pill-crit', 'unlock-dot', 'typo-code-badge', 'legal-pill',
+    'focus-pill', 'focus-grid', 'focus-card-btn', 'focus-card-wide', 'focus-lbl', 'focus-hint-caption',
+    'text-input', 'compact-select', 'select-input', 'code-input', 'note-textarea',
+    'field-label', 'field-label-inline', 'form-row', 'form-stack', 'schema-field',
+    'schema-form', 'schema-field-inline', 'radio-card-grid', 'radio-card',
+    'preview-box', 'preview-card', 'preview-ok', 'preview-blocked',
+    'dropdown-wrap', 'dropdown-menu', 'dropdown-item', 'search-field-wrap', 'search-field-ico',
+    'modal-dialog', 'modal-narrow', 'settings-dialog', 'vitals-dialog', 'actions-dialog',
+    'saveload-dialog', 'launch-dialog', 'death-dialog', 'interrupt-dialog',
+    'modal-frame', 'modal-head', 'modal-title-text', 'modal-body', 'modal-foot',
+    'modal-footer-inline', 'modal-footer-split', 'modal-btn-end', 'modal-btn-row',
+    'modal-inline-error', 'modal-split', 'settings-tabs', 'settings-tab',
+    'settings-scroll-body', 'settings-pane',
+    'interrupt-modal-title-group', 'interrupt-body', 'interrupt-choices-col',
+    'intr-choice-btn', 'intr-choice-left', 'intr-autoresume-slot',
+    'actions-modal-body', 'actions-sticky-controls', 'actions-search-bar', 'actions-search-input',
+    'actions-cat-tabs', 'cmd-list', 'cmd-item', 'cmd-item-row', 'cmd-item-copy',
+    'cmd-item-title', 'cmd-item-meta', 'cmd-detail',
+    'toast-stack', 'modal-toast-host', 'toast-chip', 'toast-err', 'toast-milestone', 'toast-close',
+    'info-popover', 'info-popover-title', 'info-popover-sec', 'info-popover-lbl',
+    'footer-popover', 'footer-popover-head', 'footer-popover-body', 'proc-row',
+    'notif-drawer', 'notif-filter-row', 'notif-item', 'sev-error', 'sev-warning',
+    'sev-milestone', 'sev-opportunity', 'notif-opp-actions',
+    // Vitals, bonds, chronicle, book, tables, viz, atlas, ftree, launch, main-menu & legacy markers
+    'meter-4', 'meter-seg', 'vitals-stack', 'vital-meta-strip', 'vital-row', 'vital-head-row',
+    'vital-lbl', 'vital-lbl-txt', 'vital-val', 'vital-row-clickable', 'vital-rems',
+    'driver-line', 'driver-line-txt', 'stat-bar-row', 'bar-track', 'bar-track-eq',
+    'bar-track-cap', 'bar-fill', 'vitals-eq-tick', 'vitals-stress-hero', 'vitals-eq-bar-wrap',
+    'vitals-stress-track', 'vitals-eq-box', 'vitals-eq-layer', 'vitals-eq-layer-highlight',
+    'bonds-list', 'bond-row', 'bond-left', 'bond-copy', 'bond-name', 'bond-sub', 'bond-score',
+    'coalition-bar', 'coalition-seg', 'heir-split-bar', 'heir-split-seg',
+    'seg-chart-1', 'seg-chart-2', 'seg-chart-3', 'seg-chart-4', 'seg-chart-5', 'seg-chart-6',
+    'memoir-controls', 'memoir-controls-left', 'book-article', 'book-meta', 'book-headline',
+    'book-prose', 'book-prose-good', 'book-prose-bad', 'book-prose-note', 'book-prose-bridge',
+    'book-milestone', 'book-milestones-wrap', 'book-stats-strip', 'book-stat-chip',
+    'book-stat-lbl', 'book-stat-val',
+    'chron-toolbar', 'chron-search-input', 'chron-cat-pills', 'chronicle-list',
+    'chron-year-divider', 'chron-year-pill', 'chron-year-line', 'chron-year-ms-badge',
+    'chron-row', 'chron-row-note', 'chron-imp-routine', 'chron-imp-notable', 'chron-imp-milestone',
+    'chron-sent-positive', 'chron-sent-negative', 'chron-sent-warning', 'chron-sent-neutral',
+    'chron-card-body', 'chron-meta-line', 'chron-date', 'chron-sep', 'chron-cat-lbl',
+    'chron-headline', 'chron-cause', 'chron-scroll-sentinel', 'chron-star-btn',
+    'data-table-wrap', 'data-table', 'mkt-table', 'mkt-inst-cell', 'mkt-ticker-badge',
+    'mkt-inst-name', 'mkt-mini-spark',
+    'skeleton-stack', 'skeleton-kpi-grid', 'skeleton-kpi', 'skeleton-card', 'skeleton-map-box',
+    'skeleton-line', 'sk-h-lg', 'sk-w-35', 'sk-w-45', 'sk-w-50', 'sk-w-60', 'sk-w-65',
+    'sk-w-70', 'sk-w-75', 'sk-w-80', 'sk-w-85', 'sk-w-90', 'sk-w-95', 'sk-w-100',
+    'svg-chart-wrap', 'spark-svg', 'spark-axis-row', 'viz-box', 'viz-svg-full', 'viz-svg-dag',
+    'world-atlas-grid', 'world-atlas-grid-table', 'world-atlas-map-card', 'world-atlas-inspector',
+    'inspector-metrics', 'map-atlas-box', 'map-toolbar', 'map-region-pills', 'map-zoom-controls',
+    'map-reg-btn', 'map-zoom-btn', 'map-impact-banner', 'map-stage', 'map-hover-pill',
+    'map-docked-legend', 'viz-svg-map', 'map-ocean', 'map-country', 'map-micro', 'map-alert-marker',
+    'map-countries-layer', 'map-micros-layer', 'map-alerts-layer', 'map-arcs-layer',
+    'map-origin-pin', 'map-current-pin', 'world-passport-strip', 'world-passport-strip-title',
+    'world-passport-item', 'world-table-filters', 'svg-legend-row', 'leg-item', 'leg-dot',
+    'leg-dot-pos', 'leg-dot-chart2', 'leg-dot-neg', 'leg-dot-accent', 'leg-dot-warn', 'leg-dot-alert',
+    'waterfall-list', 'wf-row', 'wf-lbl', 'wf-track', 'wf-bar', 'wf-val',
+    'donut-layout', 'donut-svg-box', 'donut-svg', 'donut-legend', 'donut-leg-row',
+    'donut-leg-lbl', 'donut-zero-footnote',
+    'sankey-wrap', 'sankey-svg', 'sankey-node-lbl', 'sankey-node-val', 'sankey-num',
+    'ftree-wrap', 'ftree-toolbar', 'ftree-viewport', 'ftree-svg', 'ftree-svg-node',
+    'ftree-band-bg', 'ftree-band-hdr', 'ftree-gen-lbl', 'ftree-marriage-line',
+    'ftree-branch-line', 'ftree-ex-line', 'ftree-edges', 'ftree-labels',
+    'ftree-nodes-layer', 'ftree-node-rect', 'ftree-node-title',
+    'launch-studio-body', 'launch-main-col', 'launch-mode-tabs', 'launch-card',
+    'launch-weekly-strip', 'launch-code-field', 'launch-seed-field', 'launch-search-row',
+    'launch-region-grid', 'launch-region-card', 'launch-scenario-card', 'launch-scenario-list',
+    'launch-table-scroll', 'launch-controls-grid', 'studio-preview-bar', 'studio-portrait-box',
+    'studio-preview-meta', 'studio-preview-head', 'studio-action-grid', 'studio-preset-row',
+    'studio-preset-select', 'studio-preset-input', 'studio-name-grid', 'studio-input-dice',
+    'studio-attrs-box', 'studio-mode-select', 'studio-sliders-grid',
+    'tutorial-overlay', 'tutorial-card', 'tutorial-card-head', 'tutorial-card-body',
+    'tutorial-card-actions', 'coaching-tip', 'trophy-grid', 'trophy-card',
+    'ach-ring-card', 'ach-ring-svg', 'ach-ring-copy', 'ach-ring-foot',
+    'typology-layout', 'emblem-box', 'emblem-24', 'typology-axes-col', 'axis-bar-block',
+    'axis-track', 'axis-center', 'axis-dot', 'bt-pairs-list', 'bt-pair-row',
+    'bt-pair-btns', 'bt-opt', 'village-diorama-wrap', 'village-svg', 'village-plot',
+    'moodlet-strip', 'rhythm-40-strip', 'rhythm-cell', 'rhythm-cell-empty', 'rhythm-grid', 'rhythm-row',
+    'main-menu-overlay', 'main-menu-shell', 'main-menu-left', 'main-menu-top-stack',
+    'main-menu-brand', 'main-menu-wordmark', 'main-menu-continue-card', 'main-menu-resume-meta',
+    'main-menu-resume-name', 'main-menu-continue-btn', 'main-menu-right',
+    'main-menu-showcase-grid', 'main-menu-showcase-card', 'main-menu-serif-title',
+    'main-menu-legacy-row', 'main-menu-saves-card', 'main-menu-save-copy',
+    'main-menu-nav', 'main-menu-nav-btn', 'main-menu-nav-copy', 'main-menu-foot',
+    'saveload-controls', 'save-card', 'save-card-grid',
+    'u-pointer', 'u-center', 'u-mw-96', 'u-mw-180', 'u-mw-340', 'u-flex-between', 'u-dot-mr',
   ]);
 
   const undefinedHtmlJsClasses = [];
@@ -708,6 +839,7 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, srcDir) {
 
   const deadCssClasses = [];
   for (const cls of [...definedClasses].sort()) {
+    if (utilityClasses.has(cls)) continue;
     if (referencedClasses.has(cls)) continue;
     // Check if class appears anywhere in HTML/JS text (handles dynamic constructions like `chron-tone-${t}`, `desktop-os-${os}`, `rhythm-seg-${i}`)
     if (allAssetText.includes(cls)) continue;

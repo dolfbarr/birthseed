@@ -19,7 +19,7 @@ module.exports = {
       comment:
         'WebUI base/primitive modules must remain leaf/foundation layers and never import panels, actions, renderers, or main.ts.',
       from: {
-        path: '(?:^|/)internal/webui/src/(state|format|rpc|i18n_ui|ui_kit|audio_engine|tutorial|shortcuts_registry)\\.ts$',
+        path: '(?:^|/)internal/webui/src/(state|format|rpc|i18n_ui|ui_kit|tw_classes|audio_engine|tutorial|shortcuts_registry)\\.ts$',
       },
       to: {
         path: '(?:^|/)internal/webui/src/(panels/|actions/|actions\\.ts$|render_.*\\.ts$|main\\.ts$)',

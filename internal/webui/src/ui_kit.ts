@@ -3,6 +3,38 @@
 
 import { esc, setButtonLoading, type ButtonLike } from './format.js';
 import { state } from './state.js';
+import { cx } from './tw_classes.js';
+/** @testExport */
+export {
+  cx,
+  TW,
+  btnClass,
+  pillClass,
+  chronRowClass,
+  barFillClass,
+  toastChipClass,
+  notifItemClass,
+  calloutClass,
+  modalSizeClass,
+} from './tw_classes.js';
+/** @testExport */
+export type {
+  ClassPart,
+  TWKey,
+  BtnVariant,
+  BtnClassOptions,
+  PillTone,
+  PillClassOptions,
+  ChronSentiment,
+  ChronImportance,
+  ChronRowClassOptions,
+  BarFillTone,
+  ToastChipKind,
+  NotifSeverity,
+  NotifItemClassOptions,
+  CalloutTone,
+  ModalSizePreset,
+} from './tw_classes.js';
 import type {
   ActionPreviewLike,
   AvailabilityEntry,
@@ -303,7 +335,7 @@ export function lockedAction({
     ? `${lbl} · ${sr}`
     : (lbl || sr || (ru ? 'Недоступно' : 'Unavailable'));
   const fullTip = resolveText(reason || sr || lbl, visible);
-  const cls = ['cmd-locked', className].filter(Boolean).join(' ');
+  const cls = cx('cmd-locked', className);
   return button({
     label: visible,
     variant: 'secondary',

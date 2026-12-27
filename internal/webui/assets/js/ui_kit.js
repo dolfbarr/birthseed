@@ -1,5 +1,6 @@
 import { esc, setButtonLoading } from './format.js';
 import { state } from './state.js';
+import { TW, barFillClass, btnClass, calloutClass, chronRowClass, cx, cx as cx$1, modalSizeClass, notifItemClass, pillClass, toastChipClass } from './tw_classes.js';
 // internal/webui/src/ui_kit.ts
 function isRussianDoc() {
 	return typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru';
@@ -97,7 +98,7 @@ export function lockedAction({ label = '', reason = '', shortReason = '', iconId
 		iconId,
 		disabled: true,
 		title: resolveText(reason || sr || lbl, visible),
-		className: ['cmd-locked', className].filter(Boolean).join(' '),
+		className: cx$1('cmd-locked', className),
 		attrs
 	});
 }
@@ -629,3 +630,4 @@ export function bindInfoPopovers(langProvider = () => 'en') {
 		}
 	}, true);
 }
+export { TW, barFillClass, btnClass, calloutClass, chronRowClass, cx, modalSizeClass, notifItemClass, pillClass, toastChipClass };
