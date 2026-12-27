@@ -1088,12 +1088,13 @@ export function humanizeEnum(raw) {
       'ui.cmd_cat.', 'ui.payment_rail.',
     ];
     for (const p of prefixes) {
-      if (state.localeCatalog[p + s]) return state.localeCatalog[p + s];
+      if (Object.hasOwn(state.localeCatalog, p + s)) return state.localeCatalog[p + s];
     }
-    if (state.localeCatalog[s]) return state.localeCatalog[s];
+    if (Object.hasOwn(state.localeCatalog, s)) return state.localeCatalog[s];
   }
   const clean = s.replace(/^modern:[a-z]+:/, '');
-  const fb = (ENUM_FALLBACKS[lang] && ENUM_FALLBACKS[lang][clean]) || (ENUM_FALLBACKS.en && ENUM_FALLBACKS.en[clean]);
+  const fb = (ENUM_FALLBACKS[lang] && Object.hasOwn(ENUM_FALLBACKS[lang], clean) && ENUM_FALLBACKS[lang][clean]) ||
+    (ENUM_FALLBACKS.en && Object.hasOwn(ENUM_FALLBACKS.en, clean) && ENUM_FALLBACKS.en[clean]);
   if (fb) return fb;
   return clean.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
 }
