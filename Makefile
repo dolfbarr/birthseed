@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-desktop-sidecar package-desktop-linux verify-desktop-package run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -107,6 +107,19 @@ ingest:
 
 packaging-dry-run:
 	bash packaging/dry_run.sh
+
+build-desktop-sidecar:
+	@mkdir -p desktop/electron/resources/bin
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="$(LDFLAGS)" -o desktop/electron/resources/bin/birthseed ./cmd/birthseed
+	chmod +x desktop/electron/resources/bin/birthseed
+
+package-desktop-linux: build-desktop-sidecar
+	pnpm --dir desktop/electron run build
+	pnpm --dir desktop/electron exec electron-builder --linux AppImage --x64 --publish never
+	node scripts/verify_desktop_package.mjs --release-dir=desktop/electron/release
+
+verify-desktop-package:
+	node scripts/verify_desktop_package.mjs --release-dir=desktop/electron/release
 
 check: lint determinism cover
 

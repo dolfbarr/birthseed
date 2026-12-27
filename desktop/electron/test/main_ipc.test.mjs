@@ -31,6 +31,10 @@ function loadMainWithMockElectron(tempDir) {
   let lastPrintSessionPolicy = null;
   let zoomFactor = 1.0;
   let loadedUrls = [];
+  let executeJsResult = true;
+  const exitCodes = [];
+  let quitCalls = 0;
+  let releasedLocks = 0;
   const sentMessages = [];
   const poppedMenus = [];
   const createdWindows = [];
@@ -77,6 +81,7 @@ function loadMainWithMockElectron(tempDir) {
         setZoomFactor: (z) => {
           zoomFactor = z;
         },
+        executeJavaScript: async () => executeJsResult,
         printToPDF: async () => Buffer.from('%PDF-1.4\n%%EOF\n'),
       };
     }
@@ -187,14 +192,21 @@ function loadMainWithMockElectron(tempDir) {
       getPath: (name) => join(tempDir, name),
       getLocale: () => 'en-US',
       requestSingleInstanceLock: () => true,
+      releaseSingleInstanceLock: () => {
+        releasedLocks += 1;
+      },
       whenReady: async () => {},
       on: (ev, fn) => {
         const list = appListeners.get(ev) ?? [];
         list.push(fn);
         appListeners.set(ev, list);
       },
-      quit: () => {},
-      exit: () => {},
+      quit: () => {
+        quitCalls += 1;
+      },
+      exit: (code) => {
+        exitCodes.push(code);
+      },
     },
     BrowserWindow: MockBrowserWindow,
     dialog: {
@@ -282,6 +294,9 @@ function loadMainWithMockElectron(tempDir) {
     setPdfDialogResult: (r) => {
       pdfDialogResult = r;
     },
+    setExecuteJsResult: (v) => {
+      executeJsResult = v;
+    },
     getState: () => ({
       isMax,
       winClosed,
@@ -291,6 +306,9 @@ function loadMainWithMockElectron(tempDir) {
       winShown,
       zoomFactor,
       loadedUrls,
+      exitCodes,
+      quitCalls,
+      releasedLocks,
       sentMessages,
       poppedMenus,
       createdWindows,
@@ -659,5 +677,94 @@ test('steam.ts activates when optional steamworks.js module is available', () =>
     else delete process.env.BIRTHSEED_STEAM;
     if (prevAppId !== undefined) process.env.STEAM_APP_ID = prevAppId;
     else delete process.env.STEAM_APP_ID;
+  }
+});
+
+test('handleFatalBootError always exits non-zero and releases single-instance lock even when sidecar is null', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'birthseed-fatal-boot-'));
+  const prevSmoke = process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
+  delete process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
+  let env;
+  try {
+    env = loadMainWithMockElectron(tmp);
+    await env.mod.handleFatalBootError(new Error('Birthseed sidecar binary not found'));
+    assert.deepEqual(env.getState().exitCodes, [1], 'must call app.exit(1) even when sidecar was never created');
+    assert.equal(env.getState().releasedLocks, 1, 'must release single-instance lock so retries are not blocked');
+    assert.equal(env.errorBoxes.length, 1, 'interactive mode shows fatal startup dialog');
+
+    process.env.BIRTHSEED_SMOKE_EXIT_ON_READY = '1';
+    await env.mod.handleFatalBootError('plain string failure');
+    assert.deepEqual(env.getState().exitCodes, [1, 1], 'smoke mode also exits with code 1');
+    assert.equal(env.errorBoxes.length, 1, 'smoke mode must not block on modal dialog.showErrorBox');
+  } finally {
+    if (prevSmoke !== undefined) process.env.BIRTHSEED_SMOKE_EXIT_ON_READY = prevSmoke;
+    else delete process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('boot smoke exit mode verifies #hud-identity, prints smoke JSON, and quits cleanly without showing window', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'birthseed-smoke-boot-'));
+  const fakeScript = join(tmp, process.platform === 'win32' ? 'fake.cmd' : 'fake.sh');
+  if (process.platform === 'win32') {
+    writeFileSync(
+      fakeScript,
+      '@echo off\r\necho {"ready":true,"mode":"web","addr":"127.0.0.1:45124","http_url":"http://127.0.0.1:45124/","ws_url":"ws://127.0.0.1:45124/ws","sim_version":"3.2.0","wire_version":1}\r\nping -n 30 127.0.0.1 >NUL\r\n',
+      'utf8',
+    );
+  } else {
+    writeFileSync(
+      fakeScript,
+      '#!/usr/bin/env sh\nprintf \'{"ready":true,"mode":"web","addr":"127.0.0.1:45124","http_url":"http://127.0.0.1:45124/","ws_url":"ws://127.0.0.1:45124/ws","sim_version":"3.2.0","wire_version":1}\\n\'\nexec sleep 30\n',
+      { mode: 0o755 },
+    );
+  }
+
+  const prevBin = process.env.BIRTHSEED_SIDECAR_BIN;
+  const prevDataDir = process.env.BIRTHSEED_DATA_DIR;
+  const prevSmoke = process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
+  const prevSmokeFile = process.env.BIRTHSEED_SMOKE_RESULT_FILE;
+  const smokeResultPath = join(tmp, 'smoke-result.json');
+  let env;
+  try {
+    process.env.BIRTHSEED_SIDECAR_BIN = fakeScript;
+    process.env.BIRTHSEED_DATA_DIR = join(tmp, 'saves');
+    process.env.BIRTHSEED_SMOKE_EXIT_ON_READY = '1';
+    process.env.BIRTHSEED_SMOKE_RESULT_FILE = smokeResultPath;
+
+    env = loadMainWithMockElectron(tmp);
+    await env.mod.boot();
+    assert.equal(env.getState().quitCalls, 1, 'smoke mode must quit cleanly once renderer loads');
+    const win = env.getState().createdWindows[0];
+    win.emitWin('ready-to-show');
+    assert.equal(env.getState().winShown, false, 'smoke mode must not flash window on screen');
+    const fileParsed = JSON.parse(readFileSync(smokeResultPath, 'utf8'));
+    assert.equal(fileParsed.smoke_ok, true);
+    assert.equal(fileParsed.sim_version, '3.2.0');
+
+    // Verify smoke-mode renderer failure paths call exit(1) instead of blocking on dialogs
+    win.emitWC('did-fail-load', {}, -105, 'ERR_FAILED', 'http://127.0.0.1:45124/', true);
+    win.emitWC('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.ok(env.getState().exitCodes.includes(1), 'smoke mode renderer errors must exit(1)');
+    assert.equal(env.errorBoxes.length, 0, 'smoke mode renderer errors must not pop blocking dialogs');
+    await env.mod.stopRuntime();
+
+    // Missing #hud-identity must reject boot()
+    const envFail = loadMainWithMockElectron(tmp);
+    envFail.setExecuteJsResult(false);
+    await assert.rejects(() => envFail.mod.boot(), /without #hud-identity shell/);
+    await envFail.mod.stopRuntime();
+  } finally {
+    await env?.mod?.stopRuntime?.();
+    if (prevBin !== undefined) process.env.BIRTHSEED_SIDECAR_BIN = prevBin;
+    else delete process.env.BIRTHSEED_SIDECAR_BIN;
+    if (prevDataDir !== undefined) process.env.BIRTHSEED_DATA_DIR = prevDataDir;
+    else delete process.env.BIRTHSEED_DATA_DIR;
+    if (prevSmoke !== undefined) process.env.BIRTHSEED_SMOKE_EXIT_ON_READY = prevSmoke;
+    else delete process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
+    if (prevSmokeFile !== undefined) process.env.BIRTHSEED_SMOKE_RESULT_FILE = prevSmokeFile;
+    else delete process.env.BIRTHSEED_SMOKE_RESULT_FILE;
+    rmSync(tmp, { recursive: true, force: true });
   }
 });

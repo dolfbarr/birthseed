@@ -425,6 +425,10 @@ jobs:
           ELECTRON_MAIN_COV_DIR: /tmp/elec-cov-main
         run: |
           BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" xvfb-run -a npm --prefix desktop/electron run test:e2e
+      - name: Package Linux desktop bundle and verify real launchability
+        run: |
+          npm --prefix desktop/electron run pack:linux:dir
+          xvfb-run -a node scripts/verify_desktop_package.mjs --unpacked=desktop/electron/release/linux-unpacked --no-sandbox
       - name: Enforce >= 80% combined WebUI + Electron JS line coverage
         run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/elec-cov-unit --dir=/tmp/elec-cov-e2e --dir=/tmp/elec-cov-main --include-electron --min=80
 

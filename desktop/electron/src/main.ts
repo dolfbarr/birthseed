@@ -67,6 +67,10 @@ let themeListenerInstalled = false;
 
 const allowedPdfTempFiles = new Set<string>();
 
+export function isSmokeExitMode(): boolean {
+  return process.env.BIRTHSEED_SMOKE_EXIT_ON_READY === '1';
+}
+
 export function clampZoomFactor(factor: number): number {
   if (!Number.isFinite(factor)) return 1.0;
   const clamped = Math.min(MAX_ZOOM_FACTOR, Math.max(MIN_ZOOM_FACTOR, factor));
@@ -565,6 +569,10 @@ function attachWindowErgonomics(win: BrowserWindow): void {
     process.stderr.write(
       `Birthseed Desktop did-fail-load (${errorCode}: ${errorDescription}) url=${validatedURL}\n`,
     );
+    if (isSmokeExitMode()) {
+      void handleFatalBootError(new Error(`did-fail-load (${errorCode}: ${errorDescription})`));
+      return;
+    }
     const s = getStrings(currentLang);
     dialog.showErrorBox(
       s.rendererLoadErrorTitle,
@@ -575,6 +583,10 @@ function attachWindowErgonomics(win: BrowserWindow): void {
   win.webContents.on('render-process-gone', (_event, details) => {
     if (details.reason === 'clean-exit') return;
     process.stderr.write(`Birthseed Desktop renderer gone: reason=${details.reason} exitCode=${details.exitCode}\n`);
+    if (isSmokeExitMode()) {
+      void handleFatalBootError(new Error(`render-process-gone (${details.reason})`));
+      return;
+    }
     if (readyEnv && !win.isDestroyed()) {
       void win.loadURL(readyEnv.http_url);
     } else {
@@ -636,6 +648,7 @@ async function createMainWindow(env: ReadyEnvelope): Promise<void> {
   });
 
   win.once('ready-to-show', () => {
+    if (isSmokeExitMode()) return;
     if (bounds.isMaximized) {
       win.maximize();
     }
@@ -649,6 +662,36 @@ async function createMainWindow(env: ReadyEnvelope): Promise<void> {
   });
 
   await win.loadURL(env.http_url);
+
+  if (isSmokeExitMode()) {
+    let rendererReady = true;
+    if (typeof win.webContents.executeJavaScript === 'function') {
+      rendererReady = Boolean(
+        await win.webContents.executeJavaScript(
+          'Boolean(document.querySelector("#hud-identity"))',
+          true,
+        ),
+      );
+    }
+    if (!rendererReady) {
+      throw new Error('Birthseed renderer loaded without #hud-identity shell');
+    }
+    const smokeJson = JSON.stringify({
+      smoke_ok: true,
+      packaged: app.isPackaged,
+      sim_version: env.sim_version,
+      wire_version: env.wire_version,
+      http_url: env.http_url,
+    });
+    if (process.env.BIRTHSEED_SMOKE_RESULT_FILE) {
+      writeFileSync(process.env.BIRTHSEED_SMOKE_RESULT_FILE, `${smokeJson}\n`, {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+    }
+    process.stdout.write(`${smokeJson}\n`);
+    app.quit();
+  }
 }
 
 export async function boot(): Promise<void> {
@@ -750,6 +793,26 @@ export async function stopRuntime(): Promise<void> {
   }
 }
 
+export async function handleFatalBootError(err: unknown): Promise<void> {
+  const msg = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`Birthseed Desktop fatal startup error: ${msg}\n`);
+  if (!isSmokeExitMode()) {
+    const s = getStrings(currentLang);
+    dialog.showErrorBox(s.startupErrorTitle, formatString(s.startupErrorDetail, { detail: msg }));
+  }
+  try {
+    app.releaseSingleInstanceLock?.();
+  } catch {
+    // Ignore if single-instance lock was never acquired
+  }
+  try {
+    await stopRuntime();
+  } catch {
+    // Ignore shutdown errors during fatal exit
+  }
+  app.exit(1);
+}
+
 let isQuitting = false;
 if (process.env.BIRTHSEED_ELECTRON_NO_AUTOBOOT !== '1') {
   app.on('before-quit', (event) => {
@@ -768,10 +831,6 @@ if (process.env.BIRTHSEED_ELECTRON_NO_AUTOBOOT !== '1') {
   });
 
   void boot().catch((err: unknown) => {
-    const msg = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`Birthseed Desktop fatal startup error: ${msg}\n`);
-    const s = getStrings(currentLang);
-    dialog.showErrorBox(s.startupErrorTitle, formatString(s.startupErrorDetail, { detail: msg }));
-    void sidecar?.stop().finally(() => app.exit(1));
+    void handleFatalBootError(err);
   });
 }
