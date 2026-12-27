@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import iconsRaw from '../../../internal/webui/assets/icons.svg?raw';
-import { svgIcon } from '../../../internal/webui/src/ui_kit.js';
+import { svgIcon, TW, cx, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface IconSpriteArgs {
   sizeClass: string;
@@ -43,8 +43,8 @@ export const AllIcons: StoryObj<IconSpriteArgs> = {
     return `
       <div class="sb-stack">
         <div class="sb-row">
-          <span class="pill pill-accent">${list.length} / ${ALL_ICON_IDS.length} symbols</span>
-          <span class="muted small-note mono">svgIcon('i-heart', '${sizeClass}')</span>
+          <span class="${pillClass({ tone: 'accent' })}">${list.length} / ${ALL_ICON_IDS.length} symbols</span>
+          <span class="${cx(TW.muted, TW.smallNote, 'mono')}">svgIcon('i-heart', '${sizeClass}')</span>
         </div>
         <div class="sb-icon-grid">
           ${list
@@ -71,7 +71,7 @@ export const IconSizeScale: StoryObj<IconSpriteArgs> = {
             (cls) => `
             <div class="sb-demo-box" style="display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px">
               ${svgIcon('i-compass', cls)}
-              <span class="mono small-note">.${cls}</span>
+              <span class="${cx('mono', TW.smallNote)}">.${cls}</span>
             </div>`,
           )
           .join('')}

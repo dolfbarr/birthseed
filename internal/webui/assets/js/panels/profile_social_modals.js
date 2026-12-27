@@ -3,6 +3,7 @@ import { esc, formatAge, renderSkeleton } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
 import { rpc } from '../rpc.js';
 import { confirmDialog, infoPopover, lockedAction, renderPreviewSummaryHTML, resolveText, submitModalCommand } from '../ui_kit.js';
+import { TW, barFillClass, btnClass, cx, pillClass } from '../tw_classes.js';
 import { openFamilyPlanningModal } from './profile_kinship.js';
 // internal/webui/src/panels/profile_social_modals.ts
 export function openSocialActionModal(kind, m, partner, onApply) {
@@ -22,53 +23,57 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 		const curMaxAge = Number(dp.max_age || 45);
 		const curRadius = String(dp.search_radius || 'local');
 		const curBio = String(dp.bio_presentation || 'authentic');
+		const datingToggleBtnCls = btnClass({
+			variant: dp.active ? 'secondary' : 'primary',
+			card: true
+		});
 		const datingFootHTML = `
-          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          ${dp.active ? `<button id="btn-dating-boost" class="cmd-btn" type="button">${esc(dp.boost_active ? ru ? 'Стоп буст' : 'Stop Boost' : ru ? 'Буст анкеты' : 'Boost')}</button>` : ''}
-          <button id="btn-dating-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить настройки' : 'Save Profile')}</button>`;
+          <button class="${btnClass()}" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          ${dp.active ? `<button id="btn-dating-boost" class="${btnClass()}" type="button">${esc(dp.boost_active ? ru ? 'Стоп буст' : 'Stop Boost' : ru ? 'Буст анкеты' : 'Boost')}</button>` : ''}
+          <button id="btn-dating-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить настройки' : 'Save Profile')}</button>`;
 		body.innerHTML = `
       <div class="form-stack">
-        <div class="sub-card">
-          <div class="kv-row">
+        <div class="${TW.subCard}">
+          <div class="${TW.kvRow}">
             <div>
-              <div class="bold">${esc(ru ? 'Статус анкеты' : 'Profile Status')}</div>
-              <div class="muted small-note">${esc(dp.active ? ru ? 'Анкета активна и подбирает новые знакомства каждый месяц.' : 'Profile is live and matching new connections monthly.' : ru ? 'Анкета на паузе — новые матчи не приходят.' : 'Profile is paused — no new matches will arrive.')}</div>
+              <div class="${TW.bold}">${esc(ru ? 'Статус анкеты' : 'Profile Status')}</div>
+              <div class="${cx(TW.muted, TW.smallNote)}">${esc(dp.active ? ru ? 'Анкета активна и подбирает новые знакомства каждый месяц.' : 'Profile is live and matching new connections monthly.' : ru ? 'Анкета на паузе — новые матчи не приходят.' : 'Profile is paused — no new matches will arrive.')}</div>
             </div>
-            <div class="action-row">
-              <span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? ru ? 'Активна' : 'Active' : ru ? 'На паузе' : 'Paused')}</span>
-              <button id="btn-dating-toggle" class="cmd-btn ${dp.active ? '' : 'cmd-primary'}" type="button">${esc(dp.active ? ru ? 'Поставить на паузу' : 'Pause' : ru ? 'Включить анкету' : 'Activate')}</button>
+            <div class="${TW.actionRow}">
+              <span class="${pillClass({ tone: dp.active ? 'pos' : '' })}">${esc(dp.active ? ru ? 'Активна' : 'Active' : ru ? 'На паузе' : 'Paused')}</span>
+              <button id="btn-dating-toggle" class="${datingToggleBtnCls}" type="button">${esc(dp.active ? ru ? 'Поставить на паузу' : 'Pause' : ru ? 'Включить анкету' : 'Activate')}</button>
             </div>
           </div>
         </div>
-        <label class="field-label" for="dating-platform-sel"><span>${esc(ru ? 'Платформа знакомств' : 'Platform')}</span>
-          <select id="dating-platform-sel" class="select-input">
+        <label class="${TW.fieldLabel}" for="dating-platform-sel"><span>${esc(ru ? 'Платформа знакомств' : 'Platform')}</span>
+          <select id="dating-platform-sel" class="${TW.selectInput}">
             <option value="casual_app" ${curPlatform === 'casual_app' ? 'selected' : ''}>${esc(ru ? 'Приложение для свиданий' : 'Casual Dating App')}</option>
             <option value="serious_site" ${curPlatform === 'serious_site' ? 'selected' : ''}>${esc(ru ? 'Серьёзный сайт знакомств' : 'Serious Relationship Site')}</option>
             <option value="matchmaking_agency" ${curPlatform === 'matchmaking_agency' ? 'selected' : ''}>${esc(ru ? 'Брачное агентство' : 'Matchmaking Agency')}</option>
           </select>
         </label>
-        <label class="field-label" for="dating-intent-sel"><span>${esc(ru ? 'Цель знакомств' : 'Intent')}</span>
-          <select id="dating-intent-sel" class="select-input">
+        <label class="${TW.fieldLabel}" for="dating-intent-sel"><span>${esc(ru ? 'Цель знакомств' : 'Intent')}</span>
+          <select id="dating-intent-sel" class="${TW.selectInput}">
             <option value="casual" ${curIntent === 'casual' ? 'selected' : ''}>${esc(ru ? 'Лёгкие встречи' : 'Casual')}</option>
             <option value="long_term" ${curIntent === 'long_term' ? 'selected' : ''}>${esc(ru ? 'Серьёзные отношения' : 'Long-Term')}</option>
             <option value="marriage_minded" ${curIntent === 'marriage_minded' ? 'selected' : ''}>${esc(ru ? 'Создание семьи' : 'Marriage-Minded')}</option>
           </select>
         </label>
-        <div class="card-grid-2">
-          <label class="field-label" for="dating-min-age"><span>${esc(ru ? 'Мин. возраст' : 'Min Age')}</span><input id="dating-min-age" class="text-input" type="number" min="18" max="99" value="${curMinAge}"></label>
-          <label class="field-label" for="dating-max-age"><span>${esc(ru ? 'Макс. возраст' : 'Max Age')}</span><input id="dating-max-age" class="text-input" type="number" min="18" max="99" value="${curMaxAge}"></label>
+        <div class="${TW.cardGrid2}">
+          <label class="${TW.fieldLabel}" for="dating-min-age"><span>${esc(ru ? 'Мин. возраст' : 'Min Age')}</span><input id="dating-min-age" class="${TW.textInput}" type="number" min="18" max="99" value="${curMinAge}"></label>
+          <label class="${TW.fieldLabel}" for="dating-max-age"><span>${esc(ru ? 'Макс. возраст' : 'Max Age')}</span><input id="dating-max-age" class="${TW.textInput}" type="number" min="18" max="99" value="${curMaxAge}"></label>
         </div>
-        <div class="card-grid-2">
-          <label class="field-label" for="dating-radius-sel"><span>${esc(ru ? 'Радиус поиска' : 'Search Radius')}</span>
-            <select id="dating-radius-sel" class="select-input">
+        <div class="${TW.cardGrid2}">
+          <label class="${TW.fieldLabel}" for="dating-radius-sel"><span>${esc(ru ? 'Радиус поиска' : 'Search Radius')}</span>
+            <select id="dating-radius-sel" class="${TW.selectInput}">
               <option value="local" ${curRadius === 'local' ? 'selected' : ''}>${esc(ru ? 'Город' : 'Local City')}</option>
               <option value="metro" ${curRadius === 'metro' ? 'selected' : ''}>${esc(ru ? 'Агломерация' : 'Metro Area')}</option>
               <option value="national" ${curRadius === 'national' ? 'selected' : ''}>${esc(ru ? 'Вся страна' : 'Nationwide')}</option>
               <option value="international" ${curRadius === 'international' ? 'selected' : ''}>${esc(ru ? 'Весь мир' : 'International')}</option>
             </select>
           </label>
-          <label class="field-label" for="dating-bio-sel"><span>${esc(ru ? 'Стиль анкеты' : 'Bio Style')}</span>
-            <select id="dating-bio-sel" class="select-input">
+          <label class="${TW.fieldLabel}" for="dating-bio-sel"><span>${esc(ru ? 'Стиль анкеты' : 'Bio Style')}</span>
+            <select id="dating-bio-sel" class="${TW.selectInput}">
               <option value="authentic" ${curBio === 'authentic' ? 'selected' : ''}>${esc(ru ? 'Искренний' : 'Authentic')}</option>
               <option value="ambitious" ${curBio === 'ambitious' ? 'selected' : ''}>${esc(ru ? 'Амбициозный' : 'Ambitious')}</option>
               <option value="humorous" ${curBio === 'humorous' ? 'selected' : ''}>${esc(ru ? 'С юмором' : 'Humorous')}</option>
@@ -76,12 +81,12 @@ export function openSocialActionModal(kind, m, partner, onApply) {
             </select>
           </label>
         </div>
-        <div class="action-row">
-          <label class="schema-field-inline"><input id="dating-filter-hobby" type="checkbox" ${dp.filter_shared_hobby ? 'checked' : ''}> <span>${esc(ru ? 'Общее хобби' : 'Shared Hobby')}</span></label>
-          <label class="schema-field-inline"><input id="dating-filter-edu" type="checkbox" ${dp.filter_education ? 'checked' : ''}> <span>${esc(ru ? 'Образование' : 'Education Match')}</span></label>
-          <label class="schema-field-inline"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
+        <div class="${TW.actionRow}">
+          <label class="${TW.schemaFieldInline}"><input id="dating-filter-hobby" type="checkbox" ${dp.filter_shared_hobby ? 'checked' : ''}> <span>${esc(ru ? 'Общее хобби' : 'Shared Hobby')}</span></label>
+          <label class="${TW.schemaFieldInline}"><input id="dating-filter-edu" type="checkbox" ${dp.filter_education ? 'checked' : ''}> <span>${esc(ru ? 'Образование' : 'Education Match')}</span></label>
+          <label class="${TW.schemaFieldInline}"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${datingFootHTML}</div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${datingFootHTML}</div>`}
       </div>`;
 		if (foot) foot.innerHTML = datingFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -117,22 +122,22 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 		if (titleEl) titleEl.textContent = ru ? 'Совместный бюджет пары' : 'Joint Household Budget';
 		const curFinMode = String(m && m.household_finance_mode || 'separate');
 		const budgetFootHTML = `
-          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-hh-finance-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Save Budget')}</button>`;
+          <button class="${btnClass()}" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-hh-finance-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Save Budget')}</button>`;
 		body.innerHTML = `
       <div class="form-stack">
-        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <p class="muted small-note">${esc(ru ? 'Выберите, как распределяются доходы, аренда и общие расходы с партнёром.' : 'Choose how income, housing, and household expenses are shared with your partner.')}</p>
-        <label class="field-label" for="hh-finance-mode-sel"><span>${esc(ru ? 'Модель бюджета' : 'Budget Mode')}</span>
-          <select id="hh-finance-mode-sel" class="select-input">
+        <div id="social-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите, как распределяются доходы, аренда и общие расходы с партнёром.' : 'Choose how income, housing, and household expenses are shared with your partner.')}</p>
+        <label class="${TW.fieldLabel}" for="hh-finance-mode-sel"><span>${esc(ru ? 'Модель бюджета' : 'Budget Mode')}</span>
+          <select id="hh-finance-mode-sel" class="${TW.selectInput}">
             <option value="separate" ${curFinMode === 'separate' ? 'selected' : ''}>${esc(ru ? 'Раздельный бюджет' : 'Separate Finances')}</option>
             <option value="proportional_split" ${curFinMode === 'proportional_split' ? 'selected' : ''}>${esc(ru ? 'Пропорционально доходу' : 'Proportional Split')}</option>
             <option value="joint_pool" ${curFinMode === 'joint_pool' ? 'selected' : ''}>${esc(ru ? 'Общий семейный котёл' : 'Joint Pool')}</option>
             <option value="partner_supported" ${curFinMode === 'partner_supported' ? 'selected' : ''}>${esc(ru ? 'Поддержка партнёра' : 'Partner Supported')}</option>
           </select>
         </label>
-        ${m && m.marital_prop_text ? `<div class="muted small-note">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${budgetFootHTML}</div>`}
+        ${m && m.marital_prop_text ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${budgetFootHTML}</div>`}
       </div>`;
 		if (foot) foot.innerHTML = budgetFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -152,25 +157,25 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 		const targetId = Number(partner.person_id || partner.entity_id || 0);
 		if (titleEl) titleEl.textContent = ru ? `Планировщик свадьбы · ${String(partner.name || '')}` : `Wedding Planner · ${String(partner.name || '')}`;
 		const wedFootHTML = `
-          <button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-wedding-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Пожениться' : 'Confirm Marriage')}</button>`;
+          <button class="${btnClass()}" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-wedding-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Пожениться' : 'Confirm Marriage')}</button>`;
 		body.innerHTML = `
       <div class="form-stack">
-        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <div class="kv-row">
-          <p class="muted small-note">${esc(ru ? 'Выберите формат церемонии и брачного договора перед заключением брака.' : 'Choose ceremony scale and prenup option before tying the knot.')}</p>
-          <span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span>
+        <div id="social-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <div class="${TW.kvRow}">
+          <p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите формат церемонии и брачного договора перед заключением брака.' : 'Choose ceremony scale and prenup option before tying the knot.')}</p>
+          <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(localCcy)}</span>
         </div>
-        <label class="field-label" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
-          <select id="wedding-tier-sel" class="select-input">
+        <label class="${TW.fieldLabel}" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
+          <select id="wedding-tier-sel" class="${TW.selectInput}">
             <option value="courthouse">${esc(ru ? 'ЗАГС / Скромная регистрация' : 'Courthouse / Intimate')}</option>
             <option value="modest" selected>${esc(ru ? 'Семейное торжество' : 'Classic Celebration')}</option>
             <option value="lavish">${esc(ru ? 'Пышная свадьба' : 'Grand Gala Wedding')}</option>
           </select>
         </label>
-        <label class="schema-field-inline"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
-        <div id="wedding-modal-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${wedFootHTML}</div>`}
+        <label class="${TW.schemaFieldInline}"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
+        <div id="wedding-modal-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${wedFootHTML}</div>`}
       </div>`;
 		if (foot) foot.innerHTML = wedFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -193,7 +198,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 				});
 				wedPrev.innerHTML = renderPreviewSummaryHTML(res, state.lang);
 			} catch {
-				wedPrev.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+				wedPrev.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
 			}
 		};
 		if (tierSel) tierSel.addEventListener('change', () => void refreshWeddingPreview());
@@ -222,15 +227,17 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 			['trial_separation', ru ? 'Временная пауза' : 'Trial Separation'],
 			['ultimatum_or_escalate', ru ? 'Ультиматум' : 'Ultimatum']
 		];
-		const dispFootHTML = `<button class="cmd-btn" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`;
+		const dispFootHTML = `<button class="${btnClass()}" data-close="dlg-social-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`;
 		body.innerHTML = `
       <div class="form-stack">
-        <div id="social-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        ${partner.dispute_topic_text ? `<div class="pill warn">${esc(resolveText(partner.dispute_topic_text, ''))}</div>` : ''}
+        <div id="social-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        ${partner.dispute_topic_text ? `<div class="${pillClass({ tone: 'warn' })}">${esc(resolveText(partner.dispute_topic_text, ''))}</div>` : ''}
         <div class="form-stack">
-          ${opts.map(([ak, al]) => `<button class="cmd-btn ${ak === 'talk_it_out' ? 'cmd-primary' : ak === 'ultimatum_or_escalate' ? 'cmd-danger' : ''}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`).join('')}
+          ${opts.map(([ak, al]) => {
+			return `<button class="${btnClass({ variant: ak === 'talk_it_out' ? 'primary' : ak === 'ultimatum_or_escalate' ? 'danger' : 'secondary' })}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`;
+		}).join('')}
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${dispFootHTML}</div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dispFootHTML}</div>`}
       </div>`;
 		if (foot) foot.innerHTML = dispFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -283,7 +290,7 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 	].filter(Boolean).join(' · ');
 	if (titleEl) titleEl.textContent = `${name}${relTxt ? ` · ${relTxt}` : ''}`;
 	const compat = Math.round(Number(m.compatibility || 0));
-	const compatCls = compat >= 75 ? 'pos' : compat >= 50 ? 'pill-accent' : 'warn';
+	const compatTone = compat >= 75 ? 'pos' : compat >= 50 ? 'accent' : 'warn';
 	const factors = Array.isArray(m.compat_factors) ? m.compat_factors : [];
 	const isBloodRelative = (/* @__PURE__ */ new Set([
 		'parent',
@@ -309,33 +316,33 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 	const acts = Array.isArray(m.available_actions) ? m.available_actions : [];
 	const degrees = Array.isArray(m.earned_degrees) ? m.earned_degrees : [];
 	const pid = Number(m.person_id || m.entity_id || 0);
-	const axisRow = (lbl, val, fillCls = 'accent') => {
+	const axisRow = (lbl, val, fillTone = 'accent') => {
 		const clamped = Math.max(0, Math.min(100, Math.round(Number(val || 0))));
 		return `
-      <div class="stat-bar-row">
-        <div class="kv-row"><span>${esc(lbl)}</span><span class="num bold">${clamped}/100</span></div>
-        <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${clamped}%"></div></div>
+      <div class="${TW.statBarRow}">
+        <div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold)}">${clamped}/100</span></div>
+        <div class="${TW.barTrack}"><div class="${barFillClass(fillTone)}" style="width:${clamped}%"></div></div>
       </div>`;
 	};
 	body.innerHTML = `
-    <div class="sub-card">
-      <div class="kv-row">
+    <div class="${TW.subCard}">
+      <div class="${TW.kvRow}">
         <div>
-          <div class="bold">${esc(headerSub || name)}</div>
-          <div class="muted small-note">
+          <div class="${TW.bold}">${esc(headerSub || name)}</div>
+          <div class="${cx(TW.muted, TW.smallNote)}">
             ${esc(resolveText(m.gender_text || humanizeEnum(m.gender), ''))}
             ${m.nationality ? ` · ${esc(resolveText(m.nationality, ''))}` : ''}
             ${m.employer ? ` · ${esc(resolveText(m.employer, ''))}` : ''}
             ${degrees.length ? ` · ${esc(degrees.map((d) => humanizeEnum(d.tier)).join(', '))}` : ''}
           </div>
         </div>
-        <span class="pill ${m.alive === false ? '' : 'pos'}">${esc(m.alive === false ? `${String(m.birth_year || '?')}–${String(m.death_year || '?')}` : `${ru ? 'Здоровье' : 'Health'} ${Math.round(Number(m.health || 0))}`)}</span>
+        <span class="${pillClass({ tone: m.alive === false ? '' : 'pos' })}">${esc(m.alive === false ? `${String(m.birth_year || '?')}–${String(m.death_year || '?')}` : `${ru ? 'Здоровье' : 'Health'} ${Math.round(Number(m.health || 0))}`)}</span>
       </div>
     </div>
 
-    <div class="${showCompat ? 'card-grid-2' : 'form-stack'}">
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Оси отношений' : 'Relationship Axes')}</div>
+    <div class="${showCompat ? TW.cardGrid2 : 'form-stack'}">
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Оси отношений' : 'Relationship Axes')}</div>
         ${axisRow(ru ? 'Близость и доверие' : 'Closeness & Trust', m.strength ?? m.trust ?? 0, 'healthy')}
         ${Number(m.romance || 0) > 0 ? axisRow(ru ? 'Романтика' : 'Romance', m.romance, 'accent') : ''}
         ${axisRow(ru ? 'Влияние / Уважение' : 'Influence & Respect', m.influence ?? 50, 'accent')}
@@ -343,43 +350,43 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
       </div>
 
       ${showCompat ? `
-      <div class="sub-card form-stack">
-        <div class="section-header-row">
-          <span class="kv-lbl-with-tip">
-            <strong class="section-title">${esc(ru ? 'Совместимость' : 'Compatibility')}</strong>
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.sectionHeaderRow}">
+          <span class="${TW.kvLblWithTip}">
+            <strong class="${TW.sectionTitle}">${esc(ru ? 'Совместимость' : 'Compatibility')}</strong>
             ${infoPopover({
 		label: ru ? 'Совместимость' : 'Compatibility',
 		what: ru ? 'Интегральная оценка совпадения ценностей, уклада, интересов и химии.' : 'Composite alignment across core values, lifestyle cadence, shared interests, and chemistry.'
 	})}
           </span>
-          <span class="pill ${compatCls}">${compat}% ${esc(resolveText(m.compat_tier_text, ''))}</span>
+          <span class="${pillClass({ tone: compatTone })}">${compat}% ${esc(resolveText(m.compat_tier_text, ''))}</span>
         </div>
-        ${factors.length ? factors.map((f) => `<div class="kv-row small-note"><span>${esc(resolveText(f.label || humanizeEnum(f.key), ''))}</span><span class="num bold ${Number(f.delta || 0) >= 0 ? 'pos' : 'neg'}">${esc(resolveText(f.delta_text, `${Number(f.delta || 0) >= 0 ? '+' : ''}${Math.round(Number(f.delta || 0))}`))}</span></div>`).join('') : `<div class="muted small-note">${esc(ru ? 'Подробные факторы раскрываются по мере сближения.' : 'Detailed compatibility factors reveal as you spend more time together.')}</div>`}
+        ${factors.length ? factors.map((f) => `<div class="${cx(TW.kvRow, TW.smallNote)}"><span>${esc(resolveText(f.label || humanizeEnum(f.key), ''))}</span><span class="${cx(TW.num, TW.bold, Number(f.delta || 0) >= 0 ? TW.pos : TW.neg)}">${esc(resolveText(f.delta_text, `${Number(f.delta || 0) >= 0 ? '+' : ''}${Math.round(Number(f.delta || 0))}`))}</span></div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Подробные факторы раскрываются по мере сближения.' : 'Detailed compatibility factors reveal as you spend more time together.')}</div>`}
       </div>` : ''}
     </div>
 
     ${traits.length ? `
-    <div class="sub-card">
-      <div class="section-title">${esc(ru ? 'Черты характера' : 'Personality Traits')}</div>
-      <div class="chip-row">${traits.map((tr) => `<span class="pill">${esc(resolveText(tr, ''))}</span>`).join('')}</div>
+    <div class="${TW.subCard}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Черты характера' : 'Personality Traits')}</div>
+      <div class="${TW.chipRow}">${traits.map((tr) => `<span class="${pillClass()}">${esc(resolveText(tr, ''))}</span>`).join('')}</div>
     </div>` : ''}
 
-    <div class="card-grid-2">
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Общая история' : 'Shared History & Milestones')}</div>
-        ${shared.length ? shared.slice(0, 6).map((h) => `<div class="small-note"><span class="num muted">${esc(resolveText(h.date || h.year, ''))}</span> · ${esc(resolveText(h.text, ''))}</div>`).join('') : `<div class="muted small-note">${esc(ru ? 'Общих записей в хронике пока нет.' : 'No shared chronicle memories yet.')}</div>`}
+    <div class="${TW.cardGrid2}">
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Общая история' : 'Shared History & Milestones')}</div>
+        ${shared.length ? shared.slice(0, 6).map((h) => `<div class="${TW.smallNote}"><span class="${cx(TW.num, TW.muted)}">${esc(resolveText(h.date || h.year, ''))}</span> · ${esc(resolveText(h.text, ''))}</div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Общих записей в хронике пока нет.' : 'No shared chronicle memories yet.')}</div>`}
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Семья и связи' : 'Family & Financial Ties')}</div>
-        ${m.finances_text ? `<div class="kv-row small-note"><span class="muted">${esc(ru ? 'Личные финансы' : 'Personal Finances')}</span><span class="num bold">${esc(resolveText(m.finances_text, ''))}</span></div>` : ''}
-        ${ties.length ? ties.slice(0, 6).map((ti) => `<div class="kv-row small-note"><span>${esc(resolveText(ti.name, ''))}${ti.is_player ? ` (${esc(ru ? 'Вы' : 'You')})` : ''}</span><span class="muted">${esc(resolveText(ti.relation_text || humanizeEnum(ti.relation), ''))}</span></div>`).join('') : `<div class="muted small-note">${esc(ru ? 'Дополнительных связей не записано.' : 'No other close ties listed.')}</div>`}
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Семья и связи' : 'Family & Financial Ties')}</div>
+        ${m.finances_text ? `<div class="${cx(TW.kvRow, TW.smallNote)}"><span class="${TW.muted}">${esc(ru ? 'Личные финансы' : 'Personal Finances')}</span><span class="${cx(TW.num, TW.bold)}">${esc(resolveText(m.finances_text, ''))}</span></div>` : ''}
+        ${ties.length ? ties.slice(0, 6).map((ti) => `<div class="${cx(TW.kvRow, TW.smallNote)}"><span>${esc(resolveText(ti.name, ''))}${ti.is_player ? ` (${esc(ru ? 'Вы' : 'You')})` : ''}</span><span class="${TW.muted}">${esc(resolveText(ti.relation_text || humanizeEnum(ti.relation), ''))}</span></div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Дополнительных связей не записано.' : 'No other close ties listed.')}</div>`}
       </div>
     </div>
 
-    <div id="person-detail-error" class="modal-inline-error hidden" role="alert"></div>`;
+    <div id="person-detail-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>`;
 	const dossierFootHTML = m.alive !== false && pid > 0 ? (() => {
-		const secondaryBtns = [`<button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`];
-		if (isCommittedPartner) secondaryBtns.push(`<button class="cmd-btn" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>`);
+		const secondaryBtns = [`<button class="${btnClass()}" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`];
+		if (isCommittedPartner) secondaryBtns.push(`<button class="${btnClass()}" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>`);
 		let primaryBtn = '';
 		for (const a of acts.slice(0, 6)) {
 			const lbl = resolveText(a.title || a.label || humanizeEnum(a.kind), '');
@@ -392,20 +399,20 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 				continue;
 			}
 			const wantPrimary = !primaryBtn && (a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night');
-			const btnHtml = `<button class="cmd-btn ${wantPrimary ? 'cmd-primary' : ''}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" type="button">${esc(lbl)}</button>`;
+			const btnHtml = `<button class="${btnClass({ variant: wantPrimary ? 'primary' : 'secondary' })}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" type="button">${esc(lbl)}</button>`;
 			if (wantPrimary) primaryBtn = btnHtml;
 			else secondaryBtns.push(btnHtml);
 		}
-		const spendTimeBtn = `<button class="cmd-btn ${!primaryBtn ? 'cmd-primary' : ''}" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({
+		const spendTimeBtn = `<button class="${btnClass({ variant: !primaryBtn ? 'primary' : 'secondary' })}" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({
 			target_id: pid,
 			kind: 'deepen_bond'
 		}))}" type="button">${esc(ru ? 'Провести время' : 'Spend Quality Time')}</button>`;
 		if (!primaryBtn) primaryBtn = spendTimeBtn;
 		else secondaryBtns.push(spendTimeBtn);
 		return `${secondaryBtns.join('')}${primaryBtn}`;
-	})() : `<button class="cmd-btn" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+	})() : `<button class="${btnClass()}" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	if (foot) foot.innerHTML = dossierFootHTML;
-	else body.innerHTML += `<div class="modal-btn-row modal-footer-inline divider-top">${dossierFootHTML}</div>`;
+	else body.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dossierFootHTML}</div>`;
 	const footScope = foot || body;
 	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const fpBtn = footScope.querySelector('#btn-dossier-family-plan');

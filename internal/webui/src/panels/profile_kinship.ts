@@ -11,6 +11,7 @@ import {
   resolveText,
   submitModalCommand,
 } from '../ui_kit.js';
+import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import { buildFamilyTreeHTML } from '../render_viz.js';
 import {
   getAvailabilityMap,
@@ -56,37 +57,37 @@ export function openFamilyPlanningModal(
   };
 
   body.innerHTML = `
-    <div id="fp-modal-error" class="modal-inline-error hidden" role="alert"></div>
-    <div class="kpi-strip">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус планирования' : 'Conception Stance')}</div><div class="kpi-val-text ${ttcActive ? 'pos' : ''}">${esc(ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Контрацепция' : 'Contraception')}</div><div class="kpi-val-text">${esc(resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none))}</div></div>
-      ${onParentalLeave ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Декретный отпуск' : 'Parental Leave')}</div><div class="kpi-val accent">${esc(formatMonths(leaveMonths, lang))}</div></div>` : ''}
+    <div id="fp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <div class="${TW.kpiStrip}">
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Статус планирования' : 'Conception Stance')}</div><div class="${cx(TW.kpiValText, ttcActive && TW.pos)}">${esc(ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'))}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Контрацепция' : 'Contraception')}</div><div class="${TW.kpiValText}">${esc(resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none))}</div></div>
+      ${onParentalLeave ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Декретный отпуск' : 'Parental Leave')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMonths(leaveMonths, lang))}</div></div>` : ''}
     </div>
-    <div class="sub-card form-stack">
-      <div class="section-title">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
-      <div class="action-row">
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
+      <div class="${TW.actionRow}">
         ${hasPartner ? gatedActionButton({ cmd: 'modern:family_plan', label: ttcActive ? (ru ? 'Приостановить попытки' : 'Pause Trying') : (ru ? 'Планировать ребёнка' : 'Try to Conceive'), availabilityMap: availMap, attrs: 'data-fp-act="toggle_ttc"' }) : ''}
-        ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
-        ${fpm.can_start_surrogacy !== false ? `<button class="cmd-btn" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
-        ${fpm.can_preserve_fertility !== false ? `<button class="cmd-btn" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
-        <button class="cmd-btn" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
-        <button class="cmd-btn" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
-        <button class="cmd-btn" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
-        ${onParentalLeave ? `<button class="cmd-btn" data-fp-act="end_parental_leave_early" data-fp-cmd="modern:end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
+        ${fpm.can_start_ivf ? `<button class="${btnClass({ card: true })}" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
+        ${fpm.can_start_surrogacy !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
+        ${fpm.can_preserve_fertility !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
+        <button class="${btnClass({ card: true })}" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
+        <button class="${btnClass({ card: true })}" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
+        <button class="${btnClass({ card: true })}" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
+        ${onParentalLeave ? `<button class="${btnClass({ card: true })}" data-fp-act="end_parental_leave_early" data-fp-cmd="modern:end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
       </div>
     </div>
-    <div class="sub-card form-stack">
-      <label class="field-label" for="fp-contraception-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
-        <select id="fp-contraception-sel" class="select-input">
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <label class="${TW.fieldLabel}" for="fp-contraception-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
+        <select id="fp-contraception-sel" class="${TW.selectInput}">
           <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
           <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
           <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
         </select>
       </label>
     </div>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      <button id="btn-fp-contra-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
+    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      <button id="btn-fp-contra-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -214,14 +215,14 @@ export function renderKinshipFamilyView(
   };
 
   const dynastyHTML = ancestors.length
-    ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пок.' : 'Gen')}</th><th>${esc(ru ? 'Имя' : 'Ancestor')}</th><th>${esc(ru ? 'Годы' : 'Lifespan')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Карьера' : 'Career')}</th><th class="num">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</th></tr></thead><tbody>${ancestors.map((a) => `
-      <tr class="u-pointer" data-person-id="${esc(String(a.entity_id || ''))}">
-        <td class="num bold">G${Number(a.generation || 1)}</td>
-        <td class="bold">${esc(resolveText(a.name, ''))}</td>
-        <td class="num">${esc(resolveText(a.lifespan, '—'))}</td>
+    ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Пок.' : 'Gen')}</th><th>${esc(ru ? 'Имя' : 'Ancestor')}</th><th>${esc(ru ? 'Годы' : 'Lifespan')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Карьера' : 'Career')}</th><th class="${TW.num}">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</th></tr></thead><tbody>${ancestors.map((a) => `
+      <tr class="${TW.uPointer}" data-person-id="${esc(String(a.entity_id || ''))}">
+        <td class="${cx(TW.num, TW.bold)}">G${Number(a.generation || 1)}</td>
+        <td class="${TW.bold}">${esc(resolveText(a.name, ''))}</td>
+        <td class="${TW.num}">${esc(resolveText(a.lifespan, '—'))}</td>
         <td>${esc(resolveText(a.country, '—'))}</td>
         <td>${esc(resolveText(a.career, '—'))}</td>
-        <td class="num pos">${esc(resolveText(a.final_nw, '—'))}</td>
+        <td class="${cx(TW.num, TW.pos)}">${esc(resolveText(a.final_nw, '—'))}</td>
       </tr>`).join('')}</tbody></table></div>`
     : emptyState({
       iconId: 'i-tree',
@@ -240,17 +241,17 @@ export function renderKinshipFamilyView(
   );
 
   wrap.innerHTML = `
-    <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Поколение' : 'Dynasty Gen')}</div><div class="kpi-val-text accent">${esc(ru ? `Пок. ${Number(ftm.dynasty_gen || 1)}` : `Gen ${Number(ftm.dynasty_gen || 1)}`)}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Живых родных' : 'Living Kin')}</div><div class="kpi-val pos">${Number(ftm.living_count || 0)}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Ушедших' : 'Deceased')}</div><div class="kpi-val muted">${Number(ftm.deceased_count || 0)}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Реликвии' : 'Heirlooms')}</div><div class="kpi-val">${Number(ftm.heirloom_count || 0)}</div></div>
+    <div class="${TW.kpiStrip4}">
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Поколение' : 'Dynasty Gen')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(ru ? `Пок. ${Number(ftm.dynasty_gen || 1)}` : `Gen ${Number(ftm.dynasty_gen || 1)}`)}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Живых родных' : 'Living Kin')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Number(ftm.living_count || 0)}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Ушедших' : 'Deceased')}</div><div class="${cx(TW.kpiVal, TW.muted)}">${Number(ftm.deceased_count || 0)}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Реликвии' : 'Heirlooms')}</div><div class="${TW.kpiVal}">${Number(ftm.heirloom_count || 0)}</div></div>
     </div>
 
     <div class="card" id="family-tree-card">
-      <div class="section-header-row">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <strong class="card-title">${icon('tree', 'ico-xs')} ${esc(ru ? 'Семейное древо и династия' : 'Family Tree & Dynasty Lineage')}${ftm.dynasty_surname ? ` · ${esc(ftm.dynasty_surname)}` : ''}</strong>
+          <strong class="${TW.cardTitle}">${icon('tree', TW.icoXs)} ${esc(ru ? 'Семейное древо и династия' : 'Family Tree & Dynasty Lineage')}${ftm.dynasty_surname ? ` · ${esc(ftm.dynasty_surname)}` : ''}</strong>
         </div>
         ${treeSegHTML}
       </div>
@@ -258,77 +259,77 @@ export function renderKinshipFamilyView(
     </div>
 
     ${(showParenting || showElderCare) ? `
-    <div class="${showParenting && showElderCare ? 'card-grid-2' : 'form-stack'}">
+    <div class="${showParenting && showElderCare ? TW.cardGrid2 : 'form-stack'}">
       ${showParenting ? `
       <div class="card" id="parenting-studio-card">
-        <div class="section-title">${esc(ru ? 'Дети и планирование семьи' : 'Parenting & Minor Children')}</div>
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Дети и планирование семьи' : 'Parenting & Minor Children')}</div>
         ${children.map((c) => {
           const cid = c.child_id || c.person_id || c.entity_id || '';
           const extras = Array.isArray(c.extracurriculars) ? (c.extracurriculars as string[]) : [];
           const schoolVal = String(c.school_plan_id || c.school_plan || 'public');
           const focusVal = String(c.focus || 'balanced');
           return `
-          <div class="sub-card" data-child-card="${esc(String(cid))}">
-            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(cid))}">${esc(resolveText(c.name, ''))}</strong><span class="meta-inline">${esc(formatAge(c.age_years as number | string | null | undefined, langStr))}</span></span><span class="pill">${esc(resolveText(c.focus_text || labelFor(childFocusOpts, focusVal), ''))}</span></div>
-            <div class="muted small-note">${esc(ru ? 'Вовлечённость' : 'Involvement')} ${Number(c.involvement || 0)}% · ${esc(ru ? 'Доверие' : 'Trust')} ${Number(c.trust || 0)}% · ${esc(labelFor(childSchoolOpts, schoolVal))}</div>
+          <div class="${TW.subCard}" data-child-card="${esc(String(cid))}">
+            <div class="${TW.kvRow}"><span><strong class="${cx(TW.bold, TW.uPointer)}" data-person-id="${esc(String(cid))}">${esc(resolveText(c.name, ''))}</strong><span class="${TW.metaInline}">${esc(formatAge(c.age_years as number | string | null | undefined, langStr))}</span></span><span class="${pillClass()}">${esc(resolveText(c.focus_text || labelFor(childFocusOpts, focusVal), ''))}</span></div>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Вовлечённость' : 'Involvement')} ${Number(c.involvement || 0)}% · ${esc(ru ? 'Доверие' : 'Trust')} ${Number(c.trust || 0)}% · ${esc(labelFor(childSchoolOpts, schoolVal))}</div>
             ${cid && isAdult ? `
-              <div class="action-row divider-top">
-                <button class="cmd-btn" data-child-school-btn="${esc(String(cid))}" data-cur-school="${esc(schoolVal)}" type="button">${esc(ru ? 'Изменить школу' : 'Set School')}</button>
-                <button class="cmd-btn" data-child-focus-btn="${esc(String(cid))}" data-cur-focus="${esc(focusVal)}" type="button">${esc(ru ? 'Изменить фокус' : 'Set Focus')}</button>
+              <div class="${cx(TW.actionRow, TW.dividerTop)}">
+                <button class="${btnClass({ card: true })}" data-child-school-btn="${esc(String(cid))}" data-cur-school="${esc(schoolVal)}" type="button">${esc(ru ? 'Изменить школу' : 'Set School')}</button>
+                <button class="${btnClass({ card: true })}" data-child-focus-btn="${esc(String(cid))}" data-cur-focus="${esc(focusVal)}" type="button">${esc(ru ? 'Изменить фокус' : 'Set Focus')}</button>
               </div>
-              <div class="action-row">
+              <div class="${TW.actionRow}">
                 ${childExtraOpts.map(([eid, lbl]) => {
                   const enrolled = extras.includes(eid);
-                  return `<button class="cmd-btn ${enrolled ? 'active-toggle' : ''}" data-child-extra-cid="${esc(String(cid))}" data-child-extra-id="${eid}" data-child-extra-enroll="${enrolled ? '0' : '1'}" type="button">${esc(lbl)}</button>`;
+                  return `<button class="${btnClass({ activeToggle: enrolled, card: true })}" data-child-extra-cid="${esc(String(cid))}" data-child-extra-id="${eid}" data-child-extra-enroll="${enrolled ? '0' : '1'}" type="button">${esc(lbl)}</button>`;
                 }).join('')}
               </div>
-              <div class="action-row">
-                ${mentorOpts.map(([mk, ml]) => `<button class="cmd-btn" data-mentor-cid="${esc(String(cid))}" data-mentor-kind="${mk}" type="button">${esc(ru ? 'Наставник:' : 'Mentor:')} ${esc(ml)}</button>`).join('')}
+              <div class="${TW.actionRow}">
+                ${mentorOpts.map(([mk, ml]) => `<button class="${btnClass({ card: true })}" data-mentor-cid="${esc(String(cid))}" data-mentor-kind="${mk}" type="button">${esc(ru ? 'Наставник:' : 'Mentor:')} ${esc(ml)}</button>`).join('')}
               </div>` : ''}
           </div>`;
         }).join('') || emptyState({ iconId: 'i-users', title: ru ? 'Несовершеннолетних детей нет' : 'No minor children in household' })}
         ${isAdult ? `
-          <div class="divider-top" id="family-planning-controls">
-            <div class="action-row">
-              <button class="cmd-btn" data-fam-act="toggle_ttc" type="button">${esc(ru ? 'Планировать ребёнка' : 'Try to Conceive')}</button>
-              ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fam-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')} · ${esc(resolveText(fpm.ivf_cost, ''))}</button>` : ''}
-              <button class="cmd-btn" data-fam-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>
-              <button class="cmd-btn" data-fam-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>
-              <button class="cmd-btn" data-fam-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
-              <button class="cmd-btn" data-fam-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
-              <button class="cmd-btn" data-fam-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
-              ${showEndParentalLeave ? `<button class="cmd-btn" data-fam-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
+          <div class="${TW.dividerTop}" id="family-planning-controls">
+            <div class="${TW.actionRow}">
+              <button class="${btnClass()}" data-fam-act="toggle_ttc" type="button">${esc(ru ? 'Планировать ребёнка' : 'Try to Conceive')}</button>
+              ${fpm.can_start_ivf ? `<button class="${btnClass()}" data-fam-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')} · ${esc(resolveText(fpm.ivf_cost, ''))}</button>` : ''}
+              <button class="${btnClass()}" data-fam-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>
+              <button class="${btnClass()}" data-fam-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>
+              <button class="${btnClass()}" data-fam-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
+              <button class="${btnClass()}" data-fam-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
+              <button class="${btnClass()}" data-fam-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
+              ${showEndParentalLeave ? `<button class="${btnClass()}" data-fam-act="end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
             </div>
-            <div class="kv-row divider-top">
-              <span class="small-note">${esc(ru ? 'Контрацепция' : 'Contraception')}: <strong>${esc(resolveText(fpm.contraception_text, labelFor(contraOpts, curContra)))}</strong></span>
-              <button id="btn-contraception-save" class="cmd-btn" type="button">${esc(ru ? 'Изменить контрацепцию' : 'Edit Contraception')}</button>
+            <div class="${cx(TW.kvRow, TW.dividerTop)}">
+              <span class="${TW.smallNote}">${esc(ru ? 'Контрацепция' : 'Contraception')}: <strong>${esc(resolveText(fpm.contraception_text, labelFor(contraOpts, curContra)))}</strong></span>
+              <button id="btn-contraception-save" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Изменить контрацепцию' : 'Edit Contraception')}</button>
             </div>
           </div>` : ''}
       </div>` : ''}
 
       ${showElderCare ? `
       <div class="card" id="elder-care-studio-card">
-        <div class="section-title">${esc(ru ? 'Уход за пожилыми родителями' : 'Elder Care & Aging Parents')}</div>
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Уход за пожилыми родителями' : 'Elder Care & Aging Parents')}</div>
         ${parents.map((p) => {
           const pid = p.parent_id || p.person_id || '';
           const curMode = String(p.care_mode || 'family_hands_on');
           return `
-          <div class="sub-card" data-parent-card="${esc(String(pid))}">
-            <div class="kv-row"><span><strong class="bold u-pointer" data-person-id="${esc(String(pid))}">${esc(resolveText(p.name, ''))}</strong><span class="meta-inline">${esc(formatAge(p.age_years as number | string | null | undefined, langStr))}</span></span><span class="pill">${esc(resolveText(p.care_mode_tx || labelFor(parentCareOpts, curMode), ''))}</span></div>
-            <div class="muted small-note">${esc(resolveText(p.care_need, ''))} · ${esc(ru ? 'Качество' : 'Quality')} ${Number(p.care_quality || 0)}%${p.monthly_cost ? ` · ${esc(resolveText(p.monthly_cost, ''))}` : ''}</div>
+          <div class="${TW.subCard}" data-parent-card="${esc(String(pid))}">
+            <div class="${TW.kvRow}"><span><strong class="${cx(TW.bold, TW.uPointer)}" data-person-id="${esc(String(pid))}">${esc(resolveText(p.name, ''))}</strong><span class="${TW.metaInline}">${esc(formatAge(p.age_years as number | string | null | undefined, langStr))}</span></span><span class="${pillClass()}">${esc(resolveText(p.care_mode_tx || labelFor(parentCareOpts, curMode), ''))}</span></div>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(p.care_need, ''))} · ${esc(ru ? 'Качество' : 'Quality')} ${Number(p.care_quality || 0)}%${p.monthly_cost ? ` · ${esc(resolveText(p.monthly_cost, ''))}` : ''}</div>
             ${pid && isAdult ? `
-              <div class="action-row divider-top">
-                <button class="cmd-btn cmd-primary" data-parent-care-btn="${esc(String(pid))}" data-cur-care="${esc(curMode)}" type="button">${esc(ru ? 'Настроить уход' : 'Set Care')}</button>
-                <button class="cmd-btn cmd-danger" data-estrange-id="${esc(String(pid))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange')}</button>
+              <div class="${cx(TW.actionRow, TW.dividerTop)}">
+                <button class="${btnClass({ variant: 'primary', card: true })}" data-parent-care-btn="${esc(String(pid))}" data-cur-care="${esc(curMode)}" type="button">${esc(ru ? 'Настроить уход' : 'Set Care')}</button>
+                <button class="${btnClass({ variant: 'danger', card: true })}" data-estrange-id="${esc(String(pid))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange')}</button>
               </div>` : ''}
           </div>`;
         }).join('') || emptyState({ iconId: 'i-heart', title: ru ? 'Уход за родителями не требуется' : 'No parents currently requiring elder care' })}
         ${age >= 65 ? `
-          <div class="sub-card divider-top" id="self-elder-care-card">
-            <div class="kv-row"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="pill pill-accent">${esc(labelFor(selfCareOpts, curSelfCare))}</span></div>
-            <div class="action-row divider-top">
-              <button id="btn-self-elder-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить режим ухода' : 'Change Care Mode')}</button>
-              <button id="btn-self-elder-physio" class="cmd-btn" type="button">${esc(ru ? 'Физиотерапия' : 'Toggle Physio')}</button>
+          <div class="${cx(TW.subCard, TW.dividerTop)}" id="self-elder-care-card">
+            <div class="${TW.kvRow}"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="${pillClass({ tone: 'accent' })}">${esc(labelFor(selfCareOpts, curSelfCare))}</span></div>
+            <div class="${cx(TW.actionRow, TW.dividerTop)}">
+              <button id="btn-self-elder-save" class="${btnClass({ variant: 'primary', card: true })}" type="button">${esc(ru ? 'Изменить режим ухода' : 'Change Care Mode')}</button>
+              <button id="btn-self-elder-physio" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Физиотерапия' : 'Toggle Physio')}</button>
             </div>
           </div>` : ''}
       </div>` : ''}
@@ -549,31 +550,31 @@ export function renderMobilityAndTravelView(
   const globalCityResults = (Array.isArray(extra.globalCityResults) ? extra.globalCityResults : []) as PanelRecord[];
 
   wrap.innerHTML = `
-    <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val-text accent">${esc(passports.map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резидентство' : 'Tax Residency')}</div><div class="kpi-val-text">${esc(mm.tax_residency_iso3 ? localizeCountryISO(String(mm.tax_residency_iso3), '', state.lang) : '—')}</div></div>
+    <div class="${TW.kpiStrip4}">
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(passports.map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—')}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Налоговое резидентство' : 'Tax Residency')}</div><div class="${TW.kpiValText}">${esc(mm.tax_residency_iso3 ? localizeCountryISO(String(mm.tax_residency_iso3), '', state.lang) : '—')}</div></div>
       ${isCitizen
-        ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="kpi-val-text pos">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
-        : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="kpi-val">${Number(mm.stay_months || 0)}/${Number(mm.pr_req_months || 60)} ${esc(ru ? 'мес.' : 'm')}</div></div>`}
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные визы' : 'Active Visas')}</div><div class="kpi-val">${visas.length}</div></div>
+        ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="${cx(TW.kpiValText, TW.pos)}">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
+        : `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="${TW.kpiVal}">${Number(mm.stay_months || 0)}/${Number(mm.pr_req_months || 60)} ${esc(ru ? 'мес.' : 'm')}</div></div>`}
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные визы' : 'Active Visas')}</div><div class="${TW.kpiVal}">${visas.length}</div></div>
     </div>
     ${isAdult ? `
     <div class="card">
-      <div class="section-title">${esc(ru ? 'Визы и пути переезда' : 'Visa & Residency Pathways')}${targetLbl ? ` · ${esc(targetLbl)}` : ''}</div>
-      ${visiblePathways.length ? `<div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Визы и пути переезда' : 'Visa & Residency Pathways')}${targetLbl ? ` · ${esc(targetLbl)}` : ''}</div>
+      ${visiblePathways.length ? `<div class="${TW.dataTableWrap}">
+        <table class="${TW.dataTable}">
+          <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="${TW.num}">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
           <tbody>${visiblePathways.map((p) => `
             <tr>
-              <td class="bold">${esc(resolveText(p.name, ''))}</td>
+              <td class="${TW.bold}">${esc(resolveText(p.name, ''))}</td>
               <td>${esc(resolveText(p.fee_text, '—'))}</td>
               <td>${esc(resolveText(p.min_capital, '—'))}</td>
-              <td class="num">${esc(stripBrackets(resolveText(p.odds_text, '—')))}</td>
+              <td class="${TW.num}">${esc(stripBrackets(resolveText(p.odds_text, '—')))}</td>
               <td>${p.already_held
-                ? `<span class="pill pos">${esc(ru ? 'Оформлена' : 'Held')}</span>`
+                ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Оформлена' : 'Held')}</span>`
                 : p.eligible && p.command_type
-                  ? `<button class="cmd-btn cmd-primary" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
-                  : `<span class="pill">${esc(stripBrackets(resolveText(p.blocked, ru ? 'Недоступна' : 'Locked')))}</span>`}</td>
+                  ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
+                  : `<span class="${pillClass()}">${esc(stripBrackets(resolveText(p.blocked, ru ? 'Недоступна' : 'Locked')))}</span>`}</td>
             </tr>`).join('')}</tbody>
         </table>
       </div>` : emptyState({
@@ -588,67 +589,71 @@ export function renderMobilityAndTravelView(
     </div>` : ''}
     ${isAdult && filteredCities.length ? `
     <div class="card" id="relocate-cities-card">
-      <div class="section-title">${esc(ru ? 'Переезд в другой город' : 'Relocate to Another City')}</div>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Переезд в другой город' : 'Relocate to Another City')}</div>
+      <div class="${TW.dataTableWrap}">
+        <table class="${TW.dataTable}">
+          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${filteredCities.map((c) => `
             <tr>
-              <td class="bold">${esc(resolveText(c.name, ''))}</td>
+              <td class="${TW.bold}">${esc(resolveText(c.name, ''))}</td>
               <td>${esc(resolveText(c.country_name, '') || localizeCountryISO(String(c.country_iso3 || ''), '', state.lang))}</td>
-              <td class="num">${esc(resolveText(c.move_cost_text, '—'))}</td>
-              <td><span class="pill ${c.eligible_now ? 'pos' : ''}">${esc(resolveText(c.visa_status_text, '—'))}</span></td>
+              <td class="${TW.num}">${esc(resolveText(c.move_cost_text, '—'))}</td>
+              <td><span class="${pillClass({ tone: c.eligible_now ? 'pos' : '' })}">${esc(resolveText(c.visa_status_text, '—'))}</span></td>
               <td>${c.is_current
-                ? `<span class="pill">${esc(ru ? 'Текущий' : 'Current')}</span>`
+                ? `<span class="${pillClass()}">${esc(ru ? 'Текущий' : 'Current')}</span>`
                 : c.eligible_now
-                  ? `<button class="cmd-btn cmd-primary" data-relocate-city-id="${esc(c.city_id)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>`
-                  : `<span class="muted small-note">${esc(resolveText(c.block_reason, ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
+                  ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-relocate-city-id="${esc(c.city_id)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>`
+                  : `<span class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(c.block_reason, ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
             </tr>`).join('')}</tbody>
         </table>
       </div>
     </div>` : ''}
     ${langs.length ? `
     <div class="card" id="language-courses-card">
-      <div class="section-title">${esc(ru ? 'Языковые курсы и уровень CEFR' : 'Language Courses & CEFR Proficiency')}</div>
-      <div class="card-grid-3">
-        ${langs.slice(0, 9).map((lg) => `
-          <div class="sub-card ${lg.IsActiveCourse || lg.is_active_course ? 'selected-card' : ''}">
-            <div class="kv-row"><strong>${esc(resolveText(lg.Name || lg.name || lg.LangID || lg.lang_id, ''))}</strong><span class="pill ${(lg.IsActiveCourse || lg.is_active_course) ? 'pos' : ''}">${esc(lg.CEFR || lg.cefr || 'A0')}</span></div>
-            <div class="muted small-note">${esc(resolveText(lg.TuitionText || lg.tuition_text, ''))}</div>
-            <button class="cmd-btn ${(lg.IsActiveCourse || lg.is_active_course) ? '' : 'cmd-primary'}" data-lang-course="${esc(lg.LangID || lg.lang_id)}" data-lang-stop="${(lg.IsActiveCourse || lg.is_active_course) ? '1' : '0'}" type="button">${(lg.IsActiveCourse || lg.is_active_course) ? esc(ru ? 'Остановить курс' : 'Stop Course') : esc(ru ? 'Учить язык' : 'Enroll Course')}</button>
-          </div>`).join('')}
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Языковые курсы и уровень CEFR' : 'Language Courses & CEFR Proficiency')}</div>
+      <div class="${TW.cardGrid3}">
+        ${langs.slice(0, 9).map((lg) => {
+          const isActiveLang = Boolean(lg.IsActiveCourse || lg.is_active_course);
+          const langBtnCls = btnClass({ variant: isActiveLang ? 'secondary' : 'primary', card: true });
+          return `
+          <div class="${cx(TW.subCard, isActiveLang && TW.selectedCard)}">
+            <div class="${TW.kvRow}"><strong>${esc(resolveText(lg.Name || lg.name || lg.LangID || lg.lang_id, ''))}</strong><span class="${pillClass({ tone: isActiveLang ? 'pos' : '' })}">${esc(lg.CEFR || lg.cefr || 'A0')}</span></div>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(lg.TuitionText || lg.tuition_text, ''))}</div>
+            <button class="${langBtnCls}" data-lang-course="${esc(lg.LangID || lg.lang_id)}" data-lang-stop="${isActiveLang ? '1' : '0'}" type="button">${isActiveLang ? esc(ru ? 'Остановить курс' : 'Stop Course') : esc(ru ? 'Учить язык' : 'Enroll Course')}</button>
+          </div>`;
+        }).join('')}
       </div>
     </div>` : ''}
     ${isAdult ? `
     <div class="card" id="global-city-search-card">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Поиск по 1 116 городам мира' : 'Global 1,116-City Search & Relocation')}</strong>
-        <span class="pill">186 ${esc(ru ? 'стран' : 'countries')}</span>
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(ru ? 'Поиск по 1 116 городам мира' : 'Global 1,116-City Search & Relocation')}</strong>
+        <span class="${pillClass()}">186 ${esc(ru ? 'стран' : 'countries')}</span>
       </div>
-      <div class="form-row">
-        <input id="global-city-search-input" class="text-input" data-filter-control="true" type="search" value="${esc(extra.globalCityQuery || '')}" placeholder="${esc(ru ? 'Город или страна (например, Токио, Германия)…' : 'Search city or country (e.g. Tokyo, Germany)…')}">
-        <button id="btn-global-city-search" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Найти' : 'Search')}</button>
+      <div class="${TW.formRow}">
+        <input id="global-city-search-input" class="${TW.textInput}" data-filter-control="true" type="search" value="${esc(extra.globalCityQuery || '')}" placeholder="${esc(ru ? 'Город или страна (например, Токио, Германия)…' : 'Search city or country (e.g. Tokyo, Germany)…')}">
+        <button id="btn-global-city-search" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Найти' : 'Search')}</button>
       </div>
       ${globalCityResults.length ? `
-        <div class="data-table-wrap divider-top">
-          <table class="data-table">
+        <div class="${cx(TW.dataTableWrap, TW.dividerTop)}">
+          <table class="${TW.dataTable}">
             <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
             <tbody>${globalCityResults.slice(0, 20).map((gc) => `
               <tr>
-                <td class="bold">${esc(resolveText(gc.name || gc.city_name || gc.id, ''))}</td>
+                <td class="${TW.bold}">${esc(resolveText(gc.name || gc.city_name || gc.id, ''))}</td>
                 <td>${esc(resolveText(gc.country_name || gc.country, '') || localizeCountryISO(String(gc.country_iso3 || gc.iso3 || ''), '', state.lang))}</td>
-                <td><button class="cmd-btn" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
+                <td><button class="${btnClass({ card: true })}" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
               </tr>`).join('')}</tbody>
           </table>
         </div>` : ''}
     </div>
     <div class="card">
-      <div class="section-title">${esc(ru ? 'Путешествия и штампы в паспорте' : 'Destination Travel & Passport Stamps')}</div>
-      <div class="card-grid-3">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Путешествия и штампы в паспорте' : 'Destination Travel & Passport Stamps')}</div>
+      <div class="${TW.cardGrid3}">
         ${dests.slice(0, 12).map((d) => `
-          <div class="sub-card">
-            <div class="kv-row"><span class="bold">${esc(resolveText(d.country || d.country_name, '') || localizeCountryISO(String(d.iso3 || ''), '', state.lang))}</span><span class="pill ${d.visited ? 'pos' : ''}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(resolveText(d.cost_text, ''))}</span></div>
-            <button class="cmd-btn" data-travel-iso="${esc(d.iso3)}" type="button">${esc(ru ? 'Поехать' : 'Travel')}</button>
+          <div class="${TW.subCard}">
+            <div class="${TW.kvRow}"><span class="${TW.bold}">${esc(resolveText(d.country || d.country_name, '') || localizeCountryISO(String(d.iso3 || ''), '', state.lang))}</span><span class="${pillClass({ tone: d.visited ? 'pos' : '' })}">${d.visited ? esc(ru ? 'Посещено' : 'Visited') : esc(resolveText(d.cost_text, ''))}</span></div>
+            <button class="${btnClass({ card: true })}" data-travel-iso="${esc(d.iso3)}" type="button">${esc(ru ? 'Поехать' : 'Travel')}</button>
           </div>`).join('') || emptyState({ iconId: 'i-globe', title: ru ? 'Направления путешествий не загружены' : 'No travel destinations loaded' })}
       </div>
     </div>` : ''}`;

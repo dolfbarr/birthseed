@@ -10,6 +10,7 @@ import {
 import { state } from '../../../internal/webui/src/state.js';
 import type { CommandSchemaDTO } from '../../../internal/webui/src/types/app.js';
 import { hydrateMockState, mountDOMStory, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, cx, btnClass, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'Shell & Patterns/Timelines, Command Palette & Shortcuts',
@@ -77,25 +78,25 @@ export const CommandPaletteAndSchemaForm: StoryObj = {
     const html = `
       <div class="sb-demo-box sb-stack">
         <div class="sb-row" style="justify-content: space-between">
-          <div id="cmd-cat-tabs" class="sub-nav"></div>
-          <button id="btn-cmd-toggle-locked" class="cmd-btn" type="button"></button>
+          <div id="cmd-cat-tabs" class="${TW.subNav}"></div>
+          <button id="btn-cmd-toggle-locked" class="${btnClass()}" type="button"></button>
         </div>
         <div class="sb-grid-2">
           <div id="cmd-list" class="sb-stack" style="gap: 6px"></div>
           <div class="sb-stack">
             <div class="sb-row">
-              <strong id="cmd-selected-title" class="card-title"></strong>
-              <span id="cmd-selected-badge" class="pill"></span>
+              <strong id="cmd-selected-title" class="${TW.cardTitle}"></strong>
+              <span id="cmd-selected-badge" class="${pillClass()}"></span>
             </div>
-            <div id="cmd-selected-desc" class="small-note muted"></div>
+            <div id="cmd-selected-desc" class="${cx(TW.smallNote, TW.muted)}"></div>
             <div id="cmd-schema-form" class="form-stack"></div>
-            <div id="cmd-preview-box" class="preview-box"></div>
+            <div id="cmd-preview-box" class="${TW.previewBox}"></div>
             <div class="sb-row" style="justify-content: flex-end">
-              <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">${ru ? 'Запланировать' : 'Queue Action'}</button>
+              <button id="btn-cmd-apply" class="${btnClass({ variant: 'primary' })}" type="button">${ru ? 'Запланировать' : 'Queue Action'}</button>
             </div>
           </div>
         </div>
-        <div id="cmd-footer-meta" class="small-note muted"></div>
+        <div id="cmd-footer-meta" class="${cx(TW.smallNote, TW.muted)}"></div>
       </div>`;
 
     return mountDOMStory(html, () => {
@@ -126,8 +127,8 @@ export const TimelinesDiffAndShortcuts: StoryObj = {
           <div class="sb-section-label">${ru ? 'Ветки и сравнение (renderTimelines + renderTimelineDiff)' : 'Timelines & Diff'}</div>
           <div id="timeline-modal-list"></div>
           <div class="sb-row">
-            <select id="diff-branch-a" class="text-input" aria-label="${ru ? 'Ветка A' : 'Branch A'}"></select>
-            <select id="diff-branch-b" class="text-input" aria-label="${ru ? 'Ветка B' : 'Branch B'}"></select>
+            <select id="diff-branch-a" class="${TW.textInput}" aria-label="${ru ? 'Ветка A' : 'Branch A'}"></select>
+            <select id="diff-branch-b" class="${TW.textInput}" aria-label="${ru ? 'Ветка B' : 'Branch B'}"></select>
           </div>
           <div id="timeline-diff-result"></div>
         </div>

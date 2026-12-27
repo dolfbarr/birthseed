@@ -8,6 +8,7 @@ import {
   renderVitalsModal,
 } from '../../../internal/webui/src/render_hud.js';
 import { state } from '../../../internal/webui/src/state.js';
+import { TW, cx, btnClass, pillClass } from '../../../internal/webui/src/ui_kit.js';
 import { hydrateMockState, mountDOMStory, storyLocale } from '../_fixtures/mock_data.js';
 
 interface HUDVitalsArgs {
@@ -59,38 +60,38 @@ export const LeftAndRightSidebars: StoryObj<HUDVitalsArgs> = {
     };
 
     const html = `
-      <div id="regime-banner" class="regime-banner hidden"></div>
+      <div id="regime-banner" class="${cx(TW.regimeBanner, 'hidden')}"></div>
       <div class="sb-grid-2">
         <div class="sb-demo-box sb-stack" style="max-width: 320px">
           <div class="sb-row" style="justify-content: space-between">
-            <span id="hud-identity" class="small-note"></span>
-            <span id="hud-date-chip" class="pill mono"></span>
+            <span id="hud-identity" class="${TW.smallNote}"></span>
+            <span id="hud-date-chip" class="${pillClass({ extra: 'mono' })}"></span>
           </div>
           <div id="dossier-portrait" class="hidden"></div>
-          <strong id="dossier-name" class="card-title"></strong>
-          <span id="badge-timeline" class="pill pill-subtle"></span>
-          <div id="dossier-sub" class="small-note muted"></div>
-          <div id="dossier-meta" class="small-note muted"></div>
-          <div id="dossier-chips" class="action-row"></div>
-          <div id="dossier-moodlets" class="action-row"></div>
+          <strong id="dossier-name" class="${TW.cardTitle}"></strong>
+          <span id="badge-timeline" class="${pillClass({ tone: 'subtle' })}"></span>
+          <div id="dossier-sub" class="${cx(TW.smallNote, TW.muted)}"></div>
+          <div id="dossier-meta" class="${cx(TW.smallNote, TW.muted)}"></div>
+          <div id="dossier-chips" class="${TW.actionRow}"></div>
+          <div id="dossier-moodlets" class="${TW.actionRow}"></div>
           <div class="kpi-strip-2">
-            <div class="kpi-box"><div class="kpi-lbl">${ru ? 'Наличные' : 'Cash'}</div><div id="cf-cash" class="kpi-val"></div></div>
-            <div class="kpi-box"><div class="kpi-lbl">${ru ? 'Капитал' : 'Net Worth'}</div><div id="cf-nw" class="kpi-val"></div></div>
+            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${ru ? 'Наличные' : 'Cash'}</div><div id="cf-cash" class="${TW.kpiVal}"></div></div>
+            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${ru ? 'Капитал' : 'Net Worth'}</div><div id="cf-nw" class="${TW.kpiVal}"></div></div>
           </div>
           <div class="kv-list">
-            <div class="kv-row"><span class="muted">${ru ? 'Доход' : 'Income'}</span><span id="cf-in" class="mono"></span></div>
-            <div class="kv-row"><span class="muted">${ru ? 'Расход' : 'Expenses'}</span><span id="cf-out" class="mono"></span></div>
-            <div class="kv-row"><span class="muted">${ru ? 'Остаток / мес.' : 'Net / mo'}</span><span id="cf-net" class="mono"></span></div>
-            <div class="kv-row"><span class="muted">${ru ? 'Акции' : 'Equities'}</span><span id="cf-equity" class="mono"></span></div>
-            <div class="kv-row"><span class="muted">${ru ? 'Долг' : 'Debt'}</span><span id="cf-debt" class="mono"></span></div>
+            <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Доход' : 'Income'}</span><span id="cf-in" class="mono"></span></div>
+            <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Расход' : 'Expenses'}</span><span id="cf-out" class="mono"></span></div>
+            <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Остаток / мес.' : 'Net / mo'}</span><span id="cf-net" class="mono"></span></div>
+            <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Акции' : 'Equities'}</span><span id="cf-equity" class="mono"></span></div>
+            <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Долг' : 'Debt'}</span><span id="cf-debt" class="mono"></span></div>
           </div>
-          <span id="cf-delta-badge" class="pill pos"></span>
+          <span id="cf-delta-badge" class="${pillClass({ tone: 'pos' })}"></span>
           <div id="svg-chart-wrap"></div>
           <div class="sb-row">
-            <button class="focus-pill cmd-btn" data-focus="career" type="button">${ru ? 'Карьера' : 'Career'}</button>
-            <button class="focus-pill cmd-btn" data-focus="rest" type="button">${ru ? 'Отдых' : 'Rest'}</button>
+            <button class="${btnClass({ extra: 'focus-pill' })}" data-focus="career" type="button">${ru ? 'Карьера' : 'Career'}</button>
+            <button class="${btnClass({ extra: 'focus-pill' })}" data-focus="rest" type="button">${ru ? 'Отдых' : 'Rest'}</button>
           </div>
-          <div id="focus-effect-hint" class="small-note muted"></div>
+          <div id="focus-effect-hint" class="${cx(TW.smallNote, TW.muted)}"></div>
         </div>
 
         <div class="sb-stack">
@@ -132,7 +133,7 @@ export const VitalsInspectorModal: StoryObj<HUDVitalsArgs> = {
 
     const html = `
       <div class="sb-demo-box sb-stack">
-        <div class="sub-nav" role="tablist" aria-label="${ru ? 'Разделы показателей' : 'Vitals Sections'}">
+        <div class="${TW.subNav}" role="tablist" aria-label="${ru ? 'Разделы показателей' : 'Vitals Sections'}">
           ${tabs.map(([id, lbl]) => `<button class="sub-btn${id === vitalsTab ? ' active' : ''}" data-vitals-tab="${id}" role="tab" aria-selected="${id === vitalsTab ? 'true' : 'false'}" type="button">${lbl}</button>`).join('')}
         </div>
         <div id="vitals-modal-body"></div>

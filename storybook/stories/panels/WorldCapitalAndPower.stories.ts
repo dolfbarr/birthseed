@@ -13,6 +13,7 @@ import {
   money,
   storyLocale,
 } from '../_fixtures/mock_data.js';
+import { TW, btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 type CapitalSub = 'fo' | 'geo' | 'remit' | 'ledger';
 type PowerSub = 'civic' | 'secrets' | 'crime' | 'items';
@@ -116,7 +117,7 @@ export const WorldCapitalAndPowerWorkspace: StoryObj<WorldCapitalPowerArgs> = {
     const html = `
       <div class="sb-stack">
         <div class="sb-demo-box sb-row">
-          <button id="sb-open-ballot" class="cmd-btn cmd-primary" type="button">${ru ? 'Открыть избирательный бюллетень' : 'Open Election Ballot Modal'}</button>
+          <button id="sb-open-ballot" class="${btnClass({ variant: 'primary' })}" type="button">${ru ? 'Открыть избирательный бюллетень' : 'Open Election Ballot Modal'}</button>
         </div>
         <div class="sb-grid-2">
           <div class="sb-demo-box sb-stack">
@@ -135,7 +136,7 @@ export const WorldCapitalAndPowerWorkspace: StoryObj<WorldCapitalPowerArgs> = {
         </div>
         <div class="sb-demo-box sb-stack">
           <div class="sb-section-label">renderPeopleGroup ('legacy' -> 'estate')</div>
-          <div id="people-legacy-sub" class="sub-nav"><button class="sub-btn active" data-legacy-sub="estate" type="button">Estate</button></div>
+          <div id="people-legacy-sub" class="${TW.subNav}"><button class="sub-btn active" data-legacy-sub="estate" type="button">Estate</button></div>
           <div id="people-content"></div>
         </div>
       </div>`;

@@ -2,6 +2,7 @@ import { state } from '../state.js';
 import { esc } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
 import { ensureModalDialog, infoPopover, resolveText, submitModalCommand } from '../ui_kit.js';
+import { TW, btnClass, cx } from '../tw_classes.js';
 // internal/webui/src/panels/profile_shared.ts
 var GOAL_METRIC_SPECS = [
 	{
@@ -328,7 +329,7 @@ export function canMountInteractiveDialog(id) {
 	return typeof globalThis.HTMLDialogElement !== 'undefined';
 }
 export function ensureDialogHost(id, title, sizeClass = 'modal-narrow') {
-	const dlg = ensureModalDialog(id, title, { sizeClass });
+	const dlg = ensureModalDialog(id, title, { sizeClass: sizeClass === 'modal-narrow' ? 'modal-narrow w-(--modal-w-narrow)' : sizeClass });
 	if (!dlg || typeof dlg.showModal !== 'function') return null;
 	const stem = id.replace(/^dlg-/, '');
 	return {
@@ -386,15 +387,15 @@ export function openSingleSelectModal({ id, title, label, options, current, conf
 	if (!host) return false;
 	const { dlg, body } = host;
 	body.innerHTML = `
-    <div id="${esc(id)}-error" class="modal-inline-error hidden" role="alert"></div>
-    <label class="field-label" for="${esc(id)}-select"><span>${esc(label)}</span>
-      <select id="${esc(id)}-select" class="select-input">
+    <div id="${esc(id)}-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <label class="${TW.fieldLabel}" for="${esc(id)}-select"><span>${esc(label)}</span>
+      <select id="${esc(id)}-select" class="${TW.selectInput}">
         ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
       </select>
     </label>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${esc(id)}-confirm" class="cmd-btn cmd-primary" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
+    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${esc(id)}-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
     </div>`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const okBtn = body.querySelector(`#${id}-confirm`);

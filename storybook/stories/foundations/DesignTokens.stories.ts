@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import tokens from '../../../design/tokens.json';
+import { TW, cx } from '../../../internal/webui/src/ui_kit.js';
 
 interface ThemeTokenEntry {
   tokens?: Record<string, string>;
@@ -75,7 +76,7 @@ function renderSwatch(name: string, desc: string, value: string): string {
       <div class="sb-swatch-chip" style="background: var(--${name})"></div>
       <div class="sb-swatch-meta">
         <strong class="mono">--${name}</strong>
-        <span class="muted">${desc}</span>
+        <span class="${TW.muted}">${desc}</span>
         <span class="muted-2 mono">${value || ''}</span>
       </div>
     </div>`;
@@ -129,7 +130,7 @@ export const SpacingRadiiAndZIndex: StoryObj = {
                 ([k, v]) => `
                 <div class="sb-row">
                   <span class="mono" style="width: 120px">--space-${k}</span>
-                  <span class="muted mono" style="width: 60px">${v}</span>
+                  <span class="${cx(TW.muted, 'mono')}" style="width: 60px">${v}</span>
                   <div style="height: 12px; width: ${v}; background: var(--accent); border-radius: 3px"></div>
                 </div>`,
               )
@@ -145,8 +146,8 @@ export const SpacingRadiiAndZIndex: StoryObj = {
                 ([k, v]) => `
                 <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
                   <div style="width:56px;height:40px;background:var(--surface-2);border:1px solid var(--border-control);border-radius:${v}"></div>
-                  <span class="mono small-note">--radius-${k}</span>
-                  <span class="muted small-note mono">${v}</span>
+                  <span class="${cx('mono', TW.smallNote)}">--radius-${k}</span>
+                  <span class="${cx(TW.muted, TW.smallNote, 'mono')}">${v}</span>
                 </div>`,
               )
               .join('')}
@@ -155,10 +156,10 @@ export const SpacingRadiiAndZIndex: StoryObj = {
 
         <div class="sb-demo-box">
           <div class="sb-section-label">Collision-Free Z-Index Layer Scale</div>
-          <table class="data-table">
-            <thead><tr><th>Token</th><th class="num">Value</th></tr></thead>
+          <table class="${TW.dataTable}">
+            <thead><tr><th>Token</th><th class="${TW.num}">Value</th></tr></thead>
             <tbody>
-              ${zIndex.map(([k, v]) => `<tr><td class="mono">--z-${k}</td><td class="num mono">${v}</td></tr>`).join('')}
+              ${zIndex.map(([k, v]) => `<tr><td class="mono">--z-${k}</td><td class="${cx(TW.num, 'mono')}">${v}</td></tr>`).join('')}
             </tbody>
           </table>
         </div>

@@ -4,6 +4,7 @@ import {
   bindWorldMapInteractions,
 } from '../../../internal/webui/src/render_viz.js';
 import { hydrateMockState, createMockCountries, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, cx } from '../../../internal/webui/src/ui_kit.js';
 
 interface WorldAtlasArgs {
   overlay: string;
@@ -55,7 +56,7 @@ export const InteractiveAtlasWithMigrationArcs: StoryObj<WorldAtlasArgs> = {
     const wrap = document.createElement('div');
     wrap.className = 'sb-demo-box';
     const status = document.createElement('div');
-    status.className = 'small-note muted';
+    status.className = cx(TW.smallNote, TW.muted);
     status.style.marginTop = '8px';
     status.textContent = `Selected ISO3: ${selectedISO3}`;
 
