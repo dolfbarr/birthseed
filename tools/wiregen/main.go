@@ -8,6 +8,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -19,61 +20,65 @@ import (
 )
 
 func main() {
-	outPath := flag.String("out", "sdk/ts/birthseed-wire.d.ts", "output TypeScript declaration path")
-	cmdSchemaOut := flag.String("cmd-schema-out", "", "optional Go file path to generate command payload field schemas from internal/sim")
-	errorsOut := flag.String("errors-out", "", "optional TypeScript file path to generate exhaustive Go->TS error catalog (e.g. sdk/ts/birthseed-errors.ts)")
-	electronErrorsOut := flag.String("electron-errors-out", "", "optional TypeScript file path to mirror exhaustive Go->TS error catalog into Electron (e.g. desktop/electron/src/birthseed_errors_gen.ts)")
-	simDir := flag.String("sim-dir", "internal/sim", "source directory for internal/sim command schema and error code generation")
-	wireDir := flag.String("wire-dir", "internal/sim/wire", "source directory for internal/sim/wire RPC error code extraction")
-	serverDir := flag.String("server-dir", "internal/server", "source directory for internal/server error key extraction")
-	flag.Parse()
+	if err := run(os.Args[1:], os.Stderr); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string, stderr io.Writer) error {
+	fs := flag.NewFlagSet("wiregen", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	outPath := fs.String("out", "sdk/ts/birthseed-wire.d.ts", "output TypeScript declaration path")
+	cmdSchemaOut := fs.String("cmd-schema-out", "", "optional Go file path to generate command payload field schemas from internal/sim")
+	errorsOut := fs.String("errors-out", "", "optional TypeScript file path to generate exhaustive Go->TS error catalog (e.g. sdk/ts/birthseed-errors.ts)")
+	electronErrorsOut := fs.String("electron-errors-out", "", "optional TypeScript file path to mirror exhaustive Go->TS error catalog into Electron (e.g. desktop/electron/src/birthseed_errors_gen.ts)")
+	simDir := fs.String("sim-dir", "internal/sim", "source directory for internal/sim command schema and error code generation")
+	wireDir := fs.String("wire-dir", "internal/sim/wire", "source directory for internal/sim/wire RPC error code extraction")
+	serverDir := fs.String("server-dir", "internal/server", "source directory for internal/server error key extraction")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	src := generateTS()
 	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
-		fmt.Fprintf(os.Stderr, "mkdir: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("mkdir: %w", err)
 	}
 	if err := os.WriteFile(*outPath, []byte(src), 0o600); err != nil {
-		fmt.Fprintf(os.Stderr, "write %s: %v\n", *outPath, err)
-		os.Exit(1)
+		return fmt.Errorf("write %s: %w", *outPath, err)
 	}
 
 	if strings.TrimSpace(*cmdSchemaOut) != "" {
 		schemaSrc, err := generateCommandSchemas(*simDir)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "generateCommandSchemas: %v\n", err)
-			os.Exit(1)
+			return fmt.Errorf("generateCommandSchemas: %w", err)
 		}
 		if err := os.MkdirAll(filepath.Dir(*cmdSchemaOut), 0o750); err != nil {
-			fmt.Fprintf(os.Stderr, "mkdir schema: %v\n", err)
-			os.Exit(1)
+			return fmt.Errorf("mkdir schema: %w", err)
 		}
 		if err := os.WriteFile(*cmdSchemaOut, []byte(schemaSrc), 0o600); err != nil {
-			fmt.Fprintf(os.Stderr, "write %s: %v\n", *cmdSchemaOut, err)
-			os.Exit(1)
+			return fmt.Errorf("write %s: %w", *cmdSchemaOut, err)
 		}
 	}
 
 	if strings.TrimSpace(*errorsOut) != "" || strings.TrimSpace(*electronErrorsOut) != "" {
 		errSrc, err := generateTSErrorCatalog(*wireDir, *simDir, *serverDir)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "generateTSErrorCatalog: %v\n", err)
-			os.Exit(1)
+			return fmt.Errorf("generateTSErrorCatalog: %w", err)
 		}
 		for _, target := range []string{strings.TrimSpace(*errorsOut), strings.TrimSpace(*electronErrorsOut)} {
 			if target == "" {
 				continue
 			}
 			if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
-				fmt.Fprintf(os.Stderr, "mkdir errors: %v\n", err)
-				os.Exit(1)
+				return fmt.Errorf("mkdir errors: %w", err)
 			}
 			if err := os.WriteFile(target, []byte(errSrc), 0o600); err != nil {
-				fmt.Fprintf(os.Stderr, "write %s: %v\n", target, err)
-				os.Exit(1)
+				return fmt.Errorf("write %s: %w", target, err)
 			}
 		}
 	}
+	return nil
 }
 
 func generateTS() string {

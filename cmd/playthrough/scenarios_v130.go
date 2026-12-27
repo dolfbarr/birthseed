@@ -11,17 +11,16 @@ import (
 
 // Scenario 16 (v1.3.0): Active Parenting, Elder Care, Pet Inheritance & 3-Gen Literary Dynasty Saga.
 func runActiveFamilyElderAndDynastySaga() ScenarioReport {
-	rep := ScenarioReport{Name: "16. Active Parenting, Elder Care, Pet Custody & Dynasty Saga"}
-	eng, err := sim.NewPlayableModernEngine(13099, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("16. Active Parenting, Elder Care, Pet Custody & Dynasty Saga")
+	eng := sc.newPlayable(13099, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:            modern.LaunchModeCustomBirth,
 		StartingAge:     36,
 		CountryISO3:     "DEU",
 		CityDefID:       "modern:city:ber",
 		StartingCashUSD: 90_000_000,
 	})
-	if err != nil {
-		rep.FailureReason = fmt.Sprintf("init engine: %v", err)
-		return rep
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -55,50 +54,17 @@ func runActiveFamilyElderAndDynastySaga() ScenarioReport {
 	hc.Pets = append(hc.Pets, modern.PetRecord{ID: "pet_saga_1", Species: modern.PetSpeciesDog, NameKey: "modern.pet.name.dog_0", Health: 92})
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
 
-	apply := func(cmdType string, payload any) error {
-		raw, _ := sim.MarshalPayload(payload)
-		_, aErr := eng.Apply(kernel.CommandEnvelope{Type: cmdType, Payload: raw})
-		return aErr
-	}
-	if err := apply(sim.CmdSetChildSchool, sim.SetChildSchoolPayload{ChildID: ch1, Plan: modern.ChildSchoolPrivate}); err != nil {
-		rep.FailureReason = "child1 school: " + err.Error()
-		return rep
-	}
-	if err := apply(sim.CmdSetChildFocus, sim.SetChildFocusPayload{ChildID: ch1, Focus: modern.ChildFocusSTEMCraft}); err != nil {
-		rep.FailureReason = "child1 focus: " + err.Error()
-		return rep
-	}
-	if err := apply(sim.CmdToggleChildExtra, sim.ToggleChildExtraPayload{ChildID: ch1, ExtraID: modern.ExtraRoboticsCoding, Enroll: true}); err != nil {
-		rep.FailureReason = "child1 extra: " + err.Error()
-		return rep
-	}
-	if err := apply(sim.CmdMentorChild, sim.MentorChildPayload{ChildID: ch1, Kind: modern.ParentMentorHomework}); err != nil {
-		rep.FailureReason = "child1 mentor: " + err.Error()
-		return rep
-	}
-	if err := apply(sim.CmdSetChildFocus, sim.SetChildFocusPayload{ChildID: ch2, Focus: modern.ChildFocusArtsCulture}); err != nil {
-		rep.FailureReason = "child2 focus: " + err.Error()
-		return rep
-	}
-	if err := apply(sim.CmdSetParentCare, sim.SetParentCarePayload{ParentID: par, Mode: modern.ParentCareInHomeAide}); err != nil {
-		rep.FailureReason = "parent care: " + err.Error()
-		return rep
-	}
+	sc.apply(eng, sim.CmdSetChildSchool, sim.SetChildSchoolPayload{ChildID: ch1, Plan: modern.ChildSchoolPrivate}, "child1 school")
+	sc.apply(eng, sim.CmdSetChildFocus, sim.SetChildFocusPayload{ChildID: ch1, Focus: modern.ChildFocusSTEMCraft}, "child1 focus")
+	sc.apply(eng, sim.CmdToggleChildExtra, sim.ToggleChildExtraPayload{ChildID: ch1, ExtraID: modern.ExtraRoboticsCoding, Enroll: true}, "child1 extra")
+	sc.apply(eng, sim.CmdMentorChild, sim.MentorChildPayload{ChildID: ch1, Kind: modern.ParentMentorHomework}, "child1 mentor")
+	sc.apply(eng, sim.CmdSetChildFocus, sim.SetChildFocusPayload{ChildID: ch2, Focus: modern.ChildFocusArtsCulture}, "child2 focus")
+	sc.apply(eng, sim.CmdSetParentCare, sim.SetParentCarePayload{ParentID: par, Mode: modern.ParentCareInHomeAide}, "parent care")
 
-	for i := 0; i < 3; i++ {
-		for len(ws.PendingInterrupts) > 0 {
-			intr := ws.PendingInterrupts[0]
-			_ = apply(sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
-		}
-		if _, err := eng.StepOneTick(); err != nil {
-			rep.FailureReason = fmt.Sprintf("step %d: %v", i, err)
-			return rep
-		}
-		rep.TicksExecuted++
-	}
+	sc.stepN(eng, 3)
 	for len(ws.PendingInterrupts) > 0 {
 		intr := ws.PendingInterrupts[0]
-		_ = apply(sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_ = mustApplyCmd(eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 	}
 
 	// Pass to adult heir with pet inheritance & export Dynasty Saga in EN/RU.
@@ -110,27 +76,12 @@ func runActiveFamilyElderAndDynastySaga() ScenarioReport {
 	ch2PC.AgeYears = 25
 	_ = kernel.SetComponent(ch2Ent, eng.Components, modern.CompPerson, ch2PC)
 
-	if err := apply(sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: ch2, PetCustodyOverride: modern.PetCustodyTransferHeir}); err != nil {
-		rep.FailureReason = "pass to heir: " + err.Error()
-		return rep
-	}
+	sc.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: ch2, PetCustodyOverride: modern.PetCustodyTransferHeir}, "pass to heir")
 	heirHC, _, _ := kernel.GetComponent[modern.HealthComponent](ch2Ent, eng.Components, modern.CompHealth)
-	if len(heirHC.Pets) != 1 {
-		rep.FailureReason = fmt.Sprintf("expected 1 inherited pet, got %d", len(heirHC.Pets))
-		return rep
-	}
+	sc.require(len(heirHC.Pets) == 1, fmt.Sprintf("expected 1 inherited pet, got %d", len(heirHC.Pets)))
 	for _, lang := range []string{"en", "ru"} {
 		md, _, err := eng.ExportBiographyWithOptions(lang, "md", "first_person", "dynasty_saga")
-		if err != nil || len(md) == 0 || strings.Contains(string(md), "[missing:") {
-			rep.FailureReason = fmt.Sprintf("dynasty saga export (%s) invalid: %v", lang, err)
-			return rep
-		}
+		sc.require(err == nil && len(md) > 0 && !strings.Contains(string(md), "[missing:"), fmt.Sprintf("dynasty saga export (%s) invalid: %v", lang, err))
 	}
-	if err := ws.Ledger.VerifyConservation(); err != nil {
-		rep.FailureReason = "conservation: " + err.Error()
-		return rep
-	}
-	rep.FinalAge = 25
-	rep.Passed = true
-	return rep
+	return sc.finish(eng)
 }

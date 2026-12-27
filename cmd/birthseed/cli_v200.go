@@ -274,6 +274,33 @@ func runServeCLI(
 	explicitLang bool,
 	out io.Writer,
 ) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return runServeCLIWithContext(
+		ctx, mode, listenAddr, listenExplicit, noBrowser, readyJSON, allowRemote, authToken, allowedOrigins,
+		dataDir, configPath, configReadOnly, packCfg, seed, cadence, lang, explicitLang, out,
+	)
+}
+
+func runServeCLIWithContext(
+	ctx context.Context,
+	mode, listenAddr string,
+	listenExplicit bool,
+	noBrowser bool,
+	readyJSON bool,
+	allowRemote bool,
+	authToken string,
+	allowedOrigins []string,
+	dataDir string,
+	configPath string,
+	configReadOnly bool,
+	packCfg sim.PackLoadConfig,
+	seed uint64,
+	cadence kernel.TurnCadence,
+	lang string,
+	explicitLang bool,
+	out io.Writer,
+) int {
 	normMode := strings.ToLower(strings.TrimSpace(mode))
 	errOut := out
 	if normMode == "stdio" {
@@ -375,8 +402,6 @@ func runServeCLI(
 		}
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	runCtx, cancelRun := context.WithCancel(ctx)
 	defer cancelRun()
 
