@@ -932,12 +932,18 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		case expMatch.MgmtTransfer || expMatch.AdjacentMatch || mm.MinorMatch:
 			matchBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.match.pivot", nil))
 		}
+		trackID := cdef.TrackID
+		trackText := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+cdef.SectorID, nil))
+		if trackID != "" {
+			trackText = e.RenderTextRef(lang, kernel.NewTextRef("modern.career_track."+trackID, nil))
+		}
 		v.Careers = append(v.Careers, CareerOptionRow{
 			DefID:              cdef.ID,
 			Name:               e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil)),
 			SectorID:           cdef.SectorID,
 			SectorText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+cdef.SectorID, nil)),
 			TrackID:            cdef.TrackID,
+			TrackText:          trackText,
 			Branch:             cdef.Branch,
 			GradeKey:           cdef.GradeKey,
 			GradeBadge:         e.FormatCareerGradeBadge(lang, cdef.Branch, cdef.GradeKey),

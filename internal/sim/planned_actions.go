@@ -41,6 +41,15 @@ func (e *Engine) PlannedActionLeadMonths(env kernel.CommandEnvelope) int {
 		return 1
 	case CmdTakeMortgage:
 		return 2
+	case CmdBuyItem:
+		var p BuyItemPayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil &&
+			strings.Contains(strings.ToLower(p.ItemDefID), "license") {
+			return 2
+		}
+		return 1
+	case CmdEnrollEducation:
+		return 1
 	case CmdRelocate:
 		var p RelocatePayload
 		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.TargetCityID != 0 {
@@ -120,14 +129,67 @@ func (e *Engine) plannedActionMetadata(lang string, env kernel.CommandEnvelope) 
 	switch env.Type {
 	case CmdChangeHousing:
 		labelKey = "modern.proc.housing_move"
-		routeTab = "money:housing"
+		routeTab = "life:housing"
 		var p ChangeHousingPayload
 		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.Mode != "" {
 			subtitle = e.RenderTextRef(lang, kernel.NewTextRef("modern.housing.mode."+p.Mode, nil))
 		}
 	case CmdTakeMortgage:
 		labelKey = "modern.proc.property_closing"
-		routeTab = "money:housing"
+		routeTab = "life:housing"
+	case CmdBuyItem:
+		routeTab = "money:items"
+		var p BuyItemPayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil && p.ItemDefID != "" {
+			if e.Bundle != nil {
+				if def, ok := e.Bundle.ItemDef(p.ItemDefID); ok && def.NameKey != "" {
+					subtitle = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+				}
+			}
+			if subtitle == "" {
+				subtitle = e.lookupLocaleFirst(lang, "modern.item."+p.ItemDefID)
+			}
+			if subtitle == "" {
+				subtitle = humanizeCommandTitle(p.ItemDefID)
+			}
+		}
+	case CmdEnrollEducation:
+		routeTab = "life:education"
+		var p EnrollEducationPayload
+		if len(env.Payload) > 0 && json.Unmarshal(env.Payload, &p) == nil {
+			switch p.Kind {
+			case "secondary_track":
+				if p.Track != "" {
+					subtitle = e.lookupLocaleFirst(lang, "modern.track."+p.Track, "modern.sec_track."+p.Track)
+					if subtitle == "" {
+						subtitle = humanizeCommandTitle(p.Track)
+					}
+				}
+			case "night_school":
+				subtitle = e.lookupLocaleFirst(lang, "modern.school.night_school")
+			case "degree":
+				if p.DegreeTier != "" {
+					iso := strings.ToUpper(strings.TrimSpace(p.TargetCountryISO3))
+					if iso == "" && e.State != nil {
+						if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+							if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+								iso = e.countryISO3For(e.State, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+							}
+						}
+					}
+					degFullKey, _ := modern.DegreeLocaleKeys(iso, p.DegreeTier, p.MajorID)
+					subtitle = e.RenderTextRef(lang, kernel.NewTextRef(degFullKey, nil))
+					if p.MajorID != "" && e.Bundle != nil {
+						if fac, ok := e.Bundle.Faculties[p.MajorID]; ok {
+							majorTxt := e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil))
+							if majorTxt != "" && !strings.Contains(subtitle, majorTxt) {
+								subtitle = subtitle + " — " + majorTxt
+							}
+						}
+					}
+				}
+			}
+		}
 	case CmdRelocate:
 		labelKey = "modern.proc.relocation_move"
 		routeTab = "world:atlas"

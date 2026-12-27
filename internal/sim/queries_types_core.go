@@ -460,6 +460,7 @@ type CareerOptionRow struct {
 	SectorID           string
 	SectorText         string
 	TrackID            string
+	TrackText          string
 	Branch             string
 	GradeKey           string
 	GradeBadge         string

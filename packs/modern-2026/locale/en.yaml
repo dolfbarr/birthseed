@@ -1953,21 +1953,21 @@ strings:
   modern.career_track.auto:
     text: "Auto"
   modern.career_track.tech:
-    text: "Tech"
+    text: "Technology"
   modern.career_track.finance:
     text: "Finance"
   modern.career_track.medicine:
-    text: "Medicine & Surgery"
+    text: "Medicine"
   modern.career_track.allied_health:
     text: "Allied Health"
   modern.career_track.law:
     text: "Law"
   modern.career_track.science:
-    text: "Science"
+    text: "Science & Research"
   modern.career_track.energy:
     text: "Energy"
   modern.career_track.consumer:
-    text: "Consumer"
+    text: "Consumer & Retail"
   modern.career_track.real_estate:
     text: "Real Estate"
   modern.career_track.defense:
@@ -2137,9 +2137,9 @@ strings:
   modern.career_track.education:
     text: "Education"
   modern.career_track.transport:
-    text: "Transport"
+    text: "Transport & Aviation"
   modern.career_track.policy:
-    text: "Policy"
+    text: "Policy & Diplomacy"
   modern.career.licensed_pharmacist:
     text: "Licensed Clinical Pharmacist"
   modern.career.dental_surgeon:
@@ -2357,24 +2357,44 @@ strings:
     text: "Elite Private University"
   modern.hustle.teen_part_time:
     text: "Youth Part-Time Shift"
+  modern.hustle.teen_part_time.desc:
+    text: "After-school retail or café shifts for teenagers (ages 14–17; untaxed, reduces school study efficiency)."
   modern.hustle.gig_delivery:
     text: "Courier & Gig Shifts"
+  modern.hustle.gig_delivery.desc:
+    text: "Flexible on-demand food and parcel delivery shifts with zero credential barrier."
   modern.hustle.freelance_consulting:
     text: "Freelance Consulting"
+  modern.hustle.freelance_consulting.desc:
+    text: "Independent client advisory and remote project work (requires Edu 55+ and a remote-ready computer)."
   modern.hustle.digital_microshop:
     text: "Digital Micro-Shop"
+  modern.hustle.digital_microshop.desc:
+    text: "Small online storefront selling curated or digital goods (requires Edu 40+ and a computer)."
   modern.hustle.academic_tutoring:
     text: "Academic Tutoring"
+  modern.hustle.academic_tutoring.desc:
+    text: "Private exam prep and subject coaching with strong earnings growth from degrees (requires Edu 65+)."
   modern.hustle.rideshare_driver:
     text: "Rideshare Driver"
+  modern.hustle.rideshare_driver.desc:
+    text: "App-dispatched passenger driving during evenings and weekends (requires an owned vehicle)."
   modern.hustle.skilled_handyman:
     text: "Skilled Handyman & Repairs"
+  modern.hustle.skilled_handyman.desc:
+    text: "Home maintenance, plumbing, electrical, and carpentry gigs paid per job (requires Edu 25+)."
   modern.hustle.creator_channel:
     text: "Creator & Media Channel"
+  modern.hustle.creator_channel.desc:
+    text: "Short-form video, streaming, and sponsorship channel (requires Edu 35+ and computer or filmmaking hobby)."
   modern.hustle.licensed_advisory:
     text: "Licensed Specialist Advisory"
+  modern.hustle.licensed_advisory.desc:
+    text: "High-fee private consultations in regulated fields (requires age 22+, Edu 70+, and an active local license)."
   modern.hustle.indie_app_sideproject:
     text: "Indie App & SaaS Side-Project"
+  modern.hustle.indie_app_sideproject.desc:
+    text: "Build and monetize a micro-SaaS or mobile app after hours (requires Edu 50+ and a computer)."
   modern.childcare.family:
     text: "Family Care"
   modern.childcare.daycare:
@@ -2989,25 +3009,25 @@ strings:
     text: "Drop out of secondary school"
   # --- v0.11.2 Hobbies, Youth Teams & Pro Career Pathways ---
   modern.career_track.sports:
-    text: "Pro Sports"
+    text: "Sports"
   modern.career_track.coaching:
     text: "Coaching"
   modern.career_track.creative:
-    text: "Creative Arts"
+    text: "Creative & Arts"
   modern.career_track.strategy:
-    text: "Strategy & Chess"
+    text: "Strategy & Consulting"
   modern.career_track.hospitality:
     text: "Hospitality"
   modern.career_track.trades:
     text: "Skilled Trades"
   modern.career_track.media:
-    text: "Media & Film"
+    text: "Media & Journalism"
   modern.career_track.public_safety:
     text: "Public Safety"
   modern.career_track.military:
     text: "Military"
   modern.career_track.agritech:
-    text: "AgriTech"
+    text: "AgriTech & Food"
   modern.career_track.esports:
     text: "Esports"
   modern.career.pro_athlete_rookie:

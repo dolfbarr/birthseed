@@ -144,7 +144,7 @@ strings:
 
   # === G3: New Careers, Track, Localized License Exams & Civil-Service Exams ===
   modern.career_track.mining:
-    text: "Mining & Extraction"
+    text: "Mining & Resources"
   modern.career.train_driver:
     text: "Train Driver"
   modern.career.rail_operations_manager:

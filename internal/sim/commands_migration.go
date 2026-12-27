@@ -221,6 +221,44 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 	return targetCountrySnapshot{}, false
 }
 
+// resolveAndPromoteCountryCity ensures iso3 resolves to an active KindCountry and active KindCity entity,
+// promoting the target SimLOD city/country if needed.
+func (e *Engine) resolveAndPromoteCountryCity(ws *kernel.WorldState, iso3 string) (kernel.EntityID, kernel.EntityID, bool) {
+	iso := strings.ToUpper(strings.TrimSpace(iso3))
+	if e == nil || ws == nil || iso == "" {
+		return 0, 0, false
+	}
+	tgt, ok := e.resolveTargetCountrySnapshot(ws, iso)
+	if !ok {
+		return 0, 0, false
+	}
+	if tgt.Promoted && tgt.CountryID != 0 && tgt.CapitalCityID != 0 {
+		return tgt.CountryID, tgt.CapitalCityID, true
+	}
+	if tgt.CapitalDefID != "" {
+		if cID, cityID, err := e.PromoteCityToActive(tgt.CapitalDefID); err == nil && cID != 0 && cityID != 0 {
+			return cID, cityID, true
+		}
+	}
+	if _, err := e.PromoteCountryToActive(iso); err == nil {
+		if promoted, okP := e.resolveTargetCountrySnapshot(ws, iso); okP && promoted.CountryID != 0 && promoted.CapitalCityID != 0 {
+			return promoted.CountryID, promoted.CapitalCityID, true
+		}
+	}
+	if poolEnt := e.findSimLODPool(); poolEnt != nil {
+		if comp, okS, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); okS {
+			for _, ci := range comp.Cities {
+				if strings.EqualFold(ci.CountryISO3, iso) {
+					if cID, cityID, err := e.PromoteCityToActive(ci.ID); err == nil && cID != 0 && cityID != 0 {
+						return cID, cityID, true
+					}
+				}
+			}
+		}
+	}
+	return 0, 0, false
+}
+
 func inferVisaQualAndSector(pc modern.PersonComponent, car modern.CareerComponent, edu float64, targetISO string) (qualTier int, hasLocalDeg bool, sectorID, trackID string, peakRung int) {
 	peakRung = car.Rung
 	for _, tr := range pc.CareerHistory {

@@ -1756,21 +1756,37 @@ func (e *Engine) spawnBirthFamily(
 		}
 	}
 
-	// Grandparents: 1..3 grandparents (+52..68y) endowed with lightweight retired wealth.
-	gpCount := 1 + famRNG.IntN(3)
+	// Grandparents: 2..4 DISTINCT biological slots (+52..68y) endowed with lightweight retired wealth.
+	// Canonical slots prevent duplicate maternal/paternal grandmothers or grandfathers and wire grandparent spouse edges.
+	type gpSlot struct {
+		sideTag  string
+		female   bool
+		maternal bool
+	}
+	canonicalGPSlots := []gpSlot{
+		{sideTag: "maternal", female: true, maternal: true},
+		{sideTag: "maternal", female: false, maternal: true},
+		{sideTag: "paternal", female: true, maternal: false},
+		{sideTag: "paternal", female: false, maternal: false},
+	}
+	for i := len(canonicalGPSlots) - 1; i > 0; i-- {
+		j := famRNG.IntN(i + 1)
+		canonicalGPSlots[i], canonicalGPSlots[j] = canonicalGPSlots[j], canonicalGPSlots[i]
+	}
+	gpCount := 2 + famRNG.IntN(3) // 2..4 distinct slots
 	var firstGuardianID kernel.EntityID
 	if famStructure == modern.FamilyStructOrphanFoster {
 		gpCount = 0
 	}
-	var maternalGPID, paternalGPID kernel.EntityID
+	var maternalGPIDs, paternalGPIDs []kernel.EntityID
 	for i := 0; i < gpCount; i++ {
-		gpFemale := i%2 == 0
-		gpSideTag := "maternal"
+		slot := canonicalGPSlots[i]
+		gpFemale := slot.female
+		gpSideTag := slot.sideTag
 		gpAge := startAge + 52 + famRNG.IntN(17)
 		gpHer, gpPool, gpRel, gpObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs
 		gpSurEN, gpSurRU := lineage.MotherSurEN, lineage.MotherSurRU
-		if i%2 == 1 {
-			gpSideTag = "paternal"
+		if !slot.maternal {
 			gpHer, gpPool, gpRel, gpObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs
 			gpSurEN, gpSurRU = lineage.FatherSurEN, lineage.FatherSurRU
 		}
@@ -1788,10 +1804,10 @@ func (e *Engine) spawnBirthFamily(
 			firstGuardianID = gpID
 		}
 		if gpID != 0 {
-			if i%2 == 0 && maternalGPID == 0 {
-				maternalGPID = gpID
-			} else if i%2 == 1 && paternalGPID == 0 {
-				paternalGPID = gpID
+			if slot.maternal {
+				maternalGPIDs = append(maternalGPIDs, gpID)
+			} else {
+				paternalGPIDs = append(paternalGPIDs, gpID)
 			}
 			ws.Graph.Add(kernel.Relation{
 				From:      gpID,
@@ -1801,7 +1817,7 @@ func (e *Engine) spawnBirthFamily(
 				CreatedAt: ws.Clock.Tick,
 			})
 			parentSideID := motherID
-			if i%2 == 1 {
+			if !slot.maternal {
 				parentSideID = fatherID
 			}
 			if parentSideID != 0 {
@@ -1827,6 +1843,26 @@ func (e *Engine) spawnBirthFamily(
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, gpID, cc.Currency, gpAmt, "launch:relative_wealth", true)
 			}
 		}
+	}
+	if len(maternalGPIDs) == 2 {
+		ws.Graph.Add(kernel.Relation{
+			From:      maternalGPIDs[0],
+			To:        maternalGPIDs[1],
+			Kind:      kernel.RelSpouse,
+			Symmetric: true,
+			Strength:  82,
+			CreatedAt: ws.Clock.Tick,
+		})
+	}
+	if len(paternalGPIDs) == 2 {
+		ws.Graph.Add(kernel.Relation{
+			From:      paternalGPIDs[0],
+			To:        paternalGPIDs[1],
+			Kind:      kernel.RelSpouse,
+			Symmetric: true,
+			Strength:  82,
+			CreatedAt: ws.Clock.Tick,
+		})
 	}
 
 	// Aunts/Uncles: 1..2 relatives (+24..40y) endowed with modest independent savings.
@@ -1864,10 +1900,10 @@ func (e *Engine) spawnBirthFamily(
 				CreatedAt: ws.Clock.Tick,
 			})
 			parentSideID := motherID
-			sideGPID := maternalGPID
+			sideGPIDs := maternalGPIDs
 			if i%2 == 1 {
 				parentSideID = fatherID
-				sideGPID = paternalGPID
+				sideGPIDs = paternalGPIDs
 			}
 			if parentSideID != 0 {
 				ws.Graph.Add(kernel.Relation{
@@ -1879,8 +1915,11 @@ func (e *Engine) spawnBirthFamily(
 					CreatedAt: ws.Clock.Tick,
 				})
 			}
-			// SA-55: Link aunt/uncle directly to their matching grandparent so pedigree edges show complete lineage.
-			if sideGPID != 0 {
+			// SA-55: Link aunt/uncle directly to ALL spawned grandparents on their side so pedigree edges show complete lineage.
+			for _, sideGPID := range sideGPIDs {
+				if sideGPID == 0 {
+					continue
+				}
 				ws.Graph.Add(kernel.Relation{
 					From:      auID,
 					To:        sideGPID,
