@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -65,12 +64,12 @@ func (m *Model) handleElderCareModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "enter":
 		if m.ElderCareTab == 0 && len(ov.Parents) > 0 {
-			par := ov.Parents[clampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)]
-			mode := tuiParentCareModes[clampInt(m.ElderCareModeIdx, 0, len(tuiParentCareModes)-1)]
+			par := ov.Parents[kit.ClampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)]
+			mode := tuiParentCareModes[kit.ClampInt(m.ElderCareModeIdx, 0, len(tuiParentCareModes)-1)]
 			raw, _ := sim.MarshalPayload(sim.SetParentCarePayload{ParentID: par.ParentID, Mode: mode})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetParentCare, Payload: raw})
 		} else if m.ElderCareTab == 1 {
-			mode := tuiSelfCareModes[clampInt(m.ElderCareModeIdx, 0, len(tuiSelfCareModes)-1)]
+			mode := tuiSelfCareModes[kit.ClampInt(m.ElderCareModeIdx, 0, len(tuiSelfCareModes)-1)]
 			raw, _ := sim.MarshalPayload(sim.SetSelfElderCarePayload{Mode: mode})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetSelfElderCare, Payload: raw})
 		}
@@ -104,34 +103,31 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 		ov = m.client().QueryElderCareOverview(m.Lang)
 	}
 
-	title := pickLang(ru, "Elder Care & Senior Autonomy", "Уход за старшими и зрелые годы")
+	title := kit.PickLang(ru, "Elder Care & Senior Autonomy", "Уход за старшими и зрелые годы")
 	hdr := joinLeftRightOpt(
 		m.Theme.PanelTitle.Render(title),
-		m.Theme.Muted.Render(pickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
+		m.Theme.Muted.Render(kit.PickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
 		innerW,
 		m.Theme.ASCII,
 	)
 
-	tab1 := pickLang(ru, "[1] Aging Parents", "[1] Пожилые родители")
-	tab2 := pickLang(ru, "[2] Self Care (65+)", "[2] Личный уход (65+)")
-	if m.ElderCareTab == 0 {
-		tab1 = m.Theme.Selected.Render(tab1)
-		tab2 = m.Theme.Muted.Render(tab2)
-	} else {
-		tab1 = m.Theme.Muted.Render(tab1)
-		tab2 = m.Theme.Selected.Render(tab2)
-	}
-	tabBar := tab1 + "   " + tab2
+	var outLines []string
+	var hits []modalHitSpec
+	outLines = append(outLines, hdr)
+	m.renderModalTabRow([]modalTabSpec{
+		{label: kit.PickLang(ru, "[1] Aging Parents", "[1] Пожилые родители"), cb: func(mod *Model) tea.Cmd { mod.ElderCareTab = 0; return nil }},
+		{label: kit.PickLang(ru, "[2] Self Care (65+)", "[2] Личный уход (65+)"), cb: func(mod *Model) tea.Cmd { mod.ElderCareTab = 1; return nil }},
+	}, m.ElderCareTab, " ", innerW, &outLines, &hits)
+	outLines = append(outLines, rule)
 
 	var lines []string
 	if m.ElderCareTab == 0 {
 		if len(ov.Parents) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+			lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 				"No aging parents currently need elder care.",
-				"Пожилых родителей, нуждающихся в уходе, сейчас нет.",
-			)))
+				"Пожилых родителей, нуждающихся в уходе, сейчас нет.")))
 		} else {
-			m.ElderCareParentCursor = clampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)
+			m.ElderCareParentCursor = kit.ClampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)
 			for i, p := range ov.Parents {
 				prefix := "  "
 				st := m.Theme.Value
@@ -141,47 +137,47 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 				}
 				loc := p.CityName
 				if !p.SameCity {
-					loc += pickLang(ru, " (other city)", " (др. город)")
+					loc += kit.PickLang(ru, " (other city)", " (др. город)")
 				}
 				row := fmt.Sprintf("%s%s (%d) · %s · %s · %s · Q %.0f%%",
 					prefix, p.Name, p.AgeYears, loc, p.CareNeedText, p.CareModeText, p.CareQuality*100)
 				lines = append(lines, ClampLine(st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)), innerW-2))
 			}
-			selMode := tuiParentCareModes[clampInt(m.ElderCareModeIdx, 0, len(tuiParentCareModes)-1)]
+			selMode := tuiParentCareModes[kit.ClampInt(m.ElderCareModeIdx, 0, len(tuiParentCareModes)-1)]
 			modeLbl := m.renderCatalogStr("modern.parent_care."+selMode, nil)
 			lines = append(lines, "",
-				m.Theme.PanelTitle.Render(fmt.Sprintf("%s < %s >", pickLang(ru, "Selected Plan:", "Выбранный план:"), modeLbl)),
-				m.Theme.Muted.Render(pickLang(ru, "[←/→] Change Plan · [Enter] Apply to Selected Parent", "[←/→] Выбрать план · [Enter] Применить к родителю")),
+				m.Theme.PanelTitle.Render(fmt.Sprintf("%s < %s >", kit.PickLang(ru, "Selected Plan:", "Выбранный план:"), modeLbl)),
+				m.Theme.Muted.Render(kit.PickLang(ru, "[←/→] Change Plan · [Enter] Apply to Selected Parent", "[←/→] Выбрать план · [Enter] Применить к родителю")),
 			)
 		}
 	} else {
 		lines = append(lines,
 			m.Theme.Value.Render(fmt.Sprintf("%s: %d · %s: %s · %s %.0f%%",
-				pickLang(ru, "Age", "Возраст"), ov.ActorAge,
-				pickLang(ru, "Care Need", "Потребность"), ov.CareNeedText,
-				pickLang(ru, "Quality", "Качество"), ov.SelfCareQuality*100)),
+				kit.PickLang(ru, "Age", "Возраст"), ov.ActorAge,
+				kit.PickLang(ru, "Care Need", "Потребность"), ov.CareNeedText,
+				kit.PickLang(ru, "Quality", "Качество"), ov.SelfCareQuality*100)),
 			m.Theme.Value.Render(fmt.Sprintf("%s: %s (%s%s)",
-				pickLang(ru, "Current Arrangement", "Текущий режим"), ov.SelfCareModeText, ov.SelfCareCostText, m.tr("ui.tui.per_mo"))),
+				kit.PickLang(ru, "Current Arrangement", "Текущий режим"), ov.SelfCareModeText, ov.SelfCareCostText, m.tr("ui.tui.per_mo"))),
 			m.Theme.Value.Render(fmt.Sprintf("%s: %s ([R] %s)",
-				pickLang(ru, "Physio & Cognitive Rehab", "ЛФК и когнитивная терапия"),
-				pickLang(ru, boolText(ov.PhysioActive, "Active", "Inactive"), boolText(ov.PhysioActive, "Активна", "Выкл.")),
-				pickLang(ru, "Toggle", "Перекл."))),
+				kit.PickLang(ru, "Physio & Cognitive Rehab", "ЛФК и когнитивная терапия"),
+				kit.PickLang(ru, boolText(ov.PhysioActive, "Active", "Inactive"), boolText(ov.PhysioActive, "Активна", "Выкл.")),
+				kit.PickLang(ru, "Toggle", "Перекл."))),
 		)
-		selMode := tuiSelfCareModes[clampInt(m.ElderCareModeIdx, 0, len(tuiSelfCareModes)-1)]
+		selMode := tuiSelfCareModes[kit.ClampInt(m.ElderCareModeIdx, 0, len(tuiSelfCareModes)-1)]
 		modeLbl := m.renderCatalogStr("modern.elder_care."+selMode, nil)
 		lines = append(lines, "",
-			m.Theme.PanelTitle.Render(fmt.Sprintf("%s < %s >", pickLang(ru, "Target Plan:", "Целевой режим:"), modeLbl)),
-			m.Theme.Muted.Render(pickLang(ru, "[←/→] Select Mode · [Enter] Apply", "[←/→] Режим · [Enter] Применить")),
+			m.Theme.PanelTitle.Render(fmt.Sprintf("%s < %s >", kit.PickLang(ru, "Target Plan:", "Целевой режим:"), modeLbl)),
+			m.Theme.Muted.Render(kit.PickLang(ru, "[←/→] Select Mode · [Enter] Apply", "[←/→] Режим · [Enter] Применить")),
 		)
 		if ov.ReciprocalOffer != nil {
-			status := pickLang(ru, "Pending Offer ([A] Accept / [D] Decline)", "Ожидает ответа ([A] Принять / [D] Отклонить)")
+			status := kit.PickLang(ru, "Pending Offer ([A] Accept / [D] Decline)", "Ожидает ответа ([A] Принять / [D] Отклонить)")
 			if ov.ReciprocalOffer.Accepted {
-				status = pickLang(ru, "Active Family Support", "Активная семейная поддержка")
+				status = kit.PickLang(ru, "Active Family Support", "Активная семейная поддержка")
 			}
 			lines = append(lines, "",
 				m.Theme.Positive.Render(TruncateTail(
 					fmt.Sprintf("%s: %s · %s · %s",
-						pickLang(ru, "Adult Child Support", "Помощь детей"),
+						kit.PickLang(ru, "Adult Child Support", "Помощь детей"),
 						ov.ReciprocalOffer.ChildName, ov.ReciprocalOffer.ModeText, status),
 					innerW-2, m.Theme.ASCII,
 				)),
@@ -189,26 +185,14 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 		}
 	}
 
-	bodyH := maxInt(fm.MaxBodyH-5, 6)
-	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "elder_care_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    lines,
-		Offset:   m.PaneScroll["elder_care_body"],
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("elder_care_body", actOff)
-
-	footer := m.Theme.Muted.Render(TruncateTail(pickLang(ru,
+	bodyH := max(fm.MaxBodyH-5, 6)
+	pane := m.renderModalScrollBody("elder_care_body", innerW, bodyH, -1, nil, lines, nil, &outLines)
+	footer := m.Theme.Muted.Render(TruncateTail(kit.PickLang(ru,
 		"[1/2] Section · [↑/↓] Parent · [←/→] Mode · [Enter] Apply · [R] Physio · [A/D] Family Offer",
 		"[1/2] Раздел · [↑/↓] Родитель · [←/→] План · [Enter] Применить · [R] ЛФК · [A/D] Помощь детей",
 	), innerW, m.Theme.ASCII))
-
-	content := strings.Join([]string{hdr, tabBar, rule, bodyRendered, rule, footer}, "\n")
-	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
-	m.registerPaneRect("elder_care_body", startX, startY+3, minInt(startX+innerW-1, width-1), minInt(startY+3+bodyH-1, height-1), maxOff)
-	return m.Theme.ClampFrame(placed, width, height)
+	outLines = append(outLines, rule, footer)
+	return m.placeModalFrame(outLines, fm, width, height, false, hits, pane)
 }
 
 func boolText(v bool, yes, no string) string {

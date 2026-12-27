@@ -5,12 +5,12 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) mortgageConfig() (propClass, propTier, rateType string, termMonths int, useMode string) {
@@ -70,34 +70,34 @@ func mortClassLabel(cls string, compact, ru bool) string {
 	switch cls {
 	case sim.PropClassMultifamily:
 		if compact {
-			return pickLang(ru, "Multifamily", "Мн.дом")
+			return kit.PickLang(ru, "Multifamily", "Мн.дом")
 		}
-		return pickLang(ru, "Multifamily", "Многокв. дом")
+		return kit.PickLang(ru, "Multifamily", "Многокв. дом")
 	case sim.PropClassLandAgri:
 		if compact {
-			return pickLang(ru, "Land/Timber", "Земля")
+			return kit.PickLang(ru, "Land/Timber", "Земля")
 		}
-		return pickLang(ru, "Land / Agri / Timber", "Земля и лес")
+		return kit.PickLang(ru, "Land / Agri / Timber", "Земля и лес")
 	case sim.PropClassRetail:
 		if compact {
-			return pickLang(ru, "Retail CRE", "Торг.")
+			return kit.PickLang(ru, "Retail CRE", "Торг.")
 		}
-		return pickLang(ru, "Commercial Retail", "Торговая площадь")
+		return kit.PickLang(ru, "Commercial Retail", "Торговая площадь")
 	case sim.PropClassOffice:
 		if compact {
-			return pickLang(ru, "Office CRE", "Офис")
+			return kit.PickLang(ru, "Office CRE", "Офис")
 		}
-		return pickLang(ru, "Commercial Office", "Офисная недв.")
+		return kit.PickLang(ru, "Commercial Office", "Офисная недв.")
 	case sim.PropClassWarehouse:
 		if compact {
-			return pickLang(ru, "Warehouse CRE", "Склад")
+			return kit.PickLang(ru, "Warehouse CRE", "Склад")
 		}
-		return pickLang(ru, "Warehouse / Logistics", "Склад / Логистика")
+		return kit.PickLang(ru, "Warehouse / Logistics", "Склад / Логистика")
 	default:
 		if compact {
-			return pickLang(ru, "Residential", "Жильё")
+			return kit.PickLang(ru, "Residential", "Жильё")
 		}
-		return pickLang(ru, "Residential Home", "Жилая недвижимость")
+		return kit.PickLang(ru, "Residential Home", "Жилая недвижимость")
 	}
 }
 
@@ -106,61 +106,61 @@ func mortTierLabel(cls, tier string, compact, ru bool) string {
 	case sim.IsCommercialPropertyClass(cls):
 		switch tier {
 		case sim.CommGradePrime:
-			return pickLang(ru, "Class A Prime", "Класс A (Премиум)")
+			return kit.PickLang(ru, "Class A Prime", "Класс A (Премиум)")
 		case sim.CommGradeMid:
-			return pickLang(ru, "Mid-Tier Space", "Средний формат")
+			return kit.PickLang(ru, "Mid-Tier Space", "Средний формат")
 		default:
-			return pickLang(ru, "Small Starter", "Малый формат")
+			return kit.PickLang(ru, "Small Starter", "Малый формат")
 		}
 	case sim.IsMultifamilyPropertyClass(cls):
 		switch tier {
 		case sim.MFGrade40Unit:
-			return pickLang(ru, "40-Unit Block", "40-кв. комплекс")
+			return kit.PickLang(ru, "40-Unit Block", "40-кв. комплекс")
 		case sim.MFGrade12Unit:
-			return pickLang(ru, "12-Unit Bldg", "12-кв. дом")
+			return kit.PickLang(ru, "12-Unit Bldg", "12-кв. дом")
 		default:
-			return pickLang(ru, "4-Plex (4u)", "4-кв. дом")
+			return kit.PickLang(ru, "4-Plex (4u)", "4-кв. дом")
 		}
 	case sim.IsLandAgriPropertyClass(cls):
 		switch tier {
 		case sim.LandGradeCropland:
 			if compact {
-				return pickLang(ru, "Crop 40 ha", "Пашня 40 га")
+				return kit.PickLang(ru, "Crop 40 ha", "Пашня 40 га")
 			}
-			return pickLang(ru, "Cropland (40 ha)", "Пашня (40 га)")
+			return kit.PickLang(ru, "Cropland (40 ha)", "Пашня (40 га)")
 		case sim.LandGradeTimberland:
 			if compact {
-				return pickLang(ru, "Timber 150 ha", "Лес 150 га")
+				return kit.PickLang(ru, "Timber 150 ha", "Лес 150 га")
 			}
-			return pickLang(ru, "Timberland (150 ha)", "Лес (150 га)")
+			return kit.PickLang(ru, "Timberland (150 ha)", "Лес (150 га)")
 		default:
 			if compact {
-				return pickLang(ru, "Plot 5 ha", "Участок 5 га")
+				return kit.PickLang(ru, "Plot 5 ha", "Участок 5 га")
 			}
-			return pickLang(ru, "Small Plot (5 ha)", "Участок (5 га)")
+			return kit.PickLang(ru, "Small Plot (5 ha)", "Участок (5 га)")
 		}
 	}
 	switch tier {
 	case sim.TierStudio:
-		return pickLang(ru, "Studio", "Студия")
+		return kit.PickLang(ru, "Studio", "Студия")
 	case sim.TierFamily:
-		return pickLang(ru, "Family (2-3BR)", "Сем. (2-3 к.)")
+		return kit.PickLang(ru, "Family (2-3BR)", "Сем. (2-3 к.)")
 	case sim.TierSuburban:
-		return pickLang(ru, "Suburban House", "Загор. дом")
+		return kit.PickLang(ru, "Suburban House", "Загор. дом")
 	case sim.TierPenthouse:
-		return pickLang(ru, "Penthouse", "Пентхаус")
+		return kit.PickLang(ru, "Penthouse", "Пентхаус")
 	case sim.TierLuxuryVilla:
-		return pickLang(ru, "Luxury Villa", "Вилла / поместье")
+		return kit.PickLang(ru, "Luxury Villa", "Вилла / поместье")
 	case sim.TierPrivateIsland:
 		if compact {
-			return pickLang(ru, "Priv. Island", "Част. остров")
+			return kit.PickLang(ru, "Priv. Island", "Част. остров")
 		}
-		return pickLang(ru, "Private Island", "Частный остров")
+		return kit.PickLang(ru, "Private Island", "Частный остров")
 	default:
 		if compact {
-			return pickLang(ru, "1BR Apt", "1-к. кв.")
+			return kit.PickLang(ru, "1BR Apt", "1-к. кв.")
 		}
-		return pickLang(ru, "1BR Apartment", "1-комн. кв.")
+		return kit.PickLang(ru, "1BR Apartment", "1-комн. кв.")
 	}
 }
 
@@ -261,7 +261,7 @@ func (m *Model) cycleMortCity(delta int) {
 	if len(cities) == 0 {
 		return
 	}
-	cur := clampInt(m.MortCityCursor, 0, len(cities)-1)
+	cur := kit.ClampInt(m.MortCityCursor, 0, len(cities)-1)
 	for i, c := range cities {
 		if (m.MortCityID != 0 && c.CityID == m.MortCityID) || (m.MortCityDefID != "" && c.CityDefID == m.MortCityDefID) {
 			cur = i
@@ -367,7 +367,7 @@ func (m *Model) mortgagePresetCommand(q *sim.HomeMortgageQuoteView, presetIdx in
 	if q == nil || len(q.Presets) == 0 || m.client() == nil {
 		return kernel.CommandEnvelope{}, wire.ActionPreviewDTO{}
 	}
-	idx := clampInt(presetIdx, 0, len(q.Presets)-1)
+	idx := kit.ClampInt(presetIdx, 0, len(q.Presets)-1)
 	pr := q.Presets[idx]
 	cls, tier, rt, term, _ := m.mortgageConfig()
 	effUse := q.UseMode
@@ -399,7 +399,7 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 		m.popModal("mortgage")
 		return m, m.maybeResumeAutoPlay()
 	}
-	m.MortPresetCursor = clampInt(m.MortPresetCursor, 0, len(quote.Presets)-1)
+	m.MortPresetCursor = kit.ClampInt(m.MortPresetCursor, 0, len(quote.Presets)-1)
 	isLocal := m.mortSelectedCityIsLocal()
 
 	switch key {
@@ -507,15 +507,9 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 	quote := m.client().EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed)
 	items := m.client().QueryItems(m.Lang)
 
-	boxW := minInt(width-4, 90)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 90, 78)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
 	title := m.tr("ui.mortgage.title")
 	if quote != nil && quote.CityName != "" {
 		if quote.TargetISO3 != "" {
@@ -525,42 +519,26 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		}
 	}
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	minW := ansi.StringWidth(minBtn)
-	titleFit := TruncateTail(title, maxInt(innerW-minW-2, 16), m.Theme.ASCII)
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(titleFit), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd {
-			mod.MinimizeActiveModal()
-			return nil
-		},
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(title, true, innerW, &lines, &hits)
 
 	if quote == nil || len(quote.Presets) == 0 {
 		lines = append(lines,
 			"",
-			m.Theme.Muted.Render(FitWidth(pickLang(ru, "No property quote available right now.", "Предложения по недвижимости сейчас недоступны."), innerW)),
+			m.Theme.Muted.Render(FitWidth(kit.PickLang(ru, "No property quote available right now.", "Предложения по недвижимости сейчас недоступны."), innerW)),
 		)
 	} else {
-		m.MortPresetCursor = clampInt(m.MortPresetCursor, 0, len(quote.Presets)-1)
-		perMo := pickLang(ru, "/mo", "/мес.")
+		m.MortPresetCursor = kit.ClampInt(m.MortPresetCursor, 0, len(quote.Presets)-1)
+		perMo := kit.PickLang(ru, "/mo", "/мес.")
 		cashTxt := m.formatMoney(items.CashLocal, items.CashCurrency)
 
-		rateTxt := pickLang(ru, "Fixed", "Фикс.")
+		rateTxt := kit.PickLang(ru, "Fixed", "Фикс.")
 		if rt == sim.RateTypeVariable {
 			if compact {
-				rateTxt = pickLang(ru, "5/1 ARM", "Плав.")
+				rateTxt = kit.PickLang(ru, "5/1 ARM", "Плав.")
 			} else {
-				rateTxt = pickLang(ru, "5/1 ARM", "Плав. (5/1)")
+				rateTxt = kit.PickLang(ru, "5/1 ARM", "Плав. (5/1)")
 			}
 		}
 		cityLbl := quote.CityName
@@ -574,55 +552,34 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		clsLbl := mortClassLabel(cls, compact, ru)
 		tierLbl := mortTierLabel(cls, tier, compact, ru)
 
-		cfgSep := " · "
-		sepW := ansi.StringWidth(cfgSep)
-		type pillItem struct {
-			txt string
-			cb  func(*Model) tea.Cmd
-		}
-		renderPillRow := func(pills []pillItem) {
-			relY := len(lines)
-			rawParts := make([]string, len(pills))
-			for i, p := range pills {
-				rawParts[i] = p.txt
+		renderPillRow := func(pills []modalActionBtn) {
+			for i := range pills {
+				pills[i].style = m.Theme.Badge
 			}
-			rowTxt := strings.Join(rawParts, cfgSep)
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(rowTxt, innerW)))
-			cx := 0
-			for _, p := range pills {
-				pw := ansi.StringWidth(p.txt)
-				if cx < innerW && pw > 0 {
-					cb := p.cb
-					hits = append(hits, hitSpec{
-						relX: cx, relY: relY, w: minInt(pw, innerW-cx),
-						cb: cb,
-					})
-				}
-				cx += pw + sepW
-			}
+			m.renderModalActionRow(pills, " · ", innerW, &lines, &hits)
 		}
 
 		pO := fmt.Sprintf("[O: %s]", cityLbl)
 		pC := fmt.Sprintf("[C: %s]", clsLbl)
 		pG := fmt.Sprintf("[G: %s]", tierLbl)
-		renderPillRow([]pillItem{
-			{pO, func(mod *Model) tea.Cmd { mod.cycleMortCity(1); return nil }},
-			{pC, func(mod *Model) tea.Cmd { mod.cycleMortClass(); return nil }},
-			{pG, func(mod *Model) tea.Cmd { mod.cycleMortTier(1); return nil }},
+		renderPillRow([]modalActionBtn{
+			{label: pO, cb: func(mod *Model) tea.Cmd { mod.cycleMortCity(1); return nil }},
+			{label: pC, cb: func(mod *Model) tea.Cmd { mod.cycleMortClass(); return nil }},
+			{label: pG, cb: func(mod *Model) tea.Cmd { mod.cycleMortTier(1); return nil }},
 		})
 
-		row2Pills := []pillItem{
-			{fmt.Sprintf("[V: %s]", rateTxt), func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("v"); return cmd }},
-			{fmt.Sprintf("[L: %d%s]", term/12, pickLang(ru, "y", " л.")), func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("l"); return cmd }},
+		row2Pills := []modalActionBtn{
+			{label: fmt.Sprintf("[V: %s]", rateTxt), cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("v"); return cmd }},
+			{label: fmt.Sprintf("[L: %d%s]", term/12, kit.PickLang(ru, "y", " л.")), cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("l"); return cmd }},
 		}
 		if quote.SpouseEligible {
-			mark := pickLang(ru, "off", "—")
+			mark := kit.PickLang(ru, "off", "—")
 			if m.MortJointSpouse {
 				mark = "✓"
 			}
-			row2Pills = append(row2Pills, pillItem{
-				fmt.Sprintf("[J: %s %s]", pickLang(ru, "Joint", "Совм."), mark),
-				func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("j"); return cmd },
+			row2Pills = append(row2Pills, modalActionBtn{
+				label: fmt.Sprintf("[J: %s %s]", kit.PickLang(ru, "Joint", "Совм."), mark),
+				cb:    func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("j"); return cmd },
 			})
 		}
 		if quote.DistressedAllowed {
@@ -630,41 +587,41 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			if m.MortDistressed {
 				mark = " ✓"
 			}
-			row2Pills = append(row2Pills, pillItem{
-				fmt.Sprintf("[D: %s%s]", pickLang(ru, "Fixer -25%", "Ремонт -25%"), mark),
-				func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("d"); return cmd },
+			row2Pills = append(row2Pills, modalActionBtn{
+				label: fmt.Sprintf("[D: %s%s]", kit.PickLang(ru, "Fixer -25%", "Ремонт -25%"), mark),
+				cb:    func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("d"); return cmd },
 			})
 		}
 		renderPillRow(row2Pills)
 
 		pmiBadge := ""
 		if quote.PMISpread > 0 {
-			pmiBadge = fmt.Sprintf(pickLang(ru, " (+%.2f%% PMI)", " (+%.2f%% страх.)"), quote.PMISpread*100)
+			pmiBadge = fmt.Sprintf(kit.PickLang(ru, " (+%.2f%% PMI)", " (+%.2f%% страх.)"), quote.PMISpread*100)
 		}
-		priceLabel := pickLang(ru, "Price", "Цена")
+		priceLabel := kit.PickLang(ru, "Price", "Цена")
 		if quote.Distressed {
-			priceLabel = pickLang(ru, "Fixer Price", "Цена (рем.)")
+			priceLabel = kit.PickLang(ru, "Fixer Price", "Цена (рем.)")
 		}
 		summary1 := fmt.Sprintf("%s: %s · %s: ~%s · %.2f%% %s%s (%d%s)",
 			priceLabel, quote.PurchasePriceText,
-			pickLang(ru, "Area", "Пл."), quote.FloorAreaText,
-			quote.AnnualRate*100, pickLang(ru, "APR", "год."), pmiBadge,
-			quote.TermMonths, pickLang(ru, "m", " м."))
+			kit.PickLang(ru, "Area", "Пл."), quote.FloorAreaText,
+			quote.AnnualRate*100, kit.PickLang(ru, "APR", "год."), pmiBadge,
+			quote.TermMonths, kit.PickLang(ru, "m", " м."))
 		rentUnitPart := ""
 		if quote.EstMonthlyRentText != "" && (sim.IsIncomeOnlyPropertyClass(cls) || quote.UseMode == sim.PropUseRental || quote.UseMode == sim.PropUseVacation) {
 			if quote.UnitsCount > 1 {
 				rentUnitPart = fmt.Sprintf(" · %s: %s%s (%d%s)",
-					pickLang(ru, "Est.Rent", "Доход"), quote.EstMonthlyRentText, perMo,
-					quote.UnitsCount, pickLang(ru, "u", "кв."))
+					kit.PickLang(ru, "Est.Rent", "Доход"), quote.EstMonthlyRentText, perMo,
+					quote.UnitsCount, kit.PickLang(ru, "u", "кв."))
 			} else {
 				rentUnitPart = fmt.Sprintf(" · %s: %s%s",
-					pickLang(ru, "Est.Rent", "Доход"), quote.EstMonthlyRentText, perMo)
+					kit.PickLang(ru, "Est.Rent", "Доход"), quote.EstMonthlyRentText, perMo)
 			}
 		}
 		summary2 := fmt.Sprintf("%s: %s · %s: %.0f · %s: 45%%%s",
-			pickLang(ru, "Your Cash", "Средства"), cashTxt,
-			pickLang(ru, "Credit", "Рейт."), quote.CreditScore,
-			pickLang(ru, "Max DTI", "Макс. ПДН"), rentUnitPart)
+			kit.PickLang(ru, "Your Cash", "Средства"), cashTxt,
+			kit.PickLang(ru, "Credit", "Рейт."), quote.CreditScore,
+			kit.PickLang(ru, "Max DTI", "Макс. ПДН"), rentUnitPart)
 		lines = append(lines,
 			m.Theme.Value.Render(FitWidth(TruncateTail(summary1, innerW, m.Theme.ASCII), innerW)),
 			m.Theme.Muted.Render(FitWidth(TruncateTail(summary2, innerW, m.Theme.ASCII), innerW)),
@@ -678,17 +635,17 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 					if m.Theme.ASCII {
 						leSym = "<="
 					}
-					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Max LTV %d%%", "Займ %s%d%%"), leSym, quote.NonResidentMaxLTVPct))
+					regParts = append(regParts, fmt.Sprintf(kit.PickLang(ru, "Max LTV %d%%", "Займ %s%d%%"), leSym, quote.NonResidentMaxLTVPct))
 					if quote.StampDutyLocal > 0 {
 						pctStr := fmt.Sprintf("%.0f", float64(quote.StampDutyBps)/100.0)
 						if quote.StampDutyBps%100 != 0 {
 							pctStr = fmt.Sprintf("%.1f", float64(quote.StampDutyBps)/100.0)
 						}
-						regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Duty %s%% (%s)", "Сбор %s%% (%s)"), pctStr, quote.StampDutyText))
+						regParts = append(regParts, fmt.Sprintf(kit.PickLang(ru, "Duty %s%% (%s)", "Сбор %s%% (%s)"), pctStr, quote.StampDutyText))
 					}
 				}
 				if quote.GoldenVisaREEligible && quote.GoldenVisaMinText != "" {
-					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Golden Visa %s+", "Зол. виза %s+"), quote.GoldenVisaMinText))
+					regParts = append(regParts, fmt.Sprintf(kit.PickLang(ru, "Golden Visa %s+", "Зол. виза %s+"), quote.GoldenVisaMinText))
 				}
 			} else {
 				if quote.IsForeignBuyer {
@@ -729,7 +686,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		if !compact {
 			lines = append(lines, "")
 		}
-		lines = append(lines, m.Theme.Label.Render(FitWidth(pickLang(ru, "Choose Financing / Down Payment:", "Выберите финансирование / взнос:"), innerW)))
+		lines = append(lines, m.Theme.Label.Render(FitWidth(kit.PickLang(ru, "Choose Financing / Down Payment:", "Выберите финансирование / взнос:"), innerW)))
 
 		var selPrev wire.ActionPreviewDTO
 		for i, pr := range quote.Presets {
@@ -743,15 +700,15 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			}
 			left := fmt.Sprintf("%s%d%% %s: %s  ·  %s: %s%s",
 				prefix, pr.DownPct,
-				pickLang(ru, "down", "взнос"), pr.DownPaymentText,
-				pickLang(ru, "Monthly", "Платёж"), pr.MonthlyPaymentText, perMo)
+				kit.PickLang(ru, "down", "взнос"), pr.DownPaymentText,
+				kit.PickLang(ru, "Monthly", "Платёж"), pr.MonthlyPaymentText, perMo)
 			if pr.DownPct == 100 {
 				left = fmt.Sprintf("%s100%% %s (%s)",
-					prefix, pickLang(ru, "Cash Purchase", "Покупка наличными"), pr.DownPaymentText)
+					prefix, kit.PickLang(ru, "Cash Purchase", "Покупка наличными"), pr.DownPaymentText)
 			}
 			badge := prev.BadgeText
 			badgeW := ansi.StringWidth(badge)
-			leftFit := FitWidth(TruncateTail(left, maxInt(innerW-badgeW-1, 20), m.Theme.ASCII), maxInt(innerW-badgeW-1, 20))
+			leftFit := FitWidth(TruncateTail(left, max(innerW-badgeW-1, 20), m.Theme.ASCII), max(innerW-badgeW-1, 20))
 			var leftStyled string
 			if i == m.MortPresetCursor {
 				leftStyled = m.Theme.Selected.Render(leftFit)
@@ -763,7 +720,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			relY := len(lines)
 			lines = append(lines, FitWidth(leftStyled+" "+m.hubBadgeStyle(prev.Status).Render(badge), innerW))
 			idxCopy := i
-			hits = append(hits, hitSpec{
+			hits = append(hits, modalHitSpec{
 				relX: 0, relY: relY, w: innerW,
 				cb: func(mod *Model) tea.Cmd {
 					mod.MortPresetCursor = idxCopy
@@ -778,13 +735,13 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		}
 		switch {
 		case sim.IsCommercialPropertyClass(cls):
-			creNote := pickLang(ru, "Commercial Leasehold / Own-Business Premises [C: Class]", "Арендаторам или под свой бизнес [C: Класс]")
+			creNote := kit.PickLang(ru, "Commercial Leasehold / Own-Business Premises [C: Class]", "Арендаторам или под свой бизнес [C: Класс]")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / V / L]  ")+m.Theme.Muted.Render(creNote), innerW, m.Theme.ASCII), innerW))
 		case sim.IsMultifamilyPropertyClass(cls):
-			mfNote := pickLang(ru, "Multi-unit residential income building (partial occupancy)", "Доходный многоквартирный дом (частичная заполняемость)")
+			mfNote := kit.PickLang(ru, "Multi-unit residential income building (partial occupancy)", "Доходный многоквартирный дом (частичная заполняемость)")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / J / D]  ")+m.Theme.Muted.Render(mfNote), innerW, m.Theme.ASCII), innerW))
 		case sim.IsLandAgriPropertyClass(cls):
-			landNote := pickLang(ru, "Agricultural lease & biological timber appreciation [C / G]", "Сельхозаренда и биоприрост леса [C / G]")
+			landNote := kit.PickLang(ru, "Agricultural lease & biological timber appreciation [C / G]", "Сельхозаренда и биоприрост леса [C / G]")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / J]  ")+m.Theme.Muted.Render(landNote), innerW, m.Theme.ASCII), innerW))
 		default:
 			hasPrimary := false
@@ -799,23 +756,23 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 				starMark = "*"
 			}
 			occLabel := m.tr("ui.mortgage.primary")
-			occNote := pickLang(ru, "Owner-occupied (no rent)", "Собственное жильё без аренды")
+			occNote := kit.PickLang(ru, "Owner-occupied (no rent)", "Собственное жильё без аренды")
 			if hasPrimary {
-				occNote = fmt.Sprintf(pickLang(ru, "Replaces current %s Primary", "Заменит текущее %s Основное"), starMark)
+				occNote = fmt.Sprintf(kit.PickLang(ru, "Replaces current %s Primary", "Заменит текущее %s Основное"), starMark)
 			}
 			switch quote.UseMode {
 			case sim.PropUseVacation:
 				occLabel = m.tr("ui.mortgage.vacation")
-				occNote = pickLang(ru, "Private stress relief / 75% trip discount", "Отдых, -стресс, скидка 75% на отпуск")
+				occNote = kit.PickLang(ru, "Private stress relief / 75% trip discount", "Отдых, -стресс, скидка 75% на отпуск")
 			case sim.PropUseRental:
 				occLabel = m.tr("ui.mortgage.rental")
-				occNote = pickLang(ru, "Agency-managed rental yield", "Доход от долгосрочной аренды")
+				occNote = kit.PickLang(ru, "Agency-managed rental yield", "Доход от долгосрочной аренды")
 			}
 			occBtn := fmt.Sprintf("[T: %s]", occLabel)
 			occRelY := len(lines)
 			occLine := m.Theme.Badge.Render(occBtn) + "  " + m.Theme.Muted.Render(occNote)
 			lines = append(lines, FitWidth(TruncateTail(occLine, innerW, m.Theme.ASCII), innerW))
-			hits = append(hits, hitSpec{
+			hits = append(hits, modalHitSpec{
 				relX: 0, relY: occRelY, w: innerW,
 				cb: func(mod *Model) tea.Cmd {
 					_, cmd := mod.handleMortgageModalKey("t")
@@ -839,48 +796,22 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(notice, innerW, m.Theme.ASCII), innerW)))
 		} else {
 			lines = append(lines, m.Theme.Positive.Render(FitWidth(TruncateTail(
-				pickLang(ru, "Underwriting passed — ready for Action Preview.", "Проверка пройдена — можно открыть предпросмотр."), innerW, m.Theme.ASCII), innerW)))
+				kit.PickLang(ru, "Underwriting passed — ready for Action Preview.", "Проверка пройдена — можно открыть предпросмотр."), innerW, m.Theme.ASCII), innerW)))
 		}
 
 		confirmBtn := m.tr("ui.mortgage.preview_btn")
-		cancelBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+		cancelBtn := kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 		confirmStyle := m.Theme.Positive
 		if !selPrev.Valid {
 			confirmStyle = m.Theme.Locked
 		}
-		btnRelY := len(lines)
-		lines = append(lines, m.Theme.JoinLeftRight(confirmStyle.Render(confirmBtn), m.Theme.Muted.Render(cancelBtn), innerW))
-		cw := ansi.StringWidth(confirmBtn)
-		hits = append(hits, hitSpec{
-			relX: 0, relY: btnRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleMortgageModalKey("enter")
-				return cmd
-			},
-		})
-		xw := ansi.StringWidth(cancelBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-xw, 0), relY: btnRelY, w: xw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleMortgageModalKey("esc")
-				return cmd
-			},
-		})
+		m.renderModalActionRowWithRight(
+			[]modalActionBtn{{label: confirmBtn, style: confirmStyle, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("enter"); return cmd }}},
+			" ",
+			modalActionBtn{label: cancelBtn, style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("esc"); return cmd }},
+			innerW, &lines, &hits,
+		)
 	}
 
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

@@ -2,14 +2,12 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenRetirementModal opens the National State Pension & Tax-Advantaged Retirement modal.
@@ -18,7 +16,7 @@ func (m *Model) OpenRetirementModal() {
 	m.RetirementNotice = ""
 	if m.client() != nil {
 		rv := m.client().QueryRetirement(m.Lang)
-		m.RetirementCursor = clampInt(m.RetirementCursor, 0, maxInt(len(rv.Accounts)-1, 0))
+		m.RetirementCursor = kit.ClampInt(m.RetirementCursor, 0, max(len(rv.Accounts)-1, 0))
 	} else {
 		m.RetirementCursor = 0
 	}
@@ -58,11 +56,11 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if rv.AgeYears < 18 {
-			m.RetirementNotice = pickLang(ru, "Retirement contributions require age 18+.", "Пополнение доступно с 18 лет.")
+			m.RetirementNotice = kit.PickLang(ru, "Retirement contributions require age 18+.", "Пополнение доступно с 18 лет.")
 			return m, nil
 		}
 		if rv.Quick10Amount <= 0 {
-			m.RetirementNotice = pickLang(ru, "No cash or annual contribution limit remaining.", "Нет наличных или остатка годового лимита.")
+			m.RetirementNotice = kit.PickLang(ru, "No cash or annual contribution limit remaining.", "Нет наличных или остатка годового лимита.")
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.ContributeRetirementPayload{Amount: rv.Quick10Amount})
@@ -75,11 +73,11 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if rv.AgeYears < 18 {
-			m.RetirementNotice = pickLang(ru, "Retirement contributions require age 18+.", "Пополнение доступно с 18 лет.")
+			m.RetirementNotice = kit.PickLang(ru, "Retirement contributions require age 18+.", "Пополнение доступно с 18 лет.")
 			return m, nil
 		}
 		if rv.QuickMaxAmount <= 0 {
-			m.RetirementNotice = pickLang(ru, "No cash or annual contribution limit remaining.", "Нет наличных или остатка годового лимита.")
+			m.RetirementNotice = kit.PickLang(ru, "No cash or annual contribution limit remaining.", "Нет наличных или остатка годового лимита.")
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.ContributeRetirementPayload{Amount: rv.QuickMaxAmount})
@@ -92,17 +90,17 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "w":
 		if len(rv.Accounts) == 0 {
-			m.RetirementNotice = pickLang(m.Lang == "ru", "No positive retirement account balance to withdraw.", "Нет активного пенсионного счёта для снятия.")
+			m.RetirementNotice = kit.PickLang(m.Lang == "ru", "No positive retirement account balance to withdraw.", "Нет активного пенсионного счёта для снятия.")
 			return m, nil
 		}
-		idx := clampInt(m.RetirementCursor, 0, len(rv.Accounts)-1)
+		idx := kit.ClampInt(m.RetirementCursor, 0, len(rv.Accounts)-1)
 		acct := rv.Accounts[idx]
 		if acct.Balance <= 0 && acct.Withdraw25Amount <= 0 {
-			m.RetirementNotice = pickLang(m.Lang == "ru", "Selected retirement account balance is zero.", "Баланс выбранного пенсионного счёта равен нулю.")
+			m.RetirementNotice = kit.PickLang(m.Lang == "ru", "Selected retirement account balance is zero.", "Баланс выбранного пенсионного счёта равен нулю.")
 			return m, nil
 		}
 		pcts := [4]kernel.Amount{25, 10, 50, 100}
-		pct := pcts[clampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
+		pct := pcts[kit.ClampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
 		drawAmt := (acct.Balance * pct) / 100
 		if drawAmt <= 0 {
 			drawAmt = acct.Withdraw25Amount
@@ -124,39 +122,18 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
 	rv := m.client().QueryRetirement(m.Lang)
-	m.RetirementCursor = clampInt(m.RetirementCursor, 0, maxInt(len(rv.Accounts)-1, 0))
+	m.RetirementCursor = kit.ClampInt(m.RetirementCursor, 0, max(len(rv.Accounts)-1, 0))
 
-	boxW := minInt(width-4, 96)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 96, 76)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 20)
-	title := TruncateTail(m.tr("ui.retirement.title"), titleMax, m.Theme.ASCII)
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(m.tr("ui.retirement.title"), true, innerW, &lines, &hits)
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
-
-	perMo := pickLang(ru, "/mo", "/мес.")
-	moUnit := pickLang(ru, "mo", "мес.")
-	yrFull := pickLang(ru, "yr full", "л. полн.")
+	perMo := kit.PickLang(ru, "/mo", "/мес.")
+	moUnit := kit.PickLang(ru, "mo", "мес.")
+	yrFull := kit.PickLang(ru, "yr full", "л. полн.")
 
 	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.retirement.state_section"), innerW, m.Theme.ASCII)))
 	stateLine := fmt.Sprintf("%s (%s) · %s: %s · %s: %d",
@@ -175,11 +152,11 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 
 	claimsLine := fmt.Sprintf("%s: %s %s · %s %d: %s · %s 70: %s",
 		m.tr("ui.retirement.claim_curves"),
-		pickLang(ru, "Now", "Сейчас"), rv.CurrentProjText,
-		pickLang(ru, "Age", "В"), rv.StatRetireAge, rv.FRAProjText,
-		pickLang(ru, "Age", "В"), rv.DelayedProjText)
+		kit.PickLang(ru, "Now", "Сейчас"), rv.CurrentProjText,
+		kit.PickLang(ru, "Age", "В"), rv.StatRetireAge, rv.FRAProjText,
+		kit.PickLang(ru, "Age", "В"), rv.DelayedProjText)
 	if rv.SocialFloorText != "" {
-		claimsLine += fmt.Sprintf(" · %s: %s", pickLang(ru, "Floor", "Мин."), rv.SocialFloorText)
+		claimsLine += fmt.Sprintf(" · %s: %s", kit.PickLang(ru, "Floor", "Мин."), rv.SocialFloorText)
 	}
 	lines = append(lines, m.Theme.Positive.Render(FitWidth(claimsLine, innerW)))
 
@@ -190,7 +167,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	if len(rv.Entitlements) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.retirement.no_contrib"), innerW)))
 	} else {
-		shown := minInt(len(rv.Entitlements), maxEnt)
+		shown := min(len(rv.Entitlements), maxEnt)
 		for i := 0; i < shown; i++ {
 			ent := rv.Entitlements[i]
 			eLine := fmt.Sprintf("  %s (%s) · %d/%d %s · %s · %s%s",
@@ -208,7 +185,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	}
 	wrapHeader := m.tr("ui.retirement.wrapper_section")
 	if rv.TotalRetBalanceUSD > 0 {
-		wrapHeader = fmt.Sprintf("%s · %s: %s", wrapHeader, pickLang(ru, "Total Balance", "Общий баланс"), rv.TotalRetBalanceText)
+		wrapHeader = fmt.Sprintf("%s · %s: %s", wrapHeader, kit.PickLang(ru, "Total Balance", "Общий баланс"), rv.TotalRetBalanceText)
 	}
 	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(wrapHeader, innerW, m.Theme.ASCII)))
 
@@ -220,14 +197,14 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 
 		matchPrefix := ""
 		if rv.MatchRatePct > 0 {
-			src := pickLang(ru, "Employer", "Работод.")
+			src := kit.PickLang(ru, "Employer", "Работод.")
 			if rv.IsStateMatch {
-				src = pickLang(ru, "State", "Гос.")
+				src = kit.PickLang(ru, "State", "Гос.")
 			}
 			matchPrefix = fmt.Sprintf("%s: +%.0f%% (%s) · ", m.tr("ui.retirement.match_rate"), rv.MatchRatePct, src)
 		}
 		ruleLine := fmt.Sprintf("%s%s: %d (%.0f%% %s)",
-			matchPrefix, m.tr("ui.retirement.unlock"), rv.UnlockAge, rv.EarlyPenaltyPct, pickLang(ru, "early penalty", "досрочн. штраф"))
+			matchPrefix, m.tr("ui.retirement.unlock"), rv.UnlockAge, rv.EarlyPenaltyPct, kit.PickLang(ru, "early penalty", "досрочн. штраф"))
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(ruleLine, innerW)))
 	} else {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.retirement.none_wrapper"), innerW)))
@@ -240,9 +217,9 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	if len(rv.Accounts) > 0 {
 		startIdx := 0
 		if len(rv.Accounts) > maxAccts {
-			startIdx = clampInt(m.RetirementCursor-maxAccts/2, 0, len(rv.Accounts)-maxAccts)
+			startIdx = kit.ClampInt(m.RetirementCursor-maxAccts/2, 0, len(rv.Accounts)-maxAccts)
 		}
-		endIdx := minInt(startIdx+maxAccts, len(rv.Accounts))
+		endIdx := min(startIdx+maxAccts, len(rv.Accounts))
 		for i := startIdx; i < endIdx; i++ {
 			acct := rv.Accounts[i]
 			prefix := "  "
@@ -253,11 +230,11 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 			}
 			aLine := fmt.Sprintf("%s%s (%s) · %s · %s · %s %d",
 				prefix, acct.WrapperName, acct.CountryISO3, acct.BalanceText, acct.TaxTreatmentText,
-				pickLang(ru, "Unlock", "Возраст"), acct.UnlockAge)
+				kit.PickLang(ru, "Unlock", "Возраст"), acct.UnlockAge)
 			relY := len(lines)
 			lines = append(lines, st.Render(FitWidth(aLine, innerW)))
 			idxCopy := i
-			hits = append(hits, hitSpec{
+			hits = append(hits, modalHitSpec{
 				relX: 0, relY: relY, w: innerW,
 				cb: func(mod *Model) tea.Cmd { mod.RetirementCursor = idxCopy; mod.RetirementNotice = ""; return nil },
 			})
@@ -289,52 +266,21 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	}
 
 	wPcts := [4]int{25, 10, 50, 100}
-	wPct := wPcts[clampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
+	wPct := wPcts[kit.ClampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
 	btn1 := "[" + m.tr("ui.retirement.btn_contrib_10") + "]"
 	btn2 := "[" + m.tr("ui.retirement.btn_contrib_max") + "]"
 	btnW := fmt.Sprintf("[%s %d%%]", m.tr("ui.retirement.btn_withdraw"), wPct)
 	btnZ := fmt.Sprintf("[Z: %d%%]", wPct)
-	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	btnEsc := kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 
-	btnY := len(lines)
-	var barParts []string
-	bx := 0
-	addBarBtn := func(lbl string, st lipgloss.Style, k string) {
-		barParts = append(barParts, st.Render(lbl))
-		bw := ansi.StringWidth(lbl)
-		keyCopy := k
-		if bx < innerW {
-			hits = append(hits, hitSpec{
-				relX: bx, relY: btnY, w: minInt(bw, innerW-bx),
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleRetirementModalKey(keyCopy); return cmd },
-			})
-		}
-		bx += bw + 1
+	retKeyCB := func(k string) func(*Model) tea.Cmd {
+		return func(mod *Model) tea.Cmd { _, cmd := mod.handleRetirementModalKey(k); return cmd }
 	}
-	addBarBtn(btn1, c10St, "1")
-	addBarBtn(btn2, cMaxSt, "2")
-	addBarBtn(btnW, wSt, "w")
-	addBarBtn(btnZ, m.Theme.Muted, "z")
-
-	leftBar := strings.Join(barParts, " ")
-	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar, m.Theme.Muted.Render(btnEsc), innerW), innerW))
-	xw := ansi.StringWidth(btnEsc)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
-		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleRetirementModalKey("esc"); return cmd },
-	})
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	m.renderModalActionRowWithRight([]modalActionBtn{
+		{label: btn1, style: c10St, cb: retKeyCB("1")},
+		{label: btn2, style: cMaxSt, cb: retKeyCB("2")},
+		{label: btnW, style: wSt, cb: retKeyCB("w")},
+		{label: btnZ, style: m.Theme.Muted, cb: retKeyCB("z")},
+	}, " ", modalActionBtn{label: btnEsc, style: m.Theme.Muted, cb: retKeyCB("esc")}, innerW, &lines, &hits)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

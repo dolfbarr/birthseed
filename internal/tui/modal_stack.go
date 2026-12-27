@@ -53,7 +53,7 @@ func init() {
 			id:            "end_screen",
 			minimizable:   false,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "End of Life", "Итоги жизни") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "End of Life", "Итоги жизни") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleEndScreenKey(NormalizeKey(msg))
 			},
@@ -62,7 +62,7 @@ func init() {
 					return true
 				}
 				sum := m.client().QueryLifeSummary(m.Lang)
-				m.EndHeirCursor = clampInt(m.EndHeirCursor+delta, 0, maxInt(len(sum.Heirs)-1, 0))
+				m.EndHeirCursor = kit.ClampInt(m.EndHeirCursor+delta, 0, max(len(sum.Heirs)-1, 0))
 				return true
 			},
 			render: func(m *Model, w, h int) string {
@@ -74,14 +74,14 @@ func init() {
 			id:            "interrupt",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Interrupt", "Событие") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Interrupt", "Событие") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleInterruptModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if intrs := m.stateSummary().PendingInterrupts; len(intrs) > 0 {
 					n := len(intrs[0].Choices)
-					m.InterruptCursor = clampInt(m.InterruptCursor+delta, 0, maxInt(n-1, 0))
+					m.InterruptCursor = kit.ClampInt(m.InterruptCursor+delta, 0, max(n-1, 0))
 				}
 				return true
 			},
@@ -94,7 +94,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			onClose:       func(m *Model) { m.ActiveOppID = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Opportunity", "Возможность") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Opportunity", "Возможность") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleOppModalKey(NormalizeKey(msg))
 			},
@@ -102,7 +102,7 @@ func init() {
 				desk := m.cachedDesk(4)
 				for _, o := range desk.Opportunities {
 					if o.ID == m.ActiveOppID {
-						m.OppChoiceCursor = clampInt(m.OppChoiceCursor+delta, 0, maxInt(len(o.Choices)-1, 0))
+						m.OppChoiceCursor = kit.ClampInt(m.OppChoiceCursor+delta, 0, max(len(o.Choices)-1, 0))
 						break
 					}
 				}
@@ -114,7 +114,7 @@ func init() {
 			id:            "education",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Education", "Образование") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Education", "Образование") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleEducationModalKey(NormalizeKey(msg))
 			},
@@ -127,7 +127,7 @@ func init() {
 			id:            "bucket_list",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Bucket List", "Цели жизни") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Bucket List", "Цели жизни") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleBucketListModalKey(NormalizeKey(msg))
 			},
@@ -145,7 +145,7 @@ func init() {
 			id:            "family_tree",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Family Tree", "Семейное древо") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Family Tree", "Семейное древо") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleFamilyTreeModalKey(NormalizeKey(msg))
 			},
@@ -164,7 +164,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.TravelNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Travel", "Туризм") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Travel", "Туризм") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleTravelModalKey(NormalizeKey(msg))
 			},
@@ -172,7 +172,7 @@ func init() {
 				if m.client() != nil {
 					dests := m.client().QueryTravelCatalog(m.Lang)
 					if len(dests) > 0 {
-						m.TravelCursor = clampInt(m.TravelCursor+delta, 0, len(dests)-1)
+						m.TravelCursor = kit.ClampInt(m.TravelCursor+delta, 0, len(dests)-1)
 					}
 				}
 				m.TravelNotice = ""
@@ -185,12 +185,12 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.WeddingNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Wedding Planner", "Свадьба") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Wedding Planner", "Свадьба") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleWeddingModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.WeddingCursor = clampInt(m.WeddingCursor+delta, 0, weddingModalRowCount-1)
+				m.WeddingCursor = kit.ClampInt(m.WeddingCursor+delta, 0, weddingModalRowCount-1)
 				m.WeddingNotice = ""
 				return true
 			},
@@ -201,13 +201,13 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.MobilityNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Visas & Languages", "Визы и языки") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Visas & Languages", "Визы и языки") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleMobilityModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if rc := m.mobilityRowCount(); rc > 0 {
-					m.MobilityCursor = clampInt(m.MobilityCursor+delta, 0, rc-1)
+					m.MobilityCursor = kit.ClampInt(m.MobilityCursor+delta, 0, rc-1)
 				}
 				m.MobilityNotice = ""
 				return true
@@ -220,13 +220,13 @@ func init() {
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.EstateNotice = "" },
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Estate & Wills", "Наследство и воля")
+				return kit.PickLang(ru, "Estate & Wills", "Наследство и воля")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleEstateModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.EstateModalCursor = clampInt(m.EstateModalCursor+delta, 0, estateModalRowCount-1)
+				m.EstateModalCursor = kit.ClampInt(m.EstateModalCursor+delta, 0, estateModalRowCount-1)
 				m.EstateNotice = ""
 				return true
 			},
@@ -238,13 +238,13 @@ func init() {
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.FamilyPlanNotice = "" },
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Family Planning", "Планирование семьи")
+				return kit.PickLang(ru, "Family Planning", "Планирование семьи")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleFamilyPlanModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor+delta, 0, familyPlanModalRowCount-1)
+				m.FamilyPlanModalCursor = kit.ClampInt(m.FamilyPlanModalCursor+delta, 0, familyPlanModalRowCount-1)
 				m.FamilyPlanNotice = ""
 				return true
 			},
@@ -255,12 +255,14 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.IdentityModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Identity & Beliefs", "Идентичность") },
+			title: func(_ *Model, ru bool) string {
+				return kit.PickLang(ru, "Identity & Beliefs", "Идентичность")
+			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleIdentityModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.IdentityModalCursor = clampInt(m.IdentityModalCursor+delta, 0, identityModalRowCount-1)
+				m.IdentityModalCursor = kit.ClampInt(m.IdentityModalCursor+delta, 0, identityModalRowCount-1)
 				m.IdentityModalNotice = ""
 				return true
 			},
@@ -271,12 +273,12 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.SocialCirclesNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Social Circles", "Круги общения") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Social Circles", "Круги общения") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleSocialCirclesModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.SocialCirclesCursor = clampInt(m.SocialCirclesCursor+delta, 0, socialCirclesRowCount-1)
+				m.SocialCirclesCursor = kit.ClampInt(m.SocialCirclesCursor+delta, 0, socialCirclesRowCount-1)
 				m.syncSocialCirclesEditPrioFromState()
 				return true
 			},
@@ -287,12 +289,12 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.ContraceptionModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Contraception", "Контрацепция") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Contraception", "Контрацепция") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleContraceptionModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.ContraceptionModalCursor = clampInt(m.ContraceptionModalCursor+delta, 0, contraceptionModalRowCount-1)
+				m.ContraceptionModalCursor = kit.ClampInt(m.ContraceptionModalCursor+delta, 0, contraceptionModalRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderContraceptionModal(w, h) },
@@ -303,13 +305,13 @@ func init() {
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.DisputeModalNotice = "" },
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Dispute Resolution", "Разрешение спора")
+				return kit.PickLang(ru, "Dispute Resolution", "Разрешение спора")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleDisputeModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.DisputeModalCursor = clampInt(m.DisputeModalCursor+delta, 0, len(disputeActionOrder)-1)
+				m.DisputeModalCursor = kit.ClampInt(m.DisputeModalCursor+delta, 0, len(disputeActionOrder)-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderDisputeModal(w, h) },
@@ -320,13 +322,13 @@ func init() {
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.FinanceModalNotice = "" },
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Household Finances", "Семейный бюджет")
+				return kit.PickLang(ru, "Household Finances", "Семейный бюджет")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleFinanceModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.FinanceModalCursor = clampInt(m.FinanceModalCursor+delta, 0, financeModalRowCount-1)
+				m.FinanceModalCursor = kit.ClampInt(m.FinanceModalCursor+delta, 0, financeModalRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderFinanceModal(w, h) },
@@ -336,12 +338,12 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.DatingModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Online Dating", "Знакомства") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Online Dating", "Знакомства") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleDatingModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.DatingModalCursor = clampInt(m.DatingModalCursor+delta, 0, datingModalRowCount-1)
+				m.DatingModalCursor = kit.ClampInt(m.DatingModalCursor+delta, 0, datingModalRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderDatingModal(w, h) },
@@ -352,7 +354,7 @@ func init() {
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.PlansModalNotice = "" },
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Plans & Insurance", "Полисы и подписки")
+				return kit.PickLang(ru, "Plans & Insurance", "Полисы и подписки")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handlePlansModalKey(NormalizeKey(msg))
@@ -360,7 +362,7 @@ func init() {
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					entries := plansModalEntries(m.client().QuerySubscriptions(m.Lang))
-					m.PlansCursor = clampInt(m.PlansCursor+delta, 0, maxInt(len(entries)-1, 0))
+					m.PlansCursor = kit.ClampInt(m.PlansCursor+delta, 0, max(len(entries)-1, 0))
 				}
 				return true
 			},
@@ -371,14 +373,14 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.CredModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Licenses & Certs", "Лицензии") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Licenses & Certs", "Лицензии") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCredentialsModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					rows := credentialModalRows(m.client().QueryCredentials(m.Lang, m.CredShowAll))
-					m.CredCursor = clampInt(m.CredCursor+delta, 0, maxInt(len(rows)-1, 0))
+					m.CredCursor = kit.ClampInt(m.CredCursor+delta, 0, max(len(rows)-1, 0))
 				}
 				return true
 			},
@@ -389,13 +391,13 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.JobModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Job Search", "Поиск работы") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Job Search", "Поиск работы") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleJobSearchModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				ch := m.cachedCharacter()
-				m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
+				m.CareerCursor = kit.ClampInt(m.CareerCursor+delta, 0, max(len(ch.Careers)-1, 0))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderJobSearchModal(w, h) },
@@ -405,7 +407,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.CivicNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Civic Office", "Госслужба") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Civic Office", "Госслужба") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCivicModalKey(NormalizeKey(msg))
 			},
@@ -413,7 +415,7 @@ func init() {
 				if m.client() != nil {
 					cv := m.client().QueryCivicOffice(m.Lang)
 					limit := m.civicTabRowCount(cv) - 1
-					m.CivicCursor = clampInt(m.CivicCursor+delta, 0, maxInt(limit, 0))
+					m.CivicCursor = kit.ClampInt(m.CivicCursor+delta, 0, max(limit, 0))
 				}
 				return true
 			},
@@ -424,7 +426,9 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.CrimeNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Justice & Operations", "Правосудие") },
+			title: func(_ *Model, ru bool) string {
+				return kit.PickLang(ru, "Justice & Operations", "Правосудие")
+			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCrimeModalKey(NormalizeKey(msg))
 			},
@@ -435,20 +439,20 @@ func init() {
 				cv := m.client().QueryCrimeLegal(m.Lang)
 				switch {
 				case cv.Incarcerated:
-					m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Routines)-1, 0))
+					m.CrimeCursor = kit.ClampInt(m.CrimeCursor+delta, 0, max(len(cv.Routines)-1, 0))
 				case m.CrimeTab == 1:
-					m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Syndicate.Rackets)-1, 0))
+					m.CrimeCursor = kit.ClampInt(m.CrimeCursor+delta, 0, max(len(cv.Syndicate.Rackets)-1, 0))
 					if maxOff := m.maxOffsetForPane("crime_syndicate"); maxOff > 0 {
 						m.scrollPane("crime_syndicate", delta, maxOff)
 					}
 				case m.CrimeTab == 2:
 					cl := m.client().QueryCivilLegal(m.Lang)
-					m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cl.ActiveCases)+len(cl.FileOptions)-1, 0))
+					m.CrimeCursor = kit.ClampInt(m.CrimeCursor+delta, 0, max(len(cl.ActiveCases)+len(cl.FileOptions)-1, 0))
 					if maxOff := m.maxOffsetForPane("crime_civil"); maxOff > 0 {
 						m.scrollPane("crime_civil", delta, maxOff)
 					}
 				default:
-					m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Offenses)-1, 0))
+					m.CrimeCursor = kit.ClampInt(m.CrimeCursor+delta, 0, max(len(cv.Offenses)-1, 0))
 				}
 				return true
 			},
@@ -459,14 +463,14 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.RetirementNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Retirement", "Пенсия") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Retirement", "Пенсия") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleRetirementModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					rv := m.client().QueryRetirement(m.Lang)
-					m.RetirementCursor = clampInt(m.RetirementCursor+delta, 0, maxInt(len(rv.Accounts)-1, 0))
+					m.RetirementCursor = kit.ClampInt(m.RetirementCursor+delta, 0, max(len(rv.Accounts)-1, 0))
 				}
 				return true
 			},
@@ -477,14 +481,14 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.CreditNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Credit & Loans", "Кредиты") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Credit & Loans", "Кредиты") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCreditModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					loans := m.client().QueryLoans(m.Lang)
-					m.CreditCursor = clampInt(m.CreditCursor+delta, 0, maxInt(len(loans)-1, 0))
+					m.CreditCursor = kit.ClampInt(m.CreditCursor+delta, 0, max(len(loans)-1, 0))
 				}
 				return true
 			},
@@ -495,14 +499,14 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.HousingNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Housing & Lease", "Жильё") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Housing & Lease", "Жильё") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleHousingModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					rows := buildHousingChoices(m.client().QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
-					m.HousingCursor = clampInt(m.HousingCursor+delta, 0, maxInt(len(rows)-1, 0))
+					m.HousingCursor = kit.ClampInt(m.HousingCursor+delta, 0, max(len(rows)-1, 0))
 				}
 				return true
 			},
@@ -513,7 +517,9 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.MortNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Property & Mortgage", "Недвижимость") },
+			title: func(_ *Model, ru bool) string {
+				return kit.PickLang(ru, "Property & Mortgage", "Недвижимость")
+			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleMortgageModalKey(NormalizeKey(msg))
 			},
@@ -525,7 +531,7 @@ func init() {
 						maxPreset = len(q.Presets) - 1
 					}
 				}
-				m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, maxPreset)
+				m.MortPresetCursor = kit.ClampInt(m.MortPresetCursor+delta, 0, maxPreset)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderMortgageModal(w, h) },
@@ -534,7 +540,7 @@ func init() {
 			id:            "autoinvest",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Auto-Invest", "Автоинвест") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Auto-Invest", "Автоинвест") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleAutoInvestModalKey(NormalizeKey(msg))
 			},
@@ -548,7 +554,7 @@ func init() {
 			id:            "liquidation",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Sell Shares", "Продажа акций") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Sell Shares", "Продажа акций") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleLiquidationModalKey(NormalizeKey(msg))
 			},
@@ -556,7 +562,7 @@ func init() {
 				if m.client() != nil {
 					total := liquidationOptionCount(m.client().QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID))
 					if total > 0 {
-						m.LiquidationCursor = clampInt(m.LiquidationCursor+delta, 0, total-1)
+						m.LiquidationCursor = kit.ClampInt(m.LiquidationCursor+delta, 0, total-1)
 					}
 				}
 				return true
@@ -567,7 +573,7 @@ func init() {
 			id:            "lifestyle",
 			minimizable:   true,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Lifestyle", "Уровень жизни") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Lifestyle", "Уровень жизни") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleLifestyleModalKey(NormalizeKey(msg))
 			},
@@ -575,7 +581,7 @@ func init() {
 				if m.client() != nil {
 					opts := m.client().QueryLifestyleOptions(m.Lang)
 					if len(opts) > 0 {
-						m.LifestyleCursor = clampInt(m.LifestyleCursor+delta, 0, len(opts)-1)
+						m.LifestyleCursor = kit.ClampInt(m.LifestyleCursor+delta, 0, len(opts)-1)
 					}
 				}
 				return true
@@ -587,7 +593,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Status Inspector", "Инспектор состояния")
+				return kit.PickLang(ru, "Status Inspector", "Инспектор состояния")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleStatusModalKey(NormalizeKey(msg))
@@ -603,7 +609,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Active Parenting", "Воспитание детей")
+				return kit.PickLang(ru, "Active Parenting", "Воспитание детей")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleParentingModalKey(NormalizeKey(msg))
@@ -619,7 +625,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Elder Care", "Уход за старшими")
+				return kit.PickLang(ru, "Elder Care", "Уход за старшими")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleElderCareModalKey(NormalizeKey(msg))
@@ -635,7 +641,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Family Office", "Семейный офис")
+				return kit.PickLang(ru, "Family Office", "Семейный офис")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleFamilyOfficeModalKey(NormalizeKey(msg))
@@ -651,7 +657,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Diaspora Remittances", "Переводы диаспоры")
+				return kit.PickLang(ru, "Diaspora Remittances", "Переводы диаспоры")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleRemittanceModalKey(NormalizeKey(msg))
@@ -667,7 +673,7 @@ func init() {
 			minimizable:   true,
 			blockingClock: true,
 			title: func(_ *Model, ru bool) string {
-				return pickLang(ru, "Secrets & Espionage", "Тайны и разведка")
+				return kit.PickLang(ru, "Secrets & Espionage", "Тайны и разведка")
 			},
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleSecretsModalKey(NormalizeKey(msg))
@@ -686,7 +692,7 @@ func init() {
 				m.PendingCmd = nil
 				m.ActivePreview = nil
 			},
-			title: func(_ *Model, ru bool) string { return pickLang(ru, "Action Preview", "Предпросмотр") },
+			title: func(_ *Model, ru bool) string { return kit.PickLang(ru, "Action Preview", "Предпросмотр") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handlePreviewModalKey(NormalizeKey(msg))
 			},
@@ -721,7 +727,7 @@ func init() {
 					next := m.scrollPane("journal_graph_events", delta*3, maxOff)
 					m.GraphEventScroll = next
 				} else {
-					m.GraphEventScroll = maxInt(m.GraphEventScroll+delta, 0)
+					m.GraphEventScroll = max(m.GraphEventScroll+delta, 0)
 				}
 				return true
 			},
@@ -740,7 +746,7 @@ func init() {
 					next := m.scrollPane("life_dossier", delta*3, maxOff)
 					m.LifeReviewScroll = next
 				} else {
-					m.LifeReviewScroll = maxInt(m.LifeReviewScroll+delta*2, 0)
+					m.LifeReviewScroll = max(m.LifeReviewScroll+delta*2, 0)
 				}
 				return true
 			},
@@ -750,7 +756,7 @@ func init() {
 			id:            "memoir",
 			minimizable:   false,
 			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Memoir Reader", "Мемуары") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Memoir Reader", "Мемуары") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				if m.NotePromptActive {
 					return m.handleNotePromptKeyMsg(msg)
@@ -792,7 +798,7 @@ func init() {
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					matches := m.client().SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
-					m.GlobalSearchCursor = clampInt(m.GlobalSearchCursor+delta, 0, maxInt(len(matches)-1, 0))
+					m.GlobalSearchCursor = kit.ClampInt(m.GlobalSearchCursor+delta, 0, max(len(matches)-1, 0))
 				}
 				return true
 			},
@@ -806,14 +812,14 @@ func init() {
 			minimizable:   false,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.HubNotice = "" },
-			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Actions Hub", "Центр действий") },
+			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Actions Hub", "Центр действий") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleActionsHubKey(msg)
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				_, rows := m.currentHubActions()
 				if len(rows) > 0 {
-					m.HubActionCursor = clampInt(m.HubActionCursor+delta, 0, len(rows)-1)
+					m.HubActionCursor = kit.ClampInt(m.HubActionCursor+delta, 0, len(rows)-1)
 					if m.HubActionCursor < m.HubScroll {
 						m.HubScroll = m.HubActionCursor
 					}
@@ -843,10 +849,10 @@ func init() {
 					m.cycleLaunchBirthRegion(delta)
 				} else if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
 					scs := m.client().QueryScenarios(m.Lang)
-					m.LaunchScenarioCursor = clampInt(m.LaunchScenarioCursor+delta, 0, maxInt(len(scs)-1, 0))
+					m.LaunchScenarioCursor = kit.ClampInt(m.LaunchScenarioCursor+delta, 0, max(len(scs)-1, 0))
 				} else if m.client() != nil {
 					matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
-					m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(matches)-1, 0))
+					m.LaunchCityCursor = kit.ClampInt(m.LaunchCityCursor+delta, 0, max(len(matches)-1, 0))
 				}
 				return true
 			},
@@ -861,7 +867,7 @@ func init() {
 				return m.handleVisaMatrixKeyMsg(msg)
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.VisaMatrixCursor = maxInt(m.VisaMatrixCursor+delta, 0)
+				m.VisaMatrixCursor = max(m.VisaMatrixCursor+delta, 0)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderVisaMatrixModal(w, h) },
@@ -905,14 +911,14 @@ func init() {
 			handleWheel: func(m *Model, delta int) bool {
 				switch m.HOFTab {
 				case 1:
-					m.HOFTrophyScroll = maxInt(m.HOFTrophyScroll+delta, 0)
+					m.HOFTrophyScroll = max(m.HOFTrophyScroll+delta, 0)
 				case 2:
 					if len(m.HOFEntries) > 0 {
 						n := len(m.HOFEntries)
 						m.HOFCompareIdxA = (m.HOFCompareIdxA + delta%n + n) % n
 					}
 				default:
-					m.HOFCursor = clampInt(m.HOFCursor+delta, 0, maxInt(len(m.HOFEntries)-1, 0))
+					m.HOFCursor = kit.ClampInt(m.HOFCursor+delta, 0, max(len(m.HOFEntries)-1, 0))
 				}
 				return true
 			},
@@ -927,7 +933,7 @@ func init() {
 				return m.handleTimelineManagerKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.TimelineManagerCursor = clampInt(m.TimelineManagerCursor+delta, 0, maxInt(len(m.TimelineManagerEntries)-1, 0))
+				m.TimelineManagerCursor = kit.ClampInt(m.TimelineManagerCursor+delta, 0, max(len(m.TimelineManagerEntries)-1, 0))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderTimelineManagerModal(w, h) },
@@ -941,7 +947,7 @@ func init() {
 				return m.handlePackManagerKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.PackManagerCursor = clampInt(m.PackManagerCursor+delta, 0, maxInt(len(m.PackManagerItems)-1, 0))
+				m.PackManagerCursor = kit.ClampInt(m.PackManagerCursor+delta, 0, max(len(m.PackManagerItems)-1, 0))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderPackManagerModal(w, h) },
@@ -957,7 +963,7 @@ func init() {
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				procs := m.queryActiveProcesses()
-				m.ActiveProcCursor = clampInt(m.ActiveProcCursor+delta, 0, maxInt(len(procs)-1, 0))
+				m.ActiveProcCursor = kit.ClampInt(m.ActiveProcCursor+delta, 0, max(len(procs)-1, 0))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderActiveProcessesModal(w, h) },
@@ -988,7 +994,7 @@ func init() {
 				return m.handleBusinessLeversModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.BizLeversCursor = clampInt(m.BizLeversCursor+delta, 0, bizLeversRowCount-1)
+				m.BizLeversCursor = kit.ClampInt(m.BizLeversCursor+delta, 0, bizLeversRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderBusinessLeversModal(w, h) },
@@ -1041,7 +1047,7 @@ func init() {
 				return m.handleSettingsModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.SettingsCursor = clampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
+				m.SettingsCursor = kit.ClampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderSettingsModal(w, h) },
@@ -1056,7 +1062,7 @@ func init() {
 				return m.handleAutopilotModalKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				m.AutopilotCursor = clampInt(m.AutopilotCursor+delta, 0, autopilotModalRowCount-1)
+				m.AutopilotCursor = kit.ClampInt(m.AutopilotCursor+delta, 0, autopilotModalRowCount-1)
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderAutopilotModal(w, h) },
@@ -1420,7 +1426,7 @@ func (m *Model) handleQuitConfirm() (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	}
 	m.QuitConfirmPending = true
-	m.SetToast(pickLang(m.Lang == "ru", "Press [Q] again to quit · [Esc] Cancel", "Нажмите [Q] ещё раз для выхода · [Esc] Отмена"), ToastWarning)
+	m.SetToast(kit.PickLang(m.Lang == "ru", "Press [Q] again to quit · [Esc] Cancel", "Нажмите [Q] ещё раз для выхода · [Esc] Отмена"), ToastWarning)
 	return m, nil
 }
 
@@ -1476,7 +1482,7 @@ func (m *Model) handleEducationWheel(delta int) bool {
 	}
 	cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {
-		m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+		m.EduTierCursor = kit.ClampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 		selDeg := cat.Degrees[m.EduTierCursor]
 		eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
 		if len(eligFacs) == 0 {
@@ -1486,19 +1492,19 @@ func (m *Model) handleEducationWheel(delta int) bool {
 		case 0:
 			m.setEduTierCursor(stepEduTierCursor(cat.Degrees, m.EduTierCursor, delta))
 		case 1:
-			m.EduFacultyCursor = clampInt(m.EduFacultyCursor+delta, 0, len(eligFacs)-1)
+			m.EduFacultyCursor = kit.ClampInt(m.EduFacultyCursor+delta, 0, len(eligFacs)-1)
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
 			m.EduPayMode = ""
 		case 2:
-			selFac := eligFacs[clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
+			selFac := eligFacs[kit.ClampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
 			minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
 			unis := m.client().QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
-			m.EduUniCursor = clampInt(m.EduUniCursor+delta, 0, maxInt(len(unis)-1, 0))
+			m.EduUniCursor = kit.ClampInt(m.EduUniCursor+delta, 0, max(len(unis)-1, 0))
 			m.EduPayMode = ""
 		default:
-			selFac := eligFacs[clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
-			m.EduSpecCursor = clampInt(m.EduSpecCursor+delta, 0, maxInt(len(selFac.Specializations)-1, 0))
+			selFac := eligFacs[kit.ClampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
+			m.EduSpecCursor = kit.ClampInt(m.EduSpecCursor+delta, 0, max(len(selFac.Specializations)-1, 0))
 		}
 	}
 	return true

@@ -9,6 +9,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) selectedBondTenor() int {
@@ -121,7 +122,7 @@ func (m *Model) cycleMarketSectorFilter(mkts sim.MarketsView) {
 
 func (m *Model) marketSectorFilterLabel(ru bool) string {
 	if m.MarketsSectorFilter == "" {
-		return pickLang(ru, "All Sectors", "Все сектора")
+		return kit.PickLang(ru, "All Sectors", "Все сектора")
 	}
 	if c := m.client(); c != nil {
 		if lbl := c.SectorName(m.MarketsSectorFilter, m.Lang); lbl != "" {
@@ -134,13 +135,13 @@ func (m *Model) marketSectorFilterLabel(ru bool) string {
 func (m *Model) marketSortLabel(ru bool) string {
 	switch m.MarketsSortMode {
 	case 1:
-		return pickLang(ru, "Yield", "Дивид.")
+		return kit.PickLang(ru, "Yield", "Дивид.")
 	case 2:
-		return pickLang(ru, "Low Vol", "Низк. вол.")
+		return kit.PickLang(ru, "Low Vol", "Низк. вол.")
 	case 3:
-		return pickLang(ru, "Owned", "В портф.")
+		return kit.PickLang(ru, "Owned", "В портф.")
 	default:
-		return pickLang(ru, "Default", "По умолч.")
+		return kit.PickLang(ru, "Default", "По умолч.")
 	}
 }
 
@@ -168,7 +169,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 	case "z":
 		if m.ProMarketsMode {
 			m.MarketBuyPresetIdx = (m.MarketBuyPresetIdx + 1) % 5
-			m.SetToast(pickLang(m.Lang == "ru", "Buy Size: ", "Размер покупки: ")+m.marketBuyPresetLabel(m.Lang == "ru"), ToastInfo)
+			m.SetToast(kit.PickLang(m.Lang == "ru", "Buy Size: ", "Размер покупки: ")+m.marketBuyPresetLabel(m.Lang == "ru"), ToastInfo)
 		}
 		return m, nil
 	case "left":
@@ -252,7 +253,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		if firstHeld == 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "You do not hold any shares to sell.", "У вас пока нет акций для продажи.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "You do not hold any shares to sell.", "У вас пока нет акций для продажи.")
 			return m, nil
 		}
 		targetID := firstHeld
@@ -270,7 +271,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			next = 12
 		}
 		m.CDTenorMonths = next
-		m.StatusMsg = fmt.Sprintf(pickLang(m.Lang == "ru", "Term deposit tenor: %s", "Срок вклада: %s"), formatCDTenorLabel(next, m.Lang == "ru"))
+		m.StatusMsg = fmt.Sprintf(kit.PickLang(m.Lang == "ru", "Term deposit tenor: %s", "Срок вклада: %s"), formatCDTenorLabel(next, m.Lang == "ru"))
 		return m, nil
 	case "d":
 		hud := m.cachedHUD()
@@ -295,7 +296,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdOpenCD, Payload: raw})
 	case "r":
 		if len(mkts.Deposits) == 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "You hold no active term deposits.", "У вас нет активных срочных вкладов.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "You hold no active term deposits.", "У вас нет активных срочных вкладов.")
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.RedeemCDPayload{DepositID: mkts.Deposits[0].DepositID})
@@ -309,7 +310,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			next = 60
 		}
 		m.BondTenorMonths = next
-		m.StatusMsg = fmt.Sprintf(pickLang(m.Lang == "ru", "Bond tenor: %s", "Срок облигаций: %s"), formatBondTenorLabel(next, m.Lang == "ru"))
+		m.StatusMsg = fmt.Sprintf(kit.PickLang(m.Lang == "ru", "Bond tenor: %s", "Срок облигаций: %s"), formatBondTenorLabel(next, m.Lang == "ru"))
 		return m, nil
 	case "o":
 		if m.BondCursor < len(mkts.Bonds) {
@@ -338,7 +339,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		if bondID == 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "You hold no sovereign bonds to sell.", "У вас нет государственных облигаций для продажи.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "You hold no sovereign bonds to sell.", "У вас нет государственных облигаций для продажи.")
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.SellBondPayload{BondID: bondID})
@@ -347,37 +348,37 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenRetirementModal()
 		return m, nil
 	case "n":
-		total := maxInt(len(mkts.AngelOffers), len(mkts.LPOffers))
+		total := max(len(mkts.AngelOffers), len(mkts.LPOffers))
 		if total <= 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "No open private deals available.", "Открытых частных сделок пока нет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "No open private deals available.", "Открытых частных сделок пока нет.")
 			return m, nil
 		}
 		m.PrivateDealCursor = (m.PrivateDealCursor + 1) % total
 		var parts []string
 		if len(mkts.AngelOffers) > 0 {
-			a := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
-			parts = append(parts, fmt.Sprintf("%s: %s (%s)", pickLang(m.Lang == "ru", "Angel", "Ангел"), a.DealName, m.formatMoney(a.MinTicketUSD, kernel.ReserveCurrency)))
+			a := mkts.AngelOffers[kit.ClampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
+			parts = append(parts, fmt.Sprintf("%s: %s (%s)", kit.PickLang(m.Lang == "ru", "Angel", "Ангел"), a.DealName, m.formatMoney(a.MinTicketUSD, kernel.ReserveCurrency)))
 		}
 		if len(mkts.LPOffers) > 0 {
-			lp := mkts.LPOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
-			parts = append(parts, fmt.Sprintf("%s: %s (%s)", pickLang(m.Lang == "ru", "Fund", "Фонд"), lp.FundName, m.formatMoney(lp.MinCommitUSD, kernel.ReserveCurrency)))
+			lp := mkts.LPOffers[kit.ClampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
+			parts = append(parts, fmt.Sprintf("%s: %s (%s)", kit.PickLang(m.Lang == "ru", "Fund", "Фонд"), lp.FundName, m.formatMoney(lp.MinCommitUSD, kernel.ReserveCurrency)))
 		}
 		m.StatusMsg = strings.Join(parts, " · ")
 		return m, nil
 	case "u":
 		if len(mkts.AngelOffers) == 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "No open angel startup rounds.", "Нет доступных ангельских раундов.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "No open angel startup rounds.", "Нет доступных ангельских раундов.")
 			return m, nil
 		}
-		off := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
+		off := mkts.AngelOffers[kit.ClampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
 		raw, _ := sim.MarshalPayload(sim.InvestAngelPayload{OfferSlot: off.Slot, TicketUSD: off.MinTicketUSD})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdInvestAngel, Payload: raw})
 	case "g":
 		if len(mkts.LPOffers) == 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "No open venture/PE funds.", "Нет открытых венчурных фондов.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "No open venture/PE funds.", "Нет открытых венчурных фондов.")
 			return m, nil
 		}
-		lp := mkts.LPOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
+		lp := mkts.LPOffers[kit.ClampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
 		raw, _ := sim.MarshalPayload(sim.CommitLPFundPayload{OfferSlot: lp.Slot, CommitmentUSD: lp.MinCommitUSD})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdCommitLPFund, Payload: raw})
 	}
@@ -438,18 +439,18 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 		fallthrough
 	case "b":
-		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
+		m.ItemCatalogCursor = kit.ClampInt(m.ItemCatalogCursor, 0, max(len(catalog)-1, 0))
 		if m.ItemCatalogCursor < len(catalog) {
 			sel := catalog[m.ItemCatalogCursor]
 			if sel.AlreadyOwned {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Already owned: "+sel.Name, "Уже куплено: "+sel.Name)
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Already owned: "+sel.Name, "Уже куплено: "+sel.Name)
 				return m, nil
 			}
 			if sel.EligibilityBlocked {
 				if sel.EligibilityReason != "" {
 					m.StatusMsg = sel.EligibilityReason
 				} else {
-					m.StatusMsg = pickLang(m.Lang == "ru", "Prerequisites not met.", "Требования не выполнены.")
+					m.StatusMsg = kit.PickLang(m.Lang == "ru", "Prerequisites not met.", "Требования не выполнены.")
 				}
 				return m, nil
 			}
@@ -485,9 +486,9 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdDesignateHeirloom, Payload: raw})
 		}
 		if len(items.OwnedItems) > 0 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Select an owned store item on the left first.", "Сначала выберите купленную вещь в списке слева.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Select an owned store item on the left first.", "Сначала выберите купленную вещь в списке слева.")
 		} else {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Buy a durable store item first.", "Сначала купите долговечную вещь в магазине.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Buy a durable store item first.", "Сначала купите долговечную вещь в магазине.")
 		}
 		return m, nil
 	case "s":
@@ -517,7 +518,7 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if propIdx < len(items.OwnedProperties) {
 			prop := items.OwnedProperties[propIdx]
-			raw, _ := sim.MarshalPayload(sim.RenovatePropertyPayload{PropertyID: prop.EntityID, TargetLevel: minInt(prop.RenovationLevel+1, 2)})
+			raw, _ := sim.MarshalPayload(sim.RenovatePropertyPayload{PropertyID: prop.EntityID, TargetLevel: min(prop.RenovationLevel+1, 2)})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRenovateProperty, Payload: raw})
 		}
 	case "t":

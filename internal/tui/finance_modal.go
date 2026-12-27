@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -10,6 +9,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const (
@@ -105,7 +105,7 @@ func (m *Model) buildFinancePayload(soc sim.SocialView) sim.SetHouseholdFinanceP
 			}
 		}
 		p.SupporterID = supID
-		p.AllowanceFrac = float64(clampInt(m.FinanceEditAllowancePct, 0, 20)) / 100.0
+		p.AllowanceFrac = float64(kit.ClampInt(m.FinanceEditAllowancePct, 0, 20)) / 100.0
 	}
 	return p
 }
@@ -129,7 +129,7 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 	stepAllowance := func(dir int) {
 		steps := []int{0, 5, 10, 15, 20}
-		cur := clampInt((m.FinanceEditAllowancePct/5)*5, 0, 20)
+		cur := kit.ClampInt((m.FinanceEditAllowancePct/5)*5, 0, 20)
 		idx := 2
 		for i, s := range steps {
 			if s == cur {
@@ -149,7 +149,7 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 			if prev.ErrorText != "" {
 				m.FinanceModalNotice = prev.ErrorText
 			} else {
-				m.FinanceModalNotice = pickLang(ru, "Cannot apply this finance scheme right now.", "Сейчас нельзя применить этот режим бюджета.")
+				m.FinanceModalNotice = kit.PickLang(ru, "Cannot apply this finance scheme right now.", "Сейчас нельзя применить этот режим бюджета.")
 			}
 			return m, nil
 		}
@@ -218,10 +218,9 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderFinanceModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	compact := height <= 25 || width < 96
 	soc := m.client().QuerySocial(m.Lang)
 	partner := m.activeFinancePartner(soc)
-	m.FinanceModalCursor = clampInt(m.FinanceModalCursor, 0, financeModalRowCount-1)
+	m.FinanceModalCursor = kit.ClampInt(m.FinanceModalCursor, 0, financeModalRowCount-1)
 
 	if m.FinanceEditMode == "" {
 		m.FinanceEditMode = soc.HouseholdFinanceMode
@@ -230,38 +229,14 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		}
 	}
 
-	boxW := minInt(width-4, 86)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 38)
+	fm := kit.ComputeModalFrame(width, height, 86, 78)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := m.tr("ui.finance.title")
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(m.tr("ui.finance.title"), true, innerW, &lines, &hits)
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
-
-	partnerName := pickLang(ru, "No live-in/spouse partner", "Нет партнёра/супруга")
+	partnerName := kit.PickLang(ru, "No live-in/spouse partner", "Нет партнёра/супруга")
 	if partner != nil {
 		partnerName = fmt.Sprintf("%s (%s)", partner.Name, partner.RelationText)
 	}
@@ -271,15 +246,15 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 	}
 	lines = append(lines,
 		joinLeftRightOpt(
-			m.Theme.Badge.Render(TruncateTail(curModeTxt, maxInt(innerW/2, 18), m.Theme.ASCII)),
-			m.Theme.Muted.Render(TruncateTail(partnerName, maxInt(innerW/2-2, 14), m.Theme.ASCII)),
+			m.Theme.Badge.Render(TruncateTail(curModeTxt, max(innerW/2, 18), m.Theme.ASCII)),
+			m.Theme.Muted.Render(TruncateTail(partnerName, max(innerW/2-2, 14), m.Theme.ASCII)),
 			innerW,
 			m.Theme.ASCII,
 		),
 		m.Theme.RuleLine(innerW),
 	)
 
-	supporterName := pickLang(ru, "You (Actor)", "Вы (Игрок)")
+	supporterName := kit.PickLang(ru, "You (Actor)", "Вы (Игрок)")
 	if partner != nil && m.FinanceEditSupporterID == partner.PersonID {
 		supporterName = partner.Name
 	}
@@ -311,7 +286,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		tp := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: rawT})
 		badge := tp.BadgeText
 		if badge == "" && !tp.Valid {
-			badge = pickLang(ru, "Blocked", "Недоступно")
+			badge = kit.PickLang(ru, "Blocked", "Недоступно")
 		}
 		if !tp.Valid {
 			st = m.Theme.Warning
@@ -342,7 +317,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		},
 		finRow{
 			idx:   6,
-			label: pickLang(ru, ">> Apply Finance Scheme [S / Enter]", ">> Применить режим бюджета [S / Enter]"),
+			label: kit.PickLang(ru, ">> Apply Finance Scheme [S / Enter]", ">> Применить режим бюджета [S / Enter]"),
 			val:   livePrev.BadgeText,
 			st: func() lipgloss.Style {
 				if !livePrev.Valid {
@@ -366,7 +341,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 				lst = m.Theme.Selected
 			}
 			line := ClampLine(joinLeftRightOpt(
-				lst.Render(TruncateTail(prefix+r.label, maxInt(paneW-ansi.StringWidth(r.val)-2, 16), m.Theme.ASCII)),
+				lst.Render(TruncateTail(prefix+r.label, max(paneW-ansi.StringWidth(r.val)-2, 16), m.Theme.ASCII)),
 				r.st.Render(r.val),
 				paneW, m.Theme.ASCII), paneW)
 			y := len(body)
@@ -389,7 +364,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		detailLines = append(detailLines, m.Theme.Muted.Render(TruncateTail(
 			fmt.Sprintf("%s · %s", soc.MaritalPropText, soc.DivorceAccessText), innerW, m.Theme.ASCII)))
 	}
-	statusHint := pickLang(ru, "Split household costs smoothly each month without extra friction.", "Прозрачное распределение ежемесячных расходов семьи без скрытого напряжения.")
+	statusHint := kit.PickLang(ru, "Split household costs smoothly each month without extra friction.", "Прозрачное распределение ежемесячных расходов семьи без скрытого напряжения.")
 	hintStyle := m.Theme.Footer
 	if !livePrev.Valid && livePrev.ErrorText != "" {
 		statusHint = livePrev.ErrorText
@@ -400,34 +375,9 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		detailLines = detailLines[:3]
 	}
 
-	chromeH := 5 + 2*padV + len(detailLines) + 1
-	paneH := maxInt(height-chromeH-4, 5)
-	if paneH > 9 {
-		paneH = 9
-	}
-
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-	reqOff := m.paneOffset("finance_body")
-	if m.FinanceModalCursor >= 0 && m.FinanceModalCursor < len(rowLines) {
-		rl := rowLines[m.FinanceModalCursor]
-		reqOff = m.ensureCursorVisible("finance_body", m.FinanceModalCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "finance_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("finance_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	chromeH := 5 + 2*fm.PadV + len(detailLines) + 1
+	paneH := min(max(height-chromeH-4, 5), 9)
+	pane := m.appendModalScrollBody("finance_body", innerW, paneH, m.FinanceModalCursor, buildBody, &lines)
 	if len(detailLines) > 0 {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		lines = append(lines, detailLines...)
@@ -436,41 +386,13 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 	if banner := m.renderNoticeBanner(m.FinanceModalNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	saveBtn := pickLang(ru, "[S: Apply]", "[S: Применить]")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := saveBtn + " " + closeBtn
-	footRelY := len(lines)
-	footTxt := TruncateTail(pickLang(ru, "Up/Dn Nav · Left/Right Option · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(saveBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	rw := ansi.StringWidth(rightBtns)
-	sw := ansi.StringWidth(saveBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-rw, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: sw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFinanceModalKey("s"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Dn Nav · Left/Right Option · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[S: Apply]", "[S: Применить]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFinanceModalKey("s"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFinanceModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + sw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFinanceModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("finance_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const identityModalRowCount = 11
@@ -62,18 +63,18 @@ func (m *Model) OpenIdentityModal() {
 	m.pauseForModal()
 	m.openModal("identity")
 	m.IdentityModalNotice = ""
-	m.IdentityModalCursor = clampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
+	m.IdentityModalCursor = kit.ClampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
 	if len(identityNamePresets) > 0 {
-		m.IdentityModalNameIdx = clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
+		m.IdentityModalNameIdx = kit.ClampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
 	}
 	if len(identityReligionCycle) > 0 {
-		m.IdentityModalRelIdx = clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
+		m.IdentityModalRelIdx = kit.ClampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
 	}
 	if len(identityTransitionCycle) > 0 {
-		m.IdentityModalTransIdx = clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+		m.IdentityModalTransIdx = kit.ClampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
 	}
 	if len(identityGenderCycle) > 0 {
-		m.IdentityModalGenderIdx = clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
+		m.IdentityModalGenderIdx = kit.ClampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
 	}
 }
 
@@ -86,7 +87,7 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 		raw, _ := sim.MarshalPayload(sim.ChangeBeliefPayload{Mode: "step_back"})
 		return kernel.CommandEnvelope{Type: sim.CmdChangeBelief, Payload: raw}, true
 	case 2:
-		idx := clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
+		idx := kit.ClampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
 		raw, _ := sim.MarshalPayload(sim.ChangeBeliefPayload{Mode: "convert", TargetReligion: identityReligionCycle[idx].id})
 		return kernel.CommandEnvelope{Type: sim.CmdChangeBelief, Payload: raw}, true
 	case 3:
@@ -98,8 +99,8 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 	case 5:
 		return kernel.CommandEnvelope{}, false
 	case 6:
-		idx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
-		genIdx := clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
+		idx := kit.ClampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+		genIdx := kit.ClampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
 		raw, _ := sim.MarshalPayload(sim.TransitionStepPayload{
 			Step:         identityTransitionCycle[idx].id,
 			TargetGender: identityGenderCycle[genIdx].id,
@@ -112,7 +113,7 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 		raw, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: ov.HostLaw.CivilUnionTargetID})
 		return kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: raw}, true
 	case 9:
-		nIdx := clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
+		nIdx := kit.ClampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
 		preset := identityNamePresets[nIdx]
 		raw, _ := sim.MarshalPayload(sim.ChangeNamePayload{FullNameEN: preset.en, FullNameRU: preset.ru})
 		return kernel.CommandEnvelope{Type: sim.CmdChangeName, Payload: raw}, true
@@ -130,7 +131,7 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 
 func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	m.IdentityModalCursor = clampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
+	m.IdentityModalCursor = kit.ClampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
 
 	switch key {
 	case "esc":
@@ -219,7 +220,7 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			if prev.ErrorText != "" {
 				m.IdentityModalNotice = prev.ErrorText
 			} else {
-				m.IdentityModalNotice = pickLang(ru, "This action is currently unavailable under current constraints.", "Это действие сейчас недоступно по текущим условиям.")
+				m.IdentityModalNotice = kit.PickLang(ru, "This action is currently unavailable under current constraints.", "Это действие сейчас недоступно по текущим условиям.")
 			}
 			return m, nil
 		}
@@ -239,44 +240,20 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		ov = m.client().QueryIdentityOverview(m.Lang)
 	}
 
-	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 96)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 96, 76)
+	innerW := fm.InnerW
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := m.tr("ui.identity.title")
-	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(m.tr("ui.identity.title"), true, innerW, &lines, &hits)
 	subTxt := fmt.Sprintf("%s · %s · %s", ov.BioSexLabel, ov.GenderLabel, ov.OrientationLabel)
 	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(subTxt, innerW, m.Theme.ASCII)), innerW))
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	relIdx := clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
-	trIdx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
-	genIdx := clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
-	nameIdx := clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
+	relIdx := kit.ClampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
+	trIdx := kit.ClampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+	genIdx := kit.ClampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
+	nameIdx := kit.ClampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
 	relOpt := identityReligionCycle[relIdx]
 	trOpt := identityTransitionCycle[trIdx]
 	genOpt := identityGenderCycle[genIdx]
@@ -303,7 +280,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		{"Opt Out of Church Tax (0% Future)", "Отказаться от церковного налога (0%)", ov.CanChurchTaxOptOut, "Tax Exit", "Отказ 0%"},
 		{fmt.Sprintf("Target Identity -> < %s >", genOpt.en), fmt.Sprintf("Целевой пол -> < %s >", genOpt.ru), ov.AgeYears >= 16, genOpt.en, genOpt.ru},
 		{fmt.Sprintf("Transition -> < %s >", trOpt.en), fmt.Sprintf("Транзиция -> < %s >", trOpt.ru), ov.AgeYears >= 16, ov.TransitionLabel, ov.TransitionLabel},
-		{"Toggle Discreet Mode (Partner)", "Приватный режим пары", ov.HostLaw.CanDiscreetToggle, pickLang(false, "Toggle", ""), pickLang(true, "", "Перекл.")},
+		{"Toggle Discreet Mode (Partner)", "Приватный режим пары", ov.HostLaw.CanDiscreetToggle, kit.PickLang(false, "Toggle", ""), kit.PickLang(true, "", "Перекл.")},
 		{"Register Civil Union", "Оформить гражданский союз", ov.HostLaw.CanCivilUnion, ov.HostLaw.CivilUnionTargetName, ov.HostLaw.CivilUnionTargetName},
 		{fmt.Sprintf("Change Legal Name -> < %s >", nameOpt.en), fmt.Sprintf("Сменить имя -> < %s >", nameOpt.ru), ov.AgeYears >= 18, "Left/Right", "Влево/Вправо"},
 		{fmt.Sprintf("Chronicle Pronouns -> < %s >", policyEN), fmt.Sprintf("Местоимения хроники -> < %s >", policyRU), true, "Left/Right", "Влево/Вправо"},
@@ -318,7 +295,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 			if strings.TrimSpace(val) == "" {
 				return
 			}
-			bl = append(bl, RenderWrappedKV(pickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
+			bl = append(bl, RenderWrappedKV(kit.PickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
 		}
 
 		appendKV("Heritage", "Наследие", ov.HeritageFull, m.Theme.Value)
@@ -355,22 +332,22 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 				prefix = "> "
 				nameSt = m.Theme.Selected
 			}
-			lbl := pickLang(ru, r.en, r.ru)
-			badge := pickLang(ru, r.badgeEN, r.badgeRU)
+			lbl := kit.PickLang(ru, r.en, r.ru)
+			badge := kit.PickLang(ru, r.badgeEN, r.badgeRU)
 			if i == 7 && r.avail {
 				if ov.HostLaw.DiscreetActive {
-					badge = pickLang(ru, "Discreet ON", "Приватно ВКЛ")
+					badge = kit.PickLang(ru, "Discreet ON", "Приватно ВКЛ")
 				} else {
-					badge = pickLang(ru, "Open", "Открыто")
+					badge = kit.PickLang(ru, "Open", "Открыто")
 				}
 			}
-			badgeTxt := TruncateTail(badge, maxInt(minInt(w/3, 18), 8), m.Theme.ASCII)
-			leftW := maxInt(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
+			badgeTxt := TruncateTail(badge, max(min(w/3, 18), 8), m.Theme.ASCII)
+			leftW := max(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
 			lblTxt := TruncateTail(lbl, leftW, m.Theme.ASCII)
 			line := ClampLine(joinLeftRightOpt(nameSt.Render(prefix+lblTxt), m.Theme.Muted.Render(badgeTxt), w, m.Theme.ASCII), w)
 			idxCopy := i
 			ph = append(ph, PaneHit{
-				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+				LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.IdentityModalCursor = idxCopy
 					_, cmd := mod.handleIdentityModalKey("enter")
@@ -382,71 +359,20 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		return bl, ph, rowLines
 	}
 
-	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-4, 6), 19)
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-
-	reqOff := m.paneOffset("identity_body")
-	if m.IdentityModalCursor >= 0 && m.IdentityModalCursor < len(rowLines) {
-		rl := rowLines[m.IdentityModalCursor]
-		reqOff = m.ensureCursorVisible("identity_body", m.IdentityModalCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "identity_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("identity_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	chromeH := len(lines) + 2 + 2*fm.PadV + 2
+	paneH := min(max(height-chromeH-4, 6), 19)
+	pane := m.appendModalScrollBody("identity_body", innerW, paneH, m.IdentityModalCursor, buildBody, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if banner := m.renderNoticeBanner(m.IdentityModalNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := applyBtn + " " + closeBtn
-	footRelY := len(lines)
-	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	rw := ansi.StringWidth(rightBtns)
-	aw := ansi.StringWidth(applyBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-rw, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: aw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleIdentityModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Select]", "[Enter: Выбрать]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleIdentityModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleIdentityModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + aw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleIdentityModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("identity_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

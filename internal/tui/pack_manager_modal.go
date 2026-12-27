@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -127,12 +126,10 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 102, 78)
 	innerW := fm.InnerW
 
-	closeBtn := m.tr("ui.tui.close_esc")
-	hdrLine := m.Theme.JoinLeftRight(
-		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.packmgr.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
-		m.Theme.Muted.Render(closeBtn),
-		innerW,
-	)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(m.tr("ui.packmgr.title"), func(mod *Model) tea.Cmd { return mod.closeModal("pack_manager") }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, []PaneHit) {
 		if len(m.PackManagerItems) == 0 {
@@ -168,7 +165,7 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 			hits = append(hits, PaneHit{
 				LineIdx: len(b),
 				X1:      0,
-				X2:      maxInt(w-1, 0),
+				X2:      max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.PackManagerCursor = idx
 					return nil
@@ -179,10 +176,6 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 		return b, hits
 	}
 
-	topLines := []string{
-		hdrLine,
-		m.Theme.RuleLine(innerW),
-	}
 	var bottomLines []string
 	if m.PackManagerCursor >= 0 && m.PackManagerCursor < len(m.PackManagerItems) {
 		sel := m.PackManagerItems[m.PackManagerCursor]
@@ -206,40 +199,18 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 		m.Theme.Muted.Render(ClampLine(m.tr("ui.packmgr.hint"), innerW)),
 	)
 
-	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	maxBodyH := max(fm.MaxBodyH-len(lines)-len(bottomLines), 4)
 	bodyLines, paneHits := buildBody(innerW)
 	if len(bodyLines) > maxBodyH && innerW >= 8 {
 		bodyLines, paneHits = buildBody(innerW - 1)
 	}
-	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
-	reqOff := m.paneOffset("pack_mgr_body")
+	bodyH := kit.ClampInt(len(bodyLines), 1, maxBodyH)
+	selStart, selEnd, cur := -1, -1, 0
 	if len(m.PackManagerItems) > 0 {
-		cur := clampInt(m.PackManagerCursor, 0, len(m.PackManagerItems)-1)
-		reqOff = m.ensureCursorVisible("pack_mgr_body", cur, cur, cur, bodyH)
+		cur = kit.ClampInt(m.PackManagerCursor, 0, len(m.PackManagerItems)-1)
+		selStart, selEnd = cur, cur
 	}
-	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "pack_mgr_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("pack_mgr_body", actOff)
-
-	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
-	lines = append(lines, topLines...)
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("pack_mgr_body", innerW, bodyH, cur, selStart, selEnd, bodyLines, paneHits, &lines)
 	lines = append(lines, bottomLines...)
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		return mod.closeModal("pack_manager")
-	})
-	m.registerPaneHits(startX, startY+paneRelY, relHits)
-	m.registerPaneRect("pack_mgr_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

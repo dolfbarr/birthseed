@@ -2,10 +2,8 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
 	"birthseed/internal/kernel"
@@ -74,7 +72,7 @@ func (m *Model) OpenAutopilotModal() {
 		}
 	}
 	m.openModal("autopilot")
-	m.AutopilotCursor = clampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
+	m.AutopilotCursor = kit.ClampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
 	m.AutopilotNotice = ""
 }
 
@@ -231,36 +229,22 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 86, 78)
 	innerW := fm.InnerW
 
-	m.AutopilotCursor = clampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
+	m.AutopilotCursor = kit.ClampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
 	preset := string(sim.NormalizeAutopilotPreset(m.AutopilotPreset))
 	enabled := m.currentAutopilotEnabledDisplay()
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalCloseHeader(m.tr("ui.autopilot.title"), func(mod *Model) tea.Cmd { return mod.closeModal("autopilot") }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.title")), m.Theme.Muted.Render(closeBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	closeW := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
-		cb: func(mod *Model) tea.Cmd {
-			return mod.closeModal("autopilot")
-		},
-	})
-
-	labelColW := minInt(innerW*44/100, 32)
-	valColW := maxInt(innerW-labelColW-2, 20)
+	labelColW := min(innerW*44/100, 32)
+	valColW := max(innerW-labelColW-2, 20)
 
 	// Row 0: Enabled ON / OFF.
-	onVal := pickLang(ru, "OFF", "ВЫКЛ")
+	onVal := kit.PickLang(ru, "OFF", "ВЫКЛ")
 	if enabled {
-		onVal = pickLang(ru, "ON", "ВКЛ")
+		onVal = kit.PickLang(ru, "ON", "ВКЛ")
 	}
 	addOptRow := func(rowIdx int, lbl, val string) {
 		relY := len(lines)
@@ -280,7 +264,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 			lines = append(lines, m.Theme.Label.Render(left)+"  "+valStyle.Render(right))
 		}
 		idxCopy := rowIdx
-		hits = append(hits, hitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.AutopilotCursor = idxCopy
@@ -326,7 +310,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 			lines = append(lines, m.Theme.Muted.Render(txt))
 		}
 		idxCopy := rowIdx
-		hits = append(hits, hitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.AutopilotCursor = idxCopy
@@ -343,27 +327,22 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	if compact {
 		lines = append(lines, m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
 	} else {
-		saveBtn := m.tr("ui.settings.save_btn")
-		btnRelY := len(lines)
-		lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Positive.Render(saveBtn), m.Theme.Footer.Render(pickLang(ru, "[1-4] Quick Mode", "[1-4] Режим")), innerW))
-		hits = append(hits, hitSpec{
-			relX: 0, relY: btnRelY, w: ansi.StringWidth(saveBtn),
-			cb: func(mod *Model) tea.Cmd {
-				mod.saveSettingsToDisk()
-				mod.AutopilotNotice = mod.SettingsNotice
-				return nil
-			},
-		})
+		m.renderModalActionRowWithRight(
+			[]modalActionBtn{{
+				label: m.tr("ui.settings.save_btn"),
+				style: m.Theme.Positive,
+				cb: func(mod *Model) tea.Cmd {
+					mod.saveSettingsToDisk()
+					mod.AutopilotNotice = mod.SettingsNotice
+					return nil
+				},
+			}},
+			" ",
+			modalActionBtn{label: kit.PickLang(ru, "[1-4] Quick Mode", "[1-4] Режим"), style: m.Theme.Footer},
+			innerW, &lines, &hits,
+		)
 		lines = append(lines, m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.autopilot.footer"), innerW)))
 	}
 
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

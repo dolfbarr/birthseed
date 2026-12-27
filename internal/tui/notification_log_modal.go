@@ -2,10 +2,8 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/tui/kit"
 )
@@ -89,8 +87,9 @@ func (m *Model) RenderNotificationLogModal(width, height int) string {
 
 	items := m.filteredNotifications()
 	title := fmt.Sprintf("%s (%d)", m.tr("ui.tui.notif.title"), len(items))
-	closeBtn := m.tr("ui.tui.close_esc")
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(title, func(mod *Model) tea.Cmd { _, cmd := mod.handleNotificationLogModalKey("esc"); return cmd }, innerW, &lines, &hits)
 
 	filters := []string{
 		m.tr("ui.tui.notif.tab_all"),
@@ -98,15 +97,20 @@ func (m *Model) RenderNotificationLogModal(width, height int) string {
 		m.tr("ui.tui.notif.tab_warnings"),
 		m.tr("ui.tui.notif.tab_unlocks"),
 	}
-	var fParts []string
+	tabSpecs := make([]modalTabSpec, len(filters))
 	for i, lbl := range filters {
-		if i == m.NotifFilterIdx {
-			fParts = append(fParts, m.Theme.Selected.Render(lbl))
-		} else {
-			fParts = append(fParts, m.Theme.Muted.Render(lbl))
+		idxCopy := i
+		tabSpecs[i] = modalTabSpec{
+			label: lbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.NotifFilterIdx = idxCopy
+				mod.setPaneOffset("notif_log_body", 0)
+				return nil
+			},
 		}
 	}
-	filterLine := ClampLine(strings.Join(fParts, "  "), innerW)
+	m.renderModalTabRow(tabSpecs, m.NotifFilterIdx, " ", innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) []string {
 		if len(items) == 0 {
@@ -143,34 +147,11 @@ func (m *Model) RenderNotificationLogModal(width, height int) string {
 		return b
 	}
 
-	bodyH := clampInt(fm.MaxBodyH-6, 4, 18)
-	bodyLines := buildBody(innerW)
-	if len(bodyLines) > bodyH && innerW >= 8 {
-		bodyLines = buildBody(innerW - 1)
-	}
-	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "notif_log_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Offset:   m.paneOffset("notif_log_body"),
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("notif_log_body", actOff)
-
-	lines := []string{hdrLine, filterLine, m.Theme.RuleLine(innerW)}
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(rendered, "\n")...)
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	foot := m.tr("ui.tui.notif.footer")
-	lines = append(lines, m.Theme.Footer.Render(FitWidth(foot, innerW)))
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleNotificationLogModalKey("esc")
-		return cmd
-	})
-	m.registerPaneRect("notif_log_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	return ClampFrame(placed, width, height)
+	bodyH := kit.ClampInt(fm.MaxBodyH-6, 4, 18)
+	pane := m.appendModalPlainScrollBody("notif_log_body", innerW, bodyH, false, buildBody, &lines)
+	lines = append(lines,
+		m.Theme.RuleLine(innerW),
+		m.Theme.Footer.Render(FitWidth(m.tr("ui.tui.notif.footer"), innerW)),
+	)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

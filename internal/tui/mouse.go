@@ -85,11 +85,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 				m.HubScroll = next
 				_, rows := m.currentHubActions()
 				if len(rows) > 0 {
-					visH := maxInt(pr.Y2-pr.Y1+1, 1)
+					visH := max(pr.Y2-pr.Y1+1, 1)
 					if m.HubActionCursor < m.HubScroll {
 						m.HubActionCursor = m.HubScroll
 					} else if m.HubActionCursor >= m.HubScroll+visH {
-						m.HubActionCursor = minInt(m.HubScroll+visH-1, len(rows)-1)
+						m.HubActionCursor = min(m.HubScroll+visH-1, len(rows)-1)
 					}
 				}
 			}
@@ -112,51 +112,47 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 
 	switch m.ActiveTab {
 	case TabDesk:
-		m.JournalScroll = maxInt(m.JournalScroll+delta*2, 0)
+		m.JournalScroll = max(m.JournalScroll+delta*2, 0)
 	case TabCareer:
 		ch := m.cachedCharacter()
-		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
+		m.CareerCursor = kit.ClampInt(m.CareerCursor+delta, 0, max(len(ch.Careers)-1, 0))
 	case TabBusiness:
 		sectors := m.client().SectorList()
 		bizList := m.cachedBusinesses()
 		if len(bizList) == 0 || m.BizFocusLaunch {
-			m.BizSectorCursor = clampInt(m.BizSectorCursor+delta, 0, maxInt(len(sectors)-1, 0))
+			m.BizSectorCursor = kit.ClampInt(m.BizSectorCursor+delta, 0, max(len(sectors)-1, 0))
 		} else {
-			m.BizCursor = clampInt(m.BizCursor+delta, 0, maxInt(len(bizList)-1, 0))
+			m.BizCursor = kit.ClampInt(m.BizCursor+delta, 0, max(len(bizList)-1, 0))
 		}
 	case TabMarkets:
 		if !m.ProMarketsMode {
-			m.EasyMarketCursor = clampInt(m.EasyMarketCursor+delta, 0, 2)
+			m.EasyMarketCursor = kit.ClampInt(m.EasyMarketCursor+delta, 0, 2)
 		} else if m.MarketsFocusBonds {
 			mkts := m.cachedMarkets()
-			m.BondCursor = clampInt(m.BondCursor+delta, 0, maxInt(len(mkts.Bonds)-1, 0))
+			m.BondCursor = kit.ClampInt(m.BondCursor+delta, 0, max(len(mkts.Bonds)-1, 0))
 		} else {
 			mkts := m.cachedMarkets()
 			visEq := m.visibleMarketEquities(mkts)
-			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(visEq)-1, 0))
+			m.MarketCursor = kit.ClampInt(m.MarketCursor+delta, 0, max(len(visEq)-1, 0))
 		}
 	case TabItems:
 		items := m.cachedItems()
 		filteredCat := m.filteredStoreCatalog(items)
 		if m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0 {
-			m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor+delta, 0, maxInt(len(filteredCat)-1, 0))
+			m.ItemCatalogCursor = kit.ClampInt(m.ItemCatalogCursor+delta, 0, max(len(filteredCat)-1, 0))
 		} else {
-			m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor+delta, 0, maxInt(len(items.OwnedItems)+len(items.OwnedProperties)-1, 0))
+			m.ItemOwnedCursor = kit.ClampInt(m.ItemOwnedCursor+delta, 0, max(len(items.OwnedItems)+len(items.OwnedProperties)-1, 0))
 		}
 	case TabCashflow:
-		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")+delta, 0))
-		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")+delta, 0))
+		m.setPaneOffset("cashflow_in", max(m.paneOffset("cashflow_in")+delta, 0))
+		m.setPaneOffset("cashflow_out", max(m.paneOffset("cashflow_out")+delta, 0))
 	case TabSocial:
 		soc := m.cachedSocial()
 		total := len(m.visibleSocialContacts(soc))
-		m.SocialCursor = clampInt(m.SocialCursor+delta, 0, maxInt(total-1, 0))
+		m.SocialCursor = kit.ClampInt(m.SocialCursor+delta, 0, max(total-1, 0))
 	case TabWorld:
 		w := m.cachedWorld()
-		m.CityCursor = clampInt(m.CityCursor+delta, 0, maxInt(len(w.Cities)-1, 0))
+		m.CityCursor = kit.ClampInt(m.CityCursor+delta, 0, max(len(w.Cities)-1, 0))
 	}
 	return m, nil
-}
-
-func clampInt(v, lo, hi int) int {
-	return kit.ClampInt(v, lo, hi)
 }

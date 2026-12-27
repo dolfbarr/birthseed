@@ -7,6 +7,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
@@ -106,7 +107,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 			if m.client() != nil && (m.ViewportTier() != TierCompact || !m.CompactShowNews) {
 				if m.ChroniclePageOffset > 0 {
-					m.ChroniclePageOffset = maxInt(m.ChroniclePageOffset-25, 0)
+					m.ChroniclePageOffset = max(m.ChroniclePageOffset-25, 0)
 					m.JournalScroll = 0
 					m.setPaneOffset("desk_story", 0)
 				}
@@ -259,9 +260,11 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.activeActorExists() && m.cachedHUD().AgeYears < 18 {
-			m.SetToast(pickLang(m.Lang == "ru",
+			m.SetToast(kit.PickLang(m.Lang == "ru",
 				"Career & Money unlocks at age 18.",
-				"Карьера и финансы открываются с 18 лет."), ToastWarning)
+				"Карьера и финансы открываются с 18 лет."),
+
+				ToastWarning)
 			return m, nil
 		}
 		switch m.ActiveTab {
@@ -358,25 +361,28 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		if m.CareerCursor < len(ch.Careers) {
 			role := ch.Careers[m.CareerCursor]
 			if role.MobilityBlocked {
-				m.StatusMsg = pickLang(m.Lang == "ru", "This physical role is incompatible with your mobility condition.", "Эта физическая работа несовместима с ограничением подвижности.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "This physical role is incompatible with your mobility condition.", "Эта физическая работа несовместима с ограничением подвижности.")
 				return m, nil
 			}
 			if role.DegreeBlocked {
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					fmt.Sprintf("Requires %s.", role.RequiredDegreeText),
 					fmt.Sprintf("Требуется диплом: %s.", role.RequiredDegreeText))
+
 				return m, nil
 			}
 			if role.MajorBlocked {
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					"Requires a degree in the matching regulated faculty.",
 					"Требуется диплом профильного факультета.")
+
 				return m, nil
 			}
 			if role.LicenseBlocked {
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					"Requires an active local professional license (press [L] for Licenses & Certs).",
 					"Требуется действующая местная лицензия (нажмите [L] — Лицензии и серт.).")
+
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
@@ -391,7 +397,7 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw})
 		}
 		if ch.EnrolledDegree != "" {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
 			return m, nil
 		}
 		m.OpenEducationModal()
@@ -421,7 +427,7 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		return m.handleJobSearchModalKey(key)
 	case "r":
 		if !ch.Employed {
-			m.StatusMsg = pickLang(m.Lang == "ru", "You are not currently employed.", "Вы сейчас не трудоустроены.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "You are not currently employed.", "Вы сейчас не трудоустроены.")
 			return m, nil
 		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdResignJob})
@@ -433,7 +439,7 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdManageUnion, Payload: raw})
 	case "x":
 		if ch.AgeYears < 55 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Retirement is available from age 55.", "Выход на пенсию доступен с 55 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Retirement is available from age 55.", "Выход на пенсию доступен с 55 лет.")
 			return m, nil
 		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})

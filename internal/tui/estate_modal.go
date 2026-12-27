@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const estateModalRowCount = 10
@@ -93,7 +94,7 @@ func (m *Model) OpenEstateModal() {
 	m.pauseForModal()
 	m.openModal("estate")
 	m.EstateNotice = ""
-	m.EstateModalCursor = clampInt(m.EstateModalCursor, 0, estateModalRowCount-1)
+	m.EstateModalCursor = kit.ClampInt(m.EstateModalCursor, 0, estateModalRowCount-1)
 
 	if m.client() == nil {
 		return
@@ -128,15 +129,15 @@ func (m *Model) OpenEstateModal() {
 			}
 		}
 	}
-	m.EstateBizIdx = clampInt(m.EstateBizIdx, 0, maxInt(len(ov.BusinessHandoverRows)-1, 0))
-	m.EstateBizHeirIdx = clampInt(m.EstateBizHeirIdx, 0, len(ov.HeirCandidates))
+	m.EstateBizIdx = kit.ClampInt(m.EstateBizIdx, 0, max(len(ov.BusinessHandoverRows)-1, 0))
+	m.EstateBizHeirIdx = kit.ClampInt(m.EstateBizHeirIdx, 0, len(ov.HeirCandidates))
 }
 
 func (m *Model) estateSelectedHeirID(ov sim.EstateOverviewDTO) kernel.EntityID {
 	if len(ov.HeirCandidates) == 0 {
 		return 0
 	}
-	idx := clampInt(m.EstateHeirIdx, 0, len(ov.HeirCandidates))
+	idx := kit.ClampInt(m.EstateHeirIdx, 0, len(ov.HeirCandidates))
 	if idx == 0 {
 		return 0
 	}
@@ -147,7 +148,7 @@ func (m *Model) estateSelectedGuardianID(ov sim.EstateOverviewDTO) kernel.Entity
 	if len(ov.GuardianCandidates) == 0 {
 		return 0
 	}
-	idx := clampInt(m.EstateGuardIdx, 0, len(ov.GuardianCandidates))
+	idx := kit.ClampInt(m.EstateGuardIdx, 0, len(ov.GuardianCandidates))
 	if idx == 0 {
 		return 0
 	}
@@ -164,7 +165,7 @@ func (m *Model) estateSelectedBizHeirID(ov sim.EstateOverviewDTO) kernel.EntityI
 	if len(bizHeirs) == 0 {
 		return 0
 	}
-	idx := clampInt(m.EstateBizHeirIdx, 0, len(bizHeirs))
+	idx := kit.ClampInt(m.EstateBizHeirIdx, 0, len(bizHeirs))
 	if idx == 0 {
 		return 0
 	}
@@ -172,7 +173,7 @@ func (m *Model) estateSelectedBizHeirID(ov sim.EstateOverviewDTO) kernel.EntityI
 }
 
 func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.CommandEnvelope, bool) {
-	presetOpt := estatePresetCycle[clampInt(m.EstatePresetIdx, 0, len(estatePresetCycle)-1)]
+	presetOpt := estatePresetCycle[kit.ClampInt(m.EstatePresetIdx, 0, len(estatePresetCycle)-1)]
 	primaryHeirID := m.estateSelectedHeirID(ov)
 	guardianID := m.estateSelectedGuardianID(ov)
 
@@ -227,7 +228,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
 	case 4:
-		tOpt := estateTermLifeCycle[clampInt(m.EstateTermTierIdx, 0, len(estateTermLifeCycle)-1)]
+		tOpt := estateTermLifeCycle[kit.ClampInt(m.EstateTermTierIdx, 0, len(estateTermLifeCycle)-1)]
 		if tOpt.id == "off" {
 			raw, _ := sim.MarshalPayload(sim.ManageTermLifePayload{Action: "cancel"})
 			return kernel.CommandEnvelope{Type: sim.CmdManageTermLife, Payload: raw}, true
@@ -241,7 +242,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 	case 5:
 		var bizID kernel.EntityID
 		if len(ov.BusinessHandoverRows) > 0 {
-			bizID = ov.BusinessHandoverRows[clampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)].BusinessID
+			bizID = ov.BusinessHandoverRows[kit.ClampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)].BusinessID
 		}
 		raw, _ := sim.MarshalPayload(sim.AssignBusinessHeirPayload{
 			BusinessID: bizID,
@@ -251,7 +252,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 	case 6:
 		var bizID kernel.EntityID
 		if len(ov.BusinessHandoverRows) > 0 {
-			bizID = ov.BusinessHandoverRows[clampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)].BusinessID
+			bizID = ov.BusinessHandoverRows[kit.ClampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)].BusinessID
 		}
 		raw, _ := sim.MarshalPayload(sim.HandoverBusinessPayload{BusinessID: bizID})
 		return kernel.CommandEnvelope{Type: sim.CmdHandoverBusiness, Payload: raw}, true
@@ -262,7 +263,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 			raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: 0, Amount: amt, UnlockAge: 21, Stipulation: sim.TrustStipCleanRecord})
 			return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
 		}
-		sel := choices[clampInt(m.EstateChildTrustIdx, 0, len(choices)-1)]
+		sel := choices[kit.ClampInt(m.EstateChildTrustIdx, 0, len(choices)-1)]
 		raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{
 			ChildID:     sel.ChildID,
 			Amount:      amt,
@@ -271,12 +272,12 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
 	case 8:
-		cause := estateCauseCycle[clampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
+		cause := estateCauseCycle[kit.ClampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
 		amt := m.estateScaledAmount(max(ov.SuggestedDonationLocal, 10_000))
 		raw, _ := sim.MarshalPayload(sim.DonateCharityPayload{Amount: amt, Cause: cause.id})
 		return kernel.CommandEnvelope{Type: sim.CmdDonateCharity, Payload: raw}, true
 	case 9:
-		focus := estateCauseCycle[clampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
+		focus := estateCauseCycle[kit.ClampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
 		amt := ov.FoundationMinLocal
 		if ov.FoundationActive {
 			amt = m.estateScaledAmount(max(ov.SuggestedDonationLocal, 10_000))
@@ -340,7 +341,7 @@ func (m *Model) cycleEstateOption(delta int) {
 
 func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	m.EstateModalCursor = clampInt(m.EstateModalCursor, 0, estateModalRowCount-1)
+	m.EstateModalCursor = kit.ClampInt(m.EstateModalCursor, 0, estateModalRowCount-1)
 
 	switch key {
 	case "esc":
@@ -382,7 +383,7 @@ func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 			if prev.ErrorText != "" {
 				m.EstateNotice = prev.ErrorText
 			} else {
-				m.EstateNotice = pickLang(ru, "This estate option is currently unavailable.", "Этот параметр наследования сейчас недоступен.")
+				m.EstateNotice = kit.PickLang(ru, "This estate option is currently unavailable.", "Этот параметр наследования сейчас недоступен.")
 			}
 			return m, nil
 		}
@@ -402,45 +403,21 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		ov = m.client().QueryEstateOverview(m.Lang)
 	}
 
-	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 96)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 96, 76)
+	innerW := fm.InnerW
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := m.tr("ui.actions.item.estate_wills")
-	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(m.tr("ui.actions.item.estate_wills"), true, innerW, &lines, &hits)
 
 	subSummary := fmt.Sprintf("%s · %s · %s", ov.ISO3, ov.WillPresetLabel, ov.HeirshipLabel)
 	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(subSummary, innerW, m.Theme.ASCII)), innerW))
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	presetOpt := estatePresetCycle[clampInt(m.EstatePresetIdx, 0, len(estatePresetCycle)-1)]
-	termOpt := estateTermLifeCycle[clampInt(m.EstateTermTierIdx, 0, len(estateTermLifeCycle)-1)]
+	presetOpt := estatePresetCycle[kit.ClampInt(m.EstatePresetIdx, 0, len(estatePresetCycle)-1)]
+	termOpt := estateTermLifeCycle[kit.ClampInt(m.EstateTermTierIdx, 0, len(estateTermLifeCycle)-1)]
 
-	heirNameSel := pickLang(ru, "None (Auto)", "Автовыбор")
+	heirNameSel := kit.PickLang(ru, "None (Auto)", "Автовыбор")
 	if hid := m.estateSelectedHeirID(ov); hid != 0 {
 		for _, c := range ov.HeirCandidates {
 			if c.PersonID == hid {
@@ -449,7 +426,7 @@ func (m *Model) RenderEstateModal(width, height int) string {
 			}
 		}
 	}
-	guardNameSel := pickLang(ru, "None (Kin Auto)", "Авто (родня)")
+	guardNameSel := kit.PickLang(ru, "None (Kin Auto)", "Авто (родня)")
 	if gid := m.estateSelectedGuardianID(ov); gid != 0 {
 		for _, g := range ov.GuardianCandidates {
 			if g.PersonID == gid {
@@ -480,16 +457,16 @@ func (m *Model) RenderEstateModal(width, height int) string {
 	var bizCount int
 	var hasHandoverReady bool
 	if len(ov.BusinessHandoverRows) > 0 {
-		br := ov.BusinessHandoverRows[clampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)]
+		br := ov.BusinessHandoverRows[kit.ClampInt(m.EstateBizIdx, 0, len(ov.BusinessHandoverRows)-1)]
 		bizRowsName = br.Name
 		bizHeirNow = br.HeirGMName
 		if bizHeirNow == "" {
-			bizHeirNow = pickLang(ru, "Unassigned", "Не назначен")
+			bizHeirNow = kit.PickLang(ru, "Unassigned", "Не назначен")
 		}
 		hasHandoverReady = br.HeirGMID != 0
 		bizCount = len(ov.BusinessHandoverRows)
 	}
-	bizPickName := pickLang(ru, "Clear Heir", "Снять")
+	bizPickName := kit.PickLang(ru, "Clear Heir", "Снять")
 	if bhid := m.estateSelectedBizHeirID(ov); bhid != 0 {
 		for _, c := range ov.HeirCandidates {
 			if c.PersonID == bhid {
@@ -499,7 +476,7 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		}
 	}
 	if bizCount == 0 {
-		bizRowsName = pickLang(ru, "No Owned Firm", "Нет фирмы")
+		bizRowsName = kit.PickLang(ru, "No Owned Firm", "Нет фирмы")
 		bizHeirNow = "—"
 	}
 
@@ -507,7 +484,7 @@ func (m *Model) RenderEstateModal(width, height int) string {
 	trustEN, trustRU := "No minor child", "Нет несоверш. детей"
 	trustBadgeEN, trustBadgeRU := ov.ChildTrustMinText, ov.ChildTrustMinText
 	if len(trustChoices) > 0 {
-		selT := trustChoices[clampInt(m.EstateChildTrustIdx, 0, len(trustChoices)-1)]
+		selT := trustChoices[kit.ClampInt(m.EstateChildTrustIdx, 0, len(trustChoices)-1)]
 		trustEN = fmt.Sprintf("%s (%s)", selT.ChildName, selT.PresetEN)
 		trustRU = fmt.Sprintf("%s (%s)", selT.ChildName, selT.PresetRU)
 		if ov.ChildTrustCooldownMonths > 0 {
@@ -518,10 +495,10 @@ func (m *Model) RenderEstateModal(width, height int) string {
 			trustBadgeRU = trustBadgeEN
 		}
 	}
-	causeOpt := estateCauseCycle[clampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
+	causeOpt := estateCauseCycle[kit.ClampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
 	charityBadgeEN := fmt.Sprintf("%.0f%% tax · %s", ov.CharityRebateRatePct, ov.YTDCharityHeadroomText)
 	charityBadgeRU := fmt.Sprintf("%.0f%% вычет · %s", ov.CharityRebateRatePct, ov.YTDCharityHeadroomText)
-	focusOpt := estateCauseCycle[clampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
+	focusOpt := estateCauseCycle[kit.ClampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
 	foundActEN, foundActRU := "Establish", "Учредить"
 	foundBadge := ov.FoundationMinText
 	if ov.FoundationActive {
@@ -596,26 +573,26 @@ func (m *Model) RenderEstateModal(width, height int) string {
 			if strings.TrimSpace(val) == "" {
 				return
 			}
-			bl = append(bl, RenderWrappedKV(pickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
+			bl = append(bl, RenderWrappedKV(kit.PickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
 		}
 
 		taxPct := int(ov.InheritanceTaxRate * 100)
 		exTxt := m.formatMoney(ov.EstateExemptionUSD, kernel.ReserveCurrency)
 		estTaxTxt := m.formatMoney(ov.EstEstateTaxLocal, ov.Currency)
 		appendKV("Forced Heirship", "Обязат. доля", ov.HeirshipLabel, m.Theme.Value)
-		appendKV("Estate Tax", "Налог на насл.", fmt.Sprintf("%d%% (> %s) · %s %s", taxPct, exTxt, pickLang(ru, "Est:", "Оценка:"), estTaxTxt), m.Theme.Muted)
+		appendKV("Estate Tax", "Налог на насл.", fmt.Sprintf("%d%% (> %s) · %s %s", taxPct, exTxt, kit.PickLang(ru, "Est:", "Оценка:"), estTaxTxt), m.Theme.Muted)
 		appendKV("Custody", "Опека детей", ov.CustodySummaryText, m.Theme.Badge)
 		if ov.TermLifeActive {
 			tlVal := fmt.Sprintf("%s -> %d", m.formatMoney(ov.TermLifeFaceLocal, ov.Currency), ov.TermLifeExpiresAge)
 			if ov.TermLifeMonthlyLocal > 0 {
 				premTxt := m.formatMoney(ov.TermLifeMonthlyLocal, ov.Currency)
-				durMo := pickLang(ru, "/m", "/м")
+				durMo := kit.PickLang(ru, "/m", "/м")
 				tlVal = fmt.Sprintf("%s · %s%s -> %d", m.formatMoney(ov.TermLifeFaceLocal, ov.Currency), premTxt, durMo, ov.TermLifeExpiresAge)
 			}
 			appendKV("Term Life", "Страх. жизни", tlVal, m.Theme.Positive)
 		}
 		if ov.FoundationActive {
-			fVal := fmt.Sprintf("%s · %s (%s)", ov.FoundationCorpusText, ov.FoundationFocusText, pickLang(ru, "5%/yr", "5%/год"))
+			fVal := fmt.Sprintf("%s · %s (%s)", ov.FoundationCorpusText, ov.FoundationFocusText, kit.PickLang(ru, "5%/yr", "5%/год"))
 			appendKV("Foundation", "Личный фонд", fVal, m.Theme.Positive)
 		}
 		if len(ov.PreviewShares) > 0 {
@@ -642,18 +619,18 @@ func (m *Model) RenderEstateModal(width, height int) string {
 				prefix = "> "
 				nameSt = m.Theme.Selected
 			}
-			lbl := pickLang(ru, r.en, r.ru)
-			badge := pickLang(ru, r.badgeEN, r.badgeRU)
+			lbl := kit.PickLang(ru, r.en, r.ru)
+			badge := kit.PickLang(ru, r.badgeEN, r.badgeRU)
 			if strings.TrimSpace(badge) == "" {
 				badge = "—"
 			}
-			badgeTxt := TruncateTail(badge, maxInt(minInt(w/3, 22), 8), m.Theme.ASCII)
-			leftW := maxInt(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
+			badgeTxt := TruncateTail(badge, max(min(w/3, 22), 8), m.Theme.ASCII)
+			leftW := max(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
 			lblTxt := TruncateTail(lbl, leftW, m.Theme.ASCII)
 			line := ClampLine(joinLeftRightOpt(nameSt.Render(prefix+lblTxt), m.Theme.Muted.Render(badgeTxt), w, m.Theme.ASCII), w)
 			idxCopy := i
 			ph = append(ph, PaneHit{
-				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+				LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.EstateModalCursor = idxCopy
 					_, cmd := mod.handleEstateModalKey("enter")
@@ -665,87 +642,31 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		return bl, ph, rowLines
 	}
 
-	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-4, 6), 19)
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-
-	reqOff := m.paneOffset("estate_wills_body")
-	if m.EstateModalCursor >= 0 && m.EstateModalCursor < len(rowLines) {
-		rl := rowLines[m.EstateModalCursor]
-		reqOff = m.ensureCursorVisible("estate_wills_body", m.EstateModalCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "estate_wills_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("estate_wills_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	chromeH := len(lines) + 2 + 2*fm.PadV + 2
+	paneH := min(max(height-chromeH-4, 6), 19)
+	pane := m.appendModalScrollBody("estate_wills_body", innerW, paneH, m.EstateModalCursor, buildBody, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if banner := m.renderNoticeBanner(m.EstateNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	tierTag := [4]string{"1x", "2x", "5x", "10%"}[clampInt(m.EstateAmountTierIdx, 0, 3)]
-	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-	tierBtn := fmt.Sprintf("[Z: %s]", tierTag)
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := tierBtn + " " + applyBtn + " " + closeBtn
-	footRelY := len(lines)
-	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Badge.Render(tierBtn)+" "+m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	rw := ansi.StringWidth(rightBtns)
-	zw := ansi.StringWidth(tierBtn)
-	aw := ansi.StringWidth(applyBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-rw, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: zw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("z"); return cmd },
+	tierTag := [4]string{"1x", "2x", "5x", "10%"}[kit.ClampInt(m.EstateAmountTierIdx, 0, 3)]
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: fmt.Sprintf("[Z: %s]", tierTag), style: m.Theme.Badge, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("z"); return cmd }},
+			{label: kit.PickLang(ru, "[Enter: Select]", "[Enter: Выбрать]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + zw + 1, relY: footRelY, w: aw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("enter"); return cmd },
-		},
-		hitSpec{
-			relX: rightX + zw + 1 + aw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("estate_wills_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }
 
 func (m *Model) estateScaledAmount(base kernel.Amount) kernel.Amount {
 	if base < 10_000 {
 		base = 10_000
 	}
-	switch clampInt(m.EstateAmountTierIdx, 0, 3) {
+	switch kit.ClampInt(m.EstateAmountTierIdx, 0, 3) {
 	case 1:
 		return base * 2
 	case 2:

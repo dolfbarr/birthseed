@@ -3,10 +3,8 @@ package tui
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -29,7 +27,7 @@ func (m *Model) OpenBusinessLeversModal(focusCapital bool) {
 		m.SetToast(m.tr("ui.tui.biz_levers.none_selected"), ToastWarning)
 		return
 	}
-	m.BizCursor = clampInt(m.BizCursor, 0, len(bizList)-1)
+	m.BizCursor = kit.ClampInt(m.BizCursor, 0, len(bizList)-1)
 	bz := bizList[m.BizCursor]
 	m.pauseForModal()
 	m.openModal("business_levers")
@@ -44,7 +42,7 @@ func (m *Model) OpenBusinessLeversModal(focusCapital bool) {
 	if focusCapital {
 		m.BizLeversCursor = 5
 	}
-	m.BizCapitalPresetIdx = clampInt(m.BizCapitalPresetIdx, 0, len(bizCapitalPresetsUSD)-1)
+	m.BizCapitalPresetIdx = kit.ClampInt(m.BizCapitalPresetIdx, 0, len(bizCapitalPresetsUSD)-1)
 }
 
 func (m *Model) selectedBusinessForLevers() (sim.BusinessRow, bool) {
@@ -55,7 +53,7 @@ func (m *Model) selectedBusinessForLevers() (sim.BusinessRow, bool) {
 		}
 	}
 	if len(bizList) > 0 {
-		idx := clampInt(m.BizCursor, 0, len(bizList)-1)
+		idx := kit.ClampInt(m.BizCursor, 0, len(bizList)-1)
 		m.BizLeversBizID = bizList[idx].BusinessID
 		return bizList[idx], true
 	}
@@ -63,7 +61,7 @@ func (m *Model) selectedBusinessForLevers() (sim.BusinessRow, bool) {
 }
 
 func (m *Model) capitalInjectionAmount(bz sim.BusinessRow) kernel.Amount {
-	idx := clampInt(m.BizCapitalPresetIdx, 0, len(bizCapitalPresetsUSD)-1)
+	idx := kit.ClampInt(m.BizCapitalPresetIdx, 0, len(bizCapitalPresetsUSD)-1)
 	usd := bizCapitalPresetsUSD[idx]
 	if c := m.client(); c != nil {
 		if amt := c.ConvertCurrencyFX(usd, kernel.ReserveCurrency, bz.Currency); amt > 0 {
@@ -85,19 +83,19 @@ func (m *Model) handleBusinessLeversModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 	maxHC := bz.MaxHeadcount
 	if maxHC <= 0 {
-		maxHC = maxInt(bz.Headcount+10, 50)
+		maxHC = max(bz.Headcount+10, 50)
 	}
 	maxStep := bz.MaxHireStep
 	if maxStep <= 0 {
 		maxStep = 5
 	}
 	minHC := 0
-	maxAllowedHC := minInt(maxHC, bz.Headcount+maxStep)
+	maxAllowedHC := min(maxHC, bz.Headcount+maxStep)
 
 	adjustRow := func(delta int) {
 		switch m.BizLeversCursor {
 		case 0: // Headcount (±1 or ±5)
-			m.BizLeversHeadcount = clampInt(m.BizLeversHeadcount+delta, minHC, maxAllowedHC)
+			m.BizLeversHeadcount = kit.ClampInt(m.BizLeversHeadcount+delta, minHC, maxAllowedHC)
 		case 1: // GM toggle
 			m.BizLeversHasGM = !m.BizLeversHasGM
 		case 2: // Pricing lever (-0.20..+0.25)
@@ -228,29 +226,24 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 90, 76)
 	innerW := fm.InnerW
 
-	closeBtn := m.tr("ui.tui.close_esc")
 	title := m.tr("ui.tui.biz_levers.title")
 	if ok && bz.Name != "" {
 		title = bz.Name + " · " + m.tr("ui.tui.biz_levers.title_suffix")
 	}
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
 
-	lines := []string{hdrLine, m.Theme.RuleLine(innerW)}
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(title, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessLeversModalKey("esc"); return cmd }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 	if !ok {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.tui.biz_levers.none_avail"), innerW)))
-		placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-		closeW := ansi.StringWidth(closeBtn)
-		m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-			_, cmd := mod.handleBusinessLeversModalKey("esc")
-			return cmd
-		})
-		return ClampFrame(placed, width, height)
+		return m.placeModalFrame(lines, fm, width, height, false, hits)
 	}
 
 	hud := m.cachedHUD()
 	maxHC := bz.MaxHeadcount
 	if maxHC <= 0 {
-		maxHC = maxInt(bz.Headcount+10, 50)
+		maxHC = max(bz.Headcount+10, 50)
 	}
 	maxStep := bz.MaxHireStep
 	if maxStep <= 0 {
@@ -269,7 +262,7 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 		m.Theme.RuleLine(innerW),
 	)
 
-	hires := maxInt(m.BizLeversHeadcount-bz.Headcount, 0)
+	hires := max(m.BizLeversHeadcount-bz.Headcount, 0)
 	hireCost := kernel.Amount(hires) * bz.OnboardingCostPerHire
 	hcDetail := fmt.Sprintf("%d / %d", m.BizLeversHeadcount, maxHC)
 	if hires > 0 {
@@ -300,11 +293,6 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 		{m.tr("ui.tui.biz_levers.row_inject"), m.formatMoney(capAmt, bz.Currency), m.tr("ui.tui.biz_levers.hint_inject")},
 	}
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
 	for i, r := range rows {
 		if i == 5 {
 			lines = append(lines, m.Theme.RuleLine(innerW))
@@ -317,11 +305,11 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 			st = m.Theme.Selected
 		}
 		left := fmt.Sprintf("%s%s: %s", prefix, r.label, r.value)
-		rowLine := ClampLine(joinLeftRightOpt(left, r.hint, innerW, m.Theme.ASCII), innerW)
+		rowLine := ClampLine(m.Theme.JoinLeftRight(left, r.hint, innerW), innerW)
 		relY := len(lines)
 		lines = append(lines, st.Render(rowLine))
 		idxCopy := i
-		hits = append(hits, hitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.BizLeversCursor = idxCopy
@@ -337,15 +325,5 @@ func (m *Model) RenderBusinessLeversModal(width, height int) string {
 	}
 	foot := m.tr("ui.tui.biz_levers.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleBusinessLeversModalKey("esc")
-		return cmd
-	})
-	for _, h := range hits {
-		m.addHit(startX+h.relX, startY+h.relY, minInt(startX+h.relX+h.w-1, width-1), startY+h.relY, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

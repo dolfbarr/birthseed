@@ -30,7 +30,7 @@ func NewBorderlessTable(
 		var out []string
 		for rIdx, row := range rows {
 			if rIdx > 0 {
-				out = append(out, th.RuleLine(minInt(width, 16)))
+				out = append(out, th.RuleLine(min(width, 16)))
 			}
 			for cIdx, h := range headers {
 				val := ""
@@ -130,7 +130,7 @@ func NewStyledList(items []string, width int, th Theme, bulletStyle, itemStyle l
 		bullet = "* "
 	}
 	// Delegate simple single-line list creation to lipgloss/list when items wrap cleanly within width-2.
-	wrapW := maxInt(width-2, 6)
+	wrapW := max(width-2, 6)
 	wrappedItems := make([]any, 0, len(items))
 	for _, it := range items {
 		wrappedItems = append(wrappedItems, strings.Join(WrapPlain(it, wrapW), "\n"))

@@ -541,7 +541,7 @@ func (m *Model) activeRegimeBannerText(hud sim.HUDView, ch sim.CharacterView) (t
 		return m.tr("ui.tui.regime.incarcerated"), true
 	}
 	if ch.ConscriptionStatus == "active" {
-		rem := maxInt(ch.ConscriptionMonthsLeft, 0)
+		rem := max(ch.ConscriptionMonthsLeft, 0)
 		if rem > 0 {
 			return m.trParams("ui.tui.regime.conscription_rem", map[string]kernel.ParamValue{
 				"Rem": kernel.StrParam(sim.FormatHumanDuration(rem, m.Lang)),

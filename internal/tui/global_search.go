@@ -82,7 +82,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.GlobalSearchCursor = 0
 			return m, m.closeModal("global_search")
 		}
-		idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
+		idx := min(max(m.GlobalSearchCursor, 0), len(matches)-1)
 		chosen := matches[idx]
 		m.GlobalSearchCursor = 0
 		m.popModal("global_search")
@@ -94,7 +94,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		matches := m.filteredGlobalCities(30)
 		targetISO := ""
 		if len(matches) > 0 {
-			idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
+			idx := min(max(m.GlobalSearchCursor, 0), len(matches)-1)
 			targetISO = matches[idx].CountryISO3
 		}
 		m.GlobalSearchQuery = ""
@@ -133,12 +133,12 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	ru := m.Lang == "ru"
 	fm := kit.ComputeModalFrame(width, height, 98, 76)
 	innerW := fm.InnerW
-	maxRows := clampInt(height-9-2*fm.PadV, 5, 14)
+	maxRows := kit.ClampInt(height-9-2*fm.PadV, 5, 14)
 
 	summary := m.client().QuerySimLODSummary()
 	matches := m.filteredGlobalCities(30)
 	if m.GlobalSearchCursor >= len(matches) {
-		m.GlobalSearchCursor = maxInt(len(matches)-1, 0)
+		m.GlobalSearchCursor = max(len(matches)-1, 0)
 	}
 
 	counter := fmt.Sprintf("%d countries · %d cities", summary.TotalCountries, summary.TotalCities)
@@ -171,18 +171,18 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		if m.GlobalSearchCursor >= maxRows {
 			start = m.GlobalSearchCursor - maxRows + 1
 		}
-		end := minInt(start+maxRows, len(matches))
+		end := min(start+maxRows, len(matches))
 		for i := start; i < end; i++ {
 			ci := matches[i]
 			prefix := "  "
 			if i == m.GlobalSearchCursor {
 				prefix = "> "
 			}
-			tag := pickLang(ru, "[World]", "[Мир]")
+			tag := kit.PickLang(ru, "[World]", "[Мир]")
 			if ci.Promoted {
-				tag = pickLang(ru, "[Active]", "[Активен]")
+				tag = kit.PickLang(ru, "[Active]", "[Активен]")
 			}
-			perMo := pickLang(ru, "/mo", "/мес.")
+			perMo := kit.PickLang(ru, "/mo", "/мес.")
 			left := fmt.Sprintf("%s%s, %s", prefix, ci.CityName, ci.CountryName)
 			cityCurr := kernel.ResourceID(strings.ToLower(ci.CurrencyCode))
 			if cityCurr == "" {
@@ -195,7 +195,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			}
 			movePart := ""
 			if ci.MoveCostText != "" {
-				movePart = " · " + pickLang(ru, "Move ", "Переезд ") + ci.MoveCostText
+				movePart = " · " + kit.PickLang(ru, "Move ", "Переезд ") + ci.MoveCostText
 			}
 			visaTag := tag
 			if ci.VisaStatusText != "" {
@@ -223,15 +223,15 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	}
 
 	footRelY := len(lines) + 1
-	enterBtn := pickLang(ru, "[Enter: Relocate]", "[Enter: Переехать]")
-	escBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	visasBtn := pickLang(ru, "[Ctrl+V: Visas]", "[Ctrl+V: Визы]")
-	tierVal := pickLang(ru, "All", "Все")
+	enterBtn := kit.PickLang(ru, "[Enter: Relocate]", "[Enter: Переехать]")
+	escBtn := kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	visasBtn := kit.PickLang(ru, "[Ctrl+V: Visas]", "[Ctrl+V: Визы]")
+	tierVal := kit.PickLang(ru, "All", "Все")
 	switch m.GlobalSearchRegionFilter {
 	case "core":
-		tierVal = pickLang(ru, "Core", "База")
+		tierVal = kit.PickLang(ru, "Core", "База")
 	case "world":
-		tierVal = pickLang(ru, "World", "Мир")
+		tierVal = kit.PickLang(ru, "World", "Мир")
 	}
 	tierBtn := fmt.Sprintf("[Ctrl+R: %s]", tierVal)
 	type actHit struct {
@@ -288,7 +288,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	for _, rh := range rowHits {
 		idxCopy := rh.idx
 		y := startY + rh.relY
-		m.addHit(startX, y, minInt(startX+innerW-1, width-1), y, func(mod *Model) tea.Cmd {
+		m.addHit(startX, y, min(startX+innerW-1, width-1), y, func(mod *Model) tea.Cmd {
 			mod.GlobalSearchCursor = idxCopy
 			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyEnter})
 			return cmd
@@ -296,7 +296,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	}
 	fy := startY + footRelY
 	for _, fh := range footHits {
-		m.addHit(startX+fh.x1, fy, minInt(startX+fh.x2, width-1), fy, fh.fn)
+		m.addHit(startX+fh.x1, fy, min(startX+fh.x2, width-1), fy, fh.fn)
 	}
 	return m.Theme.ClampFrame(placed, width, height)
 }

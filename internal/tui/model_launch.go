@@ -14,6 +14,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) selectLaunchBirthRegion(idx int) {
@@ -21,7 +22,7 @@ func (m *Model) selectLaunchBirthRegion(idx int) {
 	if len(order) == 0 {
 		return
 	}
-	m.LaunchRegionCursor = clampInt(idx, 0, len(order)-1)
+	m.LaunchRegionCursor = kit.ClampInt(idx, 0, len(order)-1)
 	m.LaunchBirthRegion = order[m.LaunchRegionCursor]
 }
 
@@ -454,7 +455,7 @@ func (m *Model) customBirthSelectedCity(matches []sim.GlobalCityRow) (iso3, city
 	if len(matches) == 0 {
 		return "USA", "modern:city:nyc"
 	}
-	ci := matches[clampInt(m.LaunchCityCursor, 0, len(matches)-1)]
+	ci := matches[kit.ClampInt(m.LaunchCityCursor, 0, len(matches)-1)]
 	return ci.CountryISO3, ci.CityID
 }
 
@@ -501,7 +502,7 @@ func (m *Model) launchReligiosityValue() string {
 		string(sim.ReligiosityObservant),
 		string(sim.ReligiosityDevout),
 	}
-	return order[clampInt(m.LaunchReligiosityIdx, 0, len(order)-1)]
+	return order[kit.ClampInt(m.LaunchReligiosityIdx, 0, len(order)-1)]
 }
 
 func (m *Model) cycleLaunchReligiosity() {
@@ -606,8 +607,8 @@ func (m *Model) adjustLaunchInnateAttr(delta int) {
 	}
 	m.ensureLaunchInnateDefaults()
 	vals := m.launchInnateAttrValues()
-	idx := clampInt(m.LaunchInnateAttrCursor, 0, 4)
-	next := clampInt(vals[idx]+delta, 1, 20)
+	idx := kit.ClampInt(m.LaunchInnateAttrCursor, 0, 4)
+	next := kit.ClampInt(vals[idx]+delta, 1, 20)
 	if m.LaunchStudioMode == "custom" && next > vals[idx] {
 		curSum := vals[0] + vals[1] + vals[2] + vals[3] + vals[4]
 		if curSum+(next-vals[idx]) > 55 {
@@ -702,7 +703,7 @@ func (m *Model) SaveLaunchCharacterPreset() config.CharacterBuildPreset {
 	if c := m.client(); c != nil {
 		matches := c.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 		if len(matches) > 0 {
-			ci := matches[clampInt(m.LaunchCityCursor, 0, len(matches)-1)]
+			ci := matches[kit.ClampInt(m.LaunchCityCursor, 0, len(matches)-1)]
 			iso3 = ci.CountryISO3
 			cityID = ci.CityID
 			cityName = ci.CityName
@@ -917,8 +918,8 @@ func (m *Model) applyLaunchWildcardRoll() {
 }
 
 func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) (ethLbl, relLbl, obsLbl, oriLbl, cashLbl string) {
-	autoTxt := pickLang(ru, "Auto", "Авто")
-	ethLbl = pickLang(ru, "Origin: ", "Происх.: ") + autoTxt
+	autoTxt := kit.PickLang(ru, "Auto", "Авто")
+	ethLbl = kit.PickLang(ru, "Origin: ", "Происх.: ") + autoTxt
 	if m.LaunchEthnicity != "" {
 		iso3, cityDefID := m.customBirthSelectedCity(matches)
 		for _, o := range sim.QueryCountryEthnicities(m.Lang, iso3, cityDefID) {
@@ -928,11 +929,11 @@ func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) 
 			}
 		}
 	}
-	relLbl = pickLang(ru, "Faith: ", "Вера: ") + autoTxt
+	relLbl = kit.PickLang(ru, "Faith: ", "Вера: ") + autoTxt
 	if m.LaunchReligion != "" {
 		relLbl = m.tr("modern.religion." + m.LaunchReligion)
 	}
-	obsLbl = pickLang(ru, "Lvl: ", "Степ.: ") + autoTxt
+	obsLbl = kit.PickLang(ru, "Lvl: ", "Степ.: ") + autoTxt
 	if obs := m.launchReligiosityValue(); obs != "" {
 		obsLbl = m.tr("modern.religiosity." + obs)
 	}
@@ -941,11 +942,11 @@ func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) 
 		oriVal = m.tr("modern.orient." + m.LaunchRomantic)
 	}
 	cashVal := autoTxt
-	if idx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); idx > 0 {
+	if idx := kit.ClampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); idx > 0 {
 		cashVal = m.formatMoney(customBirthCashTiersUSD[idx], kernel.ReserveCurrency)
 	}
-	oriLbl = pickLang(ru, "Orient: ", "Ориент.: ") + oriVal
-	cashLbl = pickLang(ru, "Cash: ", "Капитал: ") + cashVal
+	oriLbl = kit.PickLang(ru, "Orient: ", "Ориент.: ") + oriVal
+	cashLbl = kit.PickLang(ru, "Cash: ", "Капитал: ") + cashVal
 	return ethLbl, relLbl, obsLbl, oriLbl, cashLbl
 }
 
@@ -968,7 +969,7 @@ func (m *Model) buildCustomBirthHitRects(baseX, baseY, colW int) []customBirthCh
 				out = append(out, customBirthChipHit{
 					x:    baseX + x,
 					relY: relY,
-					w:    minInt(bw, colW-x),
+					w:    min(bw, colW-x),
 					cb:   seg.cb,
 				})
 			}
@@ -1040,7 +1041,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
 		scs := m.client().QueryScenarios(m.Lang)
 		if len(scs) > 0 {
-			idx := clampInt(m.LaunchScenarioCursor, 0, len(scs)-1)
+			idx := kit.ClampInt(m.LaunchScenarioCursor, 0, len(scs)-1)
 			opts.ScenarioID = scs[idx].ID
 			m.LaunchScenarioID = scs[idx].ID
 		}
@@ -1057,7 +1058,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 			m.StatusMsg = m.tr("ui.launch.search_empty")
 			return nil
 		}
-		idx := clampInt(m.LaunchCityCursor, 0, len(matches)-1)
+		idx := kit.ClampInt(m.LaunchCityCursor, 0, len(matches)-1)
 		ci := matches[idx]
 		opts.CityDefID = ci.CityID
 		opts.CountryISO3 = ci.CountryISO3
@@ -1089,7 +1090,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		if m.LaunchRomantic != "" {
 			opts.RomanticOrientation = m.LaunchRomantic
 		}
-		if cashIdx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); cashIdx > 0 {
+		if cashIdx := kit.ClampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); cashIdx > 0 {
 			opts.StartingCashUSD = customBirthCashTiersUSD[cashIdx]
 		}
 		if m.LaunchBirthMonth >= 1 && m.LaunchBirthMonth <= 12 {
