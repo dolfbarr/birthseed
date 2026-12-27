@@ -4,10 +4,9 @@ import {
   state,
   $,
   showToast,
-  resetTimelineCaches,
   markTabsDirty,
 } from '../state.js';
-import { formatRPCError, setButtonLoading } from '../format.js';
+import { formatRPCError, setButtonLoading, inputVal, checkboxChecked } from '../format.js';
 import { rpc } from '../rpc.js';
 import { humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
 import {
@@ -21,7 +20,7 @@ import { renderReplayVerifyReport, renderLicensesModalText } from '../render_too
 import { actionsBus, closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
 import { hydrateActiveTab } from './hydration.js';
-import { loadTimeline } from './commands.js';
+import { loadTimeline, applyTimelineReset } from './commands.js';
 import type { NamePoolResponseDTO } from '../types/app.js';
 import type { LicensesResponse } from '../types/renderers.js';
 import type {
@@ -42,16 +41,6 @@ import type {
 } from '../types/actions.js';
 
 const extState = (): ActionsStateExt => state as ActionsStateExt;
-
-function inputVal(id: string): string {
-  const el = $(id) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
-  return (el && el.value) || '';
-}
-
-function checkboxChecked(id: string): boolean {
-  const el = $(id) as HTMLInputElement | null;
-  return Boolean(el && el.checked);
-}
 
 function isDesktopSaveConfirmed(res: DesktopSaveResult): boolean {
   if (!res) return false;
@@ -385,16 +374,7 @@ export async function submitLaunchNewWorld(): Promise<void> {
       name = `${state.lang === 'ru' ? 'Сценарий' : 'Scenario'}: ${scTitle}`;
     }
     const res = await rpc<TimelineMutationResponse>('timeline.create', { name, seed, launch });
-    resetTimelineCaches();
-    state.headSeq = res.head_seq || 0;
-    state.timelineId = res.timeline_id || state.timelineId;
-    state.bundle = res.workstation ?? null;
-    markTabsDirty();
-    const dlg = $('dlg-launch') as HTMLDialogElement | null;
-    if (dlg && dlg.open) dlg.close();
-    closeMainMenu();
-    await hydrateActiveTab();
-    actionsBus.renderAll({ forceCenter: true });
+    await applyTimelineReset(res, 'dlg-launch');
   } catch (e: unknown) {
     showToast(formatRPCError(e as ErrorLikeInput, state.lang), true);
   } finally {

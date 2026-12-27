@@ -1,7 +1,7 @@
 import { state } from '../state.js';
 import { esc, formatBlocks, formatMoney } from '../format.js';
 import { humanizeEnum, icon, t } from '../i18n_ui.js';
-import { emptyState, lockedAction, resolveText, submitModalCommand } from '../ui_kit.js';
+import { emptyState, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { POPULAR_HOBBIES, RHYTHM_SLOT_COLORS, ensureDialogHost } from './profile_shared.js';
 // internal/webui/src/panels/profile_lifestyle_modals.ts
@@ -72,10 +72,7 @@ export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
         </label>`).join('')}
     </div>
     <div id="rhythm-modal-budget-hint" class="${cx(TW.muted, TW.smallNote)}"></div>
-    <div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-life-rhythm" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-apply-rhythm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить ритм' : 'Apply Weekly Rhythm')}</button>
-    </div>`;
+    ${modalFooter(`<button class="${btnClass()}" data-close="dlg-life-rhythm" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-apply-rhythm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить ритм' : 'Apply Weekly Rhythm')}</button>`)}`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const syncRhythmSum = () => {
 		const vals = [];
@@ -154,10 +151,7 @@ export function openLivingStandardModal(_idMeta, opts, onApply, lang = state.lan
         </div>`;
 	}).join('') || emptyState({ title: ru ? 'Уровни жизни не загружены' : 'No living standards loaded' })}
     </div>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      <span></span>
-    </div>`;
+    ${modalFooter(`<button class="${btnClass()}" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '<span></span>')}`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const errEl = body.querySelector('#living-std-error');
 	body.querySelectorAll('[data-set-lifestyle]').forEach((btn) => {
@@ -189,10 +183,7 @@ export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
         ${list.map((h) => `<option value="${esc(h.id)}">${esc(ru ? h.ru : h.en)}</option>`).join('')}
       </select>
     </label>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-start-hobby" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
-    </div>`;
+    ${modalFooter(`<button class="${btnClass()}" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-start-hobby" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>`)}`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const startBtn = body.querySelector('#btn-start-hobby');
 	const errEl = body.querySelector('#hobby-modal-error');
@@ -230,10 +221,7 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
           <option value="breeder">${esc(ru ? 'Питомник' : 'Breeder')}</option>
         </select>
       </label>
-      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-adopt-pet" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
-      </div>`;
+      ${modalFooter(`<button class="${btnClass()}" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-adopt-pet" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>`)}`;
 		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 		const adoptBtn = body.querySelector('#btn-adopt-pet');
 		const errEl = body.querySelector('#pets-modal-error');
@@ -277,13 +265,10 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
         <label class="${TW.fieldLabel}" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
           <input id="pet-rename-input" class="${TW.textInput}" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
         </label>
-        <div class="${cx(TW.modalBtnRow, TW.modalFooterInline)}">
-          <button class="${btnClass({ card: true })}" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-          <button id="btn-rename-pet" class="${btnClass({
+        ${modalFooter(`<button class="${btnClass({ card: true })}" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, `<button id="btn-rename-pet" class="${btnClass({
 			variant: 'primary',
 			card: true
-		})}" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
-        </div>
+		})}" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>`, { divider: false })}
       </div>`;
 		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 		const errEl = body.querySelector('#pets-modal-error');

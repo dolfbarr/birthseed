@@ -150,6 +150,23 @@ export function resolveAppIconPath(baseDir: string = __dirname): string | undefi
   return undefined;
 }
 
+export function writeRestrictedFile(
+  filePath: string,
+  data: string | Uint8Array,
+  encoding?: BufferEncoding,
+): void {
+  if (encoding && typeof data === 'string') {
+    writeFileSync(filePath, data, { encoding, mode: 0o600 });
+  } else {
+    writeFileSync(filePath, data, { mode: 0o600 });
+  }
+  try {
+    chmodSync(filePath, 0o600);
+  } catch {
+    // Ignore platforms without POSIX chmod
+  }
+}
+
 export function ensurePrivateDir(dirPath: string): void {
   mkdirSync(dirPath, { recursive: true, mode: 0o750 });
   try {
@@ -489,12 +506,7 @@ export function registerIPC(): void {
         if (result.canceled || !result.filePath) {
           return { saved: false };
         }
-        writeFileSync(result.filePath, String(payload?.content ?? ''), { encoding: 'utf8', mode: 0o600 });
-        try {
-          chmodSync(result.filePath, 0o600);
-        } catch {
-          // Ignore platforms without POSIX chmod
-        }
+        writeRestrictedFile(result.filePath, String(payload?.content ?? ''), 'utf8');
         return { saved: true, path: result.filePath };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -542,12 +554,7 @@ export function registerIPC(): void {
         }
 
         const pdfBuf = await renderBoundedHtmlToPdfBuffer(validated.html);
-        writeFileSync(result.filePath, pdfBuf, { mode: 0o600 });
-        try {
-          chmodSync(result.filePath, 0o600);
-        } catch {
-          // Ignore platforms without POSIX chmod
-        }
+        writeRestrictedFile(result.filePath, pdfBuf);
         return { saved: true, path: result.filePath };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);

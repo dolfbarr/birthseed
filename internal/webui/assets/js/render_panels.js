@@ -1,10 +1,10 @@
 import { $, THEMES, getThemeLabel, isLightTheme, showToast, state, updateNotificationBadge } from './state.js';
 import { esc, formatMonths } from './format.js';
 import { humanizeEnum, icon, localizeCountryISO, localizeTimelineLabel, t } from './i18n_ui.js';
-import { emptyState, resolveText } from './ui_kit.js';
+import { dataTable, emptyState, resolveText } from './ui_kit.js';
 import { TW, barFillClass, btnClass, cx, notifItemClass, pillClass } from './tw_classes.js';
 import { getShortcutsHelpRows } from './shortcuts_registry.js';
-import { buildTypologyEmblemSVG } from './render_viz.js';
+import { buildTypologyEmblemSVG, resolveTimelineRoot } from './render_viz.js';
 // internal/webui/src/render_panels.ts
 var rState = state;
 function localizeActionProse(txt, ru) {
@@ -53,15 +53,6 @@ export function renderKinship(contacts, copy, onOpenPersonDossier) {
 			}
 		});
 	});
-}
-function resolveTimelineRoot(tl, byId) {
-	let cur = tl;
-	const seen = /* @__PURE__ */ new Set();
-	while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-		seen.add(cur.id);
-		cur = byId.get(cur.parent_id);
-	}
-	return cur && cur.id || tl && tl.id || '';
 }
 export function renderTimelines(timelines, onLoad) {
 	const full = $('timeline-modal-list');
@@ -131,7 +122,24 @@ export function renderTimelineDiff(diff) {
     </tr>`;
 	}).join('');
 	el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Общий предок' : 'Common ancestor')}: ${esc(lcaName)} · ${esc(formatMonths(diff.lca_tick || 0, state.lang))}</div>
-    <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="${TW.num}">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="${TW.num}">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="${TW.num}">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    ${dataTable({
+		columns: [
+			{ label: ru ? 'Показатель' : 'Metric' },
+			{
+				label: ru ? 'Ветка A' : 'Branch A',
+				num: true
+			},
+			{
+				label: ru ? 'Ветка B' : 'Branch B',
+				num: true
+			},
+			{
+				label: 'Δ',
+				num: true
+			}
+		],
+		rowsHtml: rows
+	})}`;
 }
 var _oppActionHandler = null;
 var _reopenDecisionHandler = null;
@@ -655,6 +663,22 @@ export function renderStructuredPreview(prev) {
       ${effectChips ? `<div class="${TW.chipRow}">${effectChips}</div>` : !errMsg && !summaryTxt ? `<div class="${cx(TW.muted, TW.smallNote)}">${ok ? esc(ru ? 'Готово к выполнению.' : 'Ready to execute.') : ''}</div>` : ''}
     </div>`;
 }
+function normalizeCommandCatalogItem(c, ru) {
+	const cType = String(c.type || '');
+	return {
+		key: cType,
+		cmdType: cType,
+		title: localizeActionProse(c.title || humanizeEnum(cType), ru),
+		subtitle: localizeActionProse(c.description || '', ru),
+		category: c.category || 'general',
+		catTitle: c.category_label || humanizeEnum(c.category),
+		available: c.available !== false,
+		visibility: c.available === false ? 'locked' : 'show',
+		lockReason: localizeActionProse(c.lock_reason || '', ru),
+		costText: '',
+		payload: null
+	};
+}
 export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 	const q = (filter || '').trim().toLowerCase();
 	const ru = state.lang === 'ru';
@@ -683,19 +707,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 		}));
 		const hubMeta = hub.meta;
 		cats = hubMeta && Array.isArray(hubMeta.categories) ? hubMeta.categories : [];
-	} else allItems = (state.commands || []).map((c) => ({
-		key: c.type,
-		cmdType: c.type,
-		title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
-		subtitle: localizeActionProse(c.description || '', ru),
-		category: c.category || 'general',
-		catTitle: c.category_label || humanizeEnum(c.category),
-		available: c.available !== false,
-		visibility: c.available === false ? 'locked' : 'show',
-		lockReason: localizeActionProse(c.lock_reason || '', ru),
-		costText: '',
-		payload: null
-	}));
+	} else allItems = (state.commands || []).map((c) => normalizeCommandCatalogItem(c, ru));
 	const availCount = allItems.filter((i) => i.available).length;
 	const lockedCount = allItems.filter((i) => !i.available).length;
 	if (toggleBtn) {
@@ -728,19 +740,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 		(state.commands || []).forEach((c) => {
 			if (seenCmds.has(c.type)) return;
 			if (!state.actionsHubShowLocked && c.available === false) return;
-			if (c.type.toLowerCase().includes(q) || c.title && c.title.toLowerCase().includes(q) || c.category_label && c.category_label.toLowerCase().includes(q)) filtered.push({
-				key: c.type,
-				cmdType: c.type,
-				title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
-				subtitle: localizeActionProse(c.description || '', ru),
-				category: c.category || 'general',
-				catTitle: c.category_label || humanizeEnum(c.category),
-				available: c.available !== false,
-				visibility: c.available === false ? 'locked' : 'show',
-				lockReason: localizeActionProse(c.lock_reason || '', ru),
-				costText: '',
-				payload: null
-			});
+			if (c.type.toLowerCase().includes(q) || c.title && c.title.toLowerCase().includes(q) || c.category_label && c.category_label.toLowerCase().includes(q)) filtered.push(normalizeCommandCatalogItem(c, ru));
 		});
 	}
 	const footerMeta = $('cmd-footer-meta');

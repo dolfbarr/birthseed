@@ -1,25 +1,19 @@
-import { state } from '../state.js';
 import { esc, formatBlocks, formatMoney, formatMonths, renderSkeleton } from '../format.js';
 import { humanizeEnum, icon, infoTip } from '../i18n_ui.js';
-import { emptyState, infoPopover, lockedAction, resolveText } from '../ui_kit.js';
+import { card, emptyState, infoPopover, lockedAction, resolveText } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
-import { RHYTHM_SLOT_COLORS, hobbyTipHtml, isMedicalSubscription } from './profile_shared.js';
+import { RHYTHM_SLOT_COLORS, bindSubscriptionActions, hobbyTipHtml, isMedicalSubscription, renderActiveSubscriptionRows, resolveProfilePanelBase } from './profile_shared.js';
 import { openCustomGoalModal, renderHealthView } from './profile_health.js';
 import { buildVisualRhythmBlocks, openHobbiesModal, openLifeRhythmModal, openLivingStandardModal, openPetsModal } from './profile_lifestyle_modals.js';
 // internal/webui/src/panels/profile_lifestyle.ts
 export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra = {}) {
 	if (!wrap) return;
-	const langStr = String(extra.lang || state.lang || 'en');
-	const ru = langStr === 'ru';
 	if (!idData && !lifeOpts && !extra.agency_rhythm) {
 		wrap.innerHTML = renderSkeleton('cards');
 		return;
 	}
-	const idMeta = idData && idData.meta || {};
-	const ov = state.bundle && state.bundle.overview || {};
-	const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+	const { langStr, ru, idMeta, ov, age, subs } = resolveProfilePanelBase(idData, subsData, extra);
 	const opts = lifeOpts && Array.isArray(lifeOpts.items) ? lifeOpts.items : [];
-	const subs = subsData && Array.isArray(subsData.items) ? subsData.items : [];
 	const activeNonMedPlans = subs.filter((s) => s.group === 'active' && !isMedicalSubscription(s));
 	const catNonMedPlans = subs.filter((s) => s.group === 'catalog' && !isMedicalSubscription(s) && !s.owned);
 	const arView = extra.agency_rhythm || extra.agency;
@@ -81,45 +75,44 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
 		card: true
 	})}" type="button">${esc(ru ? 'Изменить уровень жизни' : 'Change Living Standard')}</button>
       </div>
-    </div>` : age >= 6 ? `
-    <div class="card" id="youth-allowance-policy-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Карманные деньги · стратегия (6–17 лет)' : 'Youth Pocket Money Policy (Ages 6–17)')}</strong>
-        <span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(idMeta.youth_allowance_policy_label || humanizeEnum(curYouthPolicy), ''))}</span>
-      </div>
+    </div>` : age >= 6 ? card({
+		id: 'youth-allowance-policy-card',
+		title: esc(ru ? 'Карманные деньги · стратегия (6–17 лет)' : 'Youth Pocket Money Policy (Ages 6–17)'),
+		badgeHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(idMeta.youth_allowance_policy_label || humanizeEnum(curYouthPolicy), ''))}</span>`,
+		bodyHtml: `
       <div class="${TW.cardGrid4}">
         ${[
-		[
-			'save',
-			ru ? 'Копить (90% в копилку)' : 'Save Most (90% saved)',
-			ru ? 'Быстрый старт к 18 годам' : 'Builds nest egg for age 18'
-		],
-		[
-			'balanced',
-			ru ? 'Сбалансировано (50/50)' : 'Balanced (50/50)',
-			ru ? 'Умеренные траты и сбережения' : 'Steady savings + mood boost'
-		],
-		[
-			'fun_friends',
-			ru ? 'Друзья и прогулки' : 'Fun & Friends',
-			ru ? 'Крепче дружба и настроение' : 'Higher friend warmth & mood'
-		],
-		[
-			'books_hobbies',
-			ru ? 'Книги и хобби' : 'Books & Hobbies',
-			ru ? 'Ускоряет учёбу и хобби' : 'Boosts aptitude & hobby skill'
-		]
-	].map(([pid, plbl, pdesc]) => `
+			[
+				'save',
+				ru ? 'Копить (90% в копилку)' : 'Save Most (90% saved)',
+				ru ? 'Быстрый старт к 18 годам' : 'Builds nest egg for age 18'
+			],
+			[
+				'balanced',
+				ru ? 'Сбалансировано (50/50)' : 'Balanced (50/50)',
+				ru ? 'Умеренные траты и сбережения' : 'Steady savings + mood boost'
+			],
+			[
+				'fun_friends',
+				ru ? 'Друзья и прогулки' : 'Fun & Friends',
+				ru ? 'Крепче дружба и настроение' : 'Higher friend warmth & mood'
+			],
+			[
+				'books_hobbies',
+				ru ? 'Книги и хобби' : 'Books & Hobbies',
+				ru ? 'Ускоряет учёбу и хобби' : 'Boosts aptitude & hobby skill'
+			]
+		].map(([pid, plbl, pdesc]) => `
           <div class="${cx(TW.subCard, curYouthPolicy === pid && TW.selectedCard)}">
             <div class="${TW.bold}">${esc(plbl)}</div>
             <div class="${cx(TW.muted, TW.smallNote)}">${esc(pdesc)}</div>
             <button class="${btnClass({
-		activeToggle: curYouthPolicy === pid,
-		card: true
-	})}" data-youth-policy="${pid}" ${curYouthPolicy === pid ? 'disabled' : ''} type="button">${esc(curYouthPolicy === pid ? ru ? 'Выбрано' : 'Active' : ru ? 'Выбрать' : 'Select')}</button>
+			activeToggle: curYouthPolicy === pid,
+			card: true
+		})}" data-youth-policy="${pid}" ${curYouthPolicy === pid ? 'disabled' : ''} type="button">${esc(curYouthPolicy === pid ? ru ? 'Выбрано' : 'Active' : ru ? 'Выбрать' : 'Select')}</button>
           </div>`).join('')}
-      </div>
-    </div>` : '';
+      </div>`
+	}) : '';
 	const rhythmCardHTML = age >= 14 ? `
     <div class="card" id="life-rhythm-card">
       <div class="${TW.sectionHeaderRow}">
@@ -180,12 +173,9 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
           </div>` : ''}
       </div>
 
-      ${age >= 18 ? `
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(ru ? 'Личные жизненные обеты' : 'Personal Life Vows')}</strong>
-        </div>
-        ${vows.map((v) => `
+      ${age >= 18 ? card({
+		title: esc(ru ? 'Личные жизненные обеты' : 'Personal Life Vows'),
+		bodyHtml: vows.map((v) => `
           <div class="${TW.kvRow}">
             <div>
               <div class="${TW.bold}">${esc(resolveText(v.name || v.title, ''))} ${v.active ? `<span class="${pillClass({ tone: 'pos' })}">${esc(formatMonths(v.sustained_months, langStr))}</span>` : ''}</div>
@@ -193,55 +183,54 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
             </div>
             <div>
               ${!v.active ? `<button class="${btnClass({ card: true })}" data-take-vow="${esc(v.id)}" type="button">${esc(ru ? 'Принять' : 'Adopt')}</button>` : v.pending_crossroads ? `<div class="${TW.actionRow}"><button class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" data-resolve-vow="${esc(v.id)}" data-vow-res="make_amends" type="button">${esc(ru ? 'Искупить' : 'Amends')}</button><button class="${btnClass({ card: true })}" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button></div>` : `<button class="${btnClass({ card: true })}" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`}
+			variant: 'primary',
+			card: true
+		})}" data-resolve-vow="${esc(v.id)}" data-vow-res="make_amends" type="button">${esc(ru ? 'Искупить' : 'Amends')}</button><button class="${btnClass({ card: true })}" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button></div>` : `<button class="${btnClass({ card: true })}" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`}
             </div>
           </div>`).join('') || emptyState({
-		iconId: 'i-shield',
-		title: ru ? 'Обетов пока нет' : 'No Vows Available',
-		description: ru ? 'Личные обеты появятся по мере взросления.' : 'Personal life vows unlock as life progresses.'
-	})}
-      </div>` : ''}
+			iconId: 'i-shield',
+			title: ru ? 'Обетов пока нет' : 'No Vows Available',
+			description: ru ? 'Личные обеты появятся по мере взросления.' : 'Personal life vows unlock as life progresses.'
+		})
+	}) : ''}
     </div>` : '';
-	const hobbiesCardHTML = age >= 6 ? `
-    <div class="card" id="hobbies-clubs-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('spark', TW.icoXs)} ${esc(ru ? 'Хобби и клубы' : 'Hobbies & Clubs')}</strong>
+	const hobbiesCardHTML = age >= 6 ? card({
+		id: 'hobbies-clubs-card',
+		title: `${icon('spark', TW.icoXs)} ${esc(ru ? 'Хобби и клубы' : 'Hobbies & Clubs')}`,
+		actionsHtml: `
         <div class="${TW.footerBtnGroup}">
           <span class="${pillClass()}">${hobbies.length} ${esc(ru ? 'акт.' : 'active')}</span>
           <button id="btn-open-hobbies-modal" class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
-        </div>
-      </div>
-      ${hobbies.length ? hobbies.map((hb) => {
-		const hbObj = hb && typeof hb === 'object' ? hb : null;
-		const hbId = hbObj ? String(hbObj.id || '') : String(hb);
-		const hbLbl = resolveText(hbObj ? hbObj.label || hbObj.name || humanizeEnum(hbId) : hb, '');
-		const hbTier = hbObj ? resolveText(hbObj.tier, '') : '';
-		const hbTierKey = hbObj ? String(hbObj.tier_id || hbObj.tier_key || hbObj.tier || '').toLowerCase() : '';
-		const hbSkill = hbObj ? Math.round(Number(hbObj.skill || 0)) : 0;
-		const hbMedals = hbObj ? Number(hbObj.medals || 0) : 0;
-		const isEliteTier = /elite|нац|академ|national/.test(hbTierKey);
-		const isCompTier = !isEliteTier && /comp|клубн|турнир|youth|regional|сборн/.test(hbTierKey);
-		let upgradeBtnHTML = '';
-		if (!isEliteTier) {
-			const guaranteedTip = ru ? 'Повышение гарантировано (100%) при выполнении условий' : 'Guaranteed promotion (100%) once requirements are met';
-			if (!isCompTier && (age < 10 || hbSkill < 35)) upgradeBtnHTML = lockedAction({
-				label: ru ? 'Повысить ур.' : 'Upgrade Tier',
-				shortReason: age < 10 ? ru ? 'С 10 лет' : 'Age 10+' : ru ? 'Навык 35+' : 'Skill 35+',
-				reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35. Повышение гарантировано (100%) при выполнении условий.' : 'Club / Regional League requires age 10+ and skill >= 35. Guaranteed promotion (100%) once requirements are met.'
-			});
-			else if (isCompTier && (age < 14 || hbSkill < 70 || hbMedals < 1 && hbSkill < 80)) upgradeBtnHTML = lockedAction({
-				label: ru ? 'В сборную' : 'National Squad',
-				shortReason: age < 14 ? ru ? 'С 14 лет' : 'Age 14+' : ru ? 'Навык 70+ и медаль' : 'Skill 70+ & Medal',
-				reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80). Повышение гарантировано (100%) при выполнении условий.' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80). Guaranteed promotion (100%) once requirements are met.'
-			});
-			else upgradeBtnHTML = `<button class="${btnClass({ card: true })}" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button" title="${esc(guaranteedTip)}">${esc(isCompTier ? ru ? 'Отбор в сборную (100%)' : 'National Tryout (100%)' : ru ? 'В клубную лигу (100%)' : 'Join Club League (100%)')}</button>`;
-		}
-		return `
+			variant: 'primary',
+			card: true
+		})}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
+        </div>`,
+		bodyHtml: hobbies.length ? hobbies.map((hb) => {
+			const hbObj = hb && typeof hb === 'object' ? hb : null;
+			const hbId = hbObj ? String(hbObj.id || '') : String(hb);
+			const hbLbl = resolveText(hbObj ? hbObj.label || hbObj.name || humanizeEnum(hbId) : hb, '');
+			const hbTier = hbObj ? resolveText(hbObj.tier, '') : '';
+			const hbTierKey = hbObj ? String(hbObj.tier_id || hbObj.tier_key || hbObj.tier || '').toLowerCase() : '';
+			const hbSkill = hbObj ? Math.round(Number(hbObj.skill || 0)) : 0;
+			const hbMedals = hbObj ? Number(hbObj.medals || 0) : 0;
+			const isEliteTier = /elite|нац|академ|national/.test(hbTierKey);
+			const isCompTier = !isEliteTier && /comp|клубн|турнир|youth|regional|сборн/.test(hbTierKey);
+			let upgradeBtnHTML = '';
+			if (!isEliteTier) {
+				const guaranteedTip = ru ? 'Повышение гарантировано (100%) при выполнении условий' : 'Guaranteed promotion (100%) once requirements are met';
+				if (!isCompTier && (age < 10 || hbSkill < 35)) upgradeBtnHTML = lockedAction({
+					label: ru ? 'Повысить ур.' : 'Upgrade Tier',
+					shortReason: age < 10 ? ru ? 'С 10 лет' : 'Age 10+' : ru ? 'Навык 35+' : 'Skill 35+',
+					reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35. Повышение гарантировано (100%) при выполнении условий.' : 'Club / Regional League requires age 10+ and skill >= 35. Guaranteed promotion (100%) once requirements are met.'
+				});
+				else if (isCompTier && (age < 14 || hbSkill < 70 || hbMedals < 1 && hbSkill < 80)) upgradeBtnHTML = lockedAction({
+					label: ru ? 'В сборную' : 'National Squad',
+					shortReason: age < 14 ? ru ? 'С 14 лет' : 'Age 14+' : ru ? 'Навык 70+ и медаль' : 'Skill 70+ & Medal',
+					reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80). Повышение гарантировано (100%) при выполнении условий.' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80). Guaranteed promotion (100%) once requirements are met.'
+				});
+				else upgradeBtnHTML = `<button class="${btnClass({ card: true })}" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button" title="${esc(guaranteedTip)}">${esc(isCompTier ? ru ? 'Отбор в сборную (100%)' : 'National Tryout (100%)' : ru ? 'В клубную лигу (100%)' : 'Join Club League (100%)')}</button>`;
+			}
+			return `
         <div class="${TW.subCard}">
           <div class="${TW.kvRow}">
             <span class="${TW.kvLblWithTip}"><strong>${esc(hbLbl)}</strong>${hobbyTipHtml(hb, ru)}</span>
@@ -253,67 +242,63 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
             <button class="${btnClass({ card: true })}" data-hobby-cmd="enter_competition" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Конкурс' : 'Compete')}</button>
             <button class="${btnClass({ card: true })}" data-hobby-cmd="publish_work" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Опубликовать' : 'Publish')}</button>
             <button class="${btnClass({
-			variant: 'ghost',
-			card: true
-		})}" data-hobby-cmd="drop_hobby" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Бросить' : 'Drop')}</button>
+				variant: 'ghost',
+				card: true
+			})}" data-hobby-cmd="drop_hobby" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Бросить' : 'Drop')}</button>
           </div>
         </div>`;
-	}).join('') : emptyState({
-		iconId: 'i-spark',
-		title: ru ? 'Активных хобби пока нет' : 'No active hobbies yet',
-		description: ru ? 'Выберите хобби, чтобы снижать стресс, развивать мастерство и открывать клубы.' : 'Pick a hobby to ease stress, build mastery, and join clubs.'
-	})}
-    </div>` : '';
-	const petsCardHTML = age >= 16 ? `
-    <div class="card" id="pets-companions-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('paw', TW.icoXs)} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+		}).join('') : emptyState({
+			iconId: 'i-spark',
+			title: ru ? 'Активных хобби пока нет' : 'No active hobbies yet',
+			description: ru ? 'Выберите хобби, чтобы снижать стресс, развивать мастерство и открывать клубы.' : 'Pick a hobby to ease stress, build mastery, and join clubs.'
+		})
+	}) : '';
+	const petsCardHTML = age >= 16 ? card({
+		id: 'pets-companions-card',
+		title: `${icon('paw', TW.icoXs)} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}`,
+		actionsHtml: `
         <div class="${TW.actionRow}">
           <button id="btn-open-adopt-pet" class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
+			variant: 'primary',
+			card: true
+		})}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
           ${petCount > 0 ? `<button id="btn-open-manage-pet" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Уход и кличка' : 'Train & Rename')}</button>` : ''}
-        </div>
-      </div>
-      ${petCount > 0 ? petsList.length ? petsList.map((pt) => `<div class="${TW.kvRow}"><span class="${TW.bold}">${esc(resolveText(pt.name || pt.species, ru ? 'Питомец' : 'Pet'))}</span><span class="${pillClass({ tone: 'pos' })}">${esc(resolveText(pt.species_label || pt.species, ''))}</span></div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? `Активных питомцев: ${petCount}.` : `Active companions: ${petCount}.`)}</div>` : emptyState({
-		iconId: 'i-paw',
-		title: ru ? 'Питомцев пока нет' : 'No companions yet',
-		description: ru ? 'Питомцы снижают ежемесячный стресс и дарят тепло дома.' : 'Companions ease monthly stress and brighten daily life.'
-	})}
-    </div>` : age >= 6 ? `
-    <div class="card" id="pets-companions-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('paw', TW.icoXs)} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
-      </div>
-      <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Самостоятельно завести питомца можно с 16 лет.' : 'Independent pet adoption unlocks at age 16.')}</div>
-    </div>` : '';
+        </div>`,
+		bodyHtml: petCount > 0 ? petsList.length ? petsList.map((pt) => `<div class="${TW.kvRow}"><span class="${TW.bold}">${esc(resolveText(pt.name || pt.species, ru ? 'Питомец' : 'Pet'))}</span><span class="${pillClass({ tone: 'pos' })}">${esc(resolveText(pt.species_label || pt.species, ''))}</span></div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? `Активных питомцев: ${petCount}.` : `Active companions: ${petCount}.`)}</div>` : emptyState({
+			iconId: 'i-paw',
+			title: ru ? 'Питомцев пока нет' : 'No companions yet',
+			description: ru ? 'Питомцы снижают ежемесячный стресс и дарят тепло дома.' : 'Companions ease monthly stress and brighten daily life.'
+		})
+	}) : age >= 6 ? card({
+		id: 'pets-companions-card',
+		title: `${icon('paw', TW.icoXs)} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}`,
+		bodyHtml: `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Самостоятельно завести питомца можно с 16 лет.' : 'Independent pet adoption unlocks at age 16.')}</div>`
+	}) : '';
 	const hobbiesAndPetsHTML = hobbiesCardHTML || petsCardHTML ? `<div class="${hobbiesCardHTML && petsCardHTML ? TW.cardGrid2 : 'form-stack'}" id="hobbies-pets-grid">${hobbiesCardHTML}${petsCardHTML}</div>` : '';
-	const ritualsCardHTML = eligibleRituals.length ? `
-    <div class="card" id="personal-rituals-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Личные ритуалы · 1–2 ед. нагрузки' : 'Daily Rituals · 1–2 Load')} ${infoTip('tip.bw')}</strong>
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Формируют главу «Как они жили»' : 'Shapes "How They Lived" Memoir')}</span>
-      </div>
+	const ritualsCardHTML = eligibleRituals.length ? card({
+		id: 'personal-rituals-card',
+		title: `${esc(ru ? 'Личные ритуалы · 1–2 ед. нагрузки' : 'Daily Rituals · 1–2 Load')} ${infoTip('tip.bw')}`,
+		badgeHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Формируют главу «Как они жили»' : 'Shapes "How They Lived" Memoir')}</span>`,
+		bodyHtml: `
       <div class="${TW.cardGrid2}">
         ${eligibleRituals.map((r) => `
           <div class="${cx(TW.subCard, Boolean(r.active) && TW.selectedCard)}">
             <div class="${TW.kvRow}">
               <span class="${TW.kvLblWithTip}"><strong class="${r.active ? TW.accent : ''}">${esc(resolveText(r.name || r.title, ''))}</strong>${infoPopover({
-		label: resolveText(r.name || r.title, ''),
-		what: resolveText(r.desc, ''),
-		formula: `${loadWord} ${Number(r.bandwidth || 1)} · ${resolveText(r.cost_text, '')}`
-	})}</span>
+			label: resolveText(r.name || r.title, ''),
+			what: resolveText(r.desc, ''),
+			formula: `${loadWord} ${Number(r.bandwidth || 1)} · ${resolveText(r.cost_text, '')}`
+		})}</span>
               <span class="${pillClass()}">${esc(loadWord)} ${Number(r.bandwidth || 1)}${r.cost_text ? ` · ${esc(resolveText(r.cost_text, ''))}` : ''}</span>
             </div>
             ${r.desc ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(r.desc, ''))}</div>` : ''}
             <button class="${btnClass({
-		activeToggle: Boolean(r.active),
-		card: true
-	})}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? ru ? 'Активен' : 'Active' : ru ? 'Начать' : 'Start')}</button>
+			activeToggle: Boolean(r.active),
+			card: true
+		})}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? ru ? 'Активен' : 'Active' : ru ? 'Начать' : 'Start')}</button>
           </div>`).join('')}
-      </div>
-    </div>` : '';
+      </div>`
+	}) : '';
 	const hasStartedPassionOrCol = passions.length > 0 || collections.some((c) => Number(c.owned_count || 0) > 0);
 	const passionColInnerHTML = `
     <div class="${TW.cardGrid2}" id="passion-collections-card">
@@ -361,32 +346,24 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
           <summary class="${TW.studioAdvSummary}">${esc(ru ? 'Проекты дела жизни и коллекции (необязательно)' : 'Magnum Opus Projects & Collections (Optional)')}</summary>
           ${passionColInnerHTML}
         </details>` : '';
-	const nonMedSubsHTML = age >= 18 && (activeNonMedPlans.length || catNonMedPlans.length) ? `
-    <div class="card" id="lifestyle-subscriptions-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Бытовые, транспортные и сервисные подписки' : 'Lifestyle, Transit & Service Subscriptions')}</strong>
-        <span class="${pillClass()}">${activeNonMedPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>
-      </div>
-      ${activeNonMedPlans.map((p) => `
-        <div class="${TW.kvRow}">
-          <span class="${TW.bold}">${esc(resolveText(p.name, ''))}</span>
-          <span class="${TW.footerBtnGroup}">
-            <span class="${pillClass({ extra: TW.num })}">${esc(resolveText(p.upkeep, ''))}</span>
-            <button class="${btnClass({ card: true })}" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
-          </span>
-        </div>`).join('')}
+	const nonMedSubsHTML = age >= 18 && (activeNonMedPlans.length || catNonMedPlans.length) ? card({
+		id: 'lifestyle-subscriptions-card',
+		title: esc(ru ? 'Бытовые, транспортные и сервисные подписки' : 'Lifestyle, Transit & Service Subscriptions'),
+		badgeHtml: `<span class="${pillClass()}">${activeNonMedPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>`,
+		bodyHtml: `
+      ${renderActiveSubscriptionRows(activeNonMedPlans, ru)}
       ${catNonMedPlans.slice(0, 6).map((p) => `
         <div class="${TW.kvRow}">
           <span>${esc(resolveText(p.name, ''))}</span>
           <span class="${TW.footerBtnGroup}">
             <span class="${pillClass({ extra: TW.num })}">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
             ${p.blocked ? lockedAction({
-		label: ru ? 'Недоступно' : 'Unavailable',
-		reason: resolveText(p.reason, '')
-	}) : `<button class="${btnClass({ card: true })}" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Subscribe')}</button>`}
+			label: ru ? 'Недоступно' : 'Unavailable',
+			reason: resolveText(p.reason, '')
+		}) : `<button class="${btnClass({ card: true })}" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Subscribe')}</button>`}
           </span>
-        </div>`).join('')}
-    </div>` : '';
+        </div>`).join('')}`
+	}) : '';
 	wrap.innerHTML = `
     ${!lifestyleCardHTML && !rhythmCardHTML && !agencyCardHTML && !hobbiesAndPetsHTML && !ritualsCardHTML ? emptyState({
 		iconId: 'i-spark',
@@ -474,16 +451,7 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
 			if (onApply) onApply('loan_collection_to_museum', { collection_id: btn.dataset.loanCol });
 		});
 	});
-	wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (onApply) onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) });
-		});
-	});
-	wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (onApply) onApply('buy_item', { item_def_id: btn.dataset.buySub });
-		});
-	});
+	bindSubscriptionActions(wrap, onApply);
 	wrap.querySelectorAll('[data-hobby-cmd]').forEach((btn) => {
 		btn.addEventListener('click', () => {
 			if (!onApply || !btn.dataset.hobbyCmd) return;

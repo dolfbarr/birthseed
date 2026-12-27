@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/html-vite';
 import {
   resolveText,
   svgIcon,
+  dataTable,
+  lookupAvailability,
   TW,
   cx,
   btnClass,
@@ -39,27 +41,29 @@ export const ResolveTextContract: StoryObj = {
       ['Null with fallback', null, resolveText(null, 'Fallback Label')],
     ];
 
+    const availSample = lookupAvailability('buy_index', [{ cmd_type: 'buy_index', available: true }]);
+    const rowsHtml = cases
+      .map(
+        ([name, input, output]) => `
+        <tr>
+          <td>${name}</td>
+          <td class="${cx('mono', TW.smallNote)}">${JSON.stringify(input)}</td>
+          <td><strong>${output}</strong></td>
+        </tr>`,
+      )
+      .join('');
+
     return `
       <div class="sb-stack">
         <div class="sb-row">
           ${svgIcon('i-check', 'ico-sm')}
           <strong>Zero <code>[object Object]</code> guarantee</strong>
+          <span class="${pillClass({ tone: availSample ? 'pos' : '' })}">lookupAvailability: ${availSample ? 'available' : 'missing'}</span>
         </div>
-        <table class="${TW.dataTable}">
-          <thead><tr><th>Case</th><th>Input</th><th>resolveText() Output</th></tr></thead>
-          <tbody>
-            ${cases
-              .map(
-                ([name, input, output]) => `
-                <tr>
-                  <td>${name}</td>
-                  <td class="${cx('mono', TW.smallNote)}">${JSON.stringify(input)}</td>
-                  <td><strong>${output}</strong></td>
-                </tr>`,
-              )
-              .join('')}
-          </tbody>
-        </table>
+        ${dataTable({
+          columns: [{ label: 'Case' }, { label: 'Input' }, { label: 'resolveText() Output' }],
+          rowsHtml,
+        })}
       </div>`;
   },
 };

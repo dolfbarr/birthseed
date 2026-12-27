@@ -2,7 +2,7 @@ import { $, state } from './state.js';
 import { esc, formatMoney, renderSkeleton } from './format.js';
 import { humanizeEnum, icon, infoTip, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { confirmDialog, emptyState, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
+import { confirmDialog, dataTable, emptyState, kpi, kpiStrip, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
 import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 // internal/webui/src/render_capital.ts
 export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApply) {
@@ -53,14 +53,36 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
           <strong class="${TW.cardTitle}">${esc(ru ? 'Семейный офис' : 'Family Office')} · ${esc(tierLabel)}</strong>
           <span class="${pillClass({ tone: 'accent' })}">${esc(stratLabel)}</span>
         </div>
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активы под управлением' : 'Total AUM')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(m.aum))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Собственный капитал' : 'GP Capital')}</div><div class="${TW.kpiVal}">${esc(formatMoney(m.gp_capital))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Внешний капитал' : 'External LP')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMoney(m.lp_capital))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Макс. отметка' : 'High Water Mark')}</div><div class="${TW.kpiVal}">${esc(formatMoney(m.hwm))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Начисленная премия' : 'Accrued Carry')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(m.accrued_carry))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Расходы / мес.' : 'Monthly OpEx')}</div><div class="${cx(TW.kpiVal, TW.neg)}">${esc(formatMoney(m.monthly_opex))}</div></div>
-        </div>
+        ${kpiStrip([
+			kpi({
+				label: ru ? 'Активы под управлением' : 'Total AUM',
+				value: formatMoney(m.aum),
+				tone: 'pos'
+			}),
+			kpi({
+				label: ru ? 'Собственный капитал' : 'GP Capital',
+				value: formatMoney(m.gp_capital)
+			}),
+			kpi({
+				label: ru ? 'Внешний капитал' : 'External LP',
+				value: formatMoney(m.lp_capital),
+				tone: TW.accent
+			}),
+			kpi({
+				label: ru ? 'Макс. отметка' : 'High Water Mark',
+				value: formatMoney(m.hwm)
+			}),
+			kpi({
+				label: ru ? 'Начисленная премия' : 'Accrued Carry',
+				value: formatMoney(m.accrued_carry),
+				tone: 'pos'
+			}),
+			kpi({
+				label: ru ? 'Расходы / мес.' : 'Monthly OpEx',
+				value: formatMoney(m.monthly_opex),
+				tone: 'neg'
+			})
+		])}
         <div class="${TW.modalBtnRow}">
           <button class="${btnClass()}" data-cap-act="fund_fo" type="button">${esc(ru ? 'Пополнить капитал…' : 'Contribute Capital…')}</button>
           ${canUpgrade ? `<button class="${btnClass({ variant: 'primary' })}" data-cap-act="raise_lp" type="button">${esc(ru ? 'Привлечь внешний капитал LP…' : 'Raise External LP Capital…')}</button>` : ''}
@@ -82,26 +104,48 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
         <td class="${cx(TW.num, TW.warn)}">${esc(formatMoney(r.amount))}</td>
       </tr>`).join('');
 		wrap.innerHTML = `
-      <div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные коридоры' : 'Active Corridors')}</div><div class="${TW.kpiVal}">${esc(String(m.edges_count ?? edges.length))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Личная уязвимость' : 'Personal Exposure')}</div><div class="${cx(TW.kpiValText, hasFrozen ? TW.neg : TW.pos)}">${esc(hasFrozen ? ru ? 'Активы затронуты' : 'Assets Affected' : ru ? 'Без ограничений' : 'Unaffected')}</div></div>
-        ${hasFrozen ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Офшорный блок' : 'Frozen Offshore')}</div><div class="${cx(TW.kpiVal, TW.warn)}">${esc(formatMoney(m.frozen_offshore))}</div></div>` : ''}
-        ${hasFrozen ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Эскроу всего' : 'Escrow Total')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMoney(m.escrow_total))}</div></div>` : ''}
-      </div>
-      <div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Коридор' : 'Corridor')}</th><th>${esc(ru ? 'Режим / Отношения' : 'Regime / Relation')}</th><th class="${TW.num}">${esc(ru ? 'Индекс' : 'Strength')}</th></tr></thead>
-          <tbody>${edgeRows || `<tr><td colspan="3" class="${TW.muted}">${esc(ru ? 'Нет активных геополитических ограничений, влияющих на ваши активы.' : 'No active bilateral geopolitical alerts affecting your holdings.')}</td></tr>`}</tbody>
-        </table>
-      </div>
+      ${kpiStrip([
+			kpi({
+				label: ru ? 'Активные коридоры' : 'Active Corridors',
+				value: String(m.edges_count ?? edges.length)
+			}),
+			kpi({
+				label: ru ? 'Личная уязвимость' : 'Personal Exposure',
+				value: hasFrozen ? ru ? 'Активы затронуты' : 'Assets Affected' : ru ? 'Без ограничений' : 'Unaffected',
+				tone: hasFrozen ? 'neg' : 'pos',
+				isText: true
+			}),
+			hasFrozen ? kpi({
+				label: ru ? 'Офшорный блок' : 'Frozen Offshore',
+				value: formatMoney(m.frozen_offshore),
+				tone: 'warn'
+			}) : '',
+			hasFrozen ? kpi({
+				label: ru ? 'Эскроу всего' : 'Escrow Total',
+				value: formatMoney(m.escrow_total),
+				tone: TW.accent
+			}) : ''
+		])}
+      ${dataTable({
+			columns: [
+				{ label: ru ? 'Коридор' : 'Corridor' },
+				{ label: ru ? 'Режим / Отношения' : 'Regime / Relation' },
+				{
+					label: ru ? 'Индекс' : 'Strength',
+					num: true
+				}
+			],
+			rowsHtml: edgeRows || `<tr><td colspan="3" class="${TW.muted}">${esc(ru ? 'Нет активных геополитических ограничений, влияющих на ваши активы.' : 'No active bilateral geopolitical alerts affecting your holdings.')}</td></tr>`
+		})}
       ${escrows.length ? `
         <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Замороженные счета по валютам' : 'Frozen Escrow by Currency')}</div>
-        <div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Валюта' : 'Currency')}</th><th class="${TW.num}">${esc(ru ? 'Сумма' : 'Escrow Balance')}</th></tr></thead>
-            <tbody>${escrowRows}</tbody>
-          </table>
-        </div>` : ''}`;
+        ${dataTable({
+			columns: [{ label: ru ? 'Валюта' : 'Currency' }, {
+				label: ru ? 'Сумма' : 'Escrow Balance',
+				num: true
+			}],
+			rowsHtml: escrowRows
+		})}` : ''}`;
 	} else if (sub === 'remit') {
 		if (!items.length) wrap.innerHTML = emptyState({
 			iconId: 'i-globe',
@@ -128,15 +172,28 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
           </td>
         </tr>`).join('');
 			wrap.innerHTML = `
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Близкие за рубежом' : 'Kin Abroad')}</div><div class="${TW.kpiVal}">${esc(String(m.abroad_count ?? m.recipients_count ?? items.length))}</div></div>
-        </div>
-        <div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="${TW.num}">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>`;
+        ${kpiStrip([kpi({
+				label: ru ? 'Близкие за рубежом' : 'Kin Abroad',
+				value: String(m.abroad_count ?? m.recipients_count ?? items.length)
+			})])}
+        ${dataTable({
+				columns: [
+					{ label: ru ? 'Получатель' : 'Recipient' },
+					{ label: ru ? 'Связь' : 'Relation' },
+					{ label: ru ? 'Страна' : 'Country' },
+					{
+						label: ru ? 'Комиссия' : 'Fee',
+						num: true
+					},
+					{
+						label: ru ? 'В месяц' : 'Monthly Wire',
+						num: true
+					},
+					{ label: ru ? 'Статус / Виза' : 'Status / Visa' },
+					{ label: ru ? 'Действия' : 'Actions' }
+				],
+				rowsHtml: rows
+			})}`;
 		}
 	} else if (sub === 'ledger') {
 		const conserved = Boolean(m.conserved);
@@ -147,18 +204,44 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
         <td class="${cx(TW.num, TW.muted)}">${r.fx_rate ? Number(r.fx_rate).toFixed(4) : '1.0000'}</td>
       </tr>`).join('');
 		wrap.innerHTML = `
-      <div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="${cx(TW.kpiValText, conserved ? TW.pos : TW.neg)}">${esc(conserved ? ru ? 'Сбалансировано · 0.00' : 'Balanced · 0.00' : ru ? 'Расхождение' : 'Drift Alert')}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Чистый капитал' : 'Net Worth')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(m.net_worth_reserve))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Портфель акций' : 'Equity Portfolio')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMoney(m.equity_reserve))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Общий долг' : 'Total Debt')}</div><div class="${cx(TW.kpiVal, TW.warn)}">${esc(formatMoney(m.total_debt_reserve))}</div></div>
-      </div>
-      <div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Валюта / Актив' : 'Resource / Currency')}</th><th class="${TW.num}">${esc(ru ? 'Баланс персонажа' : 'Actor Balance')}</th><th class="${TW.num}">${esc(ru ? 'Курс к резервной' : 'FX per Reserve')}</th></tr></thead>
-          <tbody>${rows || `<tr><td colspan="3" class="${TW.muted}">${esc(ru ? 'Активных валютных счетов пока нет.' : 'No active ledger balances.')}</td></tr>`}</tbody>
-        </table>
-      </div>
+      ${kpiStrip([
+			kpi({
+				label: ru ? 'Сходимость баланса' : 'Conservation',
+				labelTipHtml: infoTip('tip.sfc'),
+				value: conserved ? ru ? 'Сбалансировано · 0.00' : 'Balanced · 0.00' : ru ? 'Расхождение' : 'Drift Alert',
+				tone: conserved ? 'pos' : 'neg',
+				isText: true
+			}),
+			kpi({
+				label: ru ? 'Чистый капитал' : 'Net Worth',
+				value: formatMoney(m.net_worth_reserve),
+				tone: 'pos'
+			}),
+			kpi({
+				label: ru ? 'Портфель акций' : 'Equity Portfolio',
+				value: formatMoney(m.equity_reserve),
+				tone: TW.accent
+			}),
+			kpi({
+				label: ru ? 'Общий долг' : 'Total Debt',
+				value: formatMoney(m.total_debt_reserve),
+				tone: 'warn'
+			})
+		])}
+      ${dataTable({
+			columns: [
+				{ label: ru ? 'Валюта / Актив' : 'Resource / Currency' },
+				{
+					label: ru ? 'Баланс персонажа' : 'Actor Balance',
+					num: true
+				},
+				{
+					label: ru ? 'Курс к резервной' : 'FX per Reserve',
+					num: true
+				}
+			],
+			rowsHtml: rows || `<tr><td colspan="3" class="${TW.muted}">${esc(ru ? 'Активных валютных счетов пока нет.' : 'No active ledger balances.')}</td></tr>`
+		})}
       <div class="${TW.sfcAuditBar}">
         <span>${esc(ru ? 'Инвариант двойной записи' : 'SFC Double-Entry Invariant')} · ${esc(String(m.resource_count ?? 0))} ${esc(ru ? 'валют' : 'active currencies')}</span>
         <span class="${pillClass({ tone: conserved ? 'pos' : 'crit' })}">${esc(conserved ? ru ? 'Проверено' : 'Verified OK' : m.conservation_error || (ru ? 'Ошибка' : 'Error'))}</span>

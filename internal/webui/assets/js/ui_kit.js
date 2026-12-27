@@ -102,7 +102,7 @@ export function lockedAction({ label = '', reason = '', shortReason = '', iconId
 		attrs
 	});
 }
-function lookupAvailability(cmd, availabilityMap) {
+export function lookupAvailability(cmd, availabilityMap) {
 	if (!cmd || !availabilityMap) return null;
 	if (availabilityMap instanceof Map) return availabilityMap.get(cmd) || null;
 	if (Array.isArray(availabilityMap)) return availabilityMap.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;
@@ -239,7 +239,7 @@ export function card({ id = '', title = '', badgeHtml = '', actionsHtml = '', bo
 	const idAttr = id ? ` id="${esc(id)}"` : '';
 	return `<div class="${className ? `card ${esc(className)}` : 'card'}"${idAttr}>${title || badgeHtml || actionsHtml ? `<div class="section-header-row">${title ? `<strong class="card-title">${title}</strong>` : ''}${badgeHtml}${actionsHtml}</div>` : ''}${bodyHtml}</div>`;
 }
-export function kpi({ label = '', value = '', valueTitle = '', sub = '', subTipHtml = '', tone = '', isText = false } = {}) {
+export function kpi({ label = '', labelTipHtml = '', value = '', valueTitle = '', sub = '', subTipHtml = '', tone = '', isText = false } = {}) {
 	const resolvedLabel = resolveText(label, '');
 	const resolvedVal = resolveText(value, '');
 	const resolvedTitle = resolveText(valueTitle, '') || (resolvedVal.length > 10 ? resolvedVal : '');
@@ -247,8 +247,34 @@ export function kpi({ label = '', value = '', valueTitle = '', sub = '', subTipH
 	const valCls = isText ? 'kpi-val-text' : 'kpi-val';
 	const toneCls = tone ? ` ${esc(tone)}` : '';
 	const titleAttr = resolvedTitle ? ` title="${esc(resolvedTitle)}"` : '';
+	const lblInner = labelTipHtml ? `${esc(resolvedLabel)} ${labelTipHtml}` : esc(resolvedLabel);
 	const subRow = resolvedSub || subTipHtml ? `<div class="kpi-sub"><span class="kpi-sub-text" title="${esc(resolvedSub)}">${esc(resolvedSub)}</span>${subTipHtml}</div>` : '';
-	return `<div class="kpi-box"><div class="kpi-lbl">${esc(resolvedLabel)}</div><div class="${valCls}${toneCls}"${titleAttr}>${esc(resolvedVal)}</div>${subRow}</div>`;
+	return `<div class="kpi-box"><div class="kpi-lbl">${lblInner}</div><div class="${valCls}${toneCls}"${titleAttr}>${esc(resolvedVal)}</div>${subRow}</div>`;
+}
+export function kpiStrip(items, opts = {}) {
+	const base = opts.cols === 4 ? TW$1.kpiStrip4 : TW$1.kpiStrip;
+	return `<div class="${cx$1(base, opts.className)}"${opts.id ? ` id="${esc(opts.id)}"` : ''}>${(Array.isArray(items) ? items : []).filter(Boolean).join('')}</div>`;
+}
+export function kvRow({ label = '', labelHtml, labelMuted = false, value = '', valueHtml, num = false, bold = false, tone = '', className = '' }) {
+	const toneCls = tone === 'pos' ? TW$1.pos : tone === 'neg' ? TW$1.neg : tone === 'warn' ? TW$1.warn : tone === 'muted' ? TW$1.muted : '';
+	const valCls = cx$1(num && TW$1.num, bold && TW$1.bold, toneCls);
+	const lblPart = labelHtml !== void 0 ? labelHtml : `<span${labelMuted ? ` class="${TW$1.muted}"` : ''}>${esc(resolveText(label, ''))}</span>`;
+	const valPart = valueHtml !== void 0 ? valueHtml : `<span${valCls ? ` class="${valCls}"` : ''}>${esc(resolveText(value, ''))}</span>`;
+	return `<div class="${cx$1(TW$1.kvRow, className)}">${lblPart}${valPart}</div>`;
+}
+export function dataTable({ columns, rowsHtml, emptyHtml, tableClass = '', wrapClass = '', id = '' }) {
+	if (!rowsHtml && emptyHtml !== void 0) return emptyHtml;
+	const headCells = (Array.isArray(columns) ? columns : []).map((c) => {
+		const cls = cx$1(c.num && TW$1.num, c.className);
+		return `<th${cls ? ` class="${cls}"` : ''}>${esc(resolveText(c.label, ''))}</th>`;
+	}).join('');
+	const tblCls = tableClass ? tableClass.includes('data-table') ? tableClass : cx$1(TW$1.dataTable, tableClass) : TW$1.dataTable;
+	const idAttr = id ? ` id="${esc(id)}"` : '';
+	return `<div class="${cx$1(TW$1.dataTableWrap, wrapClass)}"><table class="${tblCls}"${idAttr}><thead><tr>${headCells}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+}
+export function modalFooter(leftHtml, rightHtml = '', { inline = true, split = false, divider = true, className = '' } = {}) {
+	const base = split ? cx$1(TW$1.modalBtnRow, TW$1.modalFooterSplit, divider && TW$1.dividerTop) : inline ? cx$1(TW$1.modalBtnRow, TW$1.modalFooterInline, divider && TW$1.dividerTop) : TW$1.modalFoot;
+	return `<div class="${cx$1(base, className)}">${leftHtml}${rightHtml}</div>`;
 }
 export function emptyState({ iconId = 'i-info', title = '', description = '', actionHtml = '', badgeHtml = '' } = {}) {
 	const resolvedTitle = resolveText(title, '');

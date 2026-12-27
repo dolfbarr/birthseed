@@ -30,13 +30,43 @@ import type {
 } from '../types/app.js';
 import type {
   BiographyExportResponse,
+  CountryListInput,
   DomainViewStore,
   ErrorLikeInput,
   JournalTrajectoryResponse,
 } from '../types/actions.js';
+import type { PropQuoteDraft } from '../types/app.js';
 import type { ResyncBundleDTO } from '../../../../sdk/ts/birthseed-wire.d.ts';
 import type { PanelViewData } from '../types/panels.js';
 import type { LifeAlbumData } from '../types/renderers.js';
+
+export function buildPropertyQuoteParams(
+  pq: Partial<PropQuoteDraft> | null | undefined,
+  lang: string,
+): Record<string, unknown> {
+  const draft: Partial<PropQuoteDraft> = pq || {};
+  return {
+    lang,
+    city_id: draft.cityId || '',
+    city_def_id: draft.cityDefId || '',
+    property_class: draft.propClass || 'residential',
+    property_tier: draft.propTier || 'apartment_1br',
+    rate_type: draft.rateType || 'fixed',
+    term_months: Number(draft.termMonths || 360),
+    use_mode: draft.useMode || 'primary',
+    joint_with_spouse: Boolean(draft.jointSpouse),
+    distressed: Boolean(draft.distressed),
+  };
+}
+
+export function normalizeCountryList(
+  raw: CountryListInput,
+  fallback?: readonly WorldCountryRowDTO[] | null,
+): readonly WorldCountryRowDTO[] {
+  if (Array.isArray(raw)) return raw;
+  if (raw && Array.isArray(raw.items)) return raw.items;
+  return Array.isArray(fallback) ? fallback : [];
+}
 
 const domainViews = (): DomainViewStore => state.domainViews as DomainViewStore;
 
@@ -194,18 +224,7 @@ export async function hydrateLifeSub(sub: string = state.lifeSub): Promise<void>
     const [hs, sanc, quote] = await Promise.all([
       safeRPC('query.housing', p),
       safeRPC('query.sanctuary', p),
-      safeRPC<Record<string, unknown>>('query.property_quote', {
-        lang: state.lang,
-        city_id: pq.cityId || '',
-        city_def_id: pq.cityDefId || '',
-        property_class: pq.propClass || 'residential',
-        property_tier: pq.propTier || 'apartment_1br',
-        rate_type: pq.rateType || 'fixed',
-        term_months: Number(pq.termMonths || 360),
-        use_mode: pq.useMode || 'primary',
-        joint_with_spouse: Boolean(pq.jointSpouse),
-        distressed: Boolean(pq.distressed),
-      }),
+      safeRPC<Record<string, unknown>>('query.property_quote', buildPropertyQuoteParams(pq, state.lang)),
     ]);
     views.housing = hs;
     views.sanctuary = sanc;

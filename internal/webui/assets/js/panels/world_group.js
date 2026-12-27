@@ -3,7 +3,7 @@ import { esc, formatMoney, formatRuPlural, renderSkeleton } from '../format.js';
 import { humanizeEnum, icon, t } from '../i18n_ui.js';
 import { bindWorldMapInteractions, buildWorldMapSVG } from '../render_viz.js';
 import { renderCapitalPanel } from '../render_capital.js';
-import { emptyState, segmentedControl } from '../ui_kit.js';
+import { dataTable, emptyState, kvRow, segmentedControl } from '../ui_kit.js';
 import { normalizeImportance, normalizeSentiment, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 import { openCityCompareModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal } from './world_modals.js';
 import { TW, btnClass, chronRowClass, cx, pillClass } from '../tw_classes.js';
@@ -164,10 +164,31 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			}
 		], visaFilter, 'data-atlas-visa-filter')}
           </div>
-          ${filteredList.length ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Визовый режим' : 'Visa Access')}</th><th class="${TW.num}">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</th><th class="${TW.num}">${esc(ru ? 'Индекс жизни' : 'CoL')}</th><th class="${TW.num}">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th class="${TW.num}">${esc(ru ? 'Безопасность' : 'Safety')}</th></tr></thead><tbody>${filteredList.slice(0, 100).map((c) => {
-			const effTax = c.effective_tax_pct !== void 0 && c.effective_tax_pct > 0 ? Number(c.effective_tax_pct) : Number(c.income_tax || 0) * 100;
-			const safetyVal = Number(c.safety_score || Math.round(c.stability || 0));
-			return `
+          ${dataTable({
+			columns: [
+				{ label: ru ? 'Страна' : 'Country' },
+				{ label: ru ? 'Визовый режим' : 'Visa Access' },
+				{
+					label: ru ? 'ВВП / душу' : 'GDP / cap',
+					num: true
+				},
+				{
+					label: ru ? 'Индекс жизни' : 'CoL',
+					num: true
+				},
+				{
+					label: ru ? 'Налог' : 'Eff. Tax',
+					num: true
+				},
+				{
+					label: ru ? 'Безопасность' : 'Safety',
+					num: true
+				}
+			],
+			rowsHtml: filteredList.slice(0, 100).map((c) => {
+				const effTax = c.effective_tax_pct !== void 0 && c.effective_tax_pct > 0 ? Number(c.effective_tax_pct) : Number(c.income_tax || 0) * 100;
+				const safetyVal = Number(c.safety_score || Math.round(c.stability || 0));
+				return `
             <tr data-pick-country="${esc(c.iso3)}" class="${cx(TW.uPointer, sel && sel.iso3 === c.iso3 && 'selected-row bg-selected-bg text-selected-fg')}">
               <td class="${TW.bold}">${esc(c.country_name || c.name)}</td>
               <td><span class="${pillClass({ tone: visaToneClass(c.visa_status) })}">${esc(stripTUIBrackets$1(c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></td>
@@ -176,10 +197,12 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
               <td class="${TW.num}">${effTax > 0 ? `${effTax.toFixed(1)}%` : '—'}</td>
               <td class="${TW.num}">${safetyVal}/100</td>
             </tr>`;
-		}).join('')}</tbody></table></div>` : emptyState({
-			iconId: 'i-globe',
-			title: ru ? 'Страны не найдены' : 'No Matching Countries',
-			description: ru ? 'Попробуйте изменить поисковый запрос или визовый фильтр.' : 'Try adjusting your search query or visa access filter.'
+			}).join(''),
+			emptyHtml: emptyState({
+				iconId: 'i-globe',
+				title: ru ? 'Страны не найдены' : 'No Matching Countries',
+				description: ru ? 'Попробуйте изменить поисковый запрос или визовый фильтр.' : 'Try adjusting your search query or visa access filter.'
+			})
 		})}
         </div>` : `<div class="${cx(TW.card, TW.worldAtlasMapCard)}">
           ${buildWorldMapSVG(list, ov === 'geo' ? 'stability' : ov, sel ? sel.iso3 : '', views.migration_arcs)}
@@ -238,11 +261,43 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
               <span class="${pillClass({ tone: visaToneClass(selVisaTxt) })}">${esc(selVisaTxt)}</span>
             </div>
             <div class="${TW.inspectorMetrics}">
-              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</span><span class="${cx(TW.num, TW.bold)}">${esc(fmtGDPPerCap(sel))}</span></div>
-              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Индекс стоимости жизни' : 'CoL Index')}</span><span class="${cx(TW.num, TW.bold)}">${sel.col_index ? Math.round(sel.col_index) : '—'}</span></div>
-              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${cx(TW.num, TW.bold)}">${selEffTax > 0 ? `${selEffTax.toFixed(1)}%` : '—'}</span></div>
-              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Медицина' : 'Healthcare')}</span><span class="${cx(TW.num, TW.bold, selHealth >= 75 && TW.pos)}">${selHealth > 0 ? `${selHealth}/100` : '—'}</span></div>
-              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Безопасность' : 'Safety')}</span><span class="${cx(TW.num, TW.bold, selSafety >= 75 && TW.pos)}">${selSafety}/100</span></div>
+              ${kvRow({
+			label: ru ? 'ВВП / душу' : 'GDP / cap',
+			value: fmtGDPPerCap(sel),
+			labelMuted: true,
+			num: true,
+			bold: true
+		})}
+              ${kvRow({
+			label: ru ? 'Индекс стоимости жизни' : 'CoL Index',
+			value: sel.col_index ? String(Math.round(sel.col_index)) : '—',
+			labelMuted: true,
+			num: true,
+			bold: true
+		})}
+              ${kvRow({
+			label: ru ? 'Эффективный налог' : 'Effective Tax',
+			value: selEffTax > 0 ? `${selEffTax.toFixed(1)}%` : '—',
+			labelMuted: true,
+			num: true,
+			bold: true
+		})}
+              ${kvRow({
+			label: ru ? 'Медицина' : 'Healthcare',
+			value: selHealth > 0 ? `${selHealth}/100` : '—',
+			labelMuted: true,
+			num: true,
+			bold: true,
+			tone: selHealth >= 75 ? 'pos' : ''
+		})}
+              ${kvRow({
+			label: ru ? 'Безопасность' : 'Safety',
+			value: `${selSafety}/100`,
+			labelMuted: true,
+			num: true,
+			bold: true,
+			tone: selSafety >= 75 ? 'pos' : ''
+		})}
             </div>
             <div class="${cx(TW.formStack, TW.dividerTop)}">
               ${age >= 12 ? `<button class="${btnClass({ variant: 'primary' })}" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>` : ''}

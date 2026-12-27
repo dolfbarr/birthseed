@@ -38,6 +38,7 @@ import {
   refreshBundle,
   resync,
   hydrateActiveTab,
+  buildPropertyQuoteParams,
 } from './hydration.js';
 import type { ActionPreviewLike } from '../types/app.js';
 import type {
@@ -242,21 +243,25 @@ export async function refreshEducationOptions(nextDraft: EduDraftUpdate = {}): P
 
 export async function refreshPropertyQuote(nextDraft: PropQuoteDraftUpdate = {}): Promise<void> {
   state.propQuoteDraft = { ...(state.propQuoteDraft || {}), ...nextDraft };
-  const pq = state.propQuoteDraft;
-  const quote = await safeRPC<Record<string, unknown>>('query.property_quote', {
-    lang: state.lang,
-    city_id: pq.cityId || '',
-    city_def_id: pq.cityDefId || '',
-    property_class: pq.propClass || 'residential',
-    property_tier: pq.propTier || 'apartment_1br',
-    rate_type: pq.rateType || 'fixed',
-    term_months: Number(pq.termMonths || 360),
-    use_mode: pq.useMode || 'primary',
-    joint_with_spouse: Boolean(pq.jointSpouse),
-    distressed: Boolean(pq.distressed),
-  });
+  const quote = await safeRPC<Record<string, unknown>>(
+    'query.property_quote',
+    buildPropertyQuoteParams(state.propQuoteDraft, state.lang),
+  );
   state.propQuoteData = quote;
   actionsBus.renderAll();
+}
+
+function syncInterruptOverlay(): void {
+  const intrs = (state.bundle && state.bundle.interrupts) || [];
+  renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
+  updateNotificationBadge();
+  const drawer = $('notif-drawer');
+  if (drawer && !drawer.classList.contains('hidden')) {
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      onOppAction: (act, oppId) => actionsBus.handleOpportunityAction(act, oppId),
+      onReopenDecision: reopenInterrupt,
+    });
+  }
 }
 
 export function minimizeInterrupt(): void {
@@ -265,29 +270,12 @@ export function minimizeInterrupt(): void {
   state.minimizedInterruptId = intrs[0].id || '__active__';
   const dlg = $('dlg-interrupt') as HTMLDialogElement | null;
   if (dlg && dlg.open) dlg.close();
-  renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
-  updateNotificationBadge();
-  const drawer = $('notif-drawer');
-  if (drawer && !drawer.classList.contains('hidden')) {
-    renderNotificationsDrawer(state.notifications, state.notifFilter, {
-      onOppAction: (act, oppId) => actionsBus.handleOpportunityAction(act, oppId),
-      onReopenDecision: reopenInterrupt,
-    });
-  }
+  syncInterruptOverlay();
 }
 
 export function reopenInterrupt(): void {
   state.minimizedInterruptId = '';
-  const intrs = (state.bundle && state.bundle.interrupts) || [];
-  renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
-  updateNotificationBadge();
-  const drawer = $('notif-drawer');
-  if (drawer && !drawer.classList.contains('hidden')) {
-    renderNotificationsDrawer(state.notifications, state.notifFilter, {
-      onOppAction: (act, oppId) => actionsBus.handleOpportunityAction(act, oppId),
-      onReopenDecision: reopenInterrupt,
-    });
-  }
+  syncInterruptOverlay();
 }
 
 let resolveInterruptInFlight = false;
@@ -455,6 +443,24 @@ export async function forkActive(name?: string): Promise<boolean> {
   }
 }
 
+export async function applyTimelineReset(
+  res: TimelineMutationResponse,
+  closeDialogId = '',
+): Promise<void> {
+  resetTimelineCaches();
+  state.headSeq = res.head_seq || 0;
+  state.timelineId = res.timeline_id || state.timelineId;
+  state.bundle = res.workstation ?? null;
+  markTabsDirty();
+  if (closeDialogId) {
+    const dlg = $(closeDialogId) as HTMLDialogElement | null;
+    if (dlg && dlg.open) dlg.close();
+  }
+  closeMainMenu();
+  await hydrateActiveTab();
+  actionsBus.renderAll({ forceCenter: true });
+}
+
 export async function createTimeline(): Promise<void> {
   const nameEl = $('new-name-input') as HTMLInputElement | null;
   const scEl = $('new-scenario-select') as HTMLSelectElement | null;
@@ -464,16 +470,7 @@ export async function createTimeline(): Promise<void> {
   try {
     stopAutoPlay(false);
     const res = await rpc<TimelineMutationResponse>('timeline.create', { name, launch });
-    resetTimelineCaches();
-    state.headSeq = res.head_seq || 0;
-    state.timelineId = res.timeline_id || state.timelineId;
-    state.bundle = res.workstation ?? null;
-    markTabsDirty();
-    const dlg = $('dlg-timelines') as HTMLDialogElement | null;
-    if (dlg && dlg.open) dlg.close();
-    closeMainMenu();
-    await hydrateActiveTab();
-    actionsBus.renderAll({ forceCenter: true });
+    await applyTimelineReset(res, 'dlg-timelines');
   } catch (e: unknown) {
     showToast(formatRPCError(e as ErrorLikeInput, state.lang), true);
   }
@@ -499,14 +496,7 @@ export async function startDemoPreset(presetSlug: string): Promise<void> {
       name: cfg.label,
       launch: { mode: cfg.mode, quick_start_preset: cfg.quick_start_preset },
     });
-    resetTimelineCaches();
-    state.headSeq = res.head_seq || 0;
-    state.timelineId = res.timeline_id || state.timelineId;
-    state.bundle = res.workstation ?? null;
-    markTabsDirty();
-    closeMainMenu();
-    await hydrateActiveTab();
-    actionsBus.renderAll({ forceCenter: true });
+    await applyTimelineReset(res);
   } catch (e: unknown) {
     showToast(formatRPCError(e as ErrorLikeInput, state.lang), true);
   }
@@ -524,16 +514,7 @@ export async function startChallenge(code = ''): Promise<boolean> {
   try {
     stopAutoPlay(false);
     const res = await rpc<TimelineMutationResponse>('challenge.start', code ? { code } : {});
-    resetTimelineCaches();
-    state.headSeq = res.head_seq || 0;
-    state.timelineId = res.timeline_id || state.timelineId;
-    state.bundle = res.workstation ?? null;
-    markTabsDirty();
-    const dlg = $('dlg-timelines') as HTMLDialogElement | null;
-    if (dlg && dlg.open) dlg.close();
-    closeMainMenu();
-    await hydrateActiveTab();
-    actionsBus.renderAll({ forceCenter: true });
+    await applyTimelineReset(res, 'dlg-timelines');
     return true;
   } catch (e: unknown) {
     const msg = formatRPCError(e as ErrorLikeInput, state.lang);
@@ -552,43 +533,60 @@ export function applyContentFilterUI(): void {
   }
 }
 
+const VALID_PRICE_BASES = ['nominal', 'real_2026', 'ppp_2026'];
+
+export function applySessionPrefsToState(
+  prefs: Partial<SessionPrefsDTO>,
+  opts: { isBootstrap?: boolean } = {},
+): void {
+  const isBoot = Boolean(opts.isBootstrap);
+  state.lang = prefs.lang || (isBoot ? state.languages[0] || 'en' : state.lang);
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = state.lang;
+  }
+  if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
+    window.birthseedDesktop.setLang(state.lang as 'en' | 'ru');
+  }
+  state.displayCurrency = prefs.display_currency || (isBoot ? 'local' : state.displayCurrency);
+  const prefBasis = prefs.display_price_basis || '';
+  if (prefBasis && VALID_PRICE_BASES.includes(prefBasis)) {
+    state.displayPriceBasis = prefBasis;
+  } else if (isBoot) {
+    state.displayPriceBasis = 'nominal';
+  }
+  state.units = prefs.units || (isBoot ? 'metric' : state.units);
+  state.contentFilter = prefs.content_filter || (isBoot ? 'standard' : state.contentFilter || 'standard');
+  if (typeof prefs.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = prefs.leave_out_frightening_scenes;
+  if (typeof prefs.pause_and_reflect === 'boolean') state.pauseAndReflect = prefs.pause_and_reflect;
+  if (typeof prefs.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = prefs.hide_decision_cards_auto;
+  if (typeof prefs.break_reminder_minutes === 'number') state.breakReminderMinutes = prefs.break_reminder_minutes;
+  if (typeof prefs.tutorial_completed === 'boolean') state.tutorialCompleted = prefs.tutorial_completed;
+  if (typeof prefs.tutorial_hints_enabled === 'boolean') {
+    state.tutorialHintsEnabled = prefs.tutorial_hints_enabled;
+  } else if (isBoot) {
+    state.tutorialHintsEnabled = false;
+  }
+  if (prefs.auto_invest_mode) state.autoInvestMode = prefs.auto_invest_mode;
+  if (prefs.auto_invest_basis) state.autoInvestBasis = prefs.auto_invest_basis;
+  if (prefs.auto_invest_pct) state.autoInvestPct = prefs.auto_invest_pct;
+  if (prefs.auto_invest_reserve_months) state.autoInvestReserveMonths = prefs.auto_invest_reserve_months;
+  if (prefs.default_cadence) state.defaultCadence = prefs.default_cadence;
+  if (prefs.storyteller_preset) state.storytellerPreset = prefs.storyteller_preset;
+  if (prefs.pronoun_policy) state.pronounPolicy = prefs.pronoun_policy;
+  if (prefs.autopilot_preset) state.autopilotPreset = prefs.autopilot_preset;
+  if (prefs.autopilot_milestones && typeof prefs.autopilot_milestones === 'object') {
+    state.autopilotMilestones = { ...state.autopilotMilestones, ...prefs.autopilot_milestones };
+  }
+  if (prefs.default_play_speed) state.playSpeed = prefs.default_play_speed;
+  else if (isBoot) state.playSpeed = 1;
+  if (prefs.font_scale) applyFontScale(prefs.font_scale);
+}
+
 export async function savePrefs(next: Record<string, unknown>): Promise<boolean> {
   try {
     const prevLang = state.lang;
     const prefs = await rpc<Partial<SessionPrefsDTO>>('session.set_prefs', next);
-    state.lang = prefs.lang || state.lang;
-    if (typeof document !== 'undefined' && document.documentElement) {
-      document.documentElement.lang = state.lang;
-    }
-    if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
-      window.birthseedDesktop.setLang(state.lang as 'en' | 'ru');
-    }
-    state.displayCurrency = prefs.display_currency || state.displayCurrency;
-    const validBases = ['nominal', 'real_2026', 'ppp_2026'];
-    if (prefs.display_price_basis && validBases.includes(prefs.display_price_basis)) {
-      state.displayPriceBasis = prefs.display_price_basis;
-    }
-    state.units = prefs.units || state.units;
-    state.contentFilter = prefs.content_filter || state.contentFilter || 'standard';
-    if (typeof prefs.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = prefs.leave_out_frightening_scenes;
-    if (typeof prefs.pause_and_reflect === 'boolean') state.pauseAndReflect = prefs.pause_and_reflect;
-    if (prefs.auto_invest_mode) state.autoInvestMode = prefs.auto_invest_mode;
-    if (prefs.auto_invest_basis) state.autoInvestBasis = prefs.auto_invest_basis;
-    if (prefs.auto_invest_pct) state.autoInvestPct = prefs.auto_invest_pct;
-    if (prefs.auto_invest_reserve_months) state.autoInvestReserveMonths = prefs.auto_invest_reserve_months;
-    if (prefs.default_cadence) state.defaultCadence = prefs.default_cadence;
-    if (prefs.storyteller_preset) state.storytellerPreset = prefs.storyteller_preset;
-    if (prefs.pronoun_policy) state.pronounPolicy = prefs.pronoun_policy;
-    if (prefs.autopilot_preset) state.autopilotPreset = prefs.autopilot_preset;
-    if (prefs.autopilot_milestones && typeof prefs.autopilot_milestones === 'object') {
-      state.autopilotMilestones = { ...state.autopilotMilestones, ...prefs.autopilot_milestones };
-    }
-    if (typeof prefs.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = prefs.hide_decision_cards_auto;
-    if (prefs.default_play_speed) state.playSpeed = prefs.default_play_speed;
-    if (prefs.break_reminder_minutes !== undefined) state.breakReminderMinutes = prefs.break_reminder_minutes;
-    if (prefs.font_scale) applyFontScale(prefs.font_scale);
-    if (typeof prefs.tutorial_completed === 'boolean') state.tutorialCompleted = prefs.tutorial_completed;
-    if (typeof prefs.tutorial_hints_enabled === 'boolean') state.tutorialHintsEnabled = prefs.tutorial_hints_enabled;
+    applySessionPrefsToState(prefs);
     if (typeof prefs.audio_enabled === 'boolean') state.audioEnabled = prefs.audio_enabled;
     if (typeof prefs.master_volume === 'number') state.masterVolume = prefs.master_volume;
     if (typeof prefs.music_volume === 'number') state.musicVolume = prefs.music_volume;

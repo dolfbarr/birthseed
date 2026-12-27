@@ -1,8 +1,8 @@
 import { state } from '../state.js';
 import { esc } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
-import { ensureModalDialog, infoPopover, resolveText, submitModalCommand } from '../ui_kit.js';
-import { TW, btnClass, cx } from '../tw_classes.js';
+import { ensureModalDialog, infoPopover, lookupAvailability, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/profile_shared.ts
 var GOAL_METRIC_SPECS = [
 	{
@@ -305,23 +305,48 @@ export function getAvailabilityMap(extra = {}) {
 	if (extBundle && extBundle.actions) return extBundle.actions;
 	return null;
 }
-function lookupHubEntry(cmd, availMap) {
-	if (!cmd || !availMap) return null;
-	if (availMap instanceof Map) return availMap.get(cmd) || null;
-	if (Array.isArray(availMap)) return availMap.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;
-	if (typeof availMap === 'object') {
-		const obj = availMap;
-		if (Array.isArray(obj.items)) return obj.items.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;
-		return obj[cmd] || null;
-	}
-	return null;
-}
 export function isExplicitlyAvailable(cmd, availMap) {
-	const entry = lookupHubEntry(cmd, availMap);
+	const entry = lookupAvailability(cmd, availMap);
 	if (!entry) return false;
 	if (typeof entry === 'boolean') return entry;
 	if (typeof entry === 'string') return entry === 'available' || entry === 'ready';
 	return entry.available === true || entry.status === 'available' || entry.status === 'ready';
+}
+export function resolveProfilePanelBase(idData, subsData, extra = {}) {
+	const langStr = String(extra.lang || state.lang || 'en');
+	const ru = langStr === 'ru';
+	const idMeta = idData && idData.meta || {};
+	const ov = state.bundle && state.bundle.overview || {};
+	return {
+		langStr,
+		ru,
+		idMeta,
+		ov,
+		age: Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0),
+		subs: subsData && Array.isArray(subsData.items) ? subsData.items : []
+	};
+}
+export function renderActiveSubscriptionRows(plans, ru) {
+	return plans.map((p) => `
+        <div class="${TW.kvRow}">
+          <span class="${TW.bold}">${esc(resolveText(p.name, ''))}</span>
+          <span class="${TW.footerBtnGroup}">
+            <span class="${pillClass({ extra: TW.num })}">${esc(resolveText(p.upkeep, ''))}</span>
+            <button class="${btnClass({ card: true })}" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
+          </span>
+        </div>`).join('');
+}
+export function bindSubscriptionActions(wrap, onApply) {
+	wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) });
+		});
+	});
+	wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('buy_item', { item_def_id: btn.dataset.buySub });
+		});
+	});
 }
 export function canMountInteractiveDialog(id) {
 	if (typeof document === 'undefined') return false;
@@ -393,10 +418,7 @@ export function openSingleSelectModal({ id, title, label, options, current, conf
         ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
       </select>
     </label>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${esc(id)}-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
-    </div>`;
+    ${modalFooter(`<button class="${btnClass()}" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="${esc(id)}-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>`)}`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const okBtn = body.querySelector(`#${id}-confirm`);
 	const errEl = body.querySelector(`#${id}-error`);

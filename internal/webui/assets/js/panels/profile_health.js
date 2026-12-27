@@ -1,9 +1,9 @@
 import { $, state } from '../state.js';
 import { esc, formatMoney, renderSkeleton } from '../format.js';
 import { icon, t } from '../i18n_ui.js';
-import { emptyState, gatedActionButton, infoPopover, lockedAction, resolveText, submitModalCommand } from '../ui_kit.js';
+import { card, emptyState, gatedActionButton, infoPopover, kpi, kpiStrip, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
-import { GOAL_METRIC_SPECS, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, isMedicalSubscription, normalizeRoutineScore, routineTierLabels } from './profile_shared.js';
+import { GOAL_METRIC_SPECS, bindSubscriptionActions, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, isMedicalSubscription, normalizeRoutineScore, renderActiveSubscriptionRows, resolveProfilePanelBase, routineTierLabels } from './profile_shared.js';
 // internal/webui/src/panels/profile_health.ts
 export function openCustomGoalModal(onApply, lang = state.lang) {
 	const dlg = $('dlg-custom-goal');
@@ -34,7 +34,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
     <label class="${TW.fieldLabel}" for="modal-goal-target"><span id="modal-goal-target-lbl">${esc(ru ? `Целевое значение · ${unitForSpec(firstSpec)}` : `Target Value · ${unitForSpec(firstSpec)}`)}</span>
       <input id="modal-goal-target" class="${TW.textInput}" type="number" min="${firstSpec.min}" max="${firstSpec.max}" value="${firstSpec.def}" placeholder="${esc(ru ? firstSpec.phRu : firstSpec.phEn)}">
     </label>
-    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footBtnsHTML}</div>`}`;
+    ${foot ? '' : modalFooter(footBtnsHTML, '')}`;
 	if (foot) foot.innerHTML = footBtnsHTML;
 	const footScope = foot || body;
 	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -94,10 +94,7 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
         <option value="95" ${curDiet === 95 ? 'selected' : ''}>${esc(ru ? 'Строгий ЗОЖ (95/100)' : 'Optimal Nutrition (95/100)')}</option>
       </select>
     </label>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-routine-habits" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-save-routine-habits" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить режим' : 'Save Routine')}</button>
-    </div>`;
+    ${modalFooter(`<button class="${btnClass()}" data-close="dlg-routine-habits" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-save-routine-habits" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить режим' : 'Save Routine')}</button>`)}`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const saveBtn = body.querySelector('#btn-save-routine-habits');
 	const errEl = body.querySelector('#routine-habits-error');
@@ -118,23 +115,18 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
 }
 export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 	if (!wrap) return;
-	const langStr = String(extra.lang || state.lang || 'en');
-	const ru = langStr === 'ru';
 	if (!idData && !subsData) {
 		wrap.innerHTML = renderSkeleton('cards');
 		return;
 	}
-	const idMeta = idData && idData.meta || {};
-	const ov = state.bundle && state.bundle.overview || {};
+	const { langStr, ru, idMeta, ov, age, subs } = resolveProfilePanelBase(idData, subsData, extra);
 	const vs = state.bundle && state.bundle.vital_status || {};
 	const availMap = getAvailabilityMap(extra);
-	const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
 	const hp = Math.round(Number(ov.health ?? idMeta.health ?? 85));
 	const bioAge = Number(vs.bio_age ?? idMeta.biological_age ?? age ?? 0);
 	const bioDelta = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
 	const bioCls = bioDelta <= 0 ? TW.pos : bioDelta >= 4 ? TW.neg : TW.warn;
 	const habits = Array.isArray(idMeta.habits) ? idMeta.habits : [];
-	const subs = subsData && Array.isArray(subsData.items) ? subsData.items : [];
 	const activeMedicalPlans = subs.filter((s) => s.group === 'active' && isMedicalSubscription(s));
 	const catMedicalPlans = subs.filter((s) => s.group === 'catalog' && isMedicalSubscription(s) && !s.owned);
 	const hcRegime = resolveText(subsData && subsData.meta && subsData.meta.healthcare_regime || '', ru ? 'Стандарт' : 'Standard');
@@ -280,14 +272,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		})
 	].filter(Boolean);
 	const insuranceBodyHTML = age < 18 ? `<p class="${cx(TW.muted, TW.smallNote)}" id="health-insurance-minor-note">${esc(ru ? 'Покрывается семейной / государственной медициной до 18 лет.' : 'Covered under family or public healthcare until age 18.')}</p>` : `
-      ${activeMedicalPlans.map((p) => `
-        <div class="${TW.kvRow}">
-          <span class="${TW.bold}">${esc(resolveText(p.name, ''))}</span>
-          <span class="${TW.footerBtnGroup}">
-            <span class="${pillClass({ extra: TW.num })}">${esc(resolveText(p.upkeep, ''))}</span>
-            <button class="${btnClass({ card: true })}" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
-          </span>
-        </div>`).join('') || emptyState({
+      ${renderActiveSubscriptionRows(activeMedicalPlans, ru) || emptyState({
 		iconId: 'i-stethoscope',
 		title: ru ? 'Дополнительных частных планов нет' : 'No Active Private Health Plans',
 		description: ru ? 'Оформите дополнительную медицинскую страховку ниже при необходимости.' : 'Enroll in supplemental medical coverage below if needed.'
@@ -349,11 +334,10 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 	const hpPillTone = hp >= 75 ? 'pos' : hp >= 50 ? 'warn' : 'crit';
 	wrap.innerHTML = `
     <div class="${TW.cardGrid2}" id="health-clinical-panel">
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('stethoscope', TW.icoXs)} ${esc(ru ? 'Клинический статус и биовозраст' : 'Clinical Status & Bio-Age Delta')}</strong>
-          <span class="${pillClass({ tone: hpPillTone })}">${esc(hpStatusLabel)} · ${hp}/100</span>
-        </div>
+      ${card({
+		title: `${icon('stethoscope', TW.icoXs)} ${esc(ru ? 'Клинический статус и биовозраст' : 'Clinical Status & Bio-Age Delta')}`,
+		badgeHtml: `<span class="${pillClass({ tone: hpPillTone })}">${esc(hpStatusLabel)} · ${hp}/100</span>`,
+		bodyHtml: `
         <div class="${TW.subCard}">
           <div class="${TW.kvRow}">
             <div>
@@ -361,34 +345,44 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
               <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Отражает накопленный эффект сна, фитнеса, стресса и профилактики.' : 'Driven by fitness, sleep recovery, preventive care, and chronic stress load.')}</div>
             </div>
             ${infoPopover({
-		label: ru ? 'Биологический возраст' : 'Effective Bio-Age',
-		what: ru ? 'Разница между фактическим возрастом и состоянием организма.' : 'Gap between chronological age and physiological wear.',
-		formula: ru ? 'Фактический возраст + хронический стресс + вредные привычки − фитнес и терапия.' : 'Chronological age − fitness & biotech longevity + stress & habit wear.',
-		improve: ru ? 'Улучшайте сон и питание, проходите скрининги и держите стресс ниже 55.' : 'Improve sleep/diet habits, schedule screenings, and avoid chronic burnout.'
-	})}
+			label: ru ? 'Биологический возраст' : 'Effective Bio-Age',
+			what: ru ? 'Разница между фактическим возрастом и состоянием организма.' : 'Gap between chronological age and physiological wear.',
+			formula: ru ? 'Фактический возраст + хронический стресс + вредные привычки − фитнес и терапия.' : 'Chronological age − fitness & biotech longevity + stress & habit wear.',
+			improve: ru ? 'Улучшайте сон и питание, проходите скрининги и держите стресс ниже 55.' : 'Improve sleep/diet habits, schedule screenings, and avoid chronic burnout.'
+		})}
           </div>
         </div>
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.health'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${hp}/100</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Стресс' : 'Stress')}</div><div class="${TW.kpiVal}">${Math.round(Number(ov.stress ?? idMeta.stress ?? 20))}/100</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Режим медицины' : 'Health System')}</div><div class="${TW.kpiValText}">${esc(hcRegime)}</div></div>
-        </div>
-      </div>
+        ${kpiStrip([
+			kpi({
+				label: t('top.health'),
+				value: `${hp}/100`,
+				tone: 'pos'
+			}),
+			kpi({
+				label: ru ? 'Стресс' : 'Stress',
+				value: `${Math.round(Number(ov.stress ?? idMeta.stress ?? 20))}/100`
+			}),
+			kpi({
+				label: ru ? 'Режим медицины' : 'Health System',
+				value: hcRegime,
+				isText: true
+			})
+		])}`
+	})}
 
-      <div class="card" id="health-insurance-card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('shield', TW.icoXs)} ${esc(ru ? 'Медицинская страховка и планы' : 'Health Insurance & Plans')}</strong>
-          ${age >= 18 ? `<span class="${pillClass()}">${activeMedicalPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>` : ''}
-        </div>
-        ${insuranceBodyHTML}
-      </div>
+      ${card({
+		id: 'health-insurance-card',
+		title: `${icon('shield', TW.icoXs)} ${esc(ru ? 'Медицинская страховка и планы' : 'Health Insurance & Plans')}`,
+		badgeHtml: age >= 18 ? `<span class="${pillClass()}">${activeMedicalPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>` : '',
+		bodyHtml: insuranceBodyHTML
+	})}
     </div>
 
-    <div class="card" id="clinical-checkups-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Клинические обследования, скрининги и режим' : 'Clinical Checkups, Screenings & Routine')}</strong>
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Профилактика, диагностика и уход' : 'Preventive & clinical interventions')}</span>
-      </div>
+    ${card({
+		id: 'clinical-checkups-card',
+		title: esc(ru ? 'Клинические обследования, скрининги и режим' : 'Clinical Checkups, Screenings & Routine'),
+		badgeHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Профилактика, диагностика и уход' : 'Preventive & clinical interventions')}</span>`,
+		bodyHtml: `
       ${clinicalButtons.length ? `<div class="${TW.actionRow}">${clinicalButtons.join('')}</div>` : ''}
       <div class="${cx(TW.kvRow, TW.dividerTop)}" id="health-routine-summary">
         <div class="${TW.chipRow}">
@@ -396,8 +390,8 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
           <span class="${pillClass()}">${esc(ru ? `Питание: ${dietLabel}` : `Diet: ${dietLabel}`)}</span>
         </div>
         <button id="btn-open-routine-habits" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Изменить режим' : 'Edit Routine')}</button>
-      </div>
-    </div>
+      </div>`
+	})}
 
     ${mentalAndHabitsHTML}`;
 	wrap.querySelectorAll('[data-health-cmd]').forEach((btn) => {
@@ -450,14 +444,5 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 			});
 		});
 	});
-	wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (onApply) onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) });
-		});
-	});
-	wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (onApply) onApply('buy_item', { item_def_id: btn.dataset.buySub });
-		});
-	});
+	bindSubscriptionActions(wrap, onApply);
 }

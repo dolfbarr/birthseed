@@ -14,6 +14,10 @@ import {
   infoPopover,
   submitModalCommand,
   renderPreviewSummaryHTML,
+  kpi,
+  card,
+  dataTable,
+  modalFooter,
 } from '../ui_kit.js';
 import { resolveCountryName } from './center_shared.js';
 import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
@@ -98,7 +102,7 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
         <strong id="trade-est-cost" class="${TW.num}">${esc(formatMoney(m.price))}</strong>
       </div>
       <div id="trade-preview-box" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт эффекта сделки…' : 'Calculating order preview…')}</div>
-      ${useModal && modalFoot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footerHTML}</div>`}
+      ${useModal && modalFoot ? '' : modalFooter(footerHTML, '')}
     </div>
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Продажа позиции' : 'Sell Position')}</div>
@@ -225,7 +229,7 @@ export function openAutoInvestModal(onApply: PanelApplyFn): void {
           </select>
         </label>
       </div>
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${aiFootHTML}</div>`}
+      ${foot ? '' : modalFooter(aiFootHTML, '')}
     </div>`;
   if (foot) foot.innerHTML = aiFootHTML;
   const footScope: HTMLElement = foot || body;
@@ -282,11 +286,12 @@ export function renderFullMarkets(
   const hasDebt = vis.show_total_debt !== false && Number((debtRes && (debtRes.minor_units || debtRes.minor)) || 0) > 0;
   const sum = $('portfolio-summary');
   if (sum) {
-    sum.innerHTML = `
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.networth'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(pfRec.net_worth_reserve as MoneyLike | null | undefined))}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('money.cash'))}</div><div class="${TW.kpiVal}">${esc(formatMoney(pfRec.total_cash_reserve as MoneyLike | null | undefined))}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('money.portfolio'))}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMoney(pfRec.total_equity_value as MoneyLike | null | undefined))}</div></div>
-      ${hasDebt ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('money.debt'))}</div><div class="${cx(TW.kpiVal, TW.warn)}">${esc(formatMoney(pfRec.total_debt_reserve as MoneyLike | null | undefined))}</div></div>` : ''}`;
+    sum.innerHTML = [
+      kpi({ label: t('top.networth'), value: formatMoney(pfRec.net_worth_reserve as MoneyLike | null | undefined), tone: 'pos' }),
+      kpi({ label: t('money.cash'), value: formatMoney(pfRec.total_cash_reserve as MoneyLike | null | undefined) }),
+      kpi({ label: t('money.portfolio'), value: formatMoney(pfRec.total_equity_value as MoneyLike | null | undefined), tone: TW.accent }),
+      hasDebt ? kpi({ label: t('money.debt'), value: formatMoney(pfRec.total_debt_reserve as MoneyLike | null | undefined), tone: 'warn' }) : '',
+    ].filter(Boolean).join('');
   }
   renderTradeTicket(onApply);
   const tbl = $('markets-full-table');
@@ -370,9 +375,9 @@ export function renderFullMarkets(
     }).join('');
     tbl.innerHTML = `
       ${autoInvestHTML}
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(ru ? 'Биржевой терминал · Акции и ETF' : 'Exchange Terminal · Equities & ETFs')}</strong>
+      ${card({
+        title: esc(ru ? 'Биржевой терминал · Акции и ETF' : 'Exchange Terminal · Equities & ETFs'),
+        actionsHtml: `
           <div class="${TW.formRow}">
             <select id="markets-sector-filter" class="${TW.compactSelect}" data-filter-control="true" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
               <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
@@ -384,10 +389,21 @@ export function renderFullMarkets(
               <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
             </select>
             ${age >= 18 && hasAnyHeld ? `<button id="btn-sell-all-assets" class="${btnClass({ variant: 'danger' })}" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
-          </div>
-        </div>
-        ${rows ? `<div class="${TW.dataTableWrap}"><table class="data-table mkt-table"><thead><tr><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th class="${TW.num}">${esc(ru ? 'Цена' : 'Price')}</th><th class="${TW.num}">1M %</th><th>${esc(ru ? 'Тренд' : 'Trend')}</th><th class="${TW.num}">${esc(ru ? 'Шт.' : 'Qty')}</th><th>${esc(ru ? 'Сделка' : 'Trade')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({ iconId: 'i-chart', title: ru ? 'Нет доступных инструментов' : 'No Market Instruments', description: ru ? 'По выбранному фильтру инструменты не найдены.' : 'No instruments match the selected filter.' })}
-      </div>`;
+          </div>`,
+        bodyHtml: dataTable({
+          columns: [
+            { label: ru ? 'Инструмент' : 'Instrument' },
+            { label: ru ? 'Цена' : 'Price', num: true },
+            { label: '1M %', num: true },
+            { label: ru ? 'Тренд' : 'Trend' },
+            { label: ru ? 'Шт.' : 'Qty', num: true },
+            { label: ru ? 'Сделка' : 'Trade' },
+          ],
+          rowsHtml: rows,
+          tableClass: 'data-table mkt-table',
+          emptyHtml: emptyState({ iconId: 'i-chart', title: ru ? 'Нет доступных инструментов' : 'No Market Instruments', description: ru ? 'По выбранному фильтру инструменты не найдены.' : 'No instruments match the selected filter.' }),
+        }),
+      })}`;
     const openAIBtn = tbl.querySelector('#btn-open-auto-invest');
     if (openAIBtn) {
       openAIBtn.addEventListener('click', () => openAutoInvestModal(onApply));

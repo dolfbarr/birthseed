@@ -3,11 +3,9 @@
 import { state } from '../state.js';
 import { esc } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
-import { ensureModalDialog, infoPopover, resolveText, submitModalCommand } from '../ui_kit.js';
-import { TW, cx, btnClass } from '../tw_classes.js';
+import { ensureModalDialog, infoPopover, lookupAvailability, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
+import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import type {
-  AvailabilityEntry,
-  AvailabilityEntryObject,
   AvailabilityMap,
   LocalizedValue,
   WebUIState,
@@ -18,6 +16,9 @@ import type {
   DialogHost,
   GoalMetricSpec,
   HobbyItemLike,
+  PanelApplyFn,
+  PanelRecord,
+  PanelViewData,
   PopularHobbySpec,
   ProfileExtraOptions,
   RoutineTierSummary,
@@ -114,32 +115,59 @@ export function getAvailabilityMap(extra: ProfileExtraOptions = {}): Availabilit
   return null;
 }
 
-function lookupHubEntry(cmd: string, availMap: AvailabilityMap): AvailabilityEntry {
-  if (!cmd || !availMap) return null;
-  if (availMap instanceof Map) return availMap.get(cmd) || null;
-  if (Array.isArray(availMap)) {
-    return (availMap as readonly AvailabilityEntryObject[]).find(
-      (it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd),
-    ) || null;
-  }
-  if (typeof availMap === 'object') {
-    const obj = availMap as { items?: readonly AvailabilityEntryObject[] } & Record<string, AvailabilityEntry>;
-    if (Array.isArray(obj.items)) {
-      return obj.items.find(
-        (it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd),
-      ) || null;
-    }
-    return obj[cmd] || null;
-  }
-  return null;
-}
-
 export function isExplicitlyAvailable(cmd: string, availMap: AvailabilityMap): boolean {
-  const entry = lookupHubEntry(cmd, availMap);
+  const entry = lookupAvailability(cmd, availMap);
   if (!entry) return false;
   if (typeof entry === 'boolean') return entry;
   if (typeof entry === 'string') return entry === 'available' || entry === 'ready';
   return entry.available === true || entry.status === 'available' || entry.status === 'ready';
+}
+
+export interface ProfilePanelBase {
+  langStr: string;
+  ru: boolean;
+  idMeta: PanelRecord;
+  ov: PanelRecord;
+  age: number;
+  subs: PanelRecord[];
+}
+
+export function resolveProfilePanelBase(
+  idData: PanelViewData | null | undefined,
+  subsData: PanelViewData | null | undefined,
+  extra: ProfileExtraOptions = {},
+): ProfilePanelBase {
+  const langStr = String(extra.lang || state.lang || 'en');
+  const ru = langStr === 'ru';
+  const idMeta = ((idData && idData.meta) || {}) as PanelRecord;
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
+  const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+  const subs = (subsData && Array.isArray(subsData.items) ? subsData.items : []) as PanelRecord[];
+  return { langStr, ru, idMeta, ov, age, subs };
+}
+
+export function renderActiveSubscriptionRows(plans: readonly PanelRecord[], ru: boolean): string {
+  return plans.map((p) => `
+        <div class="${TW.kvRow}">
+          <span class="${TW.bold}">${esc(resolveText(p.name, ''))}</span>
+          <span class="${TW.footerBtnGroup}">
+            <span class="${pillClass({ extra: TW.num })}">${esc(resolveText(p.upkeep, ''))}</span>
+            <button class="${btnClass({ card: true })}" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
+          </span>
+        </div>`).join('');
+}
+
+export function bindSubscriptionActions(wrap: HTMLElement, onApply: PanelApplyFn): void {
+  wrap.querySelectorAll<HTMLElement>('[data-cancel-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) void onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) });
+    });
+  });
+  wrap.querySelectorAll<HTMLElement>('[data-buy-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) void onApply('buy_item', { item_def_id: btn.dataset.buySub });
+    });
+  });
 }
 
 export function canMountInteractiveDialog(id: string): boolean {
@@ -254,10 +282,10 @@ export function openSingleSelectModal({
         ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
       </select>
     </label>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${esc(id)}-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>
-    </div>`;
+    ${modalFooter(
+      `<button class="${btnClass()}" data-close="${esc(id)}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`,
+      `<button id="${esc(id)}-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>`,
+    )}`;
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const okBtn = body.querySelector<HTMLButtonElement>(`#${id}-confirm`);
   const errEl = body.querySelector<HTMLElement>(`#${id}-error`);

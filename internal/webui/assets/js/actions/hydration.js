@@ -5,6 +5,26 @@ import { buildPrintableLifeAlbumHTML } from '../render_viz.js';
 import { isPanelUnlocked, markPanelsSeen, refreshAutopilotStatus } from './visibility_playback.js';
 import { actionsBus, registerActions } from './bus.js';
 // internal/webui/src/actions/hydration.ts
+export function buildPropertyQuoteParams(pq, lang) {
+	const draft = pq || {};
+	return {
+		lang,
+		city_id: draft.cityId || '',
+		city_def_id: draft.cityDefId || '',
+		property_class: draft.propClass || 'residential',
+		property_tier: draft.propTier || 'apartment_1br',
+		rate_type: draft.rateType || 'fixed',
+		term_months: Number(draft.termMonths || 360),
+		use_mode: draft.useMode || 'primary',
+		joint_with_spouse: Boolean(draft.jointSpouse),
+		distressed: Boolean(draft.distressed)
+	};
+}
+export function normalizeCountryList(raw, fallback) {
+	if (Array.isArray(raw)) return raw;
+	if (raw && Array.isArray(raw.items)) return raw.items;
+	return Array.isArray(fallback) ? fallback : [];
+}
 var domainViews = () => state.domainViews;
 export async function safeRPC(method, params) {
 	try {
@@ -140,18 +160,7 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
 		const [hs, sanc, quote] = await Promise.all([
 			safeRPC('query.housing', p),
 			safeRPC('query.sanctuary', p),
-			safeRPC('query.property_quote', {
-				lang: state.lang,
-				city_id: pq.cityId || '',
-				city_def_id: pq.cityDefId || '',
-				property_class: pq.propClass || 'residential',
-				property_tier: pq.propTier || 'apartment_1br',
-				rate_type: pq.rateType || 'fixed',
-				term_months: Number(pq.termMonths || 360),
-				use_mode: pq.useMode || 'primary',
-				joint_with_spouse: Boolean(pq.jointSpouse),
-				distressed: Boolean(pq.distressed)
-			})
+			safeRPC('query.property_quote', buildPropertyQuoteParams(pq, state.lang))
 		]);
 		views.housing = hs;
 		views.sanctuary = sanc;

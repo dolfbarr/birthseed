@@ -6,6 +6,7 @@ import { humanizeEnum } from '../i18n_ui.js';
 import {
   confirmDialog,
   lockedAction,
+  modalFooter,
   resolveText,
   submitModalCommand,
 } from '../ui_kit.js';
@@ -85,7 +86,7 @@ export function openCareerToolsModal(
               ${!o.eligible && o.error_text ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(o.error_text)}</div>` : ''}
             </button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${hustleFootHTML}</div>`}
+        ${foot ? '' : modalFooter(hustleFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = hustleFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
@@ -149,7 +150,7 @@ export function openCareerToolsModal(
               <div class="${cx(TW.muted, TW.smallNote)}">${esc(desc)}</div>
             </button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${trackFootHTML}</div>`}
+        ${foot ? '' : modalFooter(trackFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = trackFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
@@ -186,7 +187,7 @@ export function openCareerToolsModal(
         <div class="${TW.actionRow}">
           ${policies.map((pol) => `<button class="${btnClass({ activeToggle: Boolean(pol.current) })}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+        ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
       </div>`;
     if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
@@ -257,7 +258,7 @@ export function openCareerToolsModal(
             ${fc ? `<button class="${btnClass({ card: true })}" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
           </div>
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+        ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
       </div>`;
     if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 
@@ -302,7 +303,7 @@ export function openCareerToolsModal(
             <option value="remote" ${curMode === 'remote' ? 'selected' : ''}>${esc(ru ? 'Удалённо' : 'Remote')}</option>
           </select>
         </label>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${commuteFootHTML}</div>`}
+        ${foot ? '' : modalFooter(commuteFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = commuteFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
