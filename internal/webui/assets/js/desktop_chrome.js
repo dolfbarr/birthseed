@@ -1,6 +1,57 @@
-/* Thin Electron Desktop Chrome Bridge — integrates into single unified 48px .topbar (UP-03/UP-10) */
+/* Thin Electron Desktop Chrome Bridge — integrates into single unified 48px .topbar (UP-03/UP-10, QA-58) */
 
-import { state, setTheme } from './state.js';
+import { state, setTheme, showToast } from './state.js';
+
+let boundDesktopApi = null;
+
+export function syncMaximizedButton(maximized) {
+  const isMax = Boolean(maximized);
+  state.windowMaximized = isMax;
+  const btn = document.getElementById('desktop-win-max');
+  if (!btn) return;
+  btn.dataset.maximized = isMax ? '1' : '0';
+  btn.setAttribute('aria-pressed', isMax ? 'true' : 'false');
+  const iconId = isMax ? 'i-win-restore' : 'i-win-max';
+  const useEl = btn.querySelector && btn.querySelector('use');
+  if (useEl) {
+    useEl.setAttribute('href', `icons.svg#${iconId}`);
+  } else {
+    btn.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
+  }
+  updateDesktopChromeLang(state.lang);
+}
+
+export function handleSidecarStatus(status) {
+  if (!status || typeof status !== 'object') return;
+  const ru = state.lang === 'ru';
+  const st = String(status.state || '').toLowerCase();
+  if (st === 'restarting') {
+    const attempt = Number(status.attempt || 0);
+    const maxRestarts = Number(status.maxRestarts || 0);
+    const suffix = attempt > 0
+      ? (maxRestarts > 0 ? ` (${attempt}/${maxRestarts})` : ` (${attempt})`)
+      : '';
+    showToast(
+      ru
+        ? `Движок симуляции перезапускается${suffix}…`
+        : `Simulation engine restarting${suffix}…`,
+      true,
+    );
+  } else if (st === 'recovered') {
+    showToast(
+      ru
+        ? 'Связь с движком симуляции восстановлена'
+        : 'Simulation engine connection restored',
+    );
+  } else if (st === 'failed' || st === 'disconnected' || st === 'exited') {
+    showToast(
+      ru
+        ? 'Движок симуляции остановлен. Перезапустите приложение.'
+        : 'Simulation engine disconnected. Please restart the app.',
+      true,
+    );
+  }
+}
 
 export function updateDesktopChromeLang(lang = state.lang) {
   const ru = lang === 'ru';
@@ -13,7 +64,13 @@ export function updateDesktopChromeLang(lang = state.lang) {
   };
   setTip('desktop-folder-btn', 'Open local SQLite save directory', 'Открыть папку локальных сохранений SQLite');
   setTip('desktop-win-min', 'Minimize window', 'Свернуть окно');
-  setTip('desktop-win-max', 'Toggle maximize', 'Развернуть / восстановить окно');
+  const maxBtn = document.getElementById('desktop-win-max');
+  const isMax = Boolean(state.windowMaximized || (maxBtn && maxBtn.dataset && maxBtn.dataset.maximized === '1'));
+  setTip(
+    'desktop-win-max',
+    isMax ? 'Restore window' : 'Maximize window',
+    isMax ? 'Восстановить окно' : 'Развернуть окно',
+  );
   setTip('desktop-win-close', 'Close window', 'Закрыть окно');
 }
 
@@ -65,11 +122,24 @@ export function mountDesktopChrome() {
       }
     }).catch(() => {});
   }
-  if (typeof api.onNativeThemeChanged === 'function') {
-    api.onNativeThemeChanged((t) => {
-      if (t === 'dark' || t === 'light') state.electronNativeTheme = t;
-      if (state.theme === 'auto') setTheme('auto');
-    });
+  if (typeof api.isMaximized === 'function') {
+    Promise.resolve(api.isMaximized()).then((m) => syncMaximizedButton(Boolean(m))).catch(() => {});
+  }
+
+  if (boundDesktopApi !== api) {
+    boundDesktopApi = api;
+    if (typeof api.onNativeThemeChanged === 'function') {
+      api.onNativeThemeChanged((t) => {
+        if (t === 'dark' || t === 'light') state.electronNativeTheme = t;
+        if (state.theme === 'auto') setTheme('auto');
+      });
+    }
+    if (typeof api.onMaximizedChange === 'function') {
+      api.onMaximizedChange((maximized) => syncMaximizedButton(Boolean(maximized)));
+    }
+    if (typeof api.onSidecarStatus === 'function') {
+      api.onSidecarStatus((status) => handleSidecarStatus(status));
+    }
   }
 }
 

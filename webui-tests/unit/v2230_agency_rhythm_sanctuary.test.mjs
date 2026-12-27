@@ -13,7 +13,13 @@ test('v2.23.0 Wave N WebUI Life Rhythm, Wishes/Vows, Rituals, Sanctuary & zero n
   const topTabs = html.match(/id="tab-[a-z]+"[^>]*role="tab"/g) || [];
   assert.equal(topTabs.length, 5, `expected exactly 5 top-level tabs, got ${topTabs.length}`);
 
-  const profileJs = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/render_profile.js'), 'utf8');
+  const panelsDir = path.join(repoRoot, 'internal/webui/assets/js/panels');
+  const readPanels = (barrel, pred) => [
+    fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js', barrel), 'utf8'),
+    ...(fs.existsSync(panelsDir) ? fs.readdirSync(panelsDir).filter((f) => f.endsWith('.js') && pred(f)).map((f) => fs.readFileSync(path.join(panelsDir, f), 'utf8')) : []),
+  ].join('\n');
+
+  const profileJs = readPanels('render_profile.js', (f) => f.startsWith('profile_'));
   assert.match(profileJs, /life-rhythm-card/);
   assert.match(profileJs, /set_life_rhythm/);
   assert.match(profileJs, /dismiss_whim/);
@@ -27,7 +33,7 @@ test('v2.23.0 Wave N WebUI Life Rhythm, Wishes/Vows, Rituals, Sanctuary & zero n
   assert.match(profileJs, /acquire_collection_piece/);
   assert.match(profileJs, /loan_collection_to_museum/);
 
-  const centerJs = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/render_center.js'), 'utf8');
+  const centerJs = readPanels('render_center.js', (f) => !f.startsWith('profile_'));
   assert.match(centerJs, /sanctuary-housing-card/);
   assert.match(centerJs, /switch_alternative_dwelling/);
   assert.match(centerJs, /renovate_property_room/);

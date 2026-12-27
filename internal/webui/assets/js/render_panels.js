@@ -334,7 +334,137 @@ export function renderShortcutsHelpModal() {
   ).join('');
 }
 
-const RAW_DEV_FIELD_RE = /(?:^|_)(?:id|def_id|entity_id|city_id|country_id|market_id|business_id|bond_id|case_id|child_id|loan_id|property_id|target_id|heir_id|minor|minor_units|purchase_price|down_payment|amount_local|budget_usd|commitment_usd|millis|seq|tick)$/i;
+const INTERNAL_WIRE_FIELD_RE = /^(?:seq|tick|idempotency_key)$/i;
+
+function normalizeSchemaFieldType(f) {
+  const raw = String((f && f.type) || 'string').toLowerCase();
+  if (raw === 'bool' || raw === 'boolean') return 'boolean';
+  if (raw === 'money_minor') return 'money_minor';
+  if (raw === 'entity_id') return 'entity_id';
+  if (raw === 'int' || raw === 'integer') return 'int';
+  if (raw === 'float' || raw === 'number') return 'float';
+  return 'string';
+}
+
+function resolveEntityOptionsForField(f) {
+  const out = [];
+  const seen = new Set();
+  const pushOpt = (val, label) => {
+    const k = String(val ?? '').trim();
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    out.push({ value: k, label: String(label || k) });
+  };
+  if (Array.isArray(f && f.options) && f.options.length) {
+    for (const o of f.options) {
+      if (o && typeof o === 'object') pushOpt(o.value ?? o.id, o.label ?? o.name ?? o.title ?? o.value ?? o.id);
+      else pushOpt(o, o);
+    }
+    return out;
+  }
+  const name = String((f && f.name) || '').toLowerCase();
+  const views = (state && state.domainViews) || {};
+  const bundle = (state && state.bundle) || {};
+  if (/(?:^|_)(?:target|person|heir|child|partner|spouse|contact|mentor|friend)_id$/.test(name)) {
+    const lists = [
+      views.social_hub && views.social_hub.contacts,
+      bundle.kinship,
+      views.family_tree && views.family_tree.members,
+    ];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const c of lst) {
+        const id = c && (c.id ?? c.person_id ?? c.entity_id);
+        if (id != null && id !== '') pushOpt(id, c.name || c.full_name || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)(?:business|buyer_business|firm)_id$/.test(name)) {
+    const lists = [views.businesses && views.businesses.items, bundle.businesses];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const b of lst) {
+        const id = b && (b.id ?? b.business_id);
+        if (id != null && id !== '') pushOpt(id, b.name || b.title || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)property_id$/.test(name)) {
+    const housingItems = (views.housing && Array.isArray(views.housing.items))
+      ? views.housing.items.filter((i) => i && i.kind === 'property')
+      : [];
+    const lists = [housingItems, views.sanctuary && views.sanctuary.meta && views.sanctuary.meta.properties];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const p of lst) {
+        const id = p && (p.id ?? p.property_id);
+        if (id != null && id !== '') pushOpt(id, p.name || p.label || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)loan_id$/.test(name)) {
+    const housingLoans = (views.housing && Array.isArray(views.housing.items))
+      ? views.housing.items.filter((i) => i && i.kind === 'loan')
+      : [];
+    const lists = [views.loans && views.loans.items, housingLoans];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const l of lst) {
+        const id = l && (l.id ?? l.loan_id);
+        if (id != null && id !== '') pushOpt(id, l.label || l.name || l.kind || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)market_id$/.test(name)) {
+    const lists = [state && state.fullMarkets, bundle.markets];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const m of lst) {
+        const id = m && (m.id ?? m.market_id);
+        if (id != null && id !== '') pushOpt(id, m.name || m.symbol || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)pet_id$/.test(name)) {
+    const pets = (views.identity && ((views.identity.meta && views.identity.meta.pets) || views.identity.pets)) || [];
+    if (Array.isArray(pets)) {
+      for (const p of pets) {
+        const id = p && (p.id ?? p.pet_id);
+        if (id != null && id !== '') pushOpt(id, p.name || p.species || `#${id}`);
+      }
+    }
+  } else if (/(?:^|_)city_id$/.test(name)) {
+    const lists = [views.mobility && views.mobility.cities, state && state.globalCityResults];
+    for (const lst of lists) {
+      if (!Array.isArray(lst)) continue;
+      for (const c of lst) {
+        const id = c && (c.city_id ?? c.id);
+        if (id != null && id !== '') pushOpt(id, c.name || c.city_name || `#${id}`);
+      }
+    }
+    if (bundle.overview && bundle.overview.city_id) {
+      pushOpt(bundle.overview.city_id, bundle.overview.city_name || bundle.overview.city || `#${bundle.overview.city_id}`);
+    }
+  }
+  return out;
+}
+
+function parseSchemaFieldValue(raw, typ) {
+  if (typ === 'boolean') return { present: true, valid: true, value: Boolean(raw) };
+  const s = String(raw ?? '').trim();
+  if (s === '') return { present: false, valid: true, value: undefined };
+  if (typ === 'int' || typ === 'entity_id') {
+    const n = Number(s);
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return { present: true, valid: false, value: undefined };
+    return { present: true, valid: true, value: Math.trunc(n) };
+  }
+  if (typ === 'float') {
+    const n = Number(s);
+    if (!Number.isFinite(n)) return { present: true, valid: false, value: undefined };
+    return { present: true, valid: true, value: n };
+  }
+  if (typ === 'money_minor') {
+    const n = Number(s);
+    if (!Number.isFinite(n)) return { present: true, valid: false, value: undefined };
+    return { present: true, valid: true, value: Math.round(n * 100) };
+  }
+  return { present: true, valid: true, value: s };
+}
 
 export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload = null, hubItem = null) {
   const wrap = $('cmd-schema-form');
@@ -342,6 +472,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
   const ru = state.lang === 'ru';
   const hasPreset = Boolean(presetPayload && typeof presetPayload === 'object' && Object.keys(presetPayload).length > 0);
   state.selectedCmdPayload = hasPreset ? { ...presetPayload } : {};
+  state.selectedCmdValid = true;
 
   if (hubItem && !hubItem.cmdType && hubItem.intentId) {
     wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Откроет соответствующий раздел управления.' : 'Opens the matching workspace panel or dialog.')}</div>`;
@@ -358,62 +489,154 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 
   const allFields = (cmdObj && cmdObj.fields) || [];
   const fields = allFields.filter((f) => {
-    if (Array.isArray(f.enum) && f.enum.length) return true;
-    if (f.type === 'bool' || f.type === 'boolean') return true;
-    if (RAW_DEV_FIELD_RE.test(String(f.name || ''))) return false;
-    return f.type === 'string' || f.type === 'text';
+    if (!f || !f.name) return false;
+    if (INTERNAL_WIRE_FIELD_RE.test(String(f.name)) && !f.required) return false;
+    return true;
   });
 
   if (!fields.length) {
     wrap.innerHTML = '';
     return;
   }
-  const initPayload = {};
-  wrap.innerHTML = fields.map((f, idx) => {
+
+  const fieldsHtml = fields.map((f, idx) => {
     const fid = `schema-f-${idx}`;
+    const typ = normalizeSchemaFieldType(f);
     const label = f.title || humanizeEnum(f.name);
     const req = f.required ? ' *' : '';
-    const isBool = f.type === 'bool' || f.type === 'boolean';
-    if (isBool) {
-      const defBool = f.default === 'true';
-      if (defBool) initPayload[f.name] = true;
+    const reqAttr = f.required ? ' data-sf-required="1" required' : ' data-sf-required="0"';
+    const minAttr = (f.min !== undefined && f.min !== null && f.min !== '') ? ` data-sf-min="${esc(String(f.min))}"` : '';
+    const maxAttr = (f.max !== undefined && f.max !== null && f.max !== '') ? ` data-sf-max="${esc(String(f.max))}"` : '';
+
+    if (typ === 'boolean') {
+      const defBool = f.default === true || f.default === 'true';
       return `<label class="schema-field-inline" for="${fid}">
-        <input id="${fid}" type="checkbox" data-sf-name="${esc(f.name)}" data-sf-type="boolean" ${defBool ? 'checked' : ''}>
+        <input id="${fid}" type="checkbox" data-sf-name="${esc(f.name)}" data-sf-type="boolean" data-sf-label="${esc(label)}" ${defBool ? 'checked' : ''}>
         <span>${esc(label)}${req}</span>
       </label>`;
     }
     if (Array.isArray(f.enum) && f.enum.length) {
-      const defVal = f.default || f.enum[0];
-      initPayload[f.name] = defVal;
-      const opts = f.enum.map((v) => `<option value="${esc(v)}" ${v === defVal ? 'selected' : ''}>${esc(localizeActionProse(humanizeEnum(v), ru))}</option>`).join('');
+      const defVal = (f.default !== undefined && f.default !== null && f.default !== '') ? String(f.default) : String(f.enum[0]);
+      const opts = f.enum.map((v) => {
+        const sv = String(v);
+        return `<option value="${esc(sv)}" ${sv === defVal ? 'selected' : ''}>${esc(localizeActionProse(humanizeEnum(sv), ru))}</option>`;
+      }).join('');
       return `<div class="schema-field">
         <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-        <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="string">${opts}</select>
+        <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
       </div>`;
     }
-    const defVal = f.default || '';
-    if (defVal !== '') initPayload[f.name] = defVal;
+    const isEntityLike = typ === 'entity_id' || /_id$/i.test(String(f.name || ''));
+    if (isEntityLike) {
+      const entityOpts = resolveEntityOptionsForField(f);
+      if (entityOpts.length) {
+        const defVal = (f.default !== undefined && f.default !== null && f.default !== '')
+          ? String(f.default)
+          : (f.required ? entityOpts[0].value : '');
+        const blankOpt = f.required ? '' : `<option value="">${esc(ru ? '— Не выбрано —' : '— Select —')}</option>`;
+        const opts = blankOpt + entityOpts.map((o) =>
+          `<option value="${esc(o.value)}" ${o.value === defVal ? 'selected' : ''}>${esc(o.label)}</option>`
+        ).join('');
+        return `<div class="schema-field">
+          <label class="field-label" for="${fid}">${esc(label)}${req}</label>
+          <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
+        </div>`;
+      }
+      if (typ === 'entity_id') {
+        const defVal = (f.default !== undefined && f.default !== null) ? String(f.default) : '';
+        return `<div class="schema-field">
+          <label class="field-label" for="${fid}">${esc(label)}${req}</label>
+          <input id="${fid}" class="text-input" type="number" step="1" min="1" data-sf-name="${esc(f.name)}" data-sf-type="entity_id" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="1"'}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || (ru ? 'ID объекта' : 'Entity ID'))}">
+        </div>`;
+      }
+    }
+    if (typ === 'money_minor') {
+      const defMinor = (f.default !== undefined && f.default !== null && f.default !== '') ? Number(f.default) : NaN;
+      const defMajor = Number.isFinite(defMinor) ? String(defMinor / 100) : '';
+      const minMajor = (f.min !== undefined && f.min !== null && f.min !== '') ? Number(f.min) / 100 : 0;
+      const maxMajorAttr = (f.max !== undefined && f.max !== null && f.max !== '') ? ` max="${esc(String(Number(f.max) / 100))}"` : '';
+      return `<div class="schema-field">
+        <label class="field-label" for="${fid}">${esc(label)}${req}</label>
+        <input id="${fid}" class="text-input" type="number" step="0.01" min="${esc(String(minMajor))}"${maxMajorAttr} data-sf-name="${esc(f.name)}" data-sf-type="money_minor" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="0"'}${maxAttr} value="${esc(defMajor)}" placeholder="${esc(f.placeholder || f.description || '0.00')}">
+      </div>`;
+    }
+    if (typ === 'int' || typ === 'float') {
+      const step = typ === 'int' ? '1' : 'any';
+      const defVal = (f.default !== undefined && f.default !== null) ? String(f.default) : '';
+      const htmlMin = (f.min !== undefined && f.min !== null && f.min !== '') ? ` min="${esc(String(f.min))}"` : '';
+      const htmlMax = (f.max !== undefined && f.max !== null && f.max !== '') ? ` max="${esc(String(f.max))}"` : '';
+      return `<div class="schema-field">
+        <label class="field-label" for="${fid}">${esc(label)}${req}</label>
+        <input id="${fid}" class="text-input" type="number" step="${step}"${htmlMin}${htmlMax} data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}${minAttr}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+      </div>`;
+    }
+    const defVal = (f.default !== undefined && f.default !== null) ? String(f.default) : '';
     return `<div class="schema-field">
       <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-      <input id="${fid}" class="text-input" type="text" data-sf-name="${esc(f.name)}" data-sf-type="string" value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+      <input id="${fid}" class="text-input" type="text" data-sf-name="${esc(f.name)}" data-sf-type="string" data-sf-label="${esc(label)}"${reqAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
     </div>`;
   }).join('');
 
-  state.selectedCmdPayload = initPayload;
-  const syncFromForm = () => {
+  wrap.innerHTML = `${fieldsHtml}<div id="cmd-schema-validation" class="neg small-note hidden"></div>`;
+
+  const syncFromForm = (notify = true) => {
     const obj = {};
+    const errors = [];
     wrap.querySelectorAll('[data-sf-name]').forEach((inp) => {
       const name = inp.dataset.sfName;
-      const typ = inp.dataset.sfType;
-      if (typ === 'boolean') obj[name] = Boolean(inp.checked);
-      else if (inp.value !== '') obj[name] = inp.value;
+      const typ = inp.dataset.sfType || 'string';
+      const lbl = inp.dataset.sfLabel || name;
+      const isReq = inp.dataset.sfRequired === '1';
+      const rawVal = typ === 'boolean' ? Boolean(inp.checked) : inp.value;
+      const parsed = parseSchemaFieldValue(rawVal, typ);
+      if (!parsed.present) {
+        if (isReq) {
+          errors.push(ru ? `Заполните поле «${lbl}»` : `${lbl} is required`);
+        }
+        return;
+      }
+      if (!parsed.valid) {
+        errors.push(ru ? `Некорректное значение в поле «${lbl}»` : `Invalid value for ${lbl}`);
+        return;
+      }
+      if (typ === 'int' || typ === 'float' || typ === 'money_minor' || typ === 'entity_id') {
+        if (inp.dataset.sfMin !== undefined && inp.dataset.sfMin !== '') {
+          const minV = Number(inp.dataset.sfMin);
+          if (Number.isFinite(minV) && parsed.value < minV) {
+            const dispMin = typ === 'money_minor' ? (minV / 100).toFixed(2) : String(minV);
+            errors.push(ru ? `Поле «${lbl}» должно быть не меньше ${dispMin}` : `${lbl} must be at least ${dispMin}`);
+            return;
+          }
+        }
+        if (inp.dataset.sfMax !== undefined && inp.dataset.sfMax !== '') {
+          const maxV = Number(inp.dataset.sfMax);
+          if (Number.isFinite(maxV) && parsed.value > maxV) {
+            const dispMax = typ === 'money_minor' ? (maxV / 100).toFixed(2) : String(maxV);
+            errors.push(ru ? `Поле «${lbl}» должно быть не больше ${dispMax}` : `${lbl} must be at most ${dispMax}`);
+            return;
+          }
+        }
+      }
+      obj[name] = parsed.value;
     });
     state.selectedCmdPayload = obj;
-    if (onPayloadChange) onPayloadChange();
+    state.selectedCmdValid = errors.length === 0;
+    const valBox = wrap.querySelector('#cmd-schema-validation') || $('cmd-schema-validation');
+    if (valBox) {
+      valBox.textContent = errors[0] || '';
+      valBox.classList.toggle('hidden', errors.length === 0);
+    }
+    const applyBtn = $('btn-cmd-apply');
+    if (applyBtn && errors.length > 0) {
+      applyBtn.disabled = true;
+    }
+    if (notify && onPayloadChange) onPayloadChange();
   };
+
+  syncFromForm(false);
   wrap.querySelectorAll('[data-sf-name]').forEach((inp) => {
-    inp.addEventListener('input', syncFromForm);
-    inp.addEventListener('change', syncFromForm);
+    inp.addEventListener('input', () => syncFromForm(true));
+    inp.addEventListener('change', () => syncFromForm(true));
   });
 }
 
@@ -429,7 +652,7 @@ export function renderStructuredPreview(prev) {
     box.innerHTML = `<div class="muted small-note">${esc(t('act.select_prompt'))}</div>`;
     return;
   }
-  const ok = prev.valid === true;
+  const ok = prev.valid === true && state.selectedCmdValid !== false;
   if (applyBtn) {
     applyBtn.disabled = !ok;
   }
@@ -766,7 +989,7 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
       savesEl.innerHTML = list.slice(0, 4).map((tl) => {
         const isActive = tl.id === state.timelineId;
         const rawName = String(tl.name || '').trim();
-        const isGenericTlName = !rawName || /^(main|new life|random life|custom birth|timeline|life|fork)/i.test(rawName) || rawName === tl.id;
+        const isGenericTlName = !rawName || /^(main|root|primary|new life|random life|custom birth|timeline|life|fork|br\d+\b)/i.test(rawName) || rawName === tl.id;
         const tlNameLoc = localizeTimelineName(rawName, ru);
         const charName = tl.character_name || tlNameLoc || tl.id;
         const cardTitle = (!isGenericTlName && tlNameLoc) ? tlNameLoc : charName;
@@ -844,7 +1067,7 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
   body.innerHTML = `<div class="save-card-grid">${filtered.map((tl) => {
     const isActive = tl.id === activeId;
     const rawName = String(tl.name || '').trim();
-    const isGenericTlName = !rawName || /^(main|new life|random life|custom birth|timeline|life|fork)/i.test(rawName) || rawName === tl.id;
+    const isGenericTlName = !rawName || /^(main|root|primary|new life|random life|custom birth|timeline|life|fork|br\d+\b)/i.test(rawName) || rawName === tl.id;
     const tlNameLoc = localizeTimelineName(rawName, ru);
     const charName = tl.character_name || tlNameLoc || tl.id;
     const cardTitle = (!isGenericTlName && tlNameLoc) ? tlNameLoc : charName;

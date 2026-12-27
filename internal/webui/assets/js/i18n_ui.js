@@ -1186,6 +1186,7 @@ export function localizeTimelineLabel(rawLabel, lang = state.lang || 'en', scena
       .replace(/^Scenario\s*:\s*/i, 'Сценарий: ')
       .replace(/^Studio\s*·\s*/i, 'Конструктор · ')
       .replace(/^Custom Birth Studio$/i, 'Конструктор жизни')
+      .replace(/^Br(\d+)$/i, 'Ветка $1')
       .replace(/^Main$/i, 'Основная');
   } else {
     s = s

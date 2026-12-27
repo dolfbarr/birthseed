@@ -10,7 +10,11 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 test('v2.19.0 WebUI Studio exposes progressive Disability/Neurodivergence picker and version parity', () => {
   const html = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/index.html'), 'utf8');
   const renderLaunch = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/render_launch.js'), 'utf8');
-  const actions = fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/actions.js'), 'utf8');
+  const actionsDir = path.join(repoRoot, 'internal/webui/assets/js/actions');
+  const actions = [
+    fs.readFileSync(path.join(repoRoot, 'internal/webui/assets/js/actions.js'), 'utf8'),
+    ...(fs.existsSync(actionsDir) ? fs.readdirSync(actionsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(actionsDir, f), 'utf8')) : []),
+  ].join('\n');
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'desktop/electron/package.json'), 'utf8'));
   const siteApp = fs.readFileSync(path.join(repoRoot, 'site/app.js'), 'utf8');
 
