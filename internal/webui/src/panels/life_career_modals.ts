@@ -1,0 +1,322 @@
+/* Career Tool Modals: Side Hustle, Creator Channel, Pro Sports, School Track & Commute */
+
+import { state, $ } from '../state.js';
+import { formatMoney, formatMonths, esc } from '../format.js';
+import { humanizeEnum } from '../i18n_ui.js';
+import {
+  confirmDialog,
+  lockedAction,
+  resolveText,
+  submitModalCommand,
+} from '../ui_kit.js';
+import { CANONICAL_SIDE_HUSTLES } from './center_shared.js';
+import type { MoneyLike } from '../types/app.js';
+import type { PanelApplyFn, PanelRecord } from '../types/panels.js';
+
+// SYS-02 / PT-23 / PT-24 / PT-39: Display-First Modals for Side Hustle, Creator Channel, Pro Sports & Commute
+export function openCareerToolsModal(
+  kind: string,
+  ctx: PanelRecord | null | undefined,
+  onApply: PanelApplyFn,
+): void {
+  const dlg = $('dlg-career-modal') as HTMLDialogElement | null;
+  const body = $('career-modal-body');
+  const foot = $('career-modal-foot');
+  const titleEl = $('dlg-career-modal-title');
+  if (!dlg || !body) return;
+  const ru = state.lang === 'ru';
+  const footScope: HTMLElement = foot || body;
+
+  if (kind === 'hustle') {
+    const activeHustle = String((ctx && ctx.activeHustle) || '');
+    const age = Number((ctx && ctx.age) || 18);
+    if (titleEl) titleEl.textContent = ru ? 'Подработка и фриланс' : 'Side Hustle & Freelancing';
+    const backendHustles = (ctx && Array.isArray(ctx.sideHustles) && ctx.sideHustles.length)
+      ? (ctx.sideHustles as PanelRecord[])
+      : null;
+    const opts = backendHustles
+      ? backendHustles.map((h) => {
+          const id = String(h.id || h.hustle_id || '');
+          const fb = CANONICAL_SIDE_HUSTLES.find((c) => c.id === id);
+          const lbl = resolveText(h.label || h.name || h.title, fb ? (ru ? fb.ru : fb.en) : humanizeEnum(id));
+          const desc = resolveText(h.description || h.desc || h.summary, fb ? (ru ? fb.descRu : fb.descEn) : '');
+          return {
+            id,
+            lbl,
+            desc,
+            eligible: h.eligible !== false,
+            error_text: resolveText(h.error_text || h.block_reason, ''),
+            bw_cost: Number(h.bw_cost ?? (fb ? fb.bw_cost : 0)),
+          };
+        }).filter((o) => o.id)
+      : CANONICAL_SIDE_HUSTLES.map((c) => ({
+          id: c.id,
+          lbl: ru ? c.ru : c.en,
+          desc: ru ? c.descRu : c.descEn,
+          eligible: c.id === 'teen_part_time' ? (age >= 12 && age <= 17) : (age >= 16),
+          error_text: c.id === 'teen_part_time' && age > 17
+            ? (ru ? 'Только до 17 лет' : 'Ages 12–17 only')
+            : '',
+          bw_cost: c.bw_cost,
+        }));
+    const firstEligible = opts.find((o) => o.eligible) || opts[0];
+    let chosenHustle = (activeHustle && opts.some((o) => o.id === activeHustle))
+      ? activeHustle
+      : ((firstEligible && firstEligible.id) || 'gig_delivery');
+    const loadWord = ru ? 'Нагрузка' : 'Load';
+    const hustleFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          ${activeHustle ? `<button id="btn-modal-stop-hustle" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
+          ${activeHustle && age >= 18 ? `<button id="btn-modal-incorp-hustle" class="cmd-btn" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
+          <button id="btn-modal-save-hustle" class="cmd-btn cmd-primary" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>`;
+    body.innerHTML = `
+      <div class="form-stack">
+        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <div class="muted small-note">${esc(ru ? 'Выберите направление подработки:' : 'Select a side hustle direction:')}</div>
+        <div class="card-grid-2">
+          ${opts.map((o) => `
+            <button type="button" class="launch-region-card ${chosenHustle === o.id ? 'selected' : ''}" data-pick-hustle="${esc(o.id)}" aria-pressed="${chosenHustle === o.id ? 'true' : 'false'}"${!o.eligible ? ' disabled' : ''}${o.error_text ? ` title="${esc(o.error_text)}"` : ''}>
+              <div class="kv-row">
+                <strong>${esc(o.lbl)}</strong>
+                ${o.bw_cost > 0 ? `<span class="pill">${esc(loadWord)} +${Math.round(o.bw_cost)}</span>` : ''}
+              </div>
+              <div class="muted small-note">${esc(o.desc)}</div>
+              ${!o.eligible && o.error_text ? `<div class="neg small-note">${esc(o.error_text)}</div>` : ''}
+            </button>`).join('')}
+        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${hustleFootHTML}</div>`}
+      </div>`;
+    if (foot) foot.innerHTML = hustleFootHTML;
+    const errEl = body.querySelector<HTMLElement>('#career-modal-error');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+    body.querySelectorAll<HTMLButtonElement>('[data-pick-hustle]').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (card.disabled) return;
+        chosenHustle = card.dataset.pickHustle || 'gig_delivery';
+        body.querySelectorAll<HTMLElement>('[data-pick-hustle]').forEach((c) => {
+          const on = c.dataset.pickHustle === chosenHustle;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    });
+    const saveBtn = footScope.querySelector<HTMLButtonElement>('#btn-modal-save-hustle');
+    if (saveBtn && onApply) {
+      saveBtn.addEventListener('click', () => void submitModalCommand(dlg, onApply, 'toggle_side_hustle', { hustle_id: chosenHustle }, { errorEl: errEl, submitBtn: saveBtn }));
+    }
+    const stopBtn = footScope.querySelector<HTMLButtonElement>('#btn-modal-stop-hustle');
+    if (stopBtn && onApply) {
+      stopBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Остановить подработку?' : 'Stop Side Hustle?',
+          message: ru ? 'Вы прекратите текущую подработку и потеряете её ежемесячный доход и наработанный прогресс.' : 'You will stop your active side hustle and forfeit its monthly income and momentum.',
+          confirmLabel: ru ? 'Остановить' : 'Stop Hustle',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) void submitModalCommand(dlg, onApply, 'toggle_side_hustle', { hustle_id: '' }, { errorEl: errEl, submitBtn: stopBtn });
+      });
+    }
+    const incBtn = footScope.querySelector<HTMLButtonElement>('#btn-modal-incorp-hustle');
+    if (incBtn && onApply) {
+      incBtn.addEventListener('click', () => void submitModalCommand(dlg, onApply, 'incorporate_side_hustle', { hire_manager: false }, { errorEl: errEl, submitBtn: incBtn }));
+    }
+  } else if (kind === 'school_track') {
+    // SA-61: Full 5-track School Track selector with canonical Go enum values & real admission effects.
+    const curTrack = String((ctx && ctx.currentTrack) || '').toLowerCase();
+    if (titleEl) titleEl.textContent = ru ? 'Профиль старшей школы' : 'Secondary School Track';
+    const tracks: readonly [string, string, string][] = [
+      ['stem', ru ? 'STEM (Математика и науки)' : 'STEM (Math & Sciences)', ru ? '+8% к поступлению на IT, инженерию, естественные науки и медицину.' : '+8% university admission odds for CS, Engineering, Science & Medicine.'],
+      ['economics', ru ? 'Экономика и бизнес' : 'Economics & Business', ru ? '+8% к поступлению на финансы, экономику и менеджмент.' : '+8% university admission odds for Finance, Business & Economics.'],
+      ['humanities', ru ? 'Гуманитарный и право' : 'Humanities & Law', ru ? '+8% к поступлению на право, госслужбу, медиа и искусства.' : '+8% university admission odds for Law, Public Policy, Media & Arts.'],
+      ['trades', ru ? 'Техникум и ремесло' : 'Vocational & Trades', ru ? '+10% к поступлению в прикладные колледжи и на стажировки.' : '+10% odds for vocational colleges, applied tech & trade apprenticeships.'],
+      ['athletics', ru ? 'Спортивный профиль' : 'Athletics Track', ru ? 'Ускоряет рост спортивных навыков и доступ к юношеским лигам.' : 'Boosts athletic progression and competitive youth sports pathways.'],
+    ];
+    let chosenTrack = tracks.some(([id]) => id === curTrack) ? curTrack : 'stem';
+    const trackFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-modal-save-track" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>`;
+    body.innerHTML = `
+      <div class="form-stack">
+        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <div class="muted small-note">${esc(ru ? 'Профиль школы влияет на шансы поступления в профильные факультеты вузов и старт карьеры:' : 'Your secondary track boosts admission odds into matching university faculties and career paths:')}</div>
+        <div class="card-grid-2">
+          ${tracks.map(([id, lbl, desc]) => `
+            <button type="button" class="launch-region-card ${chosenTrack === id ? 'selected' : ''}" data-pick-track="${esc(id)}" aria-pressed="${chosenTrack === id ? 'true' : 'false'}">
+              <strong>${esc(lbl)}</strong>
+              <div class="muted small-note">${esc(desc)}</div>
+            </button>`).join('')}
+        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${trackFootHTML}</div>`}
+      </div>`;
+    if (foot) foot.innerHTML = trackFootHTML;
+    const errEl = body.querySelector<HTMLElement>('#career-modal-error');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+    body.querySelectorAll<HTMLElement>('[data-pick-track]').forEach((card) => {
+      card.addEventListener('click', () => {
+        chosenTrack = card.dataset.pickTrack || 'stem';
+        body.querySelectorAll<HTMLElement>('[data-pick-track]').forEach((c) => {
+          const on = c.dataset.pickTrack === chosenTrack;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    });
+    const saveBtn = footScope.querySelector<HTMLButtonElement>('#btn-modal-save-track');
+    if (saveBtn && onApply) {
+      saveBtn.addEventListener('click', () => void submitModalCommand(dlg, onApply, 'enroll_education', { kind: 'secondary_track', track: chosenTrack }, { errorEl: errEl, submitBtn: saveBtn }));
+    }
+  } else if (kind === 'creator') {
+    const ch = (ctx && ctx.channel) as PanelRecord | null;
+    const niches = ((ctx && ctx.niches) || []) as PanelRecord[];
+    const policies = ((ctx && ctx.policies) || []) as PanelRecord[];
+    if (titleEl) titleEl.textContent = ru ? 'Настройки медиа-канала' : 'Creator Channel Settings';
+    body.innerHTML = `
+      <div class="form-stack">
+        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <label class="field-label" for="creator-niche-select"><span>${esc(ru ? 'Ниша канала' : 'Channel Niche')}</span>
+          <select id="creator-niche-select" class="select-input">
+            ${niches.map((n) => `<option value="${esc(n.niche)}"${ch && ch.niche === n.niche ? ' selected' : ''}>${esc(n.label)}</option>`).join('')}
+          </select>
+        </label>
+        <div class="section-title">${esc(ru ? 'Политика публикаций и монетизации' : 'Publishing & Monetization Policy')}</div>
+        <div class="action-row">
+          ${policies.map((pol) => `<button class="cmd-btn${pol.current ? ' active-toggle' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('')}
+        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      </div>`;
+    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    const errEl = body.querySelector<HTMLElement>('#career-modal-error');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+    body.querySelectorAll<HTMLButtonElement>('[data-creator-policy]').forEach((btn) => btn.addEventListener('click', () => {
+      if (!onApply) return;
+      const nicheEl = body.querySelector<HTMLSelectElement>('#creator-niche-select');
+      void submitModalCommand(dlg, onApply, 'set_creator_channel_policy', { policy: btn.dataset.creatorPolicy, niche: (nicheEl && nicheEl.value) || '' }, { errorEl: errEl, submitBtn: btn });
+    }));
+  } else if (kind === 'sports') {
+    const spMeta = ((ctx && ctx.spMeta) || {}) as PanelRecord;
+    const spDiscs = ((ctx && ctx.spDiscs) || []) as PanelRecord[];
+    const proLeagues = (spMeta.pro_leagues || []) as PanelRecord[];
+    const bg = (spMeta.board_games || null) as PanelRecord | null;
+    const fc = (spMeta.favorite_club || null) as PanelRecord | null;
+    if (titleEl) titleEl.textContent = ru ? 'Спортивная карьера, Олимпиада и клубы' : 'Pro Sports, Olympics, Go/Chess & Fandom';
+    const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(resolveText(d.label, String(d.id || '')))} · ${esc(formatMoney(d.camp_fee as MoneyLike | null | undefined))}</option>`).join('');
+    const leagueSel = proLeagues.map((pl) => `<option value="${esc(pl.id)}"${spMeta.pro_team_league_id === pl.id ? ' selected' : ''}>${esc(pl.label)}</option>`).join('');
+    const cooldownLeft = Number(spMeta.cooldown_months_left || 0);
+
+    body.innerHTML = `
+      <div class="form-stack">
+        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        ${!spMeta.retired ? `
+        <div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Индивидуальные дисциплины и Олимпиада' : 'Individual Disciplines & Olympics')}</div>
+          <label class="field-label" for="sports-discipline-select"><span>${esc(ru ? 'Дисциплина' : 'Discipline')}</span>
+            <select id="sports-discipline-select" class="select-input">${discSel}</select>
+          </label>
+          ${spMeta.suspended ? `<span class="pill neg">${esc(ru ? 'Отстранён' : 'Suspended')} · ${esc(formatMonths(Number(spMeta.suspension_months_left || 0), state.lang))}</span>` : cooldownLeft > 0 ? `<span class="muted small-note">${esc(ru ? 'Восстановление' : 'Recovery')}: ${esc(formatMonths(cooldownLeft, state.lang))}</span>` : ''}
+          <div class="action-row">
+            ${spMeta.can_compete
+              ? `<button class="cmd-btn cmd-primary" data-sports-bout="0" type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>`
+              : lockedAction({
+                  shortReason: spMeta.suspended ? (ru ? 'Отстранение' : 'Suspended') : (ru ? 'На восстановлении' : 'Recovering'),
+                  reason: spMeta.suspended
+                    ? (ru ? 'Дождитесь окончания дисквалификации.' : 'Wait until suspension ends.')
+                    : (ru ? 'Дождитесь окончания восстановления перед новым стартом.' : 'Complete recovery before scheduling the next bout or season.'),
+                })}
+            ${spMeta.can_title_bout ? `<button class="cmd-btn" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
+            ${spMeta.can_compete_olympics ? `<button class="cmd-btn" data-sports-olympics="1" type="button">${esc(ru ? 'Олимпиада / Паралимпиада' : 'Olympic / Paralympic Games')}</button>` : ''}
+            ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} · ${esc(formatMoney(spMeta.next_endorsement_monthly as MoneyLike | null | undefined))}/${esc(ru ? 'мес.' : 'm')}</button>` : ''}
+            ${spMeta.active ? `<button class="cmd-btn" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
+            <button class="cmd-btn" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
+          </div>
+        </div>
+        ${leagueSel ? `<div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Командные профессиональные лиги' : 'Pro Team Leagues')}</div>
+          <label class="field-label" for="pro-league-select"><span>${esc(ru ? 'Командная лига' : 'Pro Team League')}</span>
+            <select id="pro-league-select" class="select-input">${leagueSel}</select>
+          </label>
+          <div class="action-row">
+            <button class="cmd-btn" data-pro-draft="1" type="button">${esc(ru ? 'Драфт лиги' : 'Enter Pro Draft')}</button>
+            ${spMeta.pro_team_league_id ? `<button class="cmd-btn" data-pro-contract="renew" type="button">${esc(ru ? 'Контракт / Трансфер' : 'Negotiate Contract')}</button>` : ''}
+          </div>
+        </div>` : ''}` : ''}
+        <div class="sub-card form-stack">
+          <div class="section-title">${esc(ru ? 'Шахматы, Го и поддержка клуба' : 'Chess, Go & Club Fandom')}</div>
+          <div class="kv-row">
+            <span class="small-note muted">${esc(ru ? 'Шахматы / Го' : 'Chess / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${Number(bg.chess_elo || 0)} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
+            <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc(humanizeEnum(fc.club_id || ''))} · ${Number(fc.matches_attended || 0)}` : '—'}</span>
+          </div>
+          <div class="action-row">
+            <button class="cmd-btn" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
+            <button class="cmd-btn" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го' : 'Go Dan Tournament')}</button>
+            <button class="cmd-btn" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
+            ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
+          </div>
+        </div>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      </div>`;
+    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+
+    const errEl = body.querySelector<HTMLElement>('#career-modal-error');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+    const fireAndClose = (cmd: string, payload: PanelRecord, btn: HTMLButtonElement): void => {
+      if (onApply) void submitModalCommand(dlg, onApply, cmd, payload, { errorEl: errEl, submitBtn: btn });
+    };
+    body.querySelectorAll<HTMLButtonElement>('[data-sports-bout]').forEach((btn) => btn.addEventListener('click', () => {
+      const discEl = body.querySelector<HTMLSelectElement>('#sports-discipline-select');
+      fireAndClose('schedule_bout_or_season', { discipline_id: (discEl && discEl.value) || 'pro_combat_mma', title_bout: btn.dataset.sportsBout === '1' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-sports-endorse]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('sign_sports_endorsement', {}, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-sports-retire]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('retire_from_sport', { transition_role: btn.dataset.sportsRetire || 'coach' }, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-sports-olympics]').forEach((btn) => btn.addEventListener('click', () => {
+      const discEl = body.querySelector<HTMLSelectElement>('#sports-discipline-select');
+      fireAndClose('compete_olympics', { discipline_id: (discEl && discEl.value) || 'swimming' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-pro-draft]').forEach((btn) => btn.addEventListener('click', () => {
+      const lgEl = body.querySelector<HTMLSelectElement>('#pro-league-select');
+      fireAndClose('enter_pro_draft', { league_id: (lgEl && lgEl.value) || 'soccer_pyramid' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-pro-contract]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('negotiate_sports_contract', { mode: btn.dataset.proContract || 'renew' }, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-board-tourney]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('compete_board_tournament', { game: btn.dataset.boardTourney || 'chess', tier: 'local' }, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-adopt-club]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('adopt_favorite_club', { sport: btn.dataset.adoptClub || 'football' }, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-attend-match]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('attend_club_match', { with_friends: true, match_kind: btn.dataset.attendMatch || 'derby' }, btn)));
+  } else if (kind === 'commute') {
+    const curMode = String((ctx && ctx.commuteMode) || 'transit');
+    if (titleEl) titleEl.textContent = ru ? 'Способ дороги на работу' : 'Commute Mode';
+    const commuteFootHTML = `
+          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-set-commute" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply Commute')}</button>`;
+    body.innerHTML = `
+      <div class="form-stack">
+        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <label class="field-label" for="commute-mode-select"><span>${esc(ru ? 'Транспорт и зона' : 'Commute Option')}</span>
+          <select id="commute-mode-select" class="select-input">
+            <option value="walk" ${curMode === 'walk' ? 'selected' : ''}>${esc(ru ? 'Пешком' : 'Walk')}</option>
+            <option value="transit" ${curMode === 'transit' ? 'selected' : ''}>${esc(ru ? 'Общественный транспорт' : 'Public Transit')}</option>
+            <option value="car" ${curMode === 'car' ? 'selected' : ''}>${esc(ru ? 'Автомобиль' : 'Personal Car')}</option>
+            <option value="remote" ${curMode === 'remote' ? 'selected' : ''}>${esc(ru ? 'Удалённо' : 'Remote')}</option>
+          </select>
+        </label>
+        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${commuteFootHTML}</div>`}
+      </div>`;
+    if (foot) foot.innerHTML = commuteFootHTML;
+    const errEl = body.querySelector<HTMLElement>('#career-modal-error');
+    const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+    const applyBtn = footScope.querySelector<HTMLButtonElement>('#btn-set-commute');
+    if (applyBtn && onApply) {
+      applyBtn.addEventListener('click', () => {
+        const sel = body.querySelector<HTMLSelectElement>('#commute-mode-select');
+        void submitModalCommand(dlg, onApply, 'set_commute_mode', { mode: (sel && sel.value) || 'transit', zone: 'downtown' }, { errorEl: errEl, submitBtn: applyBtn });
+      });
+    }
+  }
+
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+}
