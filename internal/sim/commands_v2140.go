@@ -242,9 +242,15 @@ func (h *writeHeirLetterHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if actor == nil {
 		return ActionPlan{}, fmt.Errorf("%w: active actor missing", ErrInvalidCommand)
 	}
+	if !actor.Alive {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeActorNotAlive, Status: wire.ActionStatusBlocked}
+	}
 	pc, ok, err := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
 	if err != nil || !ok {
 		return ActionPlan{}, fmt.Errorf("%w: person component missing", ErrInvalidCommand)
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 	beforeLen := utf8.RuneCountInString(pc.HeirLetter)
 	afterLen := utf8.RuneCountInString(letter)

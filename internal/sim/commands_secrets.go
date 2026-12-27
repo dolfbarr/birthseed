@@ -99,7 +99,10 @@ func (h *hirePIHandler) Plan(state *kernel.WorldState, payload json.RawMessage) 
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "age_18_required"}
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "incarcerated"}
@@ -257,7 +260,10 @@ func (h *corpEspionageHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "age_18_required"}
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "incarcerated"}
@@ -414,6 +420,12 @@ func (h *leakToPressHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	if rem := secretsCooldownRemaining(pc, "secrets:press_leak", state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "press_leak_cooldown"}
 	}
@@ -522,7 +534,10 @@ func (h *demandBlackmailHandler) Plan(state *kernel.WorldState, payload json.Raw
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "age_18_required"}
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	cdKey := "secrets:blackmail:" + p.SecretID
 	if rem := secretsCooldownRemaining(pc, cdKey, state.Clock.Tick); rem > 0 {
@@ -688,6 +703,12 @@ func (h *negotiateNDAHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	cdKey := "secrets:nda:" + p.SecretID
 	if rem := secretsCooldownRemaining(pc, cdKey, state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "nda_cooldown"}
@@ -848,6 +869,12 @@ func (h *counterIntelHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if rem := secretsCooldownRemaining(pc, "secrets:counter_intel", state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "counter_intel_cooldown"}

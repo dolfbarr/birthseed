@@ -256,8 +256,8 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot change housing while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot change housing while incarcerated"}
 	}
 
 	mode := p.Mode
@@ -581,6 +581,12 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if p.PropertyID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
@@ -946,9 +952,15 @@ func (h *setPropertyRentHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if p.PropertyID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
@@ -1023,9 +1035,15 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if p.PropertyID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
@@ -1147,9 +1165,15 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if p.PropertyID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
@@ -1283,9 +1307,15 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if p.BusinessID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}

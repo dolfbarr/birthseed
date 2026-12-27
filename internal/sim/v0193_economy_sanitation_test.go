@@ -307,6 +307,8 @@ func TestV0193EconomySanitationMacroHousingPensionBusinessTaxAndProvident(t *tes
 	_ = sgpCC
 
 	balSGPBefore := wsD.Ledger.Balance(actD.ID, sgpCC.Currency)
+	// QA-01: Verified medical need qualifies for penalty-free CPF medical carve-out.
+	actD.BaseStats["core:stat:health"] = 65.0
 	rMedW, _ := sim.MarshalPayload(sim.WithdrawRetirementPayload{CountryISO3: "SGP", Amount: 500_000, Reason: "medical"})
 	if _, err := engDEU.Apply(kernel.CommandEnvelope{Type: sim.CmdWithdrawRetirement, Payload: rMedW}); err != nil {
 		t.Fatalf("WithdrawRetirement medical carve-out: %v", err)

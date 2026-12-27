@@ -45,7 +45,7 @@ func (e *Engine) ExtractActiveTimelinePreview(lang string, meta TimelineMeta) Ti
 		return out
 	}
 	out.CharacterName = e.RenderTextRef(lang, actor.NameRef)
-	out.NetWorthDisplay = e.FormatDisplayMoney(e.NetWorthUSD(actor.ID), ws.ReserveCurrency())
+	out.NetWorthDisplay = e.FormatDisplayMoneyPreferLocal(e.NetWorthUSD(actor.ID), ws.ReserveCurrency())
 
 	if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okP {
 		out.AgeYears = pc.AgeYears

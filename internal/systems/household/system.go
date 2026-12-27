@@ -2499,14 +2499,9 @@ func (*System) tickEmergencyHousingConsequences(ctx *kernel.TickContext, ent *ke
 		pc.ShelterStage = modern.ShelterRoughSleeping
 	}
 	healthStageMult, _, _ := modern.ShelterStageModifiers(pc.ShelterStage)
-	policy := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
-	wear := 0.8 * healthStageMult * (1.0 - policy.HealthDecayCushion)
 	hp := ent.BaseStats[statHealth]
-	if hp <= 25.0 {
-		wear *= 0.5
-	}
-	if hp > 12.0 {
-		ent.BaseStats[statHealth] = math.Max(12.0, hp-wear)
+	if wearDelta := modern.ComputeEmergencyHousingHealthWear(hp, pc.ShelterStage, modern.EffectiveWelfareTier(cc)); wearDelta < 0 {
+		ent.BaseStats[statHealth] = hp + wearDelta
 	}
 	repHit := 0.8 * healthStageMult
 	ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]-repHit, -100, 100)

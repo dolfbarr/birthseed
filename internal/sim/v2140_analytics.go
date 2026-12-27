@@ -365,7 +365,13 @@ func (e *Engine) QuerySeasonalWeather(lang string) SeasonalWeatherDTO {
 			out.ClimateTag = "warm"
 		}
 	}
-	out.Label = fmt.Sprintf("%s · %d°C", e.RenderTextRef(lang, kernel.NewTextRef("modern.season."+out.SeasonKey, nil)), out.TempC)
+	seasonTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.season."+out.SeasonKey, nil))
+	if e.MeasurementUnits() == "imperial" {
+		tempF := int(math.Round(float64(out.TempC)*9.0/5.0 + 32.0))
+		out.Label = fmt.Sprintf("%s · %d°F", seasonTxt, tempF)
+	} else {
+		out.Label = fmt.Sprintf("%s · %d°C", seasonTxt, out.TempC)
+	}
 	return out
 }
 

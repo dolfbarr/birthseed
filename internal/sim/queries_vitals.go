@@ -348,7 +348,7 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 		isRecovery = modern.RoutineAllocIsRecoveryMode(pc.RoutineAlloc)
 	}
 	v.IsRecoveryMode = isRecovery
-	v.RecoveryFloor = math.Min(28.0, math.Max(v.WorkLifeAmbient*0.60, 4.0)) + v.NonSuppressibleFloor
+	v.RecoveryFloor = modern.ComputeRecoveryFloor(bd.Output)
 
 	// Layer 2: Stress Equilibrium Target Drivers (strictly unit="stress_eq", group="equilibrium"; decompose opaque health_ambient).
 	v.StressDrivers = make([]VitalDriverView, 0, len(bd.StressDrivers)+8)
@@ -651,15 +651,23 @@ func (e *Engine) appendRemainingBWDrivers(
 		appendBW("bw_floor_clamp", "modern.vital.driver.bw_floor_clamp", brk.FloorClampBW, "neutral")
 	}
 
-	// Populate Pillar 5: Relief habituation & resilience score (v2.3.0 S5).
+	// Populate Pillar 5: Relief habituation & resilience score (v2.3.0 S5 / QA-07).
 	for _, ru := range pc.ReliefUsage {
 		if ru.Load <= 0.01 {
 			continue
 		}
 		eff := modern.DiminishingReturnsFactor(ru.Load, 0.45, 1.25, 0.15) * 100.0
+		lbl := e.lookupLocaleFirst(lang,
+			"modern.vital.relief."+ru.Channel,
+			"modern.relief.story_"+ru.Channel,
+			"modern.relief."+ru.Channel,
+		)
+		if lbl == "" {
+			lbl = e.RenderCatalogKey(lang, "modern.vital.relief."+ru.Channel, nil)
+		}
 		v.ReliefHabituation = append(v.ReliefHabituation, VitalHabituationRow{
 			Channel:   ru.Channel,
-			Label:     e.RenderCatalogKey(lang, "modern.vital.relief."+ru.Channel, nil),
+			Label:     lbl,
 			Load:      ru.Load,
 			EffectPct: eff,
 		})
@@ -939,26 +947,7 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 	} else if v.BandwidthUsed <= v.BandwidthCap && v.IsRecoveryMode && postOUStress < 70.0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 		addHPStep("hp_focus_recover", "modern.vital.driver.hp_focus_recover", kernel.Clamp(simHP+0.5, 0, 100))
 	}
-	stressWear := 0.0
-	switch {
-	case postOUStress >= 95:
-		w := 2.6
-		if pc.ChronicBurnout {
-			w += 1.0
-		}
-		stressWear = -w * wearMult
-	case postOUStress >= 85:
-		w := 1.8
-		if pc.ChronicBurnout {
-			w += 0.8
-		}
-		stressWear = -w * wearMult
-	case pc.ChronicBurnout:
-		stressWear = -1.2 * wearMult
-	case postOUStress >= 70:
-		stressWear = -0.6 * wearMult
-	}
-	if stressWear != 0 {
+	if stressWear := modern.ComputeStressHealthWear(simHP, postOUStress, pc.ChronicBurnout, wearMult); stressWear < 0 {
 		addHPStep("hp_stress_burnout", "modern.vital.driver.hp_stress_burnout", kernel.Clamp(simHP+stressWear, 0, 100))
 	}
 
@@ -998,12 +987,10 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 		addHPStep("hp_retire_pursuit", "modern.vital.driver.hp_retire_pursuit", kernel.Clamp(simHP+0.50, 0, 100))
 	}
 
-	// 5. Emergency housing wear (floor 12.0).
+	// 5. Emergency housing wear (shared helper with shelter stage mult, low-HP damping & 12.0 floor; QA-17).
 	if pc.HousingMode == modern.HousingEmergency && pc.AgeYears >= 18 {
-		pol := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
-		wear := 0.8 * (1.0 - pol.HealthDecayCushion)
-		if simHP > 12.0 && wear > 0 {
-			addHPStep("hp_emergency_housing", "modern.vital.driver.hp_emergency_housing", math.Max(12.0, simHP-wear))
+		if wearDelta := modern.ComputeEmergencyHousingHealthWear(simHP, pc.ShelterStage, modern.EffectiveWelfareTier(cc)); wearDelta < 0 {
+			addHPStep("hp_emergency_housing", "modern.vital.driver.hp_emergency_housing", simHP+wearDelta)
 		}
 	}
 

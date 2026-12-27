@@ -668,7 +668,19 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		case kernel.RelFriend, kernel.RelCoach, kernel.RelServicePro:
 			giveKind = modern.GiveWriteReference
 		}
-		addHint("network_give", CmdNetworkGive, e.RenderTextRef(lang, kernel.NewTextRef("modern.give."+giveKind, nil)), NetworkGivePayload{TargetID: row.PersonID, Kind: giveKind})
+		allowGive := true
+		if giveKind == modern.GiveHelpProject {
+			// QA-24: Filter "Assist on Project" strictly to working-age active professional/career contacts.
+			allowGive = false
+			if tEnt := e.State.Entities.Get(row.PersonID); tEnt != nil && tEnt.Alive {
+				tPC, _, _ := kernel.GetComponent[modern.PersonComponent](tEnt, e.Components, modern.CompPerson)
+				tCar, _, _ := kernel.GetComponent[modern.CareerComponent](tEnt, e.Components, modern.CompCareer)
+				allowGive = modern.IsEligibleProjectAssistTarget(rel, tPC, tCar, e.actorOwnsBusiness(e.State, row.PersonID))
+			}
+		}
+		if allowGive {
+			addHint("network_give", CmdNetworkGive, e.RenderTextRef(lang, kernel.NewTextRef("modern.give."+giveKind, nil)), NetworkGivePayload{TargetID: row.PersonID, Kind: giveKind})
+		}
 	}
 	switch rel.Kind {
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor:

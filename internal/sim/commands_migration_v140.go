@@ -63,6 +63,9 @@ func (h *setRemittanceHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
 	rEnt := state.Entities.Get(p.RecipientID)
 	if rEnt == nil || !rEnt.Alive || rEnt.Kind != kernel.KindPerson {
 		return ActionPlan{}, fmt.Errorf("%w: recipient not found", ErrInvalidCommand)
@@ -230,6 +233,9 @@ func (h *sendRemittanceOneOffHandler) Plan(state *kernel.WorldState, payload jso
 	actor, pc, city, fromCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: amount must be > 0", ErrInvalidCommand)

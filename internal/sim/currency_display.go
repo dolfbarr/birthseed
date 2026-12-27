@@ -507,6 +507,28 @@ func (e *Engine) FormatDisplayMoney(minor kernel.Amount, sourceCcy kernel.Resour
 	return FormatHumanMoney(conv, sym)
 }
 
+// FormatDisplayMoneyPreferLocal converts a reserve/source money amount into the active actor's
+// local currency when DisplayCurrency is Local ("local" / "") and PriceBasis is not PPP2026,
+// otherwise delegating to FormatDisplayMoney (QA-20: prevents hardcoded USD "$" in Life Book & Save Previews).
+func (e *Engine) FormatDisplayMoneyPreferLocal(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
+	if e != nil && e.State != nil {
+		dc := e.DisplayCurrency()
+		if (dc == "" || dc == DisplayCurrencyLocal) && e.DisplayPriceBasis() != DisplayPriceBasisPPP2026 {
+			localCcy := e.actorLocalCurrency()
+			normSrc := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
+			normLoc := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(localCcy))))
+			if normLoc != "" && normLoc != normSrc {
+				conv, sym := e.convertNominalToCurrency(minor, normSrc, normLoc)
+				if e.DisplayPriceBasis() == DisplayPriceBasisReal2026 {
+					conv = e.applyPriceBasisDeflation(conv, normLoc)
+				}
+				return FormatHumanMoney(conv, sym)
+			}
+		}
+	}
+	return e.FormatDisplayMoney(minor, sourceCcy)
+}
+
 // FormatNominalMoney always formats minor in nominal (undeflated) DisplayCurrency for tooltips and nominal drawers.
 func (e *Engine) FormatNominalMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
 	conv, sym := e.convertNominalForDisplay(minor, sourceCcy)

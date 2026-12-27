@@ -382,6 +382,10 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 				errKey = "already_pregnant"
 			case "postpartum_cooldown":
 				errKey = "modern.err.postpartum_cooldown"
+			case "surgical_menopause":
+				return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.ivf_surgical_menopause"), Status: wire.ActionStatusBlocked}
+			case "menopause":
+				return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.ivf_menopause"), Status: wire.ActionStatusBlocked}
 			}
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: errKey}
 		}

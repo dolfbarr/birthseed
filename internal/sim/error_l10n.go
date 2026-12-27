@@ -263,6 +263,7 @@ func stripSimErrorPrefixes(raw string) string {
 	msg := strings.TrimSpace(raw)
 	for _, prefix := range []string{
 		"sim: invalid command payload: ",
+		"sim: unknown command type: ",
 		"sim: unknown command: ",
 		"sim: ",
 	} {

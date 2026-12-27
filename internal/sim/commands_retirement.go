@@ -102,10 +102,12 @@ type contributeRetirementPlan struct {
 	MatchAllowOD bool
 	MatchReason  string
 	Amount       kernel.Amount
-	MatchAmt     kernel.Amount
-	RebateAmt    kernel.Amount
-	NewYTD       kernel.Amount
-	Year         int
+	MatchAmt        kernel.Amount
+	RebateAmt       kernel.Amount
+	NewYTD          kernel.Amount
+	NewYTDRebate    kernel.Amount
+	ContribAge      int
+	Year            int
 }
 
 type contributeRetirementHandler struct {
@@ -130,8 +132,9 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 			Detail: "retirement contributions require age >= 18",
 		}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "action unavailable while incarcerated",
 		}
@@ -151,12 +154,13 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 	}
 
 	curYear := int(state.Clock.Tick / 12)
-	var prevBal, ytd kernel.Amount
+	var prevBal, ytd, ytdRebateBasis kernel.Amount
 	for _, acct := range pc.RetirementAccounts {
 		if acct.CountryISO3 == cc.ISO3 {
 			prevBal = acct.Balance
 			if acct.YTDResetYear == curYear {
 				ytd = acct.YTDContrib
+				ytdRebateBasis = acct.YTDRebateBasis
 			}
 			break
 		}
@@ -210,12 +214,42 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 		}
 	}
 
+	// QA-01: Cap EET tax rebate to actual positive annual taxable income (employment salary +
+	// positive owned-business net income) minus already-rebated YTD contributions so zero-income
+	// actors cannot mint risk-free Treasury rebates.
 	var rebateAmt kernel.Amount
+	var rebateBasisUsed kernel.Amount
 	if pol.TaxTreatment == modern.RetirementTaxEET && cc.TreasuryID != 0 && cc.IncomeTaxRate > 0 {
-		taxRate := clampFloat(cc.IncomeTaxRate, 0, 0.55)
-		taxBps := int64(math.Round(taxRate * 10_000))
-		if v, rErr := kernel.MulDiv(p.Amount, taxBps, 10_000); rErr == nil && v > 0 {
-			rebateAmt = v
+		var annualTaxableLocal kernel.Amount
+		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && car.EmployerID != 0 && car.MonthlySalary > 0 {
+			salLocal := modern.ConvertCurrencyFX(state, car.MonthlySalary, car.Currency, cc.Currency)
+			if salLocal > 0 {
+				annualTaxableLocal += salLocal * 12
+			}
+		}
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			bizEnt := state.Entities.Get(edge.To)
+			if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+				continue
+			}
+			if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm); okF && len(fc.TrailingEBITDA) > 0 {
+				lastEBITDA := fc.TrailingEBITDA[len(fc.TrailingEBITDA)-1]
+				if lastEBITDA > 0 {
+					ebitdaLocal := modern.ConvertCurrencyFX(state, lastEBITDA, fc.Currency, cc.Currency)
+					if ebitdaLocal > 0 {
+						annualTaxableLocal += ebitdaLocal * 12
+					}
+				}
+			}
+		}
+		remainingHeadroom := max(annualTaxableLocal-ytdRebateBasis, 0)
+		rebateBasisUsed = min(p.Amount, remainingHeadroom)
+		if rebateBasisUsed > 0 {
+			taxRate := clampFloat(cc.IncomeTaxRate, 0, 0.55)
+			taxBps := int64(math.Round(taxRate * 10_000))
+			if v, rErr := kernel.MulDiv(rebateBasisUsed, taxBps, 10_000); rErr == nil && v > 0 {
+				rebateAmt = v
+			}
 		}
 	}
 
@@ -274,10 +308,12 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 			MatchAllowOD: matchOD,
 			MatchReason:  matchReason,
 			Amount:       p.Amount,
-			MatchAmt:     matchAmt,
-			RebateAmt:    rebateAmt,
-			NewYTD:       ytd + p.Amount,
-			Year:         curYear,
+			MatchAmt:        matchAmt,
+			RebateAmt:       rebateAmt,
+			NewYTD:          ytd + p.Amount,
+			NewYTDRebate:    ytdRebateBasis + rebateBasisUsed,
+			ContribAge:      pc.AgeYears,
+			Year:            curYear,
 		},
 	}, nil
 }
@@ -330,6 +366,12 @@ func (h *contributeRetirementHandler) Execute(ctx *kernel.TickContext, plan Acti
 	acct.CostBasis += p.Amount
 	acct.YTDContrib = p.NewYTD
 	acct.YTDResetYear = p.Year
+	acct.YTDRebateBasis = p.NewYTDRebate
+	acct.LastContribTick = ws.Clock.Tick
+	acct.LastContribAge = p.ContribAge
+	if p.RebateAmt > 0 {
+		acct.LastContribRebate += p.RebateAmt
+	}
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
@@ -372,8 +414,9 @@ func (h *withdrawRetirementHandler) Plan(state *kernel.WorldState, raw json.RawM
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "action unavailable while incarcerated",
 		}
@@ -436,10 +479,78 @@ func (h *withdrawRetirementHandler) Plan(state *kernel.WorldState, raw json.RawM
 		treasuryID = cc.TreasuryID
 	}
 
+	// QA-01: Block same-tick EET contribute+withdraw arbitrage at or above unlock age.
+	if acct.TaxTreatment == modern.RetirementTaxEET &&
+		acct.LastContribRebate > 0 &&
+		acct.LastContribTick == state.Clock.Tick &&
+		acct.LastContribAge == pc.AgeYears &&
+		pc.AgeYears >= acct.UnlockAge {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:           ErrorCode("modern.err.v322_retirement_same_tick_lock"),
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: 1,
+		}
+	}
+
 	var penaltyAmt, taxAmt kernel.Amount
 	acctPol := modern.PensionPolicyForISO(acct.CountryISO3, acctCC.GDPPerCapitaUSD)
-	providentCarveOut := acctPol.WrapperArch == modern.WrapperMandatoryProvident &&
-		(strings.EqualFold(strings.TrimSpace(p.Reason), "housing") || strings.EqualFold(strings.TrimSpace(p.Reason), "medical"))
+	reasonNorm := strings.ToLower(strings.TrimSpace(p.Reason))
+	providentCarveOut := false
+	if acctPol.WrapperArch == modern.WrapperMandatoryProvident && (reasonNorm == "housing" || reasonNorm == "medical") {
+		switch reasonNorm {
+		case "housing":
+			hasQualifyingHousing := pc.SelfBuild != nil && pc.SelfBuild.Stage < modern.SelfBuildStageCount
+			if !hasQualifyingHousing {
+				for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+					pEnt := state.Entities.Get(edge.To)
+					if pEnt == nil || !pEnt.Alive || pEnt.Kind != kernel.KindProperty {
+						continue
+					}
+					if prop, okP, _ := kernel.BorrowComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty); okP &&
+						(prop.IsPrimary || !modern.IsCommercialPropertyClass(prop.PropertyClass)) {
+						hasQualifyingHousing = true
+						break
+					}
+				}
+			}
+			if !hasQualifyingHousing {
+				for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwes) {
+					lEnt := state.Entities.Get(edge.To)
+					if lEnt == nil || !lEnt.Alive || lEnt.Kind != kernel.KindLoan {
+						continue
+					}
+					if lc, okL, _ := kernel.BorrowComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL &&
+						lc.RemainingPrincipal > 0 && lc.LoanKind == modern.LoanKindMortgage {
+						hasQualifyingHousing = true
+						break
+					}
+				}
+			}
+			if !hasQualifyingHousing {
+				return ActionPlan{}, &ActionBlockedError{
+					Code:   ErrorCode("modern.err.v322_cpf_housing_prereq"),
+					Status: wire.ActionStatusPrereq,
+				}
+			}
+			providentCarveOut = true
+		case "medical":
+			hasQualifyingMedical := actor.BaseStats["core:stat:health"] < 75.0
+			if !hasQualifyingMedical {
+				if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth); okH {
+					if hc.MedicalLeaveUntilTick > state.Clock.Tick || len(hc.ActiveSymptoms) > 0 || len(hc.Chronics) > 0 || (hc.Oncology != nil && hc.Oncology.Active) {
+						hasQualifyingMedical = true
+					}
+				}
+			}
+			if !hasQualifyingMedical {
+				return ActionPlan{}, &ActionBlockedError{
+					Code:   ErrorCode("modern.err.v322_cpf_medical_prereq"),
+					Status: wire.ActionStatusPrereq,
+				}
+			}
+			providentCarveOut = true
+		}
+	}
 	if pc.AgeYears < acct.UnlockAge && acct.EarlyPenaltyRate > 0 && !providentCarveOut {
 		penBps := int64(math.Round(acct.EarlyPenaltyRate * 10_000))
 		if v, pErr := kernel.MulDiv(p.Amount, penBps, 10_000); pErr == nil && v > 0 {
@@ -448,7 +559,11 @@ func (h *withdrawRetirementHandler) Plan(state *kernel.WorldState, raw json.RawM
 	}
 	if acct.TaxTreatment == modern.RetirementTaxEET && acctCC.IncomeTaxRate > 0 {
 		rate := clampFloat(acctCC.IncomeTaxRate, 0, 0.55)
-		if pc.AgeYears >= acct.UnlockAge {
+		recentUnlockContrib := acct.LastContribRebate > 0 &&
+			acct.LastContribAge >= acct.UnlockAge &&
+			state.Clock.Tick >= acct.LastContribTick &&
+			state.Clock.Tick-acct.LastContribTick < 12
+		if pc.AgeYears >= acct.UnlockAge && !recentUnlockContrib {
 			rate *= 0.65
 		}
 		taxBps := int64(math.Round(rate * 10_000))

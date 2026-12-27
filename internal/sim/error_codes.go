@@ -96,6 +96,7 @@ var exactErrorCodes = map[string]ErrorCode{
 	"physical field role incompatible with mobility condition": "modern.err.cmd.mobility_incompatible",
 	"unknown transition step":                                  "modern.err.cmd.unknown_transition_step",
 	"unknown transition step \"\"":                             "modern.err.cmd.unknown_transition_step",
+	"no active actor":                                          "modern.err.cmd.no_active_actor",
 
 	// Cash / insufficient funds exact forms.
 	"insufficient_funds":                                  "modern.err.no_cash.generic",
@@ -1304,6 +1305,7 @@ func classifyLegacyErrorMeta(raw string) *ActionBlockedError {
 	msg := strings.TrimSpace(raw)
 	for _, prefix := range []string{
 		"sim: invalid command payload: ",
+		"sim: unknown command type: ",
 		"sim: unknown command: ",
 		"sim: ",
 	} {

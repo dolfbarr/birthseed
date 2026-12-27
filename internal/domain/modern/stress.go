@@ -788,6 +788,71 @@ func OngoingStressLoadWithBreakdown(in OngoingStressInput) OngoingStressBreakdow
 	return bd
 }
 
+// ComputeRecoveryFloor returns the stress floor achievable in Recovery mode, clamped so it never
+// exceeds EffectiveTarget (QA-16: prevents Target < Minimum contradictions and recovery floor traps).
+func ComputeRecoveryFloor(out OngoingStressOutput) float64 {
+	raw := math.Min(28.0, math.Max(out.WorkLifeAmbient*0.60, 4.0)) + out.NonSuppressibleFloor
+	if raw > out.EffectiveTarget {
+		raw = out.EffectiveTarget
+	}
+	if raw < out.NonSuppressibleFloor {
+		raw = out.NonSuppressibleFloor
+	}
+	return raw
+}
+
+// ComputeStressHealthWear returns the monthly health change (<= 0) caused by high stress and
+// Chronic Burnout, floored at 25.0 HP (shared by household simulation and vitals inspector; QA-17).
+func ComputeStressHealthWear(health, stress float64, chronicBurnout bool, wearMult float64) float64 {
+	if health <= 25.0 || wearMult <= 0 {
+		return 0
+	}
+	var wear float64
+	switch {
+	case stress >= 95:
+		wear = 2.2
+		if chronicBurnout {
+			wear += 0.8
+		}
+	case stress >= 85:
+		wear = 1.4
+		if chronicBurnout {
+			wear += 0.6
+		}
+	case chronicBurnout:
+		wear = 0.9
+	case stress >= 70:
+		wear = 0.5
+	default:
+		return 0
+	}
+	next := math.Max(25.0, health-wear*wearMult)
+	return next - health
+}
+
+// ComputeEmergencyHousingHealthWear returns the monthly health change (<= 0) caused by emergency
+// housing, incorporating shelter-stage multiplier, welfare cushion, low-HP damping, and 12.0 HP
+// floor (shared by household simulation and vitals inspector; QA-17).
+func ComputeEmergencyHousingHealthWear(health float64, shelterStage, welfareTier string) float64 {
+	if health <= 12.0 {
+		return 0
+	}
+	if shelterStage == "" {
+		shelterStage = ShelterRoughSleeping
+	}
+	healthStageMult, _, _ := ShelterStageModifiers(shelterStage)
+	policy := WelfarePolicyFor(welfareTier)
+	wear := 0.8 * healthStageMult * (1.0 - policy.HealthDecayCushion)
+	if health <= 25.0 {
+		wear *= 0.5
+	}
+	if wear <= 0 {
+		return 0
+	}
+	next := math.Max(12.0, health-wear)
+	return next - health
+}
+
 // BereavementShockParams computes acute stress shock and decaying StressTrauma parameters per kin bond.
 func BereavementShockParams(relKind string, targetAgeYears, actorAgeYears int, strength float64, tick kernel.Tick, targetID kernel.EntityID) (float64, StressTrauma) {
 	bondFactor := clampApt(0.45+0.55*(clampApt(strength, 0, 100)/100.0), 0.45, 1.00)

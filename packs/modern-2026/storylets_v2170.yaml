@@ -155,6 +155,7 @@ storylets:
     cooldown_ticks: 48
     min_age: 5
     max_age: 17
+    required_tags: ["has_living_sibling"]
     weight: 0.26
     choices:
       - id: "team_up_against_chores"
@@ -176,6 +177,7 @@ storylets:
     cooldown_ticks: 72
     min_age: 5
     max_age: 10
+    require_living_parents: true
     weight: 0.30
     choices:
       - id: "keep_pedaling_and_kicking"
