@@ -85,6 +85,11 @@ export function resolveSidecarBinaryPath(
   throw new Error(`Birthseed sidecar binary not found. Checked: ${candidates.join(', ')}`);
 }
 
+function isLoopbackHostname(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
+}
+
 export function parseReadyEnvelopeLine(line: string): ReadyEnvelope | null {
   const trimmed = line.trim();
   if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;
@@ -96,6 +101,21 @@ export function parseReadyEnvelopeLine(line: string): ReadyEnvelope | null {
       typeof parsed.http_url === 'string' &&
       typeof parsed.ws_url === 'string'
     ) {
+      const httpParsed = new URL(parsed.http_url);
+      const wsParsed = new URL(parsed.ws_url);
+      if (
+        (httpParsed.protocol !== 'http:' && httpParsed.protocol !== 'https:') ||
+        (wsParsed.protocol !== 'ws:' && wsParsed.protocol !== 'wss:') ||
+        httpParsed.username ||
+        httpParsed.password ||
+        wsParsed.username ||
+        wsParsed.password ||
+        !isLoopbackHostname(httpParsed.hostname) ||
+        !isLoopbackHostname(wsParsed.hostname) ||
+        httpParsed.host !== wsParsed.host
+      ) {
+        return null;
+      }
       return {
         ready: true,
         mode: typeof parsed.mode === 'string' ? parsed.mode : 'web',

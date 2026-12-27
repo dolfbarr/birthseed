@@ -255,7 +255,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          pnpm --dir desktop/electron install --no-frozen-lockfile
+          pnpm --dir desktop/electron install --frozen-lockfile
           pnpm --dir desktop/electron run build
           pnpm --dir desktop/electron run test:unit
           ${{ matrix.eb_cmd }}

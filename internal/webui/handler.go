@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +60,25 @@ func Handler(srv *server.Server) (http.Handler, error) {
 			}
 			_, _ = w.Write([]byte(rendered))
 			return
+		}
+		// Disable directory listings on static asset subdirectories (QA-43).
+		cleanPath := path.Clean("/" + r.URL.Path)
+		relPath := strings.TrimPrefix(cleanPath, "/")
+		if relPath == "" || relPath == "." {
+			http.NotFound(w, r)
+			return
+		}
+		st, statErr := fs.Stat(sub, relPath)
+		if statErr != nil {
+			http.NotFound(w, r)
+			return
+		}
+		if st.IsDir() {
+			idxSt, idxErr := fs.Stat(sub, path.Join(relPath, "index.html"))
+			if idxErr != nil || idxSt.IsDir() {
+				http.NotFound(w, r)
+				return
+			}
 		}
 		if strings.HasSuffix(r.URL.Path, ".js") {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -118,26 +139,55 @@ func buildSameOriginCSP(reqHost string) string {
 	return "default-src 'self'; connect-src " + connectSrc + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; frame-ancestors 'none'; object-src 'none'"
 }
 
+func isValidCSPHostname(host string) bool {
+	if host == "" || strings.Contains(host, "*") {
+		return false
+	}
+	if net.ParseIP(host) != nil {
+		return true
+	}
+	if strings.HasPrefix(host, ".") || strings.HasSuffix(host, ".") || strings.Contains(host, "..") {
+		return false
+	}
+	for i := 0; i < len(host); i++ {
+		c := host[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
 func sanitizeCSPHost(raw string) string {
 	h := strings.TrimSpace(raw)
-	if h == "" || strings.ContainsAny(h, " \t\r\n;,'\"\\/@") {
+	if h == "" || strings.ContainsAny(h, "* \t\r\n;,'\"\\/@?#") {
 		return ""
 	}
 	host, port, err := net.SplitHostPort(h)
 	if err != nil {
-		// Host without port
+		// Bare host without port (optionally bracketed IPv6 literal).
+		if strings.HasPrefix(h, "[") && strings.HasSuffix(h, "]") {
+			inner := strings.TrimSuffix(strings.TrimPrefix(h, "["), "]")
+			if net.ParseIP(inner) == nil {
+				return ""
+			}
+			return h
+		}
 		if strings.Contains(h, ":") {
+			return ""
+		}
+		if !isValidCSPHostname(h) {
 			return ""
 		}
 		return h
 	}
-	if host == "" || port == "" {
+	if !isValidCSPHostname(host) || port == "" {
 		return ""
 	}
-	for i := 0; i < len(port); i++ {
-		if port[i] < '0' || port[i] > '9' {
-			return ""
-		}
+	pNum, pErr := strconv.Atoi(port)
+	if pErr != nil || pNum < 1 || pNum > 65535 {
+		return ""
 	}
 	return net.JoinHostPort(host, port)
 }
@@ -167,7 +217,11 @@ func ServeWithCallback(ctx context.Context, srv *server.Server, cfg server.Confi
 	}
 	httpSrv := &http.Server{
 		Handler:           h,
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: server.DefaultHTTPReadHeaderTimeout,
+		ReadTimeout:       server.DefaultHTTPReadTimeout,
+		WriteTimeout:      server.DefaultHTTPWriteTimeout,
+		IdleTimeout:       server.DefaultHTTPIdleTimeout,
+		MaxHeaderBytes:    server.DefaultHTTPMaxHeaderBytes,
 	}
 	go func() { //nolint:gosec // shutdown context must outlive canceled parent ctx
 		<-ctx.Done()

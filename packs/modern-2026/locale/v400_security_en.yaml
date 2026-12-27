@@ -1,0 +1,12 @@
+# Birthseed v4.0.0: Localized Security, Challenge & Server Lifecycle Errors (EN)
+strings:
+  modern.err.server.server_closed:
+    text: "Simulation server is closed."
+  modern.err.server.challenge_code_invalid:
+    text: "Challenge code is malformed or invalid."
+  modern.err.server.challenge_code_too_long:
+    text: "Challenge code exceeds the maximum allowed length."
+  modern.err.server.challenge_unknown_scenario:
+    text: "Challenge code references an unknown scenario."
+  modern.err.server.challenge_pack_hash_mismatch:
+    text: "Challenge code was created with a different pack set and cannot be loaded here."

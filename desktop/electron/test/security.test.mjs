@@ -107,8 +107,8 @@ test('isTrustedSender & assertTrustedSender validate event.senderFrame.url stric
   assert.equal(isTrustedSender({ senderFrame: { url: 'http://127.0.0.1:4567/' } }, ''), false);
 });
 
-test('isAllowedExternalUrl and validatePdfHtmlPayload enforce strict external & size bounds', async () => {
-  const { isAllowedExternalUrl, validatePdfHtmlPayload } = await import(join(distDir, 'security.js'));
+test('isAllowedExternalUrl, validatePdfHtmlPayload, and clampFilenameUtf8 enforce strict bounds', async () => {
+  const { isAllowedExternalUrl, validatePdfHtmlPayload, clampFilenameUtf8 } = await import(join(distDir, 'security.js'));
 
   assert.equal(isAllowedExternalUrl('https://github.com/dolfbarr/birthseed'), true);
   assert.equal(isAllowedExternalUrl('https://github.com/dolfbarr/birthseed/releases'), true);
@@ -120,9 +120,14 @@ test('isAllowedExternalUrl and validatePdfHtmlPayload enforce strict external & 
   assert.equal(isAllowedExternalUrl('https://example.com/'), false);
   assert.equal(isAllowedExternalUrl('invalid'), false);
 
-  const empty = validatePdfHtmlPayload(undefined);
-  assert.equal(empty.ok, true);
-  assert.match(empty.html, /<!doctype html>/i);
+  // QA-58: empty / whitespace-only / non-string HTML must be rejected before opening Save dialog
+  for (const emptyInput of [undefined, null, '', '   \n\t  ', 123]) {
+    const res = validatePdfHtmlPayload(emptyInput);
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.reason, 'empty');
+    }
+  }
 
   const small = validatePdfHtmlPayload('<html><body>Hello</body></html>', 1024);
   assert.equal(small.ok, true);
@@ -135,4 +140,22 @@ test('isAllowedExternalUrl and validatePdfHtmlPayload enforce strict external & 
     assert.equal(oversized.bytes, 1025);
     assert.equal(oversized.maxBytes, 1024);
   }
+
+  // QA-58: UTF-8 rune-safe filename clamping to <= 255 bytes preserving extension
+  assert.equal(clampFilenameUtf8('../../etc/passwd', 'fallback.pdf'), 'passwd');
+  assert.equal(clampFilenameUtf8('..\\..\\secret.txt', 'fallback.txt'), 'secret.txt');
+  assert.equal(clampFilenameUtf8('..', 'fallback.pdf'), 'fallback.pdf');
+  assert.equal(clampFilenameUtf8('', 'fallback.pdf'), 'fallback.pdf');
+
+  const longCyrillic = `${'АльбомЖизни'.repeat(30)}.pdf`; // 2 bytes per Cyrillic rune -> >600 bytes
+  const clampedRu = clampFilenameUtf8(longCyrillic, 'fallback.pdf', 255);
+  assert.ok(Buffer.byteLength(clampedRu, 'utf8') <= 255, `clamped bytes=${Buffer.byteLength(clampedRu, 'utf8')}`);
+  assert.ok(clampedRu.endsWith('.pdf'), `expected .pdf preserved, got ${clampedRu}`);
+  assert.equal(clampedRu.includes('\uFFFD'), false, 'must never split UTF-8 rune');
+
+  const longEmoji = `${'🌱'.repeat(100)}.pdf`; // 4 bytes per rune -> 404 bytes
+  const clampedEmoji = clampFilenameUtf8(longEmoji, 'fallback.pdf', 255);
+  assert.ok(Buffer.byteLength(clampedEmoji, 'utf8') <= 255);
+  assert.ok(clampedEmoji.endsWith('.pdf'));
+  assert.equal(clampedEmoji.includes('\uFFFD'), false);
 });

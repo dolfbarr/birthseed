@@ -9,7 +9,8 @@
   try {
     savedTheme = (typeof localStorage !== 'undefined' && localStorage.getItem('birthseed_webui_theme')) || '';
   } catch { /* ignore storage errors */ }
-  const rawTheme = reqTheme || savedTheme || 'auto';
+  const serverTheme = (docEl.getAttribute('data-theme') || '').trim();
+  const rawTheme = reqTheme || savedTheme || serverTheme || 'auto';
   const prefersDark = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-color-scheme: dark)').matches;

@@ -12,7 +12,7 @@ import {
 } from 'electron';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   formatString,
   getStrings,
@@ -23,9 +23,11 @@ import {
 } from './i18n';
 import {
   assertTrustedSender,
+  clampFilenameUtf8,
   isAllowedExternalUrl,
   isAllowedLocalUrl,
   isTrustedSender,
+  MAX_FILENAME_UTF8_BYTES,
   MAX_PDF_HTML_BYTES,
   validatePdfHtmlPayload,
 } from './security';
@@ -49,6 +51,9 @@ export { isAllowedLocalUrl, isTrustedSender } from './security';
 export const MIN_ZOOM_FACTOR = 0.75;
 export const MAX_ZOOM_FACTOR = 1.5;
 export const ZOOM_STEP = 0.1;
+export const MAX_RENDERER_CRASH_RELOADS = 3;
+export const RENDERER_CRASH_RESET_MS = 60_000;
+export const PDF_PRINT_PARTITION = 'birthseed-pdf-print';
 export const GITHUB_REPO_URL = 'https://github.com/dolfbarr/birthseed';
 export const WEBSITE_URL = 'https://dolfbarr.github.io/birthseed/';
 
@@ -64,8 +69,58 @@ let shellPrefsPath = '';
 let currentLang: SupportedLang = 'en';
 let sessionSecurityInstalled = false;
 let themeListenerInstalled = false;
+let pdfPrintSession: Electron.Session | null = null;
 
 const allowedPdfTempFiles = new Set<string>();
+
+/**
+ * Registers an `ipcMain.handle` listener wrapped with strict `senderFrame` origin verification
+ * against the active local sidecar origin (ADR-0004 §3.2).
+ */
+export function handleVerified<TArgs extends unknown[], TResult>(
+  channel: string,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: TArgs) => TResult | Promise<TResult>,
+): void {
+  ipcMain.handle(channel, (event, ...args) => {
+    assertTrustedSender(event, activeOrigin);
+    return handler(event, ...(args as TArgs));
+  });
+}
+
+/**
+ * Registers an `ipcMain.on` listener wrapped with strict `senderFrame` origin verification
+ * against the active local sidecar origin (ADR-0004 §3.2).
+ */
+export function onVerified<TArgs extends unknown[]>(
+  channel: string,
+  handler: (event: Electron.IpcMainEvent, ...args: TArgs) => void,
+  onUntrusted?: (event: Electron.IpcMainEvent) => void,
+): void {
+  ipcMain.on(channel, (event, ...args) => {
+    if (!isTrustedSender(event, activeOrigin)) {
+      if (onUntrusted) {
+        onUntrusted(event);
+      }
+      return;
+    }
+    handler(event, ...(args as TArgs));
+  });
+}
+
+/**
+ * Forwards OS Russian locale (`ru`) to the Go sidecar on true first boot when neither
+ * Electron's `shell-prefs.json` nor the sidecar's `prefs.json` exists yet (QA-58).
+ */
+export function resolveInitialSidecarLang(
+  shellPrefsFile: string,
+  saveDataDir: string,
+  osLocale?: string,
+): SupportedLang | undefined {
+  if ((shellPrefsFile && existsSync(shellPrefsFile)) || (saveDataDir && existsSync(join(saveDataDir, 'prefs.json')))) {
+    return undefined;
+  }
+  return normalizeLang(osLocale) === 'ru' ? 'ru' : undefined;
+}
 
 export function isSmokeExitMode(): boolean {
   return process.env.BIRTHSEED_SMOKE_EXIT_ON_READY === '1';
@@ -285,6 +340,18 @@ function persistMainWindowBounds(win: BrowserWindow): void {
   saveWindowBounds(boundsFilePath, payload);
 }
 
+function getOrCreatePdfPrintSession(): Electron.Session {
+  if (!pdfPrintSession) {
+    pdfPrintSession = session.fromPartition(PDF_PRINT_PARTITION, { cache: false });
+    installSessionSecurity(pdfPrintSession, () => ({
+      expectedOrigin: activeOrigin,
+      allowBlob: false,
+      allowedFilePaths: allowedPdfTempFiles,
+    }));
+  }
+  return pdfPrintSession;
+}
+
 export async function renderBoundedHtmlToPdfBuffer(html: string): Promise<Buffer> {
   const tempDir = mkdtempSync(join(tmpdir(), 'birthseed-pdf-'));
   try {
@@ -301,13 +368,7 @@ export async function renderBoundedHtmlToPdfBuffer(html: string): Promise<Buffer
   }
   allowedPdfTempFiles.add(tempHtmlPath);
 
-  const printPartition = `birthseed-pdf-${process.pid}-${Date.now()}`;
-  const printSession = session.fromPartition(printPartition, { cache: false });
-  installSessionSecurity(printSession, () => ({
-    expectedOrigin: activeOrigin,
-    allowBlob: false,
-    allowedFilePaths: allowedPdfTempFiles,
-  }));
+  const printSession = getOrCreatePdfPrintSession();
 
   const printWin = new BrowserWindow({
     show: false,
@@ -352,48 +413,45 @@ export async function renderBoundedHtmlToPdfBuffer(html: string): Promise<Buffer
 }
 
 export function registerIPC(): void {
-  ipcMain.on('birthseed:bootstrap', (event) => {
-    if (!isTrustedSender(event, activeOrigin)) {
+  onVerified(
+    'birthseed:bootstrap',
+    (event) => {
+      event.returnValue = {
+        authToken: sidecar?.getAuthToken() ?? '',
+        platform: process.platform,
+        version: app.getVersion(),
+        lang: currentLang,
+      };
+    },
+    (event) => {
       event.returnValue = {
         authToken: '',
         platform: process.platform,
         version: app.getVersion(),
         lang: currentLang,
       };
-      return;
-    }
-    event.returnValue = {
-      authToken: sidecar?.getAuthToken() ?? '',
-      platform: process.platform,
-      version: app.getVersion(),
-      lang: currentLang,
-    };
-  });
+    },
+  );
 
-  ipcMain.handle('birthseed:win-minimize', (event) => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:win-minimize', () => {
     mainWindow?.minimize();
   });
 
-  ipcMain.handle('birthseed:win-toggle-max', (event) => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:win-toggle-max', () => {
     if (!mainWindow) return;
     if (mainWindow.isMaximized()) mainWindow.unmaximize();
     else mainWindow.maximize();
   });
 
-  ipcMain.handle('birthseed:win-is-maximized', (event): boolean => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:win-is-maximized', (): boolean => {
     return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized());
   });
 
-  ipcMain.handle('birthseed:win-close', (event) => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:win-close', () => {
     mainWindow?.close();
   });
 
-  ipcMain.handle('birthseed:open-save-folder', async (event): Promise<string> => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:open-save-folder', async (): Promise<string> => {
     if (saveDir) {
       ensurePrivateDir(saveDir);
       await shell.openPath(saveDir);
@@ -401,48 +459,59 @@ export function registerIPC(): void {
     return saveDir;
   });
 
-  ipcMain.handle(
+  handleVerified(
     'birthseed:save-text-file',
     async (
-      event,
+      _event,
       payload: { defaultName?: string; content?: string },
-    ): Promise<{ saved: boolean; path?: string }> => {
-      assertTrustedSender(event, activeOrigin);
+    ): Promise<{ saved: boolean; path?: string; error?: string }> => {
       if (!mainWindow) return { saved: false };
       const s = getStrings(currentLang);
-      const safeName = basename(String(payload?.defaultName || 'birthseed_export.txt'));
-      const result = await dialog.showSaveDialog(mainWindow, {
-        title: s.saveExportTitle,
-        defaultPath: join(app.getPath('documents'), safeName),
-        filters: [
-          { name: s.saveExportFilterName, extensions: ['json', 'md', 'html', 'txt'] },
-          { name: s.saveExportAllFiles, extensions: ['*'] },
-        ],
-      });
-      if (result.canceled || !result.filePath) {
-        return { saved: false };
-      }
-      writeFileSync(result.filePath, String(payload?.content ?? ''), { encoding: 'utf8', mode: 0o600 });
+      const safeName = clampFilenameUtf8(
+        payload?.defaultName,
+        'birthseed_export.txt',
+        MAX_FILENAME_UTF8_BYTES,
+      );
       try {
-        chmodSync(result.filePath, 0o600);
-      } catch {
-        // Ignore platforms without POSIX chmod
+        const result = await dialog.showSaveDialog(mainWindow, {
+          title: s.saveExportTitle,
+          defaultPath: join(app.getPath('documents'), safeName),
+          filters: [
+            { name: s.saveExportFilterName, extensions: ['json', 'md', 'html', 'txt'] },
+            { name: s.saveExportAllFiles, extensions: ['*'] },
+          ],
+        });
+        if (result.canceled || !result.filePath) {
+          return { saved: false };
+        }
+        writeFileSync(result.filePath, String(payload?.content ?? ''), { encoding: 'utf8', mode: 0o600 });
+        try {
+          chmodSync(result.filePath, 0o600);
+        } catch {
+          // Ignore platforms without POSIX chmod
+        }
+        return { saved: true, path: result.filePath };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`Birthseed Desktop saveTextFile error: ${msg}\n`);
+        return { saved: false, error: 'save_failed' };
       }
-      return { saved: true, path: result.filePath };
     },
   );
 
-  ipcMain.handle(
+  handleVerified(
     'birthseed:export-pdf',
     async (
-      event,
+      _event,
       payload: { defaultName?: string; html?: string },
     ): Promise<{ saved: boolean; path?: string; error?: string }> => {
-      assertTrustedSender(event, activeOrigin);
       if (!mainWindow) return { saved: false };
       const s = getStrings(currentLang);
       const validated = validatePdfHtmlPayload(payload?.html, MAX_PDF_HTML_BYTES);
       if (!validated.ok) {
+        if (validated.reason === 'empty') {
+          return { saved: false, error: 'empty_html' };
+        }
         const sizeMb = (validated.bytes / (1024 * 1024)).toFixed(2);
         const maxMb = (validated.maxBytes / (1024 * 1024)).toFixed(0);
         dialog.showErrorBox(
@@ -452,34 +521,42 @@ export function registerIPC(): void {
         return { saved: false, error: 'payload_too_large' };
       }
 
-      const safeName = basename(String(payload?.defaultName || 'birthseed_life_album.pdf'));
-      const result = await dialog.showSaveDialog(mainWindow, {
-        title: s.savePdfTitle,
-        defaultPath: join(app.getPath('documents'), safeName),
-        filters: [{ name: s.savePdfFilterName, extensions: ['pdf'] }],
-      });
-      if (result.canceled || !result.filePath) {
-        return { saved: false };
-      }
-
-      const pdfBuf = await renderBoundedHtmlToPdfBuffer(validated.html);
-      writeFileSync(result.filePath, pdfBuf, { mode: 0o600 });
+      const safeName = clampFilenameUtf8(
+        payload?.defaultName,
+        'birthseed_life_album.pdf',
+        MAX_FILENAME_UTF8_BYTES,
+      );
       try {
-        chmodSync(result.filePath, 0o600);
-      } catch {
-        // Ignore platforms without POSIX chmod
+        const result = await dialog.showSaveDialog(mainWindow, {
+          title: s.savePdfTitle,
+          defaultPath: join(app.getPath('documents'), safeName),
+          filters: [{ name: s.savePdfFilterName, extensions: ['pdf'] }],
+        });
+        if (result.canceled || !result.filePath) {
+          return { saved: false };
+        }
+
+        const pdfBuf = await renderBoundedHtmlToPdfBuffer(validated.html);
+        writeFileSync(result.filePath, pdfBuf, { mode: 0o600 });
+        try {
+          chmodSync(result.filePath, 0o600);
+        } catch {
+          // Ignore platforms without POSIX chmod
+        }
+        return { saved: true, path: result.filePath };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`Birthseed Desktop exportPDF error: ${msg}\n`);
+        return { saved: false, error: 'export_failed' };
       }
-      return { saved: true, path: result.filePath };
     },
   );
 
-  ipcMain.handle('birthseed:get-native-theme', (event): 'dark' | 'light' => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:get-native-theme', (): 'dark' | 'light' => {
     return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   });
 
-  ipcMain.handle('birthseed:set-lang', (event, lang: unknown): SupportedLang => {
-    assertTrustedSender(event, activeOrigin);
+  handleVerified('birthseed:set-lang', (_event, lang: unknown): SupportedLang => {
     currentLang = normalizeLang(typeof lang === 'string' ? lang : undefined);
     if (shellPrefsPath) {
       saveLangPref(shellPrefsPath, currentLang);
@@ -580,6 +657,15 @@ function attachWindowErgonomics(win: BrowserWindow): void {
     );
   });
 
+  let rendererCrashReloads = 0;
+  let crashResetTimer: ReturnType<typeof setTimeout> | null = null;
+  win.on('closed', () => {
+    if (crashResetTimer) {
+      clearTimeout(crashResetTimer);
+      crashResetTimer = null;
+    }
+  });
+
   win.webContents.on('render-process-gone', (_event, details) => {
     if (details.reason === 'clean-exit') return;
     process.stderr.write(`Birthseed Desktop renderer gone: reason=${details.reason} exitCode=${details.exitCode}\n`);
@@ -587,7 +673,14 @@ function attachWindowErgonomics(win: BrowserWindow): void {
       void handleFatalBootError(new Error(`render-process-gone (${details.reason})`));
       return;
     }
-    if (readyEnv && !win.isDestroyed()) {
+    rendererCrashReloads += 1;
+    if (readyEnv && !win.isDestroyed() && rendererCrashReloads <= MAX_RENDERER_CRASH_RELOADS) {
+      if (crashResetTimer) clearTimeout(crashResetTimer);
+      crashResetTimer = setTimeout(() => {
+        crashResetTimer = null;
+        rendererCrashReloads = 0;
+      }, RENDERER_CRASH_RESET_MS);
+      crashResetTimer.unref();
       void win.loadURL(readyEnv.http_url);
     } else {
       const s = getStrings(currentLang);
@@ -732,9 +825,12 @@ export async function boot(): Promise<void> {
     extraArgs.push('--config', join(saveDir, 'config.yaml'));
   }
 
+  const initialSidecarLang = resolveInitialSidecarLang(shellPrefsPath, saveDir, app.getLocale());
+
   sidecar = new SidecarSupervisor({
     binaryPath,
     dataDir: saveDir,
+    ...(initialSidecarLang ? { lang: initialSidecarLang } : {}),
     extraArgs,
     onUnexpectedExit: ({ attempt, maxRestarts }) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
