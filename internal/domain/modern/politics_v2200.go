@@ -815,7 +815,7 @@ func AllocateSeatsDHondt(voteBps []int, totalSeats, thresholdBps int) []int {
 			// Compare voteBps[i]/(seats[i]+1) > bestNum/bestDen via exact integer cross-multiplication.
 			num := voteBps[i]
 			den := seats[i] + 1
-			if best < 0 || num*bestDen > bestNum*den || (num*bestDen == bestNum*den && voteBps[i] > voteBps[best]) {
+			if best < 0 || num*bestDen > bestNum*den || (num*bestDen == bestNum*den && num > bestNum) {
 				best = i
 				bestNum = num
 				bestDen = den

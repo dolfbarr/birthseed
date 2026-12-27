@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-27
+
+### Added
+- **Uniform `>= 90%` Cross-Stack Coverage Ratchet (`scripts/coverage_thresholds.json`, `scripts/check_js_coverage.mjs`, `Makefile`, `.github/workflows/verify.yml`, `AGENTS.md`):**
+  - Expanded additive Go unit and integration test suites across all 7 coverage waves (`internal/kernel`, `internal/config`, `internal/i18n`, `internal/i18n/rumorph`, `internal/statsdb`, `internal/storage`, `internal/chronicle`, `internal/domain/modern`, `internal/sim`, `internal/sim/wire`, `internal/server`, `internal/webui`, `internal/tui`, `internal/tui/kit`, `packs`, all 21 `internal/systems/*` packages, `cmd/*`, and `tools/*`), achieving **46/46 Go packages passing `>= 90.0%`** (`45/46 >= 95.1%`, `internal/sim` `92.7%`, **94.5% total Go statement coverage**) and ratcheting `scripts/coverage_thresholds.json` uniformly to `"default": 90.0` with zero legacy lower-tier overrides.
+  - Expanded zero-dependency WebUI and Electron unit suites (`webui-tests/unit/v450_*.test.mjs`, `desktop/electron/test/v450_*.test.mjs`), achieving **93.53% WebUI V8 line coverage** (`19,886/21,261` across all 52 compiled TS modules recursively) and **96.58% Electron V8 line coverage** (`2,120/2,195` independently; **93.82% combined**), and ratcheted `Makefile` (`JS_COV_MIN ?= 90`) and `.github/workflows/verify.yml` (`--min=90`).
+- **Post-Ratchet Mutation Verification & Survivor-Kill Suites (`docs/engineering/MUTATION_TESTING_BASELINE.md`):**
+  - Added targeted Go mutation-killing suites (`internal/{config,i18n,kernel,statsdb,domain/modern}/v450_mutation_kill_test.go`), lifting overall Go `tools/muttest --all` mutation score from **58.1%** (`v4.2.0`) -> **64.6%** (post-ratchet pre-kill) -> **83.6%** (`255/305`, `+25.5 pp`; `internal/statsdb` `35.6% -> 100.0%`, `internal/config` `60.0% -> 93.3%`, `internal/i18n` `72.7% -> 88.6%`, `internal/kernel` `57.6% -> 72.9%`, `internal/domain/modern` `34.5% -> 62.1%`).
+  - Added zero-dependency JS mutation-killing suite (`webui-tests/unit/v450_mutation_kill.test.mjs`, wired into `webui-tests/stryker.config.mjs`), lifting full `--all` Stryker mutation score across all 2,477 pure-logic WebUI mutants from **21.84%** (`541/2,477`) -> **74.32%** (`1,841/2,477`, `+52.48 pp`; `format.js` `88.18%`, `ui_kit.js` `69.11%`, `i18n_ui.js` `68.09%`, `+40.55 pp` over the `v4.2.0` narrow-slice baseline).
+
+### Fixed
+- **CI & Static Analysis Hardening:**
+  - Closed active interrupt dialog cleanly before opening the Launch modal (`internal/webui/src/actions/launch_packs.ts`) and warmed Go build cache before `muttest` worker fan-out (`tools/muttest`).
+  - Eliminated 2 `gosec` G602 slice-bounds warnings in `internal/domain/modern/politics_v2200.go` and `internal/sim/commands_education.go` without changing simulation behavior.
+
 ## [4.4.0] - 2026-12-27
 
 ### Added

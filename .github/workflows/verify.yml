@@ -426,8 +426,8 @@ jobs:
             sleep 0.25
           done
           BIRTHSEED_WEB_URL=http://127.0.0.1:17777 BIRTHSEED_PROMO_URL=http://127.0.0.1:17778 npm --prefix webui-tests run test:e2e
-      - name: Enforce >= 80% WebUI JS line coverage (unit + Chromium E2E)
-        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/js-cov-e2e --min=80
+      - name: Enforce >= 90% WebUI JS line coverage (unit + Chromium E2E)
+        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/js-cov-e2e --min=90
 
   electron-e2e:
     name: Electron Desktop Sidecar & Playwright E2E
@@ -462,8 +462,8 @@ jobs:
         run: |
           npm --prefix desktop/electron run pack:linux:dir
           xvfb-run -a node scripts/verify_desktop_package.mjs --unpacked=desktop/electron/release/linux-unpacked --no-sandbox
-      - name: Enforce >= 80% combined WebUI + Electron JS line coverage
-        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/elec-cov-unit --dir=/tmp/elec-cov-e2e --dir=/tmp/elec-cov-main --include-electron --min=80
+      - name: Enforce >= 90% combined WebUI + Electron JS line coverage
+        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/elec-cov-unit --dir=/tmp/elec-cov-e2e --dir=/tmp/elec-cov-main --include-electron --min=90
 
   tui-visual-shots:
     name: Headless TUI Screenshots

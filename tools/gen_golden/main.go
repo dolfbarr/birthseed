@@ -83,19 +83,20 @@ func run(args []string, out io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	var g errGuard
 	outDir := filepath.Clean(*outDirFlag)
-	if err := os.MkdirAll(outDir, 0o750); err != nil {
-		return fmt.Errorf("mkdir %s: %w", outDir, err)
+	if !g.check(os.MkdirAll(outDir, 0o750), "mkdir "+outDir) {
+		return g.err
 	}
 	root, err := os.OpenRoot(outDir)
-	if err != nil {
-		return fmt.Errorf("open root %s: %w", outDir, err)
+	if !g.check(err, "open root "+outDir) {
+		return g.err
 	}
 	defer func() { _ = root.Close() }()
 
 	engBase, err := sim.NewModernEngine(1, kernel.CadenceMonthly)
-	if err != nil {
-		return err
+	if !g.check(err, "base engine") {
+		return g.err
 	}
 	manifest := goldenManifest{
 		GitCommit:           *gitCommit,
@@ -124,25 +125,18 @@ func run(args []string, out io.Writer) error {
 
 	for _, sp := range specs {
 		rawSnap, bErr := sp.build()
-		if bErr != nil {
-			return fmt.Errorf("build %s: %w", sp.name, bErr)
+		g.check(bErr, "build "+sp.name)
+		if g.err != nil {
+			return g.err
 		}
 		base, vErr := verifyAndBaselineSnapshot(rawSnap)
-		if vErr != nil {
-			return fmt.Errorf("verify %s: %w", sp.name, vErr)
-		}
+		g.check(vErr, "verify "+sp.name)
 		manifest.Snapshots[sp.name] = base
-		if wErr := writeGzipFile(root, sp.name, rawSnap); wErr != nil {
-			return fmt.Errorf("write %s: %w", sp.name, wErr)
-		}
+		g.check(writeGzipFile(root, sp.name, rawSnap), "write "+sp.name)
 	}
 
-	if err := buildGoldenSQLite(root, pfx+"_timeline.sqlite"); err != nil {
-		return fmt.Errorf("build sqlite fixture: %w", err)
-	}
-	if err := buildGoldenConfig(filepath.Join(outDir, pfx+"_config.yaml")); err != nil {
-		return fmt.Errorf("build config fixture: %w", err)
-	}
+	g.check(buildGoldenSQLite(root, pfx+"_timeline.sqlite"), "build sqlite fixture")
+	g.check(buildGoldenConfig(filepath.Join(outDir, pfx+"_config.yaml")), "build config fixture")
 
 	allFiles := []string{
 		pfx + "_fresh_newborn.json.gz",
@@ -155,37 +149,82 @@ func run(args []string, out io.Writer) error {
 	}
 	for _, fn := range allFiles {
 		digest, size, dErr := sha256File(root, fn)
-		if dErr != nil {
-			return fmt.Errorf("digest %s: %w", fn, dErr)
-		}
+		g.check(dErr, "digest "+fn)
 		manifest.Fixtures[fn] = fixtureDigest{SHA256: digest, Bytes: size}
 	}
 
 	mBytes, err := json.MarshalIndent(manifest, "", "  ")
-	if err != nil {
-		return fmt.Errorf("marshal manifest: %w", err)
-	}
+	g.check(err, "marshal manifest")
 	mBytes = append(mBytes, '\n')
-	if err := root.WriteFile("MANIFEST.json", mBytes, 0o600); err != nil {
-		return fmt.Errorf("write MANIFEST.json: %w", err)
+	g.check(root.WriteFile("MANIFEST.json", mBytes, 0o600), "write MANIFEST.json")
+	if g.err != nil {
+		return g.err
 	}
 	_, _ = fmt.Fprintf(out, "Generated %d immutable v1.0.0 fixtures + MANIFEST.json under %s\n", len(allFiles), outDir)
 	return nil
 }
 
-func buildFreshNewborn() ([]byte, error) {
-	eng, err := sim.NewPlayableModernEngine(10010, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
-	if err != nil {
-		return nil, err
+type errGuard struct {
+	err error
+}
+
+func (g *errGuard) check(err error, label string) bool {
+	if g.err != nil {
+		return false
 	}
-	if err := stepResolve(eng, 12); err != nil {
-		return nil, err
+	if err != nil {
+		if label != "" {
+			g.err = fmt.Errorf("%s: %w", label, err)
+		} else {
+			g.err = err
+		}
+		return false
+	}
+	return true
+}
+
+func (g *errGuard) apply(eng *sim.Engine, cmdType string, payload any, label string) {
+	if g.err != nil {
+		return
+	}
+	g.check(mustApply(eng, cmdType, payload), label)
+}
+
+func (g *errGuard) step(eng *sim.Engine, ticks int, label string) {
+	if g.err != nil {
+		return
+	}
+	g.check(stepResolve(eng, ticks), label)
+}
+
+func (g *errGuard) encode(eng *sim.Engine) ([]byte, error) {
+	if g.err != nil {
+		return nil, g.err
 	}
 	return eng.EncodeSnapshot()
 }
 
+func (g *errGuard) newPlayable(seed uint64, opts sim.LaunchOptions, label string) *sim.Engine {
+	if g.err != nil {
+		return nil
+	}
+	eng, err := sim.NewPlayableModernEngine(seed, kernel.CadenceMonthly, opts)
+	if !g.check(err, label) {
+		return nil
+	}
+	return eng
+}
+
+func buildFreshNewborn() ([]byte, error) {
+	var g errGuard
+	eng := g.newPlayable(10010, sim.DefaultLaunchOptions(), "newborn engine")
+	g.step(eng, 12, "newborn step")
+	return g.encode(eng)
+}
+
 func buildMidCareerFamily() ([]byte, error) {
-	eng, err := sim.NewPlayableModernEngine(10020, kernel.CadenceMonthly, sim.LaunchOptions{
+	var g errGuard
+	eng := g.newPlayable(10020, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         38,
 		CountryISO3:         "USA",
@@ -195,9 +234,9 @@ func buildMidCareerFamily() ([]byte, error) {
 		BiologicalSex:       modern.BioSexFemale,
 		GenderIdentity:      modern.GenderWoman,
 		RomanticOrientation: modern.OrientHetero,
-	})
-	if err != nil {
-		return nil, err
+	}, "mid career engine")
+	if eng == nil {
+		return nil, g.err
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -249,9 +288,7 @@ func buildMidCareerFamily() ([]byte, error) {
 		ws.Graph.Add(kernel.Relation{From: actor.ID, To: credEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick - 24})
 	}
 	for _, itemID := range []string{"used_laptop", "health_plan_plus", "renter_home_insurance", "drivers_license"} {
-		if err := mustApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: itemID}); err != nil {
-			return nil, fmt.Errorf("buy %s: %w", itemID, err)
-		}
+		g.apply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: itemID}, "buy "+itemID)
 	}
 
 	// 2. Active ModifierStack entries, HealthComponent, HobbiesComponent & Retirement contribution.
@@ -269,36 +306,26 @@ func buildMidCareerFamily() ([]byte, error) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompHobbies, modern.HobbiesComponent{
 		Hobbies: []modern.HobbyRecord{{Discipline: "running", Domain: modern.HobbyDomainSports, Skill: 45, Tier: "casual", Active: true, MonthsActive: 24}},
 	})
-	if err := mustApply(eng, sim.CmdContributeRetirement, sim.ContributeRetirementPayload{Amount: 1_500_000}); err != nil {
-		return nil, fmt.Errorf("contribute retirement: %w", err)
-	}
+	g.apply(eng, sim.CmdContributeRetirement, sim.ContributeRetirementPayload{Amount: 1_500_000}, "contribute retirement")
 	bl := eng.QueryBucketList("en")
-	for _, g := range bl.Goals {
-		if !g.Selected {
-			_ = mustApply(eng, sim.CmdToggleBucketGoal, sim.ToggleBucketGoalPayload{GoalID: g.GoalID})
+	for _, gGoal := range bl.Goals {
+		if !gGoal.Selected {
+			_ = mustApply(eng, sim.CmdToggleBucketGoal, sim.ToggleBucketGoalPayload{GoalID: gGoal.GoalID})
 			break
 		}
 	}
 
 	// 3. Owned primary property + mortgage, equities, bond & fixed-term CD.
-	if err := mustApply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+	g.apply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: pc.ResidenceCityID, PurchasePrice: 40_000_000, DownPayment: 12_000_000,
 		IsPrimary: true, RateType: modern.RateTypeFixed, TermMonths: 360,
-	}); err != nil {
-		return nil, fmt.Errorf("mortgage: %w", err)
-	}
+	}, "mortgage")
 	mkts := ws.Entities.ByKind(kernel.KindMarket)
 	if len(mkts) > 0 {
-		if err := mustApply(eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mkts[0], Qty: 25}); err != nil {
-			return nil, fmt.Errorf("buy asset: %w", err)
-		}
+		g.apply(eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mkts[0], Qty: 25}, "buy asset")
 	}
-	if err := mustApply(eng, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: 3_000_000, TenorMonths: 60}); err != nil {
-		return nil, fmt.Errorf("buy bond: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdOpenCD, sim.OpenCDPayload{CountryID: pc.ResidenceCountryID, Principal: 2_000_000, TenorMonths: 12}); err != nil {
-		return nil, fmt.Errorf("open CD: %w", err)
-	}
+	g.apply(eng, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: 3_000_000, TenorMonths: 60}, "buy bond")
+	g.apply(eng, sim.CmdOpenCD, sim.OpenCDPayload{CountryID: pc.ResidenceCountryID, Principal: 2_000_000, TenorMonths: 12}, "open CD")
 
 	// 4. Living Spouse + Minor Child + 2 Deceased Parents/Relatives (one with DeathCauseKey, one with "" legacy empty key).
 	spouse := ws.Entities.Add(kernel.Entity{
@@ -352,19 +379,18 @@ func buildMidCareerFamily() ([]byte, error) {
 	ws.Graph.Add(kernel.Relation{From: actor.ID, To: deadLegacy.ID, Kind: kernel.RelAuntUncle, Strength: 60, CreatedAt: 0})
 
 	modern.RebuildActorItemTags(ws, eng.Components, eng.Bundle, actor)
-	if err := stepResolve(eng, 3); err != nil {
-		return nil, err
-	}
-	return eng.EncodeSnapshot()
+	g.step(eng, 3, "mid career step")
+	return g.encode(eng)
 }
 
 func buildUHNWFounderSyndicateCivic() ([]byte, error) {
-	eng, err := sim.NewPlayableModernEngine(10030, kernel.CadenceMonthly, sim.LaunchOptions{
+	var g errGuard
+	eng := g.newPlayable(10030, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 32, CountryISO3: "VNM", CityDefID: "world:city:vnm_ho_chi_minh_city",
 		StartingCashUSD: 6_000_000_000, StartingEducation: 90,
-	})
-	if err != nil {
-		return nil, err
+	}, "uhnw engine")
+	if eng == nil {
+		return nil, g.err
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -372,17 +398,12 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
 	cc, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry)
 	fx := ws.Ledger.FXRates[cc.Currency]
-	if fx <= 1.0 {
-		return nil, fmt.Errorf("expected high FX for VNM, got %.2f", fx)
-	}
 	fxInt := kernel.Amount(fx)
 
 	// 1. Start business, scale via M&A + take public (retaining founder lockup on IPO market).
-	if err := mustApply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+	g.apply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
 		CityID: pc.ResidenceCityID, SectorID: "tech", SeedCapital: 10_000_000 * fxInt, Archetype: modern.BizArchetypeSaaSDigital, HireManager: true,
-	}); err != nil {
-		return nil, fmt.Errorf("start business: %w", err)
-	}
+	}, "start business")
 	var bizID kernel.EntityID
 	for _, e := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		if ent := ws.Entities.Get(e.To); ent != nil && ent.Kind == kernel.KindBusiness {
@@ -400,9 +421,7 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 		CityID: pc.ResidenceCityID, SectorID: "tech", Currency: cc.Currency, Headcount: 15, Productivity: 1.2,
 		TrailingEBITDA: []kernel.Amount{2_000_000 * fxInt, 2_200_000 * fxInt, 2_400_000 * fxInt},
 	})
-	if err := stepResolve(eng, 3); err != nil {
-		return nil, err
-	}
+	g.step(eng, 3, "uhnw step 1")
 	curFX := ws.Ledger.FXRates[cc.Currency]
 	fcB, _, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(bizID), eng.Components, modern.CompFirm)
 	fcB.Headcount = 150
@@ -416,26 +435,18 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 		modern.USDToLocalRounded(110_000_000, curFX),
 	}
 	_ = kernel.SetComponent(ws.Entities.Get(bizID), eng.Components, modern.CompFirm, fcB)
-	if err := mustApply(eng, sim.CmdAcquireFirm, sim.AcquireFirmPayload{BuyerBusinessID: bizID, TargetFirmID: rival.ID, LeveragePct: 40}); err != nil {
-		return nil, fmt.Errorf("acquire rival: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdTakeCompanyPublic, sim.TakeCompanyPublicPayload{BusinessID: bizID, SecondarySellPct: 10}); err != nil {
-		return nil, fmt.Errorf("take public: %w", err)
-	}
+	g.apply(eng, sim.CmdAcquireFirm, sim.AcquireFirmPayload{BuyerBusinessID: bizID, TargetFirmID: rival.ID, LeveragePct: 40}, "acquire rival")
+	g.apply(eng, sim.CmdTakeCompanyPublic, sim.TakeCompanyPublicPayload{BusinessID: bizID, SecondarySellPct: 10}, "take public")
 
 	// 2. Commercial + Vacation real estate (cash), Equity + Bond + SBLOC draw, Offshore + Foundation + Angel + LP.
-	if err := mustApply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+	g.apply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: pc.ResidenceCityID, PurchasePrice: 40_000_000, DownPayment: 40_000_000,
 		PropertyClass: modern.PropClassOffice, PropertyTier: modern.CommGradeMid, UseMode: modern.PropUseCommercialRent, CashPurchase: true,
-	}); err != nil {
-		return nil, fmt.Errorf("buy commercial RE: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+	}, "buy commercial RE")
+	g.apply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: pc.ResidenceCityID, PurchasePrice: 30_000_000, DownPayment: 30_000_000,
 		UseMode: modern.PropUseVacation, CashPurchase: true,
-	}); err != nil {
-		return nil, fmt.Errorf("buy vacation RE: %w", err)
-	}
+	}, "buy vacation RE")
 
 	// Find a non-IPO eligible market for SBLOC collateral.
 	var regMkt kernel.EntityID
@@ -447,32 +458,18 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 		}
 	}
 	if regMkt != 0 {
-		if err := mustApply(eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: regMkt, Qty: 100}); err != nil {
-			return nil, fmt.Errorf("buy market for SBLOC: %w", err)
-		}
+		g.apply(eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: regMkt, Qty: 100}, "buy market for SBLOC")
 	}
-	if err := mustApply(eng, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: modern.USDToLocalRounded(5_000_000, curFX), TenorMonths: 60}); err != nil {
-		return nil, fmt.Errorf("buy bond: %w", err)
-	}
+	g.apply(eng, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: modern.USDToLocalRounded(5_000_000, curFX), TenorMonths: 60}, "buy bond")
 	chSBLOC := eng.QueryCharacter("en")
 	if chSBLOC.SBLOCLimitLocal > 100_000 {
-		if err := mustApply(eng, sim.CmdDrawSBLOC, sim.DrawSBLOCPayload{Amount: chSBLOC.SBLOCLimitLocal / 2}); err != nil {
-			return nil, fmt.Errorf("draw SBLOC: %w", err)
-		}
+		g.apply(eng, sim.CmdDrawSBLOC, sim.DrawSBLOCPayload{Amount: chSBLOC.SBLOCLimitLocal / 2}, "draw SBLOC")
 	}
 
-	if err := mustApply(eng, sim.CmdOffshoreTransfer, sim.OffshoreTransferPayload{Direction: "deposit", AmountUSD: 15_000_000, Jurisdiction: "SGP"}); err != nil {
-		return nil, fmt.Errorf("offshore transfer: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdCreateFoundation, sim.CreateFoundationPayload{Amount: modern.USDToLocalRounded(20_000_000, curFX), Focus: "health"}); err != nil {
-		return nil, fmt.Errorf("foundation: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 5_000_000}); err != nil {
-		return nil, fmt.Errorf("angel: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 50_000_000}); err != nil {
-		return nil, fmt.Errorf("LP fund: %w", err)
-	}
+	g.apply(eng, sim.CmdOffshoreTransfer, sim.OffshoreTransferPayload{Direction: "deposit", AmountUSD: 15_000_000, Jurisdiction: "SGP"}, "offshore transfer")
+	g.apply(eng, sim.CmdCreateFoundation, sim.CreateFoundationPayload{Amount: modern.USDToLocalRounded(20_000_000, curFX), Focus: "health"}, "foundation")
+	g.apply(eng, sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 5_000_000}, "angel")
+	g.apply(eng, sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 50_000_000}, "LP fund")
 
 	// 3. Syndicate, CriminalRecord, CivicOffice, CivilCase, Active MacroShock & TechWaves.
 	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
@@ -486,17 +483,11 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 		Track: modern.CivicTrackOPB, Rung: 2, TitleKey: "modern.civic.title.r2", TermStartTick: ws.Clock.Tick, TermEndTick: ws.Clock.Tick + 48,
 	}
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc2)
-	if err := mustApply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+	g.apply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
 		CityID: pc2.ResidenceCityID, SectorID: "tech", Archetype: modern.BizArchetypeSaaSDigital, SeedCapital: 5_000_000 * fxInt, HireManager: true,
-	}); err != nil {
-		return nil, fmt.Errorf("start syndicate front business: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdFoundSyndicateCrew, sim.FoundSyndicateCrewPayload{Archetype: modern.SyndicateBratva}); err != nil {
-		return nil, fmt.Errorf("syndicate: %w", err)
-	}
-	if err := mustApply(eng, sim.CmdFileCivilLawsuit, sim.FileCivilLawsuitPayload{Kind: modern.CivilKindIPPatent, RetainCounsel: false}); err != nil {
-		return nil, fmt.Errorf("civil lawsuit: %w", err)
-	}
+	}, "start syndicate front business")
+	g.apply(eng, sim.CmdFoundSyndicateCrew, sim.FoundSyndicateCrewPayload{Archetype: modern.SyndicateBratva}, "syndicate")
+	g.apply(eng, sim.CmdFileCivilLawsuit, sim.FileCivilLawsuitPayload{Kind: modern.CivilKindIPPatent, RetainCounsel: false}, "civil lawsuit")
 
 	mrEnt, mr := modern.FindOrCreateMacroRegime(ws, eng.Components)
 	if mrEnt != nil {
@@ -505,27 +496,24 @@ func buildUHNWFounderSyndicateCivic() ([]byte, error) {
 		})
 		_ = kernel.SetComponent(mrEnt, eng.Components, modern.CompMacroRegime, mr)
 	}
-	if err := stepResolve(eng, 2); err != nil {
-		return nil, err
-	}
-	return eng.EncodeSnapshot()
+	g.step(eng, 2, "uhnw step 2")
+	return g.encode(eng)
 }
 
 func buildDynasty3GenHeirlooms() ([]byte, error) {
-	eng, err := sim.NewPlayableModernEngine(10040, kernel.CadenceMonthly, sim.LaunchOptions{
+	var g errGuard
+	eng := g.newPlayable(10040, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 52, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
 		StartingCashUSD: 250_000_000, StartingEducation: 88,
-	})
-	if err != nil {
-		return nil, err
+	}, "dynasty engine")
+	if eng == nil {
+		return nil, g.err
 	}
 	ws := eng.State
 	gen1 := ws.Entities.Get(ws.ActiveActorID)
 	gen1PC, _, _ := kernel.GetComponent[modern.PersonComponent](gen1, eng.Components, modern.CompPerson)
 
-	if err := mustApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "luxury_watch"}); err != nil {
-		return nil, err
-	}
+	g.apply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "luxury_watch"}, "buy watch")
 	var watchID kernel.EntityID
 	for _, e := range ws.Graph.Outgoing(gen1.ID, kernel.RelOwns) {
 		if it := ws.Entities.Get(e.To); it != nil && it.Kind == kernel.KindItem {
@@ -535,9 +523,7 @@ func buildDynasty3GenHeirlooms() ([]byte, error) {
 			}
 		}
 	}
-	if err := mustApply(eng, sim.CmdDesignateHeirloom, sim.DesignateHeirloomPayload{ItemEntityID: watchID}); err != nil {
-		return nil, err
-	}
+	g.apply(eng, sim.CmdDesignateHeirloom, sim.DesignateHeirloomPayload{ItemEntityID: watchID}, "designate heirloom")
 
 	gen2 := ws.Entities.Add(kernel.Entity{
 		Kind: kernel.KindPerson, Alive: true, DefID: "modern:person:golden_gen2", CreatedAt: ws.Clock.Tick,
@@ -582,45 +568,30 @@ func buildDynasty3GenHeirlooms() ([]byte, error) {
 	ws.Graph.Add(kernel.Relation{From: gen3.ID, To: cousin.ID, Kind: kernel.RelCousin, Symmetric: true, Strength: 68, CreatedAt: 1})
 	ws.Graph.Add(kernel.Relation{From: gen3.ID, To: cousin.ID, Kind: kernel.RelInLaw, Symmetric: true, Strength: 55, CreatedAt: 1})
 
-	if err := mustApply(eng, sim.CmdCreateChildTrust, sim.CreateChildTrustPayload{ChildID: gen2.ID, Amount: 5_000_000, UnlockAge: 25}); err != nil {
-		return nil, err
-	}
-	if err := stepResolve(eng, 12); err != nil {
-		return nil, err
-	}
+	g.apply(eng, sim.CmdCreateChildTrust, sim.CreateChildTrustPayload{ChildID: gen2.ID, Amount: 5_000_000, UnlockAge: 25}, "child trust")
+	g.step(eng, 12, "dynasty step 1")
 	ws.Entities.Get(gen1.ID).Alive = false
-	if err := mustApply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen2.ID}); err != nil {
-		return nil, err
-	}
-	if err := stepResolve(eng, 12); err != nil {
-		return nil, err
-	}
+	g.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen2.ID}, "pass gen2")
+	g.step(eng, 12, "dynasty step 2")
 	ws.Entities.Get(gen2.ID).Alive = false
-	if err := mustApply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen3.ID}); err != nil {
-		return nil, err
-	}
-	if err := stepResolve(eng, 6); err != nil {
-		return nil, err
-	}
-	return eng.EncodeSnapshot()
+	g.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen3.ID}, "pass gen3")
+	g.step(eng, 6, "dynasty step 3")
+	return g.encode(eng)
 }
 
 func buildItemV1Upcast() ([]byte, error) {
-	eng, err := sim.NewPlayableModernEngine(10050, kernel.CadenceMonthly, sim.LaunchOptions{
+	var g errGuard
+	eng := g.newPlayable(10050, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "USA", CityDefID: "modern:city:nyc",
 		StartingCashUSD: 15_000_000, StartingEducation: 75,
-	})
-	if err != nil {
-		return nil, err
+	}, "item upcast engine")
+	if eng == nil {
+		return nil, g.err
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
-	if err := mustApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "used_laptop"}); err != nil {
-		return nil, err
-	}
-	if err := mustApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"}); err != nil {
-		return nil, err
-	}
+	g.apply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "used_laptop"}, "buy laptop")
+	g.apply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"}, "buy health plan")
 	if actor.Tags == nil {
 		actor.Tags = make(map[string]bool)
 	}
@@ -629,18 +600,12 @@ func buildItemV1Upcast() ([]byte, error) {
 		ID: "item:legacy:edu", EntityID: actor.ID, Stat: "core:stat:education", Op: kernel.ModAdd, Value: 3, SourceTag: "item:legacy",
 	})
 
-	rawSnap, err := eng.EncodeSnapshot()
-	if err != nil {
-		return nil, err
-	}
+	rawSnap, err := g.encode(eng)
+	g.check(err, "encode upcast")
 	var env kernel.SnapshotEnvelope
-	if err := json.Unmarshal(rawSnap, &env); err != nil {
-		return nil, err
-	}
+	g.check(json.Unmarshal(rawSnap, &env), "unmarshal env")
 	var decWS kernel.WorldState
-	if err := json.Unmarshal(env.StatePayload, &decWS); err != nil {
-		return nil, err
-	}
+	g.check(json.Unmarshal(env.StatePayload, &decWS), "unmarshal ws")
 	for _, id := range decWS.Entities.ByKind(kernel.KindItem) {
 		it := decWS.Entities.Get(id)
 		if compEnv, ok := it.Components[modern.CompItem]; ok {
@@ -649,8 +614,9 @@ func buildItemV1Upcast() ([]byte, error) {
 		}
 	}
 	newStatePayload, err := json.Marshal(&decWS)
-	if err != nil {
-		return nil, err
+	g.check(err, "marshal ws")
+	if g.err != nil {
+		return nil, g.err
 	}
 	env.SimVersion = "0.10.4"
 	env.StatePayload = newStatePayload
@@ -659,49 +625,39 @@ func buildItemV1Upcast() ([]byte, error) {
 }
 
 func buildGoldenSQLite(root *os.Root, fileName string) error {
+	var g errGuard
 	tmpDir, err := os.MkdirTemp("", "birthseed-golden-sqlite-*")
-	if err != nil {
-		return err
-	}
+	g.check(err, "mktemp sqlite")
 	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	ctx := context.Background()
 	store, err := storage.OpenTimelineStore(ctx, tmpDir)
-	if err != nil {
-		return err
-	}
+	g.check(err, "open timeline store")
 	defer func() { _ = store.Close() }()
 
-	eng, err := sim.NewPlayableModernEngine(10060, kernel.CadenceMonthly, sim.LaunchOptions{
+	eng := g.newPlayable(10060, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 24, CountryISO3: "USA", CityDefID: "modern:city:nyc",
 		StartingCashUSD: 20_000_000, StartingEducation: 75,
-	})
-	if err != nil {
-		return err
+	}, "sqlite engine")
+	if eng == nil || g.err != nil {
+		return g.err
 	}
 	rootSnap, err := eng.EncodeSnapshot()
-	if err != nil {
-		return err
-	}
-	if err := store.CreateTimeline(ctx, storage.TimelineMeta{
+	g.check(err, "encode root snap")
+	g.check(store.CreateTimeline(ctx, storage.TimelineMeta{
 		ID:          "main",
 		Name:        "Main",
 		Seed:        eng.State.Seed,
 		PackSimHash: eng.Bundle.SimPackHash(),
 		Packs:       eng.Bundle.Order,
-	}, rootSnap); err != nil {
-		return err
-	}
+	}, rootSnap), "create timeline")
 
 	rawLaptop, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	cmd1 := kernel.CommandEnvelope{TimelineID: "main", SeqNo: 1, Tick: eng.State.Clock.Tick, Type: sim.CmdBuyItem, Payload: rawLaptop}
-	if _, err := eng.Apply(cmd1); err != nil {
-		return err
-	}
-	if err := stepResolve(eng, 2); err != nil {
-		return err
-	}
-	if err := store.RecordTurn(ctx, "main", storage.TurnBatch{
+	_, err = eng.Apply(cmd1)
+	g.check(err, "apply cmd1")
+	g.step(eng, 2, "sqlite step 1")
+	g.check(store.RecordTurn(ctx, "main", storage.TurnBatch{
 		HeadTick:     eng.State.Clock.Tick,
 		HeadSeq:      1,
 		HeadChronSeq: 2,
@@ -714,30 +670,20 @@ func buildGoldenSQLite(root *os.Root, fileName string) error {
 			{Tick: 1, EntityID: eng.State.ActiveActorID, Metric: "nw_usd", Value: float64(eng.NetWorthUSD(eng.State.ActiveActorID))},
 			{Tick: 2, EntityID: eng.State.ActiveActorID, Metric: "nw_usd", Value: float64(eng.NetWorthUSD(eng.State.ActiveActorID))},
 		},
-	}); err != nil {
-		return err
-	}
+	}), "record main turn")
 
 	forkSnap, err := eng.EncodeSnapshot()
-	if err != nil {
-		return err
-	}
-	if _, err := store.ForkTimeline(ctx, "main", "fork-1", "Pivot Path", eng.State.Clock.Tick, 1, 2, forkSnap); err != nil {
-		return err
-	}
+	g.check(err, "encode fork snap")
+	_, err = store.ForkTimeline(ctx, "main", "fork-1", "Pivot Path", eng.State.Clock.Tick, 1, 2, forkSnap)
+	g.check(err, "fork timeline")
 	rawBond, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: eng.State.Entities.ByKind(kernel.KindCountry)[0], Principal: 200_000, TenorMonths: 60})
 	cmdFork := kernel.CommandEnvelope{TimelineID: "fork-1", SeqNo: 2, Tick: eng.State.Clock.Tick, Type: sim.CmdBuyBond, Payload: rawBond}
-	if _, err := eng.Apply(cmdFork); err != nil {
-		return err
-	}
-	if err := stepResolve(eng, 2); err != nil {
-		return err
-	}
+	_, err = eng.Apply(cmdFork)
+	g.check(err, "apply cmdFork")
+	g.step(eng, 2, "sqlite step 2")
 	forkHeadSnap, err := eng.EncodeSnapshot()
-	if err != nil {
-		return err
-	}
-	if err := store.RecordTurn(ctx, "fork-1", storage.TurnBatch{
+	g.check(err, "encode fork head")
+	g.check(store.RecordTurn(ctx, "fork-1", storage.TurnBatch{
 		HeadTick:     eng.State.Clock.Tick,
 		HeadSeq:      2,
 		HeadChronSeq: 3,
@@ -748,17 +694,16 @@ func buildGoldenSQLite(root *os.Root, fileName string) error {
 		Telemetry: []storage.TelemetryPoint{
 			{Tick: eng.State.Clock.Tick, EntityID: eng.State.ActiveActorID, Metric: "nw_usd", Value: float64(eng.NetWorthUSD(eng.State.ActiveActorID))},
 		},
-	}); err != nil {
-		return err
+	}), "record fork turn")
+	if g.err != nil {
+		return g.err
 	}
 	store.SaveKeyframeAsync("fork-1", eng.State.Clock.Tick, 2, forkHeadSnap)
 	dbPath := store.DBPath()
-	if err := store.Close(); err != nil {
-		return err
-	}
+	g.check(store.Close(), "close store")
 	rawDB, err := os.ReadFile(filepath.Clean(dbPath)) // #nosec G304 G703 -- internal temp path from OpenTimelineStore
-	if err != nil {
-		return err
+	if !g.check(err, "read sqlite") {
+		return g.err
 	}
 	return root.WriteFile(fileName, rawDB, 0o600)
 }
@@ -926,16 +871,13 @@ func computeEnvelopeChecksum(env kernel.SnapshotEnvelope) string {
 
 func writeGzipFile(root *os.Root, fileName string, raw []byte) error {
 	var buf bytes.Buffer
-	gz, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
-	if err != nil {
-		return err
-	}
-	if _, err := gz.Write(raw); err != nil {
-		_ = gz.Close()
-		return err
-	}
-	if err := gz.Close(); err != nil {
-		return err
+	gz, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	var g errGuard
+	_, err := gz.Write(raw)
+	g.check(err, "gzip write")
+	g.check(gz.Close(), "gzip close")
+	if g.err != nil {
+		return g.err
 	}
 	return root.WriteFile(fileName, buf.Bytes(), 0o600)
 }

@@ -10,15 +10,15 @@ import (
 
 // Scenario 18 (v1.5.0): Espionage, Kompromat, NDA Breach & Multi-System Exposure Cascade (10y).
 func runSecretsFogEspionageAndExposure() ScenarioReport {
-	rep := ScenarioReport{Name: "18. Secrets, Fog-of-War, Espionage & Exposure Cascade (10y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(15018, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("18. Secrets, Fog-of-War, Espionage & Exposure Cascade (10y)")
+	eng := sc.newPlayable(15018, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "USA",
 		StartingAge:     34,
 		StartingCashUSD: 600_000_000, // $6M
 	})
-	if err != nil {
-		return failReport(&rep, fmt.Sprintf("bootstrap failed: %v", err))
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
 	actorID := ws.ActiveActorID
@@ -48,58 +48,34 @@ func runSecretsFogEspionageAndExposure() ScenarioReport {
 	ws.Graph.Add(kernel.Relation{From: actorID, To: biz.ID, Kind: kernel.RelOwns})
 
 	// 1. Hire PI on rival + corporate espionage insider_tip + counter-intel sweep.
-	rawPI, _ := sim.MarshalPayload(sim.HirePIPayload{TargetID: rival.ID, Tier: 2})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHirePI, Payload: rawPI}); err != nil {
-		return failReport(&rep, fmt.Sprintf("CmdHirePI failed: %v", err))
-	}
-	rawEsp, _ := sim.MarshalPayload(sim.CorporateEspionagePayload{MarketID: ipo.ID, Mode: "insider_tip"})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdCorporateEspionage, Payload: rawEsp}); err != nil {
-		return failReport(&rep, fmt.Sprintf("CmdCorporateEspionage failed: %v", err))
-	}
-	rawSweep, _ := sim.MarshalPayload(sim.CounterIntelPayload{Mode: "sweep_leaks"})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdCounterIntel, Payload: rawSweep}); err != nil {
-		return failReport(&rep, fmt.Sprintf("CmdCounterIntel failed: %v", err))
-	}
+	sc.apply(eng, sim.CmdHirePI, sim.HirePIPayload{TargetID: rival.ID, Tier: 2}, "CmdHirePI")
+	sc.apply(eng, sim.CmdCorporateEspionage, sim.CorporateEspionagePayload{MarketID: ipo.ID, Mode: "insider_tip"}, "CmdCorporateEspionage")
+	sc.apply(eng, sim.CmdCounterIntel, sim.CounterIntelPayload{Mode: "sweep_leaks"}, "CmdCounterIntel")
 
 	// 2. Seed own accounting fraud + rival dossier -> bind NDA -> preemptive confess discount check.
-	storeEnt, sc := modern.FindOrCreateSecretsStore(ws, eng.Components)
-	ownFraud := modern.UpsertSecret(&sc, modern.SecretRecord{
+	storeEnt, scStore := modern.FindOrCreateSecretsStore(ws, eng.Components)
+	ownFraud := modern.UpsertSecret(&scStore, modern.SecretRecord{
 		SubjectID: actorID, RelatedEntityID: ipo.ID, Category: modern.SecretCatFinancial, Kind: modern.SecretKindAccountingFraud,
 		Severity: 80, EvidenceStrength: 72, WitnessIDs: []kernel.EntityID{rival.ID}, IllicitAmountUSD: 10_000_000, CreatedTick: ws.Clock.Tick,
 	})
-	rivalDirt := modern.UpsertSecret(&sc, modern.SecretRecord{
+	rivalDirt := modern.UpsertSecret(&scStore, modern.SecretRecord{
 		SubjectID: rival.ID, Category: modern.SecretCatCivic, Kind: modern.SecretKindKompromat,
 		Severity: 80, EvidenceStrength: 75, HolderIDs: []kernel.EntityID{actorID}, CreatedTick: ws.Clock.Tick,
 	})
-	_ = kernel.SetComponent(storeEnt, eng.Components, modern.CompSecrets, sc)
+	_ = kernel.SetComponent(storeEnt, eng.Components, modern.CompSecrets, scStore)
 
-	rawBM, _ := sim.MarshalPayload(sim.DemandBlackmailPayload{SecretID: rivalDirt.ID, DemandKind: "cash"})
-	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdDemandBlackmail, Payload: rawBM})
-	rawNDA, _ := sim.MarshalPayload(sim.NegotiateNDAPayload{SecretID: ownFraud.ID, CounterpartyID: rival.ID, PaymentMode: "monthly_retainer", DurationMonths: 24})
-	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdNegotiateNDA, Payload: rawNDA})
-	rawConfess, _ := sim.MarshalPayload(sim.PreemptiveConfessPayload{SecretID: ownFraud.ID})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPreemptiveConfess, Payload: rawConfess}); err != nil {
-		return failReport(&rep, fmt.Sprintf("CmdPreemptiveConfess failed: %v", err))
-	}
+	_ = mustApplyCmd(eng, sim.CmdDemandBlackmail, sim.DemandBlackmailPayload{SecretID: rivalDirt.ID, DemandKind: "cash"})
+	_ = mustApplyCmd(eng, sim.CmdNegotiateNDA, sim.NegotiateNDAPayload{SecretID: ownFraud.ID, CounterpartyID: rival.ID, PaymentMode: "monthly_retainer", DurationMonths: 24})
+	sc.apply(eng, sim.CmdPreemptiveConfess, sim.PreemptiveConfessPayload{SecretID: ownFraud.ID}, "CmdPreemptiveConfess")
 
 	// Verify multi-system cascade fired on preemptive confession (IPO stock price dropped, civic scandal rose).
 	mcAfter, _, _ := kernel.GetComponent[modern.MarketComponent](ipo, eng.Components, modern.CompMarket)
-	if mcAfter.Price >= 100_000 {
-		return failReport(&rep, fmt.Sprintf("expected IPO price drop after fraud exposure, got %d", mcAfter.Price))
-	}
+	sc.require(mcAfter.Price < 100_000, fmt.Sprintf("expected IPO price drop after fraud exposure, got %d", mcAfter.Price))
 
 	// 3. Run 120 ticks (10 years) verifying SFC conservation every tick.
-	for i := 0; i < 120; i++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
-	if err := ws.Ledger.VerifyConservation(); err != nil {
-		return failReport(&rep, fmt.Sprintf("conservation failed: %v", err))
-	}
+	sc.stepN(eng, 120)
 	sv := eng.QuerySecrets("en")
-	rep.Notes = append(rep.Notes, fmt.Sprintf("10y secrets lifecycle verified: own=%d leverage=%d ipo_post_crash=%d",
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("10y secrets lifecycle verified: own=%d leverage=%d ipo_post_crash=%d",
 		len(sv.OwnSecrets), len(sv.LeverageSecrets), mcAfter.Price))
-	finalizeReport(eng, &rep)
-	return rep
+	return sc.finish(eng)
 }
