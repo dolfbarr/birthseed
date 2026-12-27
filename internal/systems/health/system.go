@@ -701,7 +701,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 				kind := pickChronicKind(rng, effAge, stress, pc.ChronicBurnout)
 				if _, exists := modern.HasChronic(hc, kind); !exists {
 					stage := "undiagnosed"
-					if !in.IsActiveActor && (in.Profile.Regime == modern.HealthRegimeUTF || in.Profile.Regime == modern.HealthRegimeUSI) {
+					if !in.IsActiveActor && (in.Profile.Regime == modern.HealthRegimeUTF ||
+						in.Profile.Regime == modern.HealthRegimeUSI ||
+						in.Profile.Regime == modern.HealthRegimeMEP) {
 						stage = "managed"
 					}
 					hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
