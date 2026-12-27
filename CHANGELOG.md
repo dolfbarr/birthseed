@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-27
+
+### Changed
+- **Fullstack Architecture Refactoring (`ADR-0004`):**
+  - Closed the `internal/statsdb/` DAG hole (removed `rumorph` dependency via pure-stdlib `patronymic.go`, migrated `aptitude` to `internal/domain/modern/`, deleted `statsdb/probability.go`), tightened `.golangci.yml` `statsdb_isolation` to strict `$gostd` + `birthseed/internal/kernel`, and banned `math/rand/v2` everywhere outside `internal/kernel/rng.go`.
+  - Decomposed `internal/sim/queries_actions.go` (`4,283 LOC`) into 9 focused files (`< 800 LOC` each) and decomposed WebUI `render_center.js`, `render_profile.js`, and `actions.js` into 28 focused `panels/*.js` / `actions/*.js` modules (`<= 664 LOC`) behind thin ES barrels while preserving `100.0%` Storybook coverage (`120 / 120` exports).
+  - Hardened wire transport (`wire.SeedStr` JS-safe base-10 seed strings, `,string` tags on 64-bit share/group IDs, `tools/wiregen` Studio DTOs & `QA-12` structured schemas for `toggle_autopilot.milestones` / `take_mortgage.term_months`) and upgraded `#dlg-actions` schema form (`QA-53`) for typed `int`, `float`, `money_minor`, `*_id`, and `enum` controls.
+- **Tier 0 Commercial-Legal, Rating-Floor & Content-Safety Red Lines:**
+  - Disabled interactive casino wagering (`InteractiveCasinoWageringEnabled = false`) to comply with Australia ACB Sept 2024 `R 18+` / PEGI `18` simulated-gambling rules while preserving self-exclusion/therapy recovery and command schema compatibility.
+  - Enforced `G1`–`G7` engine-layer `classroom` and `LeaveOutFrightening` safety filters across `crime`, `syndicate`, `health` (`HabitSubstance`/overdose/medical leave), `macro` geopolitics, `household` conscription, `career` harassment, and interrupt filtering.
+  - Purged all 4 stale `IPU Parline` references, tightened `DATA_SOURCES.md` / `world_earth.yaml` provenance, added `OGL v3.0`/`CC0 1.0`/`Unicode-3.0` to `approvedCommercialLicenses` and 15 banned RED attribution tokens to `packs/packcheck_world_tables.go`, added 7 automated commercial ingest filters, fixed `names.yaml` sharding (`<= 512 KiB`), and wired `--bls-oews` (`ParseBLSOEWSCsv`).
+- **Tier 1 Probability, Calibration & Wiring Repairs:**
+  - Retired all 13 linear `statsdb.ComputeOdds` callers to pure log-odds (`modern.ComputeLogOdds`), calibrated `>30` empirical hazards (wrongful conviction, overstay deportation, civil-service exams, country trial acquittal, `<$1M` IRS audits, `<18` MH onset, Weibull substance escalation, unemployment scarring, competing-risks storylets, Pareto angel exits), fixed `HealthProfileFor(*ccPtr)`, wired organic Oncology/OrganFailure onset, `AdvanceDirectiveDNR`, Sleep & Diet routine load/budget trade-offs, `FutokoActive -> HikikomoriActive` bridge, Fear penalties, and expanded `chain_storylet_id`/`trait_conflict`/`cash_delta_wage_mult` storylets (`make balance-strict` 15/15 empirical CI PASS).
+
+### Security & Fixed
+- **HTTP/WebSocket, Pack & Electron Shell Hardening (`QA-36`, `QA-37`, `QA-39..43`, `QA-58`):**
+  - Added HTTP Slowloris timeouts, WS read/write deadlines + Ping/Pong liveness, bounded incremental WS frame allocation, strict RFC 6455 framing/GET upgrade, exact loopback `Origin` & CSP `*` hardening, `Server.Close()` race-safe shutdown, disabled `/js/` directory listing, hardened `DecodeChallengeCode`, added numeric domain/finiteness bounds in `packs.Check()`, switched `release.yml` to `pnpm install --frozen-lockfile`, and hardened Electron IPC (`handleVerified`/`onVerified` senderFrame origin checks, default-deny permissions, `exportPDF` UTF-8 rune filename clamp + empty-HTML guard + partition reuse, bounded crash reload retries, OS RU locale boot forwarding, `boot_prepaint.js` theme preservation, `onSidecarStatus`/`onMaximizedChange` hooks, and canceled-export toast guard).
+- **Sim Sanitation & UI Polish (`QA-10`, `QA-13`, `QA-27..30`, `QA-38`, `QA-42`, `V2232`):**
+  - Fixed `sandbox_grant_cash` overflow bounds, finite/min-max bounds on routine/dating/business/journal commands, business hiring cooldown/OpEx arrears/post-tax dividends, sub-`0.05` aging wear `-0.0` suppression, Age 0–5 infant load separation, zero-decimal `JPY`/`IDR`/`KRW`/`VND` formatting, parent career age seniority, `launch:parent_property` normalization, `SimLOD` city/env hydration, `p.built_in` core pack badge, RU `Br0` branch label leak, and `humanizeEnum` `Object.hasOwn` prototype guard.
+
 ## [3.2.2] - 2026-12-27
 
 ### Added
