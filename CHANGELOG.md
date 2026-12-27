@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **100% WebUI Component Storybook Catalog & CI Coverage Gate (`storybook/`, `scripts/check_storybook_coverage.mjs`):**
+  - Added `@storybook/html-vite` v11 component catalog (`make storybook`, `make storybook-build`, `make check-storybook`) rendering directly from live `internal/webui/assets/styles.css`, `icons.svg`, `design/tokens.json`, and all 11 WebUI JS modules (`ui_kit.js`, `render_viz.js`, `render_hud.js`, `render_panels.js`, `render_money.js`, `render_profile.js`, `render_capital.js`, `render_power.js`, `render_launch.js`, `render_tools.js`, `render_center.js`) with interactive 8-theme WCAG, EN/RU locale, and 90–130% font-scale toolbar switchers plus live `@storybook/addon-a11y` and `@storybook/addon-docs`.
+  - Achieved `100.0%` automated component coverage (`120 / 120` UI/viz exports across `34` story files / `58` stories), enforced in CI (`verify.yml`) alongside `storybook/tests/verify_storybook_build.mjs` and permanent usage/maintenance rules in `AGENTS.md §10`, `design/DESIGN.md §8`, and `.agents/rules/storybook.md`.
+
 ## [3.2.0] - 2026-12-26
 
 ### Added

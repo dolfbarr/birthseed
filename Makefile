@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-desktop-sidecar package-desktop-linux verify-desktop-package run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -120,6 +120,15 @@ package-desktop-linux: build-desktop-sidecar
 
 verify-desktop-package:
 	node scripts/verify_desktop_package.mjs --release-dir=desktop/electron/release
+
+storybook:
+	pnpm --dir storybook run storybook
+
+storybook-build:
+	pnpm --dir storybook run build-storybook
+
+check-storybook:
+	node scripts/check_storybook_coverage.mjs
 
 check: lint determinism cover
 
