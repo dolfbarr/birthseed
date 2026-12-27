@@ -173,6 +173,9 @@ export function renderRelationshipsDatingView(
     const hasExplicitEmptyCompat = c.compatibility_label !== undefined && String(c.compatibility_label || '').trim() === '';
     const showCardCompat = c.alive !== false && !isBloodRel && compat > 0 && !hasExplicitEmptyCompat;
     const compatBadgeTitle = resolveText(c.compatibility_label || c.compat_tier_text, '');
+    const curPin = String(c.pin_level || c.contact_pin || 'pin_normal');
+    const nextPin = curPin === 'pin_high' ? 'pin_low' : curPin === 'pin_low' ? 'pin_normal' : 'pin_high';
+    const pinLabel = curPin === 'pin_high' ? (ru ? 'Приоритет: Выс.' : 'Pinned High') : curPin === 'pin_low' ? (ru ? 'Приоритет: Низ.' : 'Pinned Low') : (ru ? 'Закрепить' : 'Pin');
     return `
       <div class="${cx(TW.subCard, TW.contactCard)}" data-contact-id="${esc(String(personId))}">
         <div class="${TW.kvRow}">
@@ -181,6 +184,7 @@ export function renderRelationshipsDatingView(
             <span class="${TW.metaInline}">${esc(formatAge((c.age_years as number | string | null | undefined) || 0, langStr))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
           </span>
           <span class="${TW.footerBtnGroup}">
+            ${c.alive !== false && personId > 0 ? `<button class="${btnClass({ compact: true, activeToggle: curPin === 'pin_high' })}" data-contact-pin-id="${esc(String(personId))}" data-contact-pin-next="${nextPin}" type="button" title="${esc(pinLabel)}">${icon('pin', TW.icoXs)}</button>` : ''}
             ${showCardCompat ? `<span class="${pillClass({ tone: compatTone })}" title="${esc(compatBadgeTitle)}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
             <span class="${pillClass({ tone: romanceRels.has(relOf(c)) ? 'accent' : '' })}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
           </span>
@@ -196,12 +200,19 @@ export function renderRelationshipsDatingView(
       </div>`;
   };
 
-  // Redesigned 4-Card Social Circle Priority Selector (UP-77 / V32-L10N-19)
+  // 5-Circle Social Priority Selector with full 4-level controls (off / low / norm / high)
   const circleCards = [
+    { key: 'partner', name: ru ? 'Партнёр' : 'Partner', bw: ru ? '+8% Нагрузка' : '+8% Load', decay: ru ? '-45% угасание романтики' : '-45% Romance decay', net: ru ? 'Глубина отношений' : 'Household harmony' },
     { key: 'family', name: ru ? 'Семья' : 'Family', bw: ru ? '+6% Нагрузка' : '+6% Load', decay: ru ? '-35% угасание семьи' : '-35% Family decay', net: ru ? 'Базовый шанс связей' : 'Base network odds' },
     { key: 'friends', name: ru ? 'Друзья' : 'Friends', bw: ru ? '+8% Нагрузка' : '+8% Load', decay: ru ? '-40% угасание друзей' : '-40% Friends decay', net: ru ? '+12% к шансам' : '+12% Network odds' },
     { key: 'work', name: ru ? 'Карьерная сеть' : 'Career Network', bw: ru ? '+14% Нагрузка' : '+14% Load', decay: ru ? '-30% угасание коллег' : '-30% Work decay', net: ru ? '+35% карьерных связей' : '+35% Career odds' },
     { key: 'useful', name: ru ? 'Сообщество' : 'Community', bw: ru ? '+10% Нагрузка' : '+10% Load', decay: ru ? '-15% общее угасание' : '-15% All decay', net: ru ? '+20% обществ. связей' : '+20% Civic odds' },
+  ];
+  const prioLevels: readonly [string, string][] = [
+    ['off', ru ? 'Выкл.' : 'Off'],
+    ['low', ru ? 'Низ.' : 'Low'],
+    ['norm', ru ? 'Обыч.' : 'Norm'],
+    ['high', ru ? 'Выс.' : 'High'],
   ];
   const prioRu: Record<string, string> = { off: 'Выкл.', low: 'Низкий', norm: 'Обычный', normal: 'Обычный', high: 'Высокий' };
   const locPrio = (p: string): string => (ru ? (prioRu[String(p || 'norm').toLowerCase()] || humanizeEnum(p)) : humanizeEnum(p));
@@ -241,16 +252,23 @@ export function renderRelationshipsDatingView(
           <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Определяет, на какой круг направляется основное время и нагрузка в месяц.' : 'Anchor your monthly social bandwidth. Adjusts Load, bond decay, and networking odds.')}</div>
         </div>
       </div>
-      <div class="${TW.cardGrid4}">
+      <div class="${TW.cardGrid3}">
         ${circleCards.map((cc) => {
-          const isHigh = (circlePriorities[cc.key] || 'norm') === 'high';
+          const curLevelRaw = String(circlePriorities[cc.key] || 'norm').toLowerCase();
+          const curLevel = curLevelRaw === 'normal' ? 'norm' : curLevelRaw;
+          const isHigh = curLevel === 'high';
           return `
-          <button class="${cx(TW.prioritySelectCard, isHigh && 'active')}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
-            <div class="${TW.kvRow}"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)}</span>` : `<span class="${pillClass()}">${esc(locPrio(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
+          <div class="${cx(TW.prioritySelectCard, isHigh && 'active')}">
+            <button class="${TW.kvRow}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
+              <strong>${esc(cc.name)}</strong>${isHigh ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)}</span>` : `<span class="${pillClass()}">${esc(locPrio(curLevel))}</span>`}
+            </button>
             <div class="${cx(TW.smallNote, TW.num, TW.muted)}">${esc(cc.bw)}</div>
             <div class="${cx(TW.smallNote, TW.pos)}">${esc(cc.decay)}</div>
             <div class="${cx(TW.smallNote, TW.muted)}">${esc(cc.net)}</div>
-          </button>`;
+            <div class="${TW.btnSeg}" role="group" aria-label="${esc(cc.name)}">
+              ${prioLevels.map(([lv, lbl]) => `<button class="${cx(TW.segBtn, curLevel === lv && 'seg-active')}" data-circle-level-key="${cc.key}" data-circle-level-val="${lv}" type="button" aria-pressed="${curLevel === lv ? 'true' : 'false'}">${esc(lbl)}</button>`).join('')}
+            </div>
+          </div>`;
         }).join('')}
       </div>
     </div>` : ''}`;
@@ -318,10 +336,22 @@ export function renderRelationshipsDatingView(
       if (cmd) void onApply(cmd, payload);
     });
   });
+  wrap.querySelectorAll<HTMLElement>('[data-contact-pin-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      void onApply('set_contact_pin', { target_id: Number(btn.dataset.contactPinId), pin: btn.dataset.contactPinNext || 'pin_high' });
+    });
+  });
   wrap.querySelectorAll<HTMLElement>('[data-circle-prio]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
       void onApply('set_social_priority', { circle: btn.dataset.circlePrio, priority: btn.dataset.circleNext || 'high' });
+    });
+  });
+  wrap.querySelectorAll<HTMLElement>('[data-circle-level-key]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      void onApply('set_social_priority', { circle: btn.dataset.circleLevelKey, priority: btn.dataset.circleLevelVal || 'norm' });
     });
   });
 }

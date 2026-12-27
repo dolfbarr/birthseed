@@ -559,6 +559,10 @@ export interface OverviewDTO {
   custom_epitaph?: string;
   display_price_basis?: string;
   price_basis_deflator?: number;
+  display_currency_code?: string;
+  display_currency_symbol?: string;
+  display_per_local_fx?: number;
+  display_per_reserve_fx?: number;
   seasonal_weather_label?: string;
   seasonal_weather_key?: string;
   seasonal_temp_c?: number;

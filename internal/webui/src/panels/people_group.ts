@@ -1,7 +1,15 @@
 /* People, Social, Kinship, Power, Legacy, Achievements & Hall of Fame */
 
 import { state, $, isLightTheme } from '../state.js';
-import { formatMoney, formatReserveDeltaMinor, formatAge, formatMonths, esc, renderSkeleton } from '../format.js';
+import {
+  formatMoney,
+  formatReserveDeltaMinor,
+  formatAge,
+  formatMonths,
+  esc,
+  renderSkeleton,
+  displayMajorToNativeMinor,
+} from '../format.js';
 import { rpc } from '../rpc.js';
 import { icon, humanizeEnum, explainTypologyCode } from '../i18n_ui.js';
 import {
@@ -32,6 +40,8 @@ import {
   buildAvailabilityMap,
   resolveCountryName,
   buildProgressRingSVG,
+  getActiveDisplayCurrency,
+  openLabeledFieldsModal,
 } from './center_shared.js';
 import { openWillModal } from './world_modals.js';
 import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
@@ -121,11 +131,11 @@ export function renderPeopleGroup(
       const childHeirs = heirs.filter((h) => h && (h.is_child === true || String(h.relation_kind || '').toLowerCase() === 'child'));
       const pf = ((state.bundle && state.bundle.portfolio) || {}) as unknown as PanelRecord;
       const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
-      const ovCashLocal = ov.cash_local as PanelRecord | undefined;
-      const pfCashRes = pf.total_cash_reserve as PanelRecord | undefined;
-      const activeCcy = String((ovCashLocal && ovCashLocal.currency) || ov.currency || (pfCashRes && pfCashRes.currency) || 'USD').toUpperCase();
+      const fx = getActiveDisplayCurrency();
+      const activeCcy = fx.code;
+      const estateBusinesses = (Array.isArray(m.businesses) ? m.businesses : []) as PanelRecord[];
       // V32-UI-13: Strictly read USD reserve minor units; never mix local currency minor units via Math.max
-      const cashReserveMinor = Number((pfCashRes && (pfCashRes.minor_units ?? pfCashRes.minor)) || 0);
+      const cashReserveMinor = Number((pf.total_cash_reserve && ((pf.total_cash_reserve as PanelRecord).minor_units ?? (pf.total_cash_reserve as PanelRecord).minor)) || 0);
       const foundMinLocal = m.foundation_min_local as PanelRecord | undefined;
       const foundationMinMinor = Number((foundMinLocal && (foundMinLocal.minor_units ?? foundMinLocal.minor)) || 25000000);
       const hasHubAvail = Boolean(state && (state.actionsHubData || state.actionsHub));
@@ -172,8 +182,8 @@ export function renderPeopleGroup(
         ${kpiStrip([
           `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>`,
           kpi({ label: ru ? 'Завещание' : 'Will Preset', value: String(m.will_preset_label || humanizeEnum(m.will_preset)), tone: TW.accent, isText: true }),
-          kpi({ label: ru ? 'Пошлина' : 'Probate Fee', value: `${Number(m.probate_pct || 0)}%`, tone: 'warn' }),
-          kpi({ label: ru ? 'Налог на наследство' : 'Est. Estate Tax', value: formatMoney(m.est_estate_tax as MoneyLike | null | undefined), tone: 'neg' }),
+          kpi({ label: ru ? 'Пошлина наследства' : 'Est. Probate Fee', value: m.est_probate_fee ? formatMoney(m.est_probate_fee as MoneyLike | null | undefined) : `${Number(m.probate_pct || 0)}%`, sub: `${Number(m.probate_pct || 0)}%`, tone: 'warn' }),
+          kpi({ label: ru ? 'Налог на наследство' : 'Est. Estate Tax', value: formatMoney(m.est_estate_tax as MoneyLike | null | undefined), sub: m.inheritance_tax_pct !== undefined ? `${Number(m.inheritance_tax_pct || 0).toFixed(1)}%` : '', tone: 'neg' }),
         ], { cols: 4 })}
         ${card({
           title: esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage'),
@@ -182,13 +192,17 @@ export function renderPeopleGroup(
           <div class="${TW.heirSplitBar}" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
             ${splitParts.map((sp) => `<div class="${cx(TW.heirSplitSeg, sp.cls)}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
           </div>
+          ${m.guardian_name ? kvRow({ label: ru ? 'Опекун несовершеннолетних' : 'Designated Guardian', value: String(m.guardian_name), bold: true }) : ''}
           ${kvRow({
             label: ru ? 'Срочное страхование жизни' : 'Term Life Insurance',
             valueHtml: `<span class="${m.term_life_active ? cx(TW.pos, TW.bold) : TW.muted}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face as MoneyLike | null | undefined))} · ${esc(formatMoney(m.term_life_monthly as MoneyLike | null | undefined))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span>`,
           })}
           ${age >= 18 ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">
             <button id="btn-open-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Изменить завещание' : 'Edit Will & Distribution')}</button>
-            ${m.can_enroll_term_life ? `<button class="${btnClass()}" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
+            <button id="btn-write-heir-letter" class="${btnClass()}" data-est-cmd="write_heir_letter" type="button">${esc(ru ? 'Письмо наследнику' : 'Write Heir Letter')}</button>
+            ${m.can_enroll_term_life ? `<div class="${TW.btnSeg}" role="group" aria-label="${esc(ru ? 'Уровень страхования жизни' : 'Term Life Tier')}">
+              ${(['2x', '5x', '10x'] as const).map((tier) => `<button class="${TW.segBtn}" ${tier === '5x' ? 'data-est-cmd="manage_term_life"' : `data-est-tier="${tier}"`} data-tl-tier="${tier}" type="button">${esc(ru ? `Полис ${tier}` : `Term ${tier}`)}</button>`).join('')}
+            </div>` : ''}
             ${m.term_life_active ? `<button class="${btnClass()}" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
           </div>
           <div class="${cx(TW.actionRow, TW.dividerTop)}" id="estate-philanthropy-trusts">
@@ -196,12 +210,49 @@ export function renderPeopleGroup(
             ${donateBtn}
             ${foundationBtn}
           </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
+          ${estateBusinesses.length && heirs.length ? `<div class="${TW.dividerTop}" id="estate-business-heirs">
+            <div class="${TW.kpiLbl}">${esc(ru ? 'Преемники бизнеса' : 'Business Succession Heirs')}</div>
+            ${estateBusinesses.map((b) => `
+              <div class="${TW.kvRow}">
+                <span><strong>${esc(b.name)}</strong>${b.heir_name ? `<span class="${TW.metaInline}">${esc(ru ? 'Преемник' : 'Heir')}: ${esc(b.heir_name)}</span>` : ''}</span>
+                <button class="${btnClass({ card: true })}" data-assign-biz-heir="${esc(b.entity_id)}" data-assign-biz-name="${esc(b.name)}" type="button">${esc(ru ? 'Назначить преемника' : 'Assign Business Heir')}</button>
+              </div>`).join('')}
+          </div>` : ''}
           ${heirs.length ? `<div class="${TW.dividerTop}"><div class="${TW.kpiLbl}">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="${TW.kvRow}"><span>${esc(h.name)}<span class="${TW.metaInline}">${esc(h.relation)}</span></span><span class="${TW.muted}">${esc(formatAge(h.age_years as number | string | null | undefined, state.lang))}</span></div>`).join('')}</div>` : ''}`,
         })}`;
       const openWillBtn = el.querySelector('#btn-open-will-modal');
       if (openWillBtn) {
         openWillBtn.addEventListener('click', () => openWillModal(est, onApply));
       }
+      el.querySelectorAll<HTMLElement>('[data-assign-biz-heir]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!onApply || !heirs.length) return;
+          const bizId = Number(btn.dataset.assignBizHeir);
+          const firstHeirId = Number(heirs[0].entity_id || heirs[0].person_id || 0);
+          const opened = openLabeledFieldsModal({
+            id: 'dlg-assign-biz-heir',
+            title: ru ? `Преемник бизнеса · ${btn.dataset.assignBizName || ''}` : `Assign Business Heir · ${btn.dataset.assignBizName || ''}`,
+            bodyHtml: `<label class="${TW.fieldLabel}" for="biz-heir-sel"><span>${esc(ru ? 'Наследник' : 'Successor')}</span>
+              <select id="biz-heir-sel" class="${TW.selectInput}">
+                ${heirs.map((h) => `<option value="${esc(String(h.entity_id || h.person_id || 0))}">${esc(h.name)} · ${esc(h.relation || '')}</option>`).join('')}
+              </select></label>`,
+            confirmLabel: ru ? 'Назначить' : 'Assign Heir',
+            cmd: 'assign_business_heir',
+            buildPayload: (body) => {
+              const sel = body.querySelector<HTMLSelectElement>('#biz-heir-sel');
+              return { business_id: bizId, heir_id: Number((sel && sel.value) || firstHeirId) };
+            },
+            onApply,
+          });
+          if (!opened && firstHeirId > 0) void onApply('assign_business_heir', { business_id: bizId, heir_id: firstHeirId });
+        });
+      });
+      el.querySelectorAll<HTMLElement>('[data-est-tier]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!onApply) return;
+          void onApply('manage_term_life', { action: m.term_life_active ? 'change_tier' : 'enroll', tier: btn.dataset.estTier || '5x' });
+        });
+      });
       el.querySelectorAll<HTMLElement>('[data-est-cmd]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (!onApply) return;
@@ -210,112 +261,101 @@ export function renderPeopleGroup(
             void onApply('manage_term_life', { action: 'enroll', tier: btn.dataset.tlTier || '5x' });
           } else if (cmd === 'cancel_term_life') {
             void onApply('manage_term_life', { action: 'cancel' });
-          } else if (cmd === 'create_child_trust') {
-            const childOpts = childHeirs.map((c) => `<option value="${esc(String(c.entity_id || c.person_id || 0))}">${esc(c.name)} · ${esc(formatAge((c.age_years as number | string | null | undefined) || 0, state.lang))}</option>`).join('');
-            const dlg = openAmountPickerModal({
-              id: 'dlg-child-trust',
-              title: ru ? 'Создать детский траст' : 'Create Child Trust',
-              subtitle: ru ? 'Выберите ребёнка, возраст разблокировки и сумму взноса.' : 'Select beneficiary child, unlock age, and trust funding amount.',
-              currency: activeCcy,
-              defaultMajor: 10000,
-              minMajor: 1000,
-              stepMajor: 1000,
-              presets: [10000, 25000, 50000, 100000],
-              extraFieldsHtml: `
-                <div class="${TW.cardGrid2}">
-                  <label class="${TW.fieldLabel}" for="trust-child-sel"><span>${esc(ru ? 'Ребёнок' : 'Beneficiary')}</span>
-                    <select id="trust-child-sel" class="${TW.selectInput}">${childOpts}</select>
-                  </label>
-                  <label class="${TW.fieldLabel}" for="trust-unlock-age"><span>${esc(ru ? 'Возраст разблокировки' : 'Unlock Age')}</span>
-                    <select id="trust-unlock-age" class="${TW.selectInput}">
-                      <option value="18">18</option>
-                      <option value="21" selected>21</option>
-                      <option value="25">25</option>
-                    </select>
-                  </label>
-                </div>`,
-              confirmLabel: ru ? 'Создать траст' : 'Create Trust',
-              buildPayload: (_major, minor, bodyEl) => {
-                const cSel = bodyEl.querySelector<HTMLSelectElement>('#trust-child-sel');
-                const aSel = bodyEl.querySelector<HTMLSelectElement>('#trust-unlock-age');
-                return {
-                  child_id: Number((cSel && cSel.value) || 0),
-                  amount: minor,
-                  unlock_age: Number((aSel && aSel.value) || 21),
-                };
+          } else if (cmd === 'write_heir_letter') {
+            const opened = openLabeledFieldsModal({
+              id: 'dlg-heir-letter',
+              title: ru ? 'Письмо наследнику и пожелания' : 'Letter to Heir & Funeral Wishes',
+              bodyHtml: `
+                <label class="${TW.fieldLabel}" for="heir-letter-txt"><span>${esc(ru ? 'Послание наследнику' : 'Letter to Heir')}</span>
+                  <textarea id="heir-letter-txt" class="${cx(TW.textInput, TW.noteTextarea)}" maxlength="500" placeholder="${esc(ru ? 'Напишите напутствие следующему поколению…' : 'Write guidance and memories for your heir…')}"></textarea>
+                </label>
+                <label class="${TW.fieldLabel}" for="heir-funeral-txt"><span>${esc(ru ? 'Пожелания о прощании (необязательно)' : 'Funeral / Memorial Wishes (optional)')}</span>
+                  <input id="heir-funeral-txt" class="${TW.textInput}" type="text" maxlength="160" placeholder="${esc(ru ? 'Напр. Тихая семейная церемония…' : 'e.g. Quiet family memorial…')}">
+                </label>`,
+              confirmLabel: ru ? 'Сохранить письмо' : 'Seal Letter',
+              cmd: 'write_heir_letter',
+              buildPayload: (body) => {
+                const lInp = body.querySelector<HTMLTextAreaElement>('#heir-letter-txt');
+                const fInp = body.querySelector<HTMLInputElement>('#heir-funeral-txt');
+                const heir_letter = ((lInp && lInp.value) || '').trim() || (ru ? 'Берегите семью и наследие.' : 'Carry our legacy forward.');
+                const funeral_wishes = ((fInp && fInp.value) || '').trim();
+                const payload: PanelRecord = { heir_letter };
+                if (funeral_wishes) payload.funeral_wishes = funeral_wishes;
+                return payload;
               },
-              onPreview: (payload) => rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'create_child_trust', payload }),
-              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'create_child_trust', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
-              lang: state.lang,
+              onApply,
             });
-            if (!dlg && childHeirs.length) {
-              void onApply('create_child_trust', { child_id: Number(childHeirs[0].entity_id || childHeirs[0].person_id || 0), amount: 1000000, unlock_age: 21 });
+            if (!opened) void onApply('write_heir_letter', { heir_letter: ru ? 'Берегите семью и наследие.' : 'Carry our legacy forward.' });
+          } else if (cmd === 'create_child_trust' || cmd === 'donate_charity' || cmd === 'create_foundation') {
+            const openLegacyAmt = (opts: { id: string; title: string; subtitle: string; defaultMajor: number; minMajor: number; stepMajor: number; presets: number[]; extraFieldsHtml: string; confirmLabel: string; buildPayload: (major: number, _minor: number, bodyEl: HTMLElement) => PanelRecord; fallback: PanelRecord | null }): void => {
+              const dlg = openAmountPickerModal({
+                ...opts,
+                currency: activeCcy,
+                onPreview: (payload) => rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: cmd, payload }),
+                onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, cmd, payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+                lang: state.lang,
+              });
+              if (!dlg && opts.fallback) void onApply(cmd, opts.fallback);
+            };
+            if (cmd === 'create_child_trust') {
+              const childOpts = childHeirs.map((c) => `<option value="${esc(String(c.entity_id || c.person_id || 0))}">${esc(c.name)} · ${esc(formatAge((c.age_years as number | string | null | undefined) || 0, state.lang))}</option>`).join('');
+              openLegacyAmt({
+                id: 'dlg-child-trust',
+                title: ru ? 'Создать детский траст' : 'Create Child Trust',
+                subtitle: ru ? 'Выберите ребёнка, возраст разблокировки, условие и сумму взноса.' : 'Select beneficiary child, unlock age, stipulation, and trust funding amount.',
+                defaultMajor: 10000,
+                minMajor: 1000,
+                stepMajor: 1000,
+                presets: [10000, 25000, 50000, 100000],
+                extraFieldsHtml: `<div class="${TW.cardGrid2}">
+                  <label class="${TW.fieldLabel}" for="trust-child-sel"><span>${esc(ru ? 'Ребёнок' : 'Beneficiary')}</span><select id="trust-child-sel" class="${TW.selectInput}">${childOpts}</select></label>
+                  <label class="${TW.fieldLabel}" for="trust-unlock-age"><span>${esc(ru ? 'Возраст разблокировки' : 'Unlock Age')}</span><select id="trust-unlock-age" class="${TW.selectInput}"><option value="18">18</option><option value="21" selected>21</option><option value="25">25</option></select></label>
+                </div><label class="${TW.fieldLabel}" for="trust-stip-sel"><span>${esc(ru ? 'Условие выплаты' : 'Stipulation')}</span><select id="trust-stip-sel" class="${TW.selectInput}"><option value="none">${esc(ru ? 'Без дополнительных условий' : 'None')}</option><option value="clean_record">${esc(ru ? 'Чистая биография (без судимостей)' : 'Clean Criminal Record')}</option><option value="bachelors_degree">${esc(ru ? 'Получение диплома бакалавра' : "Bachelor's Degree")}</option></select></label>`,
+                confirmLabel: ru ? 'Создать траст' : 'Create Trust',
+                buildPayload: (major, _minor, bodyEl) => ({
+                  child_id: Number(bodyEl.querySelector<HTMLSelectElement>('#trust-child-sel')?.value || 0),
+                  amount: displayMajorToNativeMinor(major, fx.displayPerLocalFx),
+                  unlock_age: Number(bodyEl.querySelector<HTMLSelectElement>('#trust-unlock-age')?.value || 21),
+                  stipulation: bodyEl.querySelector<HTMLSelectElement>('#trust-stip-sel')?.value || 'none',
+                }),
+                fallback: childHeirs.length ? { child_id: Number(childHeirs[0].entity_id || childHeirs[0].person_id || 0), amount: 1000000, unlock_age: 21, stipulation: 'none' } : null,
+              });
+            } else if (cmd === 'donate_charity') {
+              openLegacyAmt({
+                id: 'dlg-donate-charity',
+                title: ru ? 'Пожертвование на благотворительность' : 'Charitable Donation',
+                subtitle: ru ? 'Выберите направление и сумму пожертвования.' : 'Select a cause and donation amount.',
+                defaultMajor: 5000,
+                minMajor: 100,
+                stepMajor: 500,
+                presets: [1000, 5000, 25000, 100000],
+                extraFieldsHtml: `<label class="${TW.fieldLabel}" for="charity-cause-sel"><span>${esc(ru ? 'Направление' : 'Cause')}</span><select id="charity-cause-sel" class="${TW.selectInput}"><option value="education">${esc(ru ? 'Образование' : 'Education')}</option><option value="healthcare">${esc(ru ? 'Здравоохранение' : 'Healthcare')}</option><option value="climate">${esc(ru ? 'Климат и экология' : 'Climate & Environment')}</option><option value="poverty">${esc(ru ? 'Борьба с бедностью' : 'Poverty Relief')}</option></select></label>`,
+                confirmLabel: ru ? 'Пожертвовать' : 'Donate',
+                buildPayload: (major, _minor, bodyEl) => ({
+                  amount: displayMajorToNativeMinor(major, fx.displayPerLocalFx),
+                  cause: bodyEl.querySelector<HTMLSelectElement>('#charity-cause-sel')?.value || 'education',
+                }),
+                fallback: { amount: 500000, cause: 'education' },
+              });
+            } else {
+              const minMajor = Math.max(10000, Math.round((Number(btn.dataset.foundationMin || 25000000) / 100) * fx.displayPerLocalFx));
+              openLegacyAmt({
+                id: 'dlg-create-foundation',
+                title: ru ? 'Учредить частный благотворительный фонд' : 'Create Private Foundation',
+                subtitle: ru ? 'Выберите миссию фонда и размер первоначального эндаумента.' : 'Choose foundation focus and initial endowment.',
+                defaultMajor: minMajor,
+                minMajor,
+                stepMajor: 25000,
+                presets: [minMajor, minMajor * 2, minMajor * 4],
+                extraFieldsHtml: `<label class="${TW.fieldLabel}" for="foundation-focus-sel"><span>${esc(ru ? 'Миссия фонда' : 'Foundation Focus')}</span><select id="foundation-focus-sel" class="${TW.selectInput}"><option value="education">${esc(ru ? 'Образование и наука' : 'Education & Science')}</option><option value="healthcare">${esc(ru ? 'Медицина' : 'Healthcare')}</option><option value="arts">${esc(ru ? 'Культура и искусство' : 'Arts & Culture')}</option><option value="climate">${esc(ru ? 'Экология' : 'Climate')}</option></select></label>`,
+                confirmLabel: ru ? 'Учредить фонд' : 'Create Foundation',
+                buildPayload: (major, _minor, bodyEl) => ({
+                  amount: displayMajorToNativeMinor(major, fx.displayPerLocalFx),
+                  focus: bodyEl.querySelector<HTMLSelectElement>('#foundation-focus-sel')?.value || 'education',
+                }),
+                fallback: { amount: Number(btn.dataset.foundationMin || 25000000), focus: 'education' },
+              });
             }
-          } else if (cmd === 'donate_charity') {
-            const dlg = openAmountPickerModal({
-              id: 'dlg-donate-charity',
-              title: ru ? 'Пожертвование на благотворительность' : 'Charitable Donation',
-              subtitle: ru ? 'Выберите направление и сумму пожертвования.' : 'Select a cause and donation amount.',
-              currency: activeCcy,
-              defaultMajor: 5000,
-              minMajor: 100,
-              stepMajor: 500,
-              presets: [1000, 5000, 25000, 100000],
-              extraFieldsHtml: `
-                <label class="${TW.fieldLabel}" for="charity-cause-sel"><span>${esc(ru ? 'Направление' : 'Cause')}</span>
-                  <select id="charity-cause-sel" class="${TW.selectInput}">
-                    <option value="education">${esc(ru ? 'Образование' : 'Education')}</option>
-                    <option value="healthcare">${esc(ru ? 'Здравоохранение' : 'Healthcare')}</option>
-                    <option value="climate">${esc(ru ? 'Климат и экология' : 'Climate & Environment')}</option>
-                    <option value="poverty">${esc(ru ? 'Борьба с бедностью' : 'Poverty Relief')}</option>
-                  </select>
-                </label>`,
-              confirmLabel: ru ? 'Пожертвовать' : 'Donate',
-              buildPayload: (_major, minor, bodyEl) => {
-                const causeSel = bodyEl.querySelector<HTMLSelectElement>('#charity-cause-sel');
-                return {
-                  amount: minor,
-                  cause: (causeSel && causeSel.value) || 'education',
-                };
-              },
-              onPreview: (payload) => rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'donate_charity', payload }),
-              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'donate_charity', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
-              lang: state.lang,
-            });
-            if (!dlg) void onApply('donate_charity', { amount: 500000, cause: 'education' });
-          } else if (cmd === 'create_foundation') {
-            const minMajor = Math.max(10000, Math.round(Number(btn.dataset.foundationMin || 25000000) / 100));
-            const dlg = openAmountPickerModal({
-              id: 'dlg-create-foundation',
-              title: ru ? 'Учредить частный благотворительный фонд' : 'Create Private Foundation',
-              subtitle: ru ? 'Выберите миссию фонда и размер первоначального эндаумента.' : 'Choose foundation focus and initial endowment.',
-              currency: activeCcy,
-              defaultMajor: minMajor,
-              minMajor,
-              stepMajor: 25000,
-              presets: [minMajor, minMajor * 2, minMajor * 4],
-              extraFieldsHtml: `
-                <label class="${TW.fieldLabel}" for="foundation-focus-sel"><span>${esc(ru ? 'Миссия фонда' : 'Foundation Focus')}</span>
-                  <select id="foundation-focus-sel" class="${TW.selectInput}">
-                    <option value="education">${esc(ru ? 'Образование и наука' : 'Education & Science')}</option>
-                    <option value="healthcare">${esc(ru ? 'Медицина' : 'Healthcare')}</option>
-                    <option value="arts">${esc(ru ? 'Культура и искусство' : 'Arts & Culture')}</option>
-                    <option value="climate">${esc(ru ? 'Экология' : 'Climate')}</option>
-                  </select>
-                </label>`,
-              confirmLabel: ru ? 'Учредить фонд' : 'Create Foundation',
-              buildPayload: (_major, minor, bodyEl) => {
-                const fSel = bodyEl.querySelector<HTMLSelectElement>('#foundation-focus-sel');
-                return {
-                  amount: minor,
-                  focus: (fSel && fSel.value) || 'education',
-                };
-              },
-              onPreview: (payload) => rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'create_foundation', payload }),
-              onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, 'create_foundation', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
-              lang: state.lang,
-            });
-            if (!dlg) void onApply('create_foundation', { amount: Number(btn.dataset.foundationMin || 25000000), focus: 'education' });
           }
         });
       });
@@ -497,7 +537,7 @@ export function renderPeopleGroup(
       const retData = data as PanelViewData;
       const meta = (retData.meta || {}) as PanelRecord;
       const isPayoutPhase = age >= 55 || Boolean(meta.retired);
-      const rows = ((retData.items || []) as PanelRecord[]).map((a) => `<tr><td class="${TW.bold}">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(a.balance as MoneyLike | null | undefined))}</td><td class="${TW.num}">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<button class="${btnClass()}" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button>` : '—'}</td></tr>`).join('');
+      const rows = ((retData.items || []) as PanelRecord[]).map((a) => `<tr><td class="${TW.bold}">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(a.balance as MoneyLike | null | undefined))}</td><td class="${TW.num}">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button><button class="${btnClass({ compact: true })}" data-ret-wd-custom="${esc(a.country)}" type="button">${esc(ru ? 'Сумма…' : 'Custom…')}</button></div>` : '—'}</td></tr>`).join('');
       const multiView = views.multi_country_pensions as PanelViewData | null | undefined;
       const multiP = ((multiView && multiView.items) || []) as PanelRecord[];
       const multiRows = multiP.map((mp) => `<tr><td class="${TW.bold}">${esc(resolveCountryName(mp.iso3))}</td><td class="${TW.num}">${esc(mp.months)}/${esc(mp.vest_months)} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="${TW.muted}">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="${TW.num}">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
@@ -525,6 +565,7 @@ export function renderPeopleGroup(
         ${meta.has_wrapper && age >= 18 ? `<div class="${TW.actionRow}">
           ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="${btnClass({ variant: 'primary' })}" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}
           ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="${btnClass()}" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
+          <button id="btn-ret-contrib-custom" class="${btnClass()}" type="button">${esc(ru ? 'Другая сумма…' : 'Custom Amount…')}</button>
           <span class="${cx(TW.muted, TW.smallNote)}">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
         </div>` : ''}
         ${dataTable({
@@ -570,8 +611,47 @@ export function renderPeopleGroup(
         });
       }
       if (onApply) {
+        const fxRet = getActiveDisplayCurrency();
+        const openRetAmt = (id: string, title: string, confirmLabel: string, cmd: string, presets: number[], buildPayload: (major: number) => PanelRecord): void => {
+          openAmountPickerModal({
+            id,
+            title,
+            currency: fxRet.code,
+            defaultMajor: 5000,
+            minMajor: 100,
+            stepMajor: 500,
+            presets,
+            confirmLabel,
+            buildPayload,
+            onPreview: (payload) => rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: cmd, payload }),
+            onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, cmd, payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+            lang: state.lang,
+          });
+        };
         el.querySelectorAll<HTMLElement>('[data-ret-contrib]').forEach((btn) => btn.addEventListener('click', () => void onApply('contribute_retirement', { amount: Number(btn.dataset.retContrib) })));
+        const customContribBtn = el.querySelector('#btn-ret-contrib-custom');
+        if (customContribBtn) {
+          customContribBtn.addEventListener('click', () => openRetAmt(
+            'dlg-ret-contrib',
+            ru ? 'Взнос на пенсионный счёт' : 'Retirement Contribution',
+            ru ? 'Внести' : 'Contribute',
+            'contribute_retirement',
+            [1000, 5000, 10000, 25000],
+            (major) => ({ amount: displayMajorToNativeMinor(major, fxRet.displayPerLocalFx) }),
+          ));
+        }
         el.querySelectorAll<HTMLElement>('[data-ret-wd-iso]').forEach((btn) => btn.addEventListener('click', () => void onApply('withdraw_retirement', { country_iso3: btn.dataset.retWdIso, amount: Number(btn.dataset.retWdAmt) })));
+        el.querySelectorAll<HTMLElement>('[data-ret-wd-custom]').forEach((btn) => btn.addEventListener('click', () => {
+          const iso = btn.dataset.retWdCustom || '';
+          openRetAmt(
+            'dlg-ret-withdraw',
+            ru ? 'Снятие с пенсионного счёта' : 'Withdraw Retirement Funds',
+            ru ? 'Снять' : 'Withdraw',
+            'withdraw_retirement',
+            [1000, 5000, 15000, 50000],
+            (major) => ({ country_iso3: iso, amount: displayMajorToNativeMinor(major, fxRet.displayPerLocalFx) }),
+          );
+        }));
       }
     }
   }

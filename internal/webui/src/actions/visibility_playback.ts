@@ -510,15 +510,66 @@ export async function stepUntilBoundary(): Promise<void> {
   }
 }
 
+export interface AutopilotDomainsState {
+  domain_career: boolean;
+  domain_finance: boolean;
+  domain_romance: boolean;
+  domain_social: boolean;
+  domain_health: boolean;
+}
+
+const autopilotDomains: AutopilotDomainsState = {
+  domain_career: true,
+  domain_finance: true,
+  domain_romance: true,
+  domain_social: true,
+  domain_health: true,
+};
+
+/** @testExport */
+export function getAutopilotDomains(): AutopilotDomainsState {
+  return { ...autopilotDomains };
+}
+
+export function setAutopilotDomains(next: Partial<AutopilotDomainsState>): void {
+  if (typeof next.domain_career === 'boolean') autopilotDomains.domain_career = next.domain_career;
+  if (typeof next.domain_finance === 'boolean') autopilotDomains.domain_finance = next.domain_finance;
+  if (typeof next.domain_romance === 'boolean') autopilotDomains.domain_romance = next.domain_romance;
+  if (typeof next.domain_social === 'boolean') autopilotDomains.domain_social = next.domain_social;
+  if (typeof next.domain_health === 'boolean') autopilotDomains.domain_health = next.domain_health;
+}
+
+export function syncAutopilotDomainInputs(): void {
+  const pairs: readonly (readonly [string, keyof AutopilotDomainsState])[] = [
+    ['set-ap-dom-career', 'domain_career'],
+    ['set-ap-dom-finance', 'domain_finance'],
+    ['set-ap-dom-romance', 'domain_romance'],
+    ['set-ap-dom-social', 'domain_social'],
+    ['set-ap-dom-health', 'domain_health'],
+  ];
+  for (const [id, key] of pairs) {
+    const el = $(id) as HTMLInputElement | null;
+    if (el) el.checked = autopilotDomains[key];
+  }
+}
+
 export async function refreshAutopilotStatus(): Promise<void> {
   try {
     const ap = await rpc<AutopilotQueryResponse>('query.autopilot', { lang: state.lang });
-    const meta = (ap && ap.meta) || {};
+    const meta = ((ap && ap.meta) || {}) as Record<string, unknown>;
     state.autopilotEnabled = Boolean(meta.enabled);
-    state.autopilotPreset = meta.preset || state.autopilotPreset || 'balanced';
+    state.autopilotPreset = String(meta.preset || state.autopilotPreset || 'balanced');
     if (meta.milestones && typeof meta.milestones === 'object') {
-      state.autopilotMilestones = { ...state.autopilotMilestones, ...meta.milestones };
+      state.autopilotMilestones = { ...state.autopilotMilestones, ...(meta.milestones as Record<string, boolean>) };
     }
+    setAutopilotDomains({
+      domain_career: typeof meta.domain_career === 'boolean' ? meta.domain_career : undefined,
+      domain_finance: typeof meta.domain_finance === 'boolean' ? meta.domain_finance : undefined,
+      domain_romance: typeof meta.domain_romance === 'boolean' ? meta.domain_romance : undefined,
+      domain_social: typeof meta.domain_social === 'boolean' ? meta.domain_social : undefined,
+      domain_health: typeof meta.domain_health === 'boolean' ? meta.domain_health : undefined,
+    });
+    syncAutopilotDomainInputs();
     const btn = $('btn-autopilot');
     const lbl = $('lbl-autopilot');
     const dot = $('autopilot-dot');
@@ -541,6 +592,7 @@ export async function toggleAutopilot(): Promise<void> {
     enabled: nextEnabled,
     preset: state.autopilotPreset || 'balanced',
     milestones: state.autopilotMilestones,
+    ...getAutopilotDomains(),
   }, { silentToast: true }));
   if (!ok) return;
   await refreshAutopilotStatus();

@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.8.0] - 2026-12-27
+
+### Added
+- **Stitch Business Command Center & 11-Archetype Launch Flow (`internal/webui/src/panels/money_group.ts`, `internal/webui/src/actions/modals_business.ts`, `design/stitch_refs/`):**
+  - Replaced legacy business cards with the Obsidian-aligned **Business Command Center**: 4-KPI portfolio strip, interactive venture selector, and 5-tab **Venture Cockpit** (`#business-venture-cockpit`: Operations, Capital & Equity, R&D & Innovation, Growth & Expansion, Exit & Succession) exposing headcount steppers, executive role switching, GM delegation, commercial premises assignment, pricing/marketing/reinvestment/R&D/dividend levers, corporate debt tranche refinance/repay, funding rounds with founder secondary sales, IPO, co-founder recruitment, foreign subsidiaries, franchising, M&A, and deep-tech patent spinouts.
+  - Upgraded **Found New Business** (`#dlg-business-launch`) with the Stitch 11-archetype interactive card grid (`saas_digital`, `standard`, `agency_consultancy`, `private_practice`, `hospitality_venue`, `specialty_cafe_chain`, `small_retail_shop`, `convenience_mini_mart`, `trades_contractor`, `franchise_unit`, `casino_venue`), dynamic sector filtering, min-seed presets, and Display Currency FX conversion.
+- **Display Currency Everywhere & Go FX Metadata (`internal/sim/wire_bridge.go`, `internal/webui/src/format.ts`, `internal/webui/src/ui_kit.ts`):**
+  - Emitted live `display_currency_code`, `display_currency_symbol`, `display_per_local_fx`, and `display_per_reserve_fx` on `OverviewDTO` and wired `resolveActiveDisplayCurrency` + `displayMajorToNativeMinor` uniformly across Business, Banking, Credit/Loans, Bonds/CDs, Angel/LP, Family Office, Trade Ticket, Wedding, Education, Custom Goal, Estate/Retirement, and Balance `monthlyDebtService` with live local-settlement hints.
+- **6-Class Non-Residential Real Estate in `#dlg-property-buy` (`internal/webui/src/panels/life_edu_property_modals.ts`, `internal/webui/src/panels/center_shared.ts`, `internal/webui/src/panels/life_group.ts`):**
+  - Exposed all 6 purchasable property classes (`residential_personal`, `residential_multifamily`, `commercial_office`, `commercial_retail`, `commercial_warehouse`, `land_agri_timber`), dynamically updating tiers/grades and use modes with live quote previews, stamp duty, golden visa eligibility, joint spouse & distressed toggles, Land Development, Business Premises Assignment, Co-Ownership, and income-only primary-residence suppression.
+- **Spouse Reunification & Migration Eligibility (`internal/sim/commands_migration_v140.go`, `internal/sim/commands_romance.go`, `internal/sim/queries_social.go`, `internal/webui/src/panels/profile_social_modals.ts`):**
+  - Expanded family-reunification sponsorship eligibility to EU Freedom of Movement, Investor, Business/Founder, and long-term lawful residents, added domestic `move_in` support, removed the `slice(0, 6)` truncation on Person Dossier actions, and highlighted `sponsor_relative_visa` and `move_in` as primary CTAs.
+- **Full 6-Domain Engine-to-Desktop Parity (`internal/sim/`, `internal/webui/src/`):**
+  - Surfaced previously hidden Go engine commands and telemetry across Money/Capital (refinance modal with rate/term, TIPS inflation-linked bonds, multi-country CDs, SBLOC LTV, bankruptcy countdown, FO `liquid_cash`/`gp_equity`/`fo_allocate`/`foundation_grant`, sanctions unblocking license, fractional shares `0.25`), Life/Education/Career (extracurriculars, school options, 3-state job search, commute zone, hospitality kitchen/FOH ratio), Health/Lifestyle/Identity (sabbatical, medical leave, blood donation, custom goal deadline, `register_birth`, pet training `pet_id`), Kinship/Social (5 circles × 4 levels, contact pinning, wedding honeymoon/surname, parenting extras unenroll, child milestones, special needs care, reciprocal care, `switch_actor`), Power/Syndicate/Politics/Items (syndicate crew/bribes/rackets/buyout, witness protection, covert ops cancel, campaign actions, vehicle auto-loan financing), Estate/Chronicle (`write_heir_letter`, `assign_business_heir`, `pin_memory_anchor`, custom retirement contributions/withdrawals), and World/Autopilot (accompany family, partner plan, naturalization, ICT, crisis evacuation, domain autopilot toggles).
+
+### Changed
+- **Unified Botanical Sprout Brand Icon & Promo Site Roadmap Sync (`desktop/electron/build/icon.svg`, `internal/webui/assets/favicon.svg`, `site/assets/favicon.svg`, `storybook/.storybook/manager-head.html`, `site/`):**
+  - Standardized the botanical sprout SVG icon byte-for-byte across Electron, Desktop WebUI, Storybook, and the Promo Site (`site/index.html`, `site/privacy.html`, `site/404.html`), synced `site/app.js` roadmap milestones with `v5.0.0`–`v5.4.0`, and updated all release tags/download links to `v4.8.0`.
+
+### Fixed
+- **Ethiopian Birr (`Br0`) Localization False-Positive in RU `#dlg-save-load` (`internal/webui/src/actions/modals_business.ts`):** Tagged formatted net-worth currency spans with `data-currency="1"` so RU branch-label localization never corrupts `Br0` Ethiopian Birr amounts in the Save/Load Manager.
+
 ## [4.7.0] - 2026-12-27
 
 ### Changed

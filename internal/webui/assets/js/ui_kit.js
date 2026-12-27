@@ -1,4 +1,4 @@
-import { esc, setButtonLoading } from './format.js';
+import { displayMajorToNativeMinor, esc, resolveActiveDisplayCurrency, setButtonLoading } from './format.js';
 import { state } from './state.js';
 import { TW, TW as TW$1, barFillClass, btnClass, btnClass as btnClass$1, calloutClass, chronRowClass, cx, cx as cx$1, modalSizeClass, notifItemClass, pillClass, pillClass as pillClass$1, toastChipClass } from './tw_classes.js';
 // internal/webui/src/ui_kit.ts
@@ -462,14 +462,19 @@ export function renderPreviewSummaryHTML(res, lang = 'en') {
 * Reusable Amount Picker Modal with local currency clarity, quick presets, live `sim.preview`,
 * pinned `.modal-foot` ([Cancel] left, [Primary] right), and `.modal-inline-error` (V32-UI-23).
 */
-export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', subtitle = '', currency = 'USD', defaultMajor = 1e3, minMajor = 1, stepMajor = 100, presets = [
+export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', subtitle = '', currency = '', settlementCurrency = '', fxDisplayPerSettlement = 1, defaultMajor = 1e3, minMajor = 1, maxMajor, stepMajor = 100, presets = [
 	500,
 	1e3,
 	5e3,
 	25e3
 ], confirmLabel = '', extraFieldsHtml = '', buildPayload = null, onPreview = null, onSubmit = null, lang = state.lang || 'en' } = {}) {
 	const ru = lang === 'ru';
-	const ccy = String(currency || 'USD').toUpperCase();
+	const activeCcy = resolveActiveDisplayCurrency(state.bundle && state.bundle.overview, state.displayCurrency);
+	const ccy = String(currency || activeCcy.code || 'USD').toUpperCase();
+	const settCcy = String(settlementCurrency || '').trim().toUpperCase();
+	const fxNum = Number(fxDisplayPerSettlement);
+	const fxRatio = Number.isFinite(fxNum) && fxNum > 0 ? fxNum : 1;
+	const isConverted = Boolean(settCcy && settCcy !== ccy && Math.abs(fxRatio - 1) > .001);
 	if (typeof document === 'undefined') return null;
 	if (!document.getElementById(id) && typeof globalThis.HTMLDialogElement === 'undefined') return null;
 	const dlg = ensureModalDialog(id, title || (ru ? 'Выбор суммы' : 'Select Amount'), { sizeClass: 'modal-narrow' });
@@ -478,15 +483,17 @@ export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', su
 	const foot = document.getElementById(`${id}-foot`);
 	if (!body) return dlg;
 	const presetBtns = (Array.isArray(presets) ? presets : []).map((v) => `<button class="${btnClass$1()}" type="button" data-amt-preset="${esc(String(v))}">${esc(Number(v).toLocaleString('en-US'))} ${esc(ccy)}</button>`).join('');
+	const maxAttr = maxMajor !== void 0 && Number.isFinite(Number(maxMajor)) && Number(maxMajor) > 0 ? ` max="${esc(String(maxMajor))}"` : '';
 	body.innerHTML = `
     <div id="${esc(id)}-error" class="${cx$1(TW$1.modalInlineError, 'hidden')}" role="alert"></div>
     ${subtitle ? `<div class="${cx$1(TW$1.muted, TW$1.smallNote)}">${esc(subtitle)}</div>` : ''}
     ${extraFieldsHtml}
     <label class="${TW$1.fieldLabel}" for="${esc(id)}-input">
-      <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)}</span>
-      <input id="${esc(id)}-input" class="${cx$1(TW$1.textInput, TW$1.num)}" type="number" min="${esc(String(minMajor))}" step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
+      <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)} <span class="${pillClass$1({ tone: 'subtle' })}" data-currency="1">${esc(ccy)}</span></span>
+      <input id="${esc(id)}-input" class="${cx$1(TW$1.textInput, TW$1.num)}" type="number" min="${esc(String(minMajor))}"${maxAttr} step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
     </label>
     ${presetBtns ? `<div class="${TW$1.actionRow}">${presetBtns}</div>` : ''}
+    ${isConverted ? `<div id="${esc(id)}-settlement-hint" class="${cx$1(TW$1.muted, TW$1.smallNote)}" data-settlement-hint="1"></div>` : ''}
     ${onPreview ? `<div id="${esc(id)}-preview" class="${cx$1(TW$1.previewBox, TW$1.muted, TW$1.smallNote)}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>` : ''}`;
 	if (foot) {
 		foot.classList.remove('hidden');
@@ -496,16 +503,28 @@ export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', su
 	}
 	const inp = body.querySelector(`#${id}-input`);
 	const errEl = body.querySelector(`#${id}-error`);
+	const settHintEl = body.querySelector(`#${id}-settlement-hint`);
 	const prevEl = body.querySelector(`#${id}-preview`);
 	const cancelBtn = foot ? foot.querySelector('[data-amt-cancel="1"]') : null;
 	const submitBtn = foot ? foot.querySelector(`#${id}-submit`) : null;
-	const getMajor = () => Math.max(Number(minMajor || 1), Number(inp && inp.value || defaultMajor || 0));
+	const getMajor = () => {
+		const floor = Number(minMajor || 1);
+		const val = Math.max(floor, Number(inp && inp.value || defaultMajor || 0));
+		if (maxMajor !== void 0 && Number.isFinite(Number(maxMajor)) && Number(maxMajor) >= floor) return Math.min(Number(maxMajor), val);
+		return val;
+	};
+	const updateSettlementHint = (major) => {
+		if (!settHintEl || !isConverted) return;
+		const localApprox = Math.round(displayMajorToNativeMinor(major, fxRatio) / 100).toLocaleString('en-US');
+		settHintEl.textContent = ru ? `≈ ${localApprox} ${settCcy} (расчёт в ${settCcy})` : `≈ ${localApprox} ${settCcy} settlement`;
+	};
 	const getPayload = () => {
 		const major = getMajor();
-		const minor = Math.round(major * 100);
+		const minor = isConverted || Math.abs(fxRatio - 1) > .001 ? displayMajorToNativeMinor(major, fxRatio) : Math.round(major * 100);
 		return typeof buildPayload === 'function' ? buildPayload(major, minor, body) : { amount: minor };
 	};
 	const refreshPreview = async () => {
+		updateSettlementHint(getMajor());
 		if (!onPreview || !prevEl) return;
 		prevEl.innerHTML = `<span class="${TW$1.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
 		try {
@@ -524,9 +543,11 @@ export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', su
 	if (inp) inp.addEventListener('input', () => {
 		refreshPreview();
 	});
-	body.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => {
-		refreshPreview();
-	}));
+	body.querySelectorAll('select, input[type="checkbox"]').forEach((el) => {
+		el.addEventListener('change', () => {
+			refreshPreview();
+		});
+	});
 	if (cancelBtn) cancelBtn.addEventListener('click', () => {
 		if (dlg.open && typeof dlg.close === 'function') dlg.close();
 	});

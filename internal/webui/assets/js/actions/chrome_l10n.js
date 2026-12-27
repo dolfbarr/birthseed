@@ -1,5 +1,5 @@
 import { $, UI_COPY, state } from '../state.js';
-import { esc } from '../format.js';
+import { esc, resolveActiveDisplayCurrency } from '../format.js';
 import { TW, btnClass, cx } from '../tw_classes.js';
 import { humanizeEnum, t } from '../i18n_ui.js';
 import { updateDesktopChromeLang } from '../desktop_chrome.js';
@@ -239,6 +239,12 @@ export function applyLocalizedChromeLabels() {
 	setText('lbl-ap-ms-reloc', ru ? 'Международный переезд' : 'International relocation');
 	setText('lbl-ap-ms-illness', ru ? 'Хроническая болезнь или кризис' : 'Chronic illness or crisis');
 	setText('lbl-ap-ms-death', ru ? 'Смерть или выбор наследника' : 'Death or heir selection');
+	setText('lbl-set-ap-domains', ru ? 'Домены автопилота' : 'Autopilot Domains');
+	setText('lbl-ap-dom-career', ru ? 'Карьера и бизнес' : 'Career & Business');
+	setText('lbl-ap-dom-finance', ru ? 'Финансы и жильё' : 'Finance & Housing');
+	setText('lbl-ap-dom-romance', ru ? 'Отношения и семья' : 'Romance & Family');
+	setText('lbl-ap-dom-social', ru ? 'Общение и связи' : 'Social & Networking');
+	setText('lbl-ap-dom-health', ru ? 'Здоровье и восстановление' : 'Health & Recovery');
 	setText('lbl-set-break', t('set.break_reminder'));
 	setText('lbl-set-frightening', t('set.frightening'));
 	setText('lbl-set-pause-reflect', t('set.pause_reflect'));
@@ -379,10 +385,21 @@ export function applyLocalizedChromeLabels() {
 	]);
 	setText('btn-id-transition-apply', ru ? 'Применить этап' : 'Apply Transition Step');
 	setText('btn-id-close', ru ? 'Отмена' : 'Cancel');
+	setText('lbl-id-name-title', ru ? 'Смена юридического имени' : 'Legal Name Change');
+	setText('lbl-id-fullname-en', ru ? 'Полное имя (латиница)' : 'Legal Name (EN)');
+	setText('lbl-id-fullname-ru', ru ? 'Полное имя (кириллица)' : 'Legal Name (RU)');
+	setPlaceholder('id-fullname-en', ru ? 'Имя и фамилия латиницей…' : 'Full legal name…');
+	setPlaceholder('id-fullname-ru', ru ? 'Полное имя по-русски…' : 'Full name in Cyrillic…');
+	setText('btn-id-name-save', ru ? 'Сменить имя' : 'Change Legal Name');
 	setText('lbl-id-nick-title', ru ? 'Личное прозвище' : 'Custom Nickname');
 	setPlaceholder('id-nickname-input', ru ? 'Прозвище (необязательно)…' : 'Optional nickname…');
 	setText('btn-id-nickname-save', ru ? 'Сохранить прозвище' : 'Save Nickname');
-	setText('lbl-biz-launch-sector', ru ? 'Отрасль' : 'Sector');
+	setText('lbl-id-epitaph-title', ru ? 'Эпитафия мемуаров' : 'Custom Epitaph');
+	setPlaceholder('id-epitaph-input', ru ? 'Необязательная эпитафия…' : 'Optional memoir epitaph…');
+	setText('btn-id-epitaph-save', ru ? 'Сохранить эпитафию' : 'Save Epitaph');
+	setText('lbl-biz-launch-subtitle', ru ? 'Выберите модель бизнеса, отрасль и стартовый капитал' : 'Choose a venture model, industry sector, and starting capital');
+	setText('lbl-biz-launch-archetype', ru ? 'Модель бизнеса' : 'Venture Archetype');
+	setText('lbl-biz-launch-sector', ru ? 'Отрасль' : 'Industry Sector');
 	setOpts('biz-launch-sector', [
 		[0, ru ? 'Технологии' : 'Technology'],
 		[1, ru ? 'Потребительский сектор' : 'Consumer & Retail'],
@@ -394,9 +411,9 @@ export function applyLocalizedChromeLabels() {
 		[7, ru ? 'Оборона и аэрокосмос' : 'Defense & Aerospace']
 	]);
 	const ov = state.bundle && state.bundle.overview;
-	const activeLocalCcy = String(ov && (ov.cash_local && ov.cash_local.currency || ov.currency) || 'USD').toUpperCase();
-	setText('lbl-biz-launch-capital', ru ? `Стартовый капитал (${activeLocalCcy})` : `Seed Capital (${activeLocalCcy})`);
-	setText('lbl-biz-launch-gm', ru ? 'Нанять директора (снижает нагрузку владельца)' : 'Hire General Manager (reduces founder Load)');
+	const activeDispCcy = resolveActiveDisplayCurrency(ov, state.displayCurrency).code;
+	setText('lbl-biz-launch-capital', ru ? `Стартовый капитал (${activeDispCcy})` : `Seed Capital (${activeDispCcy})`);
+	setText('lbl-biz-launch-gm', ru ? 'Нанять директора при запуске (снижает нагрузку владельца)' : 'Hire General Manager at Launch (reduces founder Load)');
 	setText('btn-biz-launch-cancel', ru ? 'Отмена' : 'Cancel');
 	setText('btn-biz-launch-submit', ru ? 'Открыть бизнес' : 'Launch Business');
 	setText('dlg-biz-levers-title', ru ? 'Управление бизнесом' : 'Manage Business');
@@ -413,8 +430,8 @@ export function applyLocalizedChromeLabels() {
 	setText('btn-biz-levers-apply', ru ? 'Применить параметры' : 'Apply Levers');
 	setText('btn-biz-levers-close', ru ? 'Закрыть' : 'Close');
 	setText('lbl-biz-inject-hdr', ru ? 'Внести личный капитал' : 'Inject Owner Capital');
-	setText('lbl-biz-inject-amount', ru ? `Сумма вложения (${activeLocalCcy})` : `Injection Amount (${activeLocalCcy})`);
-	setText('btn-biz-inject-submit', ru ? `Внести капитал (${activeLocalCcy})` : `Inject Capital (${activeLocalCcy})`);
+	setText('lbl-biz-inject-amount', ru ? `Сумма вложения (${activeDispCcy})` : `Injection Amount (${activeDispCcy})`);
+	setText('btn-biz-inject-submit', ru ? `Внести капитал (${activeDispCcy})` : `Inject Capital (${activeDispCcy})`);
 	setText('btn-timelines-close', ru ? 'Закрыть' : 'Close');
 	setText('btn-tools-close', ru ? 'Закрыть' : 'Close');
 	setText('btn-shortcuts-close', ru ? 'Закрыть' : 'Close');

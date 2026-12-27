@@ -9,14 +9,11 @@ import {
   emptyState,
   kpi,
   kpiStrip,
-  modalFooter,
   segmentedControl,
   lockedAction,
   gatedActionButton,
   confirmDialog,
   resolveText,
-  ensureModalDialog,
-  submitModalCommand,
 } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import {
@@ -26,7 +23,17 @@ import {
   buildCareerRoadmapTriggerHTML,
 } from './center_shared.js';
 import { openEducationEnrollModal, openCareerGuideModal } from './life_edu_property_modals.js';
-import { openCareerToolsModal } from './life_career_modals.js';
+import {
+  openCareerToolsModal,
+  openJobSearchPrefsModal,
+  openIncorporateChannelModal,
+  openCareerBudgetModal,
+  openSellCatalogWorkModal,
+  openIdolPostTrackModal,
+  openSymphonyAuditionModal,
+  openEducationOptionPickerModal,
+  openEduDestinationPickerModal,
+} from './life_career_modals.js';
 import type { MoneyLike } from '../types/app.js';
 import type { DomainViewsMap, PanelApplyFn, PanelRecord, PanelViewData, ProfileExtraOptions } from '../types/panels.js';
 
@@ -107,7 +114,10 @@ export function renderLifeCareerSection({
             <div class="${TW.kvRow}"><strong>${icon('film', TW.icoXs)} ${esc(opt.label)}</strong><span class="${pillClass()}">${esc(formatMonths(opt.months as number | string | null | undefined, state.lang))}</span></div>
             <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Бюджет' : 'Budget')}: ${esc(formatMoney(opt.min_budget as MoneyLike | null | undefined))}</div>
             ${opt.can_start
-              ? `<button class="${btnClass({ card: true })}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Запустить проект' : 'Produce')}</button>`
+              ? `<div class="${TW.actionRow}">
+                  <button class="${btnClass({ card: true })}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Запустить проект' : 'Produce')}</button>
+                  <button class="${btnClass({ compact: true })}" data-start-creative-custom="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Бюджет…' : 'Budget…')}</button>
+                </div>`
               : lockedAction({ shortReason: ru ? 'Недоступно' : 'Locked', reason: String(opt.block_reason || (ru ? 'Недостаточно средств или свободного времени для запуска проекта.' : 'Insufficient budget or bandwidth to launch this project.')) })}
           </div>`).join('')}</div>`;
     const catRows = csCatalog.slice(0, 8).map((w) => `<tr><td class="${TW.bold}">${esc(w.medium_label)}</td><td>${esc(w.award_label)}</td><td class="${TW.num}">${Math.round(Number(w.quality_score || 0))}</td><td class="${cx(TW.num, TW.pos)}">${w.rights_sold ? esc(ru ? 'Продано' : 'Sold') : esc(formatMoney(w.monthly_royalty as MoneyLike | null | undefined))}</td><td class="${TW.num}">${esc(formatMoney(w.lifetime_revenue as MoneyLike | null | undefined))}</td></tr>`).join('');
@@ -125,12 +135,18 @@ export function renderLifeCareerSection({
         ${idol.active ? `<div class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Вокал/Танцы' : 'Vocal/Dance')}: ${Math.round(Number(idol.vocal_skill || 0))}/${Math.round(Number(idol.dance_skill || 0))} · ${esc(ru ? 'Контракт' : 'Contract')}: ${esc(formatMonths(Number(idol.contract_months_left || 0), state.lang))} · ${esc(ru ? 'Долг стажёра' : 'Trainee Debt')}: ${esc(formatMoney(idol.trainee_debt as MoneyLike | null | undefined))}</div>` : ''}
         ${sym.active ? `<div class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Симфония' : 'Symphony')}: ${esc(sym.chair_label || '')} · ${esc(formatMoney(sym.monthly_stipend as MoneyLike | null | undefined))}/${esc(ru ? 'мес.' : 'm')} · ${Number(sym.concerts_played || 0)} ${esc(ru ? 'концертов' : 'concerts')}</div>` : ''}
         <div class="${TW.actionRow}">
-          ${idol.can_audition ? `<button class="${btnClass({ card: true })}" data-idol-audition="mid_tier" type="button">${esc(ru ? 'Прослушивание айдола' : 'Audition Idol Agency')}</button>` : ''}
+          ${idol.can_audition ? `
+            <button class="${btnClass({ card: true })}" data-idol-audition="indie" type="button">${esc(ru ? 'Айдол: Инди' : 'Idol: Indie')}</button>
+            <button class="${btnClass({ card: true })}" data-idol-audition="mid_tier" type="button">${esc(ru ? 'Прослушивание айдола' : 'Audition Idol Agency')}</button>
+            <button class="${btnClass({ card: true })}" data-idol-audition="big_agency" type="button">${esc(ru ? 'Айдол: Топ-агентство' : 'Idol: Big Agency')}</button>` : ''}
           ${idol.can_debut ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-idol-act="debut_eval" type="button">${esc(ru ? 'Оценка дебюта' : 'Debut Evaluation')}</button>` : ''}
           ${idol.can_comeback ? `<button class="${idolComebackBtnCls}" data-idol-act="comeback_tour" type="button">${esc(ru ? 'Камбэк и тур' : 'Comeback & Tour')}</button>` : ''}
+          ${idol.active ? `<button class="${btnClass({ card: true })}" data-idol-act="renew_contract" type="button">${esc(ru ? 'Продлить контракт' : 'Renew Contract')}</button>` : ''}
           ${idol.active && idol.stage === 'group_active' ? `<button class="${btnClass({ card: true })}" data-idol-act="solo_pivot" type="button">${esc(ru ? 'Соло-дебют' : 'Solo Pivot')}</button>` : ''}
-          ${idol.active ? `<button class="${btnClass({ card: true })}" data-idol-act="disband_transition" type="button">${esc(ru ? 'Пост-айдол переход' : 'Post-Idol Transition')}</button>` : ''}
-          ${sym.can_audition ? `<button class="${btnClass({ card: true })}" data-symphony-audition="violin" type="button">${esc(ru ? 'Слепое прослушивание в оркестр' : 'Blind Symphony Audition')}</button>` : ''}
+          ${idol.active ? `<button class="${btnClass({ card: true })}" data-idol-act="disband_transition" type="button">${esc(ru ? 'Пост-айдол переход…' : 'Post-Idol Transition…')}</button>` : ''}
+          ${sym.can_audition ? `
+            <button class="${btnClass({ card: true })}" data-symphony-audition="violin" type="button">${esc(ru ? 'Слепое прослушивание в оркестр' : 'Blind Symphony Audition')}</button>
+            <button class="${btnClass({ compact: true })}" data-symphony-pick="1" type="button">${esc(ru ? 'Инструмент…' : 'Instrument…')}</button>` : ''}
         </div>
       </div>`;
     studioHTML = card({
@@ -139,6 +155,7 @@ export function renderLifeCareerSection({
       actionsHtml: `
         <div class="${TW.actionRow}">
           <span class="${pillClass({ tone: 'accent' })}">${esc(loadWord)} ${Number(csMeta.active_bandwidth || 0)} · ${esc(formatMoney(csMeta.total_royalties as MoneyLike | null | undefined))}</span>
+          ${ch && age >= 18 ? `<button id="btn-incorp-channel" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Оформить канал в бизнес' : 'Incorporate Channel')}</button>` : ''}
           <button id="btn-open-creator-modal" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Настроить канал' : 'Configure Channel')}</button>
         </div>`,
       bodyHtml: `
@@ -159,7 +176,10 @@ export function renderLifeCareerSection({
         ],
         rowsHtml: catRows,
       }) : ''}
-      ${buyoutAmt ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} · ${esc(formatMoney(csMeta.buyout_value as MoneyLike | null | undefined))}</button></div>` : ''}
+      ${buyoutAmt ? `<div class="${TW.actionRow}">
+        <button class="${btnClass()}" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} · ${esc(formatMoney(csMeta.buyout_value as MoneyLike | null | undefined))}</button>
+        ${csCatalog.some((w) => !w.rights_sold && w.id) ? `<button class="${btnClass({ compact: true })}" data-sell-catalog-work="1" type="button">${esc(ru ? 'Продать отдельную работу…' : 'Sell Single Work…')}</button>` : ''}
+      </div>` : ''}
       ${idolHTML}`,
     });
   }
@@ -174,7 +194,10 @@ export function renderLifeCareerSection({
         <div class="${TW.kvRow}"><strong>${icon('flask', TW.icoXs)} ${esc(opt.label)}</strong><span class="${pillClass()}">${esc(formatMonths(opt.months as number | string | null | undefined, state.lang))}</span></div>
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Грант/бюджет' : 'R&D Cost')}: ${esc(formatMoney(opt.min_budget as MoneyLike | null | undefined))}</div>
         ${opt.can_start
-          ? `<button class="${btnClass({ card: true })}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Разработать' : 'Prototype')}</button>`
+          ? `<div class="${TW.actionRow}">
+              <button class="${btnClass({ card: true })}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Разработать' : 'Prototype')}</button>
+              <button class="${btnClass({ compact: true })}" data-start-proto-custom="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" type="button">${esc(ru ? 'Бюджет…' : 'Budget…')}</button>
+            </div>`
           : lockedAction({ shortReason: ru ? 'Недоступно' : 'Locked', reason: String(opt.block_reason || (ru ? 'Недостаточно бюджета или пропускной способности лаборатории.' : 'Insufficient budget or lab bandwidth.')) })}
       </div>`).join('')}</div>`;
     const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="${TW.bold}">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="${TW.num}">${esc(pr.months_done)}/${esc(pr.months_total)} ${esc(ru ? 'мес.' : 'm')}</td><td class="${TW.num}">${Math.round(Number(pr.quality_score || 0))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(pr.monthly_royalty as MoneyLike | null | undefined))}</td><td>${pr.can_commercialize ? `<button class="${btnClass({ card: true })}" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="${btnClass({ card: true })}" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue as MoneyLike | null | undefined))}</td></tr>`).join('');
@@ -225,6 +248,8 @@ export function renderLifeCareerSection({
     });
   }
   const jsActive = Boolean(meta.job_search_active);
+  const jsNotSeeking = Boolean(meta.not_seeking_job);
+  const jsState = jsActive ? 'active' : (jsNotSeeking ? 'not_looking' : 'paused');
   const activeHustle = String(meta.side_hustle_id || '');
   const hustleLabels: Record<string, string> = {
     teen_part_time: ru ? 'Подработка для подростков' : 'Teen Part-Time Job',
@@ -240,7 +265,11 @@ export function renderLifeCareerSection({
   };
   const availMap = buildAvailabilityMap();
   const canRetire = age >= 55 || Boolean(meta.can_early_fire);
-  const toggleJobSearchBtnCls = btnClass({ variant: jsActive ? 'secondary' : 'primary' });
+  const jsSegHTML = segmentedControl([
+    { key: 'active', label: ru ? 'Активен' : 'Active', attrs: !jsActive ? 'id="btn-toggle-job-search" data-next-active="1"' : '' },
+    { key: 'paused', label: ru ? 'Пауза' : 'Paused', attrs: jsActive ? 'id="btn-toggle-job-search" data-next-active="0"' : '' },
+    { key: 'not_looking', label: ru ? 'Не ищу' : 'Not Looking' },
+  ], jsState, 'data-job-search-mode', { className: 'h-(--size-btn-h) py-0', ariaLabel: ru ? 'Статус поиска работы' : 'Job Search Mode' });
 
   el.innerHTML = `
     ${conscriptionCard}
@@ -252,10 +281,11 @@ export function renderLifeCareerSection({
     ], { cols: 4 })}
     ${age >= 16 ? card({
       title: esc(ru ? 'Управление карьерой и поиском работы' : 'Career & Job Search Controls'),
-      badgeHtml: `<span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : esc(ru ? 'Поиск выключен' : 'Not Searching')}</span>`,
+      badgeHtml: `<span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : jsNotSeeking ? esc(ru ? 'Не ищу работу' : 'Not Looking') : esc(ru ? 'Поиск на паузе' : 'Paused')}</span>`,
       bodyHtml: `
       <div class="${TW.actionRow}">
-        <button class="${toggleJobSearchBtnCls}" id="btn-toggle-job-search" data-next-active="${jsActive ? '0' : '1'}" type="button">${jsActive ? esc(ru ? 'Остановить поиск работы' : 'Pause Job Search') : esc(ru ? 'Включить поиск работы' : 'Start Active Job Search')}</button>
+        ${jsSegHTML}
+        <button id="btn-job-search-prefs" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Предпочтения…' : 'Search Prefs…')}</button>
         ${gatedActionButton({ cmd: 'run_campaign', label: ru ? 'Кампания поиска работы' : 'Run Job Hunt Campaign', availabilityMap: availMap, attrs: 'data-career-act="run_job_hunt"' })}
         ${meta.employed ? `
           ${gatedActionButton({ cmd: 'negotiate_cola_raise', label: ru ? 'Попросить повышение' : 'Negotiate Raise', availabilityMap: availMap, attrs: 'data-career-act="negotiate_cola_raise"' })}
@@ -267,7 +297,8 @@ export function renderLifeCareerSection({
         <span class="${TW.smallNote}">${esc(ru ? 'Подработка / фриланс' : 'Side Hustle')}: <strong>${esc(activeHustle ? (hustleLabels[activeHustle] || humanizeEnum(activeHustle)) : (ru ? 'Не активна' : 'None'))}</strong></span>
         <div class="${TW.actionRow}">
           <button id="btn-open-hustle-modal" class="${btnClass({ card: true })}" type="button">${esc(activeHustle ? (ru ? 'Изменить подработку' : 'Manage Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>
-          ${activeHustle && age >= 18 ? `<button class="${btnClass({ variant: 'primary', card: true })}" id="btn-incorp-hustle" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
+          ${activeHustle && age >= 18 ? `<button class="${btnClass({ variant: 'primary', card: true })}" id="btn-incorp-hustle" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>
+          <button class="${btnClass({ card: true })}" id="btn-incorp-hustle-gm" type="button">${esc(ru ? 'В бизнес (с ГМ)' : 'Incorporate w/ GM')}</button>` : ''}
         </div>
       </div>`,
     }) : emptyState({
@@ -301,9 +332,17 @@ export function renderLifeCareerSection({
     ${inventorHTML}
     ${sportsHTML}`;
   if (onApply) {
-    const jsBtn = el.querySelector<HTMLElement>('#btn-toggle-job-search');
-    if (jsBtn) {
-      jsBtn.addEventListener('click', () => void onApply('toggle_job_search', { active: jsBtn.dataset.nextActive === '1' }));
+    el.querySelectorAll<HTMLElement>('[data-job-search-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.jobSearchMode || 'paused';
+        if (mode === 'active') void onApply('toggle_job_search', { active: true, not_seeking_job: false });
+        else if (mode === 'not_looking') void onApply('toggle_job_search', { active: false, not_seeking_job: true });
+        else void onApply('toggle_job_search', { active: false, not_seeking_job: false });
+      });
+    });
+    const jsPrefsBtn = el.querySelector('#btn-job-search-prefs');
+    if (jsPrefsBtn) {
+      jsPrefsBtn.addEventListener('click', () => openJobSearchPrefsModal(ru, onApply));
     }
     const emptySearchBtn = el.querySelector('#btn-empty-start-search');
     if (emptySearchBtn) {
@@ -321,6 +360,10 @@ export function renderLifeCareerSection({
         policies: csMeta.channel_policies || [],
       }, onApply));
     }
+    const incChannelBtn = el.querySelector('#btn-incorp-channel');
+    if (incChannelBtn) {
+      incChannelBtn.addEventListener('click', () => openIncorporateChannelModal(ru, onApply));
+    }
     const openSportsBtn = el.querySelector('#btn-open-sports-modal');
     if (openSportsBtn) {
       openSportsBtn.addEventListener('click', () => openCareerToolsModal('sports', { spMeta, spDiscs }, onApply));
@@ -328,6 +371,10 @@ export function renderLifeCareerSection({
     const incBtn = el.querySelector('#btn-incorp-hustle');
     if (incBtn) {
       incBtn.addEventListener('click', () => void onApply('incorporate_side_hustle', { hire_manager: false }));
+    }
+    const incGmBtn = el.querySelector('#btn-incorp-hustle-gm');
+    if (incGmBtn) {
+      incGmBtn.addEventListener('click', () => void onApply('incorporate_side_hustle', { hire_manager: true }));
     }
     el.querySelectorAll<HTMLElement>('[data-apply-job]').forEach((btn) => btn.addEventListener('click', () => void onApply('apply_job', { career_def_id: btn.dataset.applyJob })));
     el.querySelectorAll<HTMLElement>('[data-career-act]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -362,6 +409,9 @@ export function renderLifeCareerSection({
     el.querySelectorAll<HTMLElement>('[data-start-creative]').forEach((btn) => btn.addEventListener('click', () => {
       void onApply('start_creative_project', { medium: btn.dataset.startCreative, budget_usd: Number(btn.dataset.creativeBudget || 0) });
     }));
+    el.querySelectorAll<HTMLElement>('[data-start-creative-custom]').forEach((btn) => btn.addEventListener('click', () => {
+      openCareerBudgetModal('creative', btn.dataset.startCreativeCustom || '', Number(btn.dataset.creativeBudget || 10000), ru, onApply);
+    }));
     el.querySelectorAll('[data-sell-catalog]').forEach((btn) => btn.addEventListener('click', async () => {
       const ok = await confirmDialog({
         title: ru ? 'Продать права на каталог?' : 'Sell Catalog Rights?',
@@ -372,8 +422,14 @@ export function renderLifeCareerSection({
       });
       if (ok) void onApply('sell_catalog_rights', {});
     }));
+    el.querySelectorAll('[data-sell-catalog-work]').forEach((btn) => btn.addEventListener('click', () => {
+      openSellCatalogWorkModal(csCatalog.filter((w) => !w.rights_sold && w.id), ru, onApply);
+    }));
     el.querySelectorAll<HTMLElement>('[data-start-proto]').forEach((btn) => btn.addEventListener('click', () => {
       void onApply('start_prototype', { domain: btn.dataset.startProto, budget_usd: Number(btn.dataset.protoBudget || 0) });
+    }));
+    el.querySelectorAll<HTMLElement>('[data-start-proto-custom]').forEach((btn) => btn.addEventListener('click', () => {
+      openCareerBudgetModal('prototype', btn.dataset.startProtoCustom || '', Number(btn.dataset.protoBudget || 50000), ru, onApply);
     }));
     el.querySelectorAll<HTMLElement>('[data-comm-proto]').forEach((btn) => btn.addEventListener('click', () => {
       void onApply('commercialize_prototype', { prototype_id: btn.dataset.commProto, mode: btn.dataset.commMode || 'license' });
@@ -382,10 +438,15 @@ export function renderLifeCareerSection({
       void onApply('audition_idol', { agency_tier: btn.dataset.idolAudition || 'mid_tier' });
     }));
     el.querySelectorAll<HTMLElement>('[data-idol-act]').forEach((btn) => btn.addEventListener('click', () => {
-      void onApply('idol_lifecycle_action', { mode: btn.dataset.idolAct || 'comeback_tour' });
+      const mode = btn.dataset.idolAct || 'comeback_tour';
+      if (mode === 'disband_transition' && openIdolPostTrackModal(ru, onApply)) return;
+      void onApply('idol_lifecycle_action', { mode });
     }));
     el.querySelectorAll<HTMLElement>('[data-symphony-audition]').forEach((btn) => btn.addEventListener('click', () => {
       void onApply('audition_symphony', { instrument: btn.dataset.symphonyAudition || 'violin' });
+    }));
+    el.querySelectorAll<HTMLElement>('[data-symphony-pick]').forEach((btn) => btn.addEventListener('click', () => {
+      openSymphonyAuditionModal(ru, onApply);
     }));
   }
 }
@@ -402,15 +463,31 @@ export function renderLifeEducationSection({
   onApply,
   extraHandlers,
 }: LifeEducationSectionArgs): void {
-  if (age < 6) {
+  if (age < 5) {
     el.innerHTML = emptyState({
       iconId: 'i-graduation',
       title: ru ? 'Раннее детство' : 'Early Childhood',
-      description: ru ? 'Школьное обучение начнётся с 6 лет. Сейчас ребёнок растёт и развивает базовые склонности.' : 'Formal schooling begins at age 6. Early childhood focuses on growth and foundational development.',
+      description: ru ? 'Школьное обучение начнётся с 5–6 лет. Сейчас ребёнок растёт и развивает базовые склонности.' : 'Formal schooling begins around age 5–6. Early childhood focuses on growth and foundational development.',
       badgeHtml: `<span class="${pillClass()}">6+</span>`,
     });
     return;
   }
+  const schoolOptionButtonsHTML = (age >= 5 && age <= 18) ? `
+    <div class="${cx(TW.actionRow, TW.dividerTop)}" id="school-options-bar">
+      ${([
+        ['apply_magnet', ru ? 'Спецшкола' : 'Apply Magnet School'],
+        ['bridge_evening', ru ? 'Вечерний мост' : 'Bridge Evening'],
+        ['homeschool', ru ? 'Домашнее обучение' : 'Homeschool'],
+        ['futoko_recovery', ru ? 'Восстановление учёбы' : 'School Recovery'],
+        ['club_tournament', ru ? 'Школьный турнир' : 'Club Tournament'],
+      ] as const).map(([act, lbl]) => `<button class="${btnClass({ card: true })}" data-school-opt="${act}" type="button">${esc(lbl)}</button>`).join('')}
+    </div>` : '';
+  const bindSchoolOptions = (): void => {
+    if (!onApply) return;
+    el.querySelectorAll<HTMLElement>('[data-school-opt]').forEach((btn) => btn.addEventListener('click', () => {
+      void onApply('set_school_option', { action: btn.dataset.schoolOpt });
+    }));
+  };
   const degrees = items.filter((i) => i.kind === 'degree');
   const eduMeta = (data.meta || {}) as PanelRecord;
   const eduBadges: string[] = [];
@@ -422,7 +499,7 @@ export function renderLifeEducationSection({
   if (Number(eduMeta.military_service_months || 0) > 0) eduBadges.push(`<span class="${pillClass({ tone: eduMeta.military_pension_vested ? 'pos' : '' })}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(Number(eduMeta.military_service_months), state.lang))}${Number(eduMeta.military_officer_grade || 0) > 0 ? ` · ${ru ? 'Оф.-' : 'O-'}${Number(eduMeta.military_officer_grade)}` : ''}${eduMeta.military_pension_vested ? (ru ? ' · Воен. пенсия (20 л.)' : ' · 20y DB') : ''}</span>`);
   if (eduMeta.military_academy_label) eduBadges.push(`<span class="${pillClass({ tone: 'accent' })}">${esc(eduMeta.military_academy_label)}</span>`);
 
-  // School-only view for ages 6-13 (PT-04: no adult university tuition copy, diplomas, or career wall!)
+  // School-only view for ages 5-13 (PT-04: no adult university tuition copy, diplomas, or career wall!)
   if (age < 14) {
     el.innerHTML = card({
       id: 'education-overview-card',
@@ -432,8 +509,10 @@ export function renderLifeEducationSection({
         ${eduBadges.length ? `<div class="${TW.chipRow}">${eduBadges.join('')}</div>` : ''}
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru
           ? 'Персонаж учится в школе. Выбор профильного класса, экзамены, университет и профессиональные лицензии откроются в подростковом возрасте (14–16+).'
-          : 'Currently attending school. Secondary tracks, national exams, university enrollment, and licenses unlock in adolescence (14–16+).')}</div>`,
+          : 'Currently attending school. Secondary tracks, national exams, university enrollment, and licenses unlock in adolescence (14–16+).')}</div>
+        ${schoolOptionButtonsHTML}`,
     });
+    bindSchoolOptions();
     return;
   }
 
@@ -504,13 +583,17 @@ export function renderLifeEducationSection({
     ...(age >= 16 ? [
       gatedActionButton({ cmd: 'enroll_education', label: ru ? 'Вечерняя школа' : 'Enroll Night School', availabilityMap: availMap, attrs: 'data-edu-act="night_school"' }),
       gatedActionButton({ cmd: 'enroll_apprenticeship', label: ru ? 'Стажировка (ЧПУ / IT)' : 'Trade Apprenticeship', availabilityMap: availMap, attrs: 'data-edu-act="apprenticeship"' }),
+      `<button class="${btnClass({ compact: true })}" data-edu-pick="apprenticeship" type="button">${esc(ru ? 'Специальность…' : 'Trade…')}</button>`,
       gatedActionButton({ cmd: 'publish_paper', label: ru ? 'Опубликовать статью' : 'Publish Paper', availabilityMap: availMap, attrs: 'data-edu-act="publish_paper"' }),
+      `<button class="${btnClass({ compact: true })}" data-edu-pick="publish_paper" type="button">${esc(ru ? 'Тема статьи…' : 'Topic…')}</button>`,
       gatedActionButton({ cmd: 'file_patent', label: ru ? 'Подать патент' : 'File Patent', availabilityMap: availMap, attrs: 'data-edu-act="file_patent"' }),
+      `<button class="${btnClass({ compact: true })}" data-edu-pick="file_patent" type="button">${esc(ru ? 'Сектор патента…' : 'Sector…')}</button>`,
       gatedActionButton({ cmd: 'enter_exam_retake_year', label: ru ? 'Год пересдачи' : 'Exam Retake Year', availabilityMap: availMap, attrs: 'data-v217-cmd="enter_exam_retake_year"' }),
       gatedActionButton({ cmd: 'apply_semester_exchange', label: ru ? 'Семестр по обмену' : 'Semester Exchange', availabilityMap: availMap, attrs: 'data-v217-cmd="apply_semester_exchange"' }),
       gatedActionButton({ cmd: 'start_gap_year', label: ru ? 'Академ. год' : 'Gap Year', availabilityMap: availMap, attrs: 'data-v217-cmd="start_gap_year"' }),
       gatedActionButton({ cmd: 'take_civil_service_exam', label: ru ? 'Экзамен госслужбы' : 'Civil-Service Exam', availabilityMap: availMap, attrs: 'data-v217-cmd="take_civil_service_exam"' }),
       gatedActionButton({ cmd: 'apply_military_academy', label: ru ? 'Военная академия' : 'Military Academy', availabilityMap: availMap, attrs: 'data-v217-cmd="apply_military_academy"' }),
+      `<button class="${btnClass({ compact: true })}" data-edu-pick="apply_military_academy" type="button">${esc(ru ? 'Род войск…' : 'Branch…')}</button>`,
     ] : []),
   ].filter(Boolean).join('');
 
@@ -539,6 +622,7 @@ export function renderLifeEducationSection({
           description: ru ? 'Завершённые программы высшего и профессионального образования появятся здесь.' : 'Completed higher and professional education programs will appear here.',
         })}
       </div>
+      ${schoolOptionButtonsHTML}
       ${extraEduActions ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">${extraEduActions}</div>` : ''}`,
     })}
     ${buildCareerRoadmapTriggerHTML(ru)}
@@ -556,8 +640,12 @@ export function renderLifeEducationSection({
     state.credTab = btn.dataset.credTab || 'all';
     renderLifeEducationSection({ el, ru, ov, age, vis, data, items, views, onApply, extraHandlers });
   }));
+  bindSchoolOptions();
   if (onApply) {
     el.querySelectorAll<HTMLElement>('[data-buy-cred]').forEach((btn) => btn.addEventListener('click', () => void onApply('buy_item', { item_def_id: btn.dataset.buyCred })));
+    el.querySelectorAll<HTMLElement>('[data-edu-pick]').forEach((btn) => btn.addEventListener('click', () => {
+      openEducationOptionPickerModal(btn.dataset.eduPick || '', ru, onApply);
+    }));
     el.querySelectorAll<HTMLElement>('[data-edu-act]').forEach((btn) => btn.addEventListener('click', () => {
       const act = btn.dataset.eduAct;
       if (act === 'publish_paper') void onApply('publish_paper', { topic: 'applied_research' });
@@ -569,75 +657,7 @@ export function renderLifeEducationSection({
     el.querySelectorAll<HTMLElement>('[data-v217-cmd]').forEach((btn) => btn.addEventListener('click', () => {
       const cmd = btn.dataset.v217Cmd || '';
       if (cmd === 'apply_semester_exchange' || cmd === 'start_gap_year') {
-        const curISO = String(ov.country_iso3 || eduMeta.country_iso3 || '').toUpperCase();
-        const worldList = (Array.isArray(state.worldCountries) && state.worldCountries.length
-          ? state.worldCountries
-          : (state.bundle && Array.isArray(state.bundle.countries) ? state.bundle.countries : [])) as unknown as PanelRecord[];
-        const fallbackISOs = ['GBR', 'DEU', 'FRA', 'JPN', 'CAN', 'AUS', 'USA', 'NLD', 'CHE', 'SGP', 'KOR', 'ESP', 'ITA', 'SWE'];
-        const seen = new Set<string>();
-        const dests: { iso: string; label: string }[] = [];
-        const pushIso = (isoRaw: unknown, labelRaw: unknown = ''): void => {
-          const iso = String(isoRaw || '').toUpperCase().trim();
-          if (!iso || iso === curISO || seen.has(iso)) return;
-          seen.add(iso);
-          dests.push({ iso, label: String(labelRaw || '') || resolveCountryName(iso, iso) });
-        };
-        (Array.isArray(eduMeta.study_abroad) ? (eduMeta.study_abroad as PanelRecord[]) : []).forEach((d) => pushIso(d && (d.iso3 || d.country_iso3), d && (d.country_name || d.name)));
-        worldList.forEach((c) => pushIso(c && c.iso3, c && (c.country_name || c.name)));
-        fallbackISOs.forEach((iso) => pushIso(iso));
-        const defaultIso = (dests[0] && dests[0].iso) || (curISO === 'GBR' ? 'DEU' : 'GBR');
-        const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined';
-        if (canModal) {
-          const isExch = cmd === 'apply_semester_exchange';
-          const dlg = ensureModalDialog(
-            'dlg-edu-dest-picker',
-            isExch ? (ru ? 'Семестр по обмену · Выбор страны' : 'Semester Exchange · Choose Destination') : (ru ? 'Академический год · Выбор страны' : 'Gap Year · Choose Destination'),
-            { sizeClass: 'modal-narrow w-(--modal-w-narrow)' },
-          );
-          const body = document.getElementById('dlg-edu-dest-picker-body');
-          const foot = document.getElementById('dlg-edu-dest-picker-foot');
-          if (dlg && body) {
-            body.innerHTML = `
-              <div id="edu-dest-err" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
-              <label class="${TW.fieldLabel}" for="edu-dest-iso-sel"><span>${esc(ru ? 'Страна назначения' : 'Destination Country')}</span>
-                <select id="edu-dest-iso-sel" class="${TW.selectInput}">
-                  ${dests.slice(0, 60).map((d) => `<option value="${esc(d.iso)}">${esc(resolveText(d.label, d.iso))}</option>`).join('')}
-                </select>
-              </label>
-              ${isExch ? `<label class="${TW.fieldLabel}" for="edu-dest-months-sel"><span>${esc(ru ? 'Длительность' : 'Duration')}</span>
-                <select id="edu-dest-months-sel" class="${TW.selectInput}">
-                  <option value="6" selected>${esc(ru ? '1 семестр (6 мес.)' : '1 Semester (6m)')}</option>
-                  <option value="12">${esc(ru ? '2 семестра (12 мес.)' : '2 Semesters (12m)')}</option>
-                </select>
-              </label>` : ''}`;
-            const destFootHTML = `
-              <button class="${btnClass()}" data-close="dlg-edu-dest-picker" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-              <button id="btn-edu-dest-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(isExch ? (ru ? 'Подать на обмен' : 'Apply for Exchange') : (ru ? 'Начать академ. год' : 'Start Gap Year'))}</button>`;
-            if (foot) {
-              foot.classList.remove('hidden');
-              foot.innerHTML = destFootHTML;
-            } else {
-              body.innerHTML += modalFooter(destFootHTML, '');
-            }
-            const fScope: HTMLElement = foot || body;
-            fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-            const goBtn = fScope.querySelector<HTMLButtonElement>('#btn-edu-dest-submit');
-            if (goBtn) {
-              goBtn.addEventListener('click', () => {
-                const isoSel = body.querySelector<HTMLSelectElement>('#edu-dest-iso-sel');
-                const monSel = body.querySelector<HTMLSelectElement>('#edu-dest-months-sel');
-                const target_iso3 = (isoSel && isoSel.value) || defaultIso;
-                const payload = isExch
-                  ? { target_iso3, months: Number((monSel && monSel.value) || 6) }
-                  : { target_iso3 };
-                void submitModalCommand(dlg, onApply, cmd, payload, { errorEl: body.querySelector<HTMLElement>('#edu-dest-err'), submitBtn: goBtn });
-              });
-            }
-            if (!dlg.open) dlg.showModal();
-            return;
-          }
-        }
-        void onApply(cmd, cmd === 'apply_semester_exchange' ? { target_iso3: defaultIso, months: 6 } : { target_iso3: defaultIso });
+        openEduDestinationPickerModal(cmd, eduMeta, ov, ru, onApply);
       } else if (cmd === 'apply_military_academy') {
         void onApply(cmd, { branch: 'officer' });
       } else if (cmd) {

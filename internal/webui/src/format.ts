@@ -93,7 +93,6 @@ export function safeBigInt(money: MoneyLike | null | undefined): bigint {
   }
 }
 
-/** @testExport */
 export function safeDisplayBigInt(money: MoneyLike | null | undefined): bigint {
   if (!money) return 0n;
   const raw = (money.display && typeof money.display.minor_units === 'string' && money.display.minor_units)
@@ -678,4 +677,119 @@ export function checkboxChecked(id: string, defaultWhenMissing = false): boolean
 export function dialogEl(id: string): HTMLDialogElement | null {
   if (typeof document === 'undefined') return null;
   return document.getElementById(id) as HTMLDialogElement | null;
+}
+
+export interface DisplayCurrencySpec {
+  code: string;
+  symbol: string;
+  localCode: string;
+  localSymbol: string;
+  displayPerLocalFx: number;
+  displayPerReserveFx: number;
+  isConvertedFromLocal: boolean;
+  isConvertedFromReserve: boolean;
+}
+
+const KNOWN_CCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+  RUB: '₽',
+  CHF: 'CHF ',
+  CNY: '¥',
+  CAD: 'CA$',
+  AUD: 'A$',
+  INR: '₹',
+  KRW: '₩',
+  TRY: '₺',
+  PLN: 'zł',
+  BRL: 'R$',
+};
+
+export function resolveActiveDisplayCurrency(
+  ov: Record<string, unknown> | null | undefined,
+  prefCode?: string | null,
+): DisplayCurrencySpec {
+  const o = (ov && typeof ov === 'object' ? ov : {}) as Record<string, unknown>;
+  const cashLocal = (o.cash_local && typeof o.cash_local === 'object' ? o.cash_local : null) as MoneyLike | null;
+  const cashDisp = (cashLocal && cashLocal.display && typeof cashLocal.display === 'object' ? cashLocal.display : null) as MoneyLike | null;
+  const nwRes = (o.net_worth_reserve && typeof o.net_worth_reserve === 'object' ? o.net_worth_reserve : null) as MoneyLike | null;
+  const nwDisp = (nwRes && nwRes.display && typeof nwRes.display === 'object' ? nwRes.display : null) as MoneyLike | null;
+
+  const localCode = String((cashLocal && cashLocal.currency) || o.currency || 'USD').trim().toUpperCase() || 'USD';
+  const localSymbol = sanitizeCurrencyDisplay(
+    (cashLocal && cashLocal.symbol) || KNOWN_CCY_SYMBOLS[localCode] || `${localCode} `,
+  );
+
+  const rawPref = String(prefCode || '').trim().toLowerCase();
+  const explicitCode = String(
+    o.display_currency_code
+    || (cashDisp && cashDisp.currency)
+    || (nwDisp && nwDisp.currency)
+    || (rawPref && rawPref !== 'local' ? rawPref : localCode),
+  ).trim().toUpperCase() || localCode;
+
+  const explicitSym = sanitizeCurrencyDisplay(
+    o.display_currency_symbol
+    || (cashDisp && cashDisp.symbol)
+    || (nwDisp && nwDisp.symbol)
+    || (explicitCode === localCode ? localSymbol : (KNOWN_CCY_SYMBOLS[explicitCode] || `${explicitCode} `)),
+  );
+
+  let displayPerLocalFx = Number(o.display_per_local_fx || 0);
+  if (!(displayPerLocalFx > 0) || !Number.isFinite(displayPerLocalFx)) {
+    const rawLoc = Math.abs(Number((cashLocal && cashLocal.minor_units) || 0));
+    const dispLoc = Math.abs(Number((cashDisp && cashDisp.minor_units) || 0));
+    displayPerLocalFx = (rawLoc >= 100 && dispLoc > 0) ? (dispLoc / rawLoc) : 1;
+  }
+
+  let displayPerReserveFx = Number(o.display_per_reserve_fx || 0);
+  if (!(displayPerReserveFx > 0) || !Number.isFinite(displayPerReserveFx)) {
+    const rawRes = Math.abs(Number((nwRes && nwRes.minor_units) || 0));
+    const dispRes = Math.abs(Number((nwDisp && nwDisp.minor_units) || 0));
+    displayPerReserveFx = (rawRes >= 100 && dispRes > 0) ? (dispRes / rawRes) : (explicitCode === 'USD' ? 1 : displayPerLocalFx);
+  }
+
+  return {
+    code: explicitCode,
+    symbol: explicitSym,
+    localCode,
+    localSymbol,
+    displayPerLocalFx,
+    displayPerReserveFx,
+    isConvertedFromLocal: explicitCode !== localCode || Math.abs(displayPerLocalFx - 1) > 0.001,
+    isConvertedFromReserve: explicitCode !== 'USD' || Math.abs(displayPerReserveFx - 1) > 0.001,
+  };
+}
+
+export function displayMajorToNativeMinor(displayMajor: number, fxDisplayPerNative = 1): number {
+  const amt = Number(displayMajor);
+  if (!Number.isFinite(amt) || amt <= 0) return 0;
+  const fx = Number(fxDisplayPerNative);
+  const ratio = Number.isFinite(fx) && fx > 0 ? fx : 1;
+  return Math.max(1, Math.round((amt / ratio) * 100));
+}
+
+export function nativeMinorToDisplayMajor(nativeMinor: number, fxDisplayPerNative = 1): number {
+  const amt = Number(nativeMinor);
+  if (!Number.isFinite(amt)) return 0;
+  const fx = Number(fxDisplayPerNative);
+  const ratio = Number.isFinite(fx) && fx > 0 ? fx : 1;
+  return Math.round(((amt * ratio) / 100) * 100) / 100;
+}
+
+export function formatDisplayAmountMajor(
+  major: number,
+  spec: Pick<DisplayCurrencySpec, 'code' | 'symbol'>,
+  locale = 'en-US',
+): string {
+  const n = Number(major || 0);
+  const absStr = Math.abs(Math.round(n)).toLocaleString(locale);
+  const sign = n < 0 ? '-' : '';
+  const sym = sanitizeCurrencyDisplay(spec.symbol || '').trim();
+  if (sym && sym.length <= 3 && !/^[A-Z]{2,3}$/.test(sym)) {
+    return `${sign}${sym}${absStr}`;
+  }
+  return `${sign}${absStr} ${spec.code || 'USD'}`;
 }

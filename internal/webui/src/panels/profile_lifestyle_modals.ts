@@ -1,17 +1,19 @@
 /* Lifestyle Modals: Weekly Rhythm, Living Standard, Hobbies & Pets */
 
 import { state } from '../state.js';
-import { esc, formatMoney, formatBlocks } from '../format.js';
+import { esc, formatMoney, formatBlocks, formatMonths } from '../format.js';
 import { t, icon, humanizeEnum } from '../i18n_ui.js';
-import { emptyState, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
+import { emptyState, gatedActionButton, kpi, kpiStrip, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import {
   POPULAR_HOBBIES,
   RHYTHM_SLOT_COLORS,
   ensureDialogHost,
+  getAvailabilityMap,
 } from './profile_shared.js';
+import { openLabeledFieldsModal } from './center_shared.js';
 import type { LocalizedValue, MoneyLike } from '../types/app.js';
-import type { HobbyItemLike, PanelApplyFn, PanelRecord } from '../types/panels.js';
+import type { HobbyItemLike, PanelApplyFn, PanelRecord, PanelViewData, SocialContactDTO } from '../types/panels.js';
 
 export function buildVisualRhythmBlocks(
   arr: readonly number[],
@@ -311,7 +313,7 @@ export function openPetsModal(
       : (Array.isArray(sancMeta.pets) ? sancMeta.pets : [])) as PanelRecord[];
     const petIdOf = (pt: PanelRecord | null | undefined): string => String((pt && (pt.id || pt.ID || pt.pet_id)) || '').trim();
     const firstPetId = petsList.length ? petIdOf(petsList[0]) : '';
-    const petSelectHTML = petsList.length > 1
+    const petSelectHTML = petsList.length > 0
       ? `<label class="${TW.fieldLabel}" for="pet-rename-sel"><span>${esc(ru ? 'Выберите питомца' : 'Select Pet')}</span>
           <select id="pet-rename-sel" class="${TW.selectInput}">
             ${petsList.map((pt, idx) => `<option value="${esc(petIdOf(pt))}">${esc(resolveText(pt.name || pt.custom_name || pt.species_label || pt.species, `${ru ? 'Питомец' : 'Pet'} #${idx + 1}`))}</option>`).join('')}
@@ -320,6 +322,7 @@ export function openPetsModal(
       : '';
     body.innerHTML = `
       <div id="pets-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      ${petSelectHTML}
       <div class="${cx(TW.subCard, TW.formStack)}">
         <div class="${TW.sectionTitle}">${esc(ru ? 'Дрессировка и выставки' : 'Training & Shows')}</div>
         <div class="${TW.actionRow}">
@@ -329,7 +332,6 @@ export function openPetsModal(
         </div>
       </div>
       <div class="${cx(TW.subCard, TW.formStack)}">
-        ${petSelectHTML}
         <label class="${TW.fieldLabel}" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
           <input id="pet-rename-input" class="${TW.textInput}" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
         </label>
@@ -341,10 +343,17 @@ export function openPetsModal(
       </div>`;
     body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
     const errEl = body.querySelector<HTMLElement>('#pets-modal-error');
+    const selectedPetId = (): string => {
+      const petSel = body.querySelector<HTMLSelectElement>('#pet-rename-sel');
+      return petSel ? String(petSel.value || '') : firstPetId;
+    };
     body.querySelectorAll<HTMLButtonElement>('[data-train-pet]').forEach((b) => {
       b.addEventListener('click', () => {
         if (onApply) {
-          void submitModalCommand(dlg, onApply, 'train_pet', { mode: b.dataset.trainPet }, { errorEl: errEl, submitBtn: b });
+          const pet_id = selectedPetId();
+          const payload: PanelRecord = { mode: b.dataset.trainPet };
+          if (pet_id) payload.pet_id = pet_id;
+          void submitModalCommand(dlg, onApply, 'train_pet', payload, { errorEl: errEl, submitBtn: b });
         }
       });
     });
@@ -354,8 +363,7 @@ export function openPetsModal(
         const inp = body.querySelector<HTMLInputElement>('#pet-rename-input');
         const custom_name = (inp ? inp.value : '').trim();
         if (!custom_name) return;
-        const petSel = body.querySelector<HTMLSelectElement>('#pet-rename-sel');
-        const pet_id = petSel ? String(petSel.value || '') : firstPetId;
+        const pet_id = selectedPetId();
         if (onApply) {
           void submitModalCommand(dlg, onApply, 'rename_pet', { pet_id, custom_name }, { errorEl: errEl, submitBtn: renameBtn });
         }
@@ -363,4 +371,233 @@ export function openPetsModal(
     }
   }
   if (!dlg.open) dlg.showModal();
+}
+
+export function openFamilyPlanningModal(
+  fpmOrData: PanelViewData | PanelRecord = {},
+  partnerOrHasPartner: boolean | PanelRecord | null | undefined = false,
+  onApply: PanelApplyFn = null,
+  lang: string = state.lang,
+): void {
+  const ru = lang === 'ru';
+  const fpm = (fpmOrData && fpmOrData.meta && typeof fpmOrData.meta === 'object'
+    ? fpmOrData.meta
+    : (fpmOrData || {})) as PanelRecord;
+  const partnerObj = (partnerOrHasPartner && typeof partnerOrHasPartner === 'object')
+    ? (partnerOrHasPartner as PanelRecord)
+    : null;
+  const hasPartner = Boolean(partnerOrHasPartner);
+  const partnerName = String((partnerObj && (partnerObj.full_name || partnerObj.name)) || '');
+  const partnerId = Number((partnerObj && (partnerObj.person_id || partnerObj.entity_id)) || 0);
+  const modalTitle = partnerName
+    ? `${ru ? 'Семья и дети' : 'Family Planning'} · ${partnerName}`
+    : (ru ? 'Планирование семьи и дети' : 'Family Planning & Children');
+  const host = ensureDialogHost('dlg-family-planning', modalTitle, '');
+  if (!host) return;
+  const { dlg, body } = host;
+  const availMap = getAvailabilityMap();
+  const curContra = String(fpm.contraception_stance || fpm.contraception || 'none');
+  const onParentalLeave = Boolean(fpm.on_parental_leave);
+  const leaveMonths = Number(fpm.parental_leave_months_left || 0);
+  const ttcActive = Boolean(fpm.trying_to_conceive || fpm.ttc);
+  const contraLabels: Record<string, string> = {
+    none: ru ? 'Без контрацепции' : 'None',
+    barrier_pill: ru ? 'Барьерная / таблетки' : 'Barrier / Pill',
+    larc: ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)',
+  };
+
+  body.innerHTML = `
+    <div id="fp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    ${kpiStrip([
+      kpi({ label: ru ? 'Статус планирования' : 'Conception Stance', value: ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'), tone: ttcActive ? 'pos' : '', isText: true }),
+      kpi({ label: ru ? 'Контрацепция' : 'Contraception', value: resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none), isText: true }),
+      onParentalLeave ? kpi({ label: ru ? 'Декретный отпуск' : 'Parental Leave', value: formatMonths(leaveMonths, lang), tone: TW.accent }) : '',
+    ])}
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
+      <div class="${TW.actionRow}">
+        ${hasPartner ? gatedActionButton({ cmd: 'modern:family_plan', label: ttcActive ? (ru ? 'Приостановить попытки' : 'Pause Trying') : (ru ? 'Планировать ребёнка' : 'Try to Conceive'), availabilityMap: availMap, attrs: 'data-fp-act="toggle_ttc"' }) : ''}
+        ${fpm.can_start_ivf ? `<button class="${btnClass({ card: true })}" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
+        ${fpm.can_start_surrogacy !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
+        ${fpm.can_preserve_fertility !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
+        <button class="${btnClass({ card: true })}" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
+        <button class="${btnClass({ card: true })}" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
+        <button class="${btnClass({ card: true })}" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
+        ${onParentalLeave ? `<button class="${btnClass({ card: true })}" data-fp-act="end_parental_leave_early" data-fp-cmd="modern:end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
+      </div>
+      <div class="${cx(TW.cardGrid2, TW.dividerTop)}">
+        <label class="${TW.fieldLabel}" for="fp-prenatal-sel"><span>${esc(ru ? 'Пренатальная подготовка' : 'Prenatal Preparation')}</span>
+          <div class="${TW.actionRow}">
+            <select id="fp-prenatal-sel" class="${TW.selectInput}">
+              <option value="standard">${esc(ru ? 'Стандартная' : 'Standard')}</option>
+              <option value="comprehensive">${esc(ru ? 'Расширенная' : 'Comprehensive')}</option>
+            </select>
+            <button class="${btnClass({ card: true })}" data-fp-act="set_prenatal_prep" type="button">${esc(ru ? 'Задать' : 'Set')}</button>
+          </div>
+        </label>
+        <label class="${TW.fieldLabel}" for="fp-adopt-bracket-sel"><span>${esc(ru ? 'Возраст при усыновлении' : 'Adoption Age Bracket')}</span>
+          <select id="fp-adopt-bracket-sel" class="${TW.selectInput}">
+            <option value="infant">${esc(ru ? 'Младенец' : 'Infant')}</option>
+            <option value="young">${esc(ru ? 'Дошкольник' : 'Young Child')}</option>
+            <option value="older">${esc(ru ? 'Старший ребёнок' : 'Older Child')}</option>
+          </select>
+        </label>
+      </div>
+      <div class="${TW.actionRow}">
+        <label class="${TW.schemaFieldInline}"><input id="fp-donor-egg-chk" type="checkbox"> <span>${esc(ru ? 'ЭКО: донорская яйцеклетка' : 'IVF: Donor Egg')}</span></label>
+        <label class="${TW.schemaFieldInline}"><input id="fp-donor-sperm-chk" type="checkbox"> <span>${esc(ru ? 'ЭКО: донорская сперма' : 'IVF: Donor Sperm')}</span></label>
+        <label class="${TW.schemaFieldInline}"><input id="fp-surr-xb-chk" type="checkbox"> <span>${esc(ru ? 'Суррогат.: за рубежом' : 'Surrogacy: Cross-Border')}</span></label>
+        <label class="${TW.schemaFieldInline}"><input id="fp-adopt-intl-chk" type="checkbox"> <span>${esc(ru ? 'Международное усыновление' : 'International Adoption')}</span></label>
+      </div>
+      ${Array.isArray(fpm.kinship_candidates) && (fpm.kinship_candidates as PanelRecord[]).length ? `
+      <label class="${TW.fieldLabel}" for="fp-kinship-child-sel"><span>${esc(ru ? 'Ребёнок для родственной опеки' : 'Kinship Guardianship Child')}</span>
+        <select id="fp-kinship-child-sel" class="${TW.selectInput}">
+          ${(fpm.kinship_candidates as PanelRecord[]).map((kc) => `<option value="${esc(String(kc.entity_id || kc.child_id || 0))}">${esc(resolveText(kc.name || kc.full_name, `#${kc.entity_id}`))}</option>`).join('')}
+        </select>
+      </label>` : ''}
+    </div>
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <label class="${TW.fieldLabel}" for="fp-contraception-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
+        <select id="fp-contraception-sel" class="${TW.selectInput}">
+          <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
+          <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
+          <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
+        </select>
+      </label>
+    </div>
+    ${modalFooter(
+      `<button class="${btnClass()}" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`,
+      `<button id="btn-fp-contra-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>`,
+    )}`;
+
+  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  const errEl = body.querySelector<HTMLElement>('#fp-modal-error');
+  body.querySelectorAll<HTMLButtonElement>('[data-fp-act]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      const a = btn.dataset.fpAct || '';
+      if (a === 'toggle_ttc' || a === 'set_prenatal_prep' || a === 'start_ivf' || a === 'start_surrogacy' || a === 'preserve_fertility' || a === 'start_adoption') {
+        const payload: PanelRecord = { kind: a };
+        if (partnerId > 0) payload.partner_id = partnerId;
+        if (a === 'set_prenatal_prep') {
+          const pSel = body.querySelector<HTMLSelectElement>('#fp-prenatal-sel');
+          payload.prep_tier = (pSel && pSel.value) || 'standard';
+        } else if (a === 'start_ivf') {
+          const egg = body.querySelector<HTMLInputElement>('#fp-donor-egg-chk');
+          const spm = body.querySelector<HTMLInputElement>('#fp-donor-sperm-chk');
+          if (egg && egg.checked) payload.use_donor_egg = true;
+          if (spm && spm.checked) payload.use_donor_sperm = true;
+        } else if (a === 'start_surrogacy') {
+          const xb = body.querySelector<HTMLInputElement>('#fp-surr-xb-chk');
+          if (xb && xb.checked) payload.cross_border = true;
+        } else if (a === 'start_adoption') {
+          const bSel = body.querySelector<HTMLSelectElement>('#fp-adopt-bracket-sel');
+          const intl = body.querySelector<HTMLInputElement>('#fp-adopt-intl-chk');
+          payload.adopt_bracket = (bSel && bSel.value) || 'infant';
+          if (intl && intl.checked) payload.international = true;
+        }
+        void submitModalCommand(dlg, onApply, 'modern:family_plan', payload, { errorEl: errEl, submitBtn: btn });
+      } else if (a === 'accept_kinship_guardianship') {
+        const kSel = body.querySelector<HTMLSelectElement>('#fp-kinship-child-sel');
+        const cid = Number((kSel && kSel.value) || 0);
+        void submitModalCommand(dlg, onApply, a, cid > 0 ? { target_child_id: cid } : {}, { errorEl: errEl, submitBtn: btn });
+      } else if (a === 'end_parental_leave_early') {
+        void submitModalCommand(dlg, onApply, 'modern:end_parental_leave_early', {}, { errorEl: errEl, submitBtn: btn });
+      } else if (a) {
+        void submitModalCommand(dlg, onApply, a, {}, { errorEl: errEl, submitBtn: btn });
+      }
+    });
+  });
+  const saveContra = body.querySelector<HTMLButtonElement>('#btn-fp-contra-save');
+  if (saveContra) {
+    saveContra.addEventListener('click', () => {
+      const sel = body.querySelector<HTMLSelectElement>('#fp-contraception-sel');
+      const stance = (sel && sel.value) || 'none';
+      if (onApply) {
+        void submitModalCommand(dlg, onApply, 'set_contraception', { stance }, { errorEl: errEl, submitBtn: saveContra });
+      }
+    });
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+export function openSwitchActorModal(switchableKin: readonly SocialContactDTO[], ru: boolean, onApply: PanelApplyFn): void {
+  if (!onApply) return;
+  const firstId = Number((switchableKin[0] && switchableKin[0].entity_id) || 0);
+  const opened = openLabeledFieldsModal({
+    id: 'dlg-switch-actor',
+    title: ru ? 'Переключить активного персонажа' : 'Switch Active Character',
+    bodyHtml: `<label class="${TW.fieldLabel}" for="switch-actor-sel"><span>${esc(ru ? 'Член семьи' : 'Family Member')}</span>
+      <select id="switch-actor-sel" class="${TW.selectInput}">
+        ${switchableKin.map((k) => `<option value="${esc(String(k.entity_id))}">${esc(k.full_name || `#${k.entity_id}`)} · ${esc(k.relation_label || humanizeEnum(k.relation))}</option>`).join('')}
+      </select></label>`,
+    confirmLabel: ru ? 'Переключиться' : 'Switch Actor',
+    cmd: 'switch_actor',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#switch-actor-sel');
+      return { target_person_id: Number((sel && sel.value) || firstId) };
+    },
+    onApply,
+  });
+  if (!opened && firstId > 0) void onApply('switch_actor', { target_person_id: firstId });
+}
+
+export function openChildMilestoneModal(cid: number, ms: string, ru: boolean, onApply: PanelApplyFn): void {
+  if (!onApply) return;
+  const opts: [string, string][] = ms === 'secondary_track'
+    ? [
+        ['stem', ru ? 'STEM (Математика и науки)' : 'STEM'],
+        ['economics', ru ? 'Экономика и бизнес' : 'Economics'],
+        ['humanities', ru ? 'Гуманитарный и право' : 'Humanities'],
+        ['trades', ru ? 'Техникум и ремесло' : 'Vocational / Trades'],
+        ['athletics', ru ? 'Спорт' : 'Athletics'],
+      ]
+    : [
+        ['uni_prep', ru ? 'Подготовка к вузу' : 'University Prep'],
+        ['apprenticeship', ru ? 'Стажировка / ремесло' : 'Trade Apprenticeship'],
+        ['gap_year', ru ? 'Академ. год' : 'Gap Year'],
+        ['workforce_entry', ru ? 'Выход на работу' : 'Workforce Entry'],
+      ];
+  const opened = openLabeledFieldsModal({
+    id: 'dlg-child-milestone',
+    title: ms === 'secondary_track' ? (ru ? 'Выбор школьного профиля ребёнка' : 'Child Secondary Track Milestone') : (ru ? 'Развилка 16+ для подростка' : 'Teen Crossroads Milestone'),
+    bodyHtml: `<label class="${TW.fieldLabel}" for="child-ms-choice"><span>${esc(ru ? 'Направление' : 'Choice')}</span>
+      <select id="child-ms-choice" class="${TW.selectInput}">${opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>`,
+    confirmLabel: ru ? 'Утвердить' : 'Resolve Milestone',
+    cmd: 'resolve_child_milestone',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#child-ms-choice');
+      return { child_id: cid, milestone: ms, choice: (sel && sel.value) || opts[0][0] };
+    },
+    onApply,
+  });
+  if (!opened) void onApply('resolve_child_milestone', { child_id: cid, milestone: ms, choice: opts[0][0] });
+}
+
+export function openSpecialNeedsCareModal(cid: number, ru: boolean, onApply: PanelApplyFn): void {
+  if (!onApply) return;
+  const specialNeedsOpts: [string, string][] = [
+    ['early_intervention', ru ? 'Ранняя интервенция' : 'Early Intervention'],
+    ['iep_advocacy', ru ? 'Индивидуальный план (IEP)' : 'IEP Advocacy'],
+    ['respite_care', ru ? 'Передышка для семьи' : 'Respite Care'],
+    ['guardianship_trust', ru ? 'Траст опеки' : 'Guardianship Trust'],
+  ];
+  const opened = openLabeledFieldsModal({
+    id: 'dlg-child-special-needs',
+    title: ru ? 'Программа особого ухода за ребёнком' : 'Special Needs Care Plan',
+    bodyHtml: `
+      <label class="${TW.fieldLabel}" for="sn-plan-sel"><span>${esc(ru ? 'План поддержки' : 'Support Plan')}</span>
+        <select id="sn-plan-sel" class="${TW.selectInput}">${specialNeedsOpts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
+      </label>
+      <label class="${TW.schemaFieldInline}"><input id="sn-hiki-chk" type="checkbox"> <span>${esc(ru ? 'Программа реинтеграции (хикикомори)' : 'Social Re-Entry Support')}</span></label>`,
+    confirmLabel: ru ? 'Назначить' : 'Save Care Plan',
+    cmd: 'manage_special_needs_care',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#sn-plan-sel');
+      const chk = body.querySelector<HTMLInputElement>('#sn-hiki-chk');
+      return { child_id: cid, plan: (sel && sel.value) || 'early_intervention', hikikomori_reentry: Boolean(chk && chk.checked) };
+    },
+    onApply,
+  });
+  if (!opened) void onApply('manage_special_needs_care', { child_id: cid, plan: 'early_intervention', hikikomori_reentry: false });
 }

@@ -1,7 +1,7 @@
 /* Power & Shadows Operations Panel: Secrets, Underground/Gambling/Detention, Citizen Politics & Civil Court, Card-Based Acquisitions Catalog */
 
 import { $, state } from './state.js';
-import { esc, formatMoney, formatMonths, renderSkeleton, stripTUIBrackets } from './format.js';
+import { esc, formatMoney, formatMonths, renderSkeleton, stripTUIBrackets, displayMajorToNativeMinor } from './format.js';
 import { icon, humanizeEnum, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
@@ -21,7 +21,7 @@ import {
   ensureModalDialog,
 } from './ui_kit.js';
 import { TW, btnClass, pillClass, cx } from './tw_classes.js';
-import { buildAvailabilityMap } from './panels/center_shared.js';
+import { buildAvailabilityMap, getActiveDisplayCurrency, openLabeledFieldsModal } from './panels/center_shared.js';
 import type { ActionPreviewLike } from './types/app.js';
 import type {
   ApplyCommandCallback,
@@ -31,7 +31,6 @@ import type {
   PowerExtraViews,
   PowerItem,
   PowerMeta,
-  RendererMoneyLike,
 } from './types/renderers.js';
 
 function resolveCountryLabel(iso3: string | undefined): string {
@@ -176,17 +175,27 @@ export function renderPowerPanel(
   if (sub === 'secrets') {
     const own = items.filter((r) => r.group === 'own');
     const lev = items.filter((r) => r.group === 'leverage');
+    const activeOps = (Array.isArray(m.active_ops) ? m.active_ops : []) as Record<string, unknown>[];
     const covertBtns = [
       gatedActionButton({ cmd: 'counter_intel', label: ru ? 'Зачистить утечки' : 'Sweep Leaks', availabilityMap: availMap, attrs: 'data-pow-cmd="counter_intel" data-pow-mode="sweep_leaks"' }),
       gatedActionButton({ cmd: 'hire_pi', label: ru ? 'Нанять детектива' : 'Hire PI', availabilityMap: availMap, attrs: 'data-pow-cmd="hire_pi" data-pow-tier="1"' }),
       gatedActionButton({ cmd: 'corporate_espionage', label: ru ? 'Корп. разведка' : 'Corporate Espionage', availabilityMap: availMap, attrs: 'data-pow-cmd="corporate_espionage" data-pow-mode="insider_tip"' }),
     ].filter(Boolean).join('');
-    const covertBarHTML = age >= 18 && covertBtns
+    const activeOpsHTML = activeOps.length ? `
+      <div class="${cx(TW.formStack, TW.dividerTop)}" id="secrets-active-ops">
+        <div class="${TW.kpiLbl}">${esc(ru ? 'Текущие скрытые операции' : 'Active Covert Operations')}</div>
+        ${activeOps.map((op) => `
+          <div class="${TW.kvRow}">
+            <span><strong>${esc(resolveText(op.kind_label || humanizeEnum(String(op.kind || '')), ''))}</strong>${op.target_name ? ` · ${esc(String(op.target_name))}` : ''}<span class="${TW.metaInline}">${esc(formatMonths(Number(op.months_left || 0), state.lang))}</span></span>
+            <button class="${btnClass({ variant: 'danger', card: true })}" data-pow-cmd="cancel_covert_op" data-pow-id="${esc(String(op.id || ''))}" type="button">${esc(ru ? 'Отменить операцию' : 'Cancel Op')}</button>
+          </div>`).join('')}
+      </div>` : '';
+    const covertBarHTML = age >= 18 && (covertBtns || activeOps.length || Number(m.counter_intel_months_left || 0) > 0)
       ? card({
         id: 'covert-ops-panel',
         title: esc(ru ? 'Контрразведка и скрытые операции' : 'Counter-Intelligence & Covert Operations'),
-        badgeHtml: m.counter_intel_months_left ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : '',
-        bodyHtml: `<div class="${TW.actionRow}">${covertBtns}</div>`,
+        badgeHtml: Number(m.counter_intel_months_left || 0) > 0 ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : '',
+        bodyHtml: `${covertBtns ? `<div class="${TW.actionRow}">${covertBtns}</div>` : ''}${activeOpsHTML}`,
       })
       : '';
     if (!own.length && !lev.length) {
@@ -328,21 +337,28 @@ export function renderPowerPanel(
           ])}
           <div class="${TW.actionRow}">
             ${profBtns}
-            <button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="toggle_gambling_self_exclusion" type="button">${esc(ru ? 'Самоисключение · 12 мес.' : 'Self-Exclude · 12m')}</button>
+            ${gm.eligible && gProfs.length ? `<button class="${btnClass()}" data-pow-cmd="gamble_session_custom" data-pow-prof="${esc(gProfs[0].id)}" type="button">${esc(ru ? 'Своя ставка…' : 'Custom Stake…')}</button>` : ''}
+            <button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="toggle_gambling_self_exclusion" type="button">${esc(ru ? 'Самоисключение / Лимит…' : 'Self-Exclude / Limit…')}</button>
           </div>`,
       });
     }
 
     const legalClean = String(m.legal_status || '').toLowerCase() === 'clean' || String(m.legal_status || '').toLowerCase() === 'чист';
     const prisonRoutines = Array.isArray(m.routines) ? m.routines : [];
+    const convictionsArr = Array.isArray(m.convictions) ? (m.convictions as Record<string, unknown>[]) : [];
+    const convictionsCount = m.convictions_count !== undefined
+      ? Number(m.convictions_count || 0)
+      : (Array.isArray(m.convictions) ? m.convictions.length : Number(m.convictions || 0));
     const wrongfulConvId = String(
       m.wrongful_conviction_id
+      || (convictionsArr.find((r) => r && r.wrongful) || {}).id
       || (Array.isArray(m.criminal_record) && (m.criminal_record.find((r) => r && r.wrongful) || {}).id)
       || '',
     ).trim();
     const expungeConvId = String(
       m.expungeable_conviction_id
       || m.latest_conviction_id
+      || (convictionsArr.find((r) => r && r.expungeable !== false) || {}).id
       || (Array.isArray(m.criminal_record) && m.criminal_record[0] && (m.criminal_record[0].id || m.criminal_record[0].conviction_id))
       || '',
     ).trim();
@@ -375,28 +391,73 @@ export function renderPowerPanel(
     const racketId = (typeof firstRacket === 'string' ? firstRacket : (firstRacket && firstRacket.id))
       || firstCatalogEnum('manage_syndicate_racket', 'racket_id', 'protection_extortion');
 
-    const inSyndicate = Boolean(m.syndicate_rank && String(m.syndicate_rank).toLowerCase() !== 'none' && String(m.syndicate_rank).toLowerCase() !== 'нет');
+    const inSyndicate = Boolean(m.has_syndicate || (m.syndicate_rank && String(m.syndicate_rank).toLowerCase() !== 'none' && String(m.syndicate_rank).toLowerCase() !== 'нет'));
+    const syndCrew = (Array.isArray(m.syndicate_crew) ? m.syndicate_crew : []) as Record<string, unknown>[];
+    const syndBribes = (Array.isArray(m.syndicate_bribes) ? m.syndicate_bribes : []) as Record<string, unknown>[];
+    const syndRackets = (Array.isArray(m.syndicate_rackets) ? m.syndicate_rackets : []) as Record<string, unknown>[];
     const syndicateBtns = [
       ...(!inSyndicate ? [
         gatedActionButton({ cmd: 'join_syndicate', label: ru ? 'Вступить в синдикат' : 'Join Syndicate', availabilityMap: availMap, attrs: `data-pow-cmd="join_syndicate" data-pow-arch="${esc(joinArch)}"` }),
         gatedActionButton({ cmd: 'found_syndicate_crew', label: ru ? 'Основать группировку' : 'Found Syndicate Crew', availabilityMap: availMap, attrs: `data-pow-cmd="found_syndicate_crew" data-pow-arch="${esc(foundArch)}"` }),
       ] : [
         gatedActionButton({ cmd: 'promote_syndicate_rank', label: ru ? 'Повысить ранг' : 'Seek Promotion', primary: true, availabilityMap: availMap, attrs: 'data-pow-cmd="promote_syndicate_rank"' }),
-        gatedActionButton({ cmd: 'manage_syndicate_racket', label: ru ? 'Запустить рэкет' : 'Run Racket', availabilityMap: availMap, attrs: `data-pow-cmd="manage_syndicate_racket" data-pow-id="${esc(racketId)}"` }),
+        gatedActionButton({ cmd: 'manage_syndicate_racket', label: ru ? 'Управление рэкетом' : 'Manage Racket', availabilityMap: availMap, attrs: `data-pow-cmd="manage_syndicate_racket" data-pow-id="${esc(racketId)}"` }),
+        gatedActionButton({ cmd: 'recruit_crew', label: ru ? 'Нанять бойца…' : 'Recruit Crew…', availabilityMap: availMap, attrs: 'data-pow-cmd="recruit_crew" data-pow-act="recruit"' }),
+        gatedActionButton({ cmd: 'bribe_official', label: ru ? 'Подкупить чиновника…' : 'Bribe Official…', availabilityMap: availMap, attrs: 'data-pow-cmd="bribe_official"' }),
+        gatedActionButton({ cmd: 'syndicate_buyout_clean', label: ru ? 'Выход из синдиката' : 'Clean Buyout', availabilityMap: availMap, attrs: 'data-pow-cmd="syndicate_buyout_clean"' }),
       ]),
+      ...(m.can_witness_protection ? [
+        gatedActionButton({ cmd: 'accept_witness_protection', label: ru ? 'Защита свидетелей' : 'Witness Protection', primary: true, availabilityMap: availMap, attrs: 'data-pow-cmd="accept_witness_protection"' }),
+      ] : []),
       gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать через бизнес…' : 'Launder via Business Front…', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="business_front"' }),
       gatedActionButton({ cmd: 'launder_proceeds', label: ru ? 'Легализовать через офшор…' : 'Launder via Offshore…', availabilityMap: availMap, attrs: 'data-pow-cmd="launder_proceeds" data-pow-mode="offshore"' }),
-      ...(Number(m.convictions || 0) > 0
+      ...(convictionsCount > 0 && convictionsArr.length === 0
         ? [gatedActionButton({ cmd: 'expunge_record', label: ru ? 'Погасить судимость' : 'Expunge Criminal Record', availabilityMap: availMap, attrs: `data-pow-cmd="expunge_record" data-pow-id="${esc(expungeConvId)}"` })]
         : []),
     ].filter(Boolean).join('');
 
-    const syndicateHTML = !isClassroom && syndicateBtns
+    const syndicateExtraHTML = `
+      ${syndRackets.length ? `<div class="${cx(TW.formStack, TW.dividerTop)}" id="syndicate-rackets-list">
+        <div class="${TW.kpiLbl}">${esc(ru ? 'Рэкеты и прикрытия' : 'Syndicate Rackets')}</div>
+        ${syndRackets.map((rk) => `<div class="${TW.kvRow}">
+          <span><strong>${esc(resolveText(rk.title || humanizeEnum(String(rk.racket_id || rk.id || '')), ''))}</strong>${rk.front_firm_name ? ` · ${esc(String(rk.front_firm_name))}` : ''}</span>
+          <button class="${btnClass({ card: true })}" data-pow-cmd="manage_syndicate_racket" data-pow-id="${esc(String(rk.racket_id || rk.id || ''))}" data-pow-stop="${rk.active ? '1' : '0'}" type="button">${esc(rk.active ? (ru ? 'Остановить' : 'Stop Racket') : (ru ? 'Запустить' : 'Run Racket'))}</button>
+        </div>`).join('')}
+      </div>` : ''}
+      ${syndCrew.length ? `<div class="${cx(TW.formStack, TW.dividerTop)}" id="syndicate-crew-list">
+        <div class="${TW.kpiLbl}">${esc(ru ? 'Команда синдиката' : 'Syndicate Crew')}</div>
+        ${syndCrew.map((cm) => `<div class="${TW.kvRow}">
+          <span><strong>${esc(String(cm.name || cm.id || ''))}</strong> · ${esc(resolveText(cm.role_text || humanizeEnum(String(cm.role || '')), ''))} · ${esc(ru ? 'Лояльность' : 'Loyalty')} ${Math.round(Number(cm.loyalty || 0))}%</span>
+          <div class="${TW.actionRow}">
+            <button class="${btnClass({ card: true })}" data-pow-cmd="recruit_crew" data-pow-act="bonus" data-pow-id="${esc(String(cm.id || ''))}" type="button">${esc(ru ? 'Премия' : 'Bonus')}</button>
+            <button class="${btnClass({ variant: 'danger', card: true })}" data-pow-cmd="recruit_crew" data-pow-act="dismiss" data-pow-id="${esc(String(cm.id || ''))}" type="button">${esc(ru ? 'Уволить' : 'Dismiss')}</button>
+          </div>
+        </div>`).join('')}
+      </div>` : ''}
+      ${syndBribes.length ? `<div class="${cx(TW.formStack, TW.dividerTop)}" id="syndicate-bribes-list">
+        <div class="${TW.kpiLbl}">${esc(ru ? 'Подкупленные чиновники' : 'Bribed Officials')}</div>
+        ${syndBribes.map((br) => `<div class="${TW.kvRow}">
+          <span><strong>${esc(resolveText(br.role_text || humanizeEnum(String(br.role || '')), ''))}</strong>${br.monthly_fee_text ? ` · ${esc(String(br.monthly_fee_text))}` : ''}</span>
+          <button class="${btnClass({ card: true })}" data-pow-cmd="bribe_official" data-pow-role="${esc(String(br.role || ''))}" data-pow-cancel="${br.active ? '1' : '0'}" type="button">${esc(br.active ? (ru ? 'Прекратить' : 'Cancel Bribe') : (ru ? 'Подкупить' : 'Bribe'))}</button>
+        </div>`).join('')}
+      </div>` : ''}
+      ${convictionsArr.length ? `<div class="${cx(TW.formStack, TW.dividerTop)}" id="crime-convictions-list">
+        <div class="${TW.kpiLbl}">${esc(ru ? 'Судимости' : 'Criminal Convictions')}</div>
+        ${convictionsArr.map((cv) => `<div class="${TW.kvRow}">
+          <span><strong>${esc(resolveText(cv.offense || cv.id, ''))}</strong>${cv.wrongful ? ` <span class="${pillClass({ tone: 'warn' })}">${esc(ru ? 'Ошибочная' : 'Wrongful')}</span>` : ''}</span>
+          ${cv.expungeable !== false ? `<button class="${btnClass({ card: true })}" data-pow-cmd="expunge_record" data-pow-id="${esc(String(cv.id || ''))}" type="button">${esc(ru ? 'Погасить судимость' : 'Expunge Record')}</button>` : ''}
+        </div>`).join('')}
+      </div>` : ''}`;
+
+    const syndicateHTML = !isClassroom && (syndicateBtns || syndCrew.length || syndBribes.length || convictionsArr.length)
       ? card({
         id: 'syndicate-laundering-panel',
         title: `${icon('shield', TW.icoXs)} ${esc(ru ? 'Синдикат, отмывание доходов и судимости' : 'Syndicate Operations, Laundering & Record')}`,
-        badgeHtml: `<span class="${pillClass({ tone: inSyndicate ? 'warn' : '' })}">${esc(m.syndicate_rank || (ru ? 'Вне синдиката' : 'Independent'))}</span>`,
-        bodyHtml: `<div class="${TW.actionRow}">${syndicateBtns}</div>`,
+        badgeHtml: `<div class="${TW.chipRow}">
+          <span class="${pillClass({ tone: inSyndicate ? 'warn' : '' })}">${esc(m.syndicate_rank || (ru ? 'Вне синдиката' : 'Independent'))}</span>
+          ${m.dirty_proceeds_text ? `<span class="${pillClass({ tone: 'crit' })}">${esc(ru ? 'Грязные средства' : 'Dirty Proceeds')}: ${esc(String(m.dirty_proceeds_text))}</span>` : ''}
+        </div>`,
+        bodyHtml: `${syndicateBtns ? `<div class="${TW.actionRow}">${syndicateBtns}</div>` : ''}${syndicateExtraHTML}`,
       })
       : '';
 
@@ -406,7 +467,8 @@ export function renderPowerPanel(
         kpi({ label: ru ? 'Правовой статус' : 'Legal Status', value: m.legal_status || (ru ? 'Чист' : 'Clean'), tone: legalClean ? 'pos' : 'warn', isText: true }),
         kpi({ label: ru ? 'Розыск' : 'Illicit Heat', value: `${heat}/100`, tone: heat >= 50 ? 'neg' : 'warn' }),
         kpi({ label: ru ? 'Ранг в синдикате' : 'Syndicate Rank', value: m.syndicate_rank || (ru ? 'Нет' : 'None'), tone: TW.accent, isText: true }),
-        kpi({ label: ru ? 'Судимости' : 'Convictions', value: String(m.convictions ?? 0) }),
+        kpi({ label: ru ? 'Судимости' : 'Convictions', value: String(convictionsCount) }),
+        m.underworld_rep !== undefined ? kpi({ label: ru ? 'Репутация в тени' : 'Underworld Rep', value: `${Math.round(Number(m.underworld_rep || 0))}` }) : '',
         Number(m.prison_months_left) > 0 ? kpi({ label: ru ? 'Срок заключения' : 'Prison Left', value: formatMonths(m.prison_months_left, state.lang), tone: 'neg' }) : '',
       ])}
       ${dataTable({
@@ -538,20 +600,30 @@ export function renderPowerPanel(
       </tr>`;
     }).join('');
 
+    const budgetRec = (budget || null) as Record<string, unknown> | null;
+    const fiscalBalPct = budgetRec && budgetRec.fiscal_balance_pct !== undefined ? Number(budgetRec.fiscal_balance_pct) : null;
     const billHTML = card({
       id: 'civic-parliament-panel',
       title: esc(ru ? 'Парламент, законопроекты, лоббизм и госбюджет' : 'Parliament, Legislation, Lobbying & National Budget'),
-      badgeHtml: `<span class="${pillClass()}">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>`,
+      badgeHtml: `<div class="${TW.chipRow}">
+        <span class="${pillClass()}">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
+        ${m.corruption_index !== undefined ? `<span class="${pillClass({ tone: Number(m.corruption_index) >= 60 ? 'warn' : '' })}">${esc(ru ? 'Коррупция' : 'Corruption')} ${Math.round(Number(m.corruption_index || 0))}/100</span>` : ''}
+        ${fiscalBalPct !== null ? `<span class="${pillClass({ tone: fiscalBalPct >= 0 ? 'pos' : 'neg' })}">${esc(ru ? 'Баланс бюджета' : 'Fiscal Balance')} ${fiscalBalPct >= 0 ? '+' : ''}${fiscalBalPct.toFixed(1)}%</span>` : ''}
+      </div>`,
       bodyHtml: `
         ${bill ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(bill.policy_label)} · <strong>${esc(bill.stage_label)}</strong> · ${Number(bill.support_pct || 0).toFixed(1)}%</div>` : ''}
         ${age >= 18 ? `<div class="${TW.actionRow}">
+          ${(m.campaign_active || inOffice) ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="campaign_action" type="button">${esc(ru ? 'Действие кампании…' : 'Campaign Action…')}</button>` : ''}
+          ${inOffice ? `<button class="${btnClass()}" data-pow-cmd="enact_civic_policy" type="button">${esc(ru ? 'Принять указ / меру…' : 'Enact Civic Policy…')}</button>` : ''}
+          ${(m.campaign_active || inOffice) ? `<button class="${btnClass()}" data-pow-cmd="accept_illicit_campaign_funds" type="button">${esc(ru ? 'Теневое финансирование' : 'Illicit Campaign Funds')}</button>` : ''}
           ${(!bill || bill.stage === 'passed' || bill.stage === 'overridden' || bill.stage === 'failed') ? `<button class="${btnClass()}" data-pow-cmd="draft_legislation" data-pow-pol="education_funding" type="button">${esc(ru ? 'Внести законопроект' : 'Draft Bill')}</button>` : ''}
           ${bill && bill.can_amend ? `<button class="${btnClass()}" data-pow-cmd="negotiate_amendment" data-pow-tactic="bipartisan_compromise" type="button">${esc(ru ? 'Поправка +8.5%' : 'Amend +8.5%')}</button>` : ''}
           ${bill && bill.can_vote_floor ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="negotiate_amendment" data-pow-tactic="call_floor_vote" type="button">${esc(ru ? 'Голосование' : 'Floor Vote')}</button>` : ''}
           ${bill && bill.can_sign_veto ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="veto_legislation" data-pow-act="sign" type="button">${esc(ru ? 'Подписать закон' : 'Sign Law')}</button><button class="${btnClass()}" data-pow-cmd="veto_legislation" data-pow-act="veto" type="button">${esc(ru ? 'Вето' : 'Veto')}</button>` : ''}
           ${bill && bill.can_override ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="veto_legislation" data-pow-act="override_veto" type="button">${esc(ru ? 'Преодолеть вето 2/3' : 'Override Veto 2/3')}</button>` : ''}
           ${budget && budget.can_enact ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="set_national_budget" type="button">${esc(ru ? 'Утвердить бюджет' : 'Enact National Budget')}</button>` : ''}
-          <button class="${btnClass()}" data-pow-cmd="lobby_policy" data-pow-target="tax_relief" type="button">${esc(ru ? 'Лоббировать налоговую политику' : 'Lobby Policy')}</button>
+          <button class="${btnClass()}" data-pow-cmd="lobby_policy" data-pow-target="tax_relief" type="button">${esc(ru ? 'Лоббировать политику…' : 'Lobby Policy…')}</button>
+          ${inOffice ? `<button class="${btnClass({ variant: 'danger' })}" data-pow-cmd="resign_civic_office" type="button">${esc(ru ? 'Уйти в отставку' : 'Resign Office')}</button>` : ''}
         </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Участие в выборах и политике открывается с 18 лет.' : 'Voting and political office unlock at age 18.')}</div>`}`,
     });
 
@@ -602,6 +674,7 @@ export function renderPowerPanel(
           actionsHtml: `
             <div class="${TW.actionRow}">
               ${m.can_found_party ? `<button class="${btnClass()}" data-pow-cmd="found_political_party" type="button">${esc(ru ? 'Основать партию' : 'Found Political Party')}</button>` : ''}
+              ${m.is_party_leader ? `<button class="${btnClass()}" data-pow-cmd="set_party_platform" type="button">${esc(ru ? 'Платформа партии…' : 'Set Party Platform…')}</button>` : ''}
               ${m.is_party_leader ? `<button class="${btnClass()}" data-pow-cmd="recruit_party_candidate" type="button">${esc(ru ? 'Привлечь кандидата' : 'Recruit Candidate')}</button>` : ''}
               ${rivals.length > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? `Соперники: ${rivals.length}` : `Rivals: ${rivals.length}`)}</span>` : ''}
             </div>`,
@@ -772,7 +845,7 @@ export function renderPowerPanel(
                 ${r.owned
                   ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)} ${esc(ru ? 'В наличии' : 'Owned')}</span>`
                   : avail
-                    ? `<button class="${btnClass()}" data-pow-cmd="buy_item" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>`
+                    ? `<button class="${btnClass()}" data-pow-cmd="buy_item" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>${itemCategoryBucket(r.category, r.store_aisle, r.category_id) === 'vehicles' ? `<button class="${btnClass({ compact: true })}" data-pow-cmd="buy_item_financed" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'В автокредит…' : 'Auto-Loan…')}</button>` : ''}`
                     : lockedAction({ shortReason: shortLock, reason: lockTxt })}
               </div>
             </div>`;
@@ -790,12 +863,33 @@ export function renderPowerPanel(
     }));
   }
 
+  const catalogVehicles = items.filter((r) => r.group === 'catalog' && itemCategoryBucket(r.category, r.store_aisle, r.category_id) === 'vehicles');
   wrap.querySelectorAll<HTMLElement>('[data-pow-cmd]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const cmd = btn.dataset.powCmd;
       if (!onApply || !cmd) return;
+      const fx = getActiveDisplayCurrency();
       if (cmd === 'negotiate_nda') {
-        onApply(cmd, { secret_id: btn.dataset.powId, payment_mode: 'lump_sum' });
+        const sid = btn.dataset.powId || '';
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-nda',
+          title: ru ? 'Условия соглашения о неразглашении (NDA)' : 'Negotiate NDA Terms',
+          bodyHtml: `<label class="${TW.fieldLabel}" for="nda-pay-mode"><span>${esc(ru ? 'Формат оплаты' : 'Payment Mode')}</span>
+            <select id="nda-pay-mode" class="${TW.selectInput}">
+              <option value="lump_sum">${esc(ru ? 'Разовая выплата' : 'Lump Sum')}</option>
+              <option value="monthly_retainer">${esc(ru ? 'Ежемесячный платёж' : 'Monthly Retainer')}</option>
+            </select></label>`,
+          confirmLabel: ru ? 'Подписать NDA' : 'Negotiate NDA',
+          cmd: 'negotiate_nda',
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#nda-pay-mode');
+            return { secret_id: sid, payment_mode: (sel && sel.value) || 'lump_sum' };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { secret_id: sid, payment_mode: 'lump_sum' });
+      } else if (cmd === 'cancel_covert_op') {
+        onApply(cmd, { op_id: btn.dataset.powId || '' });
       } else if (cmd === 'counter_intel') {
         const mode = btn.dataset.powMode || 'sweep_leaks';
         const payload: Record<string, unknown> = { mode };
@@ -848,7 +942,7 @@ export function renderPowerPanel(
         const mkts = ((state.fullMarkets && state.fullMarkets.length ? state.fullMarkets : (state.bundle && state.bundle.markets)) || []).filter((mk) => Number(mk.entity_id) > 0);
         const firstMkt = mkts[0];
         const targetId = Number(btn.dataset.powTargetId || (firstMkt && firstMkt.entity_id) || 0);
-        const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined' && mkts.length > 1 && !btn.dataset.powTargetId;
+        const canModal = typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined' && mkts.length > 0 && !btn.dataset.powTargetId;
         if (canModal) {
           const dlg = ensureModalDialog('dlg-power-picker', ru ? 'Корпоративная разведка' : 'Corporate Espionage', { sizeClass: 'modal-narrow w-(--modal-w-narrow)' });
           const body = document.getElementById('dlg-power-picker-body');
@@ -858,6 +952,13 @@ export function renderPowerPanel(
               <div id="pow-pick-err" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
               <label class="${TW.fieldLabel}" for="pow-esp-target"><span>${esc(ru ? 'Целевая компания' : 'Target Firm')}</span>
                 <select id="pow-esp-target" class="${TW.selectInput}">${mkts.map((mk) => `<option value="${esc(mk.entity_id)}">${esc(mk.name || mk.ticker || `#${mk.entity_id}`)}</option>`).join('')}</select>
+              </label>
+              <label class="${TW.fieldLabel}" for="pow-esp-mode"><span>${esc(ru ? 'Тип операции' : 'Operation Mode')}</span>
+                <select id="pow-esp-mode" class="${TW.selectInput}">
+                  <option value="insider_tip">${esc(ru ? 'Инсайдерская наводка' : 'Insider Tip')}</option>
+                  <option value="trade_secret">${esc(ru ? 'Коммерческая тайна' : 'Trade Secret')}</option>
+                  <option value="competitor_dirt">${esc(ru ? 'Компромат на конкурента' : 'Competitor Dirt')}</option>
+                </select>
               </label>`;
             if (foot) {
               foot.classList.remove('hidden');
@@ -868,8 +969,9 @@ export function renderPowerPanel(
               if (goBtn) {
                 goBtn.addEventListener('click', () => {
                   const espSel = body.querySelector<HTMLSelectElement>('#pow-esp-target');
+                  const modeSel = body.querySelector<HTMLSelectElement>('#pow-esp-mode');
                   const pickedId = Number((espSel && espSel.value) || 0);
-                  submitModalCommand(dlg, onApply, 'corporate_espionage', { mode: btn.dataset.powMode || 'insider_tip', market_id: pickedId, target_firm_id: pickedId }, { errorEl: body.querySelector<HTMLElement>('#pow-pick-err'), submitBtn: goBtn });
+                  submitModalCommand(dlg, onApply, 'corporate_espionage', { mode: (modeSel && modeSel.value) || btn.dataset.powMode || 'insider_tip', market_id: pickedId, target_firm_id: pickedId }, { errorEl: body.querySelector<HTMLElement>('#pow-pick-err'), submitBtn: goBtn });
                 });
               }
             }
@@ -885,7 +987,26 @@ export function renderPowerPanel(
       } else if (cmd === 'leak_to_press') {
         onApply(cmd, { secret_id: btn.dataset.powId, anonymous: true });
       } else if (cmd === 'demand_blackmail') {
-        onApply(cmd, { secret_id: btn.dataset.powId, demand_kind: 'cash' });
+        const sid = btn.dataset.powId || '';
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-blackmail',
+          title: ru ? 'Требование по компромату' : 'Demand Blackmail Leverage',
+          bodyHtml: `<label class="${TW.fieldLabel}" for="bm-kind-sel"><span>${esc(ru ? 'Тип требования' : 'Demand Type')}</span>
+            <select id="bm-kind-sel" class="${TW.selectInput}">
+              <option value="cash">${esc(ru ? 'Деньги (выкуп)' : 'Cash Payout')}</option>
+              <option value="civic_favor">${esc(ru ? 'Политическая услуга' : 'Civic Favor')}</option>
+              <option value="career_leverage">${esc(ru ? 'Карьерный рычаг' : 'Career Leverage')}</option>
+            </select></label>`,
+          confirmLabel: ru ? 'Выдвинуть требование' : 'Demand',
+          danger: true,
+          cmd: 'demand_blackmail',
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#bm-kind-sel');
+            return { secret_id: sid, demand_kind: (sel && sel.value) || 'cash' };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { secret_id: sid, demand_kind: 'cash' });
       } else if (cmd === 'commit_offense') {
         const ok = await confirmDialog({
           title: ru ? 'Совершить правонарушение?' : 'Commit Illicit Offense?',
@@ -903,26 +1024,140 @@ export function renderPowerPanel(
       } else if (cmd === 'appeal_wrongful_conviction') {
         const cid = String(btn.dataset.powId || '').trim();
         onApply(cmd, cid ? { conviction_id: cid } : {});
-      } else if (cmd === 'join_syndicate') {
-        onApply(cmd, { archetype: btn.dataset.powArch || 'mafia_camorra' });
-      } else if (cmd === 'found_syndicate_crew') {
-        onApply(cmd, { archetype: btn.dataset.powArch || 'cyber_syndicate' });
-      } else if (cmd === 'promote_syndicate_rank') {
+      } else if (cmd === 'join_syndicate' || cmd === 'found_syndicate_crew') {
+        const defArch = btn.dataset.powArch || (cmd === 'join_syndicate' ? 'mafia_camorra' : 'cyber_syndicate');
+        const archOpts: [string, string][] = [
+          ['mafia_camorra', ru ? 'Мафия / Каморра' : 'Mafia / Camorra'],
+          ['cartel', ru ? 'Картель' : 'Cartel'],
+          ['triad_yakuza', ru ? 'Триада / Якудза' : 'Triad / Yakuza'],
+          ['bratva_eurasian', ru ? 'Евразийская братва' : 'Eurasian Bratva'],
+          ['cyber_syndicate', ru ? 'Кибер-синдикат' : 'Cyber Syndicate'],
+          ['white_collar_ring', ru ? 'Беловоротничковый синдикат' : 'White-Collar Ring'],
+        ];
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-syndicate-arch',
+          title: cmd === 'join_syndicate' ? (ru ? 'Вступить в синдикат' : 'Join Syndicate') : (ru ? 'Основать группировку' : 'Found Syndicate Crew'),
+          bodyHtml: `<label class="${TW.fieldLabel}" for="synd-arch-sel"><span>${esc(ru ? 'Архетип синдиката' : 'Syndicate Archetype')}</span>
+            <select id="synd-arch-sel" class="${TW.selectInput}">${archOpts.map(([v, l]) => `<option value="${v}" ${v === defArch ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`,
+          confirmLabel: cmd === 'join_syndicate' ? (ru ? 'Вступить' : 'Join') : (ru ? 'Основать' : 'Found Crew'),
+          danger: true,
+          cmd,
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#synd-arch-sel');
+            return { archetype: (sel && sel.value) || defArch };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { archetype: defArch });
+      } else if (cmd === 'promote_syndicate_rank' || cmd === 'syndicate_buyout_clean') {
         onApply(cmd, {});
+      } else if (cmd === 'accept_witness_protection') {
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-witsec',
+          title: ru ? 'Программа защиты свидетелей' : 'Witness Protection Program',
+          bodyHtml: `<label class="${TW.schemaFieldInline}"><input id="witsec-family-chk" type="checkbox" checked> <span>${esc(ru ? 'Включить близкую семью в переезд' : 'Include Immediate Family')}</span></label>`,
+          confirmLabel: ru ? 'Принять защиту' : 'Enter WITSEC',
+          cmd: 'accept_witness_protection',
+          buildPayload: (body) => {
+            const chk = body.querySelector<HTMLInputElement>('#witsec-family-chk');
+            return { include_family: Boolean(chk && chk.checked) };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { include_family: true });
+      } else if (cmd === 'recruit_crew') {
+        const act = btn.dataset.powAct || 'recruit';
+        if (act === 'bonus' || act === 'dismiss') {
+          onApply(cmd, { action: act, member_id: btn.dataset.powId || '' });
+        } else {
+          const opened = openLabeledFieldsModal({
+            id: 'dlg-pow-crew',
+            title: ru ? 'Нанять бойца в команду' : 'Recruit Syndicate Crew Member',
+            bodyHtml: `<label class="${TW.fieldLabel}" for="crew-role-sel"><span>${esc(ru ? 'Роль' : 'Role')}</span>
+              <select id="crew-role-sel" class="${TW.selectInput}">
+                <option value="enforcer">${esc(ru ? 'Силовик (Enforcer)' : 'Enforcer')}</option>
+                <option value="smuggler">${esc(ru ? 'Контрабандист (Smuggler)' : 'Smuggler')}</option>
+                <option value="hacker">${esc(ru ? 'Хакер (Hacker)' : 'Hacker')}</option>
+                <option value="accountant">${esc(ru ? 'Бухгалтер (Accountant)' : 'Accountant')}</option>
+              </select></label>`,
+            confirmLabel: ru ? 'Нанять' : 'Recruit',
+            cmd: 'recruit_crew',
+            buildPayload: (body) => {
+              const sel = body.querySelector<HTMLSelectElement>('#crew-role-sel');
+              return { action: 'recruit', role: (sel && sel.value) || 'enforcer' };
+            },
+            onApply,
+          });
+          if (!opened) onApply(cmd, { action: 'recruit', role: 'enforcer' });
+        }
+      } else if (cmd === 'bribe_official') {
+        if (btn.dataset.powRole) {
+          onApply(cmd, { role: btn.dataset.powRole, cancel: btn.dataset.powCancel === '1' });
+        } else {
+          const opened = openLabeledFieldsModal({
+            id: 'dlg-pow-bribe',
+            title: ru ? 'Подкупить должностное лицо' : 'Bribe Official',
+            bodyHtml: `<label class="${TW.fieldLabel}" for="bribe-role-sel"><span>${esc(ru ? 'Должность' : 'Official Role')}</span>
+              <select id="bribe-role-sel" class="${TW.selectInput}">
+                <option value="police_chief">${esc(ru ? 'Начальник полиции' : 'Police Chief')}</option>
+                <option value="prosecutor_judge">${esc(ru ? 'Прокурор / Судья' : 'Prosecutor / Judge')}</option>
+                <option value="customs_port">${esc(ru ? 'Таможня / Порт' : 'Customs & Port')}</option>
+                <option value="civic_politician">${esc(ru ? 'Чиновник / Политик' : 'Civic Politician')}</option>
+              </select></label>`,
+            confirmLabel: ru ? 'Установить связь' : 'Establish Bribe',
+            danger: true,
+            cmd: 'bribe_official',
+            buildPayload: (body) => {
+              const sel = body.querySelector<HTMLSelectElement>('#bribe-role-sel');
+              return { role: (sel && sel.value) || 'police_chief', cancel: false };
+            },
+            onApply,
+          });
+          if (!opened) onApply(cmd, { role: 'police_chief', cancel: false });
+        }
       } else if (cmd === 'manage_syndicate_racket') {
-        onApply(cmd, { racket_id: btn.dataset.powId || 'protection_extortion', stop: false });
+        if (btn.dataset.powStop !== undefined) {
+          onApply(cmd, { racket_id: btn.dataset.powId || 'protection_extortion', stop: btn.dataset.powStop === '1' });
+        } else {
+          const defRacket = btn.dataset.powId || 'protection_extortion';
+          const racketOpts: [string, string][] = [
+            ['protection_extortion', ru ? 'Крышевание и охрана' : 'Protection & Extortion'],
+            ['smuggling_corridor', ru ? 'Контрабандный коридор' : 'Smuggling Corridor'],
+            ['bid_rigging_waste', ru ? 'Сговор на торгах' : 'Bid Rigging & Waste'],
+            ['cyber_fraud_ops', ru ? 'Кибермошенничество' : 'Cyber Fraud Ops'],
+            ['illicit_finance_skim', ru ? 'Теневые финоперации' : 'Illicit Finance Skim'],
+          ];
+          const opened = openLabeledFieldsModal({
+            id: 'dlg-pow-racket',
+            title: ru ? 'Управление рэкетом' : 'Manage Syndicate Racket',
+            bodyHtml: `
+              <label class="${TW.fieldLabel}" for="racket-id-sel"><span>${esc(ru ? 'Направление рэкета' : 'Racket')}</span>
+                <select id="racket-id-sel" class="${TW.selectInput}">${racketOpts.map(([v, l]) => `<option value="${v}" ${v === defRacket ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+              </label>
+              <label class="${TW.schemaFieldInline}"><input id="racket-stop-chk" type="checkbox"> <span>${esc(ru ? 'Остановить выбранный рэкет' : 'Stop Selected Racket')}</span></label>`,
+            confirmLabel: ru ? 'Применить' : 'Apply',
+            cmd: 'manage_syndicate_racket',
+            buildPayload: (body) => {
+              const sel = body.querySelector<HTMLSelectElement>('#racket-id-sel');
+              const stp = body.querySelector<HTMLInputElement>('#racket-stop-chk');
+              return { racket_id: (sel && sel.value) || defRacket, stop: Boolean(stp && stp.checked) };
+            },
+            onApply,
+          });
+          if (!opened) onApply(cmd, { racket_id: defRacket, stop: false });
+        }
       } else if (cmd === 'launder_proceeds') {
         const mode = btn.dataset.powMode || 'business_front';
         const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
           id: 'dlg-power-amount',
           title: ru ? 'Легализация доходов' : 'Launder Proceeds',
-          currency: 'USD',
+          currency: fx.code,
           defaultMajor: 10000,
           minMajor: 1000,
           stepMajor: 1000,
           presets: [5000, 10000, 50000, 250000],
           confirmLabel: ru ? 'Легализовать' : 'Launder',
-          buildPayload: (_maj, minor) => ({ mode, amount_usd: minor }),
+          buildPayload: (maj) => ({ mode, amount_usd: displayMajorToNativeMinor(maj, fx.displayPerReserveFx) }),
           onPreview: (payload) => rpc<ActionPreviewLike | null>('sim.preview', { lang: state.lang, type: 'launder_proceeds', payload }),
           onSubmit: async (payload, ctx) => {
             await submitModalCommand(ctx.dlg, onApply, 'launder_proceeds', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
@@ -938,26 +1173,106 @@ export function renderPowerPanel(
       } else if (cmd === 'settle_civil_lawsuit') {
         onApply(cmd, { case_id: btn.dataset.powId || '' });
       } else if (cmd === 'lobby_policy') {
-        const ov: HUDOverviewInput = (state.bundle && state.bundle.overview) || {};
-        const cashLocal = ov.cash_local as RendererMoneyLike | undefined;
-        const localCcy = String((cashLocal && cashLocal.currency) || ov.currency || 'USD').toUpperCase();
+        const defTarget = btn.dataset.powTarget || 'tax_relief';
         const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
           id: 'dlg-power-amount',
           title: ru ? 'Лоббирование политики' : 'Lobby Policy',
-          currency: localCcy,
+          currency: fx.code,
           defaultMajor: 5000,
           minMajor: 500,
           stepMajor: 1000,
           presets: [2500, 5000, 25000, 100000],
+          extraFieldsHtml: `<label class="${TW.fieldLabel}" for="lobby-target-sel"><span>${esc(ru ? 'Цель лоббирования' : 'Policy Target')}</span>
+            <select id="lobby-target-sel" class="${TW.selectInput}">
+              <option value="tax_relief" ${defTarget === 'tax_relief' ? 'selected' : ''}>${esc(ru ? 'Снижение налогов' : 'Tax Relief')}</option>
+              <option value="ease_controls" ${defTarget === 'ease_controls' ? 'selected' : ''}>${esc(ru ? 'Смягчение контроля капитала' : 'Ease Capital Controls')}</option>
+              <option value="pro_market_tilt" ${defTarget === 'pro_market_tilt' ? 'selected' : ''}>${esc(ru ? 'Поддержка бизнеса и рынков' : 'Pro-Market Tilt')}</option>
+            </select></label>`,
           confirmLabel: ru ? 'Направить бюджет' : 'Submit Lobbying',
-          buildPayload: (_maj, minor) => ({ target: btn.dataset.powTarget || 'tax_relief', budget_local: minor }),
+          buildPayload: (maj, _minor, bodyEl) => {
+            const tSel = bodyEl.querySelector<HTMLSelectElement>('#lobby-target-sel');
+            return { target: (tSel && tSel.value) || defTarget, budget_local: displayMajorToNativeMinor(maj, fx.displayPerLocalFx) };
+          },
           onPreview: (payload) => rpc<ActionPreviewLike | null>('sim.preview', { lang: state.lang, type: 'lobby_policy', payload }),
           onSubmit: async (payload, ctx) => {
             await submitModalCommand(ctx.dlg, onApply, 'lobby_policy', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
           },
           lang: state.lang,
         });
-        if (!opened) onApply(cmd, { target: btn.dataset.powTarget || 'tax_relief', budget_local: 500000 });
+        if (!opened) onApply(cmd, { target: defTarget, budget_local: 500000 });
+      } else if (cmd === 'campaign_action') {
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-campaign',
+          title: ru ? 'Действие избирательной кампании' : 'Campaign Action',
+          bodyHtml: `<label class="${TW.fieldLabel}" for="camp-act-sel"><span>${esc(ru ? 'Мероприятие' : 'Campaign Event')}</span>
+            <select id="camp-act-sel" class="${TW.selectInput}">
+              <option value="town_hall">${esc(ru ? 'Встреча с избирателями' : 'Town Hall')}</option>
+              <option value="media_blitz">${esc(ru ? 'Медиа-кампания' : 'Media Blitz')}</option>
+              <option value="fundraise">${esc(ru ? 'Сбор средств' : 'Fundraise')}</option>
+              <option value="policy_brief">${esc(ru ? 'Программный брифинг' : 'Policy Brief')}</option>
+              <option value="patronage_networking">${esc(ru ? 'Нетворкинг с элитами' : 'Patronage Networking')}</option>
+            </select></label>`,
+          confirmLabel: ru ? 'Провести' : 'Execute',
+          cmd: 'campaign_action',
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#camp-act-sel');
+            return { kind: (sel && sel.value) || 'town_hall' };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { kind: 'town_hall' });
+      } else if (cmd === 'enact_civic_policy' || cmd === 'draft_legislation') {
+        const defPol = btn.dataset.powPol || 'education_funding';
+        const polOpts: [string, string][] = [
+          ['education_funding', ru ? 'Финансирование образования' : 'Education Funding'],
+          ['healthcare_subsidy', ru ? 'Субсидии здравоохранению' : 'Healthcare Subsidy'],
+          ['tax_cut', ru ? 'Снижение налогов' : 'Tax Cut'],
+          ['tax_hike', ru ? 'Повышение налогов' : 'Tax Hike'],
+          ['local_policing', ru ? 'Муниципальная безопасность' : 'Local Policing'],
+          ['local_cost_relief', ru ? 'Снижение стоимости жизни' : 'Local Cost Relief'],
+          ['anti_corruption_taskforce', ru ? 'Антикоррупционный комитет' : 'Anti-Corruption Taskforce'],
+          ['ease_controls', ru ? 'Смягчение контроля капитала' : 'Ease Capital Controls'],
+          ['regional_infra', ru ? 'Региональная инфраструктура' : 'Regional Infrastructure'],
+          ['national_infra_bill', ru ? 'Национальный инфраструктурный акт' : 'National Infrastructure Bill'],
+        ];
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-policy',
+          title: cmd === 'draft_legislation' ? (ru ? 'Внести законопроект' : 'Draft Legislation') : (ru ? 'Принять государственную меру' : 'Enact Civic Policy'),
+          bodyHtml: `<label class="${TW.fieldLabel}" for="civic-pol-sel"><span>${esc(ru ? 'Инициатива' : 'Policy Initiative')}</span>
+            <select id="civic-pol-sel" class="${TW.selectInput}">${polOpts.map(([v, l]) => `<option value="${v}" ${v === defPol ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`,
+          confirmLabel: cmd === 'draft_legislation' ? (ru ? 'Внести законопроект' : 'Draft Bill') : (ru ? 'Принять' : 'Enact'),
+          cmd,
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#civic-pol-sel');
+            return { policy_id: (sel && sel.value) || defPol };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { policy_id: defPol });
+      } else if (cmd === 'accept_illicit_campaign_funds') {
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-illicit-funds',
+          title: ru ? 'Теневое финансирование кампании' : 'Accept Illicit Campaign Funds',
+          bodyHtml: `<label class="${TW.schemaFieldInline}"><input id="illicit-kickback-chk" type="checkbox"> <span>${esc(ru ? 'Личный откат (выше риск расследования)' : 'Direct Personal Kickback (higher scandal risk)')}</span></label>`,
+          confirmLabel: ru ? 'Принять средства' : 'Accept Funds',
+          danger: true,
+          cmd: 'accept_illicit_campaign_funds',
+          buildPayload: (body) => {
+            const chk = body.querySelector<HTMLInputElement>('#illicit-kickback-chk');
+            return { direct_kickback: Boolean(chk && chk.checked) };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { direct_kickback: false });
+      } else if (cmd === 'resign_civic_office') {
+        const ok = await confirmDialog({
+          title: ru ? 'Уйти в отставку с поста?' : 'Resign Civic Office?',
+          message: ru ? 'Вы досрочно сложите полномочия и завершите текущий срок на государственной должности.' : 'You will step down from public office immediately.',
+          confirmLabel: ru ? 'Уйти в отставку' : 'Resign Office',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply(cmd, {});
       } else if (cmd === 'declare_candidacy') {
         onApply(cmd, { target_rung: Number(btn.dataset.powRung), target_role: btn.dataset.powRole || '', portfolio: btn.dataset.powPort || '' });
       } else if (cmd === 'apply_civic_appointment') {
@@ -966,19 +1281,131 @@ export function renderPowerPanel(
         openElectionBallotModal((m && m.parties) || [], onApply);
       } else if (cmd === 'contest_primary') {
         onApply(cmd, { party_id: btn.dataset.powPid || '', target_rung: 3 });
-      } else if (cmd === 'found_political_party') {
-        onApply(cmd, { name: ru ? 'Движение гражданского обновления' : 'Civic Renewal Movement', econ_axis: 0.15, inst_axis: 0.65 });
+      } else if (cmd === 'found_political_party' || cmd === 'set_party_platform') {
+        const isFound = cmd === 'found_political_party';
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-party',
+          title: isFound ? (ru ? 'Основать политическую партию' : 'Found Political Party') : (ru ? 'Платформа партии' : 'Set Party Platform'),
+          bodyHtml: `
+            ${isFound ? `<label class="${TW.fieldLabel}" for="party-name-inp"><span>${esc(ru ? 'Название партии' : 'Party Name')}</span>
+              <input id="party-name-inp" class="${TW.textInput}" type="text" maxlength="60" value="${esc(ru ? 'Движение гражданского обновления' : 'Civic Renewal Movement')}"></label>` : ''}
+            <label class="${TW.fieldLabel}" for="party-econ-rng"><span>${esc(ru ? 'Экономическая ось (-1.0..+1.0)' : 'Economic Axis (-1.0..+1.0)')}: <strong id="party-econ-val">0.15</strong></span>
+              <input id="party-econ-rng" class="w-full" type="range" min="-1" max="1" step="0.05" value="0.15">
+            </label>
+            <label class="${TW.fieldLabel}" for="party-inst-rng"><span>${esc(ru ? 'Институциональная ось (-1.0..+1.0)' : 'Institutional Axis (-1.0..+1.0)')}: <strong id="party-inst-val">0.65</strong></span>
+              <input id="party-inst-rng" class="w-full" type="range" min="-1" max="1" step="0.05" value="0.65">
+            </label>`,
+          confirmLabel: isFound ? (ru ? 'Основать партию' : 'Found Party') : (ru ? 'Обновить платформу' : 'Update Platform'),
+          onBind: (body) => {
+            const eR = body.querySelector<HTMLInputElement>('#party-econ-rng');
+            const iR = body.querySelector<HTMLInputElement>('#party-inst-rng');
+            const eV = body.querySelector('#party-econ-val');
+            const iV = body.querySelector('#party-inst-val');
+            if (eR && eV) eR.addEventListener('input', () => { eV.textContent = Number(eR.value || 0).toFixed(2); });
+            if (iR && iV) iR.addEventListener('input', () => { iV.textContent = Number(iR.value || 0).toFixed(2); });
+          },
+          cmd,
+          buildPayload: (body) => {
+            const nInp = body.querySelector<HTMLInputElement>('#party-name-inp');
+            const eR = body.querySelector<HTMLInputElement>('#party-econ-rng');
+            const iR = body.querySelector<HTMLInputElement>('#party-inst-rng');
+            const econ_axis = Number((eR && eR.value) || 0.15);
+            const inst_axis = Number((iR && iR.value) || 0.65);
+            if (isFound) {
+              return { name: ((nInp && nInp.value) || '').trim() || (ru ? 'Движение гражданского обновления' : 'Civic Renewal Movement'), econ_axis, inst_axis };
+            }
+            const payload: Record<string, unknown> = { econ_axis, inst_axis };
+            if (m.party_id) payload.party_id = m.party_id;
+            return payload;
+          },
+          onApply,
+        });
+        if (!opened) {
+          if (isFound) onApply(cmd, { name: ru ? 'Движение гражданского обновления' : 'Civic Renewal Movement', econ_axis: 0.15, inst_axis: 0.65 });
+          else onApply(cmd, { party_id: m.party_id || '', econ_axis: 0.15, inst_axis: 0.65 });
+        }
       } else if (cmd === 'recruit_party_candidate') {
         onApply(cmd, {});
-      } else if (cmd === 'draft_legislation') {
-        onApply(cmd, { policy_id: btn.dataset.powPol || 'education_funding' });
       } else if (cmd === 'negotiate_amendment') {
-        const tactic = btn.dataset.powTactic || 'bipartisan_compromise';
-        onApply(cmd, { tactic, finalize_vote: tactic === 'call_floor_vote' });
+        const defTactic = btn.dataset.powTactic || 'bipartisan_compromise';
+        if (defTactic === 'call_floor_vote') {
+          onApply(cmd, { tactic: 'call_floor_vote', finalize_vote: true });
+        } else {
+          const opened = openLabeledFieldsModal({
+            id: 'dlg-pow-amend',
+            title: ru ? 'Переговоры по поправкам' : 'Negotiate Bill Amendment',
+            bodyHtml: `<label class="${TW.fieldLabel}" for="amend-tactic-sel"><span>${esc(ru ? 'Тактика переговоров' : 'Negotiation Tactic')}</span>
+              <select id="amend-tactic-sel" class="${TW.selectInput}">
+                <option value="bipartisan_compromise">${esc(ru ? 'Двухпартийный компромисс' : 'Bipartisan Compromise')}</option>
+                <option value="fiscal_concession">${esc(ru ? 'Бюджетная уступка' : 'Fiscal Concession')}</option>
+                <option value="union_backing">${esc(ru ? 'Поддержка профсоюзов' : 'Union Backing')}</option>
+                <option value="party_whip">${esc(ru ? 'Партийная дисциплина' : 'Party Whip')}</option>
+                <option value="call_floor_vote">${esc(ru ? 'Вынести на голосование' : 'Call Floor Vote')}</option>
+              </select></label>`,
+            confirmLabel: ru ? 'Применить тактику' : 'Execute Tactic',
+            cmd: 'negotiate_amendment',
+            buildPayload: (body) => {
+              const sel = body.querySelector<HTMLSelectElement>('#amend-tactic-sel');
+              const tactic = (sel && sel.value) || defTactic;
+              return { tactic, finalize_vote: tactic === 'call_floor_vote' };
+            },
+            onApply,
+          });
+          if (!opened) onApply(cmd, { tactic: defTactic, finalize_vote: false });
+        }
       } else if (cmd === 'veto_legislation') {
         onApply(cmd, { action: btn.dataset.powAct || 'sign' });
       } else if (cmd === 'set_national_budget') {
-        onApply(cmd, { tax_rate_pct: 0.24, healthcare_share: 0.23, education_share: 0.20, welfare_share: 0.27, defense_share: 0.13, infra_share: 0.17 });
+        const presets: Record<string, { tax: number; hc: number; edu: number; wel: number; def: number; inf: number }> = {
+          balanced: { tax: 0.24, hc: 0.22, edu: 0.20, wel: 0.26, def: 0.14, inf: 0.18 },
+          growth: { tax: 0.19, hc: 0.18, edu: 0.24, wel: 0.18, def: 0.14, inf: 0.26 },
+          welfare: { tax: 0.31, hc: 0.28, edu: 0.22, wel: 0.30, def: 0.08, inf: 0.12 },
+        };
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-budget',
+          title: ru ? 'Утверждение национального бюджета' : 'Enact National Budget',
+          bodyHtml: `
+            <label class="${TW.fieldLabel}" for="budg-preset-sel"><span>${esc(ru ? 'Профиль расходов' : 'Spending Preset')}</span>
+              <select id="budg-preset-sel" class="${TW.selectInput}">
+                <option value="balanced">${esc(ru ? 'Сбалансированный' : 'Balanced')}</option>
+                <option value="growth">${esc(ru ? 'Рост и инфраструктура' : 'Growth & Infrastructure')}</option>
+                <option value="welfare">${esc(ru ? 'Социальное государство' : 'Welfare & Healthcare')}</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="budg-tax-rng"><span>${esc(ru ? 'Налоговая ставка' : 'Tax Rate')}: <strong id="budg-tax-val">24%</strong></span>
+              <input id="budg-tax-rng" class="w-full" type="range" min="0.12" max="0.45" step="0.01" value="0.24">
+            </label>`,
+          confirmLabel: ru ? 'Утвердить бюджет' : 'Enact Budget',
+          onBind: (body) => {
+            const pSel = body.querySelector<HTMLSelectElement>('#budg-preset-sel');
+            const tRng = body.querySelector<HTMLInputElement>('#budg-tax-rng');
+            const tVal = body.querySelector('#budg-tax-val');
+            if (pSel && tRng && tVal) {
+              pSel.addEventListener('change', () => {
+                const pr = presets[pSel.value] || presets.balanced;
+                tRng.value = String(pr.tax);
+                tVal.textContent = `${Math.round(pr.tax * 100)}%`;
+              });
+              tRng.addEventListener('input', () => { tVal.textContent = `${Math.round(Number(tRng.value || 0.24) * 100)}%`; });
+            }
+          },
+          cmd: 'set_national_budget',
+          buildPayload: (body) => {
+            const pSel = body.querySelector<HTMLSelectElement>('#budg-preset-sel');
+            const tRng = body.querySelector<HTMLInputElement>('#budg-tax-rng');
+            const pr = presets[(pSel && pSel.value) || 'balanced'] || presets.balanced;
+            return {
+              tax_rate_pct: Number((tRng && tRng.value) || pr.tax),
+              healthcare_share: pr.hc,
+              education_share: pr.edu,
+              welfare_share: pr.wel,
+              defense_share: pr.def,
+              infra_share: pr.inf,
+            };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { tax_rate_pct: 0.24, healthcare_share: 0.23, education_share: 0.20, welfare_share: 0.27, defense_share: 0.13, infra_share: 0.17 });
       } else if (cmd === 'publish_political_memoir') {
         onApply(cmd, { title: ru ? 'Мемуары государственной службы' : 'Memoirs of Public Service' });
       } else if (cmd === 'establish_presidential_foundation') {
@@ -991,24 +1418,99 @@ export function renderPowerPanel(
         onApply(cmd, { item_id: Number(btn.dataset.powEid) });
       } else if (cmd === 'buy_item') {
         onApply(cmd, { item_def_id: btn.dataset.powDef });
+      } else if (cmd === 'buy_item_financed') {
+        const defId = btn.dataset.powDef || '';
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-autoloan',
+          title: ru ? 'Покупка транспорта в автокредит' : 'Finance Vehicle with Auto-Loan',
+          bodyHtml: `
+            <label class="${TW.fieldLabel}" for="autoloan-down-sel"><span>${esc(ru ? 'Первоначальный взнос' : 'Down Payment')}</span>
+              <select id="autoloan-down-sel" class="${TW.selectInput}">
+                <option value="0.10">10%</option>
+                <option value="0.20" selected>20%</option>
+                <option value="0.30">30%</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="autoloan-term-sel"><span>${esc(ru ? 'Срок автокредита' : 'Loan Term')}</span>
+              <select id="autoloan-term-sel" class="${TW.selectInput}">
+                <option value="36">36 ${esc(ru ? 'мес.' : 'months')}</option>
+                <option value="48" selected>48 ${esc(ru ? 'мес.' : 'months')}</option>
+                <option value="60">60 ${esc(ru ? 'мес.' : 'months')}</option>
+                <option value="72">72 ${esc(ru ? 'мес.' : 'months')}</option>
+              </select>
+            </label>`,
+          confirmLabel: ru ? 'Оформить автокредит' : 'Finance Vehicle',
+          cmd: 'buy_item',
+          buildPayload: (body) => {
+            const dSel = body.querySelector<HTMLSelectElement>('#autoloan-down-sel');
+            const tSel = body.querySelector<HTMLSelectElement>('#autoloan-term-sel');
+            return {
+              item_def_id: defId,
+              finance_auto_loan: true,
+              down_payment_pct: Number((dSel && dSel.value) || 0.20),
+              term_months: Number((tSel && tSel.value) || 48),
+            };
+          },
+          onApply,
+        });
+        if (!opened) onApply('buy_item', { item_def_id: defId, finance_auto_loan: true, down_payment_pct: 0.20, term_months: 48 });
       } else if (cmd === 'maintain_vehicle' || cmd === 'tune_vehicle') {
         onApply(cmd, { vehicle_id: btn.dataset.powVid });
       } else if (cmd === 'enter_circuit_race') {
-        onApply(cmd, { vehicle_id: btn.dataset.powVid, tier: 'amateur' });
+        const vid = btn.dataset.powVid || '';
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-circuit',
+          title: ru ? 'Кольцевые автогонки' : 'Enter Circuit Race',
+          bodyHtml: `<label class="${TW.fieldLabel}" for="circuit-tier-sel"><span>${esc(ru ? 'Класс заезда' : 'Race Tier')}</span>
+            <select id="circuit-tier-sel" class="${TW.selectInput}">
+              <option value="amateur">${esc(ru ? 'Любительский (Amateur)' : 'Amateur')}</option>
+              <option value="pro">${esc(ru ? 'Профессиональный (Pro)' : 'Pro')}</option>
+            </select></label>`,
+          confirmLabel: ru ? 'На старт' : 'Enter Race',
+          cmd: 'enter_circuit_race',
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#circuit-tier-sel');
+            return { vehicle_id: vid, tier: (sel && sel.value) || 'amateur' };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { vehicle_id: vid, tier: 'amateur' });
       } else if (cmd === 'trade_in_vehicle') {
-        onApply(cmd, { trade_in_vehicle_id: btn.dataset.powVid, target_item_def_id: btn.dataset.powTarget });
+        const vid = btn.dataset.powVid || '';
+        const defTarget = btn.dataset.powTarget || 'ev_crossover';
+        const targetOpts = catalogVehicles.length
+          ? catalogVehicles.map((cv) => [String(cv.def_id || ''), String(cv.name || cv.def_id || '')] as [string, string])
+          : ([
+              ['commuter_car', ru ? 'Городской седан' : 'Commuter Car'],
+              ['ev_crossover', ru ? 'Электро-кроссовер' : 'EV Crossover'],
+              ['sports_coupe', ru ? 'Спорткупе' : 'Sports Coupe'],
+            ] as [string, string][]);
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-tradein',
+          title: ru ? 'Трейд-ин автомобиля' : 'Trade-In Vehicle',
+          bodyHtml: `<label class="${TW.fieldLabel}" for="tradein-target-sel"><span>${esc(ru ? 'Новый автомобиль' : 'Target Vehicle')}</span>
+            <select id="tradein-target-sel" class="${TW.selectInput}">${targetOpts.map(([v, l]) => `<option value="${esc(v)}" ${v === defTarget ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`,
+          confirmLabel: ru ? 'Обменять' : 'Confirm Trade-In',
+          cmd: 'trade_in_vehicle',
+          buildPayload: (body) => {
+            const sel = body.querySelector<HTMLSelectElement>('#tradein-target-sel');
+            return { trade_in_vehicle_id: vid, target_item_def_id: (sel && sel.value) || defTarget };
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { trade_in_vehicle_id: vid, target_item_def_id: defTarget });
       } else if (cmd === 'enter_street_race') {
         const vid = btn.dataset.powVid;
         const opened = typeof globalThis.HTMLDialogElement !== 'undefined' && openAmountPickerModal({
           id: 'dlg-power-amount',
           title: ru ? 'Ставка в уличной гонке' : 'Street Race Wager',
-          currency: 'USD',
+          currency: fx.code,
           defaultMajor: 1000,
           minMajor: 100,
           stepMajor: 250,
           presets: [500, 1000, 5000, 15000],
           confirmLabel: ru ? 'Выйти на старт' : 'Enter Street Race',
-          buildPayload: (_maj, minor) => ({ vehicle_id: vid, wager_usd: minor }),
+          buildPayload: (maj) => ({ vehicle_id: vid, wager_usd: displayMajorToNativeMinor(maj, fx.displayPerReserveFx) }),
           onPreview: (payload) => rpc<ActionPreviewLike | null>('sim.preview', { lang: state.lang, type: 'enter_street_race', payload }),
           onSubmit: async (payload, ctx) => {
             await submitModalCommand(ctx.dlg, onApply, 'enter_street_race', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
@@ -1025,8 +1527,62 @@ export function renderPowerPanel(
           danger: true,
         });
         if (ok) onApply(cmd, { game_profile: btn.dataset.powProf, stake_usd: Number(btn.dataset.powStake || 10000) });
+      } else if (cmd === 'gamble_session_custom') {
+        const defProf = btn.dataset.powProf || 'table_low_edge';
+        openAmountPickerModal({
+          id: 'dlg-power-amount',
+          title: ru ? 'Игровая сессия · Своя ставка' : 'Gambling Session · Custom Stake',
+          currency: fx.code,
+          defaultMajor: 500,
+          minMajor: 50,
+          stepMajor: 100,
+          presets: [100, 500, 2500, 10000],
+          extraFieldsHtml: `<label class="${TW.fieldLabel}" for="gamble-prof-sel"><span>${esc(ru ? 'Тип игры' : 'Game Profile')}</span>
+            <select id="gamble-prof-sel" class="${TW.selectInput}">
+              <option value="table_low_edge" ${defProf === 'table_low_edge' ? 'selected' : ''}>${esc(ru ? 'Настольные игры (низкая маржа)' : 'Table Games (Low Edge)')}</option>
+              <option value="slots_standard" ${defProf === 'slots_standard' ? 'selected' : ''}>${esc(ru ? 'Слоты' : 'Standard Slots')}</option>
+              <option value="high_roller" ${defProf === 'high_roller' ? 'selected' : ''}>${esc(ru ? 'VIP-стол (High Roller)' : 'High Roller')}</option>
+            </select></label>`,
+          confirmLabel: ru ? 'Сделать ставку' : 'Place Wager',
+          buildPayload: (maj, _minor, bodyEl) => {
+            const pSel = bodyEl.querySelector<HTMLSelectElement>('#gamble-prof-sel');
+            return { game_profile: (pSel && pSel.value) || defProf, stake_usd: displayMajorToNativeMinor(maj, fx.displayPerReserveFx) };
+          },
+          onPreview: (payload) => rpc<ActionPreviewLike | null>('sim.preview', { lang: state.lang, type: 'gamble_session', payload }),
+          onSubmit: async (payload, ctx) => {
+            await submitModalCommand(ctx.dlg, onApply, 'gamble_session', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
+          },
+          lang: state.lang,
+        });
       } else if (cmd === 'toggle_gambling_self_exclusion') {
-        onApply(cmd, { months: 12, start_therapy: true });
+        const opened = openLabeledFieldsModal({
+          id: 'dlg-pow-self-excl',
+          title: ru ? 'Самоисключение и лимит потерь' : 'Gambling Self-Exclusion & Loss Limit',
+          bodyHtml: `
+            <label class="${TW.fieldLabel}" for="gam-excl-months"><span>${esc(ru ? 'Срок самоисключения (мес.)' : 'Self-Exclusion Months')}</span>
+              <input id="gam-excl-months" class="${TW.textInput}" type="number" min="0" max="60" value="12">
+            </label>
+            <label class="${TW.fieldLabel}" for="gam-loss-limit"><span>${esc(ru ? `Месячный лимит потерь (${fx.code}, необяз.)` : `Monthly Loss Limit (${fx.code}, optional)`)}</span>
+              <input id="gam-loss-limit" class="${TW.textInput}" type="number" min="0" step="100" value="0">
+            </label>
+            <label class="${TW.schemaFieldInline}"><input id="gam-excl-therapy" type="checkbox" checked> <span>${esc(ru ? 'Начать терапию зависимости' : 'Start Compulsion Therapy')}</span></label>`,
+          confirmLabel: ru ? 'Применить' : 'Apply Limit',
+          cmd: 'toggle_gambling_self_exclusion',
+          buildPayload: (body) => {
+            const mInp = body.querySelector<HTMLInputElement>('#gam-excl-months');
+            const lInp = body.querySelector<HTMLInputElement>('#gam-loss-limit');
+            const tChk = body.querySelector<HTMLInputElement>('#gam-excl-therapy');
+            const payload: Record<string, unknown> = {
+              months: Math.max(0, Math.round(Number((mInp && mInp.value) || 12))),
+              start_therapy: Boolean(tChk && tChk.checked),
+            };
+            const lossMajor = Number((lInp && lInp.value) || 0);
+            if (lossMajor > 0) payload.monthly_loss_limit_usd = displayMajorToNativeMinor(lossMajor, fx.displayPerReserveFx);
+            return payload;
+          },
+          onApply,
+        });
+        if (!opened) onApply(cmd, { months: 12, start_therapy: true });
       }
     });
   });

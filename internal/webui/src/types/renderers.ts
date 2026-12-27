@@ -421,6 +421,10 @@ export interface HUDOverviewInput extends Partial<Omit<OverviewDTO, 'moodlets'>>
   credit_score?: number;
   city_id?: string | number;
   city?: string;
+  display_currency_code?: string;
+  display_currency_symbol?: string;
+  display_per_local_fx?: number;
+  display_per_reserve_fx?: number;
 }
 
 export interface HUDPortfolioInput extends Partial<PortfolioDTO> {}
@@ -575,19 +579,32 @@ export interface LaunchModalHandlers {
 
 /* --- render_capital.ts --- */
 
+export interface CapitalMarketOption extends Record<string, unknown> {
+  entity_id?: string | number;
+  ticker?: string;
+  name?: string;
+  price?: RendererMoneyLike | null;
+}
+
 export interface CapitalMeta extends Record<string, unknown> {
   active?: boolean;
+  fo_id?: string | number;
+  eligible_for_sfo?: boolean;
   tier_label?: string;
   tier?: string;
   strategy_label?: string;
   strategy?: string;
   can_upgrade_mfo?: boolean;
   aum?: RendererMoneyLike | null;
+  liquid_cash?: RendererMoneyLike | null;
   gp_capital?: RendererMoneyLike | null;
+  gp_equity?: RendererMoneyLike | null;
   lp_capital?: RendererMoneyLike | null;
+  max_additional_lp?: RendererMoneyLike | null;
   hwm?: RendererMoneyLike | null;
   accrued_carry?: RendererMoneyLike | null;
   monthly_opex?: RendererMoneyLike | null;
+  markets?: CapitalMarketOption[];
   has_frozen_assets?: boolean;
   edges_count?: number;
   frozen_offshore?: RendererMoneyLike | null;
@@ -701,14 +718,42 @@ export interface CreditModalContext {
   defaultFacility?: string;
 }
 
+export interface LoansMeta extends Record<string, unknown> {
+  sbloc_used?: RendererMoneyLike | null;
+  sbloc_limit?: RendererMoneyLike | null;
+  sbloc_collateral?: RendererMoneyLike | null;
+  sbloc_ltv_pct?: number;
+  bankrupt_months_left?: number;
+}
+
+export interface CDQuoteItem extends Record<string, unknown> {
+  TenorMonths?: number;
+  tenor_months?: number;
+  AnnualRate?: number;
+  annual_rate?: number;
+  EarlyPenaltyPct?: number;
+  early_penalty_pct?: number;
+  country_id?: string | number;
+  CountryID?: string | number;
+  country_name?: LocalizedValue;
+  CountryName?: LocalizedValue;
+  iso3?: string;
+  ISO3?: string;
+}
+
 export interface BondsCDModalOptions {
   countryId?: number;
   countryName?: LocalizedValue;
+  cdQuotes?: readonly CDQuoteItem[];
+  countries?: readonly { countryId: number; name: string }[];
 }
 
 export interface ExtendedMarketsMeta extends Record<string, unknown> {
   angel_accredited?: boolean;
   lp_qualified?: boolean;
+  offshore_balance?: RendererMoneyLike | null;
+  offshore_rate_pct?: number;
+  cd_quotes?: CDQuoteItem[];
 }
 
 export interface ExtendedMarketItem extends Record<string, unknown> {
@@ -723,6 +768,7 @@ export interface ExtendedMarketItem extends Record<string, unknown> {
   owned_value?: RendererMoneyLike | null;
   bond_id?: string | number;
   principal?: RendererMoneyLike | null;
+  accrued?: RendererMoneyLike | null;
   annual_rate?: number;
   tenor_months?: number;
   deposit_id?: string | number;
@@ -730,11 +776,18 @@ export interface ExtendedMarketItem extends Record<string, unknown> {
   deal_name?: LocalizedValue;
   sector?: LocalizedValue;
   min_ticket?: LocalizedValue;
+  max_ticket?: LocalizedValue;
+  min_ticket_usd?: number;
+  max_ticket_usd?: number;
   maturity_mo?: number;
+  slot?: number;
   offer_slot?: number;
   fund_name?: LocalizedValue;
   strategy?: LocalizedValue;
   min_commit?: LocalizedValue;
+  max_commit?: LocalizedValue;
+  min_commit_usd?: number;
+  max_commit_usd?: number;
   lockup_mo?: number;
 }
 
@@ -839,7 +892,8 @@ export interface PowerMeta extends Record<string, unknown> {
   syndicate_archetypes?: (string | { id?: string })[];
   rackets?: (string | { id?: string })[];
   syndicate_rank?: string;
-  convictions?: number;
+  convictions?: number | Record<string, unknown>[];
+  convictions_count?: number;
   approval?: number;
   parties?: PartyRow[];
   active_bill?: ActiveBill | null;

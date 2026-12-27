@@ -59,6 +59,10 @@ type MoneyWithCurrency = MoneyDTO & {
 export type OverviewExt = Partial<OverviewDTO> & {
   city_id?: number;
   cash_local?: MoneyWithCurrency;
+  display_currency_code?: string;
+  display_currency_symbol?: string;
+  display_per_local_fx?: number;
+  display_per_reserve_fx?: number;
 };
 
 export interface ApplyCommandOptions {

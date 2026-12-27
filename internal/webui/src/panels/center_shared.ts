@@ -1,14 +1,16 @@
 /* Center Workspace Shared Constants, Formatters & Helpers */
 
 import { state } from '../state.js';
-import { esc } from '../format.js';
+import { esc, resolveActiveDisplayCurrency, type DisplayCurrencySpec } from '../format.js';
 import { icon, humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
+import { ensureModalDialog, modalFooter, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx } from '../tw_classes.js';
 import type { AvailabilityEntryObject } from '../types/app.js';
 import type {
   CanonicalLanguageOption,
   CanonicalSideHustle,
   CareerTrackLabel,
+  PanelApplyFn,
   PanelRecord,
 } from '../types/panels.js';
 
@@ -135,20 +137,174 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
   },
 ];
 
+export const PROPERTY_CLASS_OPTIONS: readonly { id: string; en: string; ru: string }[] = [
+  { id: 'residential', en: 'Residential', ru: 'Жилая' },
+  { id: 'commercial_retail', en: 'Commercial Retail', ru: 'Торговая площадь' },
+  { id: 'commercial_office', en: 'Commercial Office', ru: 'Офисный блок' },
+  { id: 'commercial_warehouse', en: 'Warehouse', ru: 'Складской терминал' },
+  { id: 'residential_multifamily', en: 'Multifamily', ru: 'Доходный дом' },
+  { id: 'land_agri_timber', en: 'Land & Timber', ru: 'Земля и лес' },
+];
+
+export function isCommercialPropertyClass(raw: unknown): boolean {
+  const k = String(raw || '').trim().toLowerCase();
+  return k === 'commercial_retail' || k === 'retail'
+    || k === 'commercial_office' || k === 'office'
+    || k === 'commercial_warehouse' || k === 'warehouse'
+    || k === 'commercial' || k === 'industrial';
+}
+
+export function isLandPropertyClass(raw: unknown): boolean {
+  const k = String(raw || '').trim().toLowerCase();
+  return k === 'land_agri_timber' || k === 'land' || k === 'agricultural';
+}
+
+export function isIncomeOnlyPropertyClass(raw: unknown): boolean {
+  const k = String(raw || '').trim().toLowerCase();
+  return k !== '' && k !== 'residential';
+}
+
+export function propertyTiersForClass(propClass: unknown, ru: boolean): [string, string][] {
+  const k = String(propClass || 'residential').trim().toLowerCase();
+  if (isCommercialPropertyClass(k)) {
+    return [
+      ['small', ru ? 'Малый формат' : 'Small Starter'],
+      ['mid', ru ? 'Средний формат' : 'Mid-Tier Space'],
+      ['prime', ru ? 'Класс A (Премиум)' : 'Class A Prime'],
+    ];
+  }
+  if (k === 'residential_multifamily' || k === 'multifamily') {
+    return [
+      ['4plex', ru ? '4-кв. дом (4plex)' : '4-Plex (4 units)'],
+      ['12unit', ru ? '12-кв. дом' : '12-Unit Building'],
+      ['40unit', ru ? '40-кв. комплекс' : '40-Unit Block'],
+    ];
+  }
+  if (isLandPropertyClass(k)) {
+    return [
+      ['small_plot', ru ? 'Участок (5 га)' : 'Small Plot (5 ha)'],
+      ['cropland', ru ? 'Пашня (40 га)' : 'Cropland (40 ha)'],
+      ['timberland', ru ? 'Лес (150 га)' : 'Timberland (150 ha)'],
+    ];
+  }
+  return [
+    ['studio', ru ? 'Студия' : 'Studio'],
+    ['apartment_1br', ru ? 'Квартира 1-комн.' : '1BR Apartment'],
+    ['family_home', ru ? 'Семейный дом' : 'Family Home'],
+    ['suburban_house', ru ? 'Загородный дом' : 'Suburban House'],
+    ['luxury_penthouse', ru ? 'Пентхаус / Люкс' : 'Luxury Penthouse'],
+    ['luxury_villa', ru ? 'Вилла / Поместье' : 'Luxury Villa'],
+    ['private_island', ru ? 'Частный остров' : 'Private Island'],
+  ];
+}
+
+export function propertyUseModesForClass(
+  propClass: unknown,
+  ru: boolean,
+): { locked: boolean; defaultMode: string; options: [string, string][] } {
+  const k = String(propClass || 'residential').trim().toLowerCase();
+  if (isCommercialPropertyClass(k)) {
+    return {
+      locked: true,
+      defaultMode: 'commercial_rental',
+      options: [['commercial_rental', ru ? 'Коммерческая аренда' : 'Commercial Rental']],
+    };
+  }
+  if (k === 'residential_multifamily' || k === 'multifamily' || isLandPropertyClass(k)) {
+    return {
+      locked: true,
+      defaultMode: 'rental',
+      options: [['rental', ru ? 'Доходная аренда' : 'Investment Rental']],
+    };
+  }
+  return {
+    locked: false,
+    defaultMode: 'primary',
+    options: [
+      ['primary', ru ? 'Основное жильё' : 'Primary Residence'],
+      ['rental', ru ? 'Сдача в аренду' : 'Investment Rental'],
+      ['vacation', ru ? 'Отпускная дача' : 'Vacation Home'],
+    ],
+  };
+}
+
 export function localizePropertyClass(raw: unknown, ru: boolean): string {
   const k = String(raw || '').trim().toLowerCase();
   const map: Record<string, string> = {
     residential: ru ? 'Жилая' : 'Residential',
-    office: ru ? 'Офис' : 'Office',
-    retail: ru ? 'Торговая' : 'Retail',
-    warehouse: ru ? 'Склад' : 'Warehouse',
-    multifamily: ru ? 'Многоквартирная' : 'Multifamily',
-    land: ru ? 'Земля' : 'Land',
-    agricultural: ru ? 'Земля' : 'Land',
+    residential_multifamily: ru ? 'Доходный дом' : 'Multifamily',
+    multifamily: ru ? 'Доходный дом' : 'Multifamily',
+    land_agri_timber: ru ? 'Земля и лес' : 'Land & Timber',
+    land: ru ? 'Земля и лес' : 'Land & Timber',
+    agricultural: ru ? 'Земля и лес' : 'Land & Timber',
+    commercial_retail: ru ? 'Торговая площадь' : 'Commercial Retail',
+    retail: ru ? 'Торговая площадь' : 'Commercial Retail',
+    commercial_office: ru ? 'Офисный блок' : 'Commercial Office',
+    office: ru ? 'Офисный блок' : 'Commercial Office',
+    commercial_warehouse: ru ? 'Складской терминал' : 'Warehouse',
+    warehouse: ru ? 'Складской терминал' : 'Warehouse',
     commercial: ru ? 'Коммерческая' : 'Commercial',
     industrial: ru ? 'Промышленная' : 'Industrial',
   };
   return map[k] || (ru ? 'Недвижимость' : 'Property');
+}
+
+export function getActiveDisplayCurrency(): DisplayCurrencySpec {
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as Record<string, unknown>;
+  return resolveActiveDisplayCurrency(ov, state.displayCurrency);
+}
+
+export interface LabeledFieldsModalOptions {
+  id: string;
+  title: string;
+  bodyHtml: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  onBind?: (body: HTMLElement, dlg: HTMLDialogElement) => void;
+  cmd: string;
+  buildPayload: (body: HTMLElement) => PanelRecord | null;
+  onApply: PanelApplyFn;
+}
+
+export function openLabeledFieldsModal(opts: LabeledFieldsModalOptions): boolean {
+  if (typeof document === 'undefined' || typeof globalThis.HTMLDialogElement === 'undefined') {
+    return false;
+  }
+  const ru = state.lang === 'ru';
+  const dlg = ensureModalDialog(opts.id, opts.title, { sizeClass: 'modal-narrow w-(--modal-w-narrow)' });
+  if (!dlg || typeof dlg.showModal !== 'function') return false;
+  const body = document.getElementById(`${opts.id}-body`);
+  const foot = document.getElementById(`${opts.id}-foot`);
+  if (!body) return false;
+  body.innerHTML = `<div id="${esc(opts.id)}-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>${opts.bodyHtml}`;
+  const footHtml = `
+    <button class="${btnClass()}" data-close="${esc(opts.id)}" type="button">${esc(opts.cancelLabel || (ru ? 'Отмена' : 'Cancel'))}</button>
+    <button id="${esc(opts.id)}-submit" class="${btnClass({ variant: opts.danger ? 'danger' : 'primary' })}" type="button">${esc(opts.confirmLabel || (ru ? 'Применить' : 'Apply'))}</button>`;
+  if (foot) {
+    foot.classList.remove('hidden');
+    foot.innerHTML = footHtml;
+  } else {
+    body.innerHTML += modalFooter(footHtml, '');
+  }
+  const footScope: HTMLElement = foot || body;
+  footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+    if (dlg.open && typeof dlg.close === 'function') dlg.close();
+  }));
+  if (typeof opts.onBind === 'function') opts.onBind(body, dlg);
+  const submitBtn = footScope.querySelector<HTMLButtonElement>(`#${opts.id}-submit`);
+  const errEl = body.querySelector<HTMLElement>(`#${opts.id}-error`);
+  if (submitBtn && opts.onApply) {
+    submitBtn.addEventListener('click', () => {
+      const payload = opts.buildPayload(body);
+      if (payload === null) return;
+      void submitModalCommand(dlg, opts.onApply, opts.cmd, payload, { errorEl: errEl, submitBtn });
+    });
+  }
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+  return true;
 }
 
 export function resolveCountryName(iso3: unknown, fallback = ''): string {

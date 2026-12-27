@@ -3,7 +3,7 @@ import { esc, formatMonths } from '../format.js';
 import { icon } from '../i18n_ui.js';
 import { lockedAction, modalFooter, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
-import { resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
+import { PROPERTY_CLASS_OPTIONS, isIncomeOnlyPropertyClass, propertyTiersForClass, propertyUseModesForClass, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 // internal/webui/src/panels/life_edu_property_modals.ts
 export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
 	const dlg = $('dlg-education-enroll');
@@ -68,6 +68,9 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
 	];
 	const isForeignTarget = Boolean(selCountry && eduMeta.country_iso3 && String(selCountry).toUpperCase() !== String(eduMeta.country_iso3).toUpperCase());
 	const targetCountryName = resolveCountryName(selCountry || eduMeta.country_iso3, ru ? 'Дома' : 'Home');
+	const isBachelors = selDeg === 'bachelors';
+	const isThesisDeg = selDeg === 'masters' || selDeg === 'phd' || selDeg === 'doctorate';
+	const minorFaculties = faculties.filter((f) => String(f.id || '') !== selMajor);
 	const eduSummaryHTML = `
         <div class="${TW.smallNote}">
           <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
@@ -105,6 +108,17 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
               ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
             </select>
           </label>
+          ${isBachelors && minorFaculties.length ? `
+          <label class="${TW.fieldLabel}" for="edu-minor-select"><span>${esc(ru ? 'Доп. специальность (Minor)' : 'Optional Minor')}</span>
+            <select id="edu-minor-select" class="${TW.selectInput}">
+              <option value="">${esc(ru ? 'Без доп. специальности' : 'None')}</option>
+              ${minorFaculties.map((f) => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join('')}
+            </select>
+          </label>` : ''}
+          ${isThesisDeg ? `
+          <label class="${TW.fieldLabel}" for="edu-thesis-input"><span>${esc(ru ? 'Тема диссертации / работы' : 'Thesis / Research Topic')}</span>
+            <input id="edu-thesis-input" class="${TW.textInput}" type="text" maxlength="80" placeholder="${esc(ru ? 'Необязательно…' : 'Optional thesis topic…')}">
+          </label>` : ''}
         </div>
       </div>
       <div class="${cx(TW.subCard, TW.formStack)}">
@@ -129,6 +143,7 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
             </select>
           </label>
         </div>
+        ${isForeignTarget ? `<label class="${TW.schemaFieldInline}"><input id="edu-accompany-chk" type="checkbox"> <span>${esc(ru ? 'Переехать с семьёй на время учёбы' : 'Accompany Family Abroad')}</span></label>` : ''}
       </div>
       ${ineligibleDegrees.length ? `
       <details class="studio-adv-details">
@@ -214,7 +229,15 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
 			if (chosenUni.tier) payload.institution_tier = chosenUni.tier;
 			if (chosenUni.seat) payload.seat_track = chosenUni.seat;
 		}
-		if (isForeignTarget && selCountry) payload.target_country_iso3 = selCountry;
+		if (isForeignTarget && selCountry) {
+			payload.target_country_iso3 = selCountry;
+			const accChk = body.querySelector('#edu-accompany-chk');
+			if (accChk && accChk.checked) payload.accompany_family = true;
+		}
+		const minorSel = body.querySelector('#edu-minor-select');
+		if (minorSel && minorSel.value) payload.minor_major_id = minorSel.value;
+		const thesisInp = body.querySelector('#edu-thesis-input');
+		if (thesisInp && thesisInp.value.trim()) payload.thesis_topic = thesisInp.value.trim();
 		await submitModalCommand(dlg, onApply, 'enroll_education', payload, {
 			errorEl: eduErrEl,
 			submitBtn
@@ -236,16 +259,30 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	const pqMeta = pqData && pqData.meta || {};
 	const pqPresets = pqData && pqData.items || [];
 	const pqDraft = state.propQuoteDraft || {};
+	const curClass = String(pqDraft.propClass || pqMeta.property_class || 'residential');
+	const tierOpts = propertyTiersForClass(curClass, ru);
+	const rawTier = String(pqDraft.propTier || pqMeta.property_tier || tierOpts[0][0]);
+	const curTier = tierOpts.some(([id]) => id === rawTier) ? rawTier : tierOpts[0][0];
+	const useSpec = propertyUseModesForClass(curClass, ru);
+	const rawUse = String(pqDraft.useMode || pqMeta.use_mode || useSpec.defaultMode);
+	const curUse = useSpec.locked ? useSpec.defaultMode : useSpec.options.some(([id]) => id === rawUse) ? rawUse : useSpec.defaultMode;
+	const jointSpouseChecked = Boolean(pqDraft.jointSpouse) && Boolean(pqMeta.spouse_eligible);
+	const distressedChecked = Boolean(pqDraft.distressed) && Boolean(pqMeta.distressed_allowed);
 	const fullCashPreset = pqPresets.find((p) => Number(p.down_pct || 0) >= 100) || null;
 	const cashAffordable = pqMeta.can_cash_purchase !== void 0 ? Boolean(pqMeta.can_cash_purchase) : fullCashPreset ? Boolean(fullCashPreset.valid) : true;
 	const firstValidPresetIdx = pqPresets.findIndex((p) => p && Boolean(p.valid));
 	const cashBuyBtnCls = btnClass({ variant: firstValidPresetIdx === -1 ? 'primary' : 'secondary' });
+	const pqBadges = [];
+	if (pqMeta.purchase_price_text) pqBadges.push(`<span class="${pillClass({ tone: 'accent' })}">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}</span>`);
+	if (pqMeta.stamp_duty_text) pqBadges.push(`<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? 'Герб. сбор' : 'Stamp Duty')}: ${esc(pqMeta.stamp_duty_text)}</span>`);
+	if (pqMeta.is_foreign) pqBadges.push(`<span class="${pillClass({ tone: 'subtle' })}">${esc(ru ? 'Иностранный покупатель' : 'Foreign Buyer')}</span>`);
+	if (pqMeta.golden_visa_eligible) pqBadges.push(`<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Золотая виза' : 'Golden Visa Eligible')}</span>`);
 	body.innerHTML = `
     <div id="property-mortgage-studio" class="form-stack">
       <div id="prop-buy-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
       <div class="${TW.sectionHeaderRow}">
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Настройте город, тип жилья и условия ипотеки перед покупкой.' : 'Configure city, tier, and mortgage terms before committing.')}</span>
-        ${pqMeta.purchase_price_text ? `<span class="${pillClass({ tone: 'accent' })}">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}</span>` : ''}
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Настройте город, класс, формат и условия ипотеки перед покупкой.' : 'Configure city, property class, tier, and mortgage terms before committing.')}</span>
+        ${pqBadges.length ? `<div class="${TW.chipRow}">${pqBadges.join('')}</div>` : ''}
       </div>
       <div class="${TW.eduStudioGrid}">
         <label class="${TW.fieldLabel}" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
@@ -258,15 +295,19 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	}).join('')}
           </select>
         </label>
-        <label class="${TW.fieldLabel}" for="pq-tier-select"><span>${esc(ru ? 'Тип жилья' : 'Property Tier')}</span>
+        <label class="${TW.fieldLabel}" for="pq-class-select"><span>${esc(ru ? 'Класс недвижимости' : 'Property Class')}</span>
+          <select id="pq-class-select" class="${TW.selectInput}">
+            ${PROPERTY_CLASS_OPTIONS.map((pc) => `<option value="${pc.id}" ${curClass === pc.id ? 'selected' : ''}>${esc(ru ? pc.ru : pc.en)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="${TW.fieldLabel}" for="pq-tier-select"><span>${esc(ru ? 'Тип / Класс объекта' : 'Property Tier / Grade')}</span>
           <select id="pq-tier-select" class="${TW.selectInput}">
-            ${[
-		['studio', ru ? 'Студия' : 'Studio'],
-		['apartment_1br', ru ? 'Квартира 1-комн.' : '1BR Apartment'],
-		['family_home', ru ? 'Семейный дом' : 'Family Home'],
-		['suburban_house', ru ? 'Загородный дом' : 'Suburban House'],
-		['luxury_penthouse', ru ? 'Пентхаус / Люкс' : 'Luxury Penthouse']
-	].map(([tid, lbl]) => `<option value="${tid}" ${(pqDraft.propTier || 'apartment_1br') === tid ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+            ${tierOpts.map(([tid, lbl]) => `<option value="${tid}" ${curTier === tid ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="${TW.fieldLabel}" for="pq-use-select"><span>${esc(ru ? 'Назначение' : 'Use Mode')}</span>
+          <select id="pq-use-select" class="${TW.selectInput}"${useSpec.locked ? ' disabled' : ''}>
+            ${useSpec.options.map(([uid, ulbl]) => `<option value="${uid}" ${curUse === uid ? 'selected' : ''}>${esc(ulbl)}</option>`).join('')}
           </select>
         </label>
         <label class="${TW.fieldLabel}" for="pq-rate-select"><span>${esc(ru ? 'Ставка' : 'Rate Type')}</span>
@@ -283,6 +324,11 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
           </select>
         </label>
       </div>
+      ${pqMeta.spouse_eligible || pqMeta.distressed_allowed ? `
+      <div class="${TW.actionRow}">
+        ${pqMeta.spouse_eligible ? `<label class="${TW.schemaFieldInline}"><input id="pq-joint-chk" type="checkbox" ${jointSpouseChecked ? 'checked' : ''}> <span>${esc(ru ? 'Совместно с супругом(ой)' : 'Joint Mortgage with Spouse')}</span></label>` : ''}
+        ${pqMeta.distressed_allowed ? `<label class="${TW.schemaFieldInline}"><input id="pq-distressed-chk" type="checkbox" ${distressedChecked ? 'checked' : ''}> <span>${esc(ru ? 'Проблемный объект (скидка, нужен ремонт)' : 'Distressed Foreclosure (Discounted)')}</span></label>` : ''}
+      </div>` : ''}
       ${pqPresets.length ? `
       <div class="${cx(TW.cardGrid2, TW.dividerTop)}">
         ${pqPresets.map((pr, idx) => {
@@ -320,60 +366,88 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	});
 	const pqErrEl = body.querySelector('#prop-buy-error');
 	const pqCitySel = body.querySelector('#pq-city-select');
+	const pqClassSel = body.querySelector('#pq-class-select');
 	const pqTierSel = body.querySelector('#pq-tier-select');
+	const pqUseSel = body.querySelector('#pq-use-select');
 	const pqRateSel = body.querySelector('#pq-rate-select');
 	const pqTermSel = body.querySelector('#pq-term-select');
-	const triggerPQ = async () => {
-		if (!onRefreshPropertyQuote) return;
+	const pqJointChk = body.querySelector('#pq-joint-chk');
+	const pqDistChk = body.querySelector('#pq-distressed-chk');
+	const triggerPQ = async (classChanged = false) => {
 		const rawC = pqCitySel && pqCitySel.value || '';
-		await onRefreshPropertyQuote({
-			cityId: rawC.startsWith('id:') ? rawC.slice(3) : '',
-			cityDefId: rawC.startsWith('def:') ? rawC.slice(4) : '',
-			propTier: pqTierSel && pqTierSel.value || 'apartment_1br',
+		const cityId = rawC.startsWith('id:') ? rawC.slice(3) : '';
+		const cityDefId = rawC.startsWith('def:') ? rawC.slice(4) : '';
+		const nextClass = pqClassSel && pqClassSel.value || 'residential';
+		const nextTiers = propertyTiersForClass(nextClass, ru);
+		const nextUseSpec = propertyUseModesForClass(nextClass, ru);
+		const pickedTier = pqTierSel && pqTierSel.value || nextTiers[0][0];
+		const nextTier = !classChanged && nextTiers.some(([id]) => id === pickedTier) ? pickedTier : nextTiers[0][0];
+		const pickedUse = pqUseSel && pqUseSel.value || nextUseSpec.defaultMode;
+		const patch = {
+			cityId,
+			cityDefId,
+			propClass: nextClass,
+			propTier: nextTier,
+			useMode: nextUseSpec.locked ? nextUseSpec.defaultMode : !classChanged && nextUseSpec.options.some(([id]) => id === pickedUse) ? pickedUse : nextUseSpec.defaultMode,
 			rateType: pqRateSel && pqRateSel.value || 'fixed',
-			termMonths: Number(pqTermSel && pqTermSel.value || 360)
-		});
+			termMonths: Number(pqTermSel && pqTermSel.value || 360),
+			jointSpouse: Boolean(pqJointChk && pqJointChk.checked),
+			distressed: Boolean(pqDistChk && pqDistChk.checked)
+		};
+		state.propQuoteDraft = {
+			...state.propQuoteDraft || {},
+			...patch
+		};
+		if (onRefreshPropertyQuote) await onRefreshPropertyQuote(patch);
 		openPropertyBuyModal(housingMeta, state.propQuoteData || pqData, onApply, onRefreshPropertyQuote);
 	};
+	if (pqClassSel) pqClassSel.addEventListener('change', () => void triggerPQ(true));
 	[
 		pqCitySel,
 		pqTierSel,
+		pqUseSel,
 		pqRateSel,
-		pqTermSel
-	].forEach((sel) => {
-		if (sel) sel.addEventListener('change', () => void triggerPQ());
+		pqTermSel,
+		pqJointChk,
+		pqDistChk
+	].forEach((el) => {
+		if (el) el.addEventListener('change', () => void triggerPQ(false));
 	});
+	const buildMortgagePayload = (downMinor, cashPurchase) => {
+		const effClass = pqClassSel && pqClassSel.value || String(pqMeta.property_class || 'residential');
+		const effTier = pqTierSel && pqTierSel.value || String(pqMeta.property_tier || 'apartment_1br');
+		const effUseSpec = propertyUseModesForClass(effClass, ru);
+		const effUse = effUseSpec.locked ? effUseSpec.defaultMode : pqUseSel && pqUseSel.value || String(pqMeta.use_mode || 'primary');
+		const isPrimary = effUse === 'primary' && !isIncomeOnlyPropertyClass(effClass);
+		const payload = {
+			city_id: Number(pqMeta.city_id || 0),
+			target_city_def_id: pqMeta.city_def_id || '',
+			property_class: effClass,
+			property_tier: effTier,
+			purchase_price: Number(pqMeta.purchase_price_minor || 0),
+			down_payment: cashPurchase ? Number(pqMeta.purchase_price_minor || 0) : downMinor,
+			is_primary: isPrimary,
+			use_mode: effUse,
+			joint_with_spouse: Boolean(pqJointChk && pqJointChk.checked),
+			distressed: Boolean(pqDistChk && pqDistChk.checked)
+		};
+		if (cashPurchase) payload.cash_purchase = true;
+		else {
+			payload.rate_type = pqRateSel && pqRateSel.value || 'fixed';
+			payload.term_months = Number(pqTermSel && pqTermSel.value || 360);
+		}
+		return payload;
+	};
 	if (onApply) {
 		body.querySelectorAll('[data-mort-down]').forEach((btn) => btn.addEventListener('click', async () => {
 			const isCashPreset = btn.dataset.mortCashPreset === '1';
-			await submitModalCommand(dlg, onApply, 'take_mortgage', {
-				city_id: Number(pqMeta.city_id || 0),
-				target_city_def_id: pqMeta.city_def_id || '',
-				property_class: pqMeta.property_class || 'residential',
-				property_tier: pqMeta.property_tier || 'apartment_1br',
-				purchase_price: Number(pqMeta.purchase_price_minor || 0),
-				down_payment: isCashPreset ? Number(pqMeta.purchase_price_minor || 0) : Number(btn.dataset.mortDown || 0),
-				...isCashPreset ? { cash_purchase: true } : {
-					rate_type: pqRateSel && pqRateSel.value || 'fixed',
-					term_months: Number(pqTermSel && pqTermSel.value || 360)
-				},
-				use_mode: pqMeta.use_mode || 'primary'
-			}, {
+			await submitModalCommand(dlg, onApply, 'take_mortgage', buildMortgagePayload(Number(btn.dataset.mortDown || 0), isCashPreset), {
 				errorEl: pqErrEl,
 				submitBtn: btn
 			});
 		}));
 		body.querySelectorAll('[data-mort-cash]').forEach((btn) => btn.addEventListener('click', async () => {
-			await submitModalCommand(dlg, onApply, 'take_mortgage', {
-				city_id: Number(pqMeta.city_id || 0),
-				target_city_def_id: pqMeta.city_def_id || '',
-				property_class: pqMeta.property_class || 'residential',
-				property_tier: pqMeta.property_tier || 'apartment_1br',
-				purchase_price: Number(pqMeta.purchase_price_minor || 0),
-				down_payment: Number(pqMeta.purchase_price_minor || 0),
-				cash_purchase: true,
-				use_mode: pqMeta.use_mode || 'primary'
-			}, {
+			await submitModalCommand(dlg, onApply, 'take_mortgage', buildMortgagePayload(Number(pqMeta.purchase_price_minor || 0), true), {
 				errorEl: pqErrEl,
 				submitBtn: btn
 			});

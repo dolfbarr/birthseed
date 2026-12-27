@@ -5,6 +5,7 @@ import { esc, formatMoney, formatMonths, formatBlocks, renderSkeleton } from '..
 import { icon, humanizeEnum, infoTip } from '../i18n_ui.js';
 import { card, lockedAction, emptyState, resolveText, infoPopover } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
+import { openLabeledFieldsModal } from './center_shared.js';
 import {
   RHYTHM_SLOT_COLORS,
   isMedicalSubscription,
@@ -440,7 +441,36 @@ export function renderLifestyleView(
   });
   wrap.querySelectorAll<HTMLElement>('[data-start-passion]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) void onApply('start_passion_project', { kind: btn.dataset.startPassion });
+      if (!onApply) return;
+      const kind = btn.dataset.startPassion || '';
+      const contacts = ((state.bundle && state.bundle.contacts) || []).filter((c) => c && c.alive !== false && Number(c.entity_id) > 0);
+      const opened = openLabeledFieldsModal({
+        id: 'dlg-start-passion',
+        title: ru ? 'Начать проект дела жизни' : 'Start Passion Project',
+        bodyHtml: `
+          <label class="${TW.fieldLabel}" for="passion-title-inp"><span>${esc(ru ? 'Название (необязательно)' : 'Custom Title (optional)')}</span>
+            <input id="passion-title-inp" class="${TW.textInput}" type="text" maxlength="60" placeholder="${esc(ru ? 'Напр. Семейная хроника…' : 'e.g. Magnum Opus…')}">
+          </label>
+          ${contacts.length ? `<label class="${TW.fieldLabel}" for="passion-cobuilder-sel"><span>${esc(ru ? 'Соавтор / партнёр (необязательно)' : 'Co-Builder (optional)')}</span>
+            <select id="passion-cobuilder-sel" class="${TW.selectInput}">
+              <option value="0">${esc(ru ? 'В одиночку' : 'Solo Project')}</option>
+              ${contacts.map((c) => `<option value="${esc(c.entity_id)}">${esc(c.full_name || `#${c.entity_id}`)}</option>`).join('')}
+            </select>
+          </label>` : ''}`,
+        confirmLabel: ru ? 'Начать проект' : 'Start Project',
+        cmd: 'start_passion_project',
+        buildPayload: (body) => {
+          const tInp = body.querySelector<HTMLInputElement>('#passion-title-inp');
+          const cSel = body.querySelector<HTMLSelectElement>('#passion-cobuilder-sel');
+          const payload: PanelRecord = { kind };
+          if (tInp && tInp.value.trim()) payload.title = tInp.value.trim();
+          const coId = Number((cSel && cSel.value) || 0);
+          if (coId > 0) payload.co_builder_id = coId;
+          return payload;
+        },
+        onApply,
+      });
+      if (!opened) void onApply('start_passion_project', { kind });
     });
   });
   wrap.querySelectorAll<HTMLElement>('[data-advance-passion]').forEach((btn) => {

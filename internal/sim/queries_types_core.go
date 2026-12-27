@@ -370,6 +370,7 @@ type AngelOfferDTO struct {
 	MaxTicketLocal kernel.Amount
 	MaxTicketText  string
 	MinTicketUSD   kernel.Amount
+	MaxTicketUSD   kernel.Amount
 	TechWaveBonus  float64
 	InvestorEdge   float64
 }
@@ -388,6 +389,7 @@ type LPFundOfferDTO struct {
 	MaxCommitLocal kernel.Amount
 	MaxCommitText  string
 	MinCommitUSD   kernel.Amount
+	MaxCommitUSD   kernel.Amount
 	InitialCallPct int
 	TechWaveBonus  float64
 }
