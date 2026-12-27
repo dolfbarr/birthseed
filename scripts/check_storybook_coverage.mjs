@@ -3,8 +3,9 @@
  * Birthseed Storybook 100% Component Coverage Gate
  *
  * Enforces that EVERY exported UI primitive, visual/SVG builder, HUD/shell renderer,
- * domain panel, and modal launcher across internal/webui/assets/js/{ui_kit,render_*}.js
- * has an active Storybook story under storybook/stories/**\/*.stories.js.
+ * domain panel, and modal launcher across internal/webui/src/{ui_kit,render_*}.ts
+ * (excluding src/types/ and *.d.ts) has an active Storybook story under
+ * storybook/stories/**\/*.stories.ts.
  *
  * Usage:
  *   node scripts/check_storybook_coverage.mjs
@@ -17,45 +18,71 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const jsDir = path.join(repoRoot, 'internal/webui/assets/js');
+const srcDir = path.join(repoRoot, 'internal/webui/src');
+const typesDir = path.join(srcDir, 'types');
 const storiesDir = path.join(repoRoot, 'storybook/stories');
 
 const TRACKED_MODULES = [
-  'ui_kit.js',
-  'render_viz.js',
-  'render_hud.js',
-  'render_panels.js',
-  'render_money.js',
-  'render_profile.js',
-  'render_capital.js',
-  'render_power.js',
-  'render_launch.js',
-  'render_tools.js',
-  'render_center.js',
+  'ui_kit.ts',
+  'render_viz.ts',
+  'render_hud.ts',
+  'render_panels.ts',
+  'render_money.ts',
+  'render_profile.ts',
+  'render_capital.ts',
+  'render_power.ts',
+  'render_launch.ts',
+  'render_tools.ts',
+  'render_center.ts',
 ];
 
 // Strictly non-rendering pure math/string/callback helpers (explicitly audited).
 const NON_COMPONENT_ALLOWLIST = {
-  'render_viz.js': new Set([
+  'render_viz.ts': new Set([
     'activeDisplayCurrencySymbol',
     'formatMapMetricLabel',
     'oklchToSRGBHex',
     'relativeLuminanceHex',
     'wcagContrastRatio',
   ]),
-  'render_panels.js': new Set([
+  'render_panels.ts': new Set([
     'resolveTimelineRoot',
     'setNotificationHandlers',
   ]),
-  'render_profile.js': new Set([
+  'render_profile.ts': new Set([
     'isMedicalSubscription',
   ]),
-  'render_center.js': new Set([
+  'render_center.ts': new Set([
     'localizeCareerTrack',
     'stripTUIBrackets',
     'canonicalLanguagesForCountry',
   ]),
 };
+
+function isExcludedSourcePath(absPath) {
+  return (
+    absPath.endsWith('.d.ts') ||
+    absPath === typesDir ||
+    absPath.startsWith(`${typesDir}${path.sep}`)
+  );
+}
+
+function resolveTsTarget(fromFile, spec) {
+  const cleanSpec = spec.split('?')[0];
+  const rawTarget = path.resolve(path.dirname(fromFile), cleanSpec);
+  const candidates = [rawTarget];
+  if (rawTarget.endsWith('.js')) {
+    candidates.push(rawTarget.replace(/\.js$/, '.ts'));
+  } else if (!rawTarget.endsWith('.ts')) {
+    candidates.push(`${rawTarget}.ts`);
+  }
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile() && !isExcludedSourcePath(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
 
 function walkFiles(dir, suffix) {
   const out = [];
@@ -74,7 +101,7 @@ function walkFiles(dir, suffix) {
 function extractDirectExportedFunctions(filePath) {
   const src = fs.readFileSync(filePath, 'utf8');
   const names = new Set();
-  const re = /^export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/gm;
+  const re = /^export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:<[^>]*>)?\s*\(/gm;
   let m;
   while ((m = re.exec(src)) !== null) {
     names.add(m[1]);
@@ -84,28 +111,27 @@ function extractDirectExportedFunctions(filePath) {
 
 function extractExportedFunctions(filePath, visited = new Set()) {
   const abs = path.resolve(filePath);
-  if (visited.has(abs) || !fs.existsSync(abs)) return [];
+  if (visited.has(abs) || isExcludedSourcePath(abs) || !fs.existsSync(abs)) return [];
   visited.add(abs);
 
   const src = fs.readFileSync(abs, 'utf8');
   const names = new Set(extractDirectExportedFunctions(abs));
 
-  // Follow barrel re-exports: `export { a, b as c } from './panels/foo.js';`
+  // Follow barrel re-exports: `export { a, b as c } from './panels/foo.js';` (skip `export type { ... }`)
   // Skip re-exports pointing to another top-level TRACKED_MODULES file to avoid double-counting aliases.
-  const reExportRe = /^export\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
+  const reExportRe = /^export\s+(?!type\b)\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
   let rm;
   while ((rm = reExportRe.exec(src)) !== null) {
-    const spec = rm[2];
-    const targetPath = path.resolve(path.dirname(abs), spec);
-    if (!fs.existsSync(targetPath)) continue;
-    const isTopLevelTracked = path.dirname(targetPath) === jsDir && TRACKED_MODULES.includes(path.basename(targetPath));
+    const targetPath = resolveTsTarget(abs, rm[2]);
+    if (!targetPath) continue;
+    const isTopLevelTracked = path.dirname(targetPath) === srcDir && TRACKED_MODULES.includes(path.basename(targetPath));
     if (isTopLevelTracked) continue;
 
     const targetFns = new Set(extractExportedFunctions(targetPath, visited));
     const items = rm[1]
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean);
+      .filter((s) => s && !s.startsWith('type '));
     for (const item of items) {
       const parts = item.split(/\s+as\s+/);
       const origName = parts[0].trim();
@@ -120,9 +146,9 @@ function extractExportedFunctions(filePath, visited = new Set()) {
   const starRe = /^export\s+\*\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
   let sm;
   while ((sm = starRe.exec(src)) !== null) {
-    const targetPath = path.resolve(path.dirname(abs), sm[1]);
-    if (!fs.existsSync(targetPath)) continue;
-    const isTopLevelTracked = path.dirname(targetPath) === jsDir && TRACKED_MODULES.includes(path.basename(targetPath));
+    const targetPath = resolveTsTarget(abs, sm[1]);
+    if (!targetPath) continue;
+    const isTopLevelTracked = path.dirname(targetPath) === srcDir && TRACKED_MODULES.includes(path.basename(targetPath));
     if (isTopLevelTracked) continue;
     for (const fn of extractExportedFunctions(targetPath, visited)) {
       names.add(fn);
@@ -137,37 +163,43 @@ function parseStoryFile(filePath) {
   const rel = path.relative(repoRoot, filePath);
   const errors = [];
 
-  if (!/export\s+default\s+\{[\s\S]*?\btitle\s*:/m.test(src)) {
+  const hasInlineDefaultMeta = /export\s+default\s+\{[\s\S]*?\btitle\s*:/m.test(src);
+  const hasNamedDefaultMeta =
+    /\bconst\s+meta(?:\s*:[^=]+)?\s*=\s*\{[\s\S]*?\btitle\s*:/m.test(src) &&
+    /export\s+default\s+meta\b/m.test(src);
+  if (!hasInlineDefaultMeta && !hasNamedDefaultMeta) {
     errors.push(`${rel}: missing 'export default { title: ... }'`);
   }
   if (!/\btags\s*:\s*\[[^\]]*['"]autodocs['"]/m.test(src)) {
     errors.push(`${rel}: missing "tags: ['autodocs']"`);
   }
-  const namedStories = [...src.matchAll(/^export\s+const\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=/gm)].map((m) => m[1]);
+  const namedStories = [...src.matchAll(/^export\s+const\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=]+)?=/gm)].map(
+    (m) => m[1],
+  );
   if (namedStories.length === 0) {
     errors.push(`${rel}: must export at least one named story`);
   }
 
   // Strip import statements to verify imported symbols are actually referenced in story code
-  const bodyWithoutImports = src.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
+  const bodyWithoutImports = src.replace(/^import(?:\s+type)?[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
 
   const importedByModule = new Map();
-  const importRe = /import\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]/gm;
+  const importRe = /^import\s+(?!type\b)\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]/gm;
   let im;
   while ((im = importRe.exec(src)) !== null) {
     const rawList = im[1];
     const spec = im[2];
     const cleanSpec = spec.split('?')[0];
-    let modName = path.basename(cleanSpec);
+    let modName = path.basename(cleanSpec).replace(/\.(?:js|ts)$/, '.ts');
     if (!TRACKED_MODULES.includes(modName) && cleanSpec.includes('/panels/')) {
-      modName = modName.startsWith('profile_') ? 'render_profile.js' : 'render_center.js';
+      modName = modName.startsWith('profile_') ? 'render_profile.ts' : 'render_center.ts';
     }
     if (!TRACKED_MODULES.includes(modName)) continue;
 
     const specs = rawList
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean);
+      .filter((s) => s && !s.startsWith('type '));
 
     for (const item of specs) {
       const aliasParts = item.split(/\s+as\s+/);
@@ -189,7 +221,7 @@ function parseStoryFile(filePath) {
 
 function main() {
   const jsonMode = process.argv.includes('--json');
-  const storyFiles = walkFiles(storiesDir, '.stories.js');
+  const storyFiles = walkFiles(storiesDir, '.stories.ts');
 
   const globalCovered = new Map();
   const storyErrors = [];
@@ -215,7 +247,7 @@ function main() {
   const missingAll = [];
 
   for (const mod of TRACKED_MODULES) {
-    const modPath = path.join(jsDir, mod);
+    const modPath = path.join(srcDir, mod);
     const allow = NON_COMPONENT_ALLOWLIST[mod] || new Set();
     const exported = extractExportedFunctions(modPath).filter((fn) => !allow.has(fn));
     const covSet = globalCovered.get(mod) || new Set();
