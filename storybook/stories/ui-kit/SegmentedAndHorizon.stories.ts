@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { segmentedControl, horizonBar } from '../../../internal/webui/src/ui_kit.js';
+import { segmentedControl, horizonBar, TW, cx } from '../../../internal/webui/src/ui_kit.js';
 
 interface HorizonStoryArgs {
   activeKey: string;
@@ -40,7 +40,7 @@ export const InteractiveHorizonBar: StoryObj<HorizonStoryArgs> = {
           <div class="sb-section-label">horizonBar('${current}', null, { includeInheritance: ${includeInheritance} })</div>
           ${horizonBar(current, null, { includeInheritance, dataAttr: 'data-demo-horizon' })}
         </div>
-        <div class="small-note muted">Selected horizon: <strong class="mono">${current}</strong></div>`;
+        <div class="${cx(TW.smallNote, TW.muted)}">Selected horizon: <strong class="mono">${current}</strong></div>`;
       wrap.querySelectorAll<HTMLElement>('[data-demo-horizon]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (btn.dataset.demoHorizon) draw(btn.dataset.demoHorizon);

@@ -7,6 +7,7 @@ import {
 } from '../../../internal/webui/src/render_panels.js';
 import type { NotificationEntry } from '../../../internal/webui/src/types/app.js';
 import { hydrateMockState, mountDOMStory, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, btnClass, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface NotificationsArgs {
   notifFilter: string;
@@ -47,11 +48,11 @@ export const NotificationsDrawerAndOpportunities: StoryObj<NotificationsArgs> = 
     const html = `
       <div class="sb-grid-2">
         <div id="notif-drawer" class="sb-demo-box sb-stack">
-          <div class="section-header-row">
-            <strong class="card-title">${ru ? 'Уведомления и возможности' : 'Notifications & Opportunities'}</strong>
-            <button id="btn-notif-clear" class="cmd-btn cmd-ghost" type="button">${ru ? 'Очистить' : 'Clear'}</button>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${ru ? 'Уведомления и возможности' : 'Notifications & Opportunities'}</strong>
+            <button id="btn-notif-clear" class="${btnClass({ variant: 'ghost' })}" type="button">${ru ? 'Очистить' : 'Clear'}</button>
           </div>
-          <div id="notif-filter-row" class="sub-nav">
+          <div id="notif-filter-row" class="${TW.subNav}">
             <button class="sub-btn" data-notif-filter="all" type="button">${ru ? 'Все' : 'All'}</button>
             <button class="sub-btn" data-notif-filter="opportunity" type="button">${ru ? 'Возможности' : 'Opportunities'}</button>
             <button class="sub-btn" data-notif-filter="milestone" type="button">${ru ? 'Вехи' : 'Milestones'}</button>
@@ -63,7 +64,7 @@ export const NotificationsDrawerAndOpportunities: StoryObj<NotificationsArgs> = 
         <div class="sb-stack">
           <div class="sb-demo-box">
             <div class="sb-section-label">${ru ? 'Активные процессы (renderActiveProcesses)' : 'Active Processes (renderActiveProcesses)'}</div>
-            <button id="btn-in-progress" class="pill pill-accent" type="button">${ru ? 'В процессе' : 'In Progress'} (<span id="in-progress-count">0</span>)</button>
+            <button id="btn-in-progress" class="${pillClass({ tone: 'accent' })}" type="button">${ru ? 'В процессе' : 'In Progress'} (<span id="in-progress-count">0</span>)</button>
             <div id="in-progress-popover" style="margin-top: 10px">
               <div id="in-progress-list" class="sb-stack" style="gap: 8px"></div>
             </div>

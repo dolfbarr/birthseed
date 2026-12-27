@@ -4,6 +4,7 @@ import { state } from '../state.js';
 import { esc, formatAge, renderSkeleton } from '../format.js';
 import { icon, humanizeEnum } from '../i18n_ui.js';
 import { emptyState, lockedAction, resolveText } from '../ui_kit.js';
+import { TW, cx, btnClass, pillClass, barFillClass, type PillTone } from '../tw_classes.js';
 import { openSocialActionModal } from './profile_social_modals.js';
 import { openFamilyPlanningModal } from './profile_kinship.js';
 import type { PanelApplyFn, PanelRecord, PanelViewData, ProfileExtraOptions, SocialContactDTO } from '../types/panels.js';
@@ -99,16 +100,17 @@ export function renderRelationshipsDatingView(
     ? (isCommittedSpotlight ? (ru ? 'Партнёр и семья' : 'Household Spotlight') : (ru ? 'Симпатия и знакомства' : 'Dating & Match'))
     : (ru ? 'Личная жизнь' : 'Social & Dating');
 
+  const datingModalBtnCls = btnClass({ variant: primaryPartner ? 'secondary' : 'primary', card: true });
   const spotlightHTML = (primaryPartner || showDating || showJointBudget) ? `
-    <div class="card spotlight-card" id="social-spotlight-card">
-      <div class="section-header-row">
+    <div class="${cx('card', TW.spotlightCard)}" id="social-spotlight-card">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <div class="footer-btn-group">
-            <span class="pill pill-subtle">${esc(spotlightTag)}</span>
-            ${primaryPartner && Number(primaryPartner.compatibility || 0) > 0 ? `<span class="pill pos">${esc(ru ? 'Совместимость' : 'Compatibility')} ${Math.round(Number(primaryPartner.compatibility || 0))}%</span>` : ''}
-            ${showDating ? `<span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? (ru ? 'Анкета: Активна' : 'Dating: Active') : (ru ? 'Анкета: На паузе' : 'Dating: Paused'))}</span>` : ''}
+          <div class="${TW.footerBtnGroup}">
+            <span class="${pillClass({ tone: 'subtle' })}">${esc(spotlightTag)}</span>
+            ${primaryPartner && Number(primaryPartner.compatibility || 0) > 0 ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${Math.round(Number(primaryPartner.compatibility || 0))}%</span>` : ''}
+            ${showDating ? `<span class="${pillClass({ tone: dp.active ? 'pos' : '' })}">${esc(dp.active ? (ru ? 'Анкета: Активна' : 'Dating: Active') : (ru ? 'Анкета: На паузе' : 'Dating: Paused'))}</span>` : ''}
           </div>
-          <strong class="card-title u-pointer" ${primaryPartner ? `data-open-dossier="${esc(String(primaryPartner.person_id || 0))}"` : ''}>
+          <strong class="${cx(TW.cardTitle, TW.uPointer)}" ${primaryPartner ? `data-open-dossier="${esc(String(primaryPartner.person_id || 0))}"` : ''}>
             ${primaryPartner
               ? `${esc(resolveText(primaryPartner.name, ''))} · ${esc(resolveText(primaryPartner.relation_text || humanizeEnum(primaryPartner.relation), ''))} · ${esc(formatAge((primaryPartner.age_years as number | string | null | undefined) || 0, langStr))}`
               : (() => {
@@ -121,19 +123,19 @@ export function renderRelationshipsDatingView(
                 return esc('Свободен');
               })()}
           </strong>
-          <div class="muted small-note">
+          <div class="${cx(TW.muted, TW.smallNote)}">
             ${primaryPartner
               ? `${esc(primaryPartner.city || m.city_hub_text || '')}${primaryPartner.occupation ? ` · ${esc(primaryPartner.occupation)}` : ''}${isCommittedSpotlight && m.household_finance_mode_text ? ` · ${esc(resolveText(m.household_finance_mode_text, ''))}` : ''}`
               : esc(dp.active ? `${resolveText(dp.platform_text || humanizeEnum(dp.platform), '')} · ${Number(dp.active_matches || 0)}/${Number(dp.match_cap || 16)}` : (ru ? 'Управляйте знакомствами и кругом общения через компактные диалоги.' : 'Manage dating preferences and household finances on demand.'))}
           </div>
         </div>
-        <div class="action-row">
-          ${isCommittedSpotlight && isAdult ? `<button class="cmd-btn" id="btn-spotlight-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
-          ${showJointBudget ? `<button class="cmd-btn" data-open-soc-modal="budget" type="button">${esc(ru ? 'Совместный бюджет' : 'Joint Household Budget')}</button>` : ''}
-          ${primaryPartner && primaryPartner.can_marry_direct ? `<button class="cmd-btn cmd-primary" data-open-soc-modal="wedding" type="button">${esc(ru ? 'Планировщик свадьбы' : 'Wedding Planner')}</button>` : ''}
-          ${disputePartner ? `<button class="cmd-btn cmd-danger" data-open-soc-modal="dispute" type="button">${esc(ru ? 'Разрешить конфликт' : 'Resolve Dispute')}</button>` : ''}
-          ${showDating ? `<button class="cmd-btn" data-dating-quick-toggle="1" type="button">${esc(dp.active ? (ru ? 'Пауза анкеты' : 'Pause Dating') : (ru ? 'Включить анкету' : 'Enable Dating'))}</button>` : ''}
-          ${showDating ? `<button class="cmd-btn ${primaryPartner ? '' : 'cmd-primary'}" data-open-soc-modal="dating" type="button">${esc(ru ? 'Знакомства и свахи' : 'Dating & Matchmaking')}</button>` : ''}
+        <div class="${TW.actionRow}">
+          ${isCommittedSpotlight && isAdult ? `<button class="${btnClass({ card: true })}" id="btn-spotlight-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>` : ''}
+          ${showJointBudget ? `<button class="${btnClass({ card: true })}" data-open-soc-modal="budget" type="button">${esc(ru ? 'Совместный бюджет' : 'Joint Household Budget')}</button>` : ''}
+          ${primaryPartner && primaryPartner.can_marry_direct ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-open-soc-modal="wedding" type="button">${esc(ru ? 'Планировщик свадьбы' : 'Wedding Planner')}</button>` : ''}
+          ${disputePartner ? `<button class="${btnClass({ variant: 'danger', card: true })}" data-open-soc-modal="dispute" type="button">${esc(ru ? 'Разрешить конфликт' : 'Resolve Dispute')}</button>` : ''}
+          ${showDating ? `<button class="${btnClass({ card: true })}" data-dating-quick-toggle="1" type="button">${esc(dp.active ? (ru ? 'Пауза анкеты' : 'Pause Dating') : (ru ? 'Включить анкету' : 'Enable Dating'))}</button>` : ''}
+          ${showDating ? `<button class="${datingModalBtnCls}" data-open-soc-modal="dating" type="button">${esc(ru ? 'Знакомства и свахи' : 'Dating & Matchmaking')}</button>` : ''}
         </div>
       </div>
     </div>` : '';
@@ -144,7 +146,7 @@ export function renderRelationshipsDatingView(
     const personId = Number(c.person_id || 0);
     if (c.alive !== false && personId > 0) {
       // V32-UI-25: Cap inline contact card actions to 2 crisp buttons (+ Dossier click for full actions)
-      btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: personId, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Time')}</button>`);
+      btnHTML.push(`<button class="${btnClass({ card: true })}" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: personId, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Spend Time')}</button>`);
       const topCtxAct = acts.find((a) => a && a.kind !== 'deepen_bond' && a.enabled !== false)
         || acts.find((a) => a && a.kind !== 'deepen_bond');
       if (topCtxAct) {
@@ -157,39 +159,40 @@ export function renderRelationshipsDatingView(
           }));
         } else {
           const isKeyRomantic = topCtxAct.kind === 'marry' || topCtxAct.kind === 'propose' || topCtxAct.kind === 'ask_out' || topCtxAct.kind === 'date_night';
-          btnHTML.push(`<button class="cmd-btn ${isKeyRomantic ? 'cmd-primary' : ''}" data-soc-cmd="${esc(topCtxAct.command_type)}" data-soc-payload="${esc(JSON.stringify(topCtxAct.payload || {}))}" type="button">${esc(lbl)}</button>`);
+          const ctxActBtnCls = btnClass({ variant: isKeyRomantic ? 'primary' : 'secondary', card: true });
+          btnHTML.push(`<button class="${ctxActBtnCls}" data-soc-cmd="${esc(topCtxAct.command_type)}" data-soc-payload="${esc(JSON.stringify(topCtxAct.payload || {}))}" type="button">${esc(lbl)}</button>`);
         }
       } else if (isAdult) {
-        btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: personId, kind: 'gift_support' }))}" type="button">${esc(ru ? 'Подарок' : 'Gift')}</button>`);
+        btnHTML.push(`<button class="${btnClass({ card: true })}" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: personId, kind: 'gift_support' }))}" type="button">${esc(ru ? 'Подарок' : 'Gift')}</button>`);
       }
     }
     const trustPct = Math.max(0, Math.min(100, Math.round(Number(c.strength || 0))));
     const compat = Math.round(Number(c.compatibility || 0));
-    const compatCls = compat >= 75 ? 'pos' : compat >= 50 ? 'pill-subtle' : 'warn';
+    const compatTone: PillTone = compat >= 75 ? 'pos' : compat >= 50 ? 'subtle' : 'warn';
     const isBloodRel = familyRels.has(relOf(c));
     const hasExplicitEmptyCompat = c.compatibility_label !== undefined && String(c.compatibility_label || '').trim() === '';
     const showCardCompat = c.alive !== false && !isBloodRel && compat > 0 && !hasExplicitEmptyCompat;
     const compatBadgeTitle = resolveText(c.compatibility_label || c.compat_tier_text, '');
     return `
-      <div class="sub-card contact-card" data-contact-id="${esc(String(personId))}">
-        <div class="kv-row">
-          <span class="u-pointer" data-open-dossier="${esc(String(personId))}">
-            <strong class="bold">${esc(resolveText(c.name, ''))}</strong>
-            <span class="meta-inline">${esc(formatAge((c.age_years as number | string | null | undefined) || 0, langStr))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
+      <div class="${cx(TW.subCard, TW.contactCard)}" data-contact-id="${esc(String(personId))}">
+        <div class="${TW.kvRow}">
+          <span class="${TW.uPointer}" data-open-dossier="${esc(String(personId))}">
+            <strong class="${TW.bold}">${esc(resolveText(c.name, ''))}</strong>
+            <span class="${TW.metaInline}">${esc(formatAge((c.age_years as number | string | null | undefined) || 0, langStr))}${c.city ? ` · ${esc(c.city)}` : ''}</span>
           </span>
-          <span class="footer-btn-group">
-            ${showCardCompat ? `<span class="pill ${compatCls}" title="${esc(compatBadgeTitle)}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
-            <span class="pill ${romanceRels.has(relOf(c)) ? 'pill-accent' : ''}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
+          <span class="${TW.footerBtnGroup}">
+            ${showCardCompat ? `<span class="${pillClass({ tone: compatTone })}" title="${esc(compatBadgeTitle)}">${esc(ru ? 'Совместимость' : 'Compatibility')} ${compat}%</span>` : ''}
+            <span class="${pillClass({ tone: romanceRels.has(relOf(c)) ? 'accent' : '' })}">${esc(resolveText(c.relation_text || humanizeEnum(c.relation), ''))}</span>
           </span>
         </div>
         ${c.alive !== false ? `
-          <div class="kv-row small-note muted">
+          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
             <span>${esc(ru ? 'Доверие' : 'Closeness')} ${trustPct}%${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(Number(c.romance))}%` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
-            <button class="link-btn" data-open-dossier="${esc(String(personId))}" type="button">${esc(ru ? 'Досье' : 'Dossier')}</button>
+            <button class="${TW.linkBtn}" data-open-dossier="${esc(String(personId))}" type="button">${esc(ru ? 'Досье' : 'Dossier')}</button>
           </div>
-          <div class="bar-track"><div class="bar-fill accent" style="width:${trustPct}%"></div></div>
-          ${btnHTML.length ? `<div class="action-row">${btnHTML.join('')}</div>` : ''}
-        ` : `<div class="muted small-note">${esc(resolveText(c.death_cause, ru ? 'Ушёл из жизни' : 'Deceased'))}${c.death_year ? ` · ${esc(c.death_year)}` : ''}</div>`}
+          <div class="${TW.barTrack}"><div class="${barFillClass('accent')}" style="width:${trustPct}%"></div></div>
+          ${btnHTML.length ? `<div class="${TW.actionRow}">${btnHTML.join('')}</div>` : ''}
+        ` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(c.death_cause, ru ? 'Ушёл из жизни' : 'Deceased'))}${c.death_year ? ` · ${esc(c.death_year)}` : ''}</div>`}
       </div>`;
   };
 
@@ -206,47 +209,47 @@ export function renderRelationshipsDatingView(
   wrap.innerHTML = `
     ${spotlightHTML}
     <div class="card" id="social-hub-panel">
-      <div class="section-header-row">
-        <div class="sub-nav-inline">
-          <button class="filter-pill ${curFilter === 'all' ? 'active' : ''}" data-soc-filter="all" type="button">${esc(ru ? 'Все' : 'All')} (${living.length})</button>
-          <button class="filter-pill ${curFilter === 'family' ? 'active' : ''}" data-soc-filter="family" type="button">${esc(ru ? 'Семья' : 'Family')} (${familyList.length})</button>
-          <button class="filter-pill ${curFilter === 'romance' ? 'active' : ''}" data-soc-filter="romance" type="button">${esc(ru ? 'Романтика' : 'Romantic')} (${romanceList.length})</button>
-          <button class="filter-pill ${curFilter === 'friends' ? 'active' : ''}" data-soc-filter="friends" type="button">${esc(ru ? 'Друзья' : 'Friends')} (${friendsList.length})</button>
-          <button class="filter-pill ${curFilter === 'work' ? 'active' : ''}" data-soc-filter="work" type="button">${esc(ru ? 'Работа / Наставники' : 'Work / Mentors')} (${workList.length})</button>
-          ${rivalList.length ? `<button class="filter-pill ${curFilter === 'rivals' ? 'active' : ''}" data-soc-filter="rivals" type="button">${esc(ru ? 'Соперники' : 'Rivals')} (${rivalList.length})</button>` : ''}
-          ${memorialList.length ? `<button class="filter-pill ${curFilter === 'memorial' ? 'active' : ''}" data-soc-filter="memorial" type="button">${esc(ru ? 'Память' : 'Memorial')} (${memorialList.length})</button>` : ''}
+      <div class="${TW.sectionHeaderRow}">
+        <div class="${TW.subNavInline}">
+          <button class="${cx(TW.filterPill, curFilter === 'all' && 'active')}" data-soc-filter="all" type="button">${esc(ru ? 'Все' : 'All')} (${living.length})</button>
+          <button class="${cx(TW.filterPill, curFilter === 'family' && 'active')}" data-soc-filter="family" type="button">${esc(ru ? 'Семья' : 'Family')} (${familyList.length})</button>
+          <button class="${cx(TW.filterPill, curFilter === 'romance' && 'active')}" data-soc-filter="romance" type="button">${esc(ru ? 'Романтика' : 'Romantic')} (${romanceList.length})</button>
+          <button class="${cx(TW.filterPill, curFilter === 'friends' && 'active')}" data-soc-filter="friends" type="button">${esc(ru ? 'Друзья' : 'Friends')} (${friendsList.length})</button>
+          <button class="${cx(TW.filterPill, curFilter === 'work' && 'active')}" data-soc-filter="work" type="button">${esc(ru ? 'Работа / Наставники' : 'Work / Mentors')} (${workList.length})</button>
+          ${rivalList.length ? `<button class="${cx(TW.filterPill, curFilter === 'rivals' && 'active')}" data-soc-filter="rivals" type="button">${esc(ru ? 'Соперники' : 'Rivals')} (${rivalList.length})</button>` : ''}
+          ${memorialList.length ? `<button class="${cx(TW.filterPill, curFilter === 'memorial' && 'active')}" data-soc-filter="memorial" type="button">${esc(ru ? 'Память' : 'Memorial')} (${memorialList.length})</button>` : ''}
         </div>
-        <div class="footer-btn-group">
-          <input id="social-contact-search" class="text-input u-mw-180" data-filter-control="true" type="search" value="${esc(state.socialSearch || '')}" placeholder="${esc(ru ? 'Поиск контакта…' : 'Search contact…')}">
-          <select id="social-sort-sel" class="compact-select" data-filter-control="true" aria-label="${esc(ru ? 'Сортировка' : 'Sort contacts')}">
+        <div class="${TW.footerBtnGroup}">
+          <input id="social-contact-search" class="${cx(TW.textInput, TW.uMw180)}" data-filter-control="true" type="search" value="${esc(state.socialSearch || '')}" placeholder="${esc(ru ? 'Поиск контакта…' : 'Search contact…')}">
+          <select id="social-sort-sel" class="${TW.compactSelect}" data-filter-control="true" aria-label="${esc(ru ? 'Сортировка' : 'Sort contacts')}">
             <option value="closeness" ${curSort === 'closeness' ? 'selected' : ''}>${esc(ru ? 'По близости' : 'Sort: Closeness')}</option>
             <option value="compatibility" ${curSort === 'compatibility' ? 'selected' : ''}>${esc(ru ? 'По совместимости' : 'Sort: Compatibility')}</option>
             <option value="age" ${curSort === 'age' ? 'selected' : ''}>${esc(ru ? 'По возрасту' : 'Sort: Age')}</option>
           </select>
         </div>
       </div>
-      <div class="card-grid-2">
+      <div class="${TW.cardGrid2}">
         ${filtered.map(renderContactCard).join('') || emptyState({ iconId: 'i-users', title: ru ? 'Контактов не найдено' : 'No contacts in this category yet' })}
       </div>
     </div>
 
     ${isAdult ? `
     <div class="card" id="social-circles-priority-panel">
-      <div class="section-header-row">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <strong class="card-title">${esc(ru ? 'Приоритет социальных кругов' : 'Social Circle Priority')}</strong>
-          <div class="muted small-note">${esc(ru ? 'Определяет, на какой круг направляется основное время и нагрузка в месяц.' : 'Anchor your monthly social bandwidth. Adjusts Load, bond decay, and networking odds.')}</div>
+          <strong class="${TW.cardTitle}">${esc(ru ? 'Приоритет социальных кругов' : 'Social Circle Priority')}</strong>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Определяет, на какой круг направляется основное время и нагрузка в месяц.' : 'Anchor your monthly social bandwidth. Adjusts Load, bond decay, and networking odds.')}</div>
         </div>
       </div>
-      <div class="card-grid-4">
+      <div class="${TW.cardGrid4}">
         ${circleCards.map((cc) => {
           const isHigh = (circlePriorities[cc.key] || 'norm') === 'high';
           return `
-          <button class="priority-select-card ${isHigh ? 'active' : ''}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
-            <div class="kv-row"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="pill pos">${icon('check', 'ico-xs')}</span>` : `<span class="pill">${esc(locPrio(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
-            <div class="small-note num muted">${esc(cc.bw)}</div>
-            <div class="small-note pos">${esc(cc.decay)}</div>
-            <div class="small-note muted">${esc(cc.net)}</div>
+          <button class="${cx(TW.prioritySelectCard, isHigh && 'active')}" data-circle-prio="${cc.key}" data-circle-next="${isHigh ? 'norm' : 'high'}" type="button">
+            <div class="${TW.kvRow}"><strong>${esc(cc.name)}</strong>${isHigh ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)}</span>` : `<span class="${pillClass()}">${esc(locPrio(circlePriorities[cc.key] || 'norm'))}</span>`}</div>
+            <div class="${cx(TW.smallNote, TW.num, TW.muted)}">${esc(cc.bw)}</div>
+            <div class="${cx(TW.smallNote, TW.pos)}">${esc(cc.decay)}</div>
+            <div class="${cx(TW.smallNote, TW.muted)}">${esc(cc.net)}</div>
           </button>`;
         }).join('')}
       </div>

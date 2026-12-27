@@ -21,6 +21,7 @@ import {
   openCareerToolsModal,
 } from '../../../internal/webui/src/render_center.js';
 import { hydrateMockState, mountDOMStory, ensureStoryDialogShell, money, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface LifeWorkspaceArgs {
   lifeSub: string;
@@ -177,7 +178,7 @@ export const LifeWorkspaceTabs: StoryObj<LifeWorkspaceArgs> = {
 
     const html = `
       <div class="sb-stack">
-        <div class="sub-nav">
+        <div class="${TW.subNav}">
           ${['profile', 'career', 'education', 'health', 'lifestyle', 'housing', 'benchmarks']
             .map((s) => `<button class="sub-btn${s === lifeSub ? ' active' : ''}" data-life-sub="${s}" type="button">${s}</button>`)
             .join('')}
@@ -229,7 +230,7 @@ export const LifeModalLaunchers: StoryObj<LifeWorkspaceArgs> = {
     root.innerHTML = `
       <div class="sb-section-label">${ru ? 'Интерактивный запуск модалов вкладки «Жизнь»' : 'Interactive Life Modal Launchers'}</div>
       <div class="sb-row">
-        ${launchers.map(([k, l]) => `<button class="cmd-btn" data-launch-life-modal="${k}" type="button">${l}</button>`).join('')}
+        ${launchers.map(([k, l]) => `<button class="${btnClass()}" data-launch-life-modal="${k}" type="button">${l}</button>`).join('')}
       </div>`;
 
     root.querySelectorAll<HTMLElement>('[data-launch-life-modal]').forEach((btn) => {

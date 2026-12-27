@@ -2,6 +2,7 @@ import { $, showToast, state } from '../state.js';
 import { esc, formatAge } from '../format.js';
 import { localizeCountryISO } from '../i18n_ui.js';
 import { buildShareableLifeCardSVG } from '../render_viz.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/death_modal.ts
 function isDesktopSaveConfirmed(res) {
 	if (!res) return false;
@@ -37,7 +38,7 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
 	const ov = state.bundle && state.bundle.overview || {};
 	const eligibleHeirs = (summary && Array.isArray(summary.items) ? summary.items : []).filter((h) => Boolean(h.eligible));
 	const cardSVG = buildShareableLifeCardSVG(summary, ov, state.lang);
-	const heirBtns = eligibleHeirs.map((h, idx) => `<button class="cmd-btn${idx === 0 ? ' cmd-primary' : ''}" data-heir-id="${esc(h.entity_id)}" type="button">${esc(ru ? 'Продолжить за' : 'Continue as')} ${esc(h.name)} · ${esc(h.relation)} · ${esc(formatAge(h.age_years, state.lang))}</button>`).join('');
+	const heirBtns = eligibleHeirs.map((h, idx) => `<button class="${btnClass({ variant: idx === 0 ? 'primary' : 'secondary' })}" data-heir-id="${esc(h.entity_id)}" type="button">${esc(ru ? 'Продолжить за' : 'Continue as')} ${esc(h.name)} · ${esc(h.relation)} · ${esc(formatAge(h.age_years, state.lang))}</button>`).join('');
 	const refMeta = refl && refl.meta || {};
 	const refItems = refl && Array.isArray(refl.items) ? refl.items : [];
 	const refAlbum = Array.isArray(refMeta.album) ? refMeta.album : [];
@@ -52,79 +53,79 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolv
 	const isNumericCell = (val) => /^[+\-−]?\d[\d.,\s/%a-zA-Zа-яА-ЯёЁ]*$/.test(String(val || '').trim()) && /\d/.test(String(val || '')) && !/[а-яА-ЯёЁa-zA-Z]{4,}/.test(String(val || ''));
 	if (refItems.length > 0 || farewells.length > 0) {
 		const refRows = refItems.map((m) => `<tr>
-      <td class="bold">${esc(m.label)}</td>
-      <td class="${isNumericCell(m.actor_value) ? 'num' : ''}">${esc(m.actor_value)}</td>
-      <td class="${isNumericCell(m.benchmark_text) ? 'num' : ''}">${esc(m.benchmark_text)}</td>
-      <td class="${isNumericCell(m.delta_text) ? 'num ' : ''}accent">${esc(m.delta_text)}</td>
-      <td class="muted">${esc(m.source_note)}</td>
+      <td class="${TW.bold}">${esc(m.label)}</td>
+      <td class="${isNumericCell(m.actor_value) ? TW.num : ''}">${esc(m.actor_value)}</td>
+      <td class="${isNumericCell(m.benchmark_text) ? TW.num : ''}">${esc(m.benchmark_text)}</td>
+      <td class="${cx(isNumericCell(m.delta_text) && TW.num, TW.accent)}">${esc(m.delta_text)}</td>
+      <td class="${TW.muted}">${esc(m.source_note)}</td>
     </tr>`).join('');
-		const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} · ${esc(formatAge(a.age_years, state.lang))}${a.detail ? ' · ' + esc(a.detail) : ''}</span>`).join(' ');
-		const peersHTML = cohortPeers.length ? `<div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}</div>
+		const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="${pillClass({ tone: a.echoed ? 'pos' : '' })}">${esc(a.title)} · ${esc(formatAge(a.age_years, state.lang))}${a.detail ? ' · ' + esc(a.detail) : ''}</span>`).join(' ');
+		const peersHTML = cohortPeers.length ? `<div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}</div>
           ${cohortPeers.map((p) => {
 			const pCountry = p.country_iso3 ? localizeCountryISO(String(p.country_iso3), '', state.lang) : '';
-			return `<div class="small-note"><strong>${esc(p.name)}</strong>${pCountry ? ` · <span class="muted">${esc(pCountry)}</span>` : ''} — ${esc(p.summary_text || '')}</div>`;
+			return `<div class="${TW.smallNote}"><strong>${esc(p.name)}</strong>${pCountry ? ` · <span class="${TW.muted}">${esc(pCountry)}</span>` : ''} — ${esc(p.summary_text || '')}</div>`;
 		}).join('')}
         </div>` : '';
-		const ngosHTML = ngos.length ? `<div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Мир этой жизни · офлайн-справочник' : 'The World This Life Met · Offline Directory')}</div>
-          ${ngos.map((n) => `<div class="muted small-note"><strong>${esc(n.name)}</strong> · ${esc(n.domain_hint)} — ${esc(n.focus_text || '')}</div>`).join('')}
+		const ngosHTML = ngos.length ? `<div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Мир этой жизни · офлайн-справочник' : 'The World This Life Met · Offline Directory')}</div>
+          ${ngos.map((n) => `<div class="${cx(TW.muted, TW.smallNote)}"><strong>${esc(n.name)}</strong> · ${esc(n.domain_hint)} — ${esc(n.focus_text || '')}</div>`).join('')}
         </div>` : '';
 		const epilogueHTML = `
-      <div class="form-stack divider-top">
-        ${refMeta.custom_epitaph ? `<div class="sub-card small-note"><em>“${esc(refMeta.custom_epitaph)}”</em></div>` : ''}
-        ${farewells.length ? `<div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Прощальные слова' : 'Farewells')}</div>
-          ${farewells.map((f) => `<div class="small-note">${esc(f)}</div>`).join('')}
+      <div class="${cx(TW.formStack, TW.dividerTop)}">
+        ${refMeta.custom_epitaph ? `<div class="${cx(TW.subCard, TW.smallNote)}"><em>“${esc(refMeta.custom_epitaph)}”</em></div>` : ''}
+        ${farewells.length ? `<div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Прощальные слова' : 'Farewells')}</div>
+          ${farewells.map((f) => `<div class="${TW.smallNote}">${esc(f)}</div>`).join('')}
         </div>` : ''}
-        ${unachieved.length ? `<div class="form-stack">
-          <div class="section-title">${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}</div>
-          <div class="action-row">${unachieved.map((u) => `<span class="pill pill-subtle">${esc(u)}</span>`).join('')}</div>
+        ${unachieved.length ? `<div class="${TW.formStack}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}</div>
+          <div class="${TW.actionRow}">${unachieved.map((u) => `<span class="${pillClass({ tone: 'subtle' })}">${esc(u)}</span>`).join('')}</div>
         </div>` : ''}
-        ${estranged.length ? `<div class="sub-card small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
-        ${trivia.length ? `<div class="kpi-strip">${trivia.map((q) => `<div class="kpi-box"><div class="kpi-lbl">${esc(q.label)}</div><div class="kpi-val">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
+        ${estranged.length ? `<div class="${cx(TW.subCard, TW.smallNote, TW.warn)}"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
+        ${trivia.length ? `<div class="${TW.kpiStrip}">${trivia.map((q) => `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(q.label)}</div><div class="${TW.kpiVal}">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
         ${peersHTML}
         ${ngosHTML}
-        <div class="action-row divider-top">
-          <button id="btn-copy-ai-prompt" class="cmd-btn" type="button">${esc(ru ? 'Копировать промпт для внешнего ИИ' : 'Copy Prompt for External AI')}</button>
-          <button id="btn-copy-plain-summary" class="cmd-btn" type="button">${esc(ru ? 'Копировать сводку текстом' : 'Copy Plain-Text Life Summary')}</button>
+        <div class="${cx(TW.actionRow, TW.dividerTop)}">
+          <button id="btn-copy-ai-prompt" class="${btnClass()}" type="button">${esc(ru ? 'Копировать промпт для внешнего ИИ' : 'Copy Prompt for External AI')}</button>
+          <button id="btn-copy-plain-summary" class="${btnClass()}" type="button">${esc(ru ? 'Копировать сводку текстом' : 'Copy Plain-Text Life Summary')}</button>
         </div>
-        ${helplines.length ? `<div class="muted small-note divider-top">${esc(ru ? 'Кризисная поддержка · офлайн: ' : 'Crisis Support · Offline: ')}${helplines.map((h) => `${esc(h.name)} · ${esc(h.phone)} · ${esc(h.url)}`).join(' · ')}</div>` : ''}
+        ${helplines.length ? `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Кризисная поддержка · офлайн: ' : 'Crisis Support · Offline: ')}${helplines.map((h) => `${esc(h.name)} · ${esc(h.phone)} · ${esc(h.url)}`).join(' · ')}</div>` : ''}
       </div>`;
 		reflectionHTML = `
-      <div class="card form-stack" id="death-reflection-panel">
-        <div class="section-title">${esc(ru ? 'Офлайн-рефлексия и эпилог' : 'Offline Birth-Cohort Reflection & Death Epilogue')}</div>
-        <div class="muted small-note">${esc(refMeta.summary_note || '')}</div>
-        ${refRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th>${esc(ru ? 'Итог' : 'Life')}</th><th>${esc(ru ? 'Ориентир' : 'Cohort')}</th><th>Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
-        ${albumChips ? `<div class="action-row">${albumChips}</div>` : ''}
+      <div class="${cx(TW.card, TW.formStack)}" id="death-reflection-panel">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Офлайн-рефлексия и эпилог' : 'Offline Birth-Cohort Reflection & Death Epilogue')}</div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(refMeta.summary_note || '')}</div>
+        ${refRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th>${esc(ru ? 'Итог' : 'Life')}</th><th>${esc(ru ? 'Ориентир' : 'Cohort')}</th><th>Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
+        ${albumChips ? `<div class="${TW.actionRow}">${albumChips}</div>` : ''}
         ${epilogueHTML}
-        <div class="muted small-note">${esc(refMeta.offline_privacy_footnote || '')}</div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(refMeta.offline_privacy_footnote || '')}</div>
       </div>`;
 	}
 	const deathFootHTML = `
-    <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Питомцы' : 'Pet Custody')}</span>
-      <select id="death-pet-custody" class="compact-select">
+    <label class="${TW.fieldLabelInline}" for="death-pet-custody"><span>${esc(ru ? 'Питомцы' : 'Pet Custody')}</span>
+      <select id="death-pet-custody" class="${TW.compactSelect}">
         <option value="transfer_to_heir">${esc(ru ? 'Наследнику' : 'Transfer to Heir')}</option>
         <option value="rehome_shelter">${esc(ru ? 'В приют' : 'Rehome / Shelter')}</option>
         <option value="keep_with_retiree">${esc(ru ? 'Оставить в семье' : 'Keep with Retiree')}</option>
       </select>
     </label>
-    <div class="footer-btn-group">
-      <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
-      <button id="btn-death-evolved-world" class="cmd-btn${eligibleHeirs.length ? '' : ' cmd-primary'}" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
+    <div class="${TW.footerBtnGroup}">
+      <button id="btn-death-newlife" class="${btnClass()}" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+      <button id="btn-death-evolved-world" class="${btnClass({ variant: eligibleHeirs.length ? 'secondary' : 'primary' })}" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
       ${heirBtns}
     </div>`;
 	body.innerHTML = `
-    <div class="form-stack">
-      <div class="life-card-preview">${cardSVG}</div>
-      <div class="action-row">
-        <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
-        <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
-        <button id="btn-death-pdf-album" class="cmd-btn" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
+    <div class="${TW.formStack}">
+      <div class="${TW.lifeCardPreview}">${cardSVG}</div>
+      <div class="${TW.actionRow}">
+        <button id="btn-lifecard-svg" class="${btnClass()}" type="button">${esc(ru ? 'Скачать векторную карточку' : 'Download Vector Card')}</button>
+        <button id="btn-lifecard-png" class="${btnClass()}" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
+        <button id="btn-death-pdf-album" class="${btnClass()}" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
       </div>
       ${reflectionHTML}
-      ${!eligibleHeirs.length ? `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>` : ''}
-      ${foot ? '' : `<div class="card form-stack">${deathFootHTML}</div>`}
+      ${!eligibleHeirs.length ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>` : ''}
+      ${foot ? '' : `<div class="${cx(TW.card, TW.formStack)}">${deathFootHTML}</div>`}
     </div>`;
 	if (foot) foot.innerHTML = deathFootHTML;
 	const footScope = foot || body;

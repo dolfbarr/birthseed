@@ -2,14 +2,15 @@ import { state } from '../state.js';
 import { esc, formatBlocks, formatMoney } from '../format.js';
 import { humanizeEnum, icon, t } from '../i18n_ui.js';
 import { emptyState, lockedAction, resolveText, submitModalCommand } from '../ui_kit.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { POPULAR_HOBBIES, RHYTHM_SLOT_COLORS, ensureDialogHost } from './profile_shared.js';
 // internal/webui/src/panels/profile_lifestyle_modals.ts
 export function buildVisualRhythmBlocks(arr, slotLabels) {
 	const out = [];
 	arr.forEach((cnt, idx) => {
-		for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) if (out.length < 40) out.push(`<div class="rhythm-cell" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}" title="${esc(resolveText(slotLabels[idx], ''))}"></div>`);
+		for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) if (out.length < 40) out.push(`<div class="${TW.rhythmCell}" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}" title="${esc(resolveText(slotLabels[idx], ''))}"></div>`);
 	});
-	while (out.length < 40) out.push('<div class="rhythm-cell rhythm-cell-empty"></div>');
+	while (out.length < 40) out.push(`<div class="${TW.rhythmCellEmpty}"></div>`);
 	return out.join('');
 }
 export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
@@ -44,36 +45,36 @@ export function openLifeRhythmModal(ar, onApply, lang = state.lang) {
 	const loadWord = ru ? 'Нагрузка' : 'Load';
 	const curSum = blocks.reduce((a, b) => a + b, 0);
 	body.innerHTML = `
-    <div class="section-header-row">
-      <span class="muted small-note">${esc(ru ? 'Распределите ровно 40 блоков (1 блок ≈ 2 часа в неделю).' : 'Allocate exactly 40 blocks (1 block ≈ 2 hours/week).')}</span>
-      <span class="pill pill-accent" id="rhythm-modal-total-pill">${curSum}/40 · ${esc(loadWord)} ${esc(meta.rhythm_bw || 14)}</span>
+    <div class="${TW.sectionHeaderRow}">
+      <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Распределите ровно 40 блоков (1 блок ≈ 2 часа в неделю).' : 'Allocate exactly 40 blocks (1 block ≈ 2 hours/week).')}</span>
+      <span class="${pillClass({ tone: 'accent' })}" id="rhythm-modal-total-pill">${curSum}/40 · ${esc(loadWord)} ${esc(meta.rhythm_bw || 14)}</span>
     </div>
-    <div class="rhythm-40-strip" id="rhythm-modal-40-strip" aria-hidden="true">${buildVisualRhythmBlocks(blocks, slotLabels)}</div>
-    <div class="sub-card form-stack">
-      <div class="kpi-lbl">${esc(ru ? 'Готовые пресеты' : 'Quick Presets')}</div>
-      <div class="action-row">
+    <div class="${TW.rhythm40Strip}" id="rhythm-modal-40-strip" aria-hidden="true">${buildVisualRhythmBlocks(blocks, slotLabels)}</div>
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.kpiLbl}">${esc(ru ? 'Готовые пресеты' : 'Quick Presets')}</div>
+      <div class="${TW.actionRow}">
         ${[
 		'grind_career',
 		'upskill',
 		'network',
 		'scout_deals',
 		'recover'
-	].map((pf) => `<button class="cmd-btn" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
-        ${meta.custom_rhythm_active ? `<button class="cmd-btn" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Default Focus')}</button>` : ''}
+	].map((pf) => `<button class="${btnClass({ card: true })}" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
+        ${meta.custom_rhythm_active ? `<button class="${btnClass({ card: true })}" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Default Focus')}</button>` : ''}
       </div>
     </div>
-    <div class="rhythm-grid">
+    <div class="${TW.rhythmGrid}">
       ${blocks.map((val, idx) => `
-        <label class="rhythm-row">
-          <span class="small-note"><i class="leg-dot u-dot-mr" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
-          <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
-          <span class="num bold" data-rhythm-val="${idx}">${val}</span>
+        <label class="${TW.rhythmRow}">
+          <span class="${TW.smallNote}"><i class="${cx(TW.legDot, TW.uDotMr)}" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
+          <input class="w-full" type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
+          <span class="${cx(TW.num, TW.bold)}" data-rhythm-val="${idx}">${val}</span>
         </label>`).join('')}
     </div>
-    <div id="rhythm-modal-budget-hint" class="muted small-note"></div>
-    <div class="modal-btn-row modal-btn-end divider-top">
-      <button class="cmd-btn" data-close="dlg-life-rhythm" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-apply-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить ритм' : 'Apply Weekly Rhythm')}</button>
+    <div id="rhythm-modal-budget-hint" class="${cx(TW.muted, TW.smallNote)}"></div>
+    <div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="dlg-life-rhythm" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-apply-rhythm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить ритм' : 'Apply Weekly Rhythm')}</button>
     </div>`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const syncRhythmSum = () => {
@@ -126,31 +127,35 @@ export function openLivingStandardModal(_idMeta, opts, onApply, lang = state.lan
 	if (!host) return;
 	const { dlg, body } = host;
 	const loadWord = ru ? 'Нагрузка' : 'Load';
+	const list = Array.isArray(opts) ? opts : [];
 	body.innerHTML = `
-    <div id="living-std-error" class="modal-inline-error hidden" role="alert"></div>
-    <div class="card-grid-3">
-      ${(Array.isArray(opts) ? opts : []).map((o) => {
+    <div id="living-std-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <div class="${TW.cardGrid3}">
+      ${list.map((o) => {
 		const tierId = String(o.tier || o.id || '');
 		const isCurrent = Boolean(o.current || o.active);
 		const unaffordable = Boolean(o.unaffordable) && tierId !== 'frugal';
 		const cleanCue = `${o.health_cue || ''} ${o.rep_cue || ''}`.replace(/^0\s+/g, '').trim();
 		const costStr = typeof o.monthly_cost === 'object' && o.monthly_cost !== null ? formatMoney(o.monthly_cost) : resolveText(o.monthly_cost || o.cost_text, '');
 		const stressDelta = Number(o.stress_delta || 0);
-		const actionBtn = isCurrent ? `<button class="cmd-btn active-toggle" disabled type="button">${esc(ru ? 'Активен' : 'Active')}</button>` : unaffordable ? lockedAction({
+		const actionBtn = isCurrent ? `<button class="${btnClass({
+			activeToggle: true,
+			card: true
+		})}" disabled type="button">${esc(ru ? 'Активен' : 'Active')}</button>` : unaffordable ? lockedAction({
 			label: ru ? 'Недостаточно средств' : 'Insufficient funds',
 			reason: ru ? 'Недостаточно наличных для этого уровня жизни' : 'Insufficient cash for this living standard'
-		}) : `<button class="cmd-btn" data-set-lifestyle="${esc(tierId)}" type="button">${esc(ru ? 'Выбрать' : 'Select')}</button>`;
+		}) : `<button class="${btnClass({ card: true })}" data-set-lifestyle="${esc(tierId)}" type="button">${esc(ru ? 'Выбрать' : 'Select')}</button>`;
 		return `
-        <div class="sub-card ${isCurrent ? 'selected-card' : ''}">
-          <div class="kv-row"><strong class="${isCurrent ? 'accent' : ''}">${esc(resolveText(o.label, humanizeEnum(tierId)))}</strong><span class="pill num">${esc(costStr)}</span></div>
-          ${o.bw_cost !== void 0 ? `<div class="muted small-note">${esc(loadWord)} ${esc(o.bw_cost)} · ${esc(ru ? 'Стресс' : 'Stress')} ${stressDelta >= 0 ? '+' : ''}${stressDelta}</div>` : ''}
-          ${cleanCue ? `<div class="small-note">${esc(cleanCue)}</div>` : ''}
+        <div class="${cx(TW.subCard, isCurrent && TW.selectedCard)}">
+          <div class="${TW.kvRow}"><strong class="${isCurrent ? TW.accent : ''}">${esc(resolveText(o.label, humanizeEnum(tierId)))}</strong><span class="${pillClass({ extra: TW.num })}">${esc(costStr)}</span></div>
+          ${o.bw_cost !== void 0 ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(loadWord)} ${esc(o.bw_cost)} · ${esc(ru ? 'Стресс' : 'Stress')} ${stressDelta >= 0 ? '+' : ''}${stressDelta}</div>` : ''}
+          ${cleanCue ? `<div class="${TW.smallNote}">${esc(cleanCue)}</div>` : ''}
           ${actionBtn}
         </div>`;
 	}).join('') || emptyState({ title: ru ? 'Уровни жизни не загружены' : 'No living standards loaded' })}
     </div>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="dlg-living-standard" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
       <span></span>
     </div>`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -177,16 +182,16 @@ export function openHobbiesModal(hobbies, age, onApply, lang = state.lang) {
 	const eligible = POPULAR_HOBBIES.filter((h) => age >= (h.minAge || 6) && !activeIds.has(h.id));
 	const list = eligible.length ? eligible : POPULAR_HOBBIES;
 	body.innerHTML = `
-    <div id="hobby-modal-error" class="modal-inline-error hidden" role="alert"></div>
-    <div class="muted small-note">${esc(ru ? 'Хобби снижают ежемесячный стресс, развивают мастерство и открывают клубы и конкурсы.' : 'Hobbies lower monthly stress, build mastery, and unlock clubs and competitions.')}</div>
-    <label class="field-label" for="hobby-start-sel"><span>${esc(ru ? 'Выберите направление' : 'Choose Discipline')}</span>
-      <select id="hobby-start-sel" class="select-input">
+    <div id="hobby-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Хобби снижают ежемесячный стресс, развивают мастерство и открывают клубы и конкурсы.' : 'Hobbies lower monthly stress, build mastery, and unlock clubs and competitions.')}</div>
+    <label class="${TW.fieldLabel}" for="hobby-start-sel"><span>${esc(ru ? 'Выберите направление' : 'Choose Discipline')}</span>
+      <select id="hobby-start-sel" class="${TW.selectInput}">
         ${list.map((h) => `<option value="${esc(h.id)}">${esc(ru ? h.ru : h.en)}</option>`).join('')}
       </select>
     </label>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-start-hobby" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
+    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="dlg-hobbies" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-start-hobby" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plus', TW.icoXs)} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
     </div>`;
 	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const startBtn = body.querySelector('#btn-start-hobby');
@@ -209,9 +214,9 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
 	const { dlg, body } = host;
 	if (!isManage) {
 		body.innerHTML = `
-      <div id="pets-modal-error" class="modal-inline-error hidden" role="alert"></div>
-      <label class="field-label" for="pet-species-sel"><span>${esc(ru ? 'Вид питомца' : 'Species')}</span>
-        <select id="pet-species-sel" class="select-input">
+      <div id="pets-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <label class="${TW.fieldLabel}" for="pet-species-sel"><span>${esc(ru ? 'Вид питомца' : 'Species')}</span>
+        <select id="pet-species-sel" class="${TW.selectInput}">
           <option value="dog">${esc(ru ? 'Собака' : 'Dog')}</option>
           <option value="cat">${esc(ru ? 'Кошка' : 'Cat')}</option>
           <option value="bird">${esc(ru ? 'Птица' : 'Bird')}</option>
@@ -219,15 +224,15 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
           <option value="horse">${esc(ru ? 'Лошадь' : 'Horse')}</option>
         </select>
       </label>
-      <label class="field-label" for="pet-origin-sel"><span>${esc(ru ? 'Откуда взять' : 'Origin')}</span>
-        <select id="pet-origin-sel" class="select-input">
+      <label class="${TW.fieldLabel}" for="pet-origin-sel"><span>${esc(ru ? 'Откуда взять' : 'Origin')}</span>
+        <select id="pet-origin-sel" class="${TW.selectInput}">
           <option value="shelter">${esc(ru ? 'Приют' : 'Shelter')}</option>
           <option value="breeder">${esc(ru ? 'Питомник' : 'Breeder')}</option>
         </select>
       </label>
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-adopt-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
+      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+        <button class="${btnClass()}" data-close="dlg-pets" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-adopt-pet" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
       </div>`;
 		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 		const adoptBtn = body.querySelector('#btn-adopt-pet');
@@ -252,29 +257,32 @@ export function openPetsModal(mode, idMeta, onApply, lang = state.lang) {
 		const petsList = metaPets.length > 0 ? metaPets : Array.isArray(sancMeta.pets) ? sancMeta.pets : [];
 		const petIdOf = (pt) => String(pt && (pt.id || pt.ID || pt.pet_id) || '').trim();
 		const firstPetId = petsList.length ? petIdOf(petsList[0]) : '';
-		const petSelectHTML = petsList.length > 1 ? `<label class="field-label" for="pet-rename-sel"><span>${esc(ru ? 'Выберите питомца' : 'Select Pet')}</span>
-          <select id="pet-rename-sel" class="select-input">
+		const petSelectHTML = petsList.length > 1 ? `<label class="${TW.fieldLabel}" for="pet-rename-sel"><span>${esc(ru ? 'Выберите питомца' : 'Select Pet')}</span>
+          <select id="pet-rename-sel" class="${TW.selectInput}">
             ${petsList.map((pt, idx) => `<option value="${esc(petIdOf(pt))}">${esc(resolveText(pt.name || pt.custom_name || pt.species_label || pt.species, `${ru ? 'Питомец' : 'Pet'} #${idx + 1}`))}</option>`).join('')}
           </select>
         </label>` : '';
 		body.innerHTML = `
-      <div id="pets-modal-error" class="modal-inline-error hidden" role="alert"></div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Дрессировка и выставки' : 'Training & Shows')}</div>
-        <div class="action-row">
-          <button class="cmd-btn" data-train-pet="obedience" type="button">${esc(ru ? 'Дрессировка' : 'Train Obedience')}</button>
-          <button class="cmd-btn" data-train-pet="therapy_cert" type="button">${esc(ru ? 'Сертификат терапевта' : 'Therapy Cert')}</button>
-          <button class="cmd-btn" data-train-pet="enter_show" type="button">${esc(ru ? 'Выставка' : 'Enter Show')}</button>
+      <div id="pets-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Дрессировка и выставки' : 'Training & Shows')}</div>
+        <div class="${TW.actionRow}">
+          <button class="${btnClass({ card: true })}" data-train-pet="obedience" type="button">${esc(ru ? 'Дрессировка' : 'Train Obedience')}</button>
+          <button class="${btnClass({ card: true })}" data-train-pet="therapy_cert" type="button">${esc(ru ? 'Сертификат терапевта' : 'Therapy Cert')}</button>
+          <button class="${btnClass({ card: true })}" data-train-pet="enter_show" type="button">${esc(ru ? 'Выставка' : 'Enter Show')}</button>
         </div>
       </div>
-      <div class="sub-card form-stack">
+      <div class="${cx(TW.subCard, TW.formStack)}">
         ${petSelectHTML}
-        <label class="field-label" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
-          <input id="pet-rename-input" class="text-input" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
+        <label class="${TW.fieldLabel}" for="pet-rename-input"><span>${esc(ru ? 'Новая кличка питомца' : 'Rename Active Pet')}</span>
+          <input id="pet-rename-input" class="${TW.textInput}" type="text" maxlength="24" placeholder="${esc(ru ? 'Введите кличку…' : 'Enter new name…')}">
         </label>
-        <div class="modal-btn-row modal-footer-inline">
-          <button class="cmd-btn" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-          <button id="btn-rename-pet" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
+        <div class="${cx(TW.modalBtnRow, TW.modalFooterInline)}">
+          <button class="${btnClass({ card: true })}" data-close="dlg-pets" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+          <button id="btn-rename-pet" class="${btnClass({
+			variant: 'primary',
+			card: true
+		})}" type="button">${esc(ru ? 'Переименовать' : 'Rename')}</button>
         </div>
       </div>`;
 		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));

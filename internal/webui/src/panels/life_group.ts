@@ -13,6 +13,7 @@ import {
   gatedActionButton,
   confirmDialog,
 } from '../ui_kit.js';
+import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import {
   buildAvailabilityMap,
   localizePropertyClass,
@@ -76,16 +77,16 @@ export function renderLifeGroup(
     const benchRows = (Array.isArray(data.rows) ? data.rows : []) as PanelRecord[];
     const rows = benchRows.map((r) => `
       <tr>
-        <td class="bold">${esc(r.label)}</td>
-        <td class="num">${esc(r.value_text)}</td>
-        <td class="num">P${Math.round(Number(r.cohort_pct || 0))}</td>
-        <td class="num">P${Math.round(Number(r.country_pct || 0))}</td>
-        <td class="num">P${Math.round(Number(r.global_pct || 0))}</td>
-        <td class="accent">${esc(r.summary_label || '')}</td>
+        <td class="${TW.bold}">${esc(r.label)}</td>
+        <td class="${TW.num}">${esc(r.value_text)}</td>
+        <td class="${TW.num}">P${Math.round(Number(r.cohort_pct || 0))}</td>
+        <td class="${TW.num}">P${Math.round(Number(r.country_pct || 0))}</td>
+        <td class="${TW.num}">P${Math.round(Number(r.global_pct || 0))}</td>
+        <td class="${TW.accent}">${esc(r.summary_label || '')}</td>
       </tr>`).join('');
     const survSVG = buildGompertzSurvivalSVG(views.survival_curve, state.lang);
-    el.innerHTML = `<div class="muted small-note">${esc(ru ? 'Сравнение со сверстниками' : 'Benchmarks')} · ${esc(resolveCountryName(data.country_iso3))} · ${esc(formatAge((data.age_years as number | string | null | undefined) || 0, state.lang))}</div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Значение' : 'Value')}</th><th class="num">${esc(ru ? 'Сверстники' : 'Cohort')}</th><th class="num">${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Мир' : 'Global')}</th><th>${esc(ru ? 'Уровень' : 'Standing')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Сравнение со сверстниками' : 'Benchmarks')} · ${esc(resolveCountryName(data.country_iso3))} · ${esc(formatAge((data.age_years as number | string | null | undefined) || 0, state.lang))}</div>
+      <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="${TW.num}">${esc(ru ? 'Значение' : 'Value')}</th><th class="${TW.num}">${esc(ru ? 'Сверстники' : 'Cohort')}</th><th class="${TW.num}">${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Мир' : 'Global')}</th><th>${esc(ru ? 'Уровень' : 'Standing')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${survSVG}`;
     return;
   }
@@ -122,7 +123,7 @@ export function renderLifeGroup(
   const isOwnedHousing = meta.mode_id === 'owned';
   let housingCostLbl = ru ? 'Аренда / мес.' : 'Monthly Rent';
   let housingCostVal = String(meta.current_rent_text || '—');
-  let housingCostCls = 'warn';
+  let housingCostCls: string = TW.warn;
   if (isOwnedHousing) {
     housingCostLbl = ru ? 'Ипотека / мес.' : 'Mortgage / mo';
     const nonZeroMortgages: PanelRecord[] = [];
@@ -151,10 +152,10 @@ export function renderLifeGroup(
       housingCostVal = nonZeroMortgages.length === 1 && (sampleMp.formatted || (sampleDisp && sampleDisp.formatted))
         ? formatMoney(sampleMp as MoneyLike)
         : formatBigIntMinor(mortSumMinor, sampleMp as MoneyLike, useDisp).replace(/^\+/, '');
-      housingCostCls = 'warn';
+      housingCostCls = TW.warn;
     } else {
       housingCostVal = ru ? 'Выплачена' : 'Paid off';
-      housingCostCls = 'pos';
+      housingCostCls = TW.pos;
     }
   }
 
@@ -174,17 +175,17 @@ export function renderLifeGroup(
     return `
       <tr>
         <td>${esc(localizePropertyClass(i.property_class, ru))}</td>
-        <td class="bold">${esc(i.name || i.label)}</td>
+        <td class="${TW.bold}">${esc(i.name || i.label)}</td>
         <td>${esc(i.city || '—')} · ${esc(i.use_mode || '—')} · ${Math.round(Number(i.condition || 100))}%</td>
-        <td class="num">${esc(i.value_text || '—')}</td>
-        <td class="num">${esc(i.loan_text || '—')}</td>
+        <td class="${TW.num}">${esc(i.value_text || '—')}</td>
+        <td class="${TW.num}">${esc(i.loan_text || '—')}</td>
         <td>
-          <div class="action-row">
-            <button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" data-prop-primary="${i.is_primary ? '1' : '0'}" data-prop-agency="${i.managed_by_agency ? '1' : '0'}" type="button">${esc(i.is_primary ? (ru ? 'Сдать в аренду' : 'List as Rental') : (ru ? 'Сделать основным' : 'Set Primary'))}</button>
-            ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="set_property_rent" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда +10%' : 'Set Rent 1.1x')}</button>` : ''}
-            <button class="cmd-btn" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
-            <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" data-prop-reno-lvl="${curRenoLvl}" ${maxRenoReached ? 'disabled' : ''} type="button">${esc(maxRenoReached ? (ru ? 'Макс. ремонт' : 'Max Renovated') : (ru ? `Реновация (ур. ${nextRenoLvl})` : `Renovate (L${nextRenoLvl})`))}</button>
-            <button class="cmd-btn cmd-danger" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
+          <div class="${TW.actionRow}">
+            <button class="${btnClass({ card: true })}" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" data-prop-primary="${i.is_primary ? '1' : '0'}" data-prop-agency="${i.managed_by_agency ? '1' : '0'}" type="button">${esc(i.is_primary ? (ru ? 'Сдать в аренду' : 'List as Rental') : (ru ? 'Сделать основным' : 'Set Primary'))}</button>
+            ${!i.is_primary ? `<button class="${btnClass({ card: true })}" data-prop-act="set_property_rent" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда +10%' : 'Set Rent 1.1x')}</button>` : ''}
+            <button class="${btnClass({ card: true })}" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
+            <button class="${btnClass({ card: true })}" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" data-prop-reno-lvl="${curRenoLvl}" ${maxRenoReached ? 'disabled' : ''} type="button">${esc(maxRenoReached ? (ru ? 'Макс. ремонт' : 'Max Renovated') : (ru ? `Реновация (ур. ${nextRenoLvl})` : `Renovate (L${nextRenoLvl})`))}</button>
+            <button class="${btnClass({ variant: 'danger', card: true })}" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
       </tr>`;
@@ -200,32 +201,32 @@ export function renderLifeGroup(
   const leaseLockMonths = Number(meta.lease_lock_months || 0);
   const leaseSwitcherHTML = age >= 18 ? `
     <div class="card" id="housing-lease-switcher">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Аренда, транспорт и социальная поддержка' : 'Lease, Commute & Safety Net')}</strong>
-        ${leaseLockMonths > 0 ? `<span class="pill warn">${esc(ru ? `Договор ещё ${leaseLockMonths} мес.` : `Lease lock ${leaseLockMonths}m`)}${meta.early_break_fee_text ? ` · ${esc(meta.early_break_fee_text)}` : ''}</span>` : ''}
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(ru ? 'Аренда, транспорт и социальная поддержка' : 'Lease, Commute & Safety Net')}</strong>
+        ${leaseLockMonths > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? `Договор ещё ${leaseLockMonths} мес.` : `Lease lock ${leaseLockMonths}m`)}${meta.early_break_fee_text ? ` · ${esc(meta.early_break_fee_text)}` : ''}</span>` : ''}
       </div>
-      <div class="action-row">
-        ${meta.has_living_local_parent ? `<button class="cmd-btn ${meta.mode_id === 'parents' ? 'active-toggle' : ''}" data-lease-mode="parents" data-lease-tier="" ${meta.mode_id === 'parents' ? 'disabled' : ''} type="button">${esc(ru ? 'Жить с родителями' : 'Live with Parents')}</button>` : ''}
-        <button class="cmd-btn ${meta.mode_id === 'roommates' ? 'active-toggle' : ''}" data-lease-mode="roommates" data-lease-tier="studio" ${meta.mode_id === 'roommates' ? 'disabled' : ''} type="button">${esc(ru ? 'Снять комнату / соседи' : 'Roommates')}</button>
-        ${meta.can_family_shelter ? `<button class="cmd-btn" data-housing-cmd="request_family_shelter" type="button">${esc(ru ? 'Приют у родных' : 'Request Family Shelter')}</button>` : ''}
+      <div class="${TW.actionRow}">
+        ${meta.has_living_local_parent ? `<button class="${btnClass({ activeToggle: meta.mode_id === 'parents' })}" data-lease-mode="parents" data-lease-tier="" ${meta.mode_id === 'parents' ? 'disabled' : ''} type="button">${esc(ru ? 'Жить с родителями' : 'Live with Parents')}</button>` : ''}
+        <button class="${btnClass({ activeToggle: meta.mode_id === 'roommates' })}" data-lease-mode="roommates" data-lease-tier="studio" ${meta.mode_id === 'roommates' ? 'disabled' : ''} type="button">${esc(ru ? 'Снять комнату / соседи' : 'Roommates')}</button>
+        ${meta.can_family_shelter ? `<button class="${btnClass()}" data-housing-cmd="request_family_shelter" type="button">${esc(ru ? 'Приют у родных' : 'Request Family Shelter')}</button>` : ''}
         ${meta.can_apply_basic_aid ? gatedActionButton({ cmd: 'apply_welfare', label: ru ? 'Социальная помощь' : 'Apply Basic Aid', availabilityMap: availMapH, attrs: 'data-housing-cmd="apply_welfare"' }) : ''}
         ${gatedActionButton({ cmd: 'apply_welfare', label: ru ? 'Пособие по безработице' : 'Unemployment Aid', availabilityMap: availMapH, attrs: 'data-housing-cmd="apply_unemployment"' })}
         ${gatedActionButton({ cmd: 'day_labor', label: ru ? 'Подённая работа' : 'Day Labor', availabilityMap: availMapH, attrs: 'data-housing-cmd="day_labor"' })}
         ${(meta.mode_id === 'homeless' || meta.can_enter_shelter) ? gatedActionButton({ cmd: 'enter_shelter', label: ru ? 'Муниципальный приют' : 'Enter Shelter', availabilityMap: availMapH, attrs: 'data-housing-cmd="enter_shelter"' }) : ''}
       </div>
-      <div class="kv-row divider-top">
-        <span class="small-note">${esc(ru ? 'Способ дороги на работу' : 'Commute Mode')}: <strong>${esc(commuteLabels[curCommute] || humanizeEnum(curCommute))}</strong></span>
-        <button id="btn-open-commute-modal" class="cmd-btn" type="button">${esc(ru ? 'Изменить дорогу' : 'Change Commute')}</button>
+      <div class="${cx(TW.kvRow, TW.dividerTop)}">
+        <span class="${TW.smallNote}">${esc(ru ? 'Способ дороги на работу' : 'Commute Mode')}: <strong>${esc(commuteLabels[curCommute] || humanizeEnum(curCommute))}</strong></span>
+        <button id="btn-open-commute-modal" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Изменить дорогу' : 'Change Commute')}</button>
       </div>
       ${rentOpts.length ? `
-      <div class="card-grid-3 divider-top">
+      <div class="${cx(TW.cardGrid3, TW.dividerTop)}">
         ${rentOpts.map((ro) => {
           const isCur = meta.mode_id === 'rent' && meta.tier_id === ro.tier;
           return `
-            <div class="sub-card ${isCur ? 'selected-card' : ''}">
-              <div class="kv-row"><strong>${esc(ro.label)}</strong><span class="num bold">${esc(ro.monthly_rent_text)}</span></div>
-              <div class="muted small-note">${esc(formatFloorArea(ro.area_sqm || 0))} · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
-              <button class="cmd-btn ${isCur ? 'active-toggle' : ''}" data-lease-mode="rent" data-lease-tier="${esc(ro.tier)}" ${isCur ? 'disabled' : ''} type="button">${isCur ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Арендовать' : 'Sign Lease')}</button>
+            <div class="${cx(TW.subCard, isCur && TW.selectedCard)}">
+              <div class="${TW.kvRow}"><strong>${esc(ro.label)}</strong><span class="${cx(TW.num, TW.bold)}">${esc(ro.monthly_rent_text)}</span></div>
+              <div class="${cx(TW.muted, TW.smallNote)}">${esc(formatFloorArea(ro.area_sqm || 0))} · ${esc(ru ? 'Залог' : 'Deposit')} ${esc(ro.deposit_text || '—')}</div>
+              <button class="${btnClass({ activeToggle: isCur, card: true })}" data-lease-mode="rent" data-lease-tier="${esc(ro.tier)}" ${isCur ? 'disabled' : ''} type="button">${isCur ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Арендовать' : 'Sign Lease')}</button>
             </div>`;
         }).join('')}
       </div>` : ''}
@@ -233,15 +234,15 @@ export function renderLifeGroup(
 
   const propertyAcquisitionCard = age >= 18 ? `
     <div class="card" id="property-acquisition-card">
-      <div class="section-header-row">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <strong class="card-title">${icon('home', 'ico-xs')} ${esc(ru ? 'Покупка недвижимости и самострой' : 'Property Purchase, Mortgage & Self-Build')}</strong>
-          <div class="muted small-note">${pqMeta.purchase_price_text ? `${esc(ru ? 'Ориентир рынка' : 'Market Benchmark')}: ${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}` : esc(ru ? 'Рассчитайте ипотеку или покупку за наличные в отдельном окне.' : 'Calculate down payments, APR, and cash purchase options in a focused modal.')}</div>
+          <strong class="${TW.cardTitle}">${icon('home', TW.icoXs)} ${esc(ru ? 'Покупка недвижимости и самострой' : 'Property Purchase, Mortgage & Self-Build')}</strong>
+          <div class="${cx(TW.muted, TW.smallNote)}">${pqMeta.purchase_price_text ? `${esc(ru ? 'Ориентир рынка' : 'Market Benchmark')}: ${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}` : esc(ru ? 'Рассчитайте ипотеку или покупку за наличные в отдельном окне.' : 'Calculate down payments, APR, and cash purchase options in a focused modal.')}</div>
         </div>
-        <div class="action-row">
-          <button id="btn-open-property-buy" class="cmd-btn cmd-primary" type="button">${icon('home', 'ico-xs')} ${esc(ru ? 'Купить недвижимость / Ипотека' : 'Buy Property / Mortgage')}</button>
+        <div class="${TW.actionRow}">
+          <button id="btn-open-property-buy" class="${btnClass({ variant: 'primary', card: true })}" type="button">${icon('home', TW.icoXs)} ${esc(ru ? 'Купить недвижимость / Ипотека' : 'Buy Property / Mortgage')}</button>
           ${meta.self_build_active
-            ? `<button class="cmd-btn" data-housing-cmd="advance_self_build_stage" type="button">${esc(ru ? 'Продвинуть этап стройки' : 'Advance Self-Build Stage')}</button>`
+            ? `<button class="${btnClass({ card: true })}" data-housing-cmd="advance_self_build_stage" type="button">${esc(ru ? 'Продвинуть этап стройки' : 'Advance Self-Build Stage')}</button>`
             : (hasOwnedLandOrProp ? gatedActionButton({ cmd: 'start_self_build', label: ru ? 'Начать самострой' : 'Start Self-Build', availabilityMap: availMapH, attrs: 'data-housing-cmd="start_self_build"' }) : '')}
         </div>
       </div>
@@ -249,60 +250,60 @@ export function renderLifeGroup(
 
   const sanctuaryHTML = `
     ${altDwell.length ? `<div class="card" id="sanctuary-housing-card">
-      <div class="section-title">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
-      <div class="card-grid-2">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
+      <div class="${TW.cardGrid2}">
         ${altDwell.map((ad) => `
-          <div class="sub-card ${ad.current ? 'selected-card' : ''}">
-            <div class="kv-row"><strong>${esc(ad.label)}</strong><span class="pill">${esc(ad.cost_text)}</span></div>
-            <div class="muted small-note">${esc(ad.desc)}</div>
-            <button class="cmd-btn ${ad.current ? 'active-toggle' : ''}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current || age < 18 ? 'disabled' : ''} type="button">${ad.current ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Переехать' : 'Switch')}</button>
+          <div class="${cx(TW.subCard, Boolean(ad.current) && TW.selectedCard)}">
+            <div class="${TW.kvRow}"><strong>${esc(ad.label)}</strong><span class="${pillClass()}">${esc(ad.cost_text)}</span></div>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(ad.desc)}</div>
+            <button class="${btnClass({ activeToggle: Boolean(ad.current), card: true })}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current || age < 18 ? 'disabled' : ''} type="button">${ad.current ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Переехать' : 'Switch')}</button>
           </div>`).join('')}
       </div>
     </div>` : ''}
     ${sancProps.length ? `
     <div class="card" id="sanctuary-rooms-card">
-      <div class="section-title">${esc(ru ? 'Комнаты-убежища и стиль интерьера' : 'Sanctuary Rooms & Interior Decor')}</div>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Комнаты-убежища и стиль интерьера' : 'Sanctuary Rooms & Interior Decor')}</div>
       ${sancProps.map((pr) => {
         const prRooms = Array.isArray(pr.rooms) ? (pr.rooms as unknown[]) : [];
         const prRoomLabels = Array.isArray(pr.room_labels) ? (pr.room_labels as unknown[]) : [];
         return `
-        <div class="sub-card">
-          <div class="kv-row"><strong>${esc(pr.name)}</strong><span class="pill">${prRooms.length}/${Number(pr.max_rooms || 1)} ${esc(ru ? 'комн.' : 'rooms')} · ${esc(pr.decor_label || '—')}</span></div>
-          <div class="chip-row">${prRoomLabels.map((rl) => `<span class="pill pos">${esc(rl)}</span>`).join('') || `<span class="muted small-note">${esc(ru ? 'Комнаты ещё не обустроены' : 'No custom rooms yet')}</span>`}</div>
-          <div class="action-row divider-top">
-            ${roomOpts.filter((ro) => !prRooms.includes(ro.kind)).slice(0, 4).map((ro) => `<button class="cmd-btn" data-reno-prop="${esc(pr.property_id)}" data-reno-room="${esc(ro.kind)}" type="button">+ ${esc(ro.name)} · ${esc(ro.cost_text)}</button>`).join('')}
+        <div class="${TW.subCard}">
+          <div class="${TW.kvRow}"><strong>${esc(pr.name)}</strong><span class="${pillClass()}">${prRooms.length}/${Number(pr.max_rooms || 1)} ${esc(ru ? 'комн.' : 'rooms')} · ${esc(pr.decor_label || '—')}</span></div>
+          <div class="${TW.chipRow}">${prRoomLabels.map((rl) => `<span class="${pillClass({ tone: 'pos' })}">${esc(rl)}</span>`).join('') || `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Комнаты ещё не обустроены' : 'No custom rooms yet')}</span>`}</div>
+          <div class="${cx(TW.actionRow, TW.dividerTop)}">
+            ${roomOpts.filter((ro) => !prRooms.includes(ro.kind)).slice(0, 4).map((ro) => `<button class="${btnClass({ card: true })}" data-reno-prop="${esc(pr.property_id)}" data-reno-room="${esc(ro.kind)}" type="button">+ ${esc(ro.name)} · ${esc(ro.cost_text)}</button>`).join('')}
           </div>
-          <div class="action-row">
-            ${decorOpts.map((dc) => `<button class="cmd-btn ${pr.decor_style === dc.style ? 'active-toggle' : ''}" data-decor-prop="${esc(pr.property_id)}" data-decor-style="${esc(dc.style)}" type="button">${esc(dc.name)}</button>`).join('')}
+          <div class="${TW.actionRow}">
+            ${decorOpts.map((dc) => `<button class="${btnClass({ activeToggle: pr.decor_style === dc.style, card: true })}" data-decor-prop="${esc(pr.property_id)}" data-decor-style="${esc(dc.style)}" type="button">${esc(dc.name)}</button>`).join('')}
           </div>
         </div>`;
       }).join('')}
     </div>` : ''}
     ${showHomestead ? `
     <div class="card" id="sanctuary-homestead-card">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Подворье, сад, виноградник и приют' : 'Homesteading, Smallholding & Sanctuary')}</strong>
-        ${hs.active ? `<span class="pill pos">${esc(hs.name)} · -${Number(hs.grocery_offset_pct || 0)}% ${esc(ru ? 'прод.' : 'groceries')}</span>` : ''}
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(ru ? 'Подворье, сад, виноградник и приют' : 'Homesteading, Smallholding & Sanctuary')}</strong>
+        ${hs.active ? `<span class="${pillClass({ tone: 'pos' })}">${esc(hs.name)} · -${Number(hs.grocery_offset_pct || 0)}% ${esc(ru ? 'прод.' : 'groceries')}</span>` : ''}
       </div>
       ${hs.active
-        ? `<div class="kv-row"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(Number(hs.soil_health || 0))}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${Number(hs.total_harvests || 0)}${hs.lifetime_market_text ? ` · ${esc(hs.lifetime_market_text)}` : ''}</span><button class="cmd-btn cmd-primary" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
+        ? `<div class="${TW.kvRow}"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(Number(hs.soil_health || 0))}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${Number(hs.total_harvests || 0)}${hs.lifetime_market_text ? ` · ${esc(hs.lifetime_market_text)}` : ''}</span><button class="${btnClass({ variant: 'primary', card: true })}" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
         : sancProps.length
-          ? `<div class="action-row">${hsOpts.map((ho) => `<button class="cmd-btn" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} · ${esc(ho.cost_text)}</button>`).join('')}</div>`
+          ? `<div class="${TW.actionRow}">${hsOpts.map((ho) => `<button class="${btnClass()}" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} · ${esc(ho.cost_text)}</button>`).join('')}</div>`
           : ''}
     </div>` : ''}`;
 
   el.innerHTML = `
-    <div class="kpi-strip kpi-strip-4">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val-text">${esc(meta.housing_mode || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="kpi-val-text">${esc(meta.tier || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(housingCostLbl)}</div><div class="kpi-val ${housingCostCls}">${esc(housingCostVal)}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="kpi-val pos">${Number(meta.owned_count || 0)}</div></div>
+    <div class="${TW.kpiStrip4}">
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="${TW.kpiValText}">${esc(meta.housing_mode || '—')}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="${TW.kpiValText}">${esc(meta.tier || '—')}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(housingCostLbl)}</div><div class="${cx(TW.kpiVal, housingCostCls)}">${esc(housingCostVal)}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Number(meta.owned_count || 0)}</div></div>
     </div>
     ${leaseSwitcherHTML}
     ${propertyAcquisitionCard}
     ${propRows.length ? `<div class="card">
-      <div class="section-title">${esc(ru ? 'Недвижимость' : 'Owned Real Estate')}</div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тип' : 'Type')}</th><th>${esc(ru ? 'Объект' : 'Property')}</th><th>${esc(ru ? 'Детали' : 'Details')}</th><th class="num">${esc(ru ? 'Стоимость' : 'Value')}</th><th class="num">${esc(ru ? 'Ипотечный долг' : 'Mortgage Debt')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Недвижимость' : 'Owned Real Estate')}</div>
+      <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Тип' : 'Type')}</th><th>${esc(ru ? 'Объект' : 'Property')}</th><th>${esc(ru ? 'Детали' : 'Details')}</th><th class="${TW.num}">${esc(ru ? 'Стоимость' : 'Value')}</th><th class="${TW.num}">${esc(ru ? 'Ипотечный долг' : 'Mortgage Debt')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     </div>` : ''}
     ${sanctuaryHTML}`;
 

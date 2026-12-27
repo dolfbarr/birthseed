@@ -1,5 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { resolveText, svgIcon } from '../../../internal/webui/src/ui_kit.js';
+import {
+  resolveText,
+  svgIcon,
+  TW,
+  cx,
+  btnClass,
+  pillClass,
+  chronRowClass,
+  barFillClass,
+  toastChipClass,
+  notifItemClass,
+  calloutClass,
+  modalSizeClass,
+} from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'UI Kit/Utilities (resolveText & svgIcon)',
@@ -32,7 +45,7 @@ export const ResolveTextContract: StoryObj = {
           ${svgIcon('i-check', 'ico-sm')}
           <strong>Zero <code>[object Object]</code> guarantee</strong>
         </div>
-        <table class="data-table">
+        <table class="${TW.dataTable}">
           <thead><tr><th>Case</th><th>Input</th><th>resolveText() Output</th></tr></thead>
           <tbody>
             ${cases
@@ -40,7 +53,7 @@ export const ResolveTextContract: StoryObj = {
                 ([name, input, output]) => `
                 <tr>
                   <td>${name}</td>
-                  <td class="mono small-note">${JSON.stringify(input)}</td>
+                  <td class="${cx('mono', TW.smallNote)}">${JSON.stringify(input)}</td>
                   <td><strong>${output}</strong></td>
                 </tr>`,
               )
@@ -49,4 +62,28 @@ export const ResolveTextContract: StoryObj = {
         </table>
       </div>`;
   },
+};
+
+export const TailwindUtilityBuilders: StoryObj = {
+  render: () => `
+    <div class="sb-stack">
+      <div class="sb-row">
+        <button class="${btnClass({ variant: 'primary' })}" type="button">Primary</button>
+        <button class="${btnClass({ variant: 'secondary' })}" type="button">Secondary</button>
+        <button class="${btnClass({ variant: 'danger', compact: true })}" type="button">Danger</button>
+        <span class="${pillClass({ tone: 'pos' })}">Positive</span>
+        <span class="${pillClass({ tone: 'accent' })}">Accent</span>
+      </div>
+      <div class="${chronRowClass('positive', 'milestone')}">
+        <span class="${TW.chronDate}">2058-08</span>
+        <span>Milestone chronicle row via chronRowClass()</span>
+      </div>
+      <div class="${TW.barTrack}">
+        <div class="${barFillClass('healthy')}" style="width: 78%"></div>
+      </div>
+      <div class="${toastChipClass('milestone')}">Toast chip via toastChipClass()</div>
+      <div class="${notifItemClass({ severity: 'opportunity', unread: true })}">Unread notification via notifItemClass()</div>
+      <div class="${calloutClass('accent')}">Callout banner via calloutClass()</div>
+      <div class="${cx(TW.smallNote, TW.muted)}">Modal preset classes: <code>${modalSizeClass('narrow')}</code></div>
+    </div>`,
 };

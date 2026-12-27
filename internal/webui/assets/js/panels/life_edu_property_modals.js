@@ -2,6 +2,7 @@ import { $, state } from '../state.js';
 import { esc, formatMonths } from '../format.js';
 import { icon } from '../i18n_ui.js';
 import { lockedAction, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 // internal/webui/src/panels/life_edu_property_modals.ts
 export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
@@ -68,62 +69,62 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
 	const isForeignTarget = Boolean(selCountry && eduMeta.country_iso3 && String(selCountry).toUpperCase() !== String(eduMeta.country_iso3).toUpperCase());
 	const targetCountryName = resolveCountryName(selCountry || eduMeta.country_iso3, ru ? 'Дома' : 'Home');
 	const eduSummaryHTML = `
-        <div class="small-note">
+        <div class="${TW.smallNote}">
           <strong>${esc(selDegObj ? selDegObj.label : selDeg)}</strong>
           ${selUni ? ` · ${esc(selUni.cost_text || '')} · ${esc(selUni.payoff_line || '')}` : selDegObj ? ` · ${esc(selDegObj.tuition_text || '')}` : ''}
-          ${selDegObj && selDegObj.eligible === false && selDegObj.prereq_text ? ` · <span class="warn">${esc(selDegObj.prereq_text)}</span>` : ''}
+          ${selDegObj && selDegObj.eligible === false && selDegObj.prereq_text ? ` · <span class="${TW.warn}">${esc(selDegObj.prereq_text)}</span>` : ''}
         </div>
-        <div class="footer-btn-group">
-          <button class="cmd-btn" data-close="dlg-education-enroll" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-edu-enroll-submit" class="cmd-btn cmd-primary" ${selDegObj && selDegObj.eligible !== false ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
+        <div class="${TW.footerBtnGroup}">
+          <button class="${btnClass()}" data-close="dlg-education-enroll" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-edu-enroll-submit" class="${btnClass({ variant: 'primary' })}" ${selDegObj && selDegObj.eligible !== false ? '' : 'disabled'} type="button">${esc(ru ? 'Подать заявление и поступить' : 'Submit Enrollment')}</button>
         </div>`;
 	body.innerHTML = `
     <div id="education-enrollment-studio" class="form-stack">
-      <div class="section-header-row">
-        <span class="muted small-note">${esc(eduMeta.country_note || (ru ? 'Выберите программу, вуз и способ финансирования.' : 'Choose your program, university tier, and tuition financing.'))}</span>
-        <div class="footer-btn-group">
-          <span class="pill pill-accent">${esc(targetCountryName)}${isForeignTarget ? ru ? ' · За рубежом' : ' · Abroad' : ru ? ' · Дома' : ' · Home'}</span>
-          ${isForeignTarget ? `<button id="btn-edu-reset-home" class="cmd-btn cmd-compact" type="button">${esc(ru ? 'Домашние вузы' : 'Domestic Unis')}</button>` : `<button id="btn-edu-open-atlas" class="cmd-btn cmd-compact" type="button">${icon('globe', 'ico-xs')} ${esc(ru ? 'Учёба за рубежом → Атлас' : 'Study Abroad → Atlas')}</button>`}
+      <div class="${TW.sectionHeaderRow}">
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(eduMeta.country_note || (ru ? 'Выберите программу, вуз и способ финансирования.' : 'Choose your program, university tier, and tuition financing.'))}</span>
+        <div class="${TW.footerBtnGroup}">
+          <span class="${pillClass({ tone: 'accent' })}">${esc(targetCountryName)}${isForeignTarget ? ru ? ' · За рубежом' : ' · Abroad' : ru ? ' · Дома' : ' · Home'}</span>
+          ${isForeignTarget ? `<button id="btn-edu-reset-home" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Домашние вузы' : 'Domestic Unis')}</button>` : `<button id="btn-edu-open-atlas" class="${btnClass({ compact: true })}" type="button">${icon('globe', TW.icoXs)} ${esc(ru ? 'Учёба за рубежом → Атлас' : 'Study Abroad → Atlas')}</button>`}
         </div>
       </div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? '1. Программа и направление' : '1. Program & Field')}</div>
-        <div class="edu-studio-grid">
-          <label class="field-label" for="edu-deg-select"><span>${esc(ru ? 'Степень / Программа' : 'Degree Tier')}</span>
-            <select id="edu-deg-select" class="select-input">
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.sectionTitle}">${esc(ru ? '1. Программа и направление' : '1. Program & Field')}</div>
+        <div class="${TW.eduStudioGrid}">
+          <label class="${TW.fieldLabel}" for="edu-deg-select"><span>${esc(ru ? 'Степень / Программа' : 'Degree Tier')}</span>
+            <select id="edu-deg-select" class="${TW.selectInput}">
               ${degrees.map((d) => `<option value="${esc(d.tier)}" ${d.tier === selDeg ? 'selected' : ''} ${d.eligible === false ? 'disabled' : ''}>${esc(resolveText(d.label, String(d.tier || '')))} · ${esc(formatMonths(Number(d.months || 0), state.lang))}${d.enrolled ? ` (${esc(ru ? 'Обучается' : 'Enrolled')})` : ''}</option>`).join('')}
             </select>
           </label>
-          <label class="field-label" for="edu-major-select"><span>${esc(ru ? 'Факультет' : 'Faculty / Major')}</span>
-            <select id="edu-major-select" class="select-input">
+          <label class="${TW.fieldLabel}" for="edu-major-select"><span>${esc(ru ? 'Факультет' : 'Faculty / Major')}</span>
+            <select id="edu-major-select" class="${TW.selectInput}">
               ${faculties.map((f) => `<option value="${esc(f.id)}" ${f.id === selMajor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
             </select>
           </label>
-          <label class="field-label" for="edu-spec-select"><span>${esc(ru ? 'Специализация' : 'Specialization')}</span>
-            <select id="edu-spec-select" class="select-input">
+          <label class="${TW.fieldLabel}" for="edu-spec-select"><span>${esc(ru ? 'Специализация' : 'Specialization')}</span>
+            <select id="edu-spec-select" class="${TW.selectInput}">
               ${specs.length ? specs.map((sp) => `<option value="${esc(sp.id)}" ${sp.id === selSpec ? 'selected' : ''}>${esc(sp.label)}</option>`).join('') : `<option value="">${esc(ru ? 'Общий поток' : 'General Track')}</option>`}
             </select>
           </label>
         </div>
       </div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? '2. Вуз, формат и оплата' : '2. University, Format & Financing')}</div>
-        <div class="edu-studio-grid">
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.sectionTitle}">${esc(ru ? '2. Вуз, формат и оплата' : '2. University, Format & Financing')}</div>
+        <div class="${TW.eduStudioGrid}">
           ${uniOpts.length ? `
-          <label class="field-label" for="edu-uni-select"><span>${esc(ru ? 'Престиж вуза и квота' : 'University Tier & Seat')}</span>
-            <select id="edu-uni-select" class="select-input">
+          <label class="${TW.fieldLabel}" for="edu-uni-select"><span>${esc(ru ? 'Престиж вуза и квота' : 'University Tier & Seat')}</span>
+            <select id="edu-uni-select" class="${TW.selectInput}">
               ${uniOpts.map((u, idx) => `<option value="${idx}" ${idx === selUniIdx ? 'selected' : ''}>${esc(stripTUIBrackets$1(u.title || ''))} · ${esc(u.cost_text || '')} · ${Math.round(Number(u.odds_pct || 0))}%</option>`).join('')}
             </select>
           </label>` : ''}
-          <label class="field-label" for="edu-study-mode-select"><span>${esc(ru ? 'Формат обучения' : 'Study Mode')}</span>
-            <select id="edu-study-mode-select" class="select-input">
+          <label class="${TW.fieldLabel}" for="edu-study-mode-select"><span>${esc(ru ? 'Формат обучения' : 'Study Mode')}</span>
+            <select id="edu-study-mode-select" class="${TW.selectInput}">
               <option value="full_time" ${selStudyMode === 'full_time' ? 'selected' : ''}>${esc(ru ? 'Очное' : 'Full-Time')}</option>
               <option value="part_time_evening" ${selStudyMode === 'part_time_evening' ? 'selected' : ''}>${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
               <option value="open_university" ${selStudyMode === 'open_university' ? 'selected' : ''}>${esc(ru ? 'Открытый университет' : 'Open University')}</option>
             </select>
           </label>
-          <label class="field-label" for="edu-payment-select"><span>${esc(ru ? 'Оплата обучения' : 'Tuition Financing')}</span>
-            <select id="edu-payment-select" class="select-input">
+          <label class="${TW.fieldLabel}" for="edu-payment-select"><span>${esc(ru ? 'Оплата обучения' : 'Tuition Financing')}</span>
+            <select id="edu-payment-select" class="${TW.selectInput}">
               ${payOptions.map((po) => `<option value="${esc(po.id)}" ${po.id === selPayment ? 'selected' : ''} ${po.ok ? '' : 'disabled'}>${esc(po.label)}${po.ok ? '' : ru ? ' — недоступно' : ' — unavailable'}</option>`).join('')}
             </select>
           </label>
@@ -131,11 +132,11 @@ export function openEducationEnrollModal(eduData, onApply, onRefreshEducation) {
       </div>
       ${ineligibleDegrees.length ? `
       <details class="studio-adv-details">
-        <summary class="studio-adv-summary">${esc(ru ? `Недоступные пока программы (${ineligibleDegrees.length})` : `Locked Higher Degrees (${ineligibleDegrees.length})`)}</summary>
-        <div class="form-stack">${ineligibleDegrees.map((d) => `<div class="kv-row"><span class="muted">${esc(resolveText(d.label, String(d.tier || '')))}</span><span class="small-note warn">${esc(d.prereq_text || (ru ? 'Требуется предыдущая степень' : 'Requires prior degree'))}</span></div>`).join('')}</div>
+        <summary class="${TW.studioAdvSummary}">${esc(ru ? `Недоступные пока программы (${ineligibleDegrees.length})` : `Locked Higher Degrees (${ineligibleDegrees.length})`)}</summary>
+        <div class="form-stack">${ineligibleDegrees.map((d) => `<div class="${TW.kvRow}"><span class="${TW.muted}">${esc(resolveText(d.label, String(d.tier || '')))}</span><span class="${cx(TW.smallNote, TW.warn)}">${esc(d.prereq_text || (ru ? 'Требуется предыдущая степень' : 'Requires prior degree'))}</span></div>`).join('')}</div>
       </details>` : ''}
-      <div id="edu-enroll-error" class="modal-inline-error hidden" role="alert"></div>
-      ${foot ? '' : `<div class="edu-summary-bar">${eduSummaryHTML}</div>`}
+      <div id="edu-enroll-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      ${foot ? '' : `<div class="${TW.eduSummaryBar}">${eduSummaryHTML}</div>`}
     </div>`;
 	if (foot) foot.innerHTML = eduSummaryHTML;
 	const footScope = foot || body;
@@ -238,16 +239,17 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	const fullCashPreset = pqPresets.find((p) => Number(p.down_pct || 0) >= 100) || null;
 	const cashAffordable = pqMeta.can_cash_purchase !== void 0 ? Boolean(pqMeta.can_cash_purchase) : fullCashPreset ? Boolean(fullCashPreset.valid) : true;
 	const firstValidPresetIdx = pqPresets.findIndex((p) => p && Boolean(p.valid));
+	const cashBuyBtnCls = btnClass({ variant: firstValidPresetIdx === -1 ? 'primary' : 'secondary' });
 	body.innerHTML = `
     <div id="property-mortgage-studio" class="form-stack">
-      <div id="prop-buy-error" class="modal-inline-error hidden" role="alert"></div>
-      <div class="section-header-row">
-        <span class="muted small-note">${esc(ru ? 'Настройте город, тип жилья и условия ипотеки перед покупкой.' : 'Configure city, tier, and mortgage terms before committing.')}</span>
-        ${pqMeta.purchase_price_text ? `<span class="pill pill-accent">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}</span>` : ''}
+      <div id="prop-buy-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <div class="${TW.sectionHeaderRow}">
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Настройте город, тип жилья и условия ипотеки перед покупкой.' : 'Configure city, tier, and mortgage terms before committing.')}</span>
+        ${pqMeta.purchase_price_text ? `<span class="${pillClass({ tone: 'accent' })}">${esc(pqMeta.purchase_price_text)} · ${Number(pqMeta.annual_rate_pct || 0).toFixed(2)}% ${esc(ru ? 'годовых' : 'APR')}</span>` : ''}
       </div>
-      <div class="edu-studio-grid">
-        <label class="field-label" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
-          <select id="pq-city-select" class="select-input">
+      <div class="${TW.eduStudioGrid}">
+        <label class="${TW.fieldLabel}" for="pq-city-select"><span>${esc(ru ? 'Город' : 'City')}</span>
+          <select id="pq-city-select" class="${TW.selectInput}">
             ${reCities.map((c) => {
 		const val = c.city_id && c.city_id !== '0' ? `id:${String(c.city_id)}` : `def:${String(c.city_def_id || '')}`;
 		const sel = pqDraft.cityId && c.city_id === pqDraft.cityId || pqDraft.cityDefId && c.city_def_id === pqDraft.cityDefId || !pqDraft.cityId && !pqDraft.cityDefId && Boolean(c.is_local);
@@ -256,8 +258,8 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	}).join('')}
           </select>
         </label>
-        <label class="field-label" for="pq-tier-select"><span>${esc(ru ? 'Тип жилья' : 'Property Tier')}</span>
-          <select id="pq-tier-select" class="select-input">
+        <label class="${TW.fieldLabel}" for="pq-tier-select"><span>${esc(ru ? 'Тип жилья' : 'Property Tier')}</span>
+          <select id="pq-tier-select" class="${TW.selectInput}">
             ${[
 		['studio', ru ? 'Студия' : 'Studio'],
 		['apartment_1br', ru ? 'Квартира 1-комн.' : '1BR Apartment'],
@@ -267,14 +269,14 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	].map(([tid, lbl]) => `<option value="${tid}" ${(pqDraft.propTier || 'apartment_1br') === tid ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
           </select>
         </label>
-        <label class="field-label" for="pq-rate-select"><span>${esc(ru ? 'Ставка' : 'Rate Type')}</span>
-          <select id="pq-rate-select" class="select-input">
+        <label class="${TW.fieldLabel}" for="pq-rate-select"><span>${esc(ru ? 'Ставка' : 'Rate Type')}</span>
+          <select id="pq-rate-select" class="${TW.selectInput}">
             <option value="fixed" ${(pqDraft.rateType || 'fixed') === 'fixed' ? 'selected' : ''}>${esc(ru ? 'Фиксированная' : 'Fixed Rate')}</option>
             <option value="variable" ${pqDraft.rateType === 'variable' ? 'selected' : ''}>${esc(ru ? 'Плавающая (ARM)' : 'Variable (ARM)')}</option>
           </select>
         </label>
-        <label class="field-label" for="pq-term-select"><span>${esc(ru ? 'Срок ипотеки' : 'Mortgage Term')}</span>
-          <select id="pq-term-select" class="select-input">
+        <label class="${TW.fieldLabel}" for="pq-term-select"><span>${esc(ru ? 'Срок ипотеки' : 'Mortgage Term')}</span>
+          <select id="pq-term-select" class="${TW.selectInput}">
             <option value="180" ${Number(pqDraft.termMonths || 360) === 180 ? 'selected' : ''}>15 ${esc(ru ? 'лет' : 'Years')}</option>
             <option value="240" ${Number(pqDraft.termMonths || 360) === 240 ? 'selected' : ''}>20 ${esc(ru ? 'лет' : 'Years')}</option>
             <option value="360" ${Number(pqDraft.termMonths || 360) === 360 ? 'selected' : ''}>30 ${esc(ru ? 'лет' : 'Years')}</option>
@@ -282,32 +284,36 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
         </label>
       </div>
       ${pqPresets.length ? `
-      <div class="card-grid-2 divider-top">
+      <div class="${cx(TW.cardGrid2, TW.dividerTop)}">
         ${pqPresets.map((pr, idx) => {
 		const isFullCash = Number(pr.down_pct || 0) >= 100;
 		const errTxt = resolveText(pr.error_text, ru ? 'Недостаточно средств' : 'Insufficient funds');
 		const shortErr = errTxt.length > 34 ? `${errTxt.slice(0, 33).trim()}…` : errTxt;
+		const presetBtnCls = btnClass({
+			variant: idx === firstValidPresetIdx ? 'primary' : 'secondary',
+			card: true
+		});
 		return `
-          <div class="sub-card">
-            <div class="kv-row"><strong>${esc(pr.down_pct)}% ${esc(ru ? 'взнос' : 'Down')}</strong><span class="num bold">${esc(pr.down_payment_text)}</span></div>
-            <div class="muted small-note">${isFullCash ? esc(ru ? 'Без ипотеки (наличные)' : 'All-Cash · No Mortgage') : `${esc(ru ? 'Платёж' : 'Monthly')}: ${esc(pr.monthly_payment_text)}`}</div>
-            ${pr.valid ? `<button class="cmd-btn${idx === firstValidPresetIdx ? ' cmd-primary' : ''}" data-mort-down="${esc(String(pr.down_payment_minor || 0))}" ${isFullCash ? 'data-mort-cash-preset="1"' : ''} type="button">${esc(isFullCash ? ru ? 'Купить за наличные' : 'Buy All-Cash' : ru ? 'Оформить ипотеку' : 'Take Mortgage')}</button>` : lockedAction({
+          <div class="${TW.subCard}">
+            <div class="${TW.kvRow}"><strong>${esc(pr.down_pct)}% ${esc(ru ? 'взнос' : 'Down')}</strong><span class="${cx(TW.num, TW.bold)}">${esc(pr.down_payment_text)}</span></div>
+            <div class="${cx(TW.muted, TW.smallNote)}">${isFullCash ? esc(ru ? 'Без ипотеки (наличные)' : 'All-Cash · No Mortgage') : `${esc(ru ? 'Платёж' : 'Monthly')}: ${esc(pr.monthly_payment_text)}`}</div>
+            ${pr.valid ? `<button class="${presetBtnCls}" data-mort-down="${esc(String(pr.down_payment_minor || 0))}" ${isFullCash ? 'data-mort-cash-preset="1"' : ''} type="button">${esc(isFullCash ? ru ? 'Купить за наличные' : 'Buy All-Cash' : ru ? 'Оформить ипотеку' : 'Take Mortgage')}</button>` : lockedAction({
 			shortReason: shortErr,
 			reason: errTxt
 		})}
           </div>`;
 	}).join('')}
       </div>` : ''}
-      ${pqMeta.cash_purchase_text ? `<div class="action-row divider-top">
-        ${cashAffordable && !fullCashPreset ? `<button class="cmd-btn${firstValidPresetIdx === -1 ? ' cmd-primary' : ''}" data-mort-cash="1" type="button">${esc(ru ? 'Купить за наличные' : 'Buy All-Cash')} · ${esc(pqMeta.cash_purchase_text)}</button>` : !fullCashPreset && !cashAffordable ? lockedAction({
+      ${pqMeta.cash_purchase_text ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">
+        ${cashAffordable && !fullCashPreset ? `<button class="${cashBuyBtnCls}" data-mort-cash="1" type="button">${esc(ru ? 'Купить за наличные' : 'Buy All-Cash')} · ${esc(pqMeta.cash_purchase_text)}</button>` : !fullCashPreset && !cashAffordable ? lockedAction({
 		shortReason: ru ? 'Недостаточно наличных' : 'Insufficient cash',
 		reason: ru ? `Нужно ${String(pqMeta.cash_purchase_text)}` : `Requires ${String(pqMeta.cash_purchase_text)}`
 	}) : ''}
-        ${pqMeta.est_monthly_rent_text ? `<span class="muted small-note">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
+        ${pqMeta.est_monthly_rent_text ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
       </div>` : ''}
-      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
     </div>`;
-	if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+	if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	const pqCloseBtn = (foot || body).querySelector('[data-close="dlg-property-buy"]');
 	if (pqCloseBtn) pqCloseBtn.addEventListener('click', () => {
 		if (dlg.open) dlg.close();
@@ -481,8 +487,8 @@ export function openCareerGuideModal(eduData, onApply, onRefreshEducation) {
 	];
 	const age = Number(state.bundle && state.bundle.overview && state.bundle.overview.age_years || 0);
 	body.innerHTML = `
-    <div class="section-header-row">
-      <span class="muted small-note">${esc(ru ? 'Выберите профессию, чтобы увидеть путь и сразу перейти к поступлению.' : 'Pick a career track to inspect prerequisites and jump straight into enrollment.')}</span>
+    <div class="${TW.sectionHeaderRow}">
+      <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите профессию, чтобы увидеть путь и сразу перейти к поступлению.' : 'Pick a career track to inspect prerequisites and jump straight into enrollment.')}</span>
       ${segmentedControl([{
 		key: 'regulated',
 		label: ru ? 'Регулируемые профессии' : 'Regulated Ladders'
@@ -491,17 +497,17 @@ export function openCareerGuideModal(eduData, onApply, onRefreshEducation) {
 		label: ru ? 'Творчество, спорт и власть' : 'Non-Traditional Tracks'
 	}], tab, 'data-guide-tab')}
     </div>
-    <div class="card-grid-2">
+    <div class="${TW.cardGrid2}">
       ${list.map((r) => `
-        <div class="sub-card">
-          <strong class="small-note">${esc(r.title)}</strong>
-          <div class="chip-row">
-            ${r.degree ? `<span class="pill pill-accent">${esc(r.degree)}</span>` : ''}
-            ${r.cred ? `<span class="pill">${esc(r.cred)}</span>` : ''}
-            ${r.path ? `<span class="pill pill-accent">${esc(r.path)}</span>` : ''}
+        <div class="${TW.subCard}">
+          <strong class="${TW.smallNote}">${esc(r.title)}</strong>
+          <div class="${TW.chipRow}">
+            ${r.degree ? `<span class="${pillClass({ tone: 'accent' })}">${esc(r.degree)}</span>` : ''}
+            ${r.cred ? `<span class="${pillClass()}">${esc(r.cred)}</span>` : ''}
+            ${r.path ? `<span class="${pillClass({ tone: 'accent' })}">${esc(r.path)}</span>` : ''}
           </div>
-          <div class="muted small-note">${esc(r.tip)}</div>
-          ${r.degreeTier && age >= 16 && eduData ? `<button class="cmd-btn" data-guide-prefill-deg="${esc(r.degreeTier)}" data-guide-prefill-maj="${esc(r.majorId)}" type="button">${esc(ru ? 'Подобрать программу' : 'Select Program')}</button>` : ''}
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(r.tip)}</div>
+          ${r.degreeTier && age >= 16 && eduData ? `<button class="${btnClass({ card: true })}" data-guide-prefill-deg="${esc(r.degreeTier)}" data-guide-prefill-maj="${esc(r.majorId)}" type="button">${esc(ru ? 'Подобрать программу' : 'Select Program')}</button>` : ''}
         </div>`).join('')}
     </div>`;
 	body.querySelectorAll('[data-guide-tab]').forEach((btn) => btn.addEventListener('click', () => {
@@ -522,7 +528,7 @@ export function openCareerGuideModal(eduData, onApply, onRefreshEducation) {
 		openEducationEnrollModal(state.domainViews.education || eduData, onApply, onRefreshEducation);
 	}));
 	if (foot) {
-		foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-guide" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+		foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-career-guide" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 		const cgClose = foot.querySelector('[data-close="dlg-career-guide"]');
 		if (cgClose) cgClose.addEventListener('click', () => {
 			if (dlg.open) dlg.close();

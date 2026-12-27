@@ -21,6 +21,7 @@ import {
   ensureStoryDialogShell,
   storyLocale,
 } from '../_fixtures/mock_data.js';
+import { btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'Domain Panels/Kinship, Mobility, Relationships & Dossier',
@@ -103,13 +104,13 @@ export const KinshipRelationshipsAndMobility: StoryObj = {
     const html = `
       <div class="sb-stack">
         <div class="sb-demo-box sb-row">
-          <button id="sb-open-dossier" class="cmd-btn cmd-primary" type="button">${ru ? 'Досье контакта' : 'Open Person Dossier'}</button>
-          <button id="sb-open-fplan" class="cmd-btn" type="button">${ru ? 'Планирование семьи' : 'Family Planning'}</button>
-          <button id="sb-open-social" class="cmd-btn" type="button">${ru ? 'Семейный бюджет' : 'Household Finance'}</button>
-          <button id="sb-open-reloc" class="cmd-btn" type="button">${ru ? 'Переезд и визы' : 'Relocate & Visas'}</button>
-          <button id="sb-open-compare" class="cmd-btn" type="button">${ru ? 'Сравнить города' : 'Compare Cities'}</button>
-          <button id="sb-open-trip" class="cmd-btn" type="button">${ru ? 'Поездка' : 'Plan Trip'}</button>
-          <button id="sb-open-lang" class="cmd-btn" type="button">${ru ? 'Курс языка' : 'Language Course'}</button>
+          <button id="sb-open-dossier" class="${btnClass({ variant: 'primary' })}" type="button">${ru ? 'Досье контакта' : 'Open Person Dossier'}</button>
+          <button id="sb-open-fplan" class="${btnClass()}" type="button">${ru ? 'Планирование семьи' : 'Family Planning'}</button>
+          <button id="sb-open-social" class="${btnClass()}" type="button">${ru ? 'Семейный бюджет' : 'Household Finance'}</button>
+          <button id="sb-open-reloc" class="${btnClass()}" type="button">${ru ? 'Переезд и визы' : 'Relocate & Visas'}</button>
+          <button id="sb-open-compare" class="${btnClass()}" type="button">${ru ? 'Сравнить города' : 'Compare Cities'}</button>
+          <button id="sb-open-trip" class="${btnClass()}" type="button">${ru ? 'Поездка' : 'Plan Trip'}</button>
+          <button id="sb-open-lang" class="${btnClass()}" type="button">${ru ? 'Курс языка' : 'Language Course'}</button>
         </div>
         <div id="sb-rel-wrap" class="sb-demo-box"></div>
         <div id="sb-kin-wrap" class="sb-demo-box"></div>

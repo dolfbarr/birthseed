@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { infoPopover, bindInfoPopovers, meterSegments } from '../../../internal/webui/src/ui_kit.js';
+import { infoPopover, bindInfoPopovers, meterSegments, TW, cx } from '../../../internal/webui/src/ui_kit.js';
 
 interface MeterStoryArgs {
   meterValue: number;
@@ -55,7 +55,7 @@ export const InteractiveInfoPopovers: StoryObj<MeterStoryArgs> = {
         <div class="sb-demo-box sb-row" style="justify-content: space-between; max-width: 420px">
           <span>${ru ? 'Реальная доходность (ERP)' : 'Equity Risk Premium (ERP)'}</span>
           <div class="sb-row">
-            <strong class="mono pos">+4.50pp</strong>
+            <strong class="${cx('mono', TW.pos)}">+4.50pp</strong>
             ${infoPopover({
               label: ru ? 'Премия за риск акций' : 'Equity Risk Premium',
               what: ru ? 'Долгосрочное превышение доходности акций над гособлигациями.' : 'Long-term excess return of equities over sovereign bonds.',
@@ -79,7 +79,7 @@ export const MeterSegmentsScale: StoryObj<MeterStoryArgs> = {
         .map(
           (v) => `
           <div class="sb-row">
-            <span class="mono muted" style="width: 110px">${v}%</span>
+            <span class="${cx('mono', TW.muted)}" style="width: 110px">${v}%</span>
             ${meterSegments(v, 4)}
           </div>`,
         )

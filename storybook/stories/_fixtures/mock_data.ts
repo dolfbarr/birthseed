@@ -1,5 +1,6 @@
 /* Shared wire-exact Birthseed fixtures and safe DOM stage mount helper for Storybook stories */
 import { state } from '../../../internal/webui/src/state.js';
+import { TW, cx, btnClass, modalSizeClass } from '../../../internal/webui/src/ui_kit.js';
 import type {
   ActiveProcessDTO,
   ChronicleEntryWireDTO,
@@ -196,17 +197,19 @@ export function ensureStoryDialogShell(
   if (existing) existing.remove();
   const dlg = document.createElement('dialog');
   dlg.id = id;
-  dlg.className = ['modal-dialog', sizeClass].filter(Boolean).join(' ');
+  dlg.className = sizeClass === 'modal-narrow'
+    ? modalSizeClass('narrow')
+    : cx(TW.modalDialog, sizeClass);
   dlg.innerHTML = `
-    <div class="modal-frame">
-      <div class="modal-head">
-        <strong id="${titleId}" class="modal-title-text"></strong>
-        <button class="cmd-btn icon-only" data-close="${id}" type="button" aria-label="Close">
-          <svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>
+    <div class="${TW.modalFrame}">
+      <div class="${TW.modalHead}">
+        <strong id="${titleId}" class="${TW.modalTitleText}"></strong>
+        <button class="${btnClass({ variant: 'icon' })}" data-close="${id}" type="button" aria-label="Close">
+          <svg class="${TW.ico}" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>
         </button>
       </div>
-      <div id="${bodyId}" class="modal-body form-stack"></div>
-      ${footId ? `<div id="${footId}" class="modal-foot modal-footer-inline"></div>` : ''}
+      <div id="${bodyId}" class="${cx(TW.modalBody, TW.formStack)}"></div>
+      ${footId ? `<div id="${footId}" class="${cx(TW.modalFoot, TW.modalFooterInline)}"></div>` : ''}
     </div>`;
   dlg.querySelector(`[data-close="${id}"]`)?.addEventListener('click', () => {
     if (dlg.open) dlg.close();
