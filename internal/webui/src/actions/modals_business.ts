@@ -12,6 +12,7 @@ import { renderVitalsModal } from '../render_hud.js';
 import { renderMainMenu, renderSaveLoadModal } from '../render_panels.js';
 import { renderPackManagerCard } from '../render_launch.js';
 import { ensureModalDialog, submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from '../ui_kit.js';
+import { TW, btnClass, cx } from '../tw_classes.js';
 import { closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
 import { safeRPC, refreshBundle } from './hydration.js';
@@ -137,18 +138,18 @@ export function rerenderSaveLoadModal(): void {
       const rFoot = $('dlg-rename-timeline-foot');
       if (!rDlg || !rBody) return;
       rBody.innerHTML = `
-        <div id="rename-tl-error" class="modal-inline-error hidden" role="alert"></div>
-        <label class="field-label" for="rename-tl-input"><span>${esc(ru ? 'Новое название' : 'New Timeline Name')}</span>
-          <input id="rename-tl-input" class="text-input" type="text" maxlength="64" value="${esc(curName)}" placeholder="${esc(ru ? 'Введите название…' : 'Enter timeline name…')}">
+        <div id="rename-tl-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <label class="${TW.fieldLabel}" for="rename-tl-input"><span>${esc(ru ? 'Новое название' : 'New Timeline Name')}</span>
+          <input id="rename-tl-input" class="${TW.textInput}" type="text" maxlength="64" value="${esc(curName)}" placeholder="${esc(ru ? 'Введите название…' : 'Enter timeline name…')}">
         </label>`;
       const footHTML = `
-        <button class="cmd-btn" data-close="dlg-rename-timeline" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-rename-tl-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить' : 'Rename')}</button>`;
+        <button class="${btnClass()}" data-close="dlg-rename-timeline" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-rename-tl-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить' : 'Rename')}</button>`;
       if (rFoot) {
         rFoot.classList.remove('hidden');
         rFoot.innerHTML = footHTML;
       } else {
-        rBody.innerHTML += `<div class="modal-btn-row modal-footer-inline divider-top">${footHTML}</div>`;
+        rBody.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footHTML}</div>`;
       }
       const fScope = rFoot || rBody;
       fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (rDlg.open) rDlg.close(); }));
@@ -252,7 +253,7 @@ export async function refreshBusinessLaunchPreview(): Promise<void> {
   const sector = inputValue('biz-launch-sector') || 'tech';
   const capLocal = Math.max(100, Number(inputValue('biz-launch-capital') || 25000));
   const hireGM = checkboxValue('biz-launch-gm');
-  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта и шансов…' : 'Calculating preview & odds…')}</span>`;
+  prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта и шансов…' : 'Calculating preview & odds…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', {
       lang: state.lang,
@@ -266,7 +267,7 @@ export async function refreshBusinessLaunchPreview(): Promise<void> {
     });
     prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
   } catch {
-    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+    prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
   }
 }
 
@@ -346,12 +347,12 @@ export async function refreshBusinessOpsPreview(): Promise<void> {
     reinvest_lever: Number((riEl && riEl.value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
     has_gm: checkboxValue('biz-lev-gm'),
   };
-  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+  prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'set_business_levers', payload });
     prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
   } catch {
-    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+    prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
   }
 }
 
@@ -360,7 +361,7 @@ export async function refreshBusinessCapitalPreview(): Promise<void> {
   if (!prevEl || !activeLeversBusiness) return;
   const ru = state.lang === 'ru';
   const amtMajor = Math.max(100, Number(inputValue('biz-inject-amount') || 10000));
-  prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+  prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', {
       lang: state.lang,
@@ -369,7 +370,7 @@ export async function refreshBusinessCapitalPreview(): Promise<void> {
     });
     prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
   } catch {
-    prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+    prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
   }
 }
 
@@ -378,12 +379,13 @@ function renderBusinessLeversSubTabs(biz: BusinessItem, bizCcy: string): void {
   const bid = Number(biz.entity_id);
   const dlg = $('dlg-business-levers') as HTMLDialogElement | null;
   const errEl = $('biz-levers-error');
+  const subCardStack = 'sub-card form-stack bg-surface-2 border border-border rounded-md-plus py-2-5 px-3 flex flex-col gap-2-5 min-w-0';
 
   // Inject presets
   const presetsWrap = $('biz-inject-presets');
   if (presetsWrap) {
     presetsWrap.innerHTML = [5000, 25000, 100000, 500000].map((v) => (
-      `<button class="cmd-btn" type="button" data-biz-inj-preset="${v}">${esc(v.toLocaleString('en-US'))} ${esc(bizCcy)}</button>`
+      `<button class="${btnClass({ card: true })}" type="button" data-biz-inj-preset="${v}">${esc(v.toLocaleString('en-US'))} ${esc(bizCcy)}</button>`
     )).join('');
     presetsWrap.querySelectorAll<HTMLElement>('[data-biz-inj-preset]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -398,15 +400,15 @@ function renderBusinessLeversSubTabs(biz: BusinessItem, bizCcy: string): void {
   const debtSec = $('biz-debt-section');
   if (debtSec) {
     debtSec.innerHTML = `
-      <div class="section-title">${esc(ru ? 'Корпоративный долг и раунд финансирования' : 'Corporate Debt & Equity Round')}</div>
-      <label class="field-label" for="biz-debt-amount">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Корпоративный долг и раунд финансирования' : 'Corporate Debt & Equity Round')}</div>
+      <label class="${TW.fieldLabel}" for="biz-debt-amount">
         <span>${esc(ru ? `Сумма кредита (${bizCcy})` : `Debt Facility Amount (${bizCcy})`)}</span>
-        <input id="biz-debt-amount" class="text-input num" type="number" min="1000" step="5000" value="50000">
+        <input id="biz-debt-amount" class="${cx(TW.textInput, TW.num)}" type="number" min="1000" step="5000" value="50000">
       </label>
-      <div id="biz-debt-preview" class="preview-box muted small-note">${esc(ru ? 'Укажите сумму для расчёта условий.' : 'Enter an amount to preview terms.')}</div>
-      <div class="action-row">
-        <button id="btn-biz-take-debt" class="cmd-btn" type="button">${esc(ru ? `Взять кредит (${bizCcy})` : `Take Debt (${bizCcy})`)}</button>
-        <button id="btn-biz-raise-round" class="cmd-btn" type="button">${esc(ru ? 'Привлечь раунд инвестиций' : 'Raise Equity Round')}</button>
+      <div id="biz-debt-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Укажите сумму для расчёта условий.' : 'Enter an amount to preview terms.')}</div>
+      <div class="${TW.actionRow}">
+        <button id="btn-biz-take-debt" class="${btnClass({ card: true })}" type="button">${esc(ru ? `Взять кредит (${bizCcy})` : `Take Debt (${bizCcy})`)}</button>
+        <button id="btn-biz-raise-round" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Привлечь раунд инвестиций' : 'Raise Equity Round')}</button>
       </div>`;
     const debtInp = debtSec.querySelector('#biz-debt-amount') as HTMLInputElement | null;
     const debtPrev = debtSec.querySelector('#biz-debt-preview');
@@ -417,7 +419,7 @@ function renderBusinessLeversSubTabs(biz: BusinessItem, bizCcy: string): void {
         const res = await rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'take_business_debt', payload: { business_id: bid, amount: Math.round(amt * 100) } });
         debtPrev.innerHTML = renderPreviewSummaryHTML(res, state.lang);
       } catch {
-        debtPrev.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+        debtPrev.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
       }
     };
     if (debtInp) debtInp.addEventListener('input', refreshDebtPrev);
@@ -448,30 +450,30 @@ function renderBusinessLeversSubTabs(biz: BusinessItem, bizCcy: string): void {
     const mktView = (state.domainViews as DomainViewStore).markets as MarketsDomainView | undefined;
     const mkts = (mktView && Array.isArray(mktView.items) ? mktView.items : null) || (state.bundle && state.bundle.markets) || [];
     growthSec.innerHTML = `
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Международная экспансия и франшиза' : 'Foreign Subsidiary & Franchising')}</div>
-        <div class="form-row">
-          <select id="biz-sub-country" class="text-input">${subTargets.map((c) => `<option value="${esc(c.iso3)}">${esc(c.name)}</option>`).join('')}</select>
-          <button id="btn-biz-foreign-sub" class="cmd-btn" type="button">${esc(ru ? 'Открыть филиал' : 'Open Foreign Sub')}</button>
-          <button id="btn-biz-franchise" class="cmd-btn" type="button">${esc(ru ? 'Франшиза' : 'Franchise')}</button>
+      <div class="${subCardStack}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Международная экспансия и франшиза' : 'Foreign Subsidiary & Franchising')}</div>
+        <div class="${TW.formRow}">
+          <select id="biz-sub-country" class="${TW.textInput}">${subTargets.map((c) => `<option value="${esc(c.iso3)}">${esc(c.name)}</option>`).join('')}</select>
+          <button id="btn-biz-foreign-sub" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Открыть филиал' : 'Open Foreign Sub')}</button>
+          <button id="btn-biz-franchise" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Франшиза' : 'Franchise')}</button>
         </div>
       </div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Пригласить сооснователя' : 'Recruit Co-Founder')}</div>
+      <div class="${subCardStack}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Пригласить сооснователя' : 'Recruit Co-Founder')}</div>
         ${adultContacts.length ? `
-          <div class="form-row">
-            <select id="biz-cofounder-select" class="text-input">${adultContacts.map((c) => `<option value="${esc(c.entity_id)}">${esc(c.name || c.full_name || `#${c.entity_id}`)}</option>`).join('')}</select>
-            <input id="biz-cofounder-bps" class="text-input u-mw-96 num" type="number" min="100" max="4900" step="100" value="1500" title="${esc(ru ? 'Доля в базисных пунктах (1500 = 15%)' : 'Equity in bps (1500 = 15%)')}">
-            <button id="btn-biz-cofounder" class="cmd-btn" type="button">${esc(ru ? 'Пригласить' : 'Recruit')}</button>
-          </div>` : `<div class="muted small-note">${esc(ru ? 'Нет подходящих совершеннолетних контактов для приглашения.' : 'No eligible adult contacts available to recruit.')}</div>`}
+          <div class="${TW.formRow}">
+            <select id="biz-cofounder-select" class="${TW.textInput}">${adultContacts.map((c) => `<option value="${esc(c.entity_id)}">${esc(c.name || c.full_name || `#${c.entity_id}`)}</option>`).join('')}</select>
+            <input id="biz-cofounder-bps" class="${cx(TW.textInput, TW.uMw96, TW.num)}" type="number" min="100" max="4900" step="100" value="1500" title="${esc(ru ? 'Доля в базисных пунктах (1500 = 15%)' : 'Equity in bps (1500 = 15%)')}">
+            <button id="btn-biz-cofounder" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Пригласить' : 'Recruit')}</button>
+          </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет подходящих совершеннолетних контактов для приглашения.' : 'No eligible adult contacts available to recruit.')}</div>`}
       </div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Поглощение компании (M&A)' : 'Acquire Firm (M&A)')}</div>
+      <div class="${subCardStack}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Поглощение компании (M&A)' : 'Acquire Firm (M&A)')}</div>
         ${mkts.length ? `
-          <div class="form-row">
-            <select id="biz-acquire-select" class="text-input">${mkts.map((m) => `<option value="${esc(m.entity_id)}">${esc(m.name || m.ticker || `#${m.entity_id}`)}</option>`).join('')}</select>
-            <button id="btn-biz-acquire" class="cmd-btn" type="button">${esc(ru ? 'Поглотить' : 'Acquire Firm')}</button>
-          </div>` : `<div class="muted small-note">${esc(ru ? 'Откройте раздел «Рынки», чтобы выбрать целевую компанию.' : 'Open Markets first to load acquisition targets.')}</div>`}
+          <div class="${TW.formRow}">
+            <select id="biz-acquire-select" class="${TW.textInput}">${mkts.map((m) => `<option value="${esc(m.entity_id)}">${esc(m.name || m.ticker || `#${m.entity_id}`)}</option>`).join('')}</select>
+            <button id="btn-biz-acquire" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Поглотить' : 'Acquire Firm')}</button>
+          </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Откройте раздел «Рынки», чтобы выбрать целевую компанию.' : 'Open Markets first to load acquisition targets.')}</div>`}
       </div>`;
     const subBtn = growthSec.querySelector('#btn-biz-foreign-sub') as HTMLButtonElement | null;
     if (subBtn) {
@@ -515,18 +517,18 @@ function renderBusinessLeversSubTabs(biz: BusinessItem, bizCcy: string): void {
   const exitSec = $('biz-exit-section');
   if (exitSec) {
     exitSec.innerHTML = `
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Выход на биржу и передача наследнику' : 'IPO & Family Succession')}</div>
-        <div class="action-row">
-          <button id="btn-biz-ipo" class="cmd-btn" type="button">${esc(ru ? 'Провести IPO' : 'Launch IPO')}</button>
-          <button id="btn-biz-handover" class="cmd-btn" type="button">${esc(ru ? 'Передать наследнику' : 'Handover to Heir')}</button>
+      <div class="${subCardStack}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Выход на биржу и передача наследнику' : 'IPO & Family Succession')}</div>
+        <div class="${TW.actionRow}">
+          <button id="btn-biz-ipo" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Провести IPO' : 'Launch IPO')}</button>
+          <button id="btn-biz-handover" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Передать наследнику' : 'Handover to Heir')}</button>
         </div>
       </div>
-      <div class="sub-card form-stack">
-        <div class="section-title">${esc(ru ? 'Продажа или закрытие компании' : 'Sell or Exit Business')}</div>
-        <div class="muted small-note">${esc(ru ? 'Полный выход ликвидирует вашу долю и переводит выручку на личный счёт.' : 'Exiting sells your ownership stake and credits proceeds to your personal account.')}</div>
-        <div class="action-row">
-          <button id="btn-biz-exit-now" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Выйти из бизнеса' : 'Exit Business')}</button>
+      <div class="${subCardStack}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Продажа или закрытие компании' : 'Sell or Exit Business')}</div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Полный выход ликвидирует вашу долю и переводит выручку на личный счёт.' : 'Exiting sells your ownership stake and credits proceeds to your personal account.')}</div>
+        <div class="${TW.actionRow}">
+          <button id="btn-biz-exit-now" class="${btnClass({ variant: 'danger', card: true })}" type="button">${esc(ru ? 'Выйти из бизнеса' : 'Exit Business')}</button>
         </div>
       </div>`;
     const ipoBtn = exitSec.querySelector('#btn-biz-ipo') as HTMLButtonElement | null;

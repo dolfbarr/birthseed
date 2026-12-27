@@ -1,5 +1,6 @@
 /* Interactive Desktop App 8-Step Spotlight UI & Gameplay Tutorial + Just-in-Time Coaching Tips */
 
+import { TW, btnClass, pillClass } from './tw_classes.js';
 import type {
   CoachingTip,
   OverviewDTO,
@@ -192,7 +193,10 @@ export class TutorialController {
 export function renderTutorialOverlay(ctrl: TutorialController | null | undefined, lang = 'en'): void {
   if (typeof document === 'undefined') return;
   let root = document.getElementById('tutorial-overlay');
-  document.querySelectorAll('.tutorial-highlight').forEach((el) => el.classList.remove('tutorial-highlight'));
+  const highlightTokens = TW.tutorialHighlight.split(' ');
+  document.querySelectorAll('.tutorial-highlight').forEach((el) => {
+    for (const tok of highlightTokens) el.classList.remove(tok);
+  });
   if (!ctrl || !ctrl.active) {
     if (root) root.remove();
     return;
@@ -203,12 +207,14 @@ export function renderTutorialOverlay(ctrl: TutorialController | null | undefine
     return;
   }
   const target = step.selector ? document.querySelector(step.selector) : null;
-  if (target) target.classList.add('tutorial-highlight');
+  if (target) {
+    for (const tok of highlightTokens) target.classList.add(tok);
+  }
 
   if (!root) {
     root = document.createElement('div');
     root.id = 'tutorial-overlay';
-    root.className = 'tutorial-overlay';
+    root.className = TW.tutorialOverlay;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'false');
     root.setAttribute('aria-labelledby', 'tutorial-step-title');
@@ -219,16 +225,16 @@ export function renderTutorialOverlay(ctrl: TutorialController | null | undefine
   const body = ru ? step.body_ru : step.body_en;
   const isLast = ctrl.stepIdx >= ctrl.steps.length - 1;
   root.innerHTML = `
-    <div class="tutorial-card">
-      <div class="tutorial-card-head">
-        <span class="pill pill-accent">${ctrl.stepIdx + 1} / ${ctrl.steps.length}</span>
+    <div class="${TW.tutorialCard}">
+      <div class="${TW.tutorialCardHead}">
+        <span class="${pillClass({ tone: 'accent' })}">${ctrl.stepIdx + 1} / ${ctrl.steps.length}</span>
         <strong id="tutorial-step-title">${escapeHTML(title)}</strong>
-        <button id="btn-tut-skip" class="cmd-btn" type="button">${ru ? 'Пропустить' : 'Skip'}</button>
+        <button id="btn-tut-skip" class="${btnClass()}" type="button">${ru ? 'Пропустить' : 'Skip'}</button>
       </div>
-      <p class="tutorial-card-body">${escapeHTML(body)}</p>
-      <div class="tutorial-card-actions">
-        <button id="btn-tut-prev" class="cmd-btn" type="button" ${ctrl.stepIdx === 0 ? 'disabled' : ''}>${ru ? 'Назад' : 'Back'}</button>
-        <button id="btn-tut-next" class="cmd-btn cmd-primary" type="button">${isLast ? (ru ? 'Готово' : 'Finish') : (ru ? 'Далее' : 'Next')}</button>
+      <p class="${TW.tutorialCardBody}">${escapeHTML(body)}</p>
+      <div class="${TW.tutorialCardActions}">
+        <button id="btn-tut-prev" class="${btnClass()}" type="button" ${ctrl.stepIdx === 0 ? 'disabled' : ''}>${ru ? 'Назад' : 'Back'}</button>
+        <button id="btn-tut-next" class="${btnClass({ variant: 'primary' })}" type="button">${isLast ? (ru ? 'Готово' : 'Finish') : (ru ? 'Далее' : 'Next')}</button>
       </div>
     </div>`;
   const skipBtn = document.getElementById('btn-tut-skip');
