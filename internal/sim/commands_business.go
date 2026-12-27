@@ -551,8 +551,12 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pcLev.LegalStatus == modern.LegalStatusIncarcerated {
+	if pcLev.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pcLev) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot adjust business levers while incarcerated",
 		}
@@ -746,8 +750,12 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pcDebt.LegalStatus == modern.LegalStatusIncarcerated {
+	if pcDebt.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pcDebt) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot draw business debt while incarcerated",
 		}
@@ -890,8 +898,12 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot exit business while incarcerated",
 		}
@@ -999,8 +1011,12 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot manage property occupancy while incarcerated",
 		}
@@ -1233,8 +1249,12 @@ func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload j
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot expand franchise while incarcerated",
 		}
@@ -1421,8 +1441,8 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 			Detail:       "sitting judges cannot incorporate commercial businesses",
 		}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while incarcerated"}
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}

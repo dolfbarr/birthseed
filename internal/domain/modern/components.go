@@ -58,6 +58,13 @@ const (
 	LegalStatusFugitive     = "fugitive"
 )
 
+// IsInCustody reports whether the actor is physically confined (sentenced prison, arrested, or pretrial detention).
+func IsInCustody(pc PersonComponent) bool {
+	return pc.LegalStatus == LegalStatusIncarcerated ||
+		pc.LegalStatus == LegalStatusArrested ||
+		(pc.PendingCase != nil && pc.PendingCase.DetainedPretrial)
+}
+
 // Birth family socioeconomic class tiers (v0.10.2).
 const (
 	FamilyClassExtremePoverty = "extreme_poverty"
@@ -1227,8 +1234,10 @@ type PersonComponent struct {
 	USPriorityDateTick      kernel.Tick        `json:"us_priority_date_tick,omitempty"`
 	USImmigrationCategory   string             `json:"us_immigration_category,omitempty"`
 	IrregularEntryISO3      string             `json:"irregular_entry_iso3,omitempty"`
-	PRKDefectionStage       int                `json:"prk_defection_stage,omitempty"`
-	PRKBrokerDebtUSD        kernel.Amount      `json:"prk_broker_debt_usd,omitempty"`
+	PRKDefectionStage        int           `json:"prk_defection_stage,omitempty"`
+	PRKBrokerDebtUSD         kernel.Amount `json:"prk_broker_debt_usd,omitempty"`
+	LastDefectionAttemptTick kernel.Tick   `json:"last_defection_attempt_tick,omitempty"`
+	DefectionAttemptsCount   int           `json:"defection_attempts_count,omitempty"`
 	LastBloodDonationTick   kernel.Tick        `json:"last_blood_donation_tick,omitempty"`
 	BloodDonationsCount     int                `json:"blood_donations_count,omitempty"`
 	LastJuryDutyTick        kernel.Tick        `json:"last_jury_duty_tick,omitempty"`
@@ -1499,10 +1508,14 @@ type RetirementAccount struct {
 	TaxTreatment     string            `json:"tax_treatment"` // "eet" | "tee"
 	Balance          kernel.Amount     `json:"balance"`
 	CostBasis        kernel.Amount     `json:"cost_basis"`
-	YTDContrib       kernel.Amount     `json:"ytd_contrib"`
-	YTDResetYear     int               `json:"ytd_reset_year,omitempty"`
-	UnlockAge        int               `json:"unlock_age"`
-	EarlyPenaltyRate float64           `json:"early_penalty_rate"`
+	YTDContrib        kernel.Amount     `json:"ytd_contrib"`
+	YTDResetYear      int               `json:"ytd_reset_year,omitempty"`
+	YTDRebateBasis    kernel.Amount     `json:"ytd_rebate_basis,omitempty"`
+	LastContribTick   kernel.Tick       `json:"last_contrib_tick,omitempty"`
+	LastContribAge    int               `json:"last_contrib_age,omitempty"`
+	LastContribRebate kernel.Amount     `json:"last_contrib_rebate,omitempty"`
+	UnlockAge         int               `json:"unlock_age"`
+	EarlyPenaltyRate  float64           `json:"early_penalty_rate"`
 }
 
 // ConvictionRecord stores one historical criminal adjudication on PersonComponent.

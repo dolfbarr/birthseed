@@ -721,6 +721,73 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	if activeHobbies["fitness"] >= 40.0 || activeHobbies["martial_arts"] >= 40.0 {
 		evalTags["has_sports_interest"] = true
 	}
+	// QA-23: Domain precondition tags for family, housing, political, neurodivergence & creative storylets.
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelSibling) {
+		if sib := ws.Entities.Get(edge.OtherEnd(actor.ID)); sib != nil && sib.Alive {
+			evalTags["has_living_sibling"] = true
+			break
+		}
+	}
+	hasLivingGrandchild := false
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelGrandchild) {
+		if gc := ws.Entities.Get(edge.OtherEnd(actor.ID)); gc != nil && gc.Alive {
+			hasLivingGrandchild = true
+			break
+		}
+	}
+	if !hasLivingGrandchild {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+			childEnt := ws.Entities.Get(edge.OtherEnd(actor.ID))
+			if childEnt == nil || !childEnt.Alive {
+				continue
+			}
+			for _, gEdge := range ws.Graph.Outgoing(childEnt.ID, kernel.RelChild) {
+				if gc := ws.Entities.Get(gEdge.OtherEnd(childEnt.ID)); gc != nil && gc.Alive {
+					hasLivingGrandchild = true
+					break
+				}
+			}
+			if hasLivingGrandchild {
+				break
+			}
+		}
+	}
+	if hasLivingGrandchild {
+		evalTags["has_living_grandchild"] = true
+	}
+	if len(childAges) >= 2 {
+		evalTags["has_multiple_children"] = true
+	}
+	if ownsPrimaryHome {
+		evalTags["owns_primary_home"] = true
+	}
+	if pc.CivicOffice != nil && (pc.CivicOffice.Rung > 0 || pc.CivicOffice.PartyID != "" || pc.CivicOffice.CampaignActive) {
+		evalTags["has_political_affiliation"] = true
+	}
+	if pc.Disability != nil && pc.Disability.HasAnyNeurodivergence() && !pc.Disability.AccommodationsGranted && !pc.Disability.IEPActive {
+		evalTags["has_undiagnosed_neuro"] = true
+	}
+	if cs, okCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](actor, ctx.Components, modern.CompCreative); okCS {
+		if cs.Channel != nil && cs.Channel.Active {
+			evalTags["has_creator_channel"] = true
+			evalTags["has_creative_studio"] = true
+		}
+		if cs.ActiveProject != nil || len(cs.ActiveProjects) > 0 || len(cs.Catalog) > 0 {
+			evalTags["has_creative_studio"] = true
+		}
+	}
+	if pc.ActiveSideHustle == modern.SideHustleCreatorChannel {
+		evalTags["has_creator_channel"] = true
+		evalTags["has_creative_studio"] = true
+	}
+	switch trackID {
+	case "media", "arts", "music", "performing_arts", "film", "design", "writing", "creative":
+		evalTags["has_creative_studio"] = true
+	}
+	if activeHobbies["writing"] >= 35.0 || activeHobbies["photography"] >= 35.0 || activeHobbies["painting"] >= 35.0 || activeHobbies["film"] >= 35.0 {
+		evalTags["has_creative_studio"] = true
+	}
+
 	return storyletEvalCtx{
 		age:                      pc.AgeYears,
 		stress:                   stress,
@@ -739,7 +806,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		enrolledDegree:           enrolledDegree,
 		isStudent:                enrolledSchool || enrolledDegree,
 		retired:                  pc.Retired,
-		incarcerated:             pc.LegalStatus == modern.LegalStatusIncarcerated,
+		incarcerated:             modern.IsInCustody(pc),
 		married:                  married,
 		firedOneShots:            pc.FiredOneShotStorylets,
 		ownedItems:               ownedItems,
@@ -791,7 +858,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		diasporaNetworks:         modern.MatchingDiasporaNetworks(pc.Heritage),
 		stateless:                pc.StatelessCohortID != "",
 		unregisteredBirth:        !pc.IsBirthRegistered(),
-		isReturningDay:           health >= 55 && stress < 78 && pc.LegalStatus != modern.LegalStatusIncarcerated && (ccPtr == nil || ccPtr.ActiveWarKind == "") && (cityPtr == nil || cityPtr.ActiveDisasterKind == ""),
+		isReturningDay:           health >= 55 && stress < 78 && !modern.IsInCustody(pc) && (ccPtr == nil || ccPtr.ActiveWarKind == "") && (cityPtr == nil || cityPtr.ActiveDisasterKind == ""),
 		contentFilter:            "",
 		hasTraditionalLivelihood: pc.TraditionalLivelihoodID != "",
 		hasBilateralFriction:     pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != 0 && modern.LookupRuntimeHistoricalScar(ws, pc.CitizenshipCountryID, pc.ResidenceCountryID) <= -0.30,
@@ -801,7 +868,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 
 func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent) {
 	ws := ctx.State
-	if ws.Clock.Tick == 0 || ws.Clock.Tick%3 != 0 || pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if ws.Clock.Tick == 0 || ws.Clock.Tick%3 != 0 || pc.AgeYears < 18 || modern.IsInCustody(pc) {
 		return
 	}
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
@@ -1098,6 +1165,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.MinNetWorthUSD > 0 && c.nwUSD < st.MinNetWorthUSD {
+		return false
+	}
+	if st.MaxNetWorthUSD > 0 && c.nwUSD > st.MaxNetWorthUSD {
 		return false
 	}
 	if st.RequireBankrupt && !c.isBankrupt {

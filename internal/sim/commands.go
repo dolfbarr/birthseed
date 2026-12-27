@@ -387,7 +387,7 @@ func (e *Engine) renderPlanDeltas(lang string, deltas []PlanDelta) []wire.DeltaL
 
 func (e *Engine) registerBuiltinCommands() {
 	e.RegisterCommand(CmdSetCadence, setCadenceHandler{})
-	e.RegisterCommand(CmdSetFocus, setFocusHandler{})
+	e.RegisterCommand(CmdSetFocus, setFocusHandler{eng: e})
 	e.RegisterCommand(CmdResolveInterrupt, resolveInterruptHandler{eng: e})
 	e.RegisterCommand(CmdToggleAutopilot, &toggleAutopilotHandler{eng: e})
 }
@@ -436,9 +436,9 @@ type SetFocusPayload struct {
 	Focus kernel.FocusMode `json:"focus"`
 }
 
-type setFocusHandler struct{}
+type setFocusHandler struct{ eng *Engine }
 
-func (setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+func (h setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetFocusPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -447,6 +447,21 @@ func (setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	case kernel.FocusGrindCareer, kernel.FocusUpskill, kernel.FocusNetwork, kernel.FocusScoutDeals, kernel.FocusRecover:
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown focus %q", ErrInvalidCommand, p.Focus)
+	}
+	if state.ActiveActorID != 0 {
+		actor := state.Entities.Get(state.ActiveActorID)
+		if actor != nil && !actor.Alive {
+			return ActionPlan{}, &ActionBlockedError{Code: ErrCodeActorNotAlive, Status: wire.ActionStatusBlocked}
+		}
+		if actor != nil && h.eng != nil && p.Focus == kernel.FocusGrindCareer {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson); ok && pc.AgeYears < 16 {
+				return ActionPlan{}, &ActionBlockedError{
+					Code:   ErrorCode("modern.err.v322_focus_youth_age"),
+					Status: wire.ActionStatusAgeLocked,
+					MinAge: 16,
+				}
+			}
+		}
 	}
 	return ActionPlan{
 		CommandType: CmdSetFocus,

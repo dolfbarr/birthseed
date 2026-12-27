@@ -87,9 +87,55 @@ func (h *visitClinicWorkupHandler) Plan(state *kernel.WorldState, payload json.R
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: invalid clinic mode %q", ErrInvalidCommand, p.Mode)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 16 {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrorCode("modern.err.v322_clinic_age_gate"),
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 16,
+		}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
+			Status: wire.ActionStatusBlocked,
+		}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	switch mode {
+	case "symptom_workup":
+		if hc.RoutineHabits != nil && hc.RoutineHabits.SymptomWorkupCount > 0 && state.Clock.Tick < hc.RoutineHabits.LastSymptomWorkupTick+3 {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:           ErrorCode("modern.err.v322_clinic_workup_cd"),
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: int((hc.RoutineHabits.LastSymptomWorkupTick + 3) - state.Clock.Tick),
+			}
+		}
+	case "dental_checkup":
+		if hc.RoutineHabits != nil && hc.RoutineHabits.DentalCheckupCount > 0 && state.Clock.Tick < hc.RoutineHabits.LastDentalCheckupTick+6 {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:           ErrorCode("modern.err.v322_clinic_workup_cd"),
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: int((hc.RoutineHabits.LastDentalCheckupTick + 6) - state.Clock.Tick),
+			}
+		}
+	case "glasses":
+		if hc.RoutineHabits != nil && (hc.RoutineHabits.VisionCorrected == modern.VisionCorrectionGlasses || hc.RoutineHabits.VisionCorrected == modern.VisionCorrectionLASIK) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   ErrorCode("modern.err.v322_vision_already_corrected"),
+				Status: wire.ActionStatusCompleted,
+			}
+		}
+	case "lasik":
+		if hc.RoutineHabits != nil && hc.RoutineHabits.VisionCorrected == modern.VisionCorrectionLASIK {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   ErrorCode("modern.err.v322_vision_already_corrected"),
+				Status: wire.ActionStatusCompleted,
+			}
+		}
 	}
 	applyOOP := mode != "lasik"
 	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, applyOOP)
@@ -139,20 +185,33 @@ func (h *visitClinicWorkupHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	}
 	switch p.Mode {
 	case "symptom_workup":
+		hadClinicalNeed := false
 		for i := range hc.ActiveSymptoms {
+			if !hc.ActiveSymptoms[i].WorkedUp {
+				hadClinicalNeed = true
+			}
 			hc.ActiveSymptoms[i].WorkedUp = true
 		}
 		for i := range hc.Chronics {
 			if hc.Chronics[i].Stage == "undiagnosed" {
+				hadClinicalNeed = true
 				hc.Chronics[i].Stage = "managed"
 				hc.Chronics[i].DiagnosedAtTick = ws.Clock.Tick
 			}
 		}
-		actor.BaseStats["core:stat:health"] = kernel.Clamp(actor.BaseStats["core:stat:health"]+2.0, 0, 100)
+		hc.RoutineHabits.LastSymptomWorkupTick = ws.Clock.Tick
+		hc.RoutineHabits.SymptomWorkupCount++
+		if hadClinicalNeed {
+			actor.BaseStats["core:stat:health"] = kernel.Clamp(actor.BaseStats["core:stat:health"]+2.0, 0, 100)
+		}
 	case "dental_checkup":
+		hadDentalNeglect := hc.RoutineHabits.DentalNeglectMonths > 0
 		hc.RoutineHabits.LastDentalCheckupTick = ws.Clock.Tick
+		hc.RoutineHabits.DentalCheckupCount++
 		hc.RoutineHabits.DentalNeglectMonths = 0
-		actor.BaseStats["core:stat:health"] = kernel.Clamp(actor.BaseStats["core:stat:health"]+1.5, 0, 100)
+		if hadDentalNeglect {
+			actor.BaseStats["core:stat:health"] = kernel.Clamp(actor.BaseStats["core:stat:health"]+1.5, 0, 100)
+		}
 	case "glasses":
 		hc.RoutineHabits.VisionCorrected = modern.VisionCorrectionGlasses
 	case "lasik":
@@ -362,6 +421,12 @@ func (h *electPalliativeCareHandler) Plan(state *kernel.WorldState, payload json
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_age_18"), Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	if hc.Palliative != nil && hc.Palliative.ElectedHospice == p.ElectHospice && hc.Palliative.AdvanceDirectiveDNR == p.AdvanceDirectiveDNR {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrorCode("modern.err.v322_palliative_already_elected"),
+			Status: wire.ActionStatusCompleted,
+		}
+	}
 	if p.ElectHospice && !modern.IsTerminalPrognosis(&hc, actor.BaseStats["core:stat:health"], pc.AgeYears) {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_terminal_req"), Status: wire.ActionStatusPrereq}
 	}
@@ -384,10 +449,11 @@ func (h *electPalliativeCareHandler) Execute(ctx *kernel.TickContext, plan Actio
 	if hc.Palliative == nil {
 		hc.Palliative = &modern.PalliativeCareState{}
 	}
+	wasHospice := hc.Palliative.ElectedHospice
 	hc.Palliative.ElectedHospice = p.ElectHospice
 	hc.Palliative.AdvanceDirectiveDNR = p.AdvanceDirectiveDNR
 	hc.Palliative.ElectedTick = ws.Clock.Tick
-	if p.ElectHospice {
+	if p.ElectHospice && !wasHospice {
 		hc.Palliative.ComfortBonus = 12.0
 		actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]-12.0, 0, 100)
 	}
@@ -863,6 +929,9 @@ func (h *attemptIrregularCrossingHandler) Plan(state *kernel.WorldState, payload
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_age_18"), Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	if cc.ISO3 == iso {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_same_country"), Status: wire.ActionStatusBlocked}
 	}
@@ -1045,6 +1114,16 @@ func (h *attemptDefectionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_age_18"), Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
+	if pc.DefectionAttemptsCount > 0 && state.Clock.Tick < pc.LastDefectionAttemptTick+3 {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:           ErrorCode("modern.err.v322_defection_cd"),
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: int((pc.LastDefectionAttemptTick + 3) - state.Clock.Tick),
+		}
+	}
 	if cc.ISO3 != "PRK" && pc.PRKDefectionStage == 0 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_prk_only"), Status: wire.ActionStatusPrereq}
 	}
@@ -1088,6 +1167,8 @@ func (h *attemptDefectionHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		return ErrInvalidCommand
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	pc.LastDefectionAttemptTick = ws.Clock.Tick
+	pc.DefectionAttemptsCount++
 	rng := kernel.SplitRNG(ws.Seed, fmt.Sprintf("prk_defect_s%d", p.Stage), p.ActorID, ws.Clock.Tick)
 	if p.UseBroker {
 		pc.PRKBrokerDebtUSD += 400_000 // $4k broker debt
@@ -1150,6 +1231,9 @@ func (h *donateBloodHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (
 	}
 	if pc.AgeYears < 18 || pc.AgeYears > 70 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrorCode("modern.err.v2190_blood_age"), Status: wire.ActionStatusAgeLocked, MinAge: 18, MaxAge: 70}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if pc.BloodDonationsCount > 0 && state.Clock.Tick-pc.LastBloodDonationTick < modern.BloodDonationCooldownTicks {
 		return ActionPlan{}, &ActionBlockedError{

@@ -64,8 +64,9 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot lobby politicians while incarcerated",
 		}

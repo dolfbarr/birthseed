@@ -133,11 +133,8 @@ func (e *Engine) buildHostLawDTO(lang string, ws *kernel.WorldState, actor *kern
 	medLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.law.med."+string(law.GenderMed), nil))
 	frecLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.law.frec."+string(law.ForeignUnionRec), nil))
 
-	discreetRec := effUnion == modern.UnionCriminalizedPrison || effUnion == modern.UnionCriminalizedCapital || law.PublicExpressionRestricted
+	lawRestrictive := effUnion == modern.UnionCriminalizedPrison || effUnion == modern.UnionCriminalizedCapital || law.PublicExpressionRestricted
 	chip := unionLbl + " · " + parLbl + " · " + surrLbl
-	if discreetRec {
-		chip = e.RenderTextRef(lang, kernel.NewTextRef("modern.law.discreet_recommended", nil))
-	}
 
 	dto := HostLawDTO{
 		CountryISO3:           iso3,
@@ -150,12 +147,12 @@ func (e *Engine) buildHostLawDTO(lang string, ws *kernel.WorldState, actor *kern
 		MedLabel:              medLbl,
 		ForeignRecLabel:       frecLbl,
 		PublicExprRestricted:  law.PublicExpressionRestricted,
-		DiscreetRecommended:   discreetRec,
 		CanSocialTransition:   pc.AgeYears >= 16,
 		CanClinicalTransition: pc.AgeYears >= 16 && law.GenderMed != modern.GenderMedBanned,
 		CanLegalMarker:        pc.AgeYears >= 16 && law.GenderLGR != modern.GenderLGRRestricted,
 	}
 
+	hasSameSexPartner := false
 	if actor != nil && ws != nil && pc.AgeYears >= 18 {
 		for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 			for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
@@ -179,6 +176,7 @@ func (e *Engine) buildHostLawDTO(lang string, ws *kernel.WorldState, actor *kern
 					dto.CivilUnionTargetName = otherName
 				}
 				if modern.IsSameSexCouple(pc, opc) {
+					hasSameSexPartner = true
 					dto.CanDiscreetToggle = true
 					dto.DiscreetTargetID = other.ID
 					dto.DiscreetTargetName = otherName
@@ -186,6 +184,13 @@ func (e *Engine) buildHostLawDTO(lang string, ws *kernel.WorldState, actor *kern
 				}
 			}
 		}
+	}
+	// UX-P0-8: Gate discreet recommendation strictly to actors whose identity or partnership is
+	// actually exposed under host law (never flag cisgender heteroromantic characters).
+	actorExposed := modern.IsPublicExpressionExposed(iso3, cityDefID, pc.BiologicalSex, pc.GenderIdentity, pc.RomanticOrientation, false) || hasSameSexPartner
+	if lawRestrictive && actorExposed {
+		dto.DiscreetRecommended = true
+		dto.SummaryChip = e.RenderTextRef(lang, kernel.NewTextRef("modern.law.discreet_recommended", nil))
 	}
 	return dto
 }

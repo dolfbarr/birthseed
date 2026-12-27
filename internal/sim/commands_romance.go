@@ -621,6 +621,9 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "romance actions require age 18+"}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	target := state.Entities.Get(p.TargetID)
 	if target == nil || target.Kind != kernel.KindPerson || target.ID == actor.ID {
 		return ActionPlan{}, fmt.Errorf("%w: invalid romance target %d", ErrInvalidCommand, p.TargetID)

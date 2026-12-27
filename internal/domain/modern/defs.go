@@ -244,6 +244,7 @@ type StoryletDef struct {
 	MinReputation                float64             `yaml:"min_reputation,omitempty" json:"min_reputation,omitempty"`
 	MinResidencyMonths           int                 `yaml:"min_residency_months,omitempty" json:"min_residency_months,omitempty"`
 	MinNetWorthUSD               kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
+	MaxNetWorthUSD               kernel.Amount       `yaml:"max_net_worth_usd,omitempty" json:"max_net_worth_usd,omitempty"`
 	RequireBankrupt              bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
 	RequireNotBankrupt           bool                `yaml:"require_not_bankrupt,omitempty" json:"require_not_bankrupt,omitempty"`
 	RequireNoPets                bool                `yaml:"require_no_pets,omitempty" json:"require_no_pets,omitempty"`

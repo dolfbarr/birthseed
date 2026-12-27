@@ -1771,13 +1771,43 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 
 		likelyRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, int(ws.Clock.Tick))
 		stretchRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, int(ws.Clock.Tick)+1)
-		if len(pc.JobBoardDefIDs) >= 2 {
-			likelyRole = pc.JobBoardDefIDs[0]
-			stretchIdx := min(3, len(pc.JobBoardDefIDs)-1)
-			stretchRole = pc.JobBoardDefIDs[stretchIdx]
-		} else if len(pc.JobBoardDefIDs) == 1 {
-			likelyRole = pc.JobBoardDefIDs[0]
-			stretchRole = pc.JobBoardDefIDs[0]
+		// QA-22: Exclude the actor's currently held exact role and already-pending opportunity roles.
+		pendingRoles := make(map[string]bool, len(ws.Opportunities)+2)
+		for _, opp := range ws.Opportunities {
+			if opp.CareerDefID != "" {
+				pendingRoles[opp.CareerDefID] = true
+			}
+		}
+		heldRole := ""
+		if hasCar && activeCar.EmployerID != 0 {
+			heldRole = activeCar.CareerDefID
+		}
+		var availBoard []string
+		for _, defID := range pc.JobBoardDefIDs {
+			if defID == "" || defID == heldRole || pendingRoles[defID] {
+				continue
+			}
+			availBoard = append(availBoard, defID)
+		}
+		if len(availBoard) >= 2 {
+			likelyRole = availBoard[0]
+			stretchIdx := min(3, len(availBoard)-1)
+			stretchRole = availBoard[stretchIdx]
+			if stretchRole == likelyRole && len(availBoard) > 1 {
+				stretchRole = availBoard[1]
+			}
+		} else if len(availBoard) == 1 {
+			likelyRole = availBoard[0]
+			if stretchRole == heldRole || stretchRole == likelyRole || pendingRoles[stretchRole] {
+				stretchRole = ""
+			}
+		} else {
+			if likelyRole == heldRole || pendingRoles[likelyRole] {
+				likelyRole = ""
+			}
+			if stretchRole == heldRole || stretchRole == likelyRole || pendingRoles[stretchRole] {
+				stretchRole = ""
+			}
 		}
 		likelyParams := map[string]kernel.ParamValue{
 			"City": kernel.EntityParam(p.CityID),
@@ -1842,11 +1872,20 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 			dreamKind = "research_fellowship"
 			dreamCat = modern.OppCatCareer
 		default:
-			dreamCareerDef = stretchRole
-			dreamParams = stretchParams
+			if len(availBoard) >= 3 && availBoard[2] != likelyRole && availBoard[2] != stretchRole {
+				dreamCareerDef = availBoard[2]
+				dreamParams = map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(p.CityID),
+					"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+dreamCareerDef, nil)),
+				}
+			} else if stretchRole != "" && stretchRole != likelyRole {
+				dreamCareerDef = stretchRole
+				dreamParams = stretchParams
+			}
 		}
-		generated = []kernel.Opportunity{
-			{
+		generated = nil
+		if likelyRole != "" {
+			generated = append(generated, kernel.Opportunity{
 				ID:          fmt.Sprintf("camp_%d_likely", ws.Clock.Tick),
 				Kind:        "job_offer",
 				Category:    modern.OppCatCareer,
@@ -1859,8 +1898,10 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 				Price:       0,
 				CreatedAt:   ws.Clock.Tick,
 				ExpiresAt:   expiry,
-			},
-			{
+			})
+		}
+		if stretchRole != "" && stretchRole != likelyRole {
+			generated = append(generated, kernel.Opportunity{
 				ID:          fmt.Sprintf("camp_%d_stretch", ws.Clock.Tick),
 				Kind:        "headhunter_pitch",
 				Category:    modern.OppCatCareer,
@@ -1873,8 +1914,10 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 				Price:       0,
 				CreatedAt:   ws.Clock.Tick,
 				ExpiresAt:   expiry,
-			},
-			{
+			})
+		}
+		if dreamKind != "job_offer" || (dreamCareerDef != "" && dreamCareerDef != likelyRole && dreamCareerDef != stretchRole) {
+			generated = append(generated, kernel.Opportunity{
 				ID:          fmt.Sprintf("camp_%d_dream", ws.Clock.Tick),
 				Kind:        dreamKind,
 				Category:    dreamCat,
@@ -1887,7 +1930,7 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 				Price:       0,
 				CreatedAt:   ws.Clock.Tick,
 				ExpiresAt:   expiry,
-			},
+			})
 		}
 	} else {
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)

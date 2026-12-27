@@ -258,6 +258,9 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
 	if p.Tier < pc.LegalDefenseTier {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusCompleted,

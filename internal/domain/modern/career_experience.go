@@ -1158,6 +1158,17 @@ func PickCareerForOpportunity(
 		}
 		eligible = append(eligible, scoredRole{def: c, score: sc})
 	}
+	// Exclude the actor's exact currently held role so employed actors never receive offers
+	// for the identical role they already hold (QA-22).
+	if active.EmployerID != 0 && active.CareerDefID != "" && len(eligible) > 0 {
+		filtered := make([]scoredRole, 0, len(eligible))
+		for _, item := range eligible {
+			if item.def.ID != active.CareerDefID {
+				filtered = append(filtered, item)
+			}
+		}
+		eligible = filtered
+	}
 	// Prevent employed players (especially headhunter pitches) from being offered entry/downgrade roles
 	// whenever equal-or-higher seniority roles exist in their eligible pool.
 	if active.EmployerID != 0 && active.Rung > 0 && len(eligible) > 0 {
@@ -1176,19 +1187,12 @@ func PickCareerForOpportunity(
 				}
 			}
 		}
-		if len(senior) == 0 {
-			for _, item := range eligible {
-				if item.def.Rung >= active.Rung {
-					senior = append(senior, item)
-				}
-			}
-		}
 		if len(senior) > 0 {
 			eligible = senior
 		}
 	}
 	if len(eligible) == 0 {
-		if targetTrack != "" {
+		if targetTrack != "" || (active.EmployerID != 0 && active.CareerDefID != "") {
 			return ""
 		}
 		return PickRoleForProgression(edu, legacy, active.Rung, tier, roll)

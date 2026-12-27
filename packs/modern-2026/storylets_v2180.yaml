@@ -10,6 +10,7 @@ storylets:
     min_age: 18
     max_age: 80
     min_stress: 55
+    max_net_worth_usd: 2500000
     weight: 0.08
     choices:
       - id: "negotiate_payment_plan"

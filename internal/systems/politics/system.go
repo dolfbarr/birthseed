@@ -106,6 +106,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		dirty := false
 
+		if cc.NextElectionTick <= 0 {
+			stagger := kernel.Tick((idx % 4) * 12)
+			cc.NextElectionTick = ws.Clock.Tick + 24 + stagger
+			dirty = true
+		}
 		if cc.CivicTrack == "" || cc.ElectionCycleTicks <= 0 || cc.EducationFundingMult <= 0 {
 			modern.HydrateCountryCivic(&cc)
 			dirty = true

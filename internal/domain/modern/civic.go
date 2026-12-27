@@ -330,6 +330,18 @@ func EffectiveCountryCivic(cc CountryComponent) CountryCivicProfile {
 	return prof
 }
 
+// DefaultNextElectionTick returns a deterministic future scheduled election tick (24..60 months
+// after now) for a country whose NextElectionTick is uninitialized or stale (QA-26).
+func DefaultNextElectionTick(cc CountryComponent, now kernel.Tick) kernel.Tick {
+	iso := strings.ToUpper(strings.TrimSpace(cc.ISO3))
+	var sum int
+	for i := 0; i < len(iso); i++ {
+		sum += int(iso[i]) * (i + 1)
+	}
+	stagger := kernel.Tick((sum % 4) * 12)
+	return now + 24 + stagger
+}
+
 // HydrateCountryCivic populates missing v0.17.2 civic track fields on CountryComponent safely.
 func HydrateCountryCivic(cc *CountryComponent) {
 	if cc == nil {
@@ -343,6 +355,9 @@ func HydrateCountryCivic(cc *CountryComponent) {
 	}
 	if cc.ElectionCycleTicks <= 0 {
 		cc.ElectionCycleTicks = prof.ElectionCycleTicks
+	}
+	if cc.NextElectionTick <= 0 {
+		cc.NextElectionTick = DefaultNextElectionTick(*cc, 0)
 	}
 	if cc.EducationFundingMult <= 0 {
 		cc.EducationFundingMult = 1.0

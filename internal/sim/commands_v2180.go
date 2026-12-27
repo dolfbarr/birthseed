@@ -1022,6 +1022,9 @@ func (h *startSelfBuildHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "age 18+ required to start self-build"}
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
+	}
 	if pc.SelfBuild != nil && pc.SelfBuild.Stage < modern.SelfBuildStageCount {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "self-build project already in progress"}
 	}
@@ -1429,9 +1432,15 @@ func (h *coOwnPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if p.ShareBps < 1_000 || p.ShareBps > 5_000 {
 		return ActionPlan{}, fmt.Errorf("%w: co-owner share must be between 1000 and 5000 bps (10%%-50%%)", ErrInvalidCommand)
 	}
-	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	propEnt := state.Entities.Get(p.PropertyID)
 	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {

@@ -1,0 +1,67 @@
+# Birthseed v3.2.2 Wave A1 — Simulation Mechanics, Error Contracts & Missing Stage/Relief Keys (RU)
+strings:
+  # QA-07: Missing school stage & relief habituation channel labels
+  modern.stage.primary:
+    text: "Начальная школа"
+  modern.stage.secondary:
+    text: "Средняя школа"
+  modern.vital.relief.nature_retreat:
+    text: "Выезд на природу"
+  modern.vital.relief.community_bond:
+    text: "Поддержка сообщества"
+  modern.vital.relief.festival:
+    text: "Сезонный фестиваль"
+  modern.vital.relief.milestone_joy:
+    text: "Радость важного события"
+  modern.vital.relief.civic_pride:
+    text: "Гражданская гордость"
+  modern.vital.relief.creative_flow:
+    text: "Творческий поток"
+  modern.vital.relief.deepen_bond:
+    text: "Укрепление отношений"
+  modern.vital.relief.date_night:
+    text: "Свидание"
+  modern.vital.relief.shared_trip:
+    text: "Совместная поездка"
+
+  # QA-01: Retirement arbitrage lock & CPF carve-out verification
+  modern.err.v322_retirement_same_tick_lock:
+    text: "Нельзя снимать средства с пенсионного счёта с налоговой отсрочкой в тот же месяц, что и пополнение."
+  modern.err.v322_cpf_housing_prereq:
+    text: "Бесштрафное снятие из накопительного фонда на жильё требует собственного жилья, действующей ипотеки или стройки."
+  modern.err.v322_cpf_medical_prereq:
+    text: "Бесштрафное снятие из накопительного фонда на лечение требует подтверждённого медицинского состояния или потребности."
+
+  # QA-02: Clinic workup cooldown, vision completion & age gate
+  modern.err.v322_clinic_age_gate:
+    text: "Самостоятельное обращение в клинику доступно с 16 лет."
+  modern.err.v322_clinic_workup_cd:
+    text: "Повторный визит в клинику этого типа пока на перезарядке."
+  modern.err.v322_vision_already_corrected:
+    text: "Коррекция зрения такого уровня уже выполнена."
+
+  # QA-04: Palliative care repeat guard
+  modern.err.v322_palliative_already_elected:
+    text: "Выбранные настройки паллиативной помощи и распоряжения уже действуют."
+
+  # QA-05: Defection cooldown
+  modern.err.v322_defection_cd:
+    text: "Нужно подождать перед следующей попыткой побега через границу."
+
+  # QA-06: Legal capacity / youth focus gate
+  modern.err.v322_focus_youth_age:
+    text: "Этот фокус доступен с 16 лет."
+
+  # QA-24: Project assist contact eligibility
+  modern.err.v322_project_assist_ineligible:
+    text: "Помощь по проекту доступна только трудоспособным профессиональным или карьерным контактам."
+
+  # QA-25: IVF menopause / surgical menopause
+  modern.err.ivf_surgical_menopause:
+    text: "Вынашивание ЭКО медицински невозможно после хирургической менопаузы."
+  modern.err.ivf_menopause:
+    text: "Вынашивание ЭКО медицински недоступно после наступления менопаузы."
+
+  # Live TTY error_codes mapping
+  modern.err.cmd.no_active_actor:
+    text: "Активный персонаж сейчас не выбран."
