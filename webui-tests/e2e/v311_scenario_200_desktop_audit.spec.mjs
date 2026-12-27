@@ -71,7 +71,7 @@ function pickTargetTab(spec, idx) {
       { tab: 'life', subAttr: 'data-life-sub', sub: 'career' },
       { tab: 'money', subAttr: 'data-money-sub', sub: 'balance' },
       { tab: 'life', subAttr: 'data-life-sub', sub: 'housing' },
-      { tab: 'people', subAttr: 'data-people-sub', sub: 'items' },
+      { tab: 'money', subAttr: 'data-money-sub', sub: 'items' },
     ];
     return cycle[idx % cycle.length];
   }

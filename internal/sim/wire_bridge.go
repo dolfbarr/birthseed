@@ -684,11 +684,18 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				}
 			}
 		}
-		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.CareerDefID != "" {
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.CareerDefID != "" {
 			if cDef, okDef := e.Bundle.Careers[car.CareerDefID]; okDef {
 				out.CareerTitle = e.RenderTextRef(lang, kernel.NewTextRef(cDef.NameKey, nil))
 			} else {
 				out.CareerTitle = car.CareerDefID
+			}
+		}
+		if cv := e.QueryCivicOffice(lang); cv.InOffice && cv.TitleText != "" {
+			if out.CareerTitle != "" {
+				out.CareerTitle = out.CareerTitle + " · " + cv.TitleText
+			} else {
+				out.CareerTitle = cv.TitleText
 			}
 		}
 		cf := e.QueryCashflow(lang)
@@ -2918,7 +2925,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"remote_text":          opt.RemoteText,
 				"required_degree_text": opt.RequiredDegreeText,
 				"salary_text":          opt.EstSalaryText,
-				"eligible":             !opt.MobilityBlocked && !opt.DegreeBlocked && !opt.MajorBlocked && !opt.LicenseBlocked,
+				"eligible":             !opt.MobilityBlocked && !opt.DegreeBlocked && !opt.MajorBlocked && !opt.LicenseBlocked && !opt.CivicOfficeBlocked,
 				"block_reason":         opt.GateReason,
 			})
 		}

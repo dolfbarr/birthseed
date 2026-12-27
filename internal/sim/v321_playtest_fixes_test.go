@@ -8,6 +8,7 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 )
 
 func TestV321SpawnBirthFamilyGrandparentsNoDuplicatesAndSpouseEdges(t *testing.T) {
@@ -582,5 +583,72 @@ func TestV321QueryCharacterUnionAndSideHustleMeta(t *testing.T) {
 	}
 	if ret, _ := gv.Meta["retired"].(bool); ret {
 		t.Fatalf("expected retired=false, got %v", gv.Meta["retired"])
+	}
+}
+
+func TestV321CivicOfficeCareerTitleAndPrivateJobIncompatibility(t *testing.T) {
+	t.Parallel()
+	eng, err := sim.NewPlayableModernEngine(77119, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		CountryISO3:     "GBR",
+		StartingAge:     34,
+		StartingCashUSD: 500_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	act := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	// Simulate former airline captain who left employer (EmployerID == 0) and entered Parliament (Rung 3).
+	_ = kernel.SetComponent(act, eng.Components, modern.CompCareer, modern.CareerComponent{
+		CareerDefID: "airline_captain",
+		SectorID:    "energy",
+		TrackID:     "transport",
+		EmployerID:  0,
+	})
+	ovUnemp := eng.WireOverview("ru", "t1")
+	if ovUnemp.CareerTitle != "" {
+		t.Fatalf("expected empty CareerTitle when EmployerID==0 and not in office, got %q", ovUnemp.CareerTitle)
+	}
+
+	pc.CivicOffice = &modern.CivicOfficeState{
+		CountryID:  pc.ResidenceCountryID,
+		Rung:       3,
+		OfficeRole: modern.OfficeRoleLegislator,
+		TitleKey:   "modern.civic.title.mp",
+	}
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	ovMP := eng.WireOverview("ru", "t1")
+	if !strings.Contains(strings.ToLower(ovMP.CareerTitle), "парламент") {
+		t.Fatalf("expected Left Dossier CareerTitle to display MP title, got %q", ovMP.CareerTitle)
+	}
+	chMP := eng.QueryCharacter("ru")
+	if !strings.Contains(strings.ToLower(chMP.RoleName), "парламент") {
+		t.Fatalf("expected Career RoleName to display MP title, got %q", chMP.RoleName)
+	}
+	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "flight_cadet_officer"})
+	prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+	if prev.Valid {
+		t.Fatalf("expected CmdApplyJob blocked while serving as full-time MP (Rung 3)")
+	}
+	if prev.Status != wire.ActionStatusBlocked {
+		t.Fatalf("expected ActionStatusBlocked, got %q (%q)", prev.Status, prev.ErrorText)
+	}
+
+	// Verify update_routine_habits persists and surfaces sleep_quality & diet_quality in query.identity.
+	rawHab, _ := sim.MarshalPayload(sim.UpdateRoutineHabitsPayload{SleepQuality: 95, DietQuality: 95})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdUpdateRoutineHabits, Payload: rawHab}); err != nil {
+		t.Fatalf("CmdUpdateRoutineHabits: %v", err)
+	}
+	idView, err := eng.WireQueryGenericView("ru", "query.identity", nil)
+	if err != nil {
+		t.Fatalf("WireQueryGenericView(query.identity): %v", err)
+	}
+	if sq, _ := idView.Meta["sleep_quality"].(float64); sq != 95 {
+		t.Fatalf("expected query.identity meta[sleep_quality]=95, got %v", idView.Meta["sleep_quality"])
+	}
+	if dq, _ := idView.Meta["diet_quality"].(float64); dq != 95 {
+		t.Fatalf("expected query.identity meta[diet_quality]=95, got %v", idView.Meta["diet_quality"])
 	}
 }

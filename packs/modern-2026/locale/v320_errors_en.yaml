@@ -539,6 +539,8 @@ strings:
     text: "Active syndicate members cannot hold judicial office."
   modern.err.cmd.judge_conflict_incompat:
     text: "Sitting judges are barred from commercial business, side hustles, and criminal syndicates."
+  modern.err.cmd.civic_office_no_private_job:
+    text: "Full-time public office holders cannot hold private employment; resign public office first."
   modern.err.cmd.onsite_same_city:
     text: "Onsite role requires residing in the employer's city."
   modern.err.cmd.domestic_remote_country:

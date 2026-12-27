@@ -74,6 +74,14 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Detail: "cannot apply for employment during compulsory military service",
 		}
 	}
+	if pc.CivicOffice != nil && pc.CivicOffice.Rung >= 2 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Resign public office first",
+			PrereqTextRU: "Сначала сложите полномочия",
+			Detail:       "full-time public office holders cannot hold private employment",
+		}
+	}
 	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
 	var hcPtr *modern.HealthComponent
 	if hasHCAct {

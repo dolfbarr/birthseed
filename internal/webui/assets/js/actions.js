@@ -2044,7 +2044,7 @@ export async function queuePlannedAction(type, payload, opts = {}) {
     });
     const title = (res && res.planned_action && res.planned_action.title)
       || humanizeEnum(String(type || '').replace(/^modern:(?:cmd:)?/, ''));
-    if (!opts.silentToast) {
+    if (!opts.silentSuccessToast) {
       showToast(`${state.lang === 'ru' ? 'Запланировано' : 'Planned'}: ${title}`, false, 'info');
     }
     if (!opts.skipRefresh) {

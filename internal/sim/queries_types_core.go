@@ -478,6 +478,7 @@ type CareerOptionRow struct {
 	DegreeBlocked      bool
 	MajorBlocked       bool
 	LicenseBlocked     bool
+	CivicOfficeBlocked bool
 	GateReason         string
 	MatchBadge         string
 	ExpOddsDelta       float64

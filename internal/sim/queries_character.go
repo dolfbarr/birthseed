@@ -662,6 +662,12 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if cTitleKey != "" {
 				v.CivicTitleText = e.RenderTextRef(lang, kernel.NewTextRef(cTitleKey, nil))
 			}
+			if !v.Employed && v.CivicTitleText != "" {
+				v.RoleName = v.CivicTitleText
+				if v.SalaryText == "" && cSal > 0 {
+					v.SalaryText = e.FormatDisplayMoney(cSal, curCC.Currency)
+				}
+			}
 			v.MonthlyIncomeLocal += cSal
 		}
 		if retUSD := modern.EstimateTotalRetirementBalanceUSD(ws, pc); retUSD > 0 {
@@ -897,9 +903,12 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				hobGateReason = reasonHob
 			}
 		}
+		civicOfficeBlocked := v.CivicRung >= 2
 		gateReason := ""
 		if lang == "ru" {
 			switch {
+			case civicOfficeBlocked:
+				gateReason = "Сначала сложите полномочия"
 			case degBlocked:
 				gateReason = "Нет диплома"
 			case majorBlocked:
@@ -911,6 +920,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 		} else {
 			switch {
+			case civicOfficeBlocked:
+				gateReason = "Resign public office first"
 			case degBlocked:
 				gateReason = "No degree"
 			case majorBlocked:
@@ -961,6 +972,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			DegreeBlocked:      degBlocked,
 			MajorBlocked:       majorBlocked,
 			LicenseBlocked:     licBlocked,
+			CivicOfficeBlocked: civicOfficeBlocked,
 			GateReason:         gateReason,
 			MatchBadge:         matchBadge,
 			ExpOddsDelta:       expMatch.InterviewDelta,

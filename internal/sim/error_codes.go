@@ -813,6 +813,7 @@ var exactErrorCodes = map[string]ErrorCode{
 	"no upgradeable active hobby":                                              "modern.err.cmd.no_hobby_upgrade",
 	"no bad-influence peers active":                                            "modern.err.cmd.no_bad_peers",
 	"active syndicate members cannot hold judicial office":                     "modern.err.cmd.syndicate_no_judicial",
+	"full-time public office holders cannot hold private employment":           "modern.err.cmd.civic_office_no_private_job",
 	"sitting judges cannot found criminal syndicates":                          "modern.err.cmd.judge_conflict_incompat",
 	"sitting judges cannot incorporate commercial businesses":                  "modern.err.cmd.judge_conflict_incompat",
 	"sitting judges cannot join criminal syndicates":                           "modern.err.cmd.judge_conflict_incompat",
