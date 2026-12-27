@@ -4,6 +4,7 @@ import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, t 
 import { rpc } from './rpc.js';
 import { confirmDialog, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
 import { ensureDialogHost } from './panels/profile_shared.js';
+import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 import { buildBalanceSheetDonutSVG, buildCashflowSankeySVG, buildFIRECurveSVG, buildFullTrajectorySVG } from './render_viz.js';
 // internal/webui/src/render_money.ts
 var rState = state;
@@ -53,7 +54,7 @@ export async function openFIRECalculatorModal(fireData = null) {
 		const fiTarget = formatMoney(meta.fi_number);
 		const yearsToFi = meta.years_to_fi !== void 0 && meta.years_to_fi !== null ? String(meta.years_to_fi) : '--';
 		body.innerHTML = `
-      <div class="kpi-strip">
+      <div class="${TW.kpiStrip}">
         ${kpi({
 			label: ru ? 'Прогресс к FI' : 'FI Progress',
 			value: fiPct,
@@ -70,12 +71,12 @@ export async function openFIRECalculatorModal(fireData = null) {
 		})}
       </div>
       ${renderFIREPlannerEnhanced(meta, items)}
-      ${foot ? '' : `<div class="modal-btn-row modal-btn-end divider-top">
-        <button class="cmd-btn" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">
+        <button class="${btnClass()}" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
       </div>`}`;
 		if (foot) {
 			foot.classList.remove('hidden');
-			foot.innerHTML = `<span></span><button class="cmd-btn" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+			foot.innerHTML = `<span></span><button class="${btnClass()}" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 			foot.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 		}
 		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -164,9 +165,9 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 	const groupCard = (rows, title, iconId = '') => {
 		if (!rows || !rows.length) return '';
 		return `
-      <div class="sub-card">
-        <div class="section-title">${iconId ? `${icon(iconId, 'ico-xs')} ` : ''}${esc(title)}</div>
-        ${rows.map((r) => `<div class="kv-row"><span>${esc(resolveText(r.label, ''))}</span><span class="num bold">${esc(formatMoney(r.amount))}</span></div>`).join('')}
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${iconId ? `${icon(iconId, TW.icoXs)} ` : ''}${esc(title)}</div>
+        ${rows.map((r) => `<div class="${TW.kvRow}"><span>${esc(resolveText(r.label, ''))}</span><span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(r.amount))}</span></div>`).join('')}
       </div>`;
 	};
 	const livingHousingLabel = resolveText(m.housing_and_living_label, t('money.living_housing'));
@@ -180,22 +181,22 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 		const brackets = Array.isArray(taxData.items) ? taxData.items : [];
 		const effPit = Number(tm.effective_pit_pct ?? tm.eff_pit_pct ?? 0).toFixed(1);
 		const bRows = brackets.map((b) => `
-      <tr class="${b.active_slice ? 'selected-row' : ''}">
-        <td class="bold">#${esc(String(b.bracket || ''))}</td>
+      <tr class="${b.active_slice ? 'selected-row bg-selected-bg text-selected-fg' : ''}">
+        <td class="${TW.bold}">#${esc(String(b.bracket || ''))}</td>
         <td>${b.range ? esc(b.range) : `${esc(formatMoney(b.min_local))} – ${b.open_top ? '∞' : esc(formatMoney(b.max_local))}`}</td>
-        <td class="num">${Number(b.rate_pct || 0).toFixed(1)}%</td>
-        <td class="num">${esc(formatMoney(b.taxable))}</td>
-        <td class="num warn">${esc(formatMoney(b.tax_due))}</td>
+        <td class="${TW.num}">${Number(b.rate_pct || 0).toFixed(1)}%</td>
+        <td class="${TW.num}">${esc(formatMoney(b.taxable))}</td>
+        <td class="${cx(TW.num, TW.warn)}">${esc(formatMoney(b.tax_due))}</td>
       </tr>`).join('');
 		taxDrawerBtnHTML = `
-      <button id="btn-tax-drawer-toggle" class="cmd-btn" type="button" aria-expanded="${state.taxDrawerOpen ? 'true' : 'false'}">
-        ${icon('receipt', 'ico-xs')}
+      <button id="btn-tax-drawer-toggle" class="${btnClass()}" type="button" aria-expanded="${state.taxDrawerOpen ? 'true' : 'false'}">
+        ${icon('receipt', TW.icoXs)}
         <span>${esc(t('money.tax_details_btn'))} (${effPit}%)</span>
-        ${icon('chevron-down', 'ico-xs')}
+        ${icon('chevron-down', TW.icoXs)}
       </button>`;
-		const taxTableHTML = bRows ? `<div class="data-table-wrap">
-          <table class="data-table">
-            <thead><tr><th>${esc(t('money.bracket'))}</th><th>${esc(t('money.range'))}</th><th class="num">${esc(t('money.rate'))}</th><th class="num">${esc(t('money.taxable'))}</th><th class="num">${esc(t('money.tax_due'))}</th></tr></thead>
+		const taxTableHTML = bRows ? `<div class="${TW.dataTableWrap}">
+          <table class="${TW.dataTable}">
+            <thead><tr><th>${esc(t('money.bracket'))}</th><th>${esc(t('money.range'))}</th><th class="${TW.num}">${esc(t('money.rate'))}</th><th class="${TW.num}">${esc(t('money.taxable'))}</th><th class="${TW.num}">${esc(t('money.tax_due'))}</th></tr></thead>
             <tbody>${bRows}</tbody>
           </table>
         </div>` : emptyState({
@@ -204,12 +205,12 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 			description: ru ? 'В текущей юрисдикции действует нулевая или единая ставка НДФЛ.' : 'Zero or flat personal income tax applies in this jurisdiction.'
 		});
 		taxDrawerBodyHTML = `
-      <div id="tax-details-drawer" class="tax-drawer-well ${state.taxDrawerOpen ? '' : 'hidden'}">
-        <div class="section-header-row">
-          <strong class="card-title">${esc(t('money.tax_title'))}${tm.country_name || tm.country_iso3 ? ` · ${esc(resolveText(tm.country_name, '') || localizeCountryISO(tm.country_iso3, '', state.lang))}` : ''}</strong>
-          <span class="pill pill-accent">${esc(resolveText(tm.tax_regime_text || humanizeEnum(tm.tax_regime || tm.regime), ''))}</span>
+      <div id="tax-details-drawer" class="${cx(TW.taxDrawerWell, !state.taxDrawerOpen && 'hidden')}">
+        <div class="${TW.sectionHeaderRow}">
+          <strong class="${TW.cardTitle}">${esc(t('money.tax_title'))}${tm.country_name || tm.country_iso3 ? ` · ${esc(resolveText(tm.country_name, '') || localizeCountryISO(tm.country_iso3, '', state.lang))}` : ''}</strong>
+          <span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(tm.tax_regime_text || humanizeEnum(tm.tax_regime || tm.regime), ''))}</span>
         </div>
-        <div class="kpi-strip kpi-strip-4">
+        <div class="${TW.kpiStrip4}">
           ${kpi({
 			label: t('money.eff_pit'),
 			value: `${effPit}%`,
@@ -230,8 +231,8 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 		})}
         </div>
         ${taxTableHTML}
-        ${harvestTarget ? `<div class="action-row">
-          <button class="cmd-btn" data-money-act="harvest_tax_loss" data-market-id="${esc(String(harvestTarget.entity_id))}" title="${esc(harvestTarget.ticker || harvestTarget.name)}" type="button">${esc(t('money.tax_harvest'))}</button>
+        ${harvestTarget ? `<div class="${TW.actionRow}">
+          <button class="${btnClass()}" data-money-act="harvest_tax_loss" data-market-id="${esc(String(harvestTarget.entity_id))}" title="${esc(harvestTarget.ticker || harvestTarget.name)}" type="button">${esc(t('money.tax_harvest'))}</button>
         </div>` : ''}
       </div>`;
 	}
@@ -243,19 +244,20 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 	const netCls = Number(dispNet && (dispNet.display && dispNet.display.minor_units || dispNet.minor_units) || 0) >= 0 ? 'pos' : 'neg';
 	const bankBadgeCls = bankingTier === 'unbanked' ? 'warn' : 'pos';
 	/*! SYS-01 / PT-20: Unified ui_kit.horizonBar (emits data-cf-period="<key>" buttons) */
-	wrap.innerHTML = `
-    <div class="section-header-row">
-      ${horizonBar(hKey, horizonSpecs, {
+	const horizonHTML = horizonBar(hKey, horizonSpecs, {
 		dataAttr: 'data-cf-period',
 		className: 'horizon-seg',
 		ariaLabel: ru ? 'Период отчёта' : 'Reporting Horizon'
-	})}
-      <div class="footer-btn-group">
-        <button id="btn-open-fire-calc" class="cmd-btn" type="button">${icon('chart', 'ico-xs')} ${esc(ru ? 'Калькулятор FIRE' : 'Tax & FIRE')}</button>
-        <span class="pill ${bankBadgeCls}" data-testid="banking-tier-badge"><span class="status-dot ${bankBadgeCls}"></span>${esc(tierLabel + railTag)}</span>
+	});
+	wrap.innerHTML = `
+    <div class="${TW.sectionHeaderRow}">
+      ${horizonHTML}
+      <div class="${TW.footerBtnGroup}">
+        <button id="btn-open-fire-calc" class="${btnClass()}" type="button">${icon('chart', TW.icoXs)} ${esc(ru ? 'Калькулятор FIRE' : 'Tax & FIRE')}</button>
+        <span class="${pillClass({ tone: bankBadgeCls })}" data-testid="banking-tier-badge"><span class="${bankingTier === 'unbanked' ? TW.statusDotWarn : TW.statusDotPos}"></span>${esc(tierLabel + railTag)}</span>
       </div>
     </div>
-    <div class="kpi-strip kpi-strip-4">
+    <div class="${TW.kpiStrip4}">
       ${kpi({
 		label: lblInflow,
 		...formatKpiMoney(dispIncome),
@@ -284,17 +286,17 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 	})}
     </div>
     <div class="card" id="cashflow-sankey-card">
-      <div class="section-header-row">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <strong class="card-title">${esc(t('money.sankey_title'))}</strong>
-          <div class="muted small-note">${esc(hTag)}${hObj && hObj.months ? ` · ${hObj.months} ${esc(t('money.months'))}` : ''}</div>
+          <strong class="${TW.cardTitle}">${esc(t('money.sankey_title'))}</strong>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(hTag)}${hObj && hObj.months ? ` · ${hObj.months} ${esc(t('money.months'))}` : ''}</div>
         </div>
         ${taxDrawerBtnHTML}
       </div>
       ${buildCashflowSankeySVG(m, items, hKey)}
       ${taxDrawerBodyHTML}
     </div>
-    <div class="card-grid-2">
+    <div class="${TW.cardGrid2}">
       ${groupCard(linesFor('active_income', 'active_income'), ru ? 'Активные доходы' : 'Active Income')}
       ${groupCard(linesFor('passive_income', 'passive_income'), ru ? 'Пассивные доходы' : 'Passive Income')}
       ${groupCard(linesFor('tax_and_statutory', 'tax_and_statutory'), ru ? 'Налоги и отчисления' : 'Taxes & Statutory')}
@@ -401,32 +403,32 @@ export function openCreditActionModal(mode, ctx, onApply) {
 	];
 	const defaultFac = ctx.defaultFacility || facilities[0] && facilities[0].id || '';
 	const footBtnsHTML = `
-      <button class="cmd-btn" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-credit-modal-submit" class="cmd-btn cmd-primary" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>`;
+      <button class="${btnClass()}" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-credit-modal-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>`;
 	body.innerHTML = `
-    <div id="credit-modal-error" class="modal-inline-error hidden" role="alert"></div>
-    <label class="field-label" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')} · <span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></span>
-      <select id="credit-modal-facility" class="select-input">
+    <div id="credit-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <label class="${TW.fieldLabel}" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')} · <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(localCcy)}</span></span>
+      <select id="credit-modal-facility" class="${TW.selectInput}">
         ${facilities.map((f) => `<option value="${esc(f.id)}" ${f.id === defaultFac ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}
       </select>
     </label>
-    <label class="field-label" for="credit-modal-amount"><span>${esc(ru ? `Сумма (${localCcy})` : `Amount (${localCcy})`)}</span>
-      <input id="credit-modal-amount" class="text-input" type="number" min="100" step="100" value="${defaultAmt}">
+    <label class="${TW.fieldLabel}" for="credit-modal-amount"><span>${esc(ru ? `Сумма (${localCcy})` : `Amount (${localCcy})`)}</span>
+      <input id="credit-modal-amount" class="${TW.textInput}" type="number" min="100" step="100" value="${defaultAmt}">
     </label>
-    <div class="action-row">
-      ${presets.map((p) => `<button class="cmd-btn" data-credit-preset="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
+    <div class="${TW.actionRow}">
+      ${presets.map((p) => `<button class="${btnClass()}" data-credit-preset="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
     </div>
-    <div id="credit-modal-preview" class="sub-card" role="status" aria-live="polite">
-      <div class="kv-row">
-        <span class="muted small-note">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-        <span class="num bold" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
+    <div id="credit-modal-preview" class="${TW.subCard}" role="status" aria-live="polite">
+      <div class="${TW.kvRow}">
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
+        <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
       </div>
-      <div class="kv-row">
-        <span class="muted small-note">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
-        <span class="muted small-note">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>
+      <div class="${TW.kvRow}">
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
+        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>
       </div>
     </div>
-    ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${footBtnsHTML}</div>`}`;
+    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footBtnsHTML}</div>`}`;
 	if (foot) foot.innerHTML = footBtnsHTML;
 	const footScope = foot || body;
 	const buildCommandSpec = () => {
@@ -500,25 +502,25 @@ export function openCreditActionModal(mode, ctx, onApply) {
 			const oddsObj = res.odds || null;
 			const oddsPct = Boolean(oddsObj && (oddsObj.final_odds !== void 0 || oddsObj.deterministic)) && oddsObj ? oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100) : typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null;
 			const oddsText = oddsPct !== null ? `${oddsPct}%` : resolveText(res.odds_text || oddsObj && (oddsObj.label || oddsObj.text), '');
-			const oddsCls = oddsPct === null ? 'pos' : oddsPct >= 75 ? 'pos' : oddsPct >= 40 ? 'warn' : 'neg';
+			const oddsCls = oddsPct === null ? TW.pos : oddsPct >= 75 ? TW.pos : oddsPct >= 40 ? TW.warn : TW.neg;
 			const deltaRows = (Array.isArray(res.guaranteed_deltas) ? res.guaranteed_deltas : Array.isArray(res.deltas) ? res.deltas : []).slice(0, 4).map((d) => {
-				if (typeof d === 'string') return `<div class="small-note">${esc(d)}</div>`;
+				if (typeof d === 'string') return `<div class="${TW.smallNote}">${esc(d)}</div>`;
 				const rec = d;
 				const lbl = resolveText(rec.label || rec.name || rec.metric, '');
 				const val = resolveText(rec.delta_text || rec.delta || rec.after || rec.value_text, '');
-				return lbl && val ? `<div class="kv-row"><span class="muted small-note">${esc(lbl)}</span><span class="num small-note bold">${esc(val)}</span></div>` : '';
+				return lbl && val ? `<div class="${TW.kvRow}"><span class="${cx(TW.muted, TW.smallNote)}">${esc(lbl)}</span><span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(val)}</span></div>` : '';
 			}).join('');
-			const rateRow = res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '' ? `<div class="kv-row"><span class="muted small-note">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span><span class="num small-note bold">${esc(String(res.projected_rate))}</span></div>` : '';
-			const warnRows = (Array.isArray(res.warnings) ? res.warnings : []).map((w) => `<div class="small-note warn">${esc(resolveText(w, ''))}</div>`).join('');
-			const errBlock = res.valid === false && res.error_text ? `<div class="small-note neg">${esc(res.error_text)}</div>` : '';
+			const rateRow = res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '' ? `<div class="${TW.kvRow}"><span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span><span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(String(res.projected_rate))}</span></div>` : '';
+			const warnRows = (Array.isArray(res.warnings) ? res.warnings : []).map((w) => `<div class="${cx(TW.smallNote, TW.warn)}">${esc(resolveText(w, ''))}</div>`).join('');
+			const errBlock = res.valid === false && res.error_text ? `<div class="${cx(TW.smallNote, TW.neg)}">${esc(res.error_text)}</div>` : '';
 			previewBox.innerHTML = `
-        <div class="kv-row">
-          <span class="muted small-note">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-          <span class="num bold" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
+        <div class="${TW.kvRow}">
+          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
+          <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
         </div>
-        ${oddsText ? `<div class="kv-row">
-          <span class="muted small-note">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
-          <span class="num bold ${oddsCls}">${esc(oddsText)}</span>
+        ${oddsText ? `<div class="${TW.kvRow}">
+          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
+          <span class="${cx(TW.num, TW.bold, oddsCls)}">${esc(oddsText)}</span>
         </div>` : ''}
         ${rateRow}
         ${deltaRows}
@@ -528,11 +530,11 @@ export function openCreditActionModal(mode, ctx, onApply) {
 		} catch {
 			if (mySeq !== previewSeq) return;
 			previewBox.innerHTML = `
-        <div class="kv-row">
-          <span class="muted small-note">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-          <span class="num bold" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
+        <div class="${TW.kvRow}">
+          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
+          <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
         </div>
-        <div class="muted small-note">${esc(ru ? 'Предпросмотр условий временно недоступен — вы всё равно можете отправить заявку.' : 'Live preview currently unavailable — you may still submit this request.')}</div>`;
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Предпросмотр условий временно недоступен — вы всё равно можете отправить заявку.' : 'Live preview currently unavailable — you may still submit this request.')}</div>`;
 			if (submitBtn) submitBtn.disabled = false;
 		}
 	};
@@ -636,7 +638,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 	}
 	const canDrawCreditLine = bm.can_draw_credit !== void 0 ? Boolean(bm.can_draw_credit) : drawCreditEntry ? drawCreditEntry.available !== false : true;
 	const drawCreditReason = resolveText(bm.draw_credit_reason || drawCreditEntry && (drawCreditEntry.lock_reason || drawCreditEntry.reason), ru ? 'Требуется подтверждённый доход' : 'Verified income required');
-	const borrowBtnHtml = canDrawCreditLine || canSbloc || helocPropId > 0 ? `<button class="cmd-btn cmd-primary" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>` : gatedActionButton({
+	const borrowBtnHtml = canDrawCreditLine || canSbloc || helocPropId > 0 ? `<button class="${btnClass({ variant: 'primary' })}" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>` : gatedActionButton({
 		cmd: 'draw_credit_line',
 		label: ru ? 'Взять займ' : t('money.borrow_draw'),
 		status: 'locked',
@@ -645,7 +647,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 	});
 	const creditScore = Math.round(Number(bm.credit_score || ov.credit_score || 680));
 	const creditBand = creditScore >= 760 ? ru ? 'Премиальный' : 'Prime' : creditScore >= 680 ? ru ? 'Надёжный' : 'Good' : creditScore >= 580 ? ru ? 'Умеренный' : 'Fair' : ru ? 'Низкий' : 'Subprime';
-	const creditCls = creditScore >= 720 ? 'pos' : creditScore >= 620 ? 'pill-accent' : 'warn';
+	const creditCls = creditScore >= 720 ? 'pos' : creditScore >= 620 ? 'accent' : 'warn';
 	const ccySym = ov.cash_local && ov.cash_local.symbol || bm.net_worth && bm.net_worth.symbol || '$';
 	const monthlyDebtService = loans.reduce((acc, l) => acc + Math.abs(Number(l.monthly_payment && l.monthly_payment.minor_units || 0)), 0);
 	const monthlyServiceText = monthlyDebtService > 0 ? formatMoney({
@@ -695,16 +697,16 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 	const bankingTierLabel = resolveText(cfViewMeta && cfViewMeta.banking_tier_label, bankingTier === 'unbanked' ? ru ? 'Без банка' : 'Unbanked' : bankingTier === 'mobile_money' ? ru ? 'Мобильный кошелёк' : 'Mobile Money' : ru ? 'Банковский счёт' : 'Formal Bank');
 	const loanRows = loans.map((ln) => `
     <tr>
-      <td class="bold">${esc(resolveText(ln.label || humanizeEnum(ln.loan_kind), ''))}</td>
+      <td class="${TW.bold}">${esc(resolveText(ln.label || humanizeEnum(ln.loan_kind), ''))}</td>
       <td>${esc(resolveText(ln.collateral_name || ln.rate_type_text, '—'))}</td>
-      <td class="num warn">${esc(formatMoney(ln.remaining))}</td>
-      <td class="num">${Number(ln.annual_rate_pct || 0).toFixed(2)}%</td>
-      <td class="num">${esc(formatMoney(ln.monthly_payment))}</td>
-      <td class="num">${esc(formatMonths(ln.remaining_months || 0, state.lang))}</td>
+      <td class="${cx(TW.num, TW.warn)}">${esc(formatMoney(ln.remaining))}</td>
+      <td class="${TW.num}">${Number(ln.annual_rate_pct || 0).toFixed(2)}%</td>
+      <td class="${TW.num}">${esc(formatMoney(ln.monthly_payment))}</td>
+      <td class="${TW.num}">${esc(formatMonths(ln.remaining_months || 0, state.lang))}</td>
       <td>
-        <div class="action-row">
-          ${ln.can_refinance ? `<button class="cmd-btn cmd-primary" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>` : ''}
-          ${isAdult ? `<button class="cmd-btn" data-open-credit="repay" data-loan-prepay="${esc(ln.loan_id)}" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
+        <div class="${TW.actionRow}">
+          ${ln.can_refinance ? `<button class="${btnClass({ variant: 'primary' })}" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>` : ''}
+          ${isAdult ? `<button class="${btnClass()}" data-open-credit="repay" data-loan-prepay="${esc(ln.loan_id)}" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
         </div>
       </td>
     </tr>`).join('');
@@ -764,12 +766,12 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 			cmd: 'borrow_moneylender',
 			label: ru ? 'Микрозайм (высокий %)' : 'Moneylender Loan',
 			availabilityMap: availMap,
-			className: 'cmd-danger',
+			className: 'cmd-danger bg-negative-bg text-negative border-negative-border font-semibold not-disabled:hover:bg-critical-bg not-disabled:hover:text-critical-fg not-disabled:hover:border-critical-bg',
 			attrs: 'data-bank-cmd="borrow_moneylender"'
 		}) : ''
 	].filter(Boolean);
 	wrap.innerHTML = `
-    <div class="kpi-strip">
+    <div class="${TW.kpiStrip}">
       ${kpi({
 		label: t('top.networth'),
 		...formatKpiMoney(bm.net_worth),
@@ -798,23 +800,23 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 	})}
     </div>
 
-    <div class="card-grid-2">
+    <div class="${TW.cardGrid2}">
       <div class="card">
-        <div class="section-header-row">
-          <strong class="card-title">${esc(t('money.balance_title'))}</strong>
+        <div class="${TW.sectionHeaderRow}">
+          <strong class="${TW.cardTitle}">${esc(t('money.balance_title'))}</strong>
         </div>
         ${buildBalanceSheetDonutSVG(buckets, bm.total_assets)}
       </div>
 
       <div class="card" id="credit-borrowing-card">
-        <div class="section-header-row">
+        <div class="${TW.sectionHeaderRow}">
           <div>
-            <strong class="card-title">${esc(ru ? 'Кредиты и кредитные линии' : 'Credit & Borrowing')}</strong>
-            <div class="muted small-note">${esc(ru ? 'Только доступные вам инструменты' : 'Eligible instruments only')}</div>
+            <strong class="${TW.cardTitle}">${esc(ru ? 'Кредиты и кредитные линии' : 'Credit & Borrowing')}</strong>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Только доступные вам инструменты' : 'Eligible instruments only')}</div>
           </div>
-          <span class="pill ${creditCls}">${creditScore} · ${esc(creditBand)}</span>
+          <span class="${pillClass({ tone: creditCls })}">${creditScore} · ${esc(creditBand)}</span>
         </div>
-        <div class="kpi-strip">
+        <div class="${TW.kpiStrip}">
           ${kpi({
 		label: ru ? 'Активных кредитов' : 'Active Facilities',
 		value: String(loans.length)
@@ -825,34 +827,34 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 		tone: monthlyDebtService > 0 ? 'warn' : ''
 	})}
         </div>
-        <div class="form-stack">
+        <div class="${TW.formStack}">
           ${eligibleInstruments.map((inst) => `
-            <div class="kv-row">
-              <div><div class="bold">${esc(inst.name)}</div><div class="muted small-note">${esc(inst.desc)}</div></div>
-              <span class="pill num">${esc(inst.apr)}</span>
+            <div class="${TW.kvRow}">
+              <div><div class="${TW.bold}">${esc(inst.name)}</div><div class="${cx(TW.muted, TW.smallNote)}">${esc(inst.desc)}</div></div>
+              <span class="${pillClass({ extra: TW.num })}">${esc(inst.apr)}</span>
             </div>`).join('')}
         </div>
         ${isAdult ? `
-          <div class="action-row divider-top">
+          <div class="${cx(TW.actionRow, TW.dividerTop)}">
             ${borrowBtnHtml}
-            ${hasRepayableDebt ? `<button class="cmd-btn" data-open-credit="repay" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
-            ${canFileBankruptcy ? `<button class="cmd-btn cmd-danger" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Объявить банкротство' : 'File Bankruptcy')}</button>` : ''}
-          </div>` : `<div class="muted small-note divider-top">${icon('lock', 'ico-xs')} ${esc(ru ? 'Кредитование с 18 лет' : 'Credit unlocks at 18+')}</div>`}
+            ${hasRepayableDebt ? `<button class="${btnClass()}" data-open-credit="repay" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
+            ${canFileBankruptcy ? `<button class="${btnClass({ variant: 'danger' })}" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Объявить банкротство' : 'File Bankruptcy')}</button>` : ''}
+          </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${icon('lock', TW.icoXs)} ${esc(ru ? 'Кредитование с 18 лет' : 'Credit unlocks at 18+')}</div>`}
       </div>
     </div>
 
     ${isAdult && bankButtons.length ? `
     <div class="card" id="retail-banking-card">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(t('money.retail_banking'))}</strong>
-        <span class="pill ${bankingTier === 'unbanked' ? 'warn' : 'pos'}">${esc(bankingTierLabel)}</span>
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(t('money.retail_banking'))}</strong>
+        <span class="${pillClass({ tone: bankingTier === 'unbanked' ? 'warn' : 'pos' })}">${esc(bankingTierLabel)}</span>
       </div>
-      <div class="action-row">${bankButtons.join('')}</div>
+      <div class="${TW.actionRow}">${bankButtons.join('')}</div>
     </div>` : ''}
 
     <div class="card">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(t('money.traj_title'))}</strong>
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(t('money.traj_title'))}</strong>
         ${trajHorizonHTML}
       </div>
       ${buildFullTrajectorySVG(state.historyPts, curTrajH, trajMeta)}
@@ -860,10 +862,10 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 
     ${loans.length ? `
     <div class="card">
-      <div class="section-title">${esc(t('money.loans_title'))}</div>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Кредит' : 'Facility')}</th><th>${esc(ru ? 'Обеспечение / условия' : 'Collateral / Terms')}</th><th class="num">${esc(ru ? 'Остаток' : 'Remaining')}</th><th class="num">${esc(ru ? 'Ставка' : 'APR')}</th><th class="num">${esc(ru ? 'Платёж' : 'Monthly')}</th><th class="num">${esc(ru ? 'Срок' : 'Term')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+      <div class="${TW.sectionTitle}">${esc(t('money.loans_title'))}</div>
+      <div class="${TW.dataTableWrap}">
+        <table class="${TW.dataTable}">
+          <thead><tr><th>${esc(ru ? 'Кредит' : 'Facility')}</th><th>${esc(ru ? 'Обеспечение / условия' : 'Collateral / Terms')}</th><th class="${TW.num}">${esc(ru ? 'Остаток' : 'Remaining')}</th><th class="${TW.num}">${esc(ru ? 'Ставка' : 'APR')}</th><th class="${TW.num}">${esc(ru ? 'Платёж' : 'Monthly')}</th><th class="${TW.num}">${esc(ru ? 'Срок' : 'Term')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${loanRows}</tbody>
         </table>
       </div>
@@ -938,9 +940,9 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 				}))) onApply(cmd, { amount_local: 1e5 });
 			} else if (cmd === 'swap_retail_fx') {
 				const extraFieldsHtml = `
-          <div class="card-grid-2">
-            <label class="field-label" for="fx-modal-target"><span>${esc(ru ? 'Целевая валюта' : 'Target Currency')}</span>
-              <select id="fx-modal-target" class="select-input">
+          <div class="${TW.cardGrid2}">
+            <label class="${TW.fieldLabel}" for="fx-modal-target"><span>${esc(ru ? 'Целевая валюта' : 'Target Currency')}</span>
+              <select id="fx-modal-target" class="${TW.selectInput}">
                 <option value="USD">USD</option>
                 <option value="EUR">EUR</option>
                 <option value="GBP">GBP</option>
@@ -948,8 +950,8 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
                 <option value="JPY">JPY</option>
               </select>
             </label>
-            <label class="field-label" for="fx-modal-dir"><span>${esc(ru ? 'Операция' : 'Direction')}</span>
-              <select id="fx-modal-dir" class="select-input">
+            <label class="${TW.fieldLabel}" for="fx-modal-dir"><span>${esc(ru ? 'Операция' : 'Direction')}</span>
+              <select id="fx-modal-dir" class="${TW.selectInput}">
                 <option value="buy">${esc(ru ? 'Купить' : 'Buy')}</option>
                 <option value="sell">${esc(ru ? 'Продать' : 'Sell')}</option>
               </select>
@@ -1044,7 +1046,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 export function openBondsCDModal(kind, opts = {}, onApply = null) {
 	const ru = state.lang === 'ru';
 	const isBond = kind === 'bond';
-	const host = ensureDialogHost('dlg-bonds-cd', isBond ? ru ? 'Купить государственные облигации' : 'Buy Sovereign Bonds' : ru ? 'Открыть срочный вклад' : 'Open Fixed-Term Deposit', 'modal-narrow');
+	const host = ensureDialogHost('dlg-bonds-cd', isBond ? ru ? 'Купить государственные облигации' : 'Buy Sovereign Bonds' : ru ? 'Открыть срочный вклад' : 'Open Fixed-Term Deposit', 'modal-narrow w-(--modal-w-narrow)');
 	if (!host) return false;
 	const { dlg, body, foot } = host;
 	const ov = state.bundle && state.bundle.overview || {};
@@ -1061,35 +1063,35 @@ export function openBondsCDModal(kind, opts = {}, onApply = null) {
 	const submitId = isBond ? 'btn-bond-modal-submit' : 'btn-cd-modal-submit';
 	const submitLbl = isBond ? ru ? 'Купить облигации' : 'Buy Bonds' : ru ? 'Открыть вклад' : 'Open Fixed CD';
 	body.innerHTML = `
-    <div id="bonds-cd-error" class="modal-inline-error hidden" role="alert"></div>
-    ${isBond ? `<div class="sub-card">
-      <div class="kv-row"><span class="muted">${esc(ru ? 'Эмитент' : 'Issuer')}</span><span class="bold">${esc(countryName)}</span></div>
-      <div class="kv-row"><span class="muted">${esc(ru ? 'Валюта расчёта' : 'Settlement Currency')}</span><span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></div>
-    </div>` : `<div class="kv-row"><span class="muted">${esc(ru ? 'Валюта вклада' : 'Deposit Currency')}</span><span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></div>`}
-    <label class="field-label" for="${tenorId}"><span>${esc(isBond ? ru ? 'Срок облигации' : 'Bond Tenor' : ru ? 'Срок вклада' : 'Deposit Tenor')}</span>
-      <select id="${tenorId}" class="select-input">${tenorOpts}</select>
+    <div id="bonds-cd-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    ${isBond ? `<div class="${TW.subCard}">
+      <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эмитент' : 'Issuer')}</span><span class="${TW.bold}">${esc(countryName)}</span></div>
+      <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Валюта расчёта' : 'Settlement Currency')}</span><span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(localCcy)}</span></div>
+    </div>` : `<div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Валюта вклада' : 'Deposit Currency')}</span><span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(localCcy)}</span></div>`}
+    <label class="${TW.fieldLabel}" for="${tenorId}"><span>${esc(isBond ? ru ? 'Срок облигации' : 'Bond Tenor' : ru ? 'Срок вклада' : 'Deposit Tenor')}</span>
+      <select id="${tenorId}" class="${TW.selectInput}">${tenorOpts}</select>
     </label>
-    <label class="field-label" for="${principalId}"><span>${esc(ru ? `Сумма (${localCcy})` : `Principal Amount (${localCcy})`)}</span>
-      <input id="${principalId}" class="text-input num" type="number" min="500" step="500" value="5000">
+    <label class="${TW.fieldLabel}" for="${principalId}"><span>${esc(ru ? `Сумма (${localCcy})` : `Principal Amount (${localCcy})`)}</span>
+      <input id="${principalId}" class="${cx(TW.textInput, TW.num)}" type="number" min="500" step="500" value="5000">
     </label>
-    <div class="action-row">
+    <div class="${TW.actionRow}">
       ${[
 		1e3,
 		5e3,
 		15e3,
 		5e4
-	].map((p) => `<button class="cmd-btn" ${presetAttr}="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
+	].map((p) => `<button class="${btnClass()}" ${presetAttr}="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
     </div>
-    <div id="bonds-cd-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>
-    ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${submitId}" class="cmd-btn cmd-primary" type="button">${esc(submitLbl)}</button>
+    <div id="bonds-cd-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>
+    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+      <button class="${btnClass()}" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${submitId}" class="${btnClass({ variant: 'primary' })}" type="button">${esc(submitLbl)}</button>
     </div>`}`;
 	if (foot) {
 		foot.classList.remove('hidden');
 		foot.innerHTML = `
-      <button class="cmd-btn" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${submitId}" class="cmd-btn cmd-primary" type="button">${esc(submitLbl)}</button>`;
+      <button class="${btnClass()}" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${submitId}" class="${btnClass({ variant: 'primary' })}" type="button">${esc(submitLbl)}</button>`;
 	}
 	const errEl = body.querySelector('#bonds-cd-error');
 	const prevEl = body.querySelector('#bonds-cd-preview');
@@ -1130,7 +1132,7 @@ export function openBondsCDModal(kind, opts = {}, onApply = null) {
 			prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
 		} catch {
 			if (mySeq !== pSeq) return;
-			prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+			prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
 		}
 	};
 	dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -1169,37 +1171,37 @@ export function renderExtendedMarketsSection(extData, onApply) {
 		const issuerLabel = resolveText(b.country_name || b.label, '') || localizeCountryISO(b.iso3, '', state.lang);
 		return `
     <tr>
-      <td class="bold">${esc(issuerLabel)}</td>
-      <td class="num">${Number(b.yield_1y || 0).toFixed(2)}%</td>
-      <td class="num">${Number(b.yield_5y || 0).toFixed(2)}%</td>
-      <td class="num">${Number(b.yield_10y || 0).toFixed(2)}%</td>
-      <td class="num">${esc(formatMoney(b.owned_value))}</td>
-      <td>${isAdult ? `<div class="action-row">
-        <button class="cmd-btn" data-buy-bond="${esc(b.country_id)}" data-bond-country="${esc(issuerLabel)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>
-        ${b.bond_id ? `<button class="cmd-btn" data-sell-bond="${esc(b.bond_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>` : ''}
-      </div>` : `<span class="muted small-note">18+</span>`}</td>
+      <td class="${TW.bold}">${esc(issuerLabel)}</td>
+      <td class="${TW.num}">${Number(b.yield_1y || 0).toFixed(2)}%</td>
+      <td class="${TW.num}">${Number(b.yield_5y || 0).toFixed(2)}%</td>
+      <td class="${TW.num}">${Number(b.yield_10y || 0).toFixed(2)}%</td>
+      <td class="${TW.num}">${esc(formatMoney(b.owned_value))}</td>
+      <td>${isAdult ? `<div class="${TW.actionRow}">
+        <button class="${btnClass()}" data-buy-bond="${esc(b.country_id)}" data-bond-country="${esc(issuerLabel)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>
+        ${b.bond_id ? `<button class="${btnClass()}" data-sell-bond="${esc(b.bond_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>` : ''}
+      </div>` : `<span class="${cx(TW.muted, TW.smallNote)}">18+</span>`}</td>
     </tr>`;
 	}).join('');
 	const depRows = deposits.map((d) => `
     <tr>
-      <td class="bold">${esc(resolveText(d.country_name || d.label, '') || localizeCountryISO(d.iso3, '', state.lang))}</td>
-      <td class="num">${esc(formatMoney(d.principal))}</td>
-      <td class="num pos">${Number(d.annual_rate || 0).toFixed(2)}%</td>
-      <td class="num">${esc(formatMonths(d.tenor_months, state.lang))}</td>
-      <td>${isAdult && (d.deposit_id || d.entity_id) ? `<button class="cmd-btn" data-redeem-cd="${esc(d.deposit_id || d.entity_id)}" type="button">${esc(ru ? 'Закрыть' : 'Redeem')}</button>` : '—'}</td>
+      <td class="${TW.bold}">${esc(resolveText(d.country_name || d.label, '') || localizeCountryISO(d.iso3, '', state.lang))}</td>
+      <td class="${TW.num}">${esc(formatMoney(d.principal))}</td>
+      <td class="${cx(TW.num, TW.pos)}">${Number(d.annual_rate || 0).toFixed(2)}%</td>
+      <td class="${TW.num}">${esc(formatMonths(d.tenor_months, state.lang))}</td>
+      <td>${isAdult && (d.deposit_id || d.entity_id) ? `<button class="${btnClass()}" data-redeem-cd="${esc(d.deposit_id || d.entity_id)}" type="button">${esc(ru ? 'Закрыть' : 'Redeem')}</button>` : '—'}</td>
     </tr>`).join('');
-	const altCards = [...angels.map((a, idx) => `<div class="sub-card">
-      <div class="bold">${esc(resolveText(a.deal_name, ''))}</div>
-      <div class="muted small-note">${esc(ru ? 'Ангел' : 'Angel')} · ${esc(resolveText(a.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(a.min_ticket, ''))} · ${esc(formatMonths(a.maturity_mo, state.lang))}</div>
-      ${isAdult ? `<div class="action-row"><button class="cmd-btn" data-invest-angel="${esc(String(a.offer_slot ?? idx))}" type="button">${esc(ru ? 'Инвестировать' : 'Invest Angel')}</button></div>` : ''}
-    </div>`), ...lps.map((l, idx) => `<div class="sub-card">
-      <div class="bold">${esc(resolveText(l.fund_name, ''))}</div>
-      <div class="muted small-note">LP · ${esc(resolveText(l.strategy, ''))} · ${esc(resolveText(l.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(l.min_commit, ''))} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div>
-      ${isAdult ? `<div class="action-row"><button class="cmd-btn" data-commit-lp="${esc(String(l.offer_slot ?? idx))}" type="button">${esc(ru ? 'Войти в фонд LP' : 'Commit LP Fund')}</button></div>` : ''}
+	const altCards = [...angels.map((a, idx) => `<div class="${TW.subCard}">
+      <div class="${TW.bold}">${esc(resolveText(a.deal_name, ''))}</div>
+      <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Ангел' : 'Angel')} · ${esc(resolveText(a.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(a.min_ticket, ''))} · ${esc(formatMonths(a.maturity_mo, state.lang))}</div>
+      ${isAdult ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-invest-angel="${esc(String(a.offer_slot ?? idx))}" type="button">${esc(ru ? 'Инвестировать' : 'Invest Angel')}</button></div>` : ''}
+    </div>`), ...lps.map((l, idx) => `<div class="${TW.subCard}">
+      <div class="${TW.bold}">${esc(resolveText(l.fund_name, ''))}</div>
+      <div class="${cx(TW.muted, TW.smallNote)}">LP · ${esc(resolveText(l.strategy, ''))} · ${esc(resolveText(l.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(l.min_commit, ''))} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div>
+      ${isAdult ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-commit-lp="${esc(String(l.offer_slot ?? idx))}" type="button">${esc(ru ? 'Войти в фонд LP' : 'Commit LP Fund')}</button></div>` : ''}
     </div>`)].join('');
-	const bondsBodyHTML = bonds.length ? `<div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="num">${ru ? '1 год' : '1Y'}</th><th class="num">${ru ? '5 лет' : '5Y'}</th><th class="num">${ru ? '10 лет' : '10Y'}</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+	const bondsBodyHTML = bonds.length ? `<div class="${TW.dataTableWrap}">
+        <table class="${TW.dataTable}">
+          <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="${TW.num}">${ru ? '1 год' : '1Y'}</th><th class="${TW.num}">${ru ? '5 лет' : '5Y'}</th><th class="${TW.num}">${ru ? '10 лет' : '10Y'}</th><th class="${TW.num}">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${bondRows}</tbody>
         </table>
       </div>` : emptyState({
@@ -1209,22 +1211,22 @@ export function renderExtendedMarketsSection(extData, onApply) {
 	});
 	return `
     <div class="card" id="bonds-deposits-card">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
-        ${isAdult ? `<div class="action-row">
-          <button id="btn-open-cd" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Открыть срочный вклад' : 'Open Fixed CD')}</button>
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
+        ${isAdult ? `<div class="${TW.actionRow}">
+          <button id="btn-open-cd" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Открыть срочный вклад' : 'Open Fixed CD')}</button>
         </div>` : ''}
       </div>
       ${bondsBodyHTML}
       ${deposits.length ? `
-        <div class="section-title divider-top">${esc(ru ? 'Активные срочные вклады' : 'Active Fixed-Term CDs')}</div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Банк / Страна' : 'Bank / Country')}</th><th class="num">${esc(ru ? 'Сумма' : 'Principal')}</th><th class="num">${esc(ru ? 'Ставка' : 'APY')}</th><th class="num">${esc(ru ? 'Срок' : 'Tenor')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+        <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Активные срочные вклады' : 'Active Fixed-Term CDs')}</div>
+        <div class="${TW.dataTableWrap}">
+          <table class="${TW.dataTable}">
+            <thead><tr><th>${esc(ru ? 'Банк / Страна' : 'Bank / Country')}</th><th class="${TW.num}">${esc(ru ? 'Сумма' : 'Principal')}</th><th class="${TW.num}">${esc(ru ? 'Ставка' : 'APY')}</th><th class="${TW.num}">${esc(ru ? 'Срок' : 'Tenor')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
             <tbody>${depRows}</tbody>
           </table>
         </div>` : ''}
-      ${altCards ? `<div class="section-title divider-top">${esc(ru ? 'Венчурные и частные сделки' : 'Private Angel & VC/PE LP Deal Flow')}</div><div class="card-grid-2">${altCards}</div>` : ''}
+      ${altCards ? `<div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Венчурные и частные сделки' : 'Private Angel & VC/PE LP Deal Flow')}</div><div class="${TW.cardGrid2}">${altCards}</div>` : ''}
     </div>`;
 }
 export function bindExtendedMarketsEvents(root, onApply) {
@@ -1303,19 +1305,19 @@ export function renderFIREPlannerEnhanced(meta, items) {
 	const curve = buildFIRECurveSVG(items, meta.fi_number);
 	const jRows = (Array.isArray(meta.jurisdictions) ? meta.jurisdictions : []).slice(0, 10).map((j) => `
     <tr>
-      <td class="bold">${esc(resolveText(j.CountryName || j.country_name, '') || localizeCountryISO(j.ISO3 || j.iso3, '', state.lang))}</td>
-      <td class="num">${Number((j.EffectivePITRate || j.effective_pit_rate || 0) * 100).toFixed(1)}%</td>
-      <td class="num">${Number((j.EffectiveCGTRate || j.effective_cgt_rate || 0) * 100).toFixed(1)}%</td>
-      <td class="num">${j.ProjectedFIREAge || j.projected_fire_age || '--'}</td>
+      <td class="${TW.bold}">${esc(resolveText(j.CountryName || j.country_name, '') || localizeCountryISO(j.ISO3 || j.iso3, '', state.lang))}</td>
+      <td class="${TW.num}">${Number((j.EffectivePITRate || j.effective_pit_rate || 0) * 100).toFixed(1)}%</td>
+      <td class="${TW.num}">${Number((j.EffectiveCGTRate || j.effective_cgt_rate || 0) * 100).toFixed(1)}%</td>
+      <td class="${TW.num}">${j.ProjectedFIREAge || j.projected_fire_age || '--'}</td>
     </tr>`).join('');
 	return `
     ${curve}
     ${jRows ? `
       <div class="card">
-        <div class="section-title">${esc(ru ? 'Сравнение налоговых юрисдикций' : 'Tax Jurisdiction Comparison')}</div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Юрисдикция' : 'Jurisdiction')}</th><th class="num">${esc(ru ? 'Эфф. НДФЛ' : 'Eff. PIT')}</th><th class="num">${esc(ru ? 'Налог на капитал' : 'Eff. CGT')}</th><th class="num">${esc(ru ? 'Возраст FIRE' : 'FIRE Age')}</th></tr></thead>
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Сравнение налоговых юрисдикций' : 'Tax Jurisdiction Comparison')}</div>
+        <div class="${TW.dataTableWrap}">
+          <table class="${TW.dataTable}">
+            <thead><tr><th>${esc(ru ? 'Юрисдикция' : 'Jurisdiction')}</th><th class="${TW.num}">${esc(ru ? 'Эфф. НДФЛ' : 'Eff. PIT')}</th><th class="${TW.num}">${esc(ru ? 'Налог на капитал' : 'Eff. CGT')}</th><th class="${TW.num}">${esc(ru ? 'Возраст FIRE' : 'FIRE Age')}</th></tr></thead>
             <tbody>${jRows}</tbody>
           </table>
         </div>

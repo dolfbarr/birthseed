@@ -4,6 +4,7 @@ import { state, UI_COPY, $, updateNotificationBadge } from '../state.js';
 import { esc, formatMoney, formatAge, renderSkeleton } from '../format.js';
 import { t, icon, humanizeEnum } from '../i18n_ui.js';
 import { emptyState } from '../ui_kit.js';
+import { TW, btnClass, pillClass, chronRowClass, cx } from '../tw_classes.js';
 import {
   normalizeChronDomain,
   normalizeSentiment,
@@ -64,7 +65,7 @@ export function renderInterrupts(
     if (state.resumePlayAfterInterrupt) {
       autoPill.classList.add('is-visible');
       autoPill.removeAttribute('aria-hidden');
-      autoPill.innerHTML = `${icon('play', 'ico-xs')} ${esc(t('intr.auto_resume'))}`;
+      autoPill.innerHTML = `${icon('play', TW.icoXs)} ${esc(t('intr.auto_resume'))}`;
     } else {
       autoPill.classList.remove('is-visible');
       autoPill.setAttribute('aria-hidden', 'true');
@@ -80,7 +81,7 @@ export function renderInterrupts(
       const reasonTxt = (head.autopilot_pause_reason && head.autopilot_pause_reason.text)
         || (ru ? 'Событие требует личного решения (правила паузы на вехах в Автопилоте).' : 'Personal decision required (Autopilot milestone guardrail settings).');
       apReasonEl.classList.remove('hidden');
-      apReasonEl.innerHTML = `<div class="kv-row"><span>${icon('bot', 'ico-xs')} <strong>${esc(ru ? 'Автопилот на паузе' : 'Autopilot Paused')}</strong></span><span class="pill pill-accent">${esc(reasonTxt)}</span></div>`;
+      apReasonEl.innerHTML = `<div class="${TW.kvRow}"><span>${icon('bot', TW.icoXs)} <strong>${esc(ru ? 'Автопилот на паузе' : 'Autopilot Paused')}</strong></span><span class="${pillClass({ tone: 'accent' })}">${esc(reasonTxt)}</span></div>`;
     } else {
       apReasonEl.classList.add('hidden');
       apReasonEl.innerHTML = '';
@@ -94,12 +95,12 @@ export function renderInterrupts(
   if (choicesEl) {
     choicesEl.innerHTML = choices.map((ch, idx) => {
       const disabled = Boolean(ch.disabled);
-      const costStr = ch.cost ? `<span class="pill ${disabled ? 'warn' : ''}">${esc(formatMoney(ch.cost))}</span>` : '';
-      const lockBadge = disabled && ch.disabled_reason ? `<span class="pill pill-crit">${esc(ch.disabled_reason)}</span>` : '';
-      const keyBadge = idx < 9 ? `<kbd class="keycap">${idx + 1}</kbd>` : '';
-      return `<button class="intr-choice-btn ${disabled ? 'is-disabled' : ''}" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" data-choice-idx="${idx + 1}" ${disabled ? 'disabled aria-disabled="true"' : ''} type="button">
-        <span class="intr-choice-left">${keyBadge}<span>${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || (ru ? 'Продолжить' : 'Continue'))}</span></span>
-        <span class="footer-btn-group">${costStr}${lockBadge}</span>
+      const costStr = ch.cost ? `<span class="${pillClass({ tone: disabled ? 'warn' : '' })}">${esc(formatMoney(ch.cost))}</span>` : '';
+      const lockBadge = disabled && ch.disabled_reason ? `<span class="${pillClass({ tone: 'crit' })}">${esc(ch.disabled_reason)}</span>` : '';
+      const keyBadge = idx < 9 ? `<kbd class="${TW.keycap}">${idx + 1}</kbd>` : '';
+      return `<button class="${cx(TW.intrChoiceBtn, disabled && 'is-disabled')}" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" data-choice-idx="${idx + 1}" ${disabled ? 'disabled aria-disabled="true"' : ''} type="button">
+        <span class="${TW.intrChoiceLeft}">${keyBadge}<span>${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || (ru ? 'Продолжить' : 'Continue'))}</span></span>
+        <span class="${TW.footerBtnGroup}">${costStr}${lockBadge}</span>
       </button>`;
     }).join('');
     choicesEl.querySelectorAll<HTMLButtonElement>('button[data-intr]').forEach((btn) => {
@@ -113,7 +114,7 @@ export function renderInterrupts(
   const secEl = $('intr-secondary-actions');
   if (secEl) {
     secEl.innerHTML = !ov.ironman_mode
-      ? `<button id="btn-intr-fork-here" class="cmd-btn" type="button">${icon('git-branch', 'ico-xs')} ${esc(t('intr.fork_here'))}</button>`
+      ? `<button id="btn-intr-fork-here" class="${btnClass()}" type="button">${icon('git-branch', TW.icoXs)} ${esc(t('intr.fork_here'))}</button>`
       : '';
     const fb = $('btn-intr-fork-here');
     if (fb && onForkHere) {
@@ -145,9 +146,9 @@ export function renderBook(): void {
     if (bookFooterLeft) bookFooterLeft.textContent = `${t('story.prologue')} · ${String(ov.city_name || 'Birthseed')}`;
     art.innerHTML = `
       <div class="card">
-        <div class="book-meta">${esc(ov.date || '')} · ${esc(ov.city_name || '')}${ov.country_name ? ', ' + esc(ov.country_name) : ''}</div>
-        <h1 class="book-headline">${esc(ov.full_name || 'Birthseed')}</h1>
-        <p class="book-prose">${esc(copy.noChapters)}</p>
+        <div class="${TW.bookMeta}">${esc(ov.date || '')} · ${esc(ov.city_name || '')}${ov.country_name ? ', ' + esc(ov.country_name) : ''}</div>
+        <h1 class="${TW.bookHeadline}">${esc(ov.full_name || 'Birthseed')}</h1>
+        <p class="${TW.bookProse}">${esc(copy.noChapters)}</p>
       </div>`;
     return;
   }
@@ -187,33 +188,35 @@ export function renderBook(): void {
   });
 
   const statsStripHTML = statDeltas.length ? `
-    <div class="book-stats-strip">
+    <div class="${TW.bookStatsStrip}">
       ${statDeltas.map((st) => `
-        <div class="book-stat-chip">
-          <span class="book-stat-lbl">${esc(st.label)}</span>
-          <span class="book-stat-val num">${esc(st.value)}</span>
+        <div class="${TW.bookStatChip}">
+          <span class="${TW.bookStatLbl}">${esc(st.label)}</span>
+          <span class="${cx(TW.bookStatVal, TW.num)}">${esc(st.value)}</span>
         </div>`).join('')}
     </div>` : '';
 
   const paras = (ch.paragraphs || []).map((p) => {
-    const cls = ['book-prose'];
-    if (p.tone === 'good' || p.tone === 'positive') cls.push('book-prose-good');
-    else if (p.tone === 'bad' || p.tone === 'negative') cls.push('book-prose-bad');
-    else if (p.tone === 'note') cls.push('book-prose-note');
-    if (p.is_bridge) cls.push('book-prose-bridge');
-    return `<p class="${cls.join(' ')}">${esc(p.text)}</p>`;
+    const cls = cx(
+      TW.bookProse,
+      (p.tone === 'good' || p.tone === 'positive') && TW.bookProseGood,
+      (p.tone === 'bad' || p.tone === 'negative') && TW.bookProseBad,
+      p.tone === 'note' && TW.bookProseNote,
+      p.is_bridge && TW.bookProseBridge,
+    );
+    return `<p class="${cls}">${esc(p.text)}</p>`;
   }).join('');
 
   const milestoneHTML = milestones.length ? `
-    <div class="book-milestones-wrap">
-      ${milestones.map((hl) => `<div class="book-milestone">${icon('star-filled', 'ico-xs')} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
+    <div class="${TW.bookMilestonesWrap}">
+      ${milestones.map((hl) => `<div class="${TW.bookMilestone}">${icon('star-filled', TW.icoXs)} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
     </div>` : '';
 
   art.innerHTML = `
-    <div class="book-meta">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
-    <h1 class="book-headline">${esc(ch.title || (ru ? 'Глава' : 'Chapter'))}</h1>
+    <div class="${TW.bookMeta}">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
+    <h1 class="${TW.bookHeadline}">${esc(ch.title || (ru ? 'Глава' : 'Chapter'))}</h1>
     ${statsStripHTML}
-    ${paras || `<p class="book-prose">${esc(copy.noChapters)}</p>`}
+    ${paras || `<p class="${TW.bookProse}">${esc(copy.noChapters)}</p>`}
     ${milestoneHTML}`;
 }
 
@@ -244,10 +247,10 @@ export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null
   if (otdStrip) {
     if (otdItems.length) {
       otdStrip.classList.remove('hidden');
-      otdStrip.innerHTML = `<div class="section-title">${esc(ru ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
+      otdStrip.innerHTML = `<div class="${TW.sectionTitle}">${esc(ru ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
         otdItems.map((it) => {
           const cleanOtdDate = String(it.date || '').replace(/\s*\([^)]*\)/g, '').trim();
-          return `<div class="small-note"><strong>${esc(formatAge(it.years_ago as number | string | null | undefined, state.lang))} · ${esc(cleanOtdDate)}:</strong> ${esc(it.text)}</div>`;
+          return `<div class="${TW.smallNote}"><strong>${esc(formatAge(it.years_ago as number | string | null | undefined, state.lang))} · ${esc(cleanOtdDate)}:</strong> ${esc(it.text)}</div>`;
         }).join('');
     } else {
       otdStrip.classList.add('hidden');
@@ -303,10 +306,10 @@ export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null
   if (playerNotes.length) {
     playerNotes.slice().reverse().forEach((n) => {
       rowsHTML.push(`
-        <article class="chron-row chron-row-note chron-sent-neutral chron-imp-notable">
-          <div class="chron-card-body">
-            <div class="chron-meta-line"><span class="chron-date">${esc(ru ? `Мес. ${Number(n.tick ?? 0)}` : `M${Number(n.tick ?? 0)}`)}</span><span class="chron-sep">·</span><span class="accent bold">${esc(ru ? 'Личная заметка' : 'Personal Note')}</span></div>
-            <div class="chron-headline">${esc(n.text)}</div>
+        <article class="${chronRowClass('neutral', 'notable', { isNote: true, extra: 'chron-sent-neutral chron-imp-notable' })}">
+          <div class="${TW.chronCardBody}">
+            <div class="${TW.chronMetaLine}"><span class="${TW.chronDate}">${esc(ru ? `Мес. ${Number(n.tick ?? 0)}` : `M${Number(n.tick ?? 0)}`)}</span><span class="${TW.chronSep}">·</span><span class="${cx(TW.accent, TW.bold)}">${esc(ru ? 'Личная заметка' : 'Personal Note')}</span></div>
+            <div class="${TW.chronHeadline}">${esc(n.text)}</div>
           </div>
         </article>`);
     });
@@ -319,9 +322,9 @@ export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null
       lastYear = yr;
       const msCnt = yearMilestones.get(yr) || 0;
       const msBadge = msCnt > 0
-        ? `<span class="pill pill-accent chron-year-ms-badge">${icon('star-filled', 'ico-xs')} ${msCnt} ${esc(ru ? 'вех.' : (msCnt === 1 ? 'milestone' : 'milestones'))}</span>`
+        ? `<span class="${pillClass({ tone: 'accent', extra: TW.chronYearMsBadge })}">${icon('star-filled', TW.icoXs)} ${msCnt} ${esc(ru ? 'вех.' : (msCnt === 1 ? 'milestone' : 'milestones'))}</span>`
         : '';
-      rowsHTML.push(`<div class="chron-year-divider"><span class="chron-year-pill">${esc(yr)}</span>${msBadge}<span class="chron-year-line"></span></div>`);
+      rowsHTML.push(`<div class="${TW.chronYearDivider}"><span class="${TW.chronYearPill}">${esc(yr)}</span>${msBadge}<span class="${TW.chronYearLine}"></span></div>`);
     }
     const isStarred = starredSet.has(Number(c.seq));
     const dom = normalizeChronDomain(c);
@@ -332,19 +335,19 @@ export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null
       ? (sent === 'negative' ? 'alert' : 'star-filled')
       : (sent === 'warning' || sent === 'negative' ? 'alert' : '');
     rowsHTML.push(`
-      <article class="chron-row chron-sent-${sent} chron-imp-${imp}" data-domain="${esc(dom)}">
-        <div class="chron-card-body">
-          <div class="chron-meta-line">
-            <span class="chron-date">${esc(cleanDate)}</span>
-            <span class="chron-sep">·</span>
-            <span class="chron-cat-lbl">${esc(domLbl)}</span>
-            ${imp === 'milestone' ? `<span class="pill pill-accent">${icon(sentIcon || 'star-filled', 'ico-xs')} ${esc(ru ? 'Веха' : 'Milestone')}</span>` : ''}
-            ${c.world_news ? `<span class="pill">${esc(ru ? 'Мир' : 'World')}</span>` : ''}
+      <article class="${chronRowClass(sent, imp, { extra: `chron-sent-${sent} chron-imp-${imp}` })}" data-domain="${esc(dom)}">
+        <div class="${TW.chronCardBody}">
+          <div class="${TW.chronMetaLine}">
+            <span class="${TW.chronDate}">${esc(cleanDate)}</span>
+            <span class="${TW.chronSep}">·</span>
+            <span class="${TW.chronCatLbl}">${esc(domLbl)}</span>
+            ${imp === 'milestone' ? `<span class="${pillClass({ tone: 'accent' })}">${icon(sentIcon || 'star-filled', TW.icoXs)} ${esc(ru ? 'Веха' : 'Milestone')}</span>` : ''}
+            ${c.world_news ? `<span class="${pillClass()}">${esc(ru ? 'Мир' : 'World')}</span>` : ''}
           </div>
-          <div class="chron-headline">${esc(c.text)}</div>
-          ${c.cause ? `<div class="chron-cause">${esc(c.cause)}</div>` : ''}
+          <div class="${imp === 'milestone' ? TW.chronHeadlineMilestone : TW.chronHeadline}">${esc(c.text)}</div>
+          ${c.cause ? `<div class="${TW.chronCause}">${esc(c.cause)}</div>` : ''}
         </div>
-        <button class="chron-star-btn ${isStarred ? 'starred' : ''}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', 'ico-xs')}</button>
+        <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
       </article>`);
   });
   el.innerHTML = rowsHTML.join('');
@@ -389,15 +392,15 @@ export function renderStoryGroup(
         const imp = normalizeImportance(n.importance || 'notable');
         const domKey = String(n.domain || n.category || 'world');
         return `
-        <article class="chron-row chron-sent-${sent} chron-imp-${imp}">
-          <div class="chron-card-body">
-            <div class="chron-meta-line">
-              <span class="chron-date">${esc(cleanDate)}</span>
-              <span class="chron-sep">·</span>
-              <span class="chron-cat-lbl">${esc(t(`story.filter_${domKey}`, ru ? (ruDomainLabels[domKey.toLowerCase()] || humanizeEnum(domKey)) : humanizeEnum(domKey)))}</span>
-              ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
+        <article class="${chronRowClass(sent, imp, { extra: `chron-sent-${sent} chron-imp-${imp}` })}">
+          <div class="${TW.chronCardBody}">
+            <div class="${TW.chronMetaLine}">
+              <span class="${TW.chronDate}">${esc(cleanDate)}</span>
+              <span class="${TW.chronSep}">·</span>
+              <span class="${TW.chronCatLbl}">${esc(t(`story.filter_${domKey}`, ru ? (ruDomainLabels[domKey.toLowerCase()] || humanizeEnum(domKey)) : humanizeEnum(domKey)))}</span>
+              ${n.affects_actor ? `<span class="${pillClass({ tone: 'accent' })}">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
             </div>
-            <div class="chron-headline">${esc(n.text)}</div>
+            <div class="${imp === 'milestone' ? TW.chronHeadlineMilestone : TW.chronHeadline}">${esc(n.text)}</div>
           </div>
         </article>`;
       }).join('') || emptyState({

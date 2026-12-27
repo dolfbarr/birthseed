@@ -7,6 +7,7 @@ import { renderCapitalPanel } from '../render_capital.js';
 import { renderPowerPanel } from '../render_power.js';
 import { confirmDialog, gatedActionButton, openAmountPickerModal, submitModalCommand } from '../ui_kit.js';
 import { buildAvailabilityMap, resolveCountryName } from './center_shared.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { renderFullMarkets } from './markets_modals.js';
 import { openHospitalityModal } from './world_modals.js';
 // internal/webui/src/panels/money_group.ts
@@ -52,15 +53,15 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
 		});
 		if (!items.length) {
 			el.innerHTML = `
-        <div class="discover-card">
-          <div class="discover-card-copy">
-            <strong class="card-title">${icon('briefcase', 'ico')} ${esc(ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures')}</strong>
-            <div class="muted small-note">${esc(ru ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.' : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
+        <div class="${TW.discoverCard}">
+          <div class="${TW.discoverCardCopy}">
+            <strong class="${TW.cardTitle}">${icon('briefcase', TW.ico)} ${esc(ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures')}</strong>
+            <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.' : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
           </div>
-          ${age >= 18 ? `<div class="action-row">
-                <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
+          ${age >= 18 ? `<div class="${TW.actionRow}">
+                <button class="${btnClass({ variant: 'primary' })}" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
                 ${spinoutBtnHTML}
-              </div>` : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
+              </div>` : `<span class="${pillClass()}">${icon('lock', TW.icoXs)} 18+</span>`}
         </div>`;
 			el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
 				if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
@@ -82,38 +83,38 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
 		const taxRetainerActive = Boolean(bizMeta.tax_retainer_active);
 		const hospCards = items.filter((b) => Boolean(b.is_hospitality) || Boolean(b.can_expand_venue)).map((b) => `
       <div class="card" id="hospitality-ops-panel">
-        <div class="section-header-row">
+        <div class="${TW.sectionHeaderRow}">
           <div>
-            <strong class="card-title">${esc(b.name)} · ${esc(b.archetype_text || humanizeEnum(b.archetype))}</strong>
-            <div class="muted small-note">${b.is_hospitality ? `${esc(ru ? 'Кухня' : 'Cuisine')}: ${esc(b.origin_cuisine_iso3 && b.origin_cuisine_iso3 !== 'LOCAL' ? resolveCountryName(b.origin_cuisine_iso3) : ru ? 'Местная' : 'Local')} · ${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(Number(b.reputation_score || 0))}` : ''}</div>
+            <strong class="${TW.cardTitle}">${esc(b.name)} · ${esc(b.archetype_text || humanizeEnum(b.archetype))}</strong>
+            <div class="${cx(TW.muted, TW.smallNote)}">${b.is_hospitality ? `${esc(ru ? 'Кухня' : 'Cuisine')}: ${esc(b.origin_cuisine_iso3 && b.origin_cuisine_iso3 !== 'LOCAL' ? resolveCountryName(b.origin_cuisine_iso3) : ru ? 'Местная' : 'Local')} · ${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(Number(b.reputation_score || 0))}` : ''}</div>
           </div>
-          <div class="action-row">
-            <span class="pill">${Number(b.venue_count || 1)} ${esc(ru ? 'точек' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(Number(b.hygiene_score || 0))}` : ''}</span>
-            ${b.is_hospitality ? `<button class="cmd-btn" data-open-hosp-modal="${esc(b.entity_id)}" type="button">${esc(ru ? 'Настроить кухню и сервис' : 'Configure Hospitality')}</button>` : ''}
-            ${b.can_expand_venue ? `<button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand New Location')}</button>` : ''}
+          <div class="${TW.actionRow}">
+            <span class="${pillClass()}">${Number(b.venue_count || 1)} ${esc(ru ? 'точек' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(Number(b.hygiene_score || 0))}` : ''}</span>
+            ${b.is_hospitality ? `<button class="${btnClass()}" data-open-hosp-modal="${esc(b.entity_id)}" type="button">${esc(ru ? 'Настроить кухню и сервис' : 'Configure Hospitality')}</button>` : ''}
+            ${b.can_expand_venue ? `<button class="${btnClass({ variant: 'primary' })}" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand New Location')}</button>` : ''}
           </div>
         </div>
       </div>`).join('');
 		el.innerHTML = `
-      <div class="action-row">
-        <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
+      <div class="${TW.actionRow}">
+        <button class="${btnClass({ variant: 'primary' })}" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
         ${spinoutBtnHTML}
-        <button class="cmd-btn${taxRetainerActive ? ' active-toggle' : ''}" data-biz-global="set_tax_retainer" type="button">${esc(taxRetainerActive ? ru ? 'Налоговый консультант: вкл.' : 'Tax Retainer: On' : ru ? 'Налоговый консультант' : 'Tax Retainer')}</button>
-        <button class="cmd-btn" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
+        <button class="${btnClass({ activeToggle: taxRetainerActive })}" data-biz-global="set_tax_retainer" type="button">${esc(taxRetainerActive ? ru ? 'Налоговый консультант: вкл.' : 'Tax Retainer: On' : ru ? 'Налоговый консультант' : 'Tax Retainer')}</button>
+        <button class="${btnClass()}" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка / мес.' : 'Rev / mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Actions')}</th></tr></thead><tbody>${items.map((b) => `
+      <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="${TW.num}">${esc(ru ? 'Штат' : 'Staff')}</th><th class="${TW.num}">${esc(ru ? 'Точки' : 'Venues')}</th><th class="${TW.num}">${esc(ru ? 'Выручка / мес.' : 'Rev / mo')}</th><th class="${TW.num}">EBITDA</th><th class="${TW.num}">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Actions')}</th></tr></thead><tbody>${items.map((b) => `
         <tr>
-          <td class="bold">${esc(b.name)}</td>
-          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(Number(b.casino_compliance || 0))}/100</span>` : ''}</td>
-          <td class="num">${Number(b.headcount || 0)}</td>
-          <td class="num">${Number(b.venue_count || 1)}${b.is_hospitality && b.star_rating ? ` · ${esc(b.star_rating)} ${icon('star-filled', 'ico-xs')}` : ''}</td>
-          <td class="num">${esc(formatMoney(b.revenue))}</td>
-          <td class="num">${esc(formatMoney(b.trailing_ebitda))}</td>
-          <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
+          <td class="${TW.bold}">${esc(b.name)}</td>
+          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="${pillClass({ tone: b.casino_suspended ? 'neg' : '' })}">${Math.round(Number(b.casino_compliance || 0))}/100</span>` : ''}</td>
+          <td class="${TW.num}">${Number(b.headcount || 0)}</td>
+          <td class="${TW.num}">${Number(b.venue_count || 1)}${b.is_hospitality && b.star_rating ? ` · ${esc(b.star_rating)} ${icon('star-filled', TW.icoXs)}` : ''}</td>
+          <td class="${TW.num}">${esc(formatMoney(b.revenue))}</td>
+          <td class="${TW.num}">${esc(formatMoney(b.trailing_ebitda))}</td>
+          <td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(b.owner_equity))}</td>
           <td>
-            <div class="action-row">
-              <button class="cmd-btn" data-biz-cmd="manage" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Управлять' : 'Manage')}</button>
-              <button class="cmd-btn cmd-danger" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
+            <div class="${TW.actionRow}">
+              <button class="${btnClass()}" data-biz-cmd="manage" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Управлять' : 'Manage')}</button>
+              <button class="${btnClass({ variant: 'danger' })}" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
             </div>
           </td>
         </tr>`).join('')}</tbody></table></div>${hospCards}`;
@@ -150,15 +151,15 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
 							5e5
 						],
 						extraFieldsHtml: `
-              <div class="card-grid-2">
-                <label class="field-label" for="offshore-dir-sel"><span>${esc(ru ? 'Направление' : 'Direction')}</span>
-                  <select id="offshore-dir-sel" class="select-input">
+              <div class="${TW.cardGrid2}">
+                <label class="${TW.fieldLabel}" for="offshore-dir-sel"><span>${esc(ru ? 'Направление' : 'Direction')}</span>
+                  <select id="offshore-dir-sel" class="${TW.selectInput}">
                     <option value="deposit">${esc(ru ? 'Внести в офшор' : 'Deposit Offshore')}</option>
                     <option value="withdraw">${esc(ru ? 'Вывести обратно' : 'Withdraw Back')}</option>
                   </select>
                 </label>
-                <label class="field-label" for="offshore-jur-sel"><span>${esc(ru ? 'Юрисдикция' : 'Jurisdiction')}</span>
-                  <select id="offshore-jur-sel" class="select-input">
+                <label class="${TW.fieldLabel}" for="offshore-jur-sel"><span>${esc(ru ? 'Юрисдикция' : 'Jurisdiction')}</span>
+                  <select id="offshore-jur-sel" class="${TW.selectInput}">
                     <option value="CHE">${esc(resolveCountryName('CHE'))}</option>
                     <option value="SGP">${esc(resolveCountryName('SGP'))}</option>
                     <option value="LUX">${esc(resolveCountryName('LUX'))}</option>

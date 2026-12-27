@@ -1,6 +1,7 @@
 import { state } from '../state.js';
 import { esc } from '../format.js';
 import { humanizeEnum, icon, localizeCountryISO } from '../i18n_ui.js';
+import { TW, btnClass, cx } from '../tw_classes.js';
 // internal/webui/src/panels/center_shared.ts
 export function buildAvailabilityMap() {
 	const map = /* @__PURE__ */ new Map();
@@ -401,12 +402,12 @@ export function normalizeImportance(raw) {
 export function buildCareerRoadmapTriggerHTML(ru) {
 	return `
     <div class="card" id="career-roadmap-card">
-      <div class="section-header-row">
+      <div class="${TW.sectionHeaderRow}">
         <div>
-          <strong class="card-title">${icon('briefcase', 'ico-xs')} ${esc(ru ? 'Гид по профессиям' : 'Career Path Guide')}</strong>
-          <div class="muted small-note">${esc(ru ? 'Медицина, право, авиация, инженерия, финансы, наука, творчество и спорт — требования и быстрый подбор программы.' : 'Medicine, law, aviation, engineering, finance, research, arts & sports — prerequisites and quick degree matching.')}</div>
+          <strong class="${TW.cardTitle}">${icon('briefcase', TW.icoXs)} ${esc(ru ? 'Гид по профессиям' : 'Career Path Guide')}</strong>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Медицина, право, авиация, инженерия, финансы, наука, творчество и спорт — требования и быстрый подбор программы.' : 'Medicine, law, aviation, engineering, finance, research, arts & sports — prerequisites and quick degree matching.')}</div>
         </div>
-        <button id="btn-open-career-guide" class="cmd-btn" type="button">${icon('compass', 'ico-xs')} ${esc(ru ? 'Открыть гид' : 'Open Guide')}</button>
+        <button id="btn-open-career-guide" class="${btnClass()}" type="button">${icon('compass', TW.icoXs)} ${esc(ru ? 'Открыть гид' : 'Open Guide')}</button>
       </div>
     </div>`;
 }
@@ -415,7 +416,7 @@ export function buildProgressRingSVG(pct, unlocked) {
 	const r = 16;
 	const c = 2 * Math.PI * r;
 	const dash = (p / 100 * c).toFixed(1);
-	return `<svg class="ach-ring-svg" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+	return `<svg class="${TW.achRingSvg}" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
     <circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="3.5" />
     <circle cx="20" cy="20" r="${r}" fill="none" stroke="${unlocked ? 'var(--positive)' : 'var(--accent)'}" stroke-width="3.5" stroke-dasharray="${dash} ${c.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 20 20)" />
     <text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${Math.round(p)}%</text>
