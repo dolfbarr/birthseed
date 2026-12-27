@@ -15,7 +15,11 @@ describe('v2.18.0 Financial Inclusion, Expanded Markets & Cashflow/PPP UI parity
   });
 
   it('wires banking_tier_override and 3-way price basis cycling in actions.js and main.js', () => {
-    const actionsJs = fs.readFileSync(path.join(assetsDir, 'js/actions.js'), 'utf8');
+    const actionsDir = path.join(assetsDir, 'js/actions');
+    const actionsJs = [
+      fs.readFileSync(path.join(assetsDir, 'js/actions.js'), 'utf8'),
+      ...(fs.existsSync(actionsDir) ? fs.readdirSync(actionsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(actionsDir, f), 'utf8')) : []),
+    ].join('\n');
     const mainJs = fs.readFileSync(path.join(assetsDir, 'js/main.js'), 'utf8');
     assert.match(actionsJs, /banking_tier_override/);
     assert.match(actionsJs, /ppp_2026/);

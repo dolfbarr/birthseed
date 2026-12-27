@@ -534,6 +534,17 @@ function extractCssDefinedClasses(stylesSrc) {
   return defined;
 }
 
+function walkJsFiles(dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkJsFiles(full));
+    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(full);
+  }
+  return out;
+}
+
 function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
   const stylesSrc = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf8') : '';
   const definedClasses = extractCssDefinedClasses(stylesSrc);
@@ -551,11 +562,7 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
 
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  if (fs.existsSync(jsDir)) {
-    for (const ent of fs.readdirSync(jsDir).sort()) {
-      if (ent.endsWith('.js')) files.push(path.join(jsDir, ent));
-    }
-  }
+  files.push(...walkJsFiles(jsDir));
 
   const referencedClasses = new Set();
   const classLocations = new Map();
@@ -746,14 +753,12 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
     }
   }
 
-  // 2. Static CI Gate 7 & Gate 3 (TUI brackets) across JS files
-  if (fs.existsSync(jsDir)) {
-    for (const ent of fs.readdirSync(jsDir).sort()) {
-      if (!ent.endsWith('.js')) continue;
-      const absPath = path.join(jsDir, ent);
-      const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
-      const src = fs.readFileSync(absPath, 'utf8');
-      const lines = src.split('\n');
+  // 2. Static CI Gate 7 & Gate 3 (TUI brackets) across JS files (including panels/ and actions/ submodules)
+  for (const absPath of walkJsFiles(jsDir)) {
+    const ent = path.basename(absPath);
+    const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+    const src = fs.readFileSync(absPath, 'utf8');
+    const lines = src.split('\n');
 
       for (let i = 0; i < lines.length; i++) {
         const lineNo = i + 1;
@@ -844,7 +849,6 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
           }
         }
       }
-    }
   }
 
   return { inlineCenterControls, uiKitViolations, rawTuiBrackets };
@@ -858,11 +862,7 @@ function scanJsAndHtml(indexPath, jsDir) {
 
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  if (fs.existsSync(jsDir)) {
-    for (const ent of fs.readdirSync(jsDir).sort()) {
-      if (ent.endsWith('.js')) files.push(path.join(jsDir, ent));
-    }
-  }
+  files.push(...walkJsFiles(jsDir));
 
   // Banned raw ASCII/Unicode UI dingbats (UP-38 / CI Gate 3).
   // Deliberately excludes Russian guillemets «...», middle dot ·, ellipsis …, and JS syntax like (i) => or arr[i].

@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 test('v2.21.0 WebUI render_center exposes Idol, Symphony, Pro Leagues, Olympics, Go/Chess & Fandom controls', () => {
-  const src = fs.readFileSync(
-    path.resolve('internal/webui/assets/js/render_center.js'),
-    'utf8',
-  );
+  const panelsDir = path.resolve('internal/webui/assets/js/panels');
+  const src = [
+    fs.readFileSync(path.resolve('internal/webui/assets/js/render_center.js'), 'utf8'),
+    ...(fs.existsSync(panelsDir) ? fs.readdirSync(panelsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(panelsDir, f), 'utf8')) : []),
+  ].join('\n');
   for (const token of [
     'idol-symphony-panel',
     'data-idol-audition',

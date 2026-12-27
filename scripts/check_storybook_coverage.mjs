@@ -71,15 +71,65 @@ function walkFiles(dir, suffix) {
   return out.sort();
 }
 
-function extractExportedFunctions(filePath) {
+function extractDirectExportedFunctions(filePath) {
   const src = fs.readFileSync(filePath, 'utf8');
-  const names = [];
+  const names = new Set();
   const re = /^export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/gm;
   let m;
   while ((m = re.exec(src)) !== null) {
-    names.push(m[1]);
+    names.add(m[1]);
   }
   return names;
+}
+
+function extractExportedFunctions(filePath, visited = new Set()) {
+  const abs = path.resolve(filePath);
+  if (visited.has(abs) || !fs.existsSync(abs)) return [];
+  visited.add(abs);
+
+  const src = fs.readFileSync(abs, 'utf8');
+  const names = new Set(extractDirectExportedFunctions(abs));
+
+  // Follow barrel re-exports: `export { a, b as c } from './panels/foo.js';`
+  // Skip re-exports pointing to another top-level TRACKED_MODULES file to avoid double-counting aliases.
+  const reExportRe = /^export\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
+  let rm;
+  while ((rm = reExportRe.exec(src)) !== null) {
+    const spec = rm[2];
+    const targetPath = path.resolve(path.dirname(abs), spec);
+    if (!fs.existsSync(targetPath)) continue;
+    const isTopLevelTracked = path.dirname(targetPath) === jsDir && TRACKED_MODULES.includes(path.basename(targetPath));
+    if (isTopLevelTracked) continue;
+
+    const targetFns = new Set(extractExportedFunctions(targetPath, visited));
+    const items = rm[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const item of items) {
+      const parts = item.split(/\s+as\s+/);
+      const origName = parts[0].trim();
+      const exportedName = (parts[1] || parts[0]).trim();
+      if (targetFns.has(origName)) {
+        names.add(exportedName);
+      }
+    }
+  }
+
+  // Follow wildcard re-exports: `export * from './panels/foo.js';`
+  const starRe = /^export\s+\*\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
+  let sm;
+  while ((sm = starRe.exec(src)) !== null) {
+    const targetPath = path.resolve(path.dirname(abs), sm[1]);
+    if (!fs.existsSync(targetPath)) continue;
+    const isTopLevelTracked = path.dirname(targetPath) === jsDir && TRACKED_MODULES.includes(path.basename(targetPath));
+    if (isTopLevelTracked) continue;
+    for (const fn of extractExportedFunctions(targetPath, visited)) {
+      names.add(fn);
+    }
+  }
+
+  return Array.from(names);
 }
 
 function parseStoryFile(filePath) {
@@ -107,7 +157,11 @@ function parseStoryFile(filePath) {
   while ((im = importRe.exec(src)) !== null) {
     const rawList = im[1];
     const spec = im[2];
-    const modName = path.basename(spec.split('?')[0]);
+    const cleanSpec = spec.split('?')[0];
+    let modName = path.basename(cleanSpec);
+    if (!TRACKED_MODULES.includes(modName) && cleanSpec.includes('/panels/')) {
+      modName = modName.startsWith('profile_') ? 'render_profile.js' : 'render_center.js';
+    }
     if (!TRACKED_MODULES.includes(modName)) continue;
 
     const specs = rawList

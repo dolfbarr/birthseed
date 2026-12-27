@@ -173,8 +173,20 @@ test('Gate 3 (UP-61): ENUM_FALLBACKS has 100% EN/RU parity, zero RU English leak
   assert.deepEqual(issues, [], `ENUM_FALLBACKS parity/L10n issues:\n${issues.join('\n')}`);
 });
 
+function walkWebuiJs(dir, prefix = '') {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkWebuiJs(full, rel));
+    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(rel);
+  }
+  return out;
+}
+
 test('Gate 3 (UP-61): every static t(...) call across WebUI JS resolves in both UI_DICT.en and UI_DICT.ru', () => {
-  const jsFiles = fs.readdirSync(WEBUI_JS_DIR).filter((f) => f.endsWith('.js')).sort();
+  const jsFiles = walkWebuiJs(WEBUI_JS_DIR);
   assert.ok(jsFiles.length >= 10, `expected >= 10 WebUI JS files, got ${jsFiles.length}`);
   const missing = [];
   const callRe = /(?:^|[^A-Za-z0-9_.$])t\(\s*['"]([a-zA-Z0-9_.-]+)['"]\s*[,)]/g;
@@ -192,14 +204,16 @@ test('Gate 3 (UP-61): every static t(...) call across WebUI JS resolves in both 
 
 test('Gate 3 (UP-61): index.html static UI controls are wired for RU localization and Electron setLang IPC is connected', () => {
   const html = fs.readFileSync(path.join(WEBUI_ASSETS_DIR, 'index.html'), 'utf8');
-  const allJS = fs.readdirSync(WEBUI_JS_DIR)
-    .filter((f) => f.endsWith('.js'))
+  const allJS = walkWebuiJs(WEBUI_JS_DIR)
     .map((f) => fs.readFileSync(path.join(WEBUI_JS_DIR, f), 'utf8'))
     .join('\n');
 
   // Verify Electron setLang IPC bridge is invoked from WebUI boot & settings save.
   const mainJS = fs.readFileSync(path.join(WEBUI_JS_DIR, 'main.js'), 'utf8');
-  const actionsJS = fs.readFileSync(path.join(WEBUI_JS_DIR, 'actions.js'), 'utf8');
+  const actionsJS = [
+    fs.readFileSync(path.join(WEBUI_JS_DIR, 'actions.js'), 'utf8'),
+    ...walkWebuiJs(path.join(WEBUI_JS_DIR, 'actions')).map((f) => fs.readFileSync(path.join(WEBUI_JS_DIR, 'actions', f), 'utf8')),
+  ].join('\n');
   assert.match(mainJS, /birthseedDesktop(?:\?\.|\.)setLang/, 'main.js must sync language to Electron IPC on boot');
   assert.match(actionsJS, /birthseedDesktop(?:\?\.|\.)setLang/, 'actions.js must sync language to Electron IPC on save');
 

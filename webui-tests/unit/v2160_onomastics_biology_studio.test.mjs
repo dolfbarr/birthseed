@@ -54,7 +54,11 @@ test('v2.16.0 render_viz.js life card exports semantic version stamp', () => {
 });
 
 test('v2.16.0 actions.js wires query.name_pool, query.wildcard_roll, and presets.* RPCs', () => {
-  const actJs = fs.readFileSync(path.join(assetsDir, 'js/actions.js'), 'utf8');
+  const actionsDir = path.join(assetsDir, 'js/actions');
+  const actJs = [
+    fs.readFileSync(path.join(assetsDir, 'js/actions.js'), 'utf8'),
+    ...(fs.existsSync(actionsDir) ? fs.readdirSync(actionsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(actionsDir, f), 'utf8')) : []),
+  ].join('\n');
   for (const rpcMethod of ['query.name_pool', 'query.wildcard_roll', 'presets.list', 'presets.save', 'presets.delete']) {
     assert.ok(actJs.includes(rpcMethod), `expected RPC method ${rpcMethod} in actions.js`);
   }

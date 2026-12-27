@@ -125,13 +125,43 @@ function collectCommandCatalogEnums() {
   return extra;
 }
 
+function walkJsFiles(dir, prefix = '') {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkJsFiles(full, rel));
+    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(rel);
+  }
+  return out;
+}
+
+function readJsGroup(namesOrDirs, filterFn = null) {
+  const chunks = [];
+  for (const item of namesOrDirs) {
+    const full = path.join(JS_DIR, item);
+    if (!fs.existsSync(full)) continue;
+    const st = fs.statSync(full);
+    if (st.isDirectory()) {
+      for (const rel of walkJsFiles(full, item)) {
+        if (filterFn && !filterFn(path.basename(rel))) continue;
+        chunks.push(fs.readFileSync(path.join(JS_DIR, rel), 'utf8'));
+      }
+    } else {
+      chunks.push(fs.readFileSync(full, 'utf8'));
+    }
+  }
+  return chunks.join('\n');
+}
+
 test('command_payload_contract: every static onApply/applyCommand target exists in Go sim registry', () => {
   const schemaSrc = fs.readFileSync(SCHEMA_GO_PATH, 'utf8');
   const schemas = parseGeneratedCommandSchemas(schemaSrc);
   const registered = collectRegisteredSimCommands();
   assert.ok(schemas.size > 150, `expected >150 schemas in command_schema_gen.go, got ${schemas.size}`);
 
-  const jsFiles = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
+  const jsFiles = walkJsFiles(JS_DIR);
   const unknownCmds = [];
   const totalCalls = [];
 
@@ -156,7 +186,7 @@ test('CI Gate 9: every static onApply/applyCommand/queuePlannedAction payload fi
   const schemas = parseGeneratedCommandSchemas(schemaSrc);
   collectCommandCatalogEnums();
 
-  const jsFiles = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
+  const jsFiles = walkJsFiles(JS_DIR);
   const unknownFields = [];
   const invalidEnums = [];
 
@@ -191,9 +221,9 @@ test('CI Gate 9: every static onApply/applyCommand/queuePlannedAction payload fi
 
 test('CI Gate 9 (PT-51 / PT-32 / PT-33): banned broken payloads never reappear in WebUI JS', () => {
   const readJS = (f) => fs.readFileSync(path.join(JS_DIR, f), 'utf8');
-  const profileJS = readJS('render_profile.js');
+  const profileJS = readJsGroup(['render_profile.js', 'panels'], (f) => f.startsWith('profile_'));
   const powerJS = readJS('render_power.js');
-  const centerJS = readJS('render_center.js');
+  const centerJS = readJsGroup(['render_center.js', 'panels'], (f) => !f.startsWith('profile_'));
 
   // PT-51: update_routine_habits must use 0..100 integer scale (50/80/95), never 0.5/0.8/1.0
   assert.doesNotMatch(profileJS, /update_routine_habits'[\s\S]{0,120}\b(?:0\.5|0\.8|1\.0)\b/);
@@ -217,12 +247,12 @@ test('command_payload_contract: all 8 previously failing desktop buttons send ex
   const schemas = parseGeneratedCommandSchemas(schemaSrc);
 
   const readJS = (f) => fs.readFileSync(path.join(JS_DIR, f), 'utf8');
-  const centerJS = readJS('render_center.js');
-  const actionsJS = readJS('actions.js');
+  const centerJS = readJsGroup(['render_center.js', 'panels'], (f) => !f.startsWith('profile_'));
+  const actionsJS = readJsGroup(['actions.js', 'actions']);
   const capitalJS = readJS('render_capital.js');
   const moneyJS = readJS('render_money.js');
   const powerJS = readJS('render_power.js');
-  const profileJS = readJS('render_profile.js');
+  const profileJS = readJsGroup(['render_profile.js', 'panels'], (f) => f.startsWith('profile_'));
 
   // 1. start_business -> sends seed_capital & valid sector_id (NEVER initial_capital / 'services')
   assert.ok(!centerJS.includes("sector_id: 'services'"), 'start_business must not use invalid sector_id "services"');

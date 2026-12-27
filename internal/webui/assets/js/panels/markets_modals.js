@@ -1,0 +1,421 @@
+/* Brokerage Trade Ticket, Auto-Invest Modal & Full Markets Terminal */
+
+import { state, $ } from '../state.js';
+import { formatMoney, formatBigIntMinor, esc, renderSkeleton } from '../format.js';
+import { t, icon, humanizeEnum } from '../i18n_ui.js';
+import { rpc } from '../rpc.js';
+import {
+  renderExtendedMarketsSection,
+  bindExtendedMarketsEvents,
+} from '../render_money.js';
+import {
+  emptyState,
+  segmentedControl,
+  gatedActionButton,
+  confirmDialog,
+  infoPopover,
+  resolveText,
+  ensureModalDialog,
+  submitModalCommand,
+  renderPreviewSummaryHTML,
+  setModalError,
+} from '../ui_kit.js';
+import { buildAvailabilityMap, resolveCountryName } from './center_shared.js';
+
+export function renderTradeTicket(onApply) {
+  const inlineBox = $('trade-ticket');
+  const m = state.tradeMarket;
+  const dlg = $('dlg-trade-ticket');
+  const modalBody = $('trade-ticket-modal-body');
+  const modalFoot = $('trade-ticket-modal-foot');
+  const titleEl = $('dlg-trade-ticket-title');
+  if (!m) {
+    if (inlineBox) {
+      inlineBox.classList.add('hidden');
+      inlineBox.innerHTML = '';
+    }
+    if (dlg && dlg.open) dlg.close();
+    return;
+  }
+  const ru = state.lang === 'ru';
+  const useModal = Boolean(dlg && modalBody);
+  const targetBox = useModal ? modalBody : inlineBox;
+  if (!targetBox) return;
+  if (useModal) {
+    if (inlineBox) {
+      inlineBox.classList.add('hidden');
+      inlineBox.innerHTML = '';
+    }
+    if (titleEl) titleEl.textContent = `${ru ? 'Торговая заявка' : 'Trade Ticket'}: ${m.ticker || humanizeEnum(m.sector_id)}`;
+    if (!dlg.dataset.tradeCloseBound) {
+      dlg.dataset.tradeCloseBound = '1';
+      dlg.addEventListener('close', () => {
+        state.tradeMarket = null;
+        state.tradeLiq = null;
+      });
+    }
+  } else {
+    inlineBox.classList.remove('hidden');
+  }
+  const pf = (state.bundle && state.bundle.portfolio) || {};
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const priceObj = (m.price && m.price.display && m.price.display.minor_units) ? m.price.display : (m.price || {});
+  const activeCcy = String(priceObj.currency || (m.price && m.price.currency) || (ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
+  const priceSym = String(priceObj.symbol || (activeCcy === 'EUR' ? '€' : activeCcy === 'GBP' ? '£' : activeCcy === 'JPY' ? '¥' : '$'));
+  const unitPriceMinor = Number(priceObj.minor_units ?? priceObj.minor ?? 0);
+  const fmtEstCost = (sharesCount) => {
+    if (unitPriceMinor <= 0) return formatMoney(m.price);
+    const totalMajor = (unitPriceMinor * sharesCount) / 100;
+    return `${priceSym}${totalMajor.toLocaleString(ru ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+  const liq = state.tradeLiq;
+  const sellBtns = (liq && liq.items && liq.items.length)
+    ? liq.items.map((p) => `<button class="cmd-btn" data-sell-millis="${esc(String(p.qty_millis))}" type="button">${esc(ru ? 'Продать' : 'Sell')} ${esc(p.label)} · ${esc(p.gross_text || '')}</button>`).join('')
+    : `<span class="muted small-note">${esc(ru ? 'Нет акций для продажи.' : 'No sellable shares held.')}</span>`;
+
+  const footerHTML = `
+    <button id="btn-close-ticket" class="cmd-btn" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+    <button id="btn-trade-buy" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Купить акции' : 'Buy Shares')}</button>`;
+
+  targetBox.innerHTML = `
+    <div id="trade-ticket-error" class="modal-inline-error hidden" role="alert"></div>
+    <div class="sub-card form-stack">
+      <div class="kv-row">
+        <strong><span data-ticker="1">${esc(m.ticker || humanizeEnum(m.sector_id))}</span> · ${esc(m.name)}</strong>
+        <span class="pill pill-accent num">${esc(formatMoney(m.price))}</span>
+      </div>
+      <div class="kv-row small-note muted">
+        <span>${esc(ru ? 'В портфеле' : 'Held')}: <strong class="num">${m.held_shares || 0}</strong></span>
+        <span>${esc(ru ? 'Доступно' : 'Available Cash')}: <strong class="num">${esc(formatMoney(pf.total_cash_reserve || ov.cash_local))}</strong></span>
+      </div>
+      <label class="field-label" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций' : 'Shares to Buy')}</span>
+        <input id="trade-buy-qty" class="text-input num" type="number" min="1" step="1" value="1">
+      </label>
+      <div class="kv-row small-note">
+        <span class="muted">${esc(ru ? 'Расчётная стоимость' : 'Estimated Cost')}</span>
+        <strong id="trade-est-cost" class="num">${esc(formatMoney(m.price))}</strong>
+      </div>
+      <div id="trade-preview-box" class="preview-box muted small-note">${esc(ru ? 'Расчёт эффекта сделки…' : 'Calculating order preview…')}</div>
+      ${useModal && modalFoot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${footerHTML}</div>`}
+    </div>
+    <div class="sub-card form-stack">
+      <div class="section-title">${esc(ru ? 'Продажа позиции' : 'Sell Position')}</div>
+      <div class="action-row">${sellBtns}</div>
+    </div>`;
+
+  if (useModal && modalFoot) {
+    modalFoot.classList.remove('hidden');
+    modalFoot.innerHTML = footerHTML;
+  }
+
+  const errEl = targetBox.querySelector('#trade-ticket-error');
+  const qtyEl = targetBox.querySelector('#trade-buy-qty');
+  const estCostEl = targetBox.querySelector('#trade-est-cost');
+  const prevBox = targetBox.querySelector('#trade-preview-box');
+
+  const refreshTradePreview = async () => {
+    const shares = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10));
+    if (estCostEl) {
+      estCostEl.textContent = fmtEstCost(shares);
+    }
+    if (!prevBox) return;
+    try {
+      const res = await rpc('sim.preview', {
+        lang: state.lang,
+        type: 'buy_asset',
+        payload: { market_id: Number(m.entity_id), millis: shares * 1000 },
+      });
+      prevBox.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+    } catch {
+      prevBox.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+    }
+  };
+  if (qtyEl) qtyEl.addEventListener('input', refreshTradePreview);
+  refreshTradePreview();
+
+  const closeTicket = () => {
+    state.tradeMarket = null;
+    state.tradeLiq = null;
+    if (useModal && dlg.open) dlg.close();
+    if (inlineBox) inlineBox.classList.add('hidden');
+  };
+  const rootForBtns = (useModal && modalFoot) ? modalFoot : targetBox;
+  const closeBtn = rootForBtns.querySelector('#btn-close-ticket');
+  if (closeBtn) closeBtn.addEventListener('click', closeTicket);
+  const buyBtn = rootForBtns.querySelector('#btn-trade-buy');
+  if (buyBtn && onApply) {
+    buyBtn.addEventListener('click', async () => {
+      const shares = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10));
+      const ok = await submitModalCommand(
+        useModal ? dlg : null,
+        onApply,
+        'buy_asset',
+        { market_id: Number(m.entity_id), millis: shares * 1000 },
+        { errorEl: errEl, submitBtn: buyBtn, closeOnSuccess: false },
+      );
+      if (ok) closeTicket();
+    });
+  }
+  targetBox.querySelectorAll('[data-sell-millis]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!onApply) return;
+      const ok = await submitModalCommand(
+        useModal ? dlg : null,
+        onApply,
+        'sell_asset',
+        { market_id: Number(m.entity_id), millis: Number(btn.dataset.sellMillis) },
+        { errorEl: errEl, submitBtn: btn, closeOnSuccess: false },
+      );
+      if (ok) closeTicket();
+    });
+  });
+  if (useModal && !dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+}
+
+export function openAutoInvestModal(onApply) {
+  const dlg = $('dlg-auto-invest');
+  const body = $('auto-invest-modal-body');
+  const foot = $('auto-invest-modal-foot');
+  const titleEl = $('dlg-auto-invest-title');
+  if (!dlg || !body) return;
+  const ru = state.lang === 'ru';
+  const aiMode = state.autoInvestMode || 'off';
+  const aiBasis = state.autoInvestBasis || 'net_income';
+  const aiPct = Number(state.autoInvestPct || 15);
+  const aiRes = Number(state.autoInvestReserveMonths || 6);
+  if (titleEl) titleEl.textContent = ru ? 'Автоинвестирование (DCA)' : 'Automated Monthly Investing (DCA)';
+
+  const aiFootHTML = `
+        <button class="cmd-btn" data-close="dlg-auto-invest" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${icon('check', 'ico-xs')} ${esc(ru ? 'Сохранить правило' : 'Save Rule')}</button>`;
+  body.innerHTML = `
+    <div id="ai-modal-error" class="modal-inline-error hidden" role="alert"></div>
+    <div class="muted small-note">${esc(ru
+      ? 'Настройте автоматическое ежемесячное пополнение инвестиционного портфеля с сохранением подушки безопасности.'
+      : 'Configure automated monthly market contributions while preserving your emergency cash reserve.')}</div>
+    <div class="form-stack">
+      <label class="field-label" for="ai-mode-sel"><span>${esc(ru ? 'Портфель' : 'Target Strategy')}</span>
+        <select id="ai-mode-sel" class="select-input">
+          <option value="off" ${aiMode === 'off' ? 'selected' : ''}>${esc(ru ? 'Выключено' : 'Off')}</option>
+          <option value="bonds" ${aiMode === 'bonds' ? 'selected' : ''}>${esc(ru ? 'Надёжные облигации' : 'Safe Sovereign Bonds')}</option>
+          <option value="index" ${aiMode === 'index' ? 'selected' : ''}>${esc(ru ? 'Индексный фонд' : 'Broad Index Fund')}</option>
+          <option value="tech" ${aiMode === 'tech' ? 'selected' : ''}>${esc(ru ? 'Технологии и рост' : 'Tech / Growth')}</option>
+          <option value="balanced_50_50" ${aiMode === 'balanced_50_50' ? 'selected' : ''}>${esc(ru ? 'Сбалансированный 50/50' : 'Balanced 50/50')}</option>
+        </select>
+      </label>
+      <label class="field-label" for="ai-basis-sel"><span>${esc(ru ? 'База расчёта' : 'Funding Basis')}</span>
+        <select id="ai-basis-sel" class="select-input">
+          <option value="net_income" ${aiBasis === 'net_income' ? 'selected' : ''}>${esc(ru ? '% от чистого дохода' : '% of Net Income')}</option>
+          <option value="cash_surplus" ${aiBasis === 'cash_surplus' ? 'selected' : ''}>${esc(ru ? '% от свободного кэша' : '% of Cash Above Reserve')}</option>
+        </select>
+      </label>
+      <div class="card-grid-2">
+        <label class="field-label" for="ai-pct-sel"><span>${esc(ru ? 'Доля взноса' : 'Allocation %')}</span>
+          <select id="ai-pct-sel" class="select-input">
+            ${[5, 10, 15, 25, 50, 75].map((p) => `<option value="${p}" ${aiPct === p ? 'selected' : ''}>${p}%</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label" for="ai-res-sel"><span>${esc(ru ? 'Подушка безопасности' : 'Emergency Reserve')}</span>
+          <select id="ai-res-sel" class="select-input">
+            ${[3, 6, 12, 24].map((r) => `<option value="${r}" ${aiRes === r ? 'selected' : ''}>${esc(ru ? `${r} мес. расходов` : `${r}m Expenses`)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${aiFootHTML}</div>`}
+    </div>`;
+  if (foot) foot.innerHTML = aiFootHTML;
+  const footScope = foot || body;
+
+  const closeBtn = footScope.querySelector('[data-close="dlg-auto-invest"]');
+  if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+  const errEl = body.querySelector('#ai-modal-error');
+  const saveAIBtn = footScope.querySelector('#btn-ai-save');
+  if (saveAIBtn && onApply) {
+    saveAIBtn.addEventListener('click', async () => {
+      const mode = (body.querySelector('#ai-mode-sel') && body.querySelector('#ai-mode-sel').value) || 'off';
+      const basis = (body.querySelector('#ai-basis-sel') && body.querySelector('#ai-basis-sel').value) || 'net_income';
+      const pct = Number((body.querySelector('#ai-pct-sel') && body.querySelector('#ai-pct-sel').value) || 15);
+      const reserve = Number((body.querySelector('#ai-res-sel') && body.querySelector('#ai-res-sel').value) || 6);
+      state.autoInvestMode = mode;
+      state.autoInvestBasis = basis;
+      state.autoInvestPct = pct;
+      state.autoInvestReserveMonths = reserve;
+      await submitModalCommand(
+        dlg,
+        onApply,
+        '__save_prefs__',
+        {
+          auto_invest_mode: mode,
+          auto_invest_basis: basis,
+          auto_invest_pct: pct,
+          auto_invest_reserve_months: reserve,
+        },
+        { errorEl: errEl, submitBtn: saveAIBtn },
+      );
+    });
+  }
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
+}
+
+// 5B.3 Exchange / Brokerage Terminal + Display-First Auto-Invest Summary Card (PT-20 / SYS-02 / UP-26)
+export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) {
+  const ru = state.lang === 'ru';
+  const vis = (state.bundle && state.bundle.ui_visibility) || {};
+  const hasDebt = vis.show_total_debt !== false && Number((pf && pf.total_debt_reserve && (pf.total_debt_reserve.minor_units || pf.total_debt_reserve.minor)) || 0) > 0;
+  const sum = $('portfolio-summary');
+  if (sum) {
+    sum.innerHTML = `
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.networth'))}</div><div class="kpi-val pos">${esc(formatMoney(pf.net_worth_reserve))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.cash'))}</div><div class="kpi-val">${esc(formatMoney(pf.total_cash_reserve))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.portfolio'))}</div><div class="kpi-val accent">${esc(formatMoney(pf.total_equity_value))}</div></div>
+      ${hasDebt ? `<div class="kpi-box"><div class="kpi-lbl">${esc(t('money.debt'))}</div><div class="kpi-val warn">${esc(formatMoney(pf.total_debt_reserve))}</div></div>` : ''}`;
+  }
+  renderTradeTicket(onApply);
+  const tbl = $('markets-full-table');
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
+  const aiMode = state.autoInvestMode || 'off';
+  const aiBasis = state.autoInvestBasis || 'net_income';
+  const aiPct = Number(state.autoInvestPct || 15);
+  const aiRes = Number(state.autoInvestReserveMonths || 6);
+  const modeLabels = {
+    off: ru ? 'Выключено' : 'Off',
+    bonds: ru ? 'Надёжные облигации' : 'Safe Sovereign Bonds',
+    index: ru ? 'Индексный фонд' : 'Broad Index Fund',
+    tech: ru ? 'Технологии и рост' : 'Tech / Growth',
+    balanced_50_50: ru ? 'Сбалансированный 50/50' : 'Balanced 50/50',
+  };
+  const basisLabel = aiBasis === 'cash_surplus'
+    ? (ru ? 'от свободного кэша' : 'of surplus cash')
+    : (ru ? 'от чистого дохода' : 'of net income');
+
+  const autoInvestHTML = age >= 18 ? `
+    <div class="card auto-invest-summary ${aiMode !== 'off' ? 'is-active' : ''}" id="auto-invest-card">
+      <div class="section-header-row">
+        <div class="kv-lbl-with-tip">
+          <strong class="card-title">${icon('chart', 'ico-xs')} ${esc(ru ? 'Автоинвестирование (DCA)' : 'Automated Investing (DCA)')}</strong>
+          ${infoPopover({
+            label: ru ? 'Автоинвестирование (DCA)' : 'Dollar-Cost Averaging (Auto-Invest)',
+            what: ru ? 'Автоматически направляет заданную долю дохода или свободного кэша на рынок каждый месяц.' : 'Automatically allocates a set share of net income or surplus cash into chosen assets each month.',
+            formula: ru ? 'Ежемесячный взнос после сохранения резервной подушки расходов.' : 'Monthly allocation executed above your emergency reserve floor.',
+            improve: ru ? 'Сохраняет подушку безопасности и снижает риск неудачного времени входа.' : 'Maintains your emergency reserve while building long-term compounding wealth.',
+          })}
+          <span class="pill ${aiMode !== 'off' ? 'pos' : ''}">${esc(aiMode !== 'off' ? `${modeLabels[aiMode] || aiMode} · ${aiPct}% ${basisLabel}` : (ru ? 'Выкл.' : 'Off'))}</span>
+        </div>
+        <button id="btn-open-auto-invest" class="cmd-btn ${aiMode === 'off' ? '' : 'cmd-primary'}" type="button">${esc(ru ? 'Настроить' : 'Configure')}</button>
+      </div>
+      ${aiMode !== 'off' ? `<div class="muted small-note">${esc(ru ? `Подушка безопасности: ${aiRes} мес. расходов` : `Emergency Reserve: ${aiRes}m expenses`)}</div>` : ''}
+    </div>` : '';
+
+  if (tbl) {
+    const allMkts = Array.isArray(markets) ? markets : [];
+    const hasAnyHeld = allMkts.some((m) => Number(m.held_shares || 0) > 0);
+    const sectors = Array.from(new Set(allMkts.map((m) => m.sector_id).filter(Boolean))).sort();
+    const curSector = state.marketsSectorFilter || 'all';
+    const curSort = state.marketsSortBy || 'ticker';
+    let viewMkts = curSector === 'all' ? allMkts.slice() : allMkts.filter((m) => m.sector_id === curSector);
+    viewMkts.sort((a, b) => {
+      if (curSort === 'change_desc') return Number(b.change_1m_pct || 0) - Number(a.change_1m_pct || 0);
+      if (curSort === 'held_desc') return Number(b.held_shares || 0) - Number(a.held_shares || 0);
+      return String(a.ticker || a.sector_id || '').localeCompare(String(b.ticker || b.sector_id || ''));
+    });
+    const secRu = {
+      tech: 'Технологии', energy: 'Энергетика', finance: 'Финансы', real_estate: 'Недвижимость',
+      consumer: 'Потребительский сектор', defense: 'Оборона', healthcare: 'Здравоохранение', legal: 'Юриспруденция',
+      etf_world: 'Глобальный ETF мира', etf_us500: 'ETF США 500', etf_eu: 'ETF Европы', etf_apac: 'ETF Азии и Тихоокеанья',
+      etf_em: 'ETF развивающихся рынков', etf_domestic: 'Национальные индексные ETF',
+      etf_balanced_6040: 'Сбалансированный фонд 60/40', etf_target_date_2050: 'Фонд целевой даты 2050',
+      reit_domestic: 'Внутренние фонды REIT', reit_global: 'Глобальный фонд REIT',
+      gold: 'Физическое золото', commodities: 'Сырьевые товары', crypto_majors: 'Крупные криптовалюты',
+    };
+    const locSector = (s) => (ru ? (secRu[String(s || '').toLowerCase()] || humanizeEnum(s)) : humanizeEnum(s));
+    const rows = viewMkts.slice(0, 60).map((m) => {
+      const origIdx = allMkts.indexOf(m);
+      const ch = Number(m.change_1m_pct || 0);
+      const cls = ch >= 0 ? 'pos' : 'neg';
+      const trendPts = ch >= 0 ? '2,14 14,11 26,12 38,5 50,3' : '2,4 14,7 26,6 38,12 50,14';
+      const sparkSVG = `<svg class="mkt-mini-spark" viewBox="0 0 52 18" width="40" height="16" aria-hidden="true"><polyline fill="none" stroke="${ch >= 0 ? 'var(--positive)' : 'var(--negative)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${trendPts}"/></svg>`;
+      const tickerLabel = m.ticker || locSector(m.sector_id);
+      const mktCountry = resolveCountryName(m.country_iso3, ru ? 'Глобальный' : 'Global');
+      return `<tr>
+        <td>
+          <div class="mkt-inst-cell" title="${esc(`${m.name} · ${mktCountry}`)}">
+            <span class="mkt-ticker-badge"${m.ticker ? ' data-ticker="1"' : ''}>${esc(tickerLabel)}</span>
+            <span class="mkt-inst-name">${esc(m.name)}</span>
+          </div>
+        </td>
+        <td class="num">${esc(formatMoney(m.price))}</td>
+        <td class="num ${cls}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</td>
+        <td>${sparkSVG}</td>
+        <td class="num bold">${m.held_shares || 0}</td>
+        <td>${age >= 18 ? `<button class="cmd-btn cmd-primary cmd-compact" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
+      </tr>`;
+    }).join('');
+    tbl.innerHTML = `
+      ${autoInvestHTML}
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Биржевой терминал · Акции и ETF' : 'Exchange Terminal · Equities & ETFs')}</strong>
+          <div class="form-row">
+            <select id="markets-sector-filter" class="compact-select" data-filter-control="true" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
+              <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
+              ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(locSector(s))}</option>`).join('')}
+            </select>
+            <select id="markets-sort-sel" class="compact-select" data-filter-control="true" aria-label="${esc(ru ? 'Сортировка рынков' : 'Sort Markets')}">
+              <option value="ticker" ${curSort === 'ticker' ? 'selected' : ''}>${esc(ru ? 'По тикеру' : 'Sort: Ticker')}</option>
+              <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
+              <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
+            </select>
+            ${age >= 18 && hasAnyHeld ? `<button id="btn-sell-all-assets" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
+          </div>
+        </div>
+        ${rows ? `<div class="data-table-wrap"><table class="data-table mkt-table"><thead><tr><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th>${esc(ru ? 'Тренд' : 'Trend')}</th><th class="num">${esc(ru ? 'Шт.' : 'Qty')}</th><th>${esc(ru ? 'Сделка' : 'Trade')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({ iconId: 'i-chart', title: ru ? 'Нет доступных инструментов' : 'No Market Instruments', description: ru ? 'По выбранному фильтру инструменты не найдены.' : 'No instruments match the selected filter.' })}
+      </div>`;
+    const openAIBtn = tbl.querySelector('#btn-open-auto-invest');
+    if (openAIBtn) {
+      openAIBtn.addEventListener('click', () => openAutoInvestModal(onApply));
+    }
+    const secSel = tbl.querySelector('#markets-sector-filter');
+    if (secSel) {
+      secSel.addEventListener('change', () => {
+        state.marketsSectorFilter = secSel.value || 'all';
+        renderFullMarkets(pf, markets, extData, onSelectTrade, onApply);
+      });
+    }
+    const sortSel = tbl.querySelector('#markets-sort-sel');
+    if (sortSel) {
+      sortSel.addEventListener('change', () => {
+        state.marketsSortBy = sortSel.value || 'ticker';
+        renderFullMarkets(pf, markets, extData, onSelectTrade, onApply);
+      });
+    }
+    const sellAllBtn = tbl.querySelector('#btn-sell-all-assets');
+    if (sellAllBtn && onApply) {
+      sellAllBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать все акции?' : 'Sell All Market Assets?',
+          message: ru ? 'Все открытые позиции на фондовом рынке будут ликвидированы по текущей цене.' : 'All held market positions will be liquidated at current market prices.',
+          confirmLabel: ru ? 'Продать всё' : 'Sell All',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (!ok) return;
+        const sector_id = state.marketsSectorFilter && state.marketsSectorFilter !== 'all' ? state.marketsSectorFilter : '';
+        onApply('modern:sell_all_assets', sector_id ? { sector_id } : {});
+      });
+    }
+    if (onSelectTrade) {
+      tbl.querySelectorAll('[data-trade-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => onSelectTrade(allMkts[Number(btn.dataset.tradeIdx)]));
+      });
+    }
+  }
+  const extWrap = $('markets-extended-wrap');
+  if (extWrap) {
+    extWrap.innerHTML = renderExtendedMarketsSection(extData, onApply);
+    bindExtendedMarketsEvents(extWrap, onApply);
+  }
+}

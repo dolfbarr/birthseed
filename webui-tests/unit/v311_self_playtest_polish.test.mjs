@@ -608,8 +608,15 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   assert.match(htmlSrc, /data-notif-filter="opportunity"/, 'v3.2.1: #notif-drawer includes Opportunities filter pill');
 
   // SA-69: start_business never hardcodes bogus city_id fallback `|| 1`
-  const actionsSrc = fs.readFileSync(path.join(assetsDir, 'js', 'actions.js'), 'utf8');
-  const centerSrc = fs.readFileSync(path.join(assetsDir, 'js', 'render_center.js'), 'utf8');
+  const readSubTree = (barrel, subDir) => {
+    const d = path.join(assetsDir, 'js', subDir);
+    return [
+      fs.readFileSync(path.join(assetsDir, 'js', barrel), 'utf8'),
+      ...(fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(d, f), 'utf8')) : []),
+    ].join('\n');
+  };
+  const actionsSrc = readSubTree('actions.js', 'actions');
+  const centerSrc = readSubTree('render_center.js', 'panels');
   assert.doesNotMatch(actionsSrc, /ov\.city_id\s*\|\|\s*1\b/, 'SA-69: actions.js must pass city_id: 0 (ResidenceCityID fallback), never hardcoded 1');
   assert.doesNotMatch(centerSrc, /overview\.city_id\)\s*\|\|\s*1\b/, 'SA-69: render_center.js must pass city_id: 0, never hardcoded 1');
 

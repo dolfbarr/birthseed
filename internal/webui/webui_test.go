@@ -53,7 +53,9 @@ func TestV210WebUIHandlerSecurityAssetsAndRPCProxy(t *testing.T) {
 		{"/", "/js/main.js", "text/html"},
 		{"/styles.css", "--obsidian", "text/css"},
 		{"/js/main.js", "bootstrap", "application/javascript"},
-		{"/js/actions.js", "query.workstation_bundle", "application/javascript"},
+		{"/js/actions.js", "./actions/hydration.js", "application/javascript"},
+		{"/js/actions/hydration.js", "query.workstation_bundle", "application/javascript"},
+		{"/js/panels/story.js", "renderBook", "application/javascript"},
 		{"/js/format.js", "classifyTickDeltaPush", "application/javascript"},
 	} {
 		resp, err := http.Get(ts.URL + tc.path)

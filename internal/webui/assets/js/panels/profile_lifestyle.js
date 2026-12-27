@@ -1,0 +1,464 @@
+/* Lifestyle, Weekly Rhythm, Hobbies, Pets & Personal Goals View */
+
+import { $, state } from '../state.js';
+import { esc, formatMoney, formatMonths, formatBlocks, renderSkeleton } from '../format.js';
+import { t, icon, humanizeEnum, infoTip } from '../i18n_ui.js';
+import { confirmDialog, gatedActionButton, lockedAction, emptyState, resolveText, infoPopover, ensureModalDialog, submitModalCommand } from '../ui_kit.js';
+import {
+  RHYTHM_SLOT_COLORS,
+  isMedicalSubscription,
+  getAvailabilityMap,
+  hobbyTipHtml,
+} from './profile_shared.js';
+import { renderHealthView, openCustomGoalModal } from './profile_health.js';
+import {
+  buildVisualRhythmBlocks,
+  openLifeRhythmModal,
+  openLivingStandardModal,
+  openHobbiesModal,
+  openPetsModal,
+} from './profile_lifestyle_modals.js';
+
+// B. Dedicated Lifestyle, Weekly Rhythm, Hobbies, Pets & Personal Goals Panel (PT-08 / PT-09 / PT-38 / SYS-02 / SYS-03)
+export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra = {}) {
+  if (!wrap) return;
+  const ru = (extra.lang || state.lang) === 'ru';
+  if (!idData && !lifeOpts && !extra.agency_rhythm) {
+    wrap.innerHTML = renderSkeleton('cards');
+    return;
+  }
+  const idMeta = (idData && idData.meta) || {};
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const age = Number(idMeta.age_years ?? extra.ageYears ?? ov.age_years ?? 0);
+  const opts = (lifeOpts && Array.isArray(lifeOpts.items)) ? lifeOpts.items : [];
+  const subs = (subsData && Array.isArray(subsData.items)) ? subsData.items : [];
+  // Non-medical subscriptions belong cleanly in Lifestyle (PT-07 / SYS-03)
+  const activeNonMedPlans = subs.filter((s) => s.group === 'active' && !isMedicalSubscription(s));
+  const catNonMedPlans = subs.filter((s) => s.group === 'catalog' && !isMedicalSubscription(s) && !s.owned);
+  const ar = (extra.agency_rhythm && extra.agency_rhythm.meta) || (extra.agency && extra.agency.meta) || {};
+  const sanc = (extra.sanctuary && extra.sanctuary.meta) || {};
+  const rawBlocks = Array.isArray(ar.routine_blocks) && ar.routine_blocks.length === 6
+    ? ar.routine_blocks
+    : (Array.isArray(ar.rhythm_blocks) && ar.rhythm_blocks.length === 6 ? ar.rhythm_blocks : [10, 10, 6, 5, 5, 4]);
+  const blocks = rawBlocks.map(Number);
+  const slotLabels = Array.isArray(ar.rhythm_slot_labels) && ar.rhythm_slot_labels.length === 6
+    ? ar.rhythm_slot_labels
+    : (ru
+      ? ['Работа / Учёба', 'Отдых / Сон', 'Семья / Общение', 'Хобби / Ремесло', 'Спорт / Природа', 'Проекты']
+      : ['Work / Study', 'Rest / Sleep', 'Family / Social', 'Hobbies / Craft', 'Fitness / Outdoors', 'Side Ventures']);
+  const whims = Array.isArray(ar.whims) ? ar.whims : [];
+  const goals = Array.isArray(ar.custom_goals) ? ar.custom_goals : [];
+  const vows = Array.isArray(ar.life_vows) ? ar.life_vows : [];
+  const moodlets = Array.isArray(ar.moodlets) ? ar.moodlets : [];
+  const rituals = Array.isArray(ar.rituals) ? ar.rituals : [];
+  // PT-09: Hide ALL age-locked / unavailable ritual cards; hide entire section when 0 eligible rituals exist
+  const eligibleRituals = rituals.filter((r) => Boolean(r.active) || r.available !== false);
+  const passions = Array.isArray(sanc.passion_projects) ? sanc.passion_projects : [];
+  const passionOpts = Array.isArray(sanc.passion_options) ? sanc.passion_options : [];
+  const collections = Array.isArray(sanc.collections) ? sanc.collections : [];
+  const hobbies = Array.isArray(idMeta.hobbies) ? idMeta.hobbies : [];
+  const petsList = Array.isArray(idMeta.pets) ? idMeta.pets : (Array.isArray(sanc.pets) ? sanc.pets : []);
+  const petCount = petsList.length || Number(idMeta.pet_count || ov.pet_count || 0);
+  const loadWord = ru ? 'Нагрузка' : 'Load';
+  const curYouthPolicy = idMeta.youth_allowance_policy_id || idMeta.youth_allowance_policy || 'balanced';
+
+  // 1. Display-First Living Standard (18+) OR Youth Pocket Money Policy (6-17, UP-16 / PT-08)
+  const curTierObj = opts.find((o) => o.current || o.active || (o.tier || o.id) === idMeta.lifestyle_tier) || opts[0] || null;
+  const curTierCost = curTierObj
+    ? (typeof curTierObj.monthly_cost === 'object' ? formatMoney(curTierObj.monthly_cost) : resolveText(curTierObj.monthly_cost || curTierObj.cost_text, ''))
+    : '';
+  const lifestyleCardHTML = age >= 18 ? `
+    <div class="card" id="lifestyle-tier-card">
+      <div class="section-header-row">
+        <div>
+          <strong class="card-title">${esc(ru ? 'Уровень жизни и ежемесячный бюджет' : 'Living Standard & Monthly Lifestyle Tier')}</strong>
+          <div class="muted small-note">
+            ${esc(resolveText(idMeta.lifestyle_label || (curTierObj && curTierObj.label) || humanizeEnum(idMeta.lifestyle_tier), ru ? 'Скромный' : 'Modest'))}
+            ${curTierCost ? ` · ${esc(curTierCost)}` : ''}
+            ${curTierObj && curTierObj.bw_cost !== undefined ? ` · ${esc(loadWord)} ${curTierObj.bw_cost} · ${esc(ru ? 'Стресс' : 'Stress')} ${curTierObj.stress_delta >= 0 ? '+' : ''}${curTierObj.stress_delta}` : ''}
+          </div>
+        </div>
+        <button id="btn-open-living-standard" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить уровень жизни' : 'Change Living Standard')}</button>
+      </div>
+    </div>` : (age >= 6 ? `
+    <div class="card" id="youth-allowance-policy-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Карманные деньги · стратегия (6–17 лет)' : 'Youth Pocket Money Policy (Ages 6–17)')}</strong>
+        <span class="pill pill-accent">${esc(resolveText(idMeta.youth_allowance_policy_label || humanizeEnum(curYouthPolicy), ''))}</span>
+      </div>
+      <div class="card-grid-4">
+        ${[
+          ['save', ru ? 'Копить (90% в копилку)' : 'Save Most (90% saved)', ru ? 'Быстрый старт к 18 годам' : 'Builds nest egg for age 18'],
+          ['balanced', ru ? 'Сбалансировано (50/50)' : 'Balanced (50/50)', ru ? 'Умеренные траты и сбережения' : 'Steady savings + mood boost'],
+          ['fun_friends', ru ? 'Друзья и прогулки' : 'Fun & Friends', ru ? 'Крепче дружба и настроение' : 'Higher friend warmth & mood'],
+          ['books_hobbies', ru ? 'Книги и хобби' : 'Books & Hobbies', ru ? 'Ускоряет учёбу и хобби' : 'Boosts aptitude & hobby skill'],
+        ].map(([pid, plbl, pdesc]) => `
+          <div class="sub-card ${curYouthPolicy === pid ? 'selected-card' : ''}">
+            <div class="bold">${esc(plbl)}</div>
+            <div class="muted small-note">${esc(pdesc)}</div>
+            <button class="cmd-btn ${curYouthPolicy === pid ? 'active-toggle' : ''}" data-youth-policy="${pid}" ${curYouthPolicy === pid ? 'disabled' : ''} type="button">${esc(curYouthPolicy === pid ? (ru ? 'Выбрано' : 'Active') : (ru ? 'Выбрать' : 'Select'))}</button>
+          </div>`).join('')}
+      </div>
+    </div>` : '');
+
+  // 2. Display-First 40-Block Weekly Life Rhythm (PT-08 / PT-38: Hidden for age < 14, 6 distinct colors, sliders in modal!)
+  const rhythmCardHTML = age >= 14 ? `
+    <div class="card" id="life-rhythm-card">
+      <div class="section-header-row">
+        <div>
+          <strong class="card-title">${esc(ru ? 'Недельный ритм жизни · 40 блоков' : 'Weekly Life Rhythm · 40 Blocks')}</strong>
+          <div class="muted small-note">${esc(ru ? 'Баланс времени на неделю (1 блок ≈ 2 ч)' : 'Weekly time allocation (1 block ≈ 2 hrs)')}</div>
+        </div>
+        <div class="footer-btn-group">
+          <span class="pill pill-accent" id="rhythm-total-pill">${blocks.reduce((a, b) => a + b, 0)}/40 · ${esc(loadWord)} ${ar.rhythm_bw || 14} ${infoTip('tip.bw')}</span>
+          <button id="btn-open-life-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Настроить ритм' : 'Configure Rhythm')}</button>
+        </div>
+      </div>
+      <div class="rhythm-40-strip" id="rhythm-40-strip" aria-hidden="true">${buildVisualRhythmBlocks(blocks, slotLabels)}</div>
+      <div class="card-grid-3 divider-top">
+        ${blocks.map((val, idx) => `
+          <div class="kv-row small-note">
+            <span><i class="leg-dot u-dot-mr" style="background:${RHYTHM_SLOT_COLORS[idx % RHYTHM_SLOT_COLORS.length]}"></i>${esc(resolveText(slotLabels[idx], ''))}</span>
+            <span class="num bold">${esc(formatBlocks(val, extra.lang || state.lang))}</span>
+          </div>`).join('')}
+      </div>
+      ${moodlets.length ? `<div class="moodlet-strip divider-top">${moodlets.map((m) => `<span class="pill ${Number(m.valence || 0) >= 0 ? 'pos' : 'warn'}">${esc(resolveText(m.label, ''))} · ${esc(formatMonths(m.months_left, extra.lang || state.lang))}</span>`).join('')}</div>` : ''}
+    </div>` : '';
+
+  // 3. Wishes, Fears & Personal Goals (Display-First Modal Builder UP-72)
+  const agencyCardHTML = (age >= 6 || whims.length || goals.length) ? `
+    <div class="${age >= 18 ? 'card-grid-2' : 'form-stack'}" id="agency-wishes-vows-card">
+      <div class="card">
+        <div class="section-header-row">
+          <div>
+            <strong class="card-title">${esc(ru ? 'Желания, страхи и личные цели' : 'Wishes, Fears & Personal Goals')}</strong>
+            <div class="muted small-note">${esc(ru ? `Исполнено желаний: ${ar.total_whims_done || 0}` : `Wishes fulfilled: ${ar.total_whims_done || 0}`)}</div>
+          </div>
+          ${age >= 12 ? `<button id="btn-open-custom-goal" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Добавить цель' : 'Add Custom Goal')}</button>` : ''}
+        </div>
+        ${whims.length ? whims.map((w) => `
+          <div class="kv-row">
+            <span><span class="pill ${w.kind === 'fear' ? 'warn' : 'pill-accent'}">${esc(w.kind === 'fear' ? (ru ? 'Страх' : 'Fear') : (ru ? 'Желание' : 'Wish'))}</span> ${esc(resolveText(w.label, ''))}<span class="meta-inline">${esc(formatMonths(w.months_left, extra.lang || state.lang))}</span></span>
+            <span class="footer-btn-group">
+              ${w.kind === 'fear' && !w.confronted && age >= 18 ? `<button class="cmd-btn cmd-primary" data-confront-fear="${esc(w.id)}" type="button">${esc(ru ? 'Преодолеть' : 'Confront')}</button>` : ''}
+              <button class="cmd-btn icon-only" data-dismiss-whim="${esc(w.id)}" type="button" aria-label="${esc(ru ? 'Скрыть' : 'Dismiss')}">${icon('x', 'ico-xs')}</button>
+            </span>
+          </div>`).join('') : emptyState({ iconId: 'i-spark', title: ru ? 'Новые желания появятся скоро' : 'Rolling Wishes', description: ru ? 'Новые желания появятся в следующем месяце.' : 'Rolling wishes appear as life unfolds.' })}
+        ${goals.length ? `
+          <div class="divider-top form-stack">
+            <div class="kpi-lbl">${esc(ru ? 'Активные личные цели' : 'Active Custom Goals')}</div>
+            ${goals.map((g) => `<div class="sub-card"><div class="kv-row"><strong>${esc(resolveText(g.title, ''))}</strong><span class="pill ${g.completed ? 'pos' : ''}">${g.completed ? icon('check', 'ico-xs') : (g.deadline_left ? esc(formatMonths(g.deadline_left, extra.lang || state.lang)) : esc(ru ? 'Активна' : 'Active'))}</span></div><div class="muted small-note">${esc(resolveText(g.metric_label, ''))} ≥ ${g.target_value}</div></div>`).join('')}
+          </div>` : ''}
+      </div>
+
+      ${age >= 18 ? `
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Личные жизненные обеты' : 'Personal Life Vows')}</strong>
+        </div>
+        ${vows.map((v) => `
+          <div class="kv-row">
+            <div>
+              <div class="bold">${esc(resolveText(v.name || v.title, ''))} ${v.active ? `<span class="pill pos">${esc(formatMonths(v.sustained_months, extra.lang || state.lang))}</span>` : ''}</div>
+              <div class="muted small-note">${esc(resolveText(v.desc, ''))}</div>
+            </div>
+            <div>
+              ${!v.active
+                ? `<button class="cmd-btn" data-take-vow="${esc(v.id)}" type="button">${esc(ru ? 'Принять' : 'Adopt')}</button>`
+                : v.pending_crossroads
+                  ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-resolve-vow="${esc(v.id)}" data-vow-res="make_amends" type="button">${esc(ru ? 'Искупить' : 'Amends')}</button><button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button></div>`
+                  : `<button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`}
+            </div>
+          </div>`).join('') || emptyState({ iconId: 'i-shield', title: ru ? 'Обетов пока нет' : 'No Vows Available', description: ru ? 'Личные обеты появятся по мере взросления.' : 'Personal life vows unlock as life progresses.' })}
+      </div>` : ''}
+    </div>` : '';
+
+  // 4. Display-First Hobbies & Pets (PT-09 / SYS-02 / SYS-03: Zero inline selects; hide toddler pets; hide pet actions when 0 pets!)
+  const hobbiesCardHTML = age >= 6 ? `
+    <div class="card" id="hobbies-clubs-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('spark', 'ico-xs')} ${esc(ru ? 'Хобби и клубы' : 'Hobbies & Clubs')}</strong>
+        <div class="footer-btn-group">
+          <span class="pill">${hobbies.length} ${esc(ru ? 'акт.' : 'active')}</span>
+          <button id="btn-open-hobbies-modal" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Начать хобби' : 'Start Hobby')}</button>
+        </div>
+      </div>
+      ${hobbies.length ? hobbies.map((hb) => {
+        const hbObj = hb && typeof hb === 'object';
+        const hbId = hbObj ? (hb.id || '') : String(hb);
+        const hbLbl = resolveText(hbObj ? (hb.label || hb.name || humanizeEnum(hbId)) : hb, '');
+        const hbTier = hbObj ? resolveText(hb.tier, '') : '';
+        const hbTierKey = hbObj ? String(hb.tier_id || hb.tier_key || hb.tier || '').toLowerCase() : '';
+        const hbSkill = hbObj ? Math.round(Number(hb.skill || 0)) : 0;
+        const hbMedals = hbObj ? Number(hb.medals || 0) : 0;
+        const isEliteTier = /elite|нац|академ|national/.test(hbTierKey);
+        const isCompTier = !isEliteTier && /comp|клубн|турнир|youth|regional|сборн/.test(hbTierKey);
+        let upgradeBtnHTML = '';
+        if (!isEliteTier) {
+          const guaranteedTip = ru
+            ? 'Повышение гарантировано (100%) при выполнении условий'
+            : 'Guaranteed promotion (100%) once requirements are met';
+          if (!isCompTier && (age < 10 || hbSkill < 35)) {
+            upgradeBtnHTML = lockedAction({
+              label: ru ? 'Повысить ур.' : 'Upgrade Tier',
+              shortReason: age < 10 ? (ru ? 'С 10 лет' : 'Age 10+') : (ru ? 'Навык 35+' : 'Skill 35+'),
+              reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35. Повышение гарантировано (100%) при выполнении условий.' : 'Club / Regional League requires age 10+ and skill >= 35. Guaranteed promotion (100%) once requirements are met.',
+            });
+          } else if (isCompTier && (age < 14 || hbSkill < 70 || (hbMedals < 1 && hbSkill < 80))) {
+            upgradeBtnHTML = lockedAction({
+              label: ru ? 'В сборную' : 'National Squad',
+              shortReason: age < 14 ? (ru ? 'С 14 лет' : 'Age 14+') : (ru ? 'Навык 70+ и медаль' : 'Skill 70+ & Medal'),
+              reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80). Повышение гарантировано (100%) при выполнении условий.' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80). Guaranteed promotion (100%) once requirements are met.',
+            });
+          } else {
+            upgradeBtnHTML = `<button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button" title="${esc(guaranteedTip)}">${esc(isCompTier ? (ru ? 'Отбор в сборную (100%)' : 'National Tryout (100%)') : (ru ? 'В клубную лигу (100%)' : 'Join Club League (100%)'))}</button>`;
+          }
+        }
+        return `
+        <div class="sub-card">
+          <div class="kv-row">
+            <span class="kv-lbl-with-tip"><strong>${esc(hbLbl)}</strong>${hobbyTipHtml(hb, ru)}</span>
+            <span class="pill pill-accent">${esc(hbTier ? `${hbTier} · ` : '')}${hbSkill}/100</span>
+          </div>
+          <div class="action-row divider-top">
+            ${upgradeBtnHTML}
+            <button class="cmd-btn" data-hobby-cmd="attend_hobby_club" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Клуб' : 'Club')}</button>
+            <button class="cmd-btn" data-hobby-cmd="enter_competition" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Конкурс' : 'Compete')}</button>
+            <button class="cmd-btn" data-hobby-cmd="publish_work" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Опубликовать' : 'Publish')}</button>
+            <button class="cmd-btn cmd-ghost" data-hobby-cmd="drop_hobby" data-hobby-id="${esc(hbId)}" type="button">${esc(ru ? 'Бросить' : 'Drop')}</button>
+          </div>
+        </div>`;
+      }).join('') : emptyState({
+        iconId: 'i-spark',
+        title: ru ? 'Активных хобби пока нет' : 'No active hobbies yet',
+        description: ru ? 'Выберите хобби, чтобы снижать стресс, развивать мастерство и открывать клубы.' : 'Pick a hobby to ease stress, build mastery, and join clubs.',
+      })}
+    </div>` : '';
+
+  const petsCardHTML = age >= 16 ? `
+    <div class="card" id="pets-companions-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('paw', 'ico-xs')} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+        <div class="action-row">
+          <button id="btn-open-adopt-pet" class="cmd-btn cmd-primary" type="button">${icon('plus', 'ico-xs')} ${esc(ru ? 'Завести питомца' : 'Adopt Pet')}</button>
+          ${petCount > 0 ? `<button id="btn-open-manage-pet" class="cmd-btn" type="button">${esc(ru ? 'Уход и кличка' : 'Train & Rename')}</button>` : ''}
+        </div>
+      </div>
+      ${petCount > 0
+        ? (petsList.length
+          ? petsList.map((pt) => `<div class="kv-row"><span class="bold">${esc(resolveText(pt.name || pt.species, ru ? 'Питомец' : 'Pet'))}</span><span class="pill pos">${esc(resolveText(pt.species_label || pt.species, ''))}</span></div>`).join('')
+          : `<div class="muted small-note">${esc(ru ? `Активных питомцев: ${petCount}.` : `Active companions: ${petCount}.`)}</div>`)
+        : emptyState({
+          iconId: 'i-paw',
+          title: ru ? 'Питомцев пока нет' : 'No companions yet',
+          description: ru ? 'Питомцы снижают ежемесячный стресс и дарят тепло дома.' : 'Companions ease monthly stress and brighten daily life.',
+        })}
+    </div>` : (age >= 6 ? `
+    <div class="card" id="pets-companions-card">
+      <div class="section-header-row">
+        <strong class="card-title">${icon('paw', 'ico-xs')} ${esc(ru ? 'Питомцы' : 'Pets & Companions')}</strong>
+      </div>
+      <div class="muted small-note">${esc(ru ? 'Самостоятельно завести питомца можно с 16 лет.' : 'Independent pet adoption unlocks at age 16.')}</div>
+    </div>` : '');
+
+  const hobbiesAndPetsHTML = (hobbiesCardHTML || petsCardHTML)
+    ? `<div class="${hobbiesCardHTML && petsCardHTML ? 'card-grid-2' : 'form-stack'}" id="hobbies-pets-grid">${hobbiesCardHTML}${petsCardHTML}</div>`
+    : '';
+
+  // 5. Signature Personal Rituals (PT-09: strictly eligible/active only; hide whole section if 0!)
+  const ritualsCardHTML = eligibleRituals.length ? `
+    <div class="card" id="personal-rituals-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Личные ритуалы · 1–2 ед. нагрузки' : 'Daily Rituals · 1–2 Load')} ${infoTip('tip.bw')}</strong>
+        <span class="muted small-note">${esc(ru ? 'Формируют главу «Как они жили»' : 'Shapes "How They Lived" Memoir')}</span>
+      </div>
+      <div class="card-grid-2">
+        ${eligibleRituals.map((r) => `
+          <div class="sub-card ${r.active ? 'selected-card' : ''}">
+            <div class="kv-row">
+              <span class="kv-lbl-with-tip"><strong class="${r.active ? 'accent' : ''}">${esc(resolveText(r.name || r.title, ''))}</strong>${infoPopover({ label: resolveText(r.name || r.title, ''), what: resolveText(r.desc, ''), formula: `${loadWord} ${r.bandwidth || 1} · ${resolveText(r.cost_text, '')}` })}</span>
+              <span class="pill">${esc(loadWord)} ${r.bandwidth || 1}${r.cost_text ? ` · ${esc(resolveText(r.cost_text, ''))}` : ''}</span>
+            </div>
+            ${r.desc ? `<div class="muted small-note">${esc(resolveText(r.desc, ''))}</div>` : ''}
+            <button class="cmd-btn ${r.active ? 'active-toggle' : ''}" data-toggle-ritual="${esc(r.id)}" type="button">${esc(r.active ? (ru ? 'Активен' : 'Active') : (ru ? 'Начать' : 'Start'))}</button>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
+
+  // 6. Magnum Opus Passion Projects & Collections (18+, V32-UI-24: collapsed in <details> until started)
+  const hasStartedPassionOrCol = passions.length > 0 || collections.some((c) => Number(c.owned_count || 0) > 0);
+  const passionColInnerHTML = `
+    <div class="card-grid-2" id="passion-collections-card">
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Проекты дела жизни' : 'Magnum Opus Passion Projects')}</div>
+        ${passions.map((p) => `
+          <div class="sub-card">
+            <div class="kv-row"><strong>${esc(resolveText(p.title || p.name, ''))}</strong><span class="pill ${p.completed ? 'pos' : 'pill-accent'}">${p.completed ? esc(ru ? 'Реликвия' : 'Heirloom') : `${p.progress_months}/${p.target_months} ${esc(ru ? 'мес.' : 'm')}`}</span></div>
+            ${p.inscription ? `<div class="muted small-note">“${esc(resolveText(p.inscription, ''))}”</div>` : ''}
+            ${!p.completed ? `<button class="cmd-btn cmd-primary" data-advance-passion="${esc(p.id)}" type="button">${esc(ru ? 'Продвинуть проект' : 'Workshop Sprint')}</button>` : ''}
+          </div>`).join('')}
+        ${passionOpts.length ? `<div class="action-row divider-top">
+          ${passionOpts.slice(0, 5).map((opt) => `<button class="cmd-btn" data-start-passion="${esc(opt.kind)}" type="button">${esc(resolveText(opt.name, ''))} · ${esc(resolveText(opt.cost_text, ''))}</button>`).join('')}
+        </div>` : ''}
+      </div>
+
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Коллекции и личная галерея · 5/5' : 'Themed Collections & Gallery · 5/5')}</div>
+        ${collections.slice(0, 7).map((col) => {
+          const nextPiece = (col.pieces || []).find((pc) => !pc.owned);
+          return `
+            <div class="kv-row">
+              <div>
+                <div class="bold">${esc(resolveText(col.name || col.title, ''))} <span class="pill ${col.completed ? 'pos' : ''}">${col.owned_count || 0}/${col.total_count || 5}</span></div>
+                <div class="muted small-note">${nextPiece ? `${esc(resolveText(nextPiece.name, ''))} · ${esc(resolveText(nextPiece.price_text || nextPiece.cost_text, ''))}` : (col.museum_loan ? esc(ru ? 'В музейной галерее' : 'On Museum Loan') : esc(ru ? 'Коллекция собрана' : 'Set Complete'))}</div>
+              </div>
+              <div>
+                ${nextPiece ? `<button class="cmd-btn" data-acq-col="${esc(col.id)}" data-acq-piece="${esc(nextPiece.piece_id || nextPiece.id)}" type="button">${esc(ru ? 'Купить' : 'Acquire')}</button>` : ''}
+                ${col.completed && !col.museum_loan ? `<button class="cmd-btn cmd-primary" data-loan-col="${esc(col.id)}" type="button">${esc(ru ? 'В музей' : 'Museum Loan')}</button>` : ''}
+              </div>
+            </div>`;
+        }).join('') || emptyState({ iconId: 'i-gem', title: ru ? 'Коллекций пока нет' : 'No collections started yet' })}
+      </div>
+    </div>`;
+  const passionColHTML = age >= 18 && (passions.length || passionOpts.length || collections.length)
+    ? (hasStartedPassionOrCol
+      ? passionColInnerHTML
+      : `<details class="studio-adv-details" id="lifestyle-magnum-details">
+          <summary class="studio-adv-summary">${esc(ru ? 'Проекты дела жизни и коллекции (необязательно)' : 'Magnum Opus Projects & Collections (Optional)')}</summary>
+          ${passionColInnerHTML}
+        </details>`)
+    : '';
+
+  // 7. Non-Medical Recurring Subscriptions (PT-07 / SYS-03: surfaced cleanly here for 18+ instead of leaking into Health!)
+  const nonMedSubsHTML = age >= 18 && (activeNonMedPlans.length || catNonMedPlans.length) ? `
+    <div class="card" id="lifestyle-subscriptions-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Бытовые, транспортные и сервисные подписки' : 'Lifestyle, Transit & Service Subscriptions')}</strong>
+        <span class="pill">${activeNonMedPlans.length} ${esc(ru ? 'акт.' : 'active')}</span>
+      </div>
+      ${activeNonMedPlans.map((p) => `
+        <div class="kv-row">
+          <span class="bold">${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(resolveText(p.upkeep, ''))}</span>
+            <button class="cmd-btn" data-cancel-sub="${esc(p.entity_id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>
+          </span>
+        </div>`).join('')}
+      ${catNonMedPlans.slice(0, 6).map((p) => `
+        <div class="kv-row">
+          <span>${esc(resolveText(p.name, ''))}</span>
+          <span class="footer-btn-group">
+            <span class="pill num">${esc(formatMoney(p.upkeep))}/${esc(ru ? 'мес.' : 'mo')}</span>
+            ${p.blocked
+              ? lockedAction({ label: ru ? 'Недоступно' : 'Unavailable', reason: resolveText(p.reason, '') })
+              : `<button class="cmd-btn" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Subscribe')}</button>`}
+          </span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const fallbackEarlyHTML = (!lifestyleCardHTML && !rhythmCardHTML && !agencyCardHTML && !hobbiesAndPetsHTML && !ritualsCardHTML)
+    ? emptyState({
+      iconId: 'i-spark',
+      title: ru ? 'Раннее детство' : 'Early Childhood',
+      description: ru ? 'Увлечения, карманные деньги и личный ритм откроются по мере взросления.' : 'Hobbies, allowance policies, and weekly rhythm unlock as you grow up.',
+    })
+    : '';
+
+  const dailyLivingGroupHTML = (lifestyleCardHTML || rhythmCardHTML || nonMedSubsHTML)
+    ? `<div class="panel-body-stack" id="lifestyle-daily-living">
+        <div class="section-title">${esc(ru ? 'Повседневная жизнь и ритм' : 'Daily Living & Routine')}</div>
+        ${lifestyleCardHTML}
+        ${rhythmCardHTML}
+        ${nonMedSubsHTML}
+      </div>` : '';
+
+  const personalPursuitsGroupHTML = (agencyCardHTML || hobbiesAndPetsHTML || ritualsCardHTML || passionColHTML)
+    ? `<div class="panel-body-stack" id="lifestyle-personal-pursuits">
+        <div class="section-title">${esc(ru ? 'Личные цели и увлечения' : 'Personal Pursuits')}</div>
+        ${agencyCardHTML}
+        ${hobbiesAndPetsHTML}
+        ${ritualsCardHTML}
+        ${passionColHTML}
+      </div>` : '';
+
+  wrap.innerHTML = `
+    ${fallbackEarlyHTML}
+    ${dailyLivingGroupHTML}
+    ${personalPursuitsGroupHTML}`;
+
+  // Wire handlers
+  const openLivingBtn = wrap.querySelector('#btn-open-living-standard');
+  if (openLivingBtn) {
+    openLivingBtn.addEventListener('click', () => openLivingStandardModal(idMeta, opts, onApply, extra.lang || state.lang));
+  }
+  const openRhythmBtn = wrap.querySelector('#btn-open-life-rhythm');
+  if (openRhythmBtn) {
+    openRhythmBtn.addEventListener('click', () => openLifeRhythmModal(ar, onApply, extra.lang || state.lang));
+  }
+  const openHobbiesBtn = wrap.querySelector('#btn-open-hobbies-modal');
+  if (openHobbiesBtn) {
+    openHobbiesBtn.addEventListener('click', () => openHobbiesModal(hobbies, age, onApply, extra.lang || state.lang));
+  }
+  const openAdoptPetBtn = wrap.querySelector('#btn-open-adopt-pet');
+  if (openAdoptPetBtn) {
+    openAdoptPetBtn.addEventListener('click', () => openPetsModal('adopt', idMeta, onApply, extra.lang || state.lang));
+  }
+  const openManagePetBtn = wrap.querySelector('#btn-open-manage-pet');
+  if (openManagePetBtn) {
+    openManagePetBtn.addEventListener('click', () => openPetsModal('manage', idMeta, onApply, extra.lang || state.lang));
+  }
+  wrap.querySelectorAll('[data-youth-policy]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('modern:cmd:set_youth_allowance_policy', { policy: btn.dataset.youthPolicy }));
+  });
+  const openGoalBtn = wrap.querySelector('#btn-open-custom-goal');
+  if (openGoalBtn) {
+    openGoalBtn.addEventListener('click', () => openCustomGoalModal(onApply, extra.lang || state.lang));
+  }
+  wrap.querySelectorAll('[data-dismiss-whim]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('dismiss_whim', { whim_id: btn.dataset.dismissWhim }));
+  });
+  wrap.querySelectorAll('[data-confront-fear]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('confront_fear', { whim_id: btn.dataset.confrontFear }));
+  });
+  wrap.querySelectorAll('[data-take-vow]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('take_life_vow', { vow_id: btn.dataset.takeVow }));
+  });
+  wrap.querySelectorAll('[data-resolve-vow]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('resolve_vow_crossroads', { vow_id: btn.dataset.resolveVow, resolution: btn.dataset.vowRes }));
+  });
+  wrap.querySelectorAll('[data-toggle-ritual]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('toggle_ritual', { ritual_id: btn.dataset.toggleRitual }));
+  });
+  wrap.querySelectorAll('[data-start-passion]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('start_passion_project', { kind: btn.dataset.startPassion }));
+  });
+  wrap.querySelectorAll('[data-advance-passion]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('advance_passion_project', { project_id: btn.dataset.advancePassion }));
+  });
+  wrap.querySelectorAll('[data-acq-col]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('acquire_collection_piece', { collection_id: btn.dataset.acqCol, piece_id: btn.dataset.acqPiece }));
+  });
+  wrap.querySelectorAll('[data-loan-col]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('loan_collection_to_museum', { collection_id: btn.dataset.loanCol }));
+  });
+  wrap.querySelectorAll('[data-cancel-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('cancel_subscription', { item_id: Number(btn.dataset.cancelSub) }));
+  });
+  wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('buy_item', { item_def_id: btn.dataset.buySub }));
+  });
+  wrap.querySelectorAll('[data-hobby-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      onApply(btn.dataset.hobbyCmd, { discipline: btn.dataset.hobbyId });
+    });
+  });
+}
+
+// Backward-compatible export for unit tests that call renderHealthLifestyleView directly
+export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra = {}) {
+  if (extra && extra.mode === 'health') {
+    return renderHealthView(wrap, idData, subsData, onApply, extra);
+  }
+  return renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra);
+}

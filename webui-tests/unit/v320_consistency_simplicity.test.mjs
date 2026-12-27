@@ -329,8 +329,12 @@ test('V32-UI-01, V32-UI-06, V32-UI-07, V32-UI-10, V32-UI-14, V32-UI-20: Business
   assert.equal(openFamilyPlanningModal, canonicalFP);
 
   // V32-UI-01 & V32-UI-06: Static source contracts
-  const actionsSrc = fs.readFileSync(path.join(ASSETS, 'js/actions.js'), 'utf8');
-  assert.match(actionsSrc, /import\s*\{[\s\S]*openEducationEnrollModal[\s\S]*\}\s*from\s*'\.\/render_center\.js'/, 'V32-UI-01: actions.js imports openEducationEnrollModal');
+  const actionsDir = path.join(ASSETS, 'js/actions');
+  const actionsSrc = [
+    fs.readFileSync(path.join(ASSETS, 'js/actions.js'), 'utf8'),
+    ...(fs.existsSync(actionsDir) ? fs.readdirSync(actionsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(actionsDir, f), 'utf8')) : []),
+  ].join('\n');
+  assert.match(actionsSrc, /import\s*\{[\s\S]*openEducationEnrollModal[\s\S]*\}\s*from\s*'\.\.?\/render_center\.js'/, 'V32-UI-01: actions modules import openEducationEnrollModal');
   const indexHtml = fs.readFileSync(path.join(ASSETS, 'index.html'), 'utf8');
   assert.doesNotMatch(indexHtml, /id="biz-launch-name"/, 'V32-UI-06: decoy #biz-launch-name removed');
   assert.match(indexHtml, /id="dlg-trade-ticket"/, 'V32-UI-03: dedicated #dlg-trade-ticket exists in index.html');
