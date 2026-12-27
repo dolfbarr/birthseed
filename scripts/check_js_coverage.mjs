@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Zero-dependency V8 JS/TS Coverage Merger & Threshold Gate (>= 80% default)
+/* Zero-dependency V8 JS/TS Coverage Merger & Threshold Gate (>= 90% default)
  * Merges Node NODE_V8_COVERAGE JSONs + Playwright Chromium/Electron page.coverage.stopJSCoverage() JSONs
- * across all internal/webui/assets/js/*.js (and optionally desktop/electron/dist/*.js).
+ * across all internal/webui/assets/js/**\/*.js (and optionally desktop/electron/dist/**\/*.js).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,19 +11,22 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 
 function parseArgs(argv) {
-  let minPct = 80;
+  let minPct = 90;
   let includeElectron = false;
+  let uncoveredFilter = '';
   const dirs = [];
   for (const arg of argv) {
     if (arg.startsWith('--min=')) {
       minPct = Number(arg.slice('--min='.length));
     } else if (arg === '--include-electron') {
       includeElectron = true;
+    } else if (arg.startsWith('--uncovered=')) {
+      uncoveredFilter = arg.slice('--uncovered='.length);
     } else if (arg.startsWith('--dir=')) {
       dirs.push(path.resolve(arg.slice('--dir='.length)));
     }
   }
-  return { minPct, includeElectron, dirs };
+  return { minPct, includeElectron, uncoveredFilter, dirs };
 }
 
 function mapUrlToRelPath(rawUrl) {
@@ -56,8 +59,8 @@ function computeLineTable(src) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const start = offset;
-    const end = offset + Buffer.byteLength(line, 'utf8');
-    offset = end + 1; // '\n'
+    const end = offset + line.length;
+    offset = end + 1; // '\n' (V8 ScriptCoverage offsets are UTF-16 code units, i.e., JS string indices)
 
     let trimmed = line.trim();
     let isCode = true;
@@ -94,7 +97,7 @@ function computeLineTable(src) {
     }
 
     const leadSpaces = line.length - line.trimStart().length;
-    const probeOffset = start + Buffer.byteLength(line.slice(0, leadSpaces), 'utf8');
+    const probeOffset = start + leadSpaces;
     out.push({ lineNo: i + 1, start, end, probeOffset, isCode, text: trimmed });
   }
   return out;
@@ -139,33 +142,39 @@ function collectJsonFiles(dir) {
   return results;
 }
 
+function collectJsFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) results.push(...collectJsFiles(full));
+    else if (ent.isFile() && ent.name.endsWith('.js')) results.push(full);
+  }
+  results.sort();
+  return results;
+}
+
 function main() {
-  const { minPct, includeElectron, dirs } = parseArgs(process.argv.slice(2));
+  const { minPct, includeElectron, uncoveredFilter, dirs } = parseArgs(process.argv.slice(2));
   if (!dirs.length) {
-    console.error('Usage: node scripts/check_js_coverage.mjs --dir=<v8-cov-dir> [--dir=...] [--min=80] [--include-electron]');
+    console.error('Usage: node scripts/check_js_coverage.mjs --dir=<v8-cov-dir> [--dir=...] [--min=90] [--include-electron]');
     process.exit(2);
   }
 
-  // Enumerate all canonical JS targets so untouched files are counted at 0%
+  // Enumerate all canonical JS targets recursively so untouched files are counted at 0%
   const targets = new Map();
   const webuiJsDir = path.join(repoRoot, 'internal/webui/assets/js');
-  for (const f of fs.readdirSync(webuiJsDir).sort()) {
-    if (f.endsWith('.js')) {
-      const rel = `internal/webui/assets/js/${f}`;
-      const src = fs.readFileSync(path.join(webuiJsDir, f), 'utf8');
-      targets.set(rel, { rel, lineTable: computeLineTable(src), covered: new Set() });
-    }
+  for (const abs of collectJsFiles(webuiJsDir)) {
+    const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+    const src = fs.readFileSync(abs, 'utf8');
+    targets.set(rel, { rel, lineTable: computeLineTable(src), covered: new Set() });
   }
   if (includeElectron) {
     const elecDistDir = path.join(repoRoot, 'desktop/electron/dist');
-    if (fs.existsSync(elecDistDir)) {
-      for (const f of fs.readdirSync(elecDistDir).sort()) {
-        if (f.endsWith('.js')) {
-          const rel = `desktop/electron/dist/${f}`;
-          const src = fs.readFileSync(path.join(elecDistDir, f), 'utf8');
-          targets.set(rel, { rel, lineTable: computeLineTable(src), covered: new Set() });
-        }
-      }
+    for (const abs of collectJsFiles(elecDistDir)) {
+      const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+      const src = fs.readFileSync(abs, 'utf8');
+      targets.set(rel, { rel, lineTable: computeLineTable(src), covered: new Set() });
     }
   }
 
@@ -196,8 +205,8 @@ function main() {
   let totalLines = 0;
   let totalCovered = 0;
   console.log(`Merged ${jsonCount} V8 coverage artifact(s)`);
-  console.log(`${'FILE'.padEnd(46)} ${'COV'.padStart(7)}  ${'LINES'.padStart(11)}  STATUS`);
-  console.log('-'.repeat(76));
+  console.log(`${'FILE'.padEnd(60)} ${'COV'.padStart(7)}  ${'LINES'.padStart(11)}  STATUS`);
+  console.log('-'.repeat(90));
   for (const [rel, t] of targets.entries()) {
     const codeLines = t.lineTable.filter((l) => l.isCode);
     const total = codeLines.length;
@@ -213,9 +222,27 @@ function main() {
     }
     const pct = total > 0 ? (cov / total) * 100 : 100;
     const status = pct >= minPct ? 'OK' : 'LOW';
-    console.log(`${rel.padEnd(46)} ${pct.toFixed(1).padStart(6)}%  ${`${cov}/${total}`.padStart(11)}  ${status}`);
+    console.log(`${rel.padEnd(60)} ${pct.toFixed(1).padStart(6)}%  ${`${cov}/${total}`.padStart(11)}  ${status}`);
+    if (uncoveredFilter && rel.includes(uncoveredFilter)) {
+      const missed = codeLines.filter((l) => !t.covered.has(l.lineNo)).map((l) => l.lineNo);
+      if (missed.length) {
+        const ranges = [];
+        let start = missed[0];
+        let prev = missed[0];
+        for (let i = 1; i < missed.length; i++) {
+          if (missed[i] === prev + 1) {
+            prev = missed[i];
+          } else {
+            ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+            start = prev = missed[i];
+          }
+        }
+        ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+        console.log(`  UNCOVERED (${missed.length}): ${ranges.join(', ')}`);
+      }
+    }
   }
-  console.log('-'.repeat(76));
+  console.log('-'.repeat(90));
   const webuiPct = webuiLines > 0 ? (webuiCovered / webuiLines) * 100 : 0;
   const electronPct = electronLines > 0 ? (electronCovered / electronLines) * 100 : 100;
   const totalPct = totalLines > 0 ? (totalCovered / totalLines) * 100 : 0;
