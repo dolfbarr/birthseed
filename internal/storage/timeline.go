@@ -494,38 +494,40 @@ func (s *TimelineStore) DeleteTimeline(ctx context.Context, id string) error {
 		forkSeq      uint64
 		forkChronSeq uint64
 	}
-	rows, err := tx.QueryContext(ctx,
-		`SELECT id, fork_tick, fork_seq, fork_chron_seq FROM timelines WHERE parent_id = ?;`,
-		trimmedID,
-	)
+	children, err := func() ([]childFork, error) {
+		rows, qErr := tx.QueryContext(ctx,
+			`SELECT id, fork_tick, fork_seq, fork_chron_seq FROM timelines WHERE parent_id = ?;`,
+			trimmedID,
+		)
+		if qErr != nil {
+			return nil, fmt.Errorf("query child timelines of %s: %w", trimmedID, qErr)
+		}
+		defer func() { _ = rows.Close() }()
+		var out []childFork
+		for rows.Next() {
+			var (
+				cid                       string
+				fTick, fSeq, fChronSeqVal int64
+			)
+			if scanErr := rows.Scan(&cid, &fTick, &fSeq, &fChronSeqVal); scanErr != nil {
+				return nil, fmt.Errorf("scan child timeline of %s: %w", trimmedID, scanErr)
+			}
+			out = append(out, childFork{
+				id:           cid,
+				forkTick:     kernel.Tick(fTick),
+				forkSeq:      uint64(fSeq),         // #nosec G115 -- non-negative seq
+				forkChronSeq: uint64(fChronSeqVal), // #nosec G115 -- non-negative seq
+			})
+		}
+		if rowsErr := rows.Err(); rowsErr != nil {
+			return nil, fmt.Errorf("iterate child timelines of %s: %w", trimmedID, rowsErr)
+		}
+		return out, nil
+	}()
 	if err != nil {
 		_ = tx.Rollback()
-		return fmt.Errorf("query child timelines of %s: %w", trimmedID, err)
+		return err
 	}
-	var children []childFork
-	for rows.Next() {
-		var (
-			cid                       string
-			fTick, fSeq, fChronSeqVal int64
-		)
-		if scanErr := rows.Scan(&cid, &fTick, &fSeq, &fChronSeqVal); scanErr != nil {
-			_ = rows.Close()
-			_ = tx.Rollback()
-			return fmt.Errorf("scan child timeline of %s: %w", trimmedID, scanErr)
-		}
-		children = append(children, childFork{
-			id:           cid,
-			forkTick:     kernel.Tick(fTick),
-			forkSeq:      uint64(fSeq),         // #nosec G115 -- non-negative seq
-			forkChronSeq: uint64(fChronSeqVal), // #nosec G115 -- non-negative seq
-		})
-	}
-	if rowsErr := rows.Err(); rowsErr != nil {
-		_ = rows.Close()
-		_ = tx.Rollback()
-		return fmt.Errorf("iterate child timelines of %s: %w", trimmedID, rowsErr)
-	}
-	_ = rows.Close()
 
 	var newParent sql.NullString
 	if target.ParentID != "" {

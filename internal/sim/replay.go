@@ -336,7 +336,7 @@ func VerifyReplay(bundle ReplayBundle, packCfg PackLoadConfig) (ReplayVerifyRepo
 			}
 			adv, aErr := eng.Advance(delta)
 			if aErr != nil {
-				return fmt.Errorf("%s failed: %v", label, aErr)
+				return fmt.Errorf("%s failed: %w", label, aErr)
 			}
 			cumulativeExecuted += adv.TicksExecuted
 			if cumulativeExecuted > MaxReplayVerifyTicks {
