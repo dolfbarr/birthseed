@@ -81,10 +81,14 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatalf("expected Launch Enter to spawn character with auto-play active: show=%v actor=%d playing=%v", m.HasModal("launch_fork"), m.Engine.State.ActiveActorID, m.Playing)
 			}
 
-			// Step one month manually via '.' so LastDelta & Chronicle populate, and check Age-0 minor lock on View 2!
-			m.Update(keyRune('.'))
+			// Step one month manually via physical '.' ('.' in EN, 'ю' in RU ЙЦУКЕН) so LastDelta & Chronicle populate!
+			stepRune := '.'
+			if lang == "ru" {
+				stepRune = 'ю'
+			}
+			m.Update(keyRune(stepRune))
 			if !m.LastDelta.HasData {
-				t.Fatal("expected LastDelta populated after '.' step")
+				t.Fatal("expected LastDelta populated after step key")
 			}
 			m.Update(keyRune('2'))
 			assertFrameGeometry(t, "minor_lock/"+lang, m.View(), 120, 36)

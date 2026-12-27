@@ -868,11 +868,7 @@ func (m *Model) renderSyndicateModalTab(
 	reqOff := m.paneOffset("crime_syndicate")
 	if m.CrimeCursor >= 0 && m.CrimeCursor < len(rowLines) {
 		rl := rowLines[m.CrimeCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("crime_syndicate", m.CrimeCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "crime_syndicate",
@@ -1152,11 +1148,7 @@ func (m *Model) renderCivilModalTab(
 	reqOff := m.paneOffset("crime_civil")
 	if m.CrimeCursor >= 0 && m.CrimeCursor < len(rowLines) {
 		rl := rowLines[m.CrimeCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("crime_civil", m.CrimeCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "crime_civil",

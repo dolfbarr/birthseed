@@ -874,8 +874,8 @@ func init() {
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m.handleCityCompareKey(NormalizeKey(msg))
 			},
-			handleWheel: func(m *Model, _ int) bool {
-				m.cycleCityCompareSlot(0)
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("city_compare_body", delta*3, m.maxOffsetForPane("city_compare_body"))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderCityCompareModal(w, h) },
@@ -889,11 +889,7 @@ func init() {
 				return m.handleTaxFIRESimKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {
-				if delta > 0 {
-					m.TaxFIRESWRPct = max(2.5, m.TaxFIRESWRPct-0.5)
-				} else {
-					m.TaxFIRESWRPct = min(6.0, m.TaxFIRESWRPct+0.5)
-				}
+				m.scrollPane("tax_fire_body", delta*3, m.maxOffsetForPane("tax_fire_body"))
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderTaxFIRESimModal(w, h) },
@@ -999,7 +995,7 @@ func init() {
 		},
 		{
 			id:            "agency_rhythm",
-			minimizable:   true,
+			minimizable:   false,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.AgencyNotice = "" },
 			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.agency.title_short") },
@@ -1018,7 +1014,7 @@ func init() {
 		},
 		{
 			id:            "sanctuary",
-			minimizable:   true,
+			minimizable:   false,
 			blockingClock: true,
 			clearNotice:   func(m *Model) { m.SanctuaryNotice = "" },
 			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.sanctuary.title_short") },

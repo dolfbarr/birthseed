@@ -86,7 +86,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.NotePromptActive {
 			return m.handleNotePromptKeyMsg(msg)
 		}
-		return m.handleKey(NormalizeKey(msg))
+		return m.handleKey(NormalizeKeyForLang(msg, m.Lang))
 	}
 	return m, nil
 }

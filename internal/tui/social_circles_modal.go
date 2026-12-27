@@ -295,13 +295,9 @@ func (m *Model) RenderSocialCirclesModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("social_circles_body")
-	if m.SocialCirclesCursor < len(rowLines) {
+	if m.SocialCirclesCursor >= 0 && m.SocialCirclesCursor < len(rowLines) {
 		rl := rowLines[m.SocialCirclesCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("social_circles_body", m.SocialCirclesCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "social_circles_body",

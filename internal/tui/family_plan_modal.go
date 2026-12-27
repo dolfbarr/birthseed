@@ -359,13 +359,9 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 	}
 
 	reqOff := m.paneOffset("family_plan_body")
-	if m.FamilyPlanModalCursor < len(rowLines) {
+	if m.FamilyPlanModalCursor >= 0 && m.FamilyPlanModalCursor < len(rowLines) {
 		rl := rowLines[m.FamilyPlanModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("family_plan_body", m.FamilyPlanModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "family_plan_body",

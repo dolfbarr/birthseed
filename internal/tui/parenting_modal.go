@@ -200,7 +200,7 @@ func (m *Model) RenderParentingModal(width, height int) string {
 	}
 
 	bodyH := maxInt(fm.MaxBodyH-4, 6)
-	bodyRendered, _, _, actOff := RenderScrollablePane(ScrollablePane{
+	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "parenting_body",
 		Width:    innerW,
 		Height:   bodyH,
@@ -216,6 +216,7 @@ func (m *Model) RenderParentingModal(width, height int) string {
 	), innerW, m.Theme.ASCII))
 
 	content := strings.Join([]string{hdr, rule, bodyRendered, rule, footer}, "\n")
-	placed, _, _, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
+	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
+	m.registerPaneRect("parenting_body", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+bodyH-1, height-1), maxOff)
 	return m.Theme.ClampFrame(placed, width, height)
 }

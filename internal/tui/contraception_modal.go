@@ -261,13 +261,9 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("contraception_body")
-	if m.ContraceptionModalCursor < len(rowLines) {
+	if m.ContraceptionModalCursor >= 0 && m.ContraceptionModalCursor < len(rowLines) {
 		rl := rowLines[m.ContraceptionModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("contraception_body", m.ContraceptionModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "contraception_body",

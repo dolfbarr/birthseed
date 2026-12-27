@@ -293,8 +293,9 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 	}
 	tabLine := ClampLine(strings.Join(tabParts, "  "), innerW)
 
-	buildBody := func(w int) []string {
+	buildBody := func(w int) ([]string, int, int) {
 		var b []string
+		selStart, selEnd := -1, -1
 		if m.SanctuaryTab == 2 && len(sanc.Properties) > 0 {
 			pr := sanc.Properties[clampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)]
 			propInfo := fmt.Sprintf("%s: %s · %s %d/%d",
@@ -311,7 +312,7 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 				msg = m.tr("ui.tui.sanctuary.empty_home")
 			}
 			b = append(b, WrapStyledLines(msg, w, m.Theme.Muted)...)
-			return b
+			return b, selStart, selEnd
 		}
 		for i, r := range rows {
 			sel := i == m.SanctuaryCursor
@@ -323,14 +324,18 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 			if sel {
 				prefix = "> "
 				st = m.Theme.Selected
+				selStart = len(b)
 			}
 			left := TruncateTail(prefix+r.label, maxInt(w-ansi.StringWidth(r.badge)-2, 14), m.Theme.ASCII)
 			b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, r.badge, w, m.Theme.ASCII), w)))
 			if sel && r.detail != "" && !fm.Compact {
 				b = append(b, WrapStyledLines("    "+r.detail, w, m.Theme.Muted)...)
 			}
+			if sel {
+				selEnd = len(b) - 1
+			}
 		}
-		return b
+		return b, selStart, selEnd
 	}
 
 	noticeLines := 0
@@ -338,16 +343,20 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 		noticeLines = 1
 	}
 	bodyH := clampInt(fm.MaxBodyH-6-noticeLines, 4, 18)
-	bodyLines := buildBody(innerW)
+	bodyLines, selStart, selEnd := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
-		bodyLines = buildBody(innerW - 1)
+		bodyLines, selStart, selEnd = buildBody(innerW - 1)
+	}
+	reqOff := m.paneOffset("sanctuary_body")
+	if selStart >= 0 && selEnd >= selStart {
+		reqOff = m.ensureCursorVisible("sanctuary_body", m.SanctuaryTab*10000+m.SanctuaryCursor, selStart, selEnd, bodyH)
 	}
 	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "sanctuary_body",
 		Width:    innerW,
 		Height:   bodyH,
 		Lines:    bodyLines,
-		Offset:   m.paneOffset("sanctuary_body"),
+		Offset:   reqOff,
 		ShowRail: true,
 	}, m.Theme)
 	m.setPaneOffset("sanctuary_body", actOff)

@@ -286,13 +286,9 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("dispute_body")
-	if m.DisputeModalCursor < len(rowLines) {
+	if m.DisputeModalCursor >= 0 && m.DisputeModalCursor < len(rowLines) {
 		rl := rowLines[m.DisputeModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("dispute_body", m.DisputeModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "dispute_body",

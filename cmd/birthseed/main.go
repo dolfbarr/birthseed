@@ -131,6 +131,25 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	}
 
 	// Validate explicit enum flags before normalization so typos fail loud with exit code 2.
+	if explicit["lang"] {
+		val := strings.ToLower(strings.TrimSpace(*lang))
+		if val != "en" && val != "ru" {
+			_, _ = fmt.Fprintf(out, "error: invalid --lang %q (expected one of: en, ru)\n", *lang)
+			return 2
+		}
+	}
+	if *headlessTicks < 0 {
+		_, _ = fmt.Fprintf(out, "error: invalid --headless-sim %d (must be >= 0)\n", *headlessTicks)
+		return 2
+	}
+	if *simBatch < 0 {
+		_, _ = fmt.Fprintf(out, "error: invalid --sim-batch %d (must be >= 0)\n", *simBatch)
+		return 2
+	}
+	if *batchTicks < 0 {
+		_, _ = fmt.Fprintf(out, "error: invalid --ticks %d (must be >= 0)\n", *batchTicks)
+		return 2
+	}
 	if explicit["currency"] {
 		val := strings.ToLower(strings.TrimSpace(*currency))
 		if !slices.Contains(config.DisplayCurrencies(), val) {

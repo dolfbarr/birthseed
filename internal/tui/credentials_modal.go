@@ -431,13 +431,9 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("credentials_body")
-	if len(rowLines) > 0 && m.CredCursor < len(rowLines) {
+	if len(rowLines) > 0 && m.CredCursor >= 0 && m.CredCursor < len(rowLines) {
 		rl := rowLines[m.CredCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl+1 >= reqOff+paneH {
-			reqOff = maxInt(rl+2-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("credentials_body", m.CredCursor, rl, rl+1, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "credentials_body",

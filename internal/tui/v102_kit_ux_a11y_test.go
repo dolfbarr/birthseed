@@ -280,8 +280,11 @@ func TestV102GlobalSearchActionsHubJCUKENAndSecondaryPanes(t *testing.T) {
 	}
 
 	// ЙЦУКЕН parity for ж/э/ё + Alt+A Autopilot + [N] compact news + [ / ] pane focus + [X] queue cancel.
-	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'ж'}}); got != ":" {
-		t.Fatalf("expected ж -> ':', got %q", got)
+	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'ж'}}); got != ";" {
+		t.Fatalf("expected ж -> ';', got %q", got)
+	}
+	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'Ж'}}); got != ":" {
+		t.Fatalf("expected Ж -> ':', got %q", got)
 	}
 	if got := NormalizeKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'э'}}); got != "'" {
 		t.Fatalf("expected э -> single quote, got %q", got)

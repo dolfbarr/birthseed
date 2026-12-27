@@ -6,10 +6,11 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) effectivePackDirs() []string {
@@ -90,7 +91,7 @@ func (m *Model) handlePackManagerKey(key string) (tea.Model, tea.Cmd) {
 		cfg := m.buildPendingPackLoadConfig()
 		rep, err := sim.RunPackCheck(cfg, sim.PackCheckOptions{})
 		if err != nil {
-			m.PackManagerError = err.Error()
+			m.PackManagerError = m.formatPackError(err)
 			m.PackManagerNotice = ""
 		} else {
 			m.PackManagerError = ""
@@ -106,7 +107,7 @@ func (m *Model) handlePackManagerKey(key string) (tea.Model, tea.Cmd) {
 			cad = kernel.CadenceQuarterly
 		}
 		if err := m.client().ReloadWorldWithPacks(cfg, m.Seed, cad); err != nil {
-			m.PackManagerError = err.Error()
+			m.PackManagerError = m.formatPackError(err)
 			m.PackManagerNotice = ""
 			return m, nil
 		}
@@ -123,24 +124,27 @@ func (m *Model) handlePackManagerKey(key string) (tea.Model, tea.Cmd) {
 // RenderPackManagerModal renders the Launch Screen Mod/Locale/Scenario Pack Manager modal.
 func (m *Model) RenderPackManagerModal(width, height int) string {
 	m.clearHits()
-	innerW := clampInt(width-6, 56, 102)
-	innerH := clampInt(height-8, 10, 24)
+	fm := kit.ComputeModalFrame(width, height, 102, 78)
+	innerW := fm.InnerW
 
-	var lines []string
-	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.packmgr.title"), innerW)))
-	lines = append(lines, m.Theme.RuleLine(innerW))
+	closeBtn := m.tr("ui.tui.close_esc")
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.packmgr.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
+		m.Theme.Muted.Render(closeBtn),
+		innerW,
+	)
 
-	listStartLine := -1
-	var rowStart, rowEnd int
-	if len(m.PackManagerItems) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.packmgr.empty"), innerW)))
-	} else {
-		listH := maxInt(innerH-7, 4)
-		rowStart = clampInt(m.PackManagerCursor-listH/2, 0, maxInt(len(m.PackManagerItems)-listH, 0))
-		rowEnd = minInt(rowStart+listH, len(m.PackManagerItems))
-		listStartLine = len(lines)
-		for i := rowStart; i < rowEnd; i++ {
-			p := m.PackManagerItems[i]
+	buildBody := func(w int) ([]string, []PaneHit) {
+		if len(m.PackManagerItems) == 0 {
+			return []string{m.Theme.Muted.Render(ClampLine(m.tr("ui.packmgr.empty"), w))}, nil
+		}
+		idW := 20
+		if w < 78 {
+			idW = 15
+		}
+		b := make([]string, 0, len(m.PackManagerItems))
+		hits := make([]PaneHit, 0, len(m.PackManagerItems))
+		for i, p := range m.PackManagerItems {
 			cur := "  "
 			st := m.Theme.Value
 			if i == m.PackManagerCursor {
@@ -159,39 +163,83 @@ func (m *Model) RenderPackManagerModal(width, height int) string {
 			if kindLbl == "" || strings.HasPrefix(kindLbl, "[missing:") || kindLbl == "ui.packmgr.kind."+p.Kind {
 				kindLbl = p.Kind
 			}
-			row := cur + padRightCols(mark, 8) + " " + padRightCols(p.ID, 20) + " " + padRightCols("v"+p.Version, 8) + " " + padRightCols(kindLbl, 9) + " " + p.Name
-			lines = append(lines, st.Render(ClampLine(row, innerW)))
+			row := cur + padRightCols(mark, 8) + " " + padRightCols(p.ID, idW) + " " + padRightCols("v"+p.Version, 8) + " " + padRightCols(kindLbl, 9) + " " + p.Name
+			idx := i
+			hits = append(hits, PaneHit{
+				LineIdx: len(b),
+				X1:      0,
+				X2:      maxInt(w-1, 0),
+				Target: func(mod *Model) tea.Cmd {
+					mod.PackManagerCursor = idx
+					return nil
+				},
+			})
+			b = append(b, st.Render(ClampLine(row, w)))
 		}
+		return b, hits
 	}
 
+	topLines := []string{
+		hdrLine,
+		m.Theme.RuleLine(innerW),
+	}
+	var bottomLines []string
 	if m.PackManagerCursor >= 0 && m.PackManagerCursor < len(m.PackManagerItems) {
 		sel := m.PackManagerItems[m.PackManagerCursor]
 		if !sel.Valid && sel.Error != "" {
-			lines = append(lines, m.Theme.Negative.Render(ClampLine(m.tr("ui.packmgr.invalid")+": "+sel.Error, innerW)))
+			invLbl := m.tr("ui.packmgr.invalid")
+			detail := m.formatPackErrorText(sel.Error)
+			msg := detail
+			if detail != invLbl {
+				msg = invLbl + ": " + detail
+			}
+			bottomLines = append(bottomLines, m.Theme.Negative.Render(ClampLine(msg, innerW)))
 		}
 	}
 	if m.PackManagerError != "" {
-		lines = append(lines, m.Theme.Negative.Render(ClampLine(m.PackManagerError, innerW)))
+		bottomLines = append(bottomLines, m.Theme.Negative.Render(ClampLine(m.PackManagerError, innerW)))
 	} else if m.PackManagerNotice != "" {
-		lines = append(lines, m.Theme.Positive.Render(ClampLine(m.PackManagerNotice, innerW)))
+		bottomLines = append(bottomLines, m.Theme.Positive.Render(ClampLine(m.PackManagerNotice, innerW)))
 	}
+	bottomLines = append(bottomLines,
+		m.Theme.RuleLine(innerW),
+		m.Theme.Muted.Render(ClampLine(m.tr("ui.packmgr.hint"), innerW)),
+	)
 
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.packmgr.hint"), innerW)))
-	boxW := minInt(innerW+6, width)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	if listStartLine >= 0 {
-		for i := rowStart; i < rowEnd; i++ {
-			idx := i
-			y := oy + 2 + listStartLine + (i - rowStart)
-			m.addHit(ox+2, y, ox+boxW-3, y, func(mod *Model) tea.Cmd {
-				mod.PackManagerCursor = idx
-				return nil
-			})
-		}
+	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyLines, paneHits := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines, paneHits = buildBody(innerW - 1)
 	}
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	reqOff := m.paneOffset("pack_mgr_body")
+	if len(m.PackManagerItems) > 0 {
+		cur := clampInt(m.PackManagerCursor, 0, len(m.PackManagerItems)-1)
+		reqOff = m.ensureCursorVisible("pack_mgr_body", cur, cur, cur, bodyH)
+	}
+	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "pack_mgr_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("pack_mgr_body", actOff)
+
+	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
+	lines = append(lines, topLines...)
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, bottomLines...)
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
+		return mod.closeModal("pack_manager")
+	})
+	m.registerPaneHits(startX, startY+paneRelY, relHits)
+	m.registerPaneRect("pack_mgr_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }
