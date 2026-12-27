@@ -228,10 +228,10 @@ jobs:
       - name: Enable pnpm
         shell: bash
         run: corepack enable && corepack prepare pnpm@10 --activate
-      - name: Install rpmbuild for Linux RPM packaging
+      - name: Install rpmbuild and xvfb for Linux packaging and launchability gate
         if: ${{ matrix.label == 'linux' }}
         shell: bash
-        run: sudo apt-get update && sudo apt-get install -y rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm xvfb
       - name: Build bundled pure-Go sidecar binary
         shell: bash
         run: |
@@ -259,6 +259,11 @@ jobs:
           pnpm --dir desktop/electron run build
           pnpm --dir desktop/electron run test:unit
           ${{ matrix.eb_cmd }}
+          if [ "${{ matrix.label }}" = "linux" ]; then
+            xvfb-run -a node scripts/verify_desktop_package.mjs --release-dir=desktop/electron/release --no-sandbox
+          else
+            node scripts/verify_desktop_package.mjs --release-dir=desktop/electron/release
+          fi
           mkdir -p desktop-out
           find desktop/electron/release -maxdepth 1 -type f \( -name 'birthseed_v*.AppImage' -o -name 'birthseed_v*.deb' -o -name 'birthseed_v*.rpm' -o -name 'birthseed_v*.dmg' -o -name 'birthseed_v*.exe' -o -name 'birthseed_v*.zip' \) -exec cp {} desktop-out/ \;
           ls -la desktop-out

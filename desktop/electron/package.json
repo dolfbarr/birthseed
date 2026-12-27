@@ -19,8 +19,10 @@
     "test:cov": "node ../../scripts/check_js_coverage.mjs",
     "start": "pnpm run build && electron .",
     "dist:linux": "pnpm run build && electron-builder --linux --publish never",
+    "pack:linux:dir": "electron-builder --linux dir --x64 --publish never",
     "dist:mac": "pnpm run build && electron-builder --mac --publish never",
-    "dist:win": "pnpm run build && electron-builder --win --publish never"
+    "dist:win": "pnpm run build && electron-builder --win --publish never",
+    "verify:package": "node ../../scripts/verify_desktop_package.mjs --release-dir=release"
   },
   "dependencies": {},
   "devDependencies": {
