@@ -26,9 +26,9 @@ import {
 import { renderPersonDossierModal, openFamilyPlanningModal } from '../render_profile.js';
 import { renderCapitalPanel } from '../render_capital.js';
 import { ensureModalDialog } from '../ui_kit.js';
+import { actionsBus } from './bus.js';
 import { applyLocalizedChromeLabels } from './chrome_l10n.js';
 import { stopAutoPlay, toggleAutoPlay } from './visibility_playback.js';
-import { openActionInHub, handleOpportunityAction } from './hub_render.js';
 import { safeRPC, hydrateActiveTab, hydrateLifeSub, hydrateMoneySub, hydratePeopleSub, hydrateWorldSub } from './hydration.js';
 import {
   applyCommand,
@@ -301,7 +301,7 @@ export function openNotificationsDrawer() {
   if (opening) {
     markAllNotificationsRead();
     renderNotificationsDrawer(state.notifications, state.notifFilter, {
-      onOppAction: handleOpportunityAction,
+      onOppAction: actionsBus.handleOpportunityAction,
       onReopenDecision: reopenInterrupt,
     });
   }

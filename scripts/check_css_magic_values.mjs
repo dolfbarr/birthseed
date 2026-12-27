@@ -294,18 +294,23 @@ function checkThemeParity(tokensPath, themeCssPath) {
   return { violations, tokenCount: themeVars.size };
 }
 
+function collectJsFiles(dir, out) {
+  if (!fs.existsSync(dir)) return;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) collectJsFiles(full, out);
+    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(full);
+  }
+}
+
 /**
- * Scans internal/webui/assets/index.html and js/*.js for inline styles with magic colors/lengths/durations.
+ * Scans internal/webui/assets/index.html and js/**\/*.js for inline styles with magic colors/lengths/durations.
  */
 function scanHtmlAndJsInlineStyles(indexPath, jsDir) {
   const violations = [];
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  if (fs.existsSync(jsDir)) {
-    for (const ent of fs.readdirSync(jsDir).sort()) {
-      if (ent.endsWith('.js')) files.push(path.join(jsDir, ent));
-    }
-  }
+  collectJsFiles(jsDir, files);
 
   const pureDynamicStyleRe = /^(?:width|left|margin-left|background)\s*:\s*\$\{[^}]+\}(?:%|px)?(?:\s*;\s*(?:width|left|margin-left|background)\s*:\s*\$\{[^}]+\}(?:%|px)?)*;?$/;
 

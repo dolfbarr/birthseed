@@ -29,12 +29,7 @@ import {
   refreshAutopilotStatus,
   stopAutoPlay,
 } from './visibility_playback.js';
-import {
-  renderAll,
-  openDeathDialog,
-  refreshActionsHubIfStale,
-} from './hub_render.js';
-import { openBusinessLeversModal } from './modals_business.js';
+import { actionsBus, registerActions } from './bus.js';
 
 export async function safeRPC(method, params) {
   try { return await rpc(method, params); } catch { return null; }
@@ -79,7 +74,7 @@ export async function saveAspirationProfile(choices) {
     } else {
       state.domainViews.typology = await safeRPC('query.typology', { lang: state.lang });
     }
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -384,7 +379,7 @@ export async function hydrateActiveTab() {
   else if (state.activeTab === 'world') tasks.push(hydrateWorldSub(state.worldSub));
   else if (state.activeTab === 'people') tasks.push(hydratePeopleSub(state.peopleSub));
   // SA-45/SA-47: Keep backend Plan() action availability synced on interactive action tabs
-  if (!state.playing && state.activeTab !== 'story') tasks.push(refreshActionsHubIfStale(false));
+  if (!state.playing && state.activeTab !== 'story') tasks.push(actionsBus.refreshActionsHubIfStale(false));
   await Promise.all(tasks);
 }
 
@@ -408,7 +403,7 @@ export async function refreshBundle() {
       recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
     }
     await hydrateActiveTab();
-    renderAll();
+    actionsBus.renderAll();
   })();
   try { await state.refreshPromise; } finally { state.refreshPromise = null; }
 }
@@ -431,7 +426,7 @@ export async function resync() {
     recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
   }
   await Promise.all([hydrateActiveTab(), refreshAutopilotStatus()]);
-  renderAll();
+  actionsBus.renderAll();
 }
 
 export function handleTickDeltaPush(delta) {
@@ -443,3 +438,5 @@ export function handleTickDeltaPush(delta) {
   markTabsDirty();
   refreshBundle().catch(() => {});
 }
+
+registerActions({ refreshBundle, resync });

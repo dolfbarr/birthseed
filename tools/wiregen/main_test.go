@@ -11,13 +11,16 @@ func TestGenerateTSWireContracts(t *testing.T) {
 	t.Parallel()
 	out := generateTS()
 	for _, want := range []string{
-		"export const WIRE_VERSION = 1 as const;",
+		"export const WIRE_VERSION = 1;",
 		"export type SeedStr = string;",
+		"export interface AutopilotMilestonesDTO {",
 		"export interface MoneyDTO {",
 		"export interface NamePoolRequestDTO {",
+		"export interface PlannedActionDTO {",
 		"export interface WildcardRollResponseDTO {",
 		"export interface TickDeltaDTO {",
 		"export interface WorkstationBundle {",
+		"export type WorkstationBundleDTO = WorkstationBundle;",
 		"export interface CommandReceiptDTO {",
 		"multiple_birth_group_id?: string;",
 		"held_shares?: string;",

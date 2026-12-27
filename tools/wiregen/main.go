@@ -134,16 +134,41 @@ func generateTS() string {
 	buf.WriteString("export type SeedStr = string;\n")
 	buf.WriteString("export type ResourceID = string;\n")
 	buf.WriteString("export type Tick = number;\n\n")
-	buf.WriteString("export const WIRE_VERSION = 1 as const;\n\n")
+	buf.WriteString("export const WIRE_VERSION = 1;\n\n")
 
 	seen := make(map[string]bool)
-	types := make([]reflect.Type, 0, len(roots))
-	for _, r := range roots {
-		rt := reflect.TypeOf(r)
-		if !seen[rt.Name()] {
-			seen[rt.Name()] = true
-			types = append(types, rt)
+	var types []reflect.Type
+	var collect func(rt reflect.Type)
+	collect = func(rt reflect.Type) {
+		for rt.Kind() == reflect.Pointer || rt.Kind() == reflect.Slice || rt.Kind() == reflect.Array {
+			rt = rt.Elem()
 		}
+		if rt.Kind() == reflect.Map {
+			collect(rt.Elem())
+			return
+		}
+		if rt.Kind() != reflect.Struct || rt.Name() == "" {
+			return
+		}
+		if seen[rt.Name()] {
+			return
+		}
+		seen[rt.Name()] = true
+		types = append(types, rt)
+		for i := 0; i < rt.NumField(); i++ {
+			f := rt.Field(i)
+			if !f.IsExported() {
+				continue
+			}
+			tag := f.Tag.Get("json")
+			if tag == "-" || tag == "" {
+				continue
+			}
+			collect(f.Type)
+		}
+	}
+	for _, r := range roots {
+		collect(reflect.TypeOf(r))
 	}
 	slices.SortFunc(types, func(a, b reflect.Type) int {
 		return strings.Compare(a.Name(), b.Name())
@@ -175,6 +200,7 @@ func generateTS() string {
 		}
 		buf.WriteString("}\n\n")
 	}
+	buf.WriteString("export type WorkstationBundleDTO = WorkstationBundle;\n")
 	return buf.String()
 }
 

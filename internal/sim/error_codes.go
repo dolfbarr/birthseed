@@ -9,14 +9,14 @@ import (
 
 // Core typed ErrorCode constants for structured ActionBlockedError construction (Wave 3).
 const (
-	ErrCodeInsufficientFunds    ErrorCode = "modern.err.no_cash.generic"
-	ErrCodeIncarcerated         ErrorCode = "modern.err.cmd.incarcerated"
-	ErrCodeAge18                ErrorCode = "modern.err.cmd.age_18"
-	ErrCodeAlreadyMarried       ErrorCode = "modern.err.already_married"
-	ErrCodeNotEmployed          ErrorCode = "modern.err.cmd.not_employed"
-	ErrCodeInsufficientBW       ErrorCode = "modern.err.cmd.insufficient_bandwidth"
-	ErrCodeActorNotAlive        ErrorCode = "modern.err.cmd.actor_not_alive"
-	ErrCodeResolveInterrupt     ErrorCode = "modern.err.cmd.resolve_interrupt_first"
+	ErrCodeInsufficientFunds           ErrorCode = "modern.err.no_cash.generic"
+	ErrCodeIncarcerated                ErrorCode = "modern.err.cmd.incarcerated"
+	ErrCodeAge18                       ErrorCode = "modern.err.cmd.age_18"
+	ErrCodeAlreadyMarried              ErrorCode = "modern.err.already_married"
+	ErrCodeNotEmployed                 ErrorCode = "modern.err.cmd.not_employed"
+	ErrCodeInsufficientBW              ErrorCode = "modern.err.cmd.insufficient_bandwidth"
+	ErrCodeActorNotAlive               ErrorCode = "modern.err.cmd.actor_not_alive"
+	ErrCodeResolveInterrupt            ErrorCode = "modern.err.cmd.resolve_interrupt_first"
 	ErrCodeSandboxOnly                 ErrorCode = "modern.err.cmd.sandbox_only"
 	ErrCodeSanctionsAssetFrozen        ErrorCode = "modern.err.cmd.sanctions_asset_frozen"
 	ErrCodeInteractiveGamblingDisabled ErrorCode = "modern.err.v400_interactive_gambling_disabled"
@@ -78,30 +78,30 @@ var exactErrorCodes = map[string]ErrorCode{
 	"parent_not_elder_eligible":    "modern.err.parent_not_elder_eligible",
 
 	// v2.10–v2.23 UP-71 human-readable error contract mappings.
-	"civic_party_not_found_or_banned":                          "modern.err.cmd.civic_party_not_found_or_banned",
-	"civic_party_founding_banned_in_regime":                                         "modern.err.cmd.civic_party_founding_banned",
+	"civic_party_not_found_or_banned":                                                      "modern.err.cmd.civic_party_not_found_or_banned",
+	"civic_party_founding_banned_in_regime":                                                "modern.err.cmd.civic_party_founding_banned",
 	"interactive casino wagering is disabled under acb/pegi age-rating compliance posture": "modern.err.v400_interactive_gambling_disabled",
 	"criminal actions are disabled in classroom mode":                                      "modern.err.v400_classroom_blocked",
 	"syndicate actions are disabled in classroom mode":                                     "modern.err.v400_classroom_blocked",
-	"civic_party_limit_reached":                                "modern.err.cmd.civic_party_limit_reached",
-	"civic_already_voted_cycle":                                "modern.err.cmd.civic_already_voted_cycle",
-	"civic_no_public_ballot_in_regime":                         "modern.err.cmd.civic_no_public_ballot",
-	"civic_not_party_leader":                                   "modern.err.cmd.civic_not_party_leader",
-	"civic_bill_already_active":                                "modern.err.cmd.civic_bill_already_active",
-	"civic_no_active_draft_bill":                               "modern.err.cmd.civic_no_active_draft_bill",
-	"civic_primary_required":                                   "modern.err.cmd.civic_primary_required",
-	"civic_post_office_not_unlocked":                           "modern.err.cmd.civic_post_office_locked",
-	"civic_found_party_requires_standing":                      "modern.err.cmd.civic_found_party_standing",
-	"civic_legislation_requires_rung_3":                        "modern.err.cmd.civic_legislation_rung",
-	"civic_sign_veto_requires_head_of_gov":                     "modern.err.cmd.civic_exec_sign_veto",
-	"civic_budget_requires_exec_or_finance":                    "modern.err.cmd.civic_budget_requires_role",
-	"civic_vote_requires_age_18":                               "modern.err.cmd.age_18",
-	"business not owned":                                       "modern.err.cmd.biz_not_owned",
-	"business inactive":                                        "modern.err.cmd.biz_inactive",
-	"physical field role incompatible with mobility condition": "modern.err.cmd.mobility_incompatible",
-	"unknown transition step":                                  "modern.err.cmd.unknown_transition_step",
-	"unknown transition step \"\"":                             "modern.err.cmd.unknown_transition_step",
-	"no active actor":                                          "modern.err.cmd.no_active_actor",
+	"civic_party_limit_reached":                                                            "modern.err.cmd.civic_party_limit_reached",
+	"civic_already_voted_cycle":                                                            "modern.err.cmd.civic_already_voted_cycle",
+	"civic_no_public_ballot_in_regime":                                                     "modern.err.cmd.civic_no_public_ballot",
+	"civic_not_party_leader":                                                               "modern.err.cmd.civic_not_party_leader",
+	"civic_bill_already_active":                                                            "modern.err.cmd.civic_bill_already_active",
+	"civic_no_active_draft_bill":                                                           "modern.err.cmd.civic_no_active_draft_bill",
+	"civic_primary_required":                                                               "modern.err.cmd.civic_primary_required",
+	"civic_post_office_not_unlocked":                                                       "modern.err.cmd.civic_post_office_locked",
+	"civic_found_party_requires_standing":                                                  "modern.err.cmd.civic_found_party_standing",
+	"civic_legislation_requires_rung_3":                                                    "modern.err.cmd.civic_legislation_rung",
+	"civic_sign_veto_requires_head_of_gov":                                                 "modern.err.cmd.civic_exec_sign_veto",
+	"civic_budget_requires_exec_or_finance":                                                "modern.err.cmd.civic_budget_requires_role",
+	"civic_vote_requires_age_18":                                                           "modern.err.cmd.age_18",
+	"business not owned":                                                                   "modern.err.cmd.biz_not_owned",
+	"business inactive":                                                                    "modern.err.cmd.biz_inactive",
+	"physical field role incompatible with mobility condition":                             "modern.err.cmd.mobility_incompatible",
+	"unknown transition step":                                                              "modern.err.cmd.unknown_transition_step",
+	"unknown transition step \"\"":                                                         "modern.err.cmd.unknown_transition_step",
+	"no active actor":                                                                      "modern.err.cmd.no_active_actor",
 
 	// Cash / insufficient funds exact forms.
 	"insufficient_funds":                                  "modern.err.no_cash.generic",

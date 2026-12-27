@@ -4,7 +4,6 @@ import { state, UI_COPY, $ } from '../state.js';
 import { esc } from '../format.js';
 import { t, humanizeEnum } from '../i18n_ui.js';
 import { updateDesktopChromeLang } from '../desktop_chrome.js';
-import { openActionInHub } from './hub_render.js';
 import { updatePlayButtonUI, updateBoundaryButtonUI } from './visibility_playback.js';
 
 export function applyLocalizedChromeLabels() {

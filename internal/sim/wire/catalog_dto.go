@@ -114,27 +114,27 @@ type LaunchOptionsDTO struct {
 
 // NamePoolRequestDTO queries culturally authentic given names, surnames, and live EN/RU inflected preview (v2.16.0).
 type NamePoolRequestDTO struct {
-	Lang              string `json:"lang,omitempty"`
-	ISO3              string `json:"iso3"`
-	CityDefID         string `json:"city_def_id,omitempty"`
-	EthnicityID       string `json:"ethnicity_id,omitempty"`
-	ReligionID        string `json:"religion_id,omitempty"`
-	BiologicalSex     string `json:"biological_sex,omitempty"`
-	BirthEra          string `json:"birth_era,omitempty"`
-	Query             string `json:"query,omitempty"`
+	Lang              string  `json:"lang,omitempty"`
+	ISO3              string  `json:"iso3"`
+	CityDefID         string  `json:"city_def_id,omitempty"`
+	EthnicityID       string  `json:"ethnicity_id,omitempty"`
+	ReligionID        string  `json:"religion_id,omitempty"`
+	BiologicalSex     string  `json:"biological_sex,omitempty"`
+	BirthEra          string  `json:"birth_era,omitempty"`
+	Query             string  `json:"query,omitempty"`
 	Limit             int     `json:"limit,omitempty"`
 	Seed              SeedStr `json:"seed,omitempty"`
 	PreviewGivenEN    string  `json:"preview_given_en,omitempty"`
-	PreviewGivenRU    string `json:"preview_given_ru,omitempty"`
-	PreviewPatronymEN string `json:"preview_patronym_en,omitempty"`
-	PreviewPatronymRU string `json:"preview_patronym_ru,omitempty"`
-	PreviewSurname1EN string `json:"preview_surname1_en,omitempty"`
-	PreviewSurname1RU string `json:"preview_surname1_ru,omitempty"`
-	PreviewSurname2EN string `json:"preview_surname2_en,omitempty"`
-	PreviewSurname2RU string `json:"preview_surname2_ru,omitempty"`
-	PreviewFatherEN   string `json:"preview_father_en,omitempty"`
-	PreviewFatherRU   string `json:"preview_father_ru,omitempty"`
-	Married           bool   `json:"married,omitempty"`
+	PreviewGivenRU    string  `json:"preview_given_ru,omitempty"`
+	PreviewPatronymEN string  `json:"preview_patronym_en,omitempty"`
+	PreviewPatronymRU string  `json:"preview_patronym_ru,omitempty"`
+	PreviewSurname1EN string  `json:"preview_surname1_en,omitempty"`
+	PreviewSurname1RU string  `json:"preview_surname1_ru,omitempty"`
+	PreviewSurname2EN string  `json:"preview_surname2_en,omitempty"`
+	PreviewSurname2RU string  `json:"preview_surname2_ru,omitempty"`
+	PreviewFatherEN   string  `json:"preview_father_en,omitempty"`
+	PreviewFatherRU   string  `json:"preview_father_ru,omitempty"`
+	Married           bool    `json:"married,omitempty"`
 }
 
 // NamePoolEntryDTO is one localized name candidate returned by query.name_pool.

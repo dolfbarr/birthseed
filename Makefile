@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -129,6 +129,21 @@ storybook-build:
 
 check-storybook:
 	node scripts/check_storybook_coverage.mjs
+
+build-css:
+	npm --prefix design run build:css
+
+check-css:
+	npm --prefix design run check:css
+
+check-deps:
+	npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
+
+check-wiregen:
+	bash scripts/check_wiregen_sync.sh
+
+check-ts-sdk:
+	npx --prefix desktop/electron tsc -p sdk/ts/tsconfig.json --noEmit
 
 check: lint determinism cover
 

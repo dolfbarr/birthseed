@@ -1,12 +1,12 @@
 {
   "name": "birthseed-design",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "description": "Birthseed Editorial-Analytics Design System (Tailwind CSS v4 + Strict CSS Linter)",
   "scripts": {
     "build:css": "./node_modules/.bin/tailwindcss -i tailwind.input.css -o ../internal/webui/assets/styles.css",
-    "lint:css": "./node_modules/.bin/stylelint \"tailwind.input.css\" --config stylelint.config.mjs",
-    "check:css": "node ../scripts/check_css_magic_values.mjs"
+    "lint:css": "./node_modules/.bin/stylelint \"tailwind.input.css\" \"tailwind.theme.css\" --config stylelint.config.mjs",
+    "check:css": "npm run lint:css && node ../scripts/check_css_magic_values.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
