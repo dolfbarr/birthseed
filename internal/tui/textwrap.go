@@ -38,8 +38,3 @@ func RenderWrappedBullet(bullet, text string, width int, bulletStyle, textStyle 
 func RenderKVGrid2Col(items []KVItem, width int, labelStyle, defaultValStyle lipgloss.Style) []string {
 	return kit.RenderKVGrid2Col(items, width, labelStyle, defaultValStyle, false)
 }
-
-// RenderKVGrid2ColOpt lays out KV items in a 2-column grid honoring ASCII ellipsis fallback.
-func RenderKVGrid2ColOpt(items []KVItem, width int, labelStyle, defaultValStyle lipgloss.Style, ascii bool) []string {
-	return kit.RenderKVGrid2Col(items, width, labelStyle, defaultValStyle, ascii)
-}

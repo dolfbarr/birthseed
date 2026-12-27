@@ -146,33 +146,6 @@ func PersistInitialTimeline(
 	return nil
 }
 
-// CommitTurn persists batch into archive, prunes archived personal chronicle entries from RAM,
-// and triggers an asynchronous keyframe every keyframeEveryTicks ticks when > 0.
-func (ts *TimelineSession) CommitTurn(
-	ctx context.Context,
-	eng *Engine,
-	batch TurnBatch,
-	keyframeEveryTicks kernel.Tick,
-) error {
-	if ts == nil || ts.Archive == nil || eng == nil || eng.State == nil {
-		return nil
-	}
-	if err := ts.Archive.RecordTurn(ctx, ts.ActiveTimelineID, batch); err != nil {
-		return err
-	}
-	ts.HeadSeq = batch.HeadSeq
-	if eng.State.MaxChronicle == 0 {
-		eng.PruneArchivedPersonalChronicle(200)
-	}
-	if keyframeEveryTicks > 0 && eng.State.Clock.Tick-ts.LastKeyframeTick >= keyframeEveryTicks {
-		if snap, err := eng.EncodeSnapshot(); err == nil {
-			ts.LastKeyframeTick = eng.State.Clock.Tick
-			ts.Archive.SaveKeyframeAsync(ts.ActiveTimelineID, eng.State.Clock.Tick, batch.HeadSeq, snap)
-		}
-	}
-	return nil
-}
-
 // Close flushes a final synchronous keyframe and closes the underlying archive, joining any errors.
 func (ts *TimelineSession) Close(ctx context.Context, eng *Engine) error {
 	if ts == nil || ts.Archive == nil {

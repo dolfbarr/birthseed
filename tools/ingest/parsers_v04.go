@@ -367,6 +367,10 @@ func ParseUSGSEarthquakeCatalog(r io.Reader) ([]GeoHazardEvent, error) {
 		return nil, fmt.Errorf("usgs catalog missing latitude, longitude, or mag column")
 	}
 
+	return readGeoHazardCSVRows(cr, latIdx, lonIdx, magIdx, 5.5, "read usgs catalog row")
+}
+
+func readGeoHazardCSVRows(cr *csv.Reader, latIdx, lonIdx, valIdx int, minIntensity float64, errPrefix string) ([]GeoHazardEvent, error) {
 	var events []GeoHazardEvent
 	for {
 		rec, err := cr.Read()
@@ -374,19 +378,19 @@ func ParseUSGSEarthquakeCatalog(r io.Reader) ([]GeoHazardEvent, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("read usgs catalog row: %w", err)
+			return nil, fmt.Errorf("%s: %w", errPrefix, err)
 		}
-		if latIdx >= len(rec) || lonIdx >= len(rec) || magIdx >= len(rec) {
+		if latIdx >= len(rec) || lonIdx >= len(rec) || valIdx >= len(rec) {
 			continue
 		}
 		lat, err1 := strconv.ParseFloat(strings.TrimSpace(rec[latIdx]), 64)
 		lon, err2 := strconv.ParseFloat(strings.TrimSpace(rec[lonIdx]), 64)
-		mag, err3 := strconv.ParseFloat(strings.TrimSpace(rec[magIdx]), 64)
-		if err1 != nil || err2 != nil || err3 != nil || mag < 5.5 ||
+		val, err3 := strconv.ParseFloat(strings.TrimSpace(rec[valIdx]), 64)
+		if err1 != nil || err2 != nil || err3 != nil || val < minIntensity ||
 			lat < -90 || lat > 90 || lon < -180 || lon > 180 {
 			continue
 		}
-		events = append(events, GeoHazardEvent{Lat: lat, Lon: lon, Intensity: mag})
+		events = append(events, GeoHazardEvent{Lat: lat, Lon: lon, Intensity: val})
 	}
 	return events, nil
 }

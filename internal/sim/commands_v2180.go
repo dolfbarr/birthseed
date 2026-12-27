@@ -28,18 +28,20 @@ const (
 )
 
 func (e *Engine) registerV2180Commands() {
-	e.RegisterCommand(CmdOpenMobileWallet, &openMobileWalletHandler{eng: e})
-	e.RegisterCommand(CmdOpenBankAccount, &openBankAccountHandler{eng: e})
-	e.RegisterCommand(CmdDepositSavings, &depositSavingsHandler{eng: e})
-	e.RegisterCommand(CmdWithdrawSavings, &withdrawSavingsHandler{eng: e})
-	e.RegisterCommand(CmdSwapRetailFX, &swapRetailFXHandler{eng: e})
-	e.RegisterCommand(CmdBorrowMoneylender, &borrowMoneylenderHandler{eng: e})
-	e.RegisterCommand(CmdDirectFoundationGrant, &directFoundationGrantHandler{eng: e})
-	e.RegisterCommand(CmdStartSelfBuild, &startSelfBuildHandler{eng: e})
-	e.RegisterCommand(CmdAdvanceSelfBuildStage, &advanceSelfBuildStageHandler{eng: e})
-	e.RegisterCommand(CmdEnterShelter, &enterShelterHandler{eng: e})
-	e.RegisterCommand(CmdSetCommuteMode, &setCommuteModeHandler{eng: e})
-	e.RegisterCommand(CmdCoOwnProperty, &coOwnPropertyHandler{eng: e})
+	e.registerCommandBindings([]commandBinding{
+		{CmdOpenMobileWallet, &openMobileWalletHandler{eng: e}},
+		{CmdOpenBankAccount, &openBankAccountHandler{eng: e}},
+		{CmdDepositSavings, &depositSavingsHandler{eng: e}},
+		{CmdWithdrawSavings, &withdrawSavingsHandler{eng: e}},
+		{CmdSwapRetailFX, &swapRetailFXHandler{eng: e}},
+		{CmdBorrowMoneylender, &borrowMoneylenderHandler{eng: e}},
+		{CmdDirectFoundationGrant, &directFoundationGrantHandler{eng: e}},
+		{CmdStartSelfBuild, &startSelfBuildHandler{eng: e}},
+		{CmdAdvanceSelfBuildStage, &advanceSelfBuildStageHandler{eng: e}},
+		{CmdEnterShelter, &enterShelterHandler{eng: e}},
+		{CmdSetCommuteMode, &setCommuteModeHandler{eng: e}},
+		{CmdCoOwnProperty, &coOwnPropertyHandler{eng: e}},
+	})
 }
 
 // =============================================================================

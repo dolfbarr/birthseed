@@ -77,27 +77,41 @@ func (h *setChildhoodActivityHandler) Plan(state *kernel.WorldState, payload jso
 	}, nil
 }
 
+func executePersonPrefUpdate(
+	ctx *kernel.TickContext,
+	eng *Engine,
+	actorID kernel.EntityID,
+	mutate func(*modern.PersonComponent),
+	chronCat, chronKey, paramKey, refKey string,
+) error {
+	actor := ctx.State.Entities.Get(actorID)
+	if actor == nil || !actor.Alive {
+		return ErrInvalidCommand
+	}
+	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if !okPC {
+		return ErrInvalidCommand
+	}
+	mutate(&pc)
+	if err := kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle(chronCat, kernel.NewTextRef(chronKey, map[string]kernel.ParamValue{
+		paramKey: kernel.RefParam(kernel.NewTextRef(refKey, nil)),
+	}), nil)
+	return nil
+}
+
 func (h *setChildhoodActivityHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	pl, ok := plan.InternalData.(setChildhoodActivityPlan)
 	if !ok {
 		return ErrInvalidCommand
 	}
-	actor := ctx.State.Entities.Get(pl.ActorID)
-	if actor == nil || !actor.Alive {
-		return ErrInvalidCommand
-	}
-	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
-	if !okPC {
-		return ErrInvalidCommand
-	}
-	pc.ChildhoodActivity = pl.Activity
-	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.childhood_activity_set", map[string]kernel.ParamValue{
-		"Activity": kernel.RefParam(kernel.NewTextRef("modern.child_act."+pl.Activity, nil)),
-	}), nil)
-	return nil
+	return executePersonPrefUpdate(
+		ctx, h.eng, pl.ActorID,
+		func(pc *modern.PersonComponent) { pc.ChildhoodActivity = pl.Activity },
+		"life", "modern.chron.childhood_activity_set", "Activity", "modern.child_act."+pl.Activity,
+	)
 }
 
 // --- 1b. CmdSetYouthAllowancePolicy (Ages 6-17, UP-16) ---
@@ -157,22 +171,11 @@ func (h *setYouthAllowancePolicyHandler) Execute(ctx *kernel.TickContext, plan A
 	if !ok {
 		return ErrInvalidCommand
 	}
-	actor := ctx.State.Entities.Get(pl.ActorID)
-	if actor == nil || !actor.Alive {
-		return ErrInvalidCommand
-	}
-	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
-	if !okPC {
-		return ErrInvalidCommand
-	}
-	pc.YouthAllowancePolicy = pl.Policy
-	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.youth_allowance_policy_set", map[string]kernel.ParamValue{
-		"Policy": kernel.RefParam(kernel.NewTextRef("modern.youth_allowance_policy."+pl.Policy, nil)),
-	}), nil)
-	return nil
+	return executePersonPrefUpdate(
+		ctx, h.eng, pl.ActorID,
+		func(pc *modern.PersonComponent) { pc.YouthAllowancePolicy = pl.Policy },
+		"finance", "modern.chron.youth_allowance_policy_set", "Policy", "modern.youth_allowance_policy."+pl.Policy,
+	)
 }
 
 // --- 2. CmdSetRetirementPursuit (Retired or Age 65+, v2.4.0 G3) ---
@@ -232,22 +235,11 @@ func (h *setRetirementPursuitHandler) Execute(ctx *kernel.TickContext, plan Acti
 	if !ok {
 		return ErrInvalidCommand
 	}
-	actor := ctx.State.Entities.Get(pl.ActorID)
-	if actor == nil || !actor.Alive {
-		return ErrInvalidCommand
-	}
-	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
-	if !okPC {
-		return ErrInvalidCommand
-	}
-	pc.RetirementPursuit = pl.Pursuit
-	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.retirement_pursuit_set", map[string]kernel.ParamValue{
-		"Pursuit": kernel.RefParam(kernel.NewTextRef("modern.ret_pursuit."+pl.Pursuit, nil)),
-	}), nil)
-	return nil
+	return executePersonPrefUpdate(
+		ctx, h.eng, pl.ActorID,
+		func(pc *modern.PersonComponent) { pc.RetirementPursuit = pl.Pursuit },
+		"life", "modern.chron.retirement_pursuit_set", "Pursuit", "modern.ret_pursuit."+pl.Pursuit,
+	)
 }
 
 var (

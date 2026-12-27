@@ -694,122 +694,149 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 
 	var b strings.Builder
 	actorName := e.RenderTextRef(lang, actor.NameRef)
+	bl := e.QueryBucketList(lang)
+	type reviewCopy struct {
+		titleFmt       string
+		statusLbl      string
+		deathCauseLbl  string
+		dateTickFmt    string
+		ageLbl         string
+		locLbl         string
+		taxResFmt      string
+		modeLbl        string
+		bucketLbl      string
+		netWorthLbl    string
+		cashLbl        string
+		debtLbl        string
+		healthLbl      string
+		eduRepScoreLbl string
+		careerHdr      string
+		roleEmployed   string
+		occLbl         string
+		roleLbl        string
+		resumeLbl      string
+		gapFmt         string
+		degreesLbl     string
+		ipFmt          string
+		ipRoyaltyFmt   string
+		lifestyleLbl   string
+		pensionFmt     string
+		retAccountsLbl string
+	}
+	copyTxt := reviewCopy{
+		titleFmt:       "# Birthseed — Life Review (%s)\n\n",
+		statusLbl:      "Status",
+		deathCauseLbl:  "Cause of Death",
+		dateTickFmt:    "- **Date & Tick:** %s (tick %d)\n",
+		ageLbl:         "Age",
+		locLbl:         "Location",
+		taxResFmt:      "- **Tax Residency:** %s (%d months)\n",
+		modeLbl:        "Launch Mode",
+		bucketLbl:      "Bucket List",
+		netWorthLbl:    "Net Worth (USD)",
+		cashLbl:        "Liquid Cash",
+		debtLbl:        "Monthly Debt Service (USD)",
+		healthLbl:      "Health / Stress",
+		eduRepScoreLbl: "Education / Reputation / Credit Score",
+		careerHdr:      "## Career & Lifestyle\n\n",
+		roleEmployed:   "- **Role:** %s (%s) at %s — %s/mo (%d mo tenure)\n",
+		occLbl:         "Occupation",
+		roleLbl:        "Role",
+		resumeLbl:      "- **Resume:**\n",
+		gapFmt:         " (gap %s)",
+		degreesLbl:     "Degrees",
+		ipFmt:          "- **Research & IP:** %d publications · %d patents",
+		ipRoyaltyFmt:   " · %s/mo IP royalties",
+		lifestyleLbl:   "Lifestyle Tier",
+		pensionFmt:     "- **State Pension:** %s/mo\n",
+		retAccountsLbl: "Retirement Accounts",
+	}
 	if ru {
-		fmt.Fprintf(&b, "# Birthseed — Итоги жизни (%s)\n\n", actorName)
-		fmt.Fprintf(&b, "- **Статус:** %s\n", status)
-		if deathCauseText != "" {
-			fmt.Fprintf(&b, "- **Причина смерти:** %s\n", deathCauseText)
+		copyTxt = reviewCopy{
+			titleFmt:       "# Birthseed — Итоги жизни (%s)\n\n",
+			statusLbl:      "Статус",
+			deathCauseLbl:  "Причина смерти",
+			dateTickFmt:    "- **Дата и тик:** %s (тик %d)\n",
+			ageLbl:         "Возраст",
+			locLbl:         "Город и страна",
+			taxResFmt:      "- **Налоговое резидентство:** %s (%d мес.)\n",
+			modeLbl:        "Режим старта",
+			bucketLbl:      "Список желаний",
+			netWorthLbl:    "Чистый капитал (USD)",
+			cashLbl:        "Наличные (локальные)",
+			debtLbl:        "Ежемесячный долг (USD)",
+			healthLbl:      "Здоровье / Стресс",
+			eduRepScoreLbl: "Образование / Репутация / Кредитный рейтинг",
+			careerHdr:      "## Карьера и образ жизни\n\n",
+			roleEmployed:   "- **Должность:** %s (%s) — %s, %s/мес., стаж %d мес.\n",
+			occLbl:         "Занятость",
+			roleLbl:        "Должность",
+			resumeLbl:      "- **Опыт работы:**\n",
+			gapFmt:         " (перерыв %s)",
+			degreesLbl:     "Дипломы",
+			ipFmt:          "- **Наука и патенты:** %d публ. · %d пат.",
+			ipRoyaltyFmt:   " · %s/мес. роялти",
+			lifestyleLbl:   "Уровень жизни",
+			pensionFmt:     "- **Госпенсия:** %s/мес.\n",
+			retAccountsLbl: "Пенсионные счета",
 		}
-		fmt.Fprintf(&b, "- **Дата и тик:** %s (тик %d)\n", hud.Date, hud.Tick)
-		fmt.Fprintf(&b, "- **Возраст:** %d\n", hud.AgeYears)
-		fmt.Fprintf(&b, "- **Город и страна:** %s (%s)\n", hud.CityName, hud.CountryISO3)
-		fmt.Fprintf(&b, "- **Налоговое резидентство:** %s (%d мес.)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
-		fmt.Fprintf(&b, "- **Режим старта:** %s\n", pc.Mode)
-		bl := e.QueryBucketList(lang)
-		fmt.Fprintf(&b, "- **Список желаний:** %d/%d (%s)\n", bl.CompletedCount, bl.SelectedCount, bl.FulfillmentText)
-		fmt.Fprintf(&b, "- **Чистый капитал (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
-		fmt.Fprintf(&b, "- **Наличные (локальные):** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
-		fmt.Fprintf(&b, "- **Ежемесячный долг (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
-		fmt.Fprintf(&b, "- **Здоровье / Стресс:** %.0f / %.0f\n", hud.Health, hud.Stress)
-		fmt.Fprintf(&b, "- **Образование / Репутация / Кредитный рейтинг:** %.0f / %.0f / %.0f\n\n", ch.Education, ch.Reputation, ch.CreditScore)
-	} else {
-		fmt.Fprintf(&b, "# Birthseed — Life Review (%s)\n\n", actorName)
-		fmt.Fprintf(&b, "- **Status:** %s\n", status)
-		if deathCauseText != "" {
-			fmt.Fprintf(&b, "- **Cause of Death:** %s\n", deathCauseText)
-		}
-		fmt.Fprintf(&b, "- **Date & Tick:** %s (tick %d)\n", hud.Date, hud.Tick)
-		fmt.Fprintf(&b, "- **Age:** %d\n", hud.AgeYears)
-		fmt.Fprintf(&b, "- **Location:** %s (%s)\n", hud.CityName, hud.CountryISO3)
-		fmt.Fprintf(&b, "- **Tax Residency:** %s (%d months)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
-		fmt.Fprintf(&b, "- **Launch Mode:** %s\n", pc.Mode)
-		bl := e.QueryBucketList(lang)
-		fmt.Fprintf(&b, "- **Bucket List:** %d/%d (%s)\n", bl.CompletedCount, bl.SelectedCount, bl.FulfillmentText)
-		fmt.Fprintf(&b, "- **Net Worth (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
-		fmt.Fprintf(&b, "- **Liquid Cash:** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
-		fmt.Fprintf(&b, "- **Monthly Debt Service (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
-		fmt.Fprintf(&b, "- **Health / Stress:** %.0f / %.0f\n", hud.Health, hud.Stress)
-		fmt.Fprintf(&b, "- **Education / Reputation / Credit Score:** %.0f / %.0f / %.0f\n\n", ch.Education, ch.Reputation, ch.CreditScore)
 	}
 
-	// Career section.
-	if ru {
-		b.WriteString("## Карьера и образ жизни\n\n")
-		if ch.Employed {
-			fmt.Fprintf(&b, "- **Должность:** %s (%s) — %s, %s/мес., стаж %d мес.\n", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
-		} else if ch.OwnedBusinessCount > 0 {
-			ownerTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(ch.OwnedBusinessCount))}))
-			fmt.Fprintf(&b, "- **Занятость:** %s\n", ownerTxt)
-		} else {
-			fmt.Fprintf(&b, "- **Должность:** %s\n", status)
-		}
-		if len(ch.Resume) > 0 {
-			b.WriteString("- **Опыт работы:**\n")
-			for _, r := range ch.Resume {
-				staleNote := ""
-				if r.IsStale {
-					staleNote = fmt.Sprintf(" (перерыв %s)", FormatHumanDuration(r.GapMonths, lang))
-				}
-				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
-			}
-		}
-		if len(ch.DegreesText) > 0 {
-			fmt.Fprintf(&b, "- **Дипломы:** %s\n", strings.Join(ch.DegreesText, ", "))
-		}
-		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
-			ipLine := fmt.Sprintf("- **Наука и патенты:** %d публ. · %d пат.", ch.PublicationsCount, ch.PatentsCount)
-			if ch.MonthlyRoyaltyText != "" {
-				ipLine += fmt.Sprintf(" · %s/мес. роялти", ch.MonthlyRoyaltyText)
-			}
-			b.WriteString(ipLine + "\n")
-		}
-		fmt.Fprintf(&b, "- **Уровень жизни:** %s\n", ch.LifestyleText)
-		if ch.StatePensionText != "" {
-			fmt.Fprintf(&b, "- **Госпенсия:** %s/мес.\n", ch.StatePensionText)
-		}
-		if ch.RetirementBalanceText != "" {
-			fmt.Fprintf(&b, "- **Пенсионные счета:** %s\n", ch.RetirementBalanceText)
-		}
-		b.WriteString("\n")
-	} else {
-		b.WriteString("## Career & Lifestyle\n\n")
-		if ch.Employed {
-			fmt.Fprintf(&b, "- **Role:** %s (%s) at %s — %s/mo (%d mo tenure)\n", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
-		} else if ch.OwnedBusinessCount > 0 {
-			ownerTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(ch.OwnedBusinessCount))}))
-			fmt.Fprintf(&b, "- **Occupation:** %s\n", ownerTxt)
-		} else {
-			fmt.Fprintf(&b, "- **Role:** %s\n", status)
-		}
-		if len(ch.Resume) > 0 {
-			b.WriteString("- **Resume:**\n")
-			for _, r := range ch.Resume {
-				staleNote := ""
-				if r.IsStale {
-					staleNote = fmt.Sprintf(" (gap %s)", FormatHumanDuration(r.GapMonths, lang))
-				}
-				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
-			}
-		}
-		if len(ch.DegreesText) > 0 {
-			fmt.Fprintf(&b, "- **Degrees:** %s\n", strings.Join(ch.DegreesText, ", "))
-		}
-		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
-			ipLine := fmt.Sprintf("- **Research & IP:** %d publications · %d patents", ch.PublicationsCount, ch.PatentsCount)
-			if ch.MonthlyRoyaltyText != "" {
-				ipLine += fmt.Sprintf(" · %s/mo IP royalties", ch.MonthlyRoyaltyText)
-			}
-			b.WriteString(ipLine + "\n")
-		}
-		fmt.Fprintf(&b, "- **Lifestyle Tier:** %s\n", ch.LifestyleText)
-		if ch.StatePensionText != "" {
-			fmt.Fprintf(&b, "- **State Pension:** %s/mo\n", ch.StatePensionText)
-		}
-		if ch.RetirementBalanceText != "" {
-			fmt.Fprintf(&b, "- **Retirement Accounts:** %s\n", ch.RetirementBalanceText)
-		}
-		b.WriteString("\n")
+	fmt.Fprintf(&b, copyTxt.titleFmt, actorName)
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.statusLbl, status)
+	if deathCauseText != "" {
+		fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.deathCauseLbl, deathCauseText)
 	}
+	fmt.Fprintf(&b, copyTxt.dateTickFmt, hud.Date, hud.Tick)
+	fmt.Fprintf(&b, "- **%s:** %d\n", copyTxt.ageLbl, hud.AgeYears)
+	fmt.Fprintf(&b, "- **%s:** %s (%s)\n", copyTxt.locLbl, hud.CityName, hud.CountryISO3)
+	fmt.Fprintf(&b, copyTxt.taxResFmt, ch.TaxResidencyCountry, ch.ResidencyMonths)
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.modeLbl, pc.Mode)
+	fmt.Fprintf(&b, "- **%s:** %d/%d (%s)\n", copyTxt.bucketLbl, bl.CompletedCount, bl.SelectedCount, bl.FulfillmentText)
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.netWorthLbl, e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.cashLbl, e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.debtLbl, e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
+	fmt.Fprintf(&b, "- **%s:** %.0f / %.0f\n", copyTxt.healthLbl, hud.Health, hud.Stress)
+	fmt.Fprintf(&b, "- **%s:** %.0f / %.0f / %.0f\n\n", copyTxt.eduRepScoreLbl, ch.Education, ch.Reputation, ch.CreditScore)
+
+	// Career section.
+	b.WriteString(copyTxt.careerHdr)
+	if ch.Employed {
+		fmt.Fprintf(&b, copyTxt.roleEmployed, ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
+	} else if ch.OwnedBusinessCount > 0 {
+		ownerTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(ch.OwnedBusinessCount))}))
+		fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.occLbl, ownerTxt)
+	} else {
+		fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.roleLbl, status)
+	}
+	if len(ch.Resume) > 0 {
+		b.WriteString(copyTxt.resumeLbl)
+		for _, r := range ch.Resume {
+			staleNote := ""
+			if r.IsStale {
+				staleNote = fmt.Sprintf(copyTxt.gapFmt, FormatHumanDuration(r.GapMonths, lang))
+			}
+			fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
+		}
+	}
+	if len(ch.DegreesText) > 0 {
+		fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.degreesLbl, strings.Join(ch.DegreesText, ", "))
+	}
+	if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+		ipLine := fmt.Sprintf(copyTxt.ipFmt, ch.PublicationsCount, ch.PatentsCount)
+		if ch.MonthlyRoyaltyText != "" {
+			ipLine += fmt.Sprintf(copyTxt.ipRoyaltyFmt, ch.MonthlyRoyaltyText)
+		}
+		b.WriteString(ipLine + "\n")
+	}
+	fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.lifestyleLbl, ch.LifestyleText)
+	if ch.StatePensionText != "" {
+		fmt.Fprintf(&b, copyTxt.pensionFmt, ch.StatePensionText)
+	}
+	if ch.RetirementBalanceText != "" {
+		fmt.Fprintf(&b, "- **%s:** %s\n", copyTxt.retAccountsLbl, ch.RetirementBalanceText)
+	}
+	b.WriteString("\n")
 
 	crimeSum := e.buildLifeReviewCrimeSummary(lang, actor, pc)
 	civicSum := e.buildLifeReviewCivicSummary(lang, pc)

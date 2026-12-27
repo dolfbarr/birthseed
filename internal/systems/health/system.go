@@ -1234,40 +1234,51 @@ func enqueueSevereInjuryInterrupt(ws *kernel.WorldState) {
 	})
 }
 
-func enqueuePetVetEmergencyInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
-	nameParam := kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
+func enqueuePetStoryInterrupt(
+	ws *kernel.WorldState,
+	pet modern.PetRecord,
+	storyletID string,
+	title, body kernel.TextRef,
+	choices []kernel.InterruptChoice,
+) {
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
-		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetVetEmergency, pet.ID, ws.Clock.Tick),
-		StoryletID: modern.StoryletPetVetEmergency,
+		ID:         fmt.Sprintf("intr_%s_%s_%d", storyletID, pet.ID, ws.Clock.Tick),
+		StoryletID: storyletID,
 		Tick:       ws.Clock.Tick,
 		PhaseOrder: int(kernel.PhasePlayer),
 		EventSeq:   ws.NextEventSeq(),
-		Title:      kernel.NewTextRef("modern.story.pet_vet_emergency.title", map[string]kernel.ParamValue{"Name": nameParam}),
-		Body:       kernel.NewTextRef("modern.story.pet_vet_emergency.body", map[string]kernel.ParamValue{"Name": nameParam}),
-		Choices: []kernel.InterruptChoice{
+		Title:      title,
+		Body:       body,
+		Choices:    choices,
+	})
+}
+
+func enqueuePetVetEmergencyInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
+	nameParam := kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
+	enqueuePetStoryInterrupt(
+		ws, pet, modern.StoryletPetVetEmergency,
+		kernel.NewTextRef("modern.story.pet_vet_emergency.title", map[string]kernel.ParamValue{"Name": nameParam}),
+		kernel.NewTextRef("modern.story.pet_vet_emergency.body", map[string]kernel.ParamValue{"Name": nameParam}),
+		[]kernel.InterruptChoice{
 			{ID: "pay_vet", Label: kernel.NewTextRef("modern.story.pet_vet_emergency.choice_treat", nil)},
 			{ID: "basic_care", Label: kernel.NewTextRef("modern.story.pet_vet_emergency.choice_basic", nil)},
 			{ID: "rehome", Label: kernel.NewTextRef("modern.story.pet_vet_emergency.choice_rehome", nil)},
 		},
-	})
+	)
 }
 
 func enqueuePetMourningInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
 	nameParam := kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
-	ws.EnqueueInterrupt(kernel.PendingInterrupt{
-		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetMourningBeat, pet.ID, ws.Clock.Tick),
-		StoryletID: modern.StoryletPetMourningBeat,
-		Tick:       ws.Clock.Tick,
-		PhaseOrder: int(kernel.PhasePlayer),
-		EventSeq:   ws.NextEventSeq(),
-		Title:      kernel.NewTextRef("modern.story.pet_mourning_beat.title", map[string]kernel.ParamValue{"Name": nameParam}),
-		Body:       kernel.NewTextRef("modern.story.pet_mourning_beat.body", map[string]kernel.ParamValue{"Name": nameParam}),
-		Choices: []kernel.InterruptChoice{
+	enqueuePetStoryInterrupt(
+		ws, pet, modern.StoryletPetMourningBeat,
+		kernel.NewTextRef("modern.story.pet_mourning_beat.title", map[string]kernel.ParamValue{"Name": nameParam}),
+		kernel.NewTextRef("modern.story.pet_mourning_beat.body", map[string]kernel.ParamValue{"Name": nameParam}),
+		[]kernel.InterruptChoice{
 			{ID: "take_time", Label: kernel.NewTextRef("modern.story.pet_mourning_beat.choice_grieve", nil)},
 			{ID: "hold_memorial", Label: kernel.NewTextRef("modern.story.pet_mourning_beat.choice_memorial", nil)},
 			{ID: "bury_in_work", Label: kernel.NewTextRef("modern.story.pet_mourning_beat.choice_work", nil)},
 		},
-	})
+	)
 }
 
 func petNameParam(pet modern.PetRecord) kernel.ParamValue {

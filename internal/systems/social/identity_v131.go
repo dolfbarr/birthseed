@@ -207,42 +207,30 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 					!modern.HasPendingInterruptStorylet(ws, modern.StoryletPublicExpressionCitation) {
 					if effUnion == modern.UnionCriminalizedPrison || effUnion == modern.UnionCriminalizedCapital {
 						if ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] <= ws.Clock.Tick {
-							ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] = ws.Clock.Tick + 24
 							ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 24
-							ws.EnqueueInterrupt(kernel.PendingInterrupt{
-								ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletIdentityPoliceInvestigationWarn, ws.Clock.Tick),
-								StoryletID: modern.StoryletIdentityPoliceInvestigationWarn,
-								Tick:       ws.Clock.Tick,
-								PhaseOrder: int(kernel.PhasePlayer),
-								EventSeq:   ws.NextEventSeq(),
-								TargetID:   other.ID,
-								Title:      kernel.NewTextRef("modern.story.police_warning.title", nil),
-								Body:       kernel.NewTextRef("modern.story.police_warning.body", nil),
-								Choices: []kernel.InterruptChoice{
+							enqueueSocialTargetInterrupt(
+								ws, modern.StoryletIdentityPoliceInvestigationWarn, 24, 0, other.ID,
+								kernel.NewTextRef("modern.story.police_warning.title", nil),
+								kernel.NewTextRef("modern.story.police_warning.body", nil),
+								[]kernel.InterruptChoice{
 									{ID: "emergency_flight_asylum", Label: kernel.NewTextRef("modern.story.police_warning.choice_flight", nil)},
 									{ID: "settle_return_discreet", Label: kernel.NewTextRef("modern.story.police_warning.choice_discreet", nil)},
 									{ID: "contest_inquiry", Label: kernel.NewTextRef("modern.story.police_warning.choice_contest", nil)},
 								},
-							})
+							)
 						}
 					} else if ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] <= ws.Clock.Tick {
-						ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] = ws.Clock.Tick + 18
 						ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 18
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletIdentityExpressionCitation, ws.Clock.Tick),
-							StoryletID: modern.StoryletIdentityExpressionCitation,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   other.ID,
-							Title:      kernel.NewTextRef("modern.story.expr_citation.title", nil),
-							Body:       kernel.NewTextRef("modern.story.expr_citation.body", nil),
-							Choices: []kernel.InterruptChoice{
+						enqueueSocialTargetInterrupt(
+							ws, modern.StoryletIdentityExpressionCitation, 18, 0, other.ID,
+							kernel.NewTextRef("modern.story.expr_citation.title", nil),
+							kernel.NewTextRef("modern.story.expr_citation.body", nil),
+							[]kernel.InterruptChoice{
 								{ID: "deescalate_discreet", Label: kernel.NewTextRef("modern.story.expr_citation.choice_discreet", nil)},
 								{ID: "pay_fine_quietly", Label: kernel.NewTextRef("modern.story.expr_citation.choice_pay", nil)},
 								{ID: "record_citation", Label: kernel.NewTextRef("modern.story.expr_citation.choice_record", nil)},
 							},
-						})
+						)
 					}
 				}
 			}

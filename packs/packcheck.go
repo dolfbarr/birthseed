@@ -673,36 +673,27 @@ func checkCareersAndStorylets(b *LoadedBundle, reqLangs []string) []string {
 			if c.NextICCareerID == "" || c.NextMgmtCareerID == "" {
 				errs = append(errs, fmt.Sprintf("career %q must define both next_ic_career_id and next_mgmt_career_id", c.ID))
 			}
-			if c.NextICCareerID != "" {
-				if nxt, ok := b.Careers[c.NextICCareerID]; !ok {
-					errs = append(errs, fmt.Sprintf("career %q references unknown next_ic_career_id %q", c.ID, c.NextICCareerID))
-				} else {
-					if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
-						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q crosses track (%q -> %q)", c.ID, c.NextICCareerID, c.TrackID, nxt.TrackID))
-					}
-					if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
-						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q does not increase rung (%d -> %d)", c.ID, c.NextICCareerID, c.Rung, nxt.Rung))
-					}
-					if nxt.Branch != modern.BranchIC {
-						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q targets non-ic branch %q", c.ID, c.NextICCareerID, nxt.Branch))
-					}
+			checkNextBranch := func(fieldName, targetID, expectedBranch, nonBranchLabel string) {
+				if targetID == "" {
+					return
+				}
+				nxt, ok := b.Careers[targetID]
+				if !ok {
+					errs = append(errs, fmt.Sprintf("career %q references unknown %s %q", c.ID, fieldName, targetID))
+					return
+				}
+				if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
+					errs = append(errs, fmt.Sprintf("career %q %s %q crosses track (%q -> %q)", c.ID, fieldName, targetID, c.TrackID, nxt.TrackID))
+				}
+				if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
+					errs = append(errs, fmt.Sprintf("career %q %s %q does not increase rung (%d -> %d)", c.ID, fieldName, targetID, c.Rung, nxt.Rung))
+				}
+				if nxt.Branch != expectedBranch {
+					errs = append(errs, fmt.Sprintf("career %q %s %q targets %s branch %q", c.ID, fieldName, targetID, nonBranchLabel, nxt.Branch))
 				}
 			}
-			if c.NextMgmtCareerID != "" {
-				if nxt, ok := b.Careers[c.NextMgmtCareerID]; !ok {
-					errs = append(errs, fmt.Sprintf("career %q references unknown next_mgmt_career_id %q", c.ID, c.NextMgmtCareerID))
-				} else {
-					if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
-						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q crosses track (%q -> %q)", c.ID, c.NextMgmtCareerID, c.TrackID, nxt.TrackID))
-					}
-					if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
-						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q does not increase rung (%d -> %d)", c.ID, c.NextMgmtCareerID, c.Rung, nxt.Rung))
-					}
-					if nxt.Branch != modern.BranchManagement {
-						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q targets non-management branch %q", c.ID, c.NextMgmtCareerID, nxt.Branch))
-					}
-				}
-			}
+			checkNextBranch("next_ic_career_id", c.NextICCareerID, modern.BranchIC, "non-ic")
+			checkNextBranch("next_mgmt_career_id", c.NextMgmtCareerID, modern.BranchManagement, "non-management")
 		}
 		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "career", c.ID, c.NameKey)...)
 	}

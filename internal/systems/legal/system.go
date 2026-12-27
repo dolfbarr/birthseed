@@ -488,78 +488,46 @@ func firePrisonEvent(
 	if pc.PrisonNetCooldowns == nil {
 		pc.PrisonNetCooldowns = make(map[string]kernel.Tick)
 	}
+	enqueuePrisonContact := func(age int, role, titleKey, bodyKey string, choices []kernel.InterruptChoice) {
+		npc := spawnPrisonContactNPC(ctx, pc, cc.ISO3, rng, age, role)
+		pc.PrisonNetCooldowns[chosen] = ws.Clock.Tick + 24
+		params := map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d", chosen, ws.Clock.Tick),
+			StoryletID: chosen,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhaseEvents),
+			EventSeq:   ws.NextEventSeq(),
+			TargetID:   npc.ID,
+			Title:      kernel.NewTextRef(titleKey, params),
+			Body:       kernel.NewTextRef(bodyKey, params),
+			Choices:    choices,
+		})
+	}
 	switch chosen {
 	case modern.StoryletGuardContrabandProp:
-		npc := spawnPrisonContactNPC(ctx, pc, cc.ISO3, rng, 34, "prison_guard")
-		pc.PrisonNetCooldowns[chosen] = ws.Clock.Tick + 24
-		ws.EnqueueInterrupt(kernel.PendingInterrupt{
-			ID:         fmt.Sprintf("intr_%s_%d", chosen, ws.Clock.Tick),
-			StoryletID: chosen,
-			Tick:       ws.Clock.Tick,
-			PhaseOrder: int(kernel.PhaseEvents),
-			EventSeq:   ws.NextEventSeq(),
-			TargetID:   npc.ID,
-			Title:      kernel.NewTextRef("modern.story.prison_guard_contraband.title", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Body:       kernel.NewTextRef("modern.story.prison_guard_contraband.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Choices: []kernel.InterruptChoice{
-				{ID: "decline_clean", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_clean", nil)},
-				{ID: "trade_rumors", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_info", nil)},
-				{ID: "smuggle_channel", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_smuggle", nil)},
-			},
+		enqueuePrisonContact(34, "prison_guard", "modern.story.prison_guard_contraband.title", "modern.story.prison_guard_contraband.body", []kernel.InterruptChoice{
+			{ID: "decline_clean", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_clean", nil)},
+			{ID: "trade_rumors", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_info", nil)},
+			{ID: "smuggle_channel", Label: kernel.NewTextRef("modern.story.prison_guard_contraband.choice_smuggle", nil)},
 		})
 	case modern.StoryletGuardParolePull:
-		npc := spawnPrisonContactNPC(ctx, pc, cc.ISO3, rng, 38, "prison_guard")
-		pc.PrisonNetCooldowns[chosen] = ws.Clock.Tick + 24
-		ws.EnqueueInterrupt(kernel.PendingInterrupt{
-			ID:         fmt.Sprintf("intr_%s_%d", chosen, ws.Clock.Tick),
-			StoryletID: chosen,
-			Tick:       ws.Clock.Tick,
-			PhaseOrder: int(kernel.PhaseEvents),
-			EventSeq:   ws.NextEventSeq(),
-			TargetID:   npc.ID,
-			Title:      kernel.NewTextRef("modern.story.prison_guard_parole.title", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Body:       kernel.NewTextRef("modern.story.prison_guard_parole.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Choices: []kernel.InterruptChoice{
-				{ID: "certify_conduct", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_certify", nil)},
-				{ID: "scrub_writeups", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_scrub", nil)},
-				{ID: "bribe_escape", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_escape", nil)},
-			},
+		enqueuePrisonContact(38, "prison_guard", "modern.story.prison_guard_parole.title", "modern.story.prison_guard_parole.body", []kernel.InterruptChoice{
+			{ID: "certify_conduct", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_certify", nil)},
+			{ID: "scrub_writeups", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_scrub", nil)},
+			{ID: "bribe_escape", Label: kernel.NewTextRef("modern.story.prison_guard_parole.choice_escape", nil)},
 		})
 	case modern.StoryletInmateWhiteCollarCell:
-		npc := spawnPrisonContactNPC(ctx, pc, cc.ISO3, rng, 42, "white_collar_inmate")
-		pc.PrisonNetCooldowns[chosen] = ws.Clock.Tick + 24
-		ws.EnqueueInterrupt(kernel.PendingInterrupt{
-			ID:         fmt.Sprintf("intr_%s_%d", chosen, ws.Clock.Tick),
-			StoryletID: chosen,
-			Tick:       ws.Clock.Tick,
-			PhaseOrder: int(kernel.PhaseEvents),
-			EventSeq:   ws.NextEventSeq(),
-			TargetID:   npc.ID,
-			Title:      kernel.NewTextRef("modern.story.prison_inmate_wc.title", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Body:       kernel.NewTextRef("modern.story.prison_inmate_wc.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Choices: []kernel.InterruptChoice{
-				{ID: "study_circle", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_study", nil)},
-				{ID: "commissary_budget", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_budget", nil)},
-				{ID: "shell_blueprints", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_shell", nil)},
-			},
+		enqueuePrisonContact(42, "white_collar_inmate", "modern.story.prison_inmate_wc.title", "modern.story.prison_inmate_wc.body", []kernel.InterruptChoice{
+			{ID: "study_circle", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_study", nil)},
+			{ID: "commissary_budget", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_budget", nil)},
+			{ID: "shell_blueprints", Label: kernel.NewTextRef("modern.story.prison_inmate_wc.choice_shell", nil)},
 		})
 	case modern.StoryletInmateSyndicateLt:
-		npc := spawnPrisonContactNPC(ctx, pc, cc.ISO3, rng, 36, "syndicate_lt")
-		pc.PrisonNetCooldowns[chosen] = ws.Clock.Tick + 24
-		ws.EnqueueInterrupt(kernel.PendingInterrupt{
-			ID:         fmt.Sprintf("intr_%s_%d", chosen, ws.Clock.Tick),
-			StoryletID: chosen,
-			Tick:       ws.Clock.Tick,
-			PhaseOrder: int(kernel.PhaseEvents),
-			EventSeq:   ws.NextEventSeq(),
-			TargetID:   npc.ID,
-			Title:      kernel.NewTextRef("modern.story.prison_inmate_lt.title", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Body:       kernel.NewTextRef("modern.story.prison_inmate_lt.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(npc.ID)}),
-			Choices: []kernel.InterruptChoice{
-				{ID: "keep_distance", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_distance", nil)},
-				{ID: "block_solidarity", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_solidarity", nil)},
-				{ID: "syndicate_sponsor", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_sponsor", nil)},
-			},
+		enqueuePrisonContact(36, "syndicate_lt", "modern.story.prison_inmate_lt.title", "modern.story.prison_inmate_lt.body", []kernel.InterruptChoice{
+			{ID: "keep_distance", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_distance", nil)},
+			{ID: "block_solidarity", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_solidarity", nil)},
+			{ID: "syndicate_sponsor", Label: kernel.NewTextRef("modern.story.prison_inmate_lt.choice_sponsor", nil)},
 		})
 	case modern.StoryletPrisonYardConflict:
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{

@@ -89,65 +89,60 @@ func ProbateRateBps(preset string) int64 {
 	}
 }
 
-var forcedHeirshipByISO3 = map[string]string{
-	// common_law_free (44 sovereigns)
-	"USA": HeirshipCommonLawFree, "GBR": HeirshipCommonLawFree, "CAN": HeirshipCommonLawFree, "AUS": HeirshipCommonLawFree,
-	"NZL": HeirshipCommonLawFree, "SGP": HeirshipCommonLawFree, "HKG": HeirshipCommonLawFree, "IRL": HeirshipCommonLawFree,
-	"ISR": HeirshipCommonLawFree, "CYP": HeirshipCommonLawFree, "ZAF": HeirshipCommonLawFree, "NGA": HeirshipCommonLawFree,
-	"KEN": HeirshipCommonLawFree, "GHA": HeirshipCommonLawFree, "UGA": HeirshipCommonLawFree, "TZA": HeirshipCommonLawFree,
-	"ZMB": HeirshipCommonLawFree, "ZWE": HeirshipCommonLawFree, "BWA": HeirshipCommonLawFree, "NAM": HeirshipCommonLawFree,
-	"MWI": HeirshipCommonLawFree, "SLE": HeirshipCommonLawFree, "LBR": HeirshipCommonLawFree, "GMB": HeirshipCommonLawFree,
-	"JAM": HeirshipCommonLawFree, "TTO": HeirshipCommonLawFree, "BHS": HeirshipCommonLawFree, "BRB": HeirshipCommonLawFree,
-	"BLZ": HeirshipCommonLawFree, "GUY": HeirshipCommonLawFree, "LCA": HeirshipCommonLawFree, "GRD": HeirshipCommonLawFree,
-	"ATG": HeirshipCommonLawFree, "VCT": HeirshipCommonLawFree, "DMA": HeirshipCommonLawFree, "KNA": HeirshipCommonLawFree,
-	"FJI": HeirshipCommonLawFree, "PNG": HeirshipCommonLawFree, "SLB": HeirshipCommonLawFree, "VUT": HeirshipCommonLawFree,
-	"WSM": HeirshipCommonLawFree, "TON": HeirshipCommonLawFree, "IND": HeirshipCommonLawFree, "MYS": HeirshipCommonLawFree,
-
-	// cis_dependent_reserve (12 sovereigns)
-	"RUS": HeirshipCISDependentReserve, "UKR": HeirshipCISDependentReserve, "BLR": HeirshipCISDependentReserve,
-	"KAZ": HeirshipCISDependentReserve, "UZB": HeirshipCISDependentReserve, "GEO": HeirshipCISDependentReserve,
-	"ARM": HeirshipCISDependentReserve, "AZE": HeirshipCISDependentReserve, "MDA": HeirshipCISDependentReserve,
-	"KGZ": HeirshipCISDependentReserve, "TJK": HeirshipCISDependentReserve, "TKM": HeirshipCISDependentReserve,
-
-	// islamic_faraid (27 sovereigns)
-	"SAU": HeirshipIslamicFaraid, "ARE": HeirshipIslamicFaraid, "QAT": HeirshipIslamicFaraid, "KWT": HeirshipIslamicFaraid,
-	"OMN": HeirshipIslamicFaraid, "BHR": HeirshipIslamicFaraid, "EGY": HeirshipIslamicFaraid, "MAR": HeirshipIslamicFaraid,
-	"DZA": HeirshipIslamicFaraid, "TUN": HeirshipIslamicFaraid, "LBY": HeirshipIslamicFaraid, "JOR": HeirshipIslamicFaraid,
-	"LBN": HeirshipIslamicFaraid, "IRQ": HeirshipIslamicFaraid, "IRN": HeirshipIslamicFaraid, "SYR": HeirshipIslamicFaraid,
-	"YEM": HeirshipIslamicFaraid, "SDN": HeirshipIslamicFaraid, "MRT": HeirshipIslamicFaraid, "PSE": HeirshipIslamicFaraid,
-	"PAK": HeirshipIslamicFaraid, "BGD": HeirshipIslamicFaraid, "IDN": HeirshipIslamicFaraid, "BRN": HeirshipIslamicFaraid,
-	"AFG": HeirshipIslamicFaraid, "MDV": HeirshipIslamicFaraid, "SOM": HeirshipIslamicFaraid,
-
-	// civil_law_forced (103 sovereigns)
-	"DEU": HeirshipCivilLawForced, "FRA": HeirshipCivilLawForced, "ITA": HeirshipCivilLawForced, "ESP": HeirshipCivilLawForced,
-	"PRT": HeirshipCivilLawForced, "NLD": HeirshipCivilLawForced, "BEL": HeirshipCivilLawForced, "LUX": HeirshipCivilLawForced,
-	"AUT": HeirshipCivilLawForced, "CHE": HeirshipCivilLawForced, "SWE": HeirshipCivilLawForced, "NOR": HeirshipCivilLawForced,
-	"DNK": HeirshipCivilLawForced, "FIN": HeirshipCivilLawForced, "ISL": HeirshipCivilLawForced, "POL": HeirshipCivilLawForced,
-	"CZE": HeirshipCivilLawForced, "SVK": HeirshipCivilLawForced, "HUN": HeirshipCivilLawForced, "ROU": HeirshipCivilLawForced,
-	"BGR": HeirshipCivilLawForced, "GRC": HeirshipCivilLawForced, "HRV": HeirshipCivilLawForced, "SVN": HeirshipCivilLawForced,
-	"EST": HeirshipCivilLawForced, "LVA": HeirshipCivilLawForced, "LTU": HeirshipCivilLawForced, "SRB": HeirshipCivilLawForced,
-	"ALB": HeirshipCivilLawForced, "MNE": HeirshipCivilLawForced, "BIH": HeirshipCivilLawForced, "MKD": HeirshipCivilLawForced,
-	"MLT": HeirshipCivilLawForced, "AND": HeirshipCivilLawForced, "LIE": HeirshipCivilLawForced, "MCO": HeirshipCivilLawForced,
-	"SMR": HeirshipCivilLawForced, "TUR": HeirshipCivilLawForced,
-	"JPN": HeirshipCivilLawForced, "KOR": HeirshipCivilLawForced, "TWN": HeirshipCivilLawForced, "CHN": HeirshipCivilLawForced,
-	"VNM": HeirshipCivilLawForced, "THA": HeirshipCivilLawForced, "PHL": HeirshipCivilLawForced, "KHM": HeirshipCivilLawForced,
-	"LAO": HeirshipCivilLawForced, "MAC": HeirshipCivilLawForced, "MNG": HeirshipCivilLawForced, "PRK": HeirshipCivilLawForced,
-	"TLS": HeirshipCivilLawForced, "LKA": HeirshipCivilLawForced, "NPL": HeirshipCivilLawForced, "BTN": HeirshipCivilLawForced,
-	"MMR": HeirshipCivilLawForced,
-	"BRA": HeirshipCivilLawForced, "MEX": HeirshipCivilLawForced, "ARG": HeirshipCivilLawForced, "CHL": HeirshipCivilLawForced,
-	"COL": HeirshipCivilLawForced, "PER": HeirshipCivilLawForced, "VEN": HeirshipCivilLawForced, "ECU": HeirshipCivilLawForced,
-	"BOL": HeirshipCivilLawForced, "PRY": HeirshipCivilLawForced, "URY": HeirshipCivilLawForced, "PAN": HeirshipCivilLawForced,
-	"CRI": HeirshipCivilLawForced, "GTM": HeirshipCivilLawForced, "HND": HeirshipCivilLawForced, "SLV": HeirshipCivilLawForced,
-	"NIC": HeirshipCivilLawForced, "DOM": HeirshipCivilLawForced, "CUB": HeirshipCivilLawForced, "HTI": HeirshipCivilLawForced,
-	"SUR": HeirshipCivilLawForced, "PRI": HeirshipCivilLawForced,
-	"CIV": HeirshipCivilLawForced, "CMR": HeirshipCivilLawForced, "SEN": HeirshipCivilLawForced, "RWA": HeirshipCivilLawForced,
-	"AGO": HeirshipCivilLawForced, "MOZ": HeirshipCivilLawForced, "COD": HeirshipCivilLawForced, "COG": HeirshipCivilLawForced,
-	"GAB": HeirshipCivilLawForced, "MDG": HeirshipCivilLawForced, "MLI": HeirshipCivilLawForced, "BFA": HeirshipCivilLawForced,
-	"NER": HeirshipCivilLawForced, "TCD": HeirshipCivilLawForced, "BEN": HeirshipCivilLawForced, "TGO": HeirshipCivilLawForced,
-	"GIN": HeirshipCivilLawForced, "CPV": HeirshipCivilLawForced, "BDI": HeirshipCivilLawForced, "DJI": HeirshipCivilLawForced,
-	"MUS": HeirshipCivilLawForced, "SYC": HeirshipCivilLawForced, "ETH": HeirshipCivilLawForced, "SWZ": HeirshipCivilLawForced,
-	"LSO": HeirshipCivilLawForced, "SSD": HeirshipCivilLawForced,
+func buildISOGroupMap(groups map[string][]string) map[string]string {
+	total := 0
+	for _, isos := range groups {
+		total += len(isos)
+	}
+	out := make(map[string]string, total)
+	for val, isos := range groups {
+		for _, iso := range isos {
+			out[iso] = val
+		}
+	}
+	return out
 }
+
+var forcedHeirshipByISO3 = buildISOGroupMap(map[string][]string{
+	// common_law_free (44 sovereigns)
+	HeirshipCommonLawFree: {
+		"USA", "GBR", "CAN", "AUS", "NZL", "SGP", "HKG", "IRL",
+		"ISR", "CYP", "ZAF", "NGA", "KEN", "GHA", "UGA", "TZA",
+		"ZMB", "ZWE", "BWA", "NAM", "MWI", "SLE", "LBR", "GMB",
+		"JAM", "TTO", "BHS", "BRB", "BLZ", "GUY", "LCA", "GRD",
+		"ATG", "VCT", "DMA", "KNA", "FJI", "PNG", "SLB", "VUT",
+		"WSM", "TON", "IND", "MYS",
+	},
+	// cis_dependent_reserve (12 sovereigns)
+	HeirshipCISDependentReserve: {
+		"RUS", "UKR", "BLR", "KAZ", "UZB", "GEO",
+		"ARM", "AZE", "MDA", "KGZ", "TJK", "TKM",
+	},
+	// islamic_faraid (27 sovereigns)
+	HeirshipIslamicFaraid: {
+		"SAU", "ARE", "QAT", "KWT", "OMN", "BHR", "EGY", "MAR",
+		"DZA", "TUN", "LBY", "JOR", "LBN", "IRQ", "IRN", "SYR",
+		"YEM", "SDN", "MRT", "PSE", "PAK", "BGD", "IDN", "BRN",
+		"AFG", "MDV", "SOM",
+	},
+	// civil_law_forced (103 sovereigns)
+	HeirshipCivilLawForced: {
+		"DEU", "FRA", "ITA", "ESP", "PRT", "NLD", "BEL", "LUX",
+		"AUT", "CHE", "SWE", "NOR", "DNK", "FIN", "ISL", "POL",
+		"CZE", "SVK", "HUN", "ROU", "BGR", "GRC", "HRV", "SVN",
+		"EST", "LVA", "LTU", "SRB", "ALB", "MNE", "BIH", "MKD",
+		"MLT", "AND", "LIE", "MCO", "SMR", "TUR",
+		"JPN", "KOR", "TWN", "CHN", "VNM", "THA", "PHL", "KHM",
+		"LAO", "MAC", "MNG", "PRK", "TLS", "LKA", "NPL", "BTN", "MMR",
+		"BRA", "MEX", "ARG", "CHL", "COL", "PER", "VEN", "ECU",
+		"BOL", "PRY", "URY", "PAN", "CRI", "GTM", "HND", "SLV",
+		"NIC", "DOM", "CUB", "HTI", "SUR", "PRI",
+		"CIV", "CMR", "SEN", "RWA", "AGO", "MOZ", "COD", "COG",
+		"GAB", "MDG", "MLI", "BFA", "NER", "TCD", "BEN", "TGO",
+		"GIN", "CPV", "BDI", "DJI", "MUS", "SYC", "ETH", "SWZ",
+		"LSO", "SSD",
+	},
+})
 
 // ForcedHeirshipForISO returns the base statutory succession tradition for iso3 across all 186 nations.
 func ForcedHeirshipForISO(iso3 string) (string, bool) {

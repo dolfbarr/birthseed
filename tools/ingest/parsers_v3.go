@@ -160,28 +160,7 @@ func ParseNOAAIBTrACSCSV(r io.Reader) ([]GeoHazardEvent, error) {
 		return nil, fmt.Errorf("noaa ibtracs csv missing LAT, LON, or WIND column")
 	}
 
-	var events []GeoHazardEvent
-	for {
-		rec, err := cr.Read()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, fmt.Errorf("read noaa ibtracs row: %w", err)
-		}
-		if latIdx >= len(rec) || lonIdx >= len(rec) || windIdx >= len(rec) {
-			continue
-		}
-		lat, err1 := strconv.ParseFloat(strings.TrimSpace(rec[latIdx]), 64)
-		lon, err2 := strconv.ParseFloat(strings.TrimSpace(rec[lonIdx]), 64)
-		wind, err3 := strconv.ParseFloat(strings.TrimSpace(rec[windIdx]), 64)
-		if err1 != nil || err2 != nil || err3 != nil || wind < 64.0 ||
-			lat < -90 || lat > 90 || lon < -180 || lon > 180 {
-			continue
-		}
-		events = append(events, GeoHazardEvent{Lat: lat, Lon: lon, Intensity: wind})
-	}
-	return events, nil
+	return readGeoHazardCSVRows(cr, latIdx, lonIdx, windIdx, 64.0, "read noaa ibtracs row")
 }
 
 // ApplyCityCycloneCatalog computes annualized Cat 1+ strike probability via 200 km Haversine track matching.

@@ -1,0 +1,410 @@
+/* Focused Interrupt Modal, Book of Life, Graded Chronicle & Story Group */
+
+import { state, UI_COPY, $, updateNotificationBadge } from '../state.js';
+import { esc, formatMoney, formatAge, renderSkeleton } from '../format.js';
+import { t, icon, humanizeEnum } from '../i18n_ui.js';
+import { emptyState } from '../ui_kit.js';
+import {
+  normalizeChronDomain,
+  normalizeSentiment,
+  normalizeImportance,
+} from './center_shared.js';
+import type {
+  ChronicleEntryWireDTO,
+  InterruptDTO,
+  PanelRecord,
+  PanelViewData,
+  TimelineMetaDTO,
+} from '../types/panels.js';
+
+// Focused Decision Interrupt Modal (#dlg-interrupt) with 1–9 keyboard shortcuts, Minimize/Park & Disabled Choices
+export function renderInterrupts(
+  intrs: readonly InterruptDTO[] | null | undefined,
+  onResolve: ((intrId: string, choiceId: string) => void) | null | undefined,
+  onForkHere?: ((label: string) => void) | null,
+): void {
+  const dlg = $('dlg-interrupt') as HTMLDialogElement | null;
+  const banner = $('minimized-decision-banner');
+  if (!dlg) return;
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
+  const ru = state.lang === 'ru';
+  if (!intrs || !intrs.length || (state.autopilotEnabled && state.hideDecisionCardsAuto && !state.autopilotPausedByInterrupt)) {
+    state.minimizedInterruptId = '';
+    if (banner) banner.classList.add('hidden');
+    if (dlg.open) dlg.close();
+    updateNotificationBadge();
+    return;
+  }
+  const head = intrs[0];
+  const titleTxt = (head.title && head.title.text) || humanizeEnum(head.id);
+  const cleanDate = String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+  const titleEl = $('dlg-interrupt-title');
+  if (titleEl) titleEl.textContent = titleTxt;
+  const dateEl = $('intr-date-badge');
+  if (dateEl) dateEl.textContent = cleanDate;
+  const bodyEl = $('intr-body');
+  if (bodyEl) bodyEl.textContent = (head.body && head.body.text) || '';
+  const hintEl = $('intr-hotkey-hint');
+  if (hintEl) hintEl.textContent = t('intr.hotkey_hint');
+
+  const isMinimized = Boolean(state.minimizedInterruptId && state.minimizedInterruptId === (head.id || '__active__'));
+  if (banner) {
+    if (isMinimized) {
+      banner.classList.remove('hidden');
+      const minTitle = $('min-dec-title');
+      if (minTitle) minTitle.textContent = titleTxt;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+  updateNotificationBadge();
+
+  const autoPill = $('intr-autoresume-pill');
+  if (autoPill) {
+    if (state.resumePlayAfterInterrupt) {
+      autoPill.classList.add('is-visible');
+      autoPill.removeAttribute('aria-hidden');
+      autoPill.innerHTML = `${icon('play', 'ico-xs')} ${esc(t('intr.auto_resume'))}`;
+    } else {
+      autoPill.classList.remove('is-visible');
+      autoPill.setAttribute('aria-hidden', 'true');
+      autoPill.textContent = '';
+    }
+  }
+
+  // SA-70: Explain why a decision card appeared while Autopilot is enabled (milestone guardrail / manual choice).
+  const apReasonEl = $('intr-autopilot-reason');
+  if (apReasonEl) {
+    const apOn = Boolean(state.autopilotEnabled || ov.autopilot_enabled || head.autopilot_pause_reason);
+    if (apOn) {
+      const reasonTxt = (head.autopilot_pause_reason && head.autopilot_pause_reason.text)
+        || (ru ? 'Событие требует личного решения (правила паузы на вехах в Автопилоте).' : 'Personal decision required (Autopilot milestone guardrail settings).');
+      apReasonEl.classList.remove('hidden');
+      apReasonEl.innerHTML = `<div class="kv-row"><span>${icon('bot', 'ico-xs')} <strong>${esc(ru ? 'Автопилот на паузе' : 'Autopilot Paused')}</strong></span><span class="pill pill-accent">${esc(reasonTxt)}</span></div>`;
+    } else {
+      apReasonEl.classList.add('hidden');
+      apReasonEl.innerHTML = '';
+    }
+  }
+
+  const choices = head.choices && head.choices.length
+    ? head.choices
+    : [{ id: '', label: { key: '', text: ru ? 'Продолжить' : 'Continue' } }];
+  const choicesEl = $('intr-choices');
+  if (choicesEl) {
+    choicesEl.innerHTML = choices.map((ch, idx) => {
+      const disabled = Boolean(ch.disabled);
+      const costStr = ch.cost ? `<span class="pill ${disabled ? 'warn' : ''}">${esc(formatMoney(ch.cost))}</span>` : '';
+      const lockBadge = disabled && ch.disabled_reason ? `<span class="pill pill-crit">${esc(ch.disabled_reason)}</span>` : '';
+      const keyBadge = idx < 9 ? `<kbd class="keycap">${idx + 1}</kbd>` : '';
+      return `<button class="intr-choice-btn ${disabled ? 'is-disabled' : ''}" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" data-choice-idx="${idx + 1}" ${disabled ? 'disabled aria-disabled="true"' : ''} type="button">
+        <span class="intr-choice-left">${keyBadge}<span>${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || (ru ? 'Продолжить' : 'Continue'))}</span></span>
+        <span class="footer-btn-group">${costStr}${lockBadge}</span>
+      </button>`;
+    }).join('');
+    choicesEl.querySelectorAll<HTMLButtonElement>('button[data-intr]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled || !onResolve) return;
+        onResolve(btn.dataset.intr || '', btn.dataset.choice || '');
+      });
+    });
+  }
+
+  const secEl = $('intr-secondary-actions');
+  if (secEl) {
+    secEl.innerHTML = !ov.ironman_mode
+      ? `<button id="btn-intr-fork-here" class="cmd-btn" type="button">${icon('git-branch', 'ico-xs')} ${esc(t('intr.fork_here'))}</button>`
+      : '';
+    const fb = $('btn-intr-fork-here');
+    if (fb && onForkHere) {
+      fb.addEventListener('click', () => onForkHere(`${ru ? 'Развилка' : 'What-If'}: ${titleTxt}`));
+    }
+  }
+
+  const mmEl = $('main-menu-overlay');
+  const mainMenuVisible = Boolean(state.mainMenuOpen || (mmEl && !mmEl.classList.contains('hidden')));
+  if (isMinimized || mainMenuVisible) {
+    if (dlg.open) dlg.close();
+  } else if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore if another modal is transitioning */ }
+  }
+}
+
+// 5A.1 Book of Life (UP-54): Header stat_delta strip deduplicating Age/City, .book-milestone for starred moments only, tone & bridge prose
+export function renderBook(): void {
+  const art = $('book-article');
+  if (!art) return;
+  const ru = state.lang === 'ru';
+  const copy = UI_COPY[state.lang] || UI_COPY.en;
+  const book = state.book;
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
+  const centerBadge = $('center-badge');
+  const bookFooterLeft = $('book-footer-left');
+  if (!book || !book.chapters || !book.chapters.length) {
+    if (centerBadge) centerBadge.textContent = t('story.prologue');
+    if (bookFooterLeft) bookFooterLeft.textContent = `${t('story.prologue')} · ${String(ov.city_name || 'Birthseed')}`;
+    art.innerHTML = `
+      <div class="card">
+        <div class="book-meta">${esc(ov.date || '')} · ${esc(ov.city_name || '')}${ov.country_name ? ', ' + esc(ov.country_name) : ''}</div>
+        <h1 class="book-headline">${esc(ov.full_name || 'Birthseed')}</h1>
+        <p class="book-prose">${esc(copy.noChapters)}</p>
+      </div>`;
+    return;
+  }
+  const ch = book.chapters[state.chapterIdx] || book.chapters[book.chapters.length - 1];
+  if (centerBadge) centerBadge.textContent = `${ru ? 'Глава' : 'Ch.'} ${ch.number}`;
+  if (bookFooterLeft) {
+    const evCount = Number(book.total_events || 0);
+    const chLabel = ru
+      ? `Глава ${state.chapterIdx + 1} из ${book.chapters.length}`
+      : `Chapter ${state.chapterIdx + 1} of ${book.chapters.length}`;
+    if (evCount > 0) {
+      const mod10 = evCount % 10;
+      const mod100 = evCount % 100;
+      const ruUnit = (mod10 === 1 && mod100 !== 11) ? 'веха' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'вехи' : 'вех');
+      const unit = ru ? ruUnit : (evCount === 1 ? 'milestone' : 'milestones');
+      bookFooterLeft.textContent = `${chLabel} · ${evCount} ${unit}`;
+    } else {
+      bookFooterLeft.textContent = chLabel;
+    }
+  }
+
+  const rawHighlights = (Array.isArray(ch.highlights) ? ch.highlights : []) as (PanelRecord & { label?: string; value?: string; kind?: string })[];
+  const dupMetaRe = /^(age|city|location|возраст|город|место)$/i;
+  const statDeltas: typeof rawHighlights = [];
+  const milestones: typeof rawHighlights = [];
+  rawHighlights.forEach((hl) => {
+    const lbl = String(hl.label || '').trim();
+    const kind = String(hl.kind || '').toLowerCase();
+    if (dupMetaRe.test(lbl)) return; // Deduplicate Age/City already rendered in .book-meta
+    if (kind === 'milestone' || hl.starred || hl.pinned) {
+      milestones.push(hl);
+    } else if (kind === 'stat_delta' || kind === 'metric' || !kind) {
+      statDeltas.push(hl);
+    } else {
+      milestones.push(hl);
+    }
+  });
+
+  const statsStripHTML = statDeltas.length ? `
+    <div class="book-stats-strip">
+      ${statDeltas.map((st) => `
+        <div class="book-stat-chip">
+          <span class="book-stat-lbl">${esc(st.label)}</span>
+          <span class="book-stat-val num">${esc(st.value)}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const paras = (ch.paragraphs || []).map((p) => {
+    const cls = ['book-prose'];
+    if (p.tone === 'good' || p.tone === 'positive') cls.push('book-prose-good');
+    else if (p.tone === 'bad' || p.tone === 'negative') cls.push('book-prose-bad');
+    else if (p.tone === 'note') cls.push('book-prose-note');
+    if (p.is_bridge) cls.push('book-prose-bridge');
+    return `<p class="${cls.join(' ')}">${esc(p.text)}</p>`;
+  }).join('');
+
+  const milestoneHTML = milestones.length ? `
+    <div class="book-milestones-wrap">
+      ${milestones.map((hl) => `<div class="book-milestone">${icon('star-filled', 'ico-xs')} <span><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</span></div>`).join('')}
+    </div>` : '';
+
+  art.innerHTML = `
+    <div class="book-meta">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
+    <h1 class="book-headline">${esc(ch.title || (ru ? 'Глава' : 'Chapter'))}</h1>
+    ${statsStripHTML}
+    ${paras || `<p class="book-prose">${esc(copy.noChapters)}</p>`}
+    ${milestoneHTML}`;
+}
+
+// 5A.1 Graded Chronicle (UP-55 / UP-56 / UP-58): Exact 12-cell Sentiment × Importance CSS Matrix, 9 canonical Domains, yearly milestone pins, no bottom sentinel copy
+export function renderChronicle(entries: readonly (ChronicleEntryWireDTO & PanelRecord)[] | null | undefined): void {
+  const el = $('chronicle-list');
+  if (!el) return;
+  const ru = state.lang === 'ru';
+  const cat = state.chronFilter || 'all';
+  const query = String(state.chronSearch || '').trim().toLowerCase();
+  const milestonesOnly = Boolean(state.chronMilestonesOnly);
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
+
+  const starredSet = new Set<number>(state.bookmarkedSeqs || []);
+  if (Array.isArray(ov.starred_chronicle_seqs)) {
+    ov.starred_chronicle_seqs.forEach((s) => starredSet.add(Number(s)));
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-chron-cat]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.chronCat === cat);
+  });
+  const msBtn = $('btn-chron-milestones');
+  if (msBtn) msBtn.classList.toggle('active-toggle', milestonesOnly);
+
+  const otdStrip = $('on-this-day-strip');
+  const otdView = state.domainViews.on_this_day as PanelViewData | undefined;
+  const otdItems = ((otdView && otdView.items) || []) as PanelRecord[];
+  if (otdStrip) {
+    if (otdItems.length) {
+      otdStrip.classList.remove('hidden');
+      otdStrip.innerHTML = `<div class="section-title">${esc(ru ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
+        otdItems.map((it) => {
+          const cleanOtdDate = String(it.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+          return `<div class="small-note"><strong>${esc(formatAge(it.years_ago as number | string | null | undefined, state.lang))} · ${esc(cleanOtdDate)}:</strong> ${esc(it.text)}</div>`;
+        }).join('');
+    } else {
+      otdStrip.classList.add('hidden');
+    }
+  }
+
+  const list = (entries || []).filter((c) => {
+    const dom = normalizeChronDomain(c);
+    if (cat !== 'all' && dom !== cat) return false;
+    const imp = normalizeImportance(c.importance);
+    if (milestonesOnly && !starredSet.has(Number(c.seq)) && imp !== 'milestone') return false;
+    if (query && !String(c.text || '').toLowerCase().includes(query) && !String(c.date || '').toLowerCase().includes(query)) return false;
+    return true;
+  });
+
+  const rawNotes = state.domainViews.player_notes as unknown;
+  const playerNotes = (Array.isArray(rawNotes) ? (rawNotes as PanelRecord[]) : []).filter((n) => {
+    if (!n || !n.text) return false;
+    if (cat !== 'all' && cat !== 'life') return false;
+    if (milestonesOnly) return false;
+    if (query && !String(n.text).toLowerCase().includes(query)) return false;
+    return true;
+  });
+
+  if (!list.length && !playerNotes.length) {
+    el.innerHTML = emptyState({
+      iconId: 'i-book',
+      title: milestonesOnly
+        ? (ru ? 'Закладок и вех пока нет' : 'No Milestones or Bookmarks Yet')
+        : (ru ? 'Хроника пока пуста' : 'Chronicle Empty'),
+      description: milestonesOnly
+        ? (ru ? 'Отмечайте важные события звёздочкой, чтобы быстро возвращаться к ним.' : 'Star important events to build your milestone timeline.')
+        : t('story.no_chapters'),
+    });
+    return;
+  }
+  if (entries && entries.length) state.chronicleBefore = entries[0].seq || 0;
+
+  // Count milestone beats per year so yearly dividers highlight milestone beats cleanly (UP-58)
+  const ordered = list.slice().reverse();
+  const yearMilestones = new Map<string, number>();
+  ordered.forEach((c) => {
+    const cleanDate = String(c.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const yrMatch = cleanDate.match(/\d{4}/);
+    const yr = yrMatch ? yrMatch[0] : '';
+    if (yr && (normalizeImportance(c.importance) === 'milestone' || starredSet.has(Number(c.seq)))) {
+      yearMilestones.set(yr, (yearMilestones.get(yr) || 0) + 1);
+    }
+  });
+
+  let lastYear = '';
+  const rowsHTML: string[] = [];
+  if (playerNotes.length) {
+    playerNotes.slice().reverse().forEach((n) => {
+      rowsHTML.push(`
+        <article class="chron-row chron-row-note chron-sent-neutral chron-imp-notable">
+          <div class="chron-card-body">
+            <div class="chron-meta-line"><span class="chron-date">${esc(ru ? `Мес. ${Number(n.tick ?? 0)}` : `M${Number(n.tick ?? 0)}`)}</span><span class="chron-sep">·</span><span class="accent bold">${esc(ru ? 'Личная заметка' : 'Personal Note')}</span></div>
+            <div class="chron-headline">${esc(n.text)}</div>
+          </div>
+        </article>`);
+    });
+  }
+  ordered.forEach((c) => {
+    const cleanDate = String(c.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const yrMatch = cleanDate.match(/\d{4}/);
+    const yr = yrMatch ? yrMatch[0] : '';
+    if (yr && yr !== lastYear) {
+      lastYear = yr;
+      const msCnt = yearMilestones.get(yr) || 0;
+      const msBadge = msCnt > 0
+        ? `<span class="pill pill-accent chron-year-ms-badge">${icon('star-filled', 'ico-xs')} ${msCnt} ${esc(ru ? 'вех.' : (msCnt === 1 ? 'milestone' : 'milestones'))}</span>`
+        : '';
+      rowsHTML.push(`<div class="chron-year-divider"><span class="chron-year-pill">${esc(yr)}</span>${msBadge}<span class="chron-year-line"></span></div>`);
+    }
+    const isStarred = starredSet.has(Number(c.seq));
+    const dom = normalizeChronDomain(c);
+    const sent = normalizeSentiment(c.sentiment);
+    const imp = normalizeImportance(c.importance);
+    const domLbl = t(`story.filter_${dom}`, humanizeEnum(dom));
+    const sentIcon = imp === 'milestone'
+      ? (sent === 'negative' ? 'alert' : 'star-filled')
+      : (sent === 'warning' || sent === 'negative' ? 'alert' : '');
+    rowsHTML.push(`
+      <article class="chron-row chron-sent-${sent} chron-imp-${imp}" data-domain="${esc(dom)}">
+        <div class="chron-card-body">
+          <div class="chron-meta-line">
+            <span class="chron-date">${esc(cleanDate)}</span>
+            <span class="chron-sep">·</span>
+            <span class="chron-cat-lbl">${esc(domLbl)}</span>
+            ${imp === 'milestone' ? `<span class="pill pill-accent">${icon(sentIcon || 'star-filled', 'ico-xs')} ${esc(ru ? 'Веха' : 'Milestone')}</span>` : ''}
+            ${c.world_news ? `<span class="pill">${esc(ru ? 'Мир' : 'World')}</span>` : ''}
+          </div>
+          <div class="chron-headline">${esc(c.text)}</div>
+          ${c.cause ? `<div class="chron-cause">${esc(c.cause)}</div>` : ''}
+        </div>
+        <button class="chron-star-btn ${isStarred ? 'starred' : ''}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', 'ico-xs')}</button>
+      </article>`);
+  });
+  el.innerHTML = rowsHTML.join('');
+
+  const sentinel = $('chron-scroll-sentinel');
+  if (sentinel) {
+    if (state.chronLoadingMore) sentinel.innerHTML = renderSkeleton('cards');
+    else sentinel.textContent = '';
+  }
+}
+
+export function renderStoryGroup(
+  _timelines: readonly TimelineMetaDTO[] | null | undefined,
+  worldNews: PanelViewData | null | undefined,
+): void {
+  const ru = state.lang === 'ru';
+  const sub = state.storySub === 'dag' ? 'book' : (state.storySub || 'book');
+  document.querySelectorAll<HTMLElement>('[data-story-sub]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.storySub === sub);
+  });
+  ['book', 'chronicle', 'news'].forEach((k) => {
+    const el = $(`story-sub-${k}`);
+    if (el) el.classList.toggle('hidden', k !== sub);
+  });
+  if (sub === 'book') renderBook();
+  else if (sub === 'chronicle') {
+    const entries = ((state.bundle && state.bundle.chronicle) || []) as (ChronicleEntryWireDTO & PanelRecord)[];
+    renderChronicle(entries);
+  } else if (sub === 'news') {
+    const nwEl = $('world-news-list');
+    if (nwEl) {
+      const items = ((worldNews && worldNews.items) || []) as PanelRecord[];
+      const ruDomainLabels: Record<string, string> = {
+        world: 'Мир', macro: 'Макро', economy: 'Экономика', geopolitics: 'Геополитика',
+        policy: 'Политика', climate: 'Климат', tech: 'Технологии', market: 'Рынки',
+        markets: 'Рынки', health: 'Здоровье', society: 'Общество', finance: 'Финансы',
+        career: 'Карьера', family: 'Семья', education: 'Образование', civic: 'Общество',
+      };
+      nwEl.innerHTML = items.map((n) => {
+        const cleanDate = String(n.date || '').replace(/\s*\([^)]*\)/g, '').trim();
+        const sent = normalizeSentiment(n.sentiment);
+        const imp = normalizeImportance(n.importance || 'notable');
+        const domKey = String(n.domain || n.category || 'world');
+        return `
+        <article class="chron-row chron-sent-${sent} chron-imp-${imp}">
+          <div class="chron-card-body">
+            <div class="chron-meta-line">
+              <span class="chron-date">${esc(cleanDate)}</span>
+              <span class="chron-sep">·</span>
+              <span class="chron-cat-lbl">${esc(t(`story.filter_${domKey}`, ru ? (ruDomainLabels[domKey.toLowerCase()] || humanizeEnum(domKey)) : humanizeEnum(domKey)))}</span>
+              ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
+            </div>
+            <div class="chron-headline">${esc(n.text)}</div>
+          </div>
+        </article>`;
+      }).join('') || emptyState({
+        iconId: 'i-globe',
+        title: ru ? 'Мировых заголовков пока нет' : 'No Global Headlines Yet',
+        description: ru ? 'Крупные события мира появятся здесь по мере развития истории.' : 'Major world events will appear here as history unfolds.',
+      });
+    }
+  }
+}

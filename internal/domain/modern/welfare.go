@@ -102,80 +102,42 @@ func WelfarePolicyFor(tier string) WelfarePolicy {
 	}
 }
 
-var countryWelfareTierMap = map[string]string{
+var countryWelfareTierMap = buildISOGroupMap(map[string][]string{
 	// 21 Strong Nordic / Continental EU & European Microstates
-	"DNK": WelfareStrongNordicEU, "SWE": WelfareStrongNordicEU, "NOR": WelfareStrongNordicEU,
-	"FIN": WelfareStrongNordicEU, "ISL": WelfareStrongNordicEU, "DEU": WelfareStrongNordicEU,
-	"FRA": WelfareStrongNordicEU, "NLD": WelfareStrongNordicEU, "BEL": WelfareStrongNordicEU,
-	"LUX": WelfareStrongNordicEU, "AUT": WelfareStrongNordicEU, "CHE": WelfareStrongNordicEU,
-	"ESP": WelfareStrongNordicEU, "ITA": WelfareStrongNordicEU, "PRT": WelfareStrongNordicEU,
-	"SVN": WelfareStrongNordicEU, "IRL": WelfareStrongNordicEU, "LIE": WelfareStrongNordicEU,
-	"MCO": WelfareStrongNordicEU, "SMR": WelfareStrongNordicEU, "AND": WelfareStrongNordicEU,
-
+	WelfareStrongNordicEU: {
+		"DNK", "SWE", "NOR", "FIN", "ISL", "DEU", "FRA", "NLD", "BEL", "LUX",
+		"AUT", "CHE", "ESP", "ITA", "PRT", "SVN", "IRL", "LIE", "MCO", "SMR", "AND",
+	},
 	// 23 Moderate OECD & Upper-Income Insurance
-	"USA": WelfareModerateOECD, "GBR": WelfareModerateOECD, "CAN": WelfareModerateOECD,
-	"AUS": WelfareModerateOECD, "NZL": WelfareModerateOECD, "JPN": WelfareModerateOECD,
-	"KOR": WelfareModerateOECD, "ISR": WelfareModerateOECD, "CZE": WelfareModerateOECD,
-	"POL": WelfareModerateOECD, "EST": WelfareModerateOECD, "LVA": WelfareModerateOECD,
-	"LTU": WelfareModerateOECD, "SVK": WelfareModerateOECD, "HUN": WelfareModerateOECD,
-	"HRV": WelfareModerateOECD, "GRC": WelfareModerateOECD, "CYP": WelfareModerateOECD,
-	"MLT": WelfareModerateOECD, "TWN": WelfareModerateOECD, "URY": WelfareModerateOECD,
-	"CHL": WelfareModerateOECD, "CRI": WelfareModerateOECD,
-
+	WelfareModerateOECD: {
+		"USA", "GBR", "CAN", "AUS", "NZL", "JPN", "KOR", "ISR", "CZE", "POL",
+		"EST", "LVA", "LTU", "SVK", "HUN", "HRV", "GRC", "CYP", "MLT", "TWN",
+		"URY", "CHL", "CRI",
+	},
 	// 11 Provident City-States & Resource Micro-Monarchies
-	"SGP": WelfareProvidentCityState, "HKG": WelfareProvidentCityState, "MAC": WelfareProvidentCityState,
-	"ARE": WelfareProvidentCityState, "QAT": WelfareProvidentCityState, "KWT": WelfareProvidentCityState,
-	"SAU": WelfareProvidentCityState, "BHR": WelfareProvidentCityState, "OMN": WelfareProvidentCityState,
-	"BRN": WelfareProvidentCityState, "BHS": WelfareProvidentCityState,
-
+	WelfareProvidentCityState: {
+		"SGP", "HKG", "MAC", "ARE", "QAT", "KWT", "SAU", "BHR", "OMN", "BRN", "BHS",
+	},
 	// Emerging Contributory (OECD SOCX / ILO WSPR / World Bank ASPIRE)
-	"TUR": WelfareEmergingContributory, "RUS": WelfareEmergingContributory, "CHN": WelfareEmergingContributory,
-	"IND": WelfareEmergingContributory, "BRA": WelfareEmergingContributory, "MEX": WelfareEmergingContributory,
-	"ARG": WelfareEmergingContributory, "COL": WelfareEmergingContributory, "PER": WelfareEmergingContributory,
-	"ZAF": WelfareEmergingContributory, "MYS": WelfareEmergingContributory, "THA": WelfareEmergingContributory,
-	"IDN": WelfareEmergingContributory, "VNM": WelfareEmergingContributory, "PHL": WelfareEmergingContributory,
-	"ROU": WelfareEmergingContributory, "BGR": WelfareEmergingContributory, "SRB": WelfareEmergingContributory,
-	"UKR": WelfareEmergingContributory, "BLR": WelfareEmergingContributory, "KAZ": WelfareEmergingContributory,
-	"UZB": WelfareEmergingContributory, "GEO": WelfareEmergingContributory, "ARM": WelfareEmergingContributory,
-	"AZE": WelfareEmergingContributory, "EGY": WelfareEmergingContributory, "MAR": WelfareEmergingContributory,
-	"TUN": WelfareEmergingContributory, "DZA": WelfareEmergingContributory, "JOR": WelfareEmergingContributory,
-	"IRN": WelfareEmergingContributory, "PAN": WelfareEmergingContributory, "DOM": WelfareEmergingContributory,
-	"ECU": WelfareEmergingContributory, "PRY": WelfareEmergingContributory, "BOL": WelfareEmergingContributory,
-	"BWA": WelfareEmergingContributory, "NAM": WelfareEmergingContributory, "MUS": WelfareEmergingContributory,
-	"SYC": WelfareEmergingContributory, "ALB": WelfareEmergingContributory, "MKD": WelfareEmergingContributory,
-	"BIH": WelfareEmergingContributory, "MNE": WelfareEmergingContributory, "MDA": WelfareEmergingContributory,
-	"LKA": WelfareEmergingContributory, "MNG": WelfareEmergingContributory, "JAM": WelfareEmergingContributory,
-	"TTO": WelfareEmergingContributory, "BRB": WelfareEmergingContributory, "FJI": WelfareEmergingContributory,
-	"CPV": WelfareEmergingContributory, "GAB": WelfareEmergingContributory, "LBN": WelfareEmergingContributory,
-	"IRQ": WelfareEmergingContributory, "LBY": WelfareEmergingContributory, "CUB": WelfareEmergingContributory,
-	"ATG": WelfareEmergingContributory, "BLZ": WelfareEmergingContributory, "BTN": WelfareEmergingContributory,
-	"DMA": WelfareEmergingContributory, "GRD": WelfareEmergingContributory, "GUY": WelfareEmergingContributory,
-	"KNA": WelfareEmergingContributory, "LCA": WelfareEmergingContributory, "MDV": WelfareEmergingContributory,
-	"PRI": WelfareEmergingContributory, "SUR": WelfareEmergingContributory, "SWZ": WelfareEmergingContributory,
-	"TON": WelfareEmergingContributory, "VCT": WelfareEmergingContributory,
-
+	WelfareEmergingContributory: {
+		"TUR", "RUS", "CHN", "IND", "BRA", "MEX", "ARG", "COL", "PER", "ZAF",
+		"MYS", "THA", "IDN", "VNM", "PHL", "ROU", "BGR", "SRB", "UKR", "BLR",
+		"KAZ", "UZB", "GEO", "ARM", "AZE", "EGY", "MAR", "TUN", "DZA", "JOR",
+		"IRN", "PAN", "DOM", "ECU", "PRY", "BOL", "BWA", "NAM", "MUS", "SYC",
+		"ALB", "MKD", "BIH", "MNE", "MDA", "LKA", "MNG", "JAM", "TTO", "BRB",
+		"FJI", "CPV", "GAB", "LBN", "IRQ", "LBY", "CUB", "ATG", "BLZ", "BTN",
+		"DMA", "GRD", "GUY", "KNA", "LCA", "MDV", "PRI", "SUR", "SWZ", "TON", "VCT",
+	},
 	// Minimal / Informal Safety Nets
-	"NGA": WelfareMinimalInformal, "KEN": WelfareMinimalInformal, "ETH": WelfareMinimalInformal,
-	"GHA": WelfareMinimalInformal, "PAK": WelfareMinimalInformal, "BGD": WelfareMinimalInformal,
-	"NPL": WelfareMinimalInformal, "MMR": WelfareMinimalInformal, "KHM": WelfareMinimalInformal,
-	"LAO": WelfareMinimalInformal, "AFG": WelfareMinimalInformal, "YEM": WelfareMinimalInformal,
-	"SDN": WelfareMinimalInformal, "SYR": WelfareMinimalInformal, "HTI": WelfareMinimalInformal,
-	"GTM": WelfareMinimalInformal, "HND": WelfareMinimalInformal, "SLV": WelfareMinimalInformal,
-	"NIC": WelfareMinimalInformal, "VEN": WelfareMinimalInformal, "PNG": WelfareMinimalInformal,
-	"COD": WelfareMinimalInformal, "TZA": WelfareMinimalInformal, "UGA": WelfareMinimalInformal,
-	"MOZ": WelfareMinimalInformal, "MDG": WelfareMinimalInformal, "MWI": WelfareMinimalInformal,
-	"MLI": WelfareMinimalInformal, "BFA": WelfareMinimalInformal, "NER": WelfareMinimalInformal,
-	"TCD": WelfareMinimalInformal, "SOM": WelfareMinimalInformal, "SSD": WelfareMinimalInformal,
-	"ZMB": WelfareMinimalInformal, "ZWE": WelfareMinimalInformal, "CMR": WelfareMinimalInformal,
-	"SEN": WelfareMinimalInformal, "CIV": WelfareMinimalInformal, "GIN": WelfareMinimalInformal,
-	"RWA": WelfareMinimalInformal, "BDI": WelfareMinimalInformal, "TGO": WelfareMinimalInformal,
-	"BEN": WelfareMinimalInformal, "SLE": WelfareMinimalInformal, "LBR": WelfareMinimalInformal,
-	"COG": WelfareMinimalInformal, "AGO": WelfareMinimalInformal, "MRT": WelfareMinimalInformal,
-	"DJI": WelfareMinimalInformal, "GMB": WelfareMinimalInformal, "LSO": WelfareMinimalInformal,
-	"PSE": WelfareMinimalInformal, "SLB": WelfareMinimalInformal, "VUT": WelfareMinimalInformal,
-	"WSM": WelfareMinimalInformal, "KGZ": WelfareMinimalInformal, "TJK": WelfareMinimalInformal,
-	"TKM": WelfareMinimalInformal, "PRK": WelfareMinimalInformal, "TLS": WelfareMinimalInformal,
-}
+	WelfareMinimalInformal: {
+		"NGA", "KEN", "ETH", "GHA", "PAK", "BGD", "NPL", "MMR", "KHM", "LAO",
+		"AFG", "YEM", "SDN", "SYR", "HTI", "GTM", "HND", "SLV", "NIC", "VEN",
+		"PNG", "COD", "TZA", "UGA", "MOZ", "MDG", "MWI", "MLI", "BFA", "NER",
+		"TCD", "SOM", "SSD", "ZMB", "ZWE", "CMR", "SEN", "CIV", "GIN", "RWA",
+		"BDI", "TGO", "BEN", "SLE", "LBR", "COG", "AGO", "MRT", "DJI", "GMB",
+		"LSO", "PSE", "SLB", "VUT", "WSM", "KGZ", "TJK", "TKM", "PRK", "TLS",
+	},
+})
 
 // IsValidWelfareTier reports whether tier is one of the 5 canonical welfare tiers.
 func IsValidWelfareTier(tier string) bool {
