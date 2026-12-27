@@ -121,7 +121,7 @@ func (m *Model) RenderFamilyOfficeModal(w, h int) string {
 	}
 
 	bodyH := maxInt(fm.MaxBodyH-4, 6)
-	bodyRendered, _, _, actOff := RenderScrollablePane(ScrollablePane{
+	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "fo_body",
 		Width:    innerW,
 		Height:   bodyH,
@@ -133,6 +133,7 @@ func (m *Model) RenderFamilyOfficeModal(w, h int) string {
 
 	footer := m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII))
 	content := strings.Join([]string{hdr, rule, bodyRendered, rule, footer}, "\n")
-	placed, _, _, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
+	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
+	m.registerPaneRect("fo_body", startX, startY+2, minInt(startX+innerW-1, w-1), minInt(startY+2+bodyH-1, h-1), maxOff)
 	return m.Theme.ClampFrame(placed, w, h)
 }

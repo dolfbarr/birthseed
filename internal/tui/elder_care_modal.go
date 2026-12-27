@@ -190,7 +190,7 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 	}
 
 	bodyH := maxInt(fm.MaxBodyH-5, 6)
-	bodyRendered, _, _, actOff := RenderScrollablePane(ScrollablePane{
+	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "elder_care_body",
 		Width:    innerW,
 		Height:   bodyH,
@@ -206,7 +206,8 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 	), innerW, m.Theme.ASCII))
 
 	content := strings.Join([]string{hdr, tabBar, rule, bodyRendered, rule, footer}, "\n")
-	placed, _, _, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
+	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
+	m.registerPaneRect("elder_care_body", startX, startY+3, minInt(startX+innerW-1, width-1), minInt(startY+3+bodyH-1, height-1), maxOff)
 	return m.Theme.ClampFrame(placed, width, height)
 }
 

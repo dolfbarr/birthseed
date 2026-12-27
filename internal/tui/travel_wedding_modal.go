@@ -305,11 +305,7 @@ func (m *Model) RenderWeddingModal(width, height int) string {
 	reqOff := m.paneOffset("wedding_modal_body")
 	if m.WeddingCursor >= 0 && m.WeddingCursor < len(rowLines) {
 		rl := rowLines[m.WeddingCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("wedding_modal_body", m.WeddingCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "wedding_modal_body",
@@ -637,11 +633,7 @@ func (m *Model) RenderTravelModal(width, height int) string {
 	reqOff := m.paneOffset("travel_modal_body")
 	if m.TravelCursor >= 0 && m.TravelCursor < len(rowLines) {
 		rl := rowLines[m.TravelCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("travel_modal_body", m.TravelCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "travel_modal_body",

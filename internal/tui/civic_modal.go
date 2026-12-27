@@ -637,11 +637,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 	reqOff := m.paneOffset("civic_body")
 	if m.CivicCursor >= 0 && m.CivicCursor < len(rowLines) {
 		rl := rowLines[m.CivicCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("civic_body", m.CivicTab*10000+m.CivicCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "civic_body",

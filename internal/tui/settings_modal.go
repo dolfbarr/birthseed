@@ -287,7 +287,7 @@ func (m *Model) saveSettingsToDisk() {
 	}
 	cfg := m.buildConfigSnapshot()
 	if err := config.Save(m.ConfigPath, cfg); err != nil {
-		m.SettingsNotice = pickLang(ru, "Failed to save config: ", "Ошибка сохранения: ") + err.Error()
+		m.SettingsNotice = pickLang(ru, "Failed to save config: ", "Ошибка сохранения: ") + m.formatFileIOError(err)
 		return
 	}
 	m.SettingsDirty = false

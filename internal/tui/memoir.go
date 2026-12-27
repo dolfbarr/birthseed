@@ -92,18 +92,18 @@ func (m *Model) SaveBiographyToDisk() (string, error) {
 	}
 	data, fname, err := m.client().ExportBiographyWithOptions(m.Lang, m.memoirFormat(), m.memoirVoice(), m.memoirScope())
 	if err != nil {
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": err.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatUIError(err)})
 		return "", err
 	}
 	dir := m.resolveBiographySaveDir()
 	if mkErr := os.MkdirAll(dir, 0o750); mkErr != nil {
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": mkErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(mkErr)})
 		return "", mkErr
 	}
 	dest := filepath.Join(dir, fname)
 	tmp, tmpErr := os.CreateTemp(dir, ".bio-*.tmp")
 	if tmpErr != nil {
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": tmpErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(tmpErr)})
 		return "", tmpErr
 	}
 	tmpName := tmp.Name()
@@ -111,22 +111,22 @@ func (m *Model) SaveBiographyToDisk() (string, error) {
 	if _, wErr := tmp.Write(data); wErr != nil {
 		_ = tmp.Close()
 		cleanup()
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": wErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(wErr)})
 		return "", wErr
 	}
 	if cErr := tmp.Close(); cErr != nil {
 		cleanup()
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": cErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(cErr)})
 		return "", cErr
 	}
 	if chErr := os.Chmod(tmpName, 0o600); chErr != nil {
 		cleanup()
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": chErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(chErr)})
 		return "", chErr
 	}
 	if rErr := os.Rename(tmpName, dest); rErr != nil {
 		cleanup()
-		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": rErr.Error()})
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": m.formatFileIOError(rErr)})
 		return "", rErr
 	}
 	m.StatusMsg = m.renderCatalogStr("ui.book.saved", map[string]string{"Path": dest})

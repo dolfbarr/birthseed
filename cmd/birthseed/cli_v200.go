@@ -164,7 +164,10 @@ func runPackInitCLI(args []string, out io.Writer) int {
 	langFlag := fs.String("lang", "de", "BCP-47 locale tag when --kind=locale")
 	forceFlag := fs.Bool("force", false, "overwrite non-empty target directory")
 
-	if err := fs.Parse(args); err != nil {
+	normalizedArgs := reorderFlagsFirst(args, map[string]bool{
+		"id": true, "kind": true, "dir": true, "name": true, "author": true, "lang": true,
+	})
+	if err := fs.Parse(normalizedArgs); err != nil {
 		return 2
 	}
 	packID := strings.TrimSpace(*idFlag)
@@ -175,10 +178,19 @@ func runPackInitCLI(args []string, out io.Writer) int {
 		_, _ = fmt.Fprintln(out, "error: pack ID is required (usage: birthseed pack init <pack-id> [--kind mod|locale|scenario] [--dir <path>])")
 		return 2
 	}
+	targetDir := strings.TrimSpace(*dirFlag)
+	if targetDir != "" {
+		cleanDir, pErr := sanitizeCLIPath(targetDir)
+		if pErr != nil {
+			_, _ = fmt.Fprintf(out, "error: invalid --dir path: %v\n", pErr)
+			return 2
+		}
+		targetDir = cleanDir
+	}
 	res, err := sim.ScaffoldPack(sim.PackScaffoldOptions{
 		ID:        packID,
 		Kind:      *kindFlag,
-		TargetDir: *dirFlag,
+		TargetDir: targetDir,
 		Name:      *nameFlag,
 		Author:    *authorFlag,
 		Lang:      *langFlag,

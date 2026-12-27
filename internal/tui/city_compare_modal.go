@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var defaultCompareCityPool = []string{
@@ -112,34 +113,43 @@ func (m *Model) handleCityCompareKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderCityCompareModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	innerW := clampInt(width-6, 56, 108)
+	fm := kit.ComputeModalFrame(width, height, 108, 78)
+	innerW := fm.InnerW
 
 	var view sim.CityComparisonView
 	if m.client() != nil {
 		view = m.client().QueryCityComparison(m.Lang, m.CityCompareSlots)
 	}
 
-	var lines []string
-	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.city.title"), innerW)))
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.city.hint"), innerW)))
-	lines = append(lines, m.Theme.RuleLine(innerW))
+	closeBtn := m.tr("ui.tui.close_esc")
+	hdrLine := m.Theme.JoinLeftRight(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.planner.city.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
+		m.Theme.Muted.Render(closeBtn),
+		innerW,
+	)
 
 	cols := view.Columns
 	if len(cols) > 3 {
 		cols = cols[:3]
 	}
-	if len(cols) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(pickLang(ru, "No cities available.", "Нет доступных городов.")))
-	} else {
+
+	buildBody := func(w int) []string {
+		var b []string
+		if len(cols) == 0 {
+			return []string{m.Theme.Muted.Render(ClampLine(pickLang(ru, "No cities available.", "Нет доступных городов."), w))}
+		}
 		lblW := 18
-		colW := maxInt((innerW-lblW)/len(cols), 12)
+		if w < 78 {
+			lblW = 14
+		}
+		colW := maxInt((w-lblW)/len(cols), 10)
 		fmtRow := func(label string, vals []string, st lipgloss.Style) string {
-			var b strings.Builder
-			b.WriteString(padRightCols(label, lblW))
+			var sb strings.Builder
+			sb.WriteString(padRightCols(label, lblW))
 			for _, v := range vals {
-				b.WriteString(padRightCols(v, colW))
+				sb.WriteString(padRightCols(v, colW))
 			}
-			return st.Render(ClampLine(b.String(), innerW))
+			return st.Render(ClampLine(sb.String(), w))
 		}
 		fmtUSD := func(amt kernel.Amount) string {
 			if m.client() != nil {
@@ -156,15 +166,15 @@ func (m *Model) RenderCityCompareModal(width, height int) string {
 			}
 			headers[i] = tag
 		}
-		lines = append(lines, fmtRow(pickLang(ru, "Metric", "Показатель"), headers, m.Theme.Badge))
-		lines = append(lines, m.Theme.RuleLine(innerW))
+		b = append(b, fmtRow(pickLang(ru, "Metric", "Показатель"), headers, m.Theme.Badge))
+		b = append(b, m.Theme.RuleLine(w))
 
 		addMetric := func(label string, fn func(sim.CityComparisonColumn) string, st lipgloss.Style) {
 			vals := make([]string, len(cols))
 			for i, c := range cols {
 				vals[i] = fn(c)
 			}
-			lines = append(lines, fmtRow(label, vals, st))
+			b = append(b, fmtRow(label, vals, st))
 		}
 
 		addMetric(pickLang(ru, "Est. Gross/mo", "Доход/мес."), func(c sim.CityComparisonColumn) string { return fmtUSD(c.EstActorGrossUSD) }, m.Theme.Value)
@@ -184,23 +194,54 @@ func (m *Model) RenderCityCompareModal(width, height int) string {
 			return fmt.Sprintf("%d%%/%d%%/%d%%", c.SeismicHazardPct, c.FloodHazardPct, c.WildfireHazardPct)
 		}, m.Theme.Muted)
 		addMetric(pickLang(ru, "Distance", "Дистанция"), func(c sim.CityComparisonColumn) string { return c.DistanceText }, m.Theme.Muted)
+		return b
 	}
 
-	lines = append(lines, m.Theme.RuleLine(innerW))
-	footerLineIdx := len(lines)
+	topLines := []string{
+		hdrLine,
+		m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.city.hint"), innerW)),
+		m.Theme.RuleLine(innerW),
+	}
 	footer := pickLang(ru,
 		"[2] Cycle Col 2  [3] Cycle Col 3  [X] Visa Matrix  [Tab] Min  [Esc] Close",
 		"[2] Город 2  [3] Город 3  [X] Матрица виз  [Tab] Свернуть  [Esc] Закрыть",
 	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
-	boxW := minInt(innerW+6, width)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	fy := oy + 2 + footerLineIdx
-	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+	bottomLines := []string{
+		m.Theme.RuleLine(innerW),
+		m.Theme.Muted.Render(ClampLine(footer, innerW)),
+	}
+
+	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyLines := buildBody(innerW)
+	if len(bodyLines) > maxBodyH && innerW >= 8 {
+		bodyLines = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
+	paneRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "city_compare_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Offset:   m.paneOffset("city_compare_body"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("city_compare_body", actOff)
+
+	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
+	lines = append(lines, topLines...)
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, bottomLines...)
+	footerLineIdx := len(lines) - 1
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		return mod.closeModal("city_compare")
 	})
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	m.registerPaneRect("city_compare_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
+	m.addHit(startX+maxInt(innerW-14, 0), startY+footerLineIdx, minInt(startX+innerW-1, width-1), startY+footerLineIdx, func(mod *Model) tea.Cmd {
+		return mod.closeModal("city_compare")
+	})
+	return m.Theme.ClampFrame(placed, width, height)
 }

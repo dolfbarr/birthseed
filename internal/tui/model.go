@@ -155,6 +155,7 @@ const (
 	MinimizedVisaMatrix
 	MinimizedCityCompare
 	MinimizedTaxFIRESim
+	MinimizedBusinessLevers
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -262,6 +263,14 @@ type MinimizedModal struct {
 	LifestyleCursor          int
 	StatusModalTab           int
 	StatusModalCursor        int
+	BizLeversBizID           kernel.EntityID
+	BizLeversCursor          int
+	BizLeversHeadcount       int
+	BizLeversHasGM           bool
+	BizLeversPricing         float64
+	BizLeversMarketing       float64
+	BizLeversReinvest        float64
+	BizCapitalPresetIdx      int
 }
 
 // Options configures TUI Model construction.

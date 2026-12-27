@@ -213,11 +213,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 	reqOff := m.paneOffset("bucket_list_body")
 	if m.BucketListCursor >= 0 && m.BucketListCursor < len(rowLines) {
 		rl := rowLines[m.BucketListCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("bucket_list_body", m.BucketListCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "bucket_list_body",

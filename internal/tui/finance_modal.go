@@ -411,13 +411,9 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
 	reqOff := m.paneOffset("finance_body")
-	if m.FinanceModalCursor < len(rowLines) {
+	if m.FinanceModalCursor >= 0 && m.FinanceModalCursor < len(rowLines) {
 		rl := rowLines[m.FinanceModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("finance_body", m.FinanceModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "finance_body",

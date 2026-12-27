@@ -537,11 +537,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	reqOff := m.paneOffset("mobility_modal_body")
 	if m.MobilityCursor >= 0 && m.MobilityCursor < len(rowLines) {
 		rl := rowLines[m.MobilityCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("mobility_modal_body", m.MobilitySection*10000+m.MobilityCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "mobility_modal_body",

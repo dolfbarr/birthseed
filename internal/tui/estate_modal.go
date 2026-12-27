@@ -673,13 +673,9 @@ func (m *Model) RenderEstateModal(width, height int) string {
 	}
 
 	reqOff := m.paneOffset("estate_wills_body")
-	if m.EstateModalCursor < len(rowLines) {
+	if m.EstateModalCursor >= 0 && m.EstateModalCursor < len(rowLines) {
 		rl := rowLines[m.EstateModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("estate_wills_body", m.EstateModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "estate_wills_body",

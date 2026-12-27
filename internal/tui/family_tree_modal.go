@@ -374,11 +374,7 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 	reqOff := m.paneOffset("family_tree_body")
 	if m.FamilyTreeCursor >= 0 && m.FamilyTreeCursor < len(rowLines) {
 		rl := rowLines[m.FamilyTreeCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("family_tree_body", m.FamilyTreeTab*10000+m.FamilyTreeCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "family_tree_body",

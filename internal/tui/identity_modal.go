@@ -390,13 +390,9 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	}
 
 	reqOff := m.paneOffset("identity_body")
-	if m.IdentityModalCursor < len(rowLines) {
+	if m.IdentityModalCursor >= 0 && m.IdentityModalCursor < len(rowLines) {
 		rl := rowLines[m.IdentityModalCursor]
-		if rl < reqOff {
-			reqOff = rl
-		} else if rl >= reqOff+paneH {
-			reqOff = maxInt(rl+1-paneH, 0)
-		}
+		reqOff = m.ensureCursorVisible("identity_body", m.IdentityModalCursor, rl, rl, paneH)
 	}
 	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "identity_body",

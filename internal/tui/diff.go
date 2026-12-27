@@ -267,7 +267,7 @@ func (m *Model) exportDossierFromModal() {
 	outName := fmt.Sprintf("birthseed_dossier_%d_%s.md", st.ActiveActorID, time.Now().Format("20060102_150405"))
 	outPath := filepath.Join(dir, outName)
 	if wErr := os.WriteFile(outPath, []byte(md), 0o600); wErr != nil {
-		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+wErr.Error(), ToastError)
+		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+m.formatFileIOError(wErr), ToastError)
 		return
 	}
 	m.SetToast(pickLang(ru, "Exported dossier: ", "Досье сохранено: ")+outPath, ToastSuccess)
@@ -286,7 +286,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 		errLines := []string{
 			m.Theme.PanelTitle.Render(m.tr("ui.diff.title")),
 			"",
-			m.Theme.Negative.Render(TruncateTail(err.Error(), innerW, m.Theme.ASCII)),
+			m.Theme.Negative.Render(TruncateTail(m.formatUIError(err), innerW, m.Theme.ASCII)),
 			"",
 			m.Theme.Footer.Render(m.tr("ui.diff.footer")),
 		}
@@ -459,7 +459,11 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	ru := m.Lang == "ru"
 	reviewFM := kit.ComputeModalFrame(width, height, 102, 78)
 	innerW := reviewFM.InnerW
-	maxBodyLines := maxInt(reviewFM.MaxBodyH-2, 8)
+	chromeLines := 4
+	if toast := m.effectiveToast(); !toast.IsEmpty() {
+		chromeLines++
+	}
+	maxBodyLines := maxInt(reviewFM.MaxBodyH-chromeLines, 4)
 
 	rule := m.Theme.RuleLine(innerW)
 	thinChar := "·"
@@ -488,7 +492,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	}
 	var content []string
 	if err != nil {
-		content = append(content, WrapStyledLines(err.Error(), contentW, m.Theme.Negative)...)
+		content = append(content, WrapStyledLines(m.formatUIError(err), contentW, m.Theme.Negative)...)
 	} else {
 		perMo := pickLang(ru, "/mo", "/мес.")
 		sectionHdr := func(en, r string) string {

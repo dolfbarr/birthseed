@@ -32,8 +32,7 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 			m.EndHeirCursor++
 		}
 	case "n":
-		m.archiveCurrentLifeToHallOfFame("deceased")
-		m.RestartNewLife()
+		m.startNewLifeFromEndScreen(sum)
 	case "h":
 		m.OpenHallOfFameModal()
 		return m, nil
@@ -66,6 +65,15 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 		m.continueWithSelectedHeir(sum)
 	}
 	return m, nil
+}
+
+func (m *Model) startNewLifeFromEndScreen(sum sim.LifeSummaryView) {
+	if sum.Alive {
+		m.archiveCurrentLifeToHallOfFame("retired")
+	} else {
+		m.archiveCurrentLifeToHallOfFame("deceased")
+	}
+	m.RestartNewLife()
 }
 
 func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
@@ -712,7 +720,11 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	}
 	nw := ansi.StringWidth(newBtn)
 	m.addHit(cx, btnY, cx+maxInt(nw-1, 0), btnY, func(mod *Model) tea.Cmd {
-		mod.RestartNewLife()
+		var s sim.LifeSummaryView
+		if mod.client() != nil {
+			s = mod.client().QueryLifeSummary(mod.Lang)
+		}
+		mod.startNewLifeFromEndScreen(s)
 		return nil
 	})
 	cx += nw + 2

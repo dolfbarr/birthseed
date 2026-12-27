@@ -100,6 +100,8 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "city_compare"
 	case MinimizedTaxFIRESim:
 		return "tax_fire_sim"
+	case MinimizedBusinessLevers:
+		return "business_levers"
 	default:
 		return ""
 	}
@@ -560,6 +562,30 @@ func (m *Model) MinimizeActiveModal() {
 			TitleEN: "Tax & FIRE Planner",
 			TitleRU: "Налоговый планировщик",
 		})
+	case "business_levers":
+		minID = "business_levers"
+		titleEN := m.trLang("en", "ui.tui.biz_levers.title_short")
+		if titleEN == "" {
+			titleEN = "Business Levers"
+		}
+		titleRU := m.trLang("ru", "ui.tui.biz_levers.title_short")
+		if titleRU == "" {
+			titleRU = titleEN
+		}
+		m.pushMinimized(MinimizedModal{
+			Kind:                MinimizedBusinessLevers,
+			RefID:               "business_levers",
+			TitleEN:             titleEN,
+			TitleRU:             titleRU,
+			BizLeversBizID:      m.BizLeversBizID,
+			BizLeversCursor:     m.BizLeversCursor,
+			BizLeversHeadcount:  m.BizLeversHeadcount,
+			BizLeversHasGM:      m.BizLeversHasGM,
+			BizLeversPricing:    m.BizLeversPricing,
+			BizLeversMarketing:  m.BizLeversMarketing,
+			BizLeversReinvest:   m.BizLeversReinvest,
+			BizCapitalPresetIdx: m.BizCapitalPresetIdx,
+		})
 	default:
 		return
 	}
@@ -809,5 +835,16 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.openModal("city_compare")
 	case MinimizedTaxFIRESim:
 		m.openModal("tax_fire_sim")
+	case MinimizedBusinessLevers:
+		m.BizLeversBizID = mm.BizLeversBizID
+		m.BizLeversCursor = mm.BizLeversCursor
+		m.BizLeversHeadcount = mm.BizLeversHeadcount
+		m.BizLeversHasGM = mm.BizLeversHasGM
+		m.BizLeversPricing = mm.BizLeversPricing
+		m.BizLeversMarketing = mm.BizLeversMarketing
+		m.BizLeversReinvest = mm.BizLeversReinvest
+		m.BizCapitalPresetIdx = mm.BizCapitalPresetIdx
+		m.BizLeversNotice = ""
+		m.openModal("business_levers")
 	}
 }
