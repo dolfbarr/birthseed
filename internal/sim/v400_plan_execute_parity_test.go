@@ -190,6 +190,7 @@ func TestV400PlanExecuteParityAndQASanitation(t *testing.T) {
 		// Advance to next quarter boundary and confirm zero pre-tax dividend leakage when net profit is negative.
 		actorCashBefore := ws.Ledger.Balance(actor.ID, "usd")
 		for !ws.Clock.IsQuarterBoundary(ws.Clock.Tick) || ws.Clock.Tick == 0 {
+			ws.PendingInterrupts = nil
 			if _, err := eng.StepOneTick(); err != nil {
 				t.Fatalf("StepOneTick pub dividend: %v", err)
 			}

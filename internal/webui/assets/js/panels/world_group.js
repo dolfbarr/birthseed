@@ -7,6 +7,7 @@ import {
   buildWorldMapSVG,
   bindWorldMapInteractions,
 } from '../render_viz.js';
+import { renderCapitalPanel } from '../render_capital.js';
 import {
   emptyState,
   segmentedControl,
@@ -23,6 +24,12 @@ import {
   normalizeSentiment,
   normalizeImportance,
 } from './center_shared.js';
+import {
+  openLanguageCourseModal,
+  openTripModal,
+  openRelocateCountryModal,
+  openCityCompareModal,
+} from './world_modals.js';
 
 // 5C.1 Stitch 1:1 Interactive World Atlas + Passports/Visas Strip + 4 Clean Modals (PT-32 / PT-33 / PT-63 / PT-64)
 export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions) {

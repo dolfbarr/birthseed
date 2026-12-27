@@ -1,7 +1,7 @@
 /* Career Tool Modals: Side Hustle, Creator Channel, Pro Sports, School Track & Commute */
 
 import { state, $ } from '../state.js';
-import { formatMoney, esc } from '../format.js';
+import { formatMoney, formatMonths, esc } from '../format.js';
 import { icon, humanizeEnum } from '../i18n_ui.js';
 import {
   confirmDialog,

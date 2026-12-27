@@ -22,6 +22,8 @@ import { audioEngine } from '../audio_engine.js';
 import { evaluateCoachingTip } from '../tutorial.js';
 import { updateDesktopChromeLang } from '../desktop_chrome.js';
 import { rpc } from '../rpc.js';
+import { humanizeEnum } from '../i18n_ui.js';
+import { renderPlannedQueue } from './chrome_l10n.js';
 import {
   renderInterrupts,
   openEducationEnrollModal,
@@ -48,6 +50,7 @@ import {
   openDeathDialog,
   refreshActionsHub,
   refreshActionsHubIfStale,
+  refreshLocaleCatalog,
   handleOpportunityAction,
 } from './hub_render.js';
 import {
@@ -57,7 +60,7 @@ import {
   hydrateActiveTab,
   hydrateLifeSub,
 } from './hydration.js';
-import { rerenderSaveLoadModal } from './modals_business.js';
+import { rerenderSaveLoadModal, closeMainMenu } from './modals_business.js';
 
 export async function previewSelectedCommand() {
   if (!state.selectedCmd) return;

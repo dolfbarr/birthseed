@@ -2,6 +2,7 @@
 
 import { state, $, isLightTheme } from '../state.js';
 import { formatMoney, formatReserveDeltaMinor, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from '../format.js';
+import { rpc } from '../rpc.js';
 import { t, icon, humanizeEnum, explainTypologyCode } from '../i18n_ui.js';
 import {
   buildTypologyEmblemSVG,
@@ -23,6 +24,7 @@ import {
   infoPopover,
   resolveText,
   openAmountPickerModal,
+  submitModalCommand,
 } from '../ui_kit.js';
 import {
   buildAvailabilityMap,

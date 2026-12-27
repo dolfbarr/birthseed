@@ -1,9 +1,9 @@
 /* Lifestyle Modals: Weekly Rhythm, Living Standard, Hobbies & Pets */
 
 import { $, state } from '../state.js';
-import { esc, formatMoney } from '../format.js';
+import { esc, formatMoney, formatBlocks } from '../format.js';
 import { t, icon, humanizeEnum } from '../i18n_ui.js';
-import { confirmDialog, infoPopover, gatedActionButton, resolveText, ensureModalDialog, submitModalCommand } from '../ui_kit.js';
+import { confirmDialog, emptyState, infoPopover, gatedActionButton, resolveText, ensureModalDialog, submitModalCommand } from '../ui_kit.js';
 import {
   POPULAR_HOBBIES,
   RHYTHM_SLOT_COLORS,

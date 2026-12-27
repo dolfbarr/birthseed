@@ -12,14 +12,17 @@ import {
   playSpeedDelayMs,
   formatRPCError,
   setButtonLoading,
+  uuidKey,
+  safeBigInt,
 } from '../format.js';
 import { audioEngine } from '../audio_engine.js';
 import { evaluateCoachingTip } from '../tutorial.js';
 import { rpc } from '../rpc.js';
-import { t } from '../i18n_ui.js';
+import { t, humanizeEnum } from '../i18n_ui.js';
+import { renderInterrupts } from '../render_center.js';
 import { renderAll, openDeathDialog } from './hub_render.js';
 import { refreshBundle, resync, hydrateActiveTab } from './hydration.js';
-import { advanceTicks, applyCommand, reopenInterrupt, savePrefs, switchCenterTab } from './commands.js';
+import { advanceTicks, applyCommand, reopenInterrupt, resolveInterrupt, forkActive, savePrefs, switchCenterTab } from './commands.js';
 
 const VISIBILITY_SUBTAB_MAP = [
   { key: 'life.career', tab: 'life', sub: 'career', sel: '[data-life-sub="career"]' },

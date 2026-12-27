@@ -1,7 +1,7 @@
 /* Life Group Workspace Dispatcher + Benchmarks & Housing Views */
 
 import { state, $, isLightTheme } from '../state.js';
-import { formatMoney, formatAge, formatMonths, esc, renderSkeleton } from '../format.js';
+import { formatMoney, formatBigIntMinor, formatAge, formatMonths, esc, renderSkeleton } from '../format.js';
 import { icon, humanizeEnum } from '../i18n_ui.js';
 import { buildGompertzSurvivalSVG, buildVillageDioramaSVG } from '../render_viz.js';
 import {

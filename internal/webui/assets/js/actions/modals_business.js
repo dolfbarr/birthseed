@@ -17,8 +17,8 @@ import { ensureModalDialog, submitModalCommand, setModalError, renderPreviewSumm
 import { stopAutoPlay } from './visibility_playback.js';
 import { renderAll, openActionInHub } from './hub_render.js';
 import { safeRPC, refreshBundle, hydrateMoneySub, saveAspirationProfile, exportPrintableLifeAlbum } from './hydration.js';
-import { applyCommand, loadTimeline, forkActive, switchCenterTab } from './commands.js';
-import { togglePackID, exportActiveReplay } from './launch_packs.js';
+import { applyCommand, loadTimeline, forkActive, switchCenterTab, startChallenge } from './commands.js';
+import { togglePackID, exportActiveReplay, launchModalHandlers } from './launch_packs.js';
 
 // Editorial Main Menu Overlay (UP-05 / PT-01 / SA-50 zero-flicker reveal)
 export async function openMainMenu() {

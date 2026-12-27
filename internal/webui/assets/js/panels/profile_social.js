@@ -6,6 +6,7 @@ import { t, icon, humanizeEnum } from '../i18n_ui.js';
 import { confirmDialog, gatedActionButton, emptyState, resolveText } from '../ui_kit.js';
 import { getAvailabilityMap } from './profile_shared.js';
 import { openSocialActionModal } from './profile_social_modals.js';
+import { openFamilyPlanningModal } from './profile_kinship.js';
 
 // F. Structured Relationships, Compatibility, Spotlight & Social Circle Priority (PT-30 / PT-31 / PT-43 / SYS-02)
 export function renderRelationshipsDatingView(wrap, socialData, contacts, onApply, extra = {}) {

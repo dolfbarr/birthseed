@@ -2,7 +2,7 @@
 
 import { state } from '../state.js';
 import { esc } from '../format.js';
-import { icon, localizeCountryISO } from '../i18n_ui.js';
+import { icon, humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
 
 export function buildAvailabilityMap() {
   const map = new Map();

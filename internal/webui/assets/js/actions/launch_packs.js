@@ -9,6 +9,7 @@ import {
 } from '../state.js';
 import { formatRPCError, setButtonLoading } from '../format.js';
 import { rpc } from '../rpc.js';
+import { humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
 import { renderScenarioOptions } from '../render_panels.js';
 import {
   renderLaunchModal,
@@ -20,7 +21,7 @@ import {
 import { renderReplayVerifyReport, renderLicensesModalText } from '../render_tools.js';
 import { stopAutoPlay } from './visibility_playback.js';
 import { renderAll, refreshActionsHub, refreshLocaleCatalog } from './hub_render.js';
-import { resync } from './hydration.js';
+import { resync, hydrateActiveTab } from './hydration.js';
 import { loadTimeline, startDemoPreset, switchCenterTab } from './commands.js';
 import { closeMainMenu } from './modals_business.js';
 
@@ -35,7 +36,7 @@ function isDesktopSaveConfirmed(res) {
   return Boolean(res);
 }
 
-function launchModalHandlers() {
+export function launchModalHandlers() {
   return {
     onResume: async (tlId) => {
       const dlg = $('dlg-launch');

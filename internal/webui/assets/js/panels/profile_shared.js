@@ -2,8 +2,8 @@
 
 import { $, state } from '../state.js';
 import { esc } from '../format.js';
-import { infoTip } from '../i18n_ui.js';
-import { ensureModalDialog, infoPopover, resolveText } from '../ui_kit.js';
+import { infoTip, humanizeEnum } from '../i18n_ui.js';
+import { ensureModalDialog, infoPopover, resolveText, submitModalCommand } from '../ui_kit.js';
 
 // Dynamic 10-Metric Custom Goal Definitions (100% aligned with Go modern.AllGoalMetricKinds)
 export const GOAL_METRIC_SPECS = [

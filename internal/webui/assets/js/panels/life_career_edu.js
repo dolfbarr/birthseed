@@ -471,7 +471,7 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
     }
     el.querySelectorAll('[data-cred-tab]').forEach((btn) => btn.addEventListener('click', () => {
       state.credTab = btn.dataset.credTab || 'all';
-      renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers);
+      renderLifeEducationSection({ el, ru, ov, age, vis, data, items, views, onApply, extraHandlers });
     }));
     if (onApply) {
       el.querySelectorAll('[data-buy-cred]').forEach((btn) => btn.addEventListener('click', () => onApply('buy_item', { item_def_id: btn.dataset.buyCred })));

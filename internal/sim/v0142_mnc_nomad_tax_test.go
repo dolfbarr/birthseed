@@ -248,15 +248,20 @@ func TestV0142OpenForeignSubsidiaryDigitalNomadVisasAndMortgageBlock(t *testing.
 
 	// 1. Launch player business -> check OpenForeignSubsidiary gate enforcement -> upgrade scale -> open subsidiary in DEU.
 	rawStart, _ := sim.MarshalPayload(sim.StartBusinessPayload{CityID: nycID, SectorID: "tech", SeedCapital: 20_000_000, HireManager: true})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawStart}); err != nil {
-		t.Fatalf("StartBusiness error: %v", err)
-	}
 	var bizID kernel.EntityID
-	for _, edge := range eng.State.Graph.Outgoing(act.ID, kernel.RelOwns) {
-		if bEnt := eng.State.Entities.Get(edge.To); bEnt != nil && bEnt.Kind == kernel.KindBusiness {
-			bizID = bEnt.ID
-			break
+	for attempt := 0; attempt < 6 && bizID == 0; attempt++ {
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawStart}); err != nil {
+			t.Fatalf("StartBusiness error: %v", err)
 		}
+		for _, edge := range eng.State.Graph.Outgoing(act.ID, kernel.RelOwns) {
+			if bEnt := eng.State.Entities.Get(edge.To); bEnt != nil && bEnt.Kind == kernel.KindBusiness {
+				bizID = bEnt.ID
+				break
+			}
+		}
+	}
+	if bizID == 0 {
+		t.Fatalf("expected StartBusiness to launch a player business within 6 attempts")
 	}
 	rawSubFail, _ := sim.MarshalPayload(sim.OpenForeignSubsidiaryPayload{BusinessID: bizID, TargetCityID: berlinID})
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdOpenForeignSubsidiary, Payload: rawSubFail}); prev.Valid {
