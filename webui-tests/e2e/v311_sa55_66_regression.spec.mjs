@@ -36,9 +36,9 @@ test.describe('v3.1.1 SA-55..SA-66 Live Visual & Interaction Regressions', () =>
       await page.locator('#dlg-interrupt .choice-btn').first().click().catch(() => {});
     }
 
-    // 1. SA-65 & SA-68: Stress subline uses plain RU copy & #opps-card lives at top of center workspace (NOT right sidebar)
-    await expect(page.locator('.pane-center #opps-card')).toHaveCount(1);
-    await expect(page.locator('.pane-right #opps-card')).toHaveCount(0);
+    // 1. SA-65 & v3.2.1: Stress subline uses plain RU copy & #opps-card removed in favor of #notif-drawer
+    await expect(page.locator('#opps-card')).toHaveCount(0);
+    await expect(page.locator('#notif-drawer [data-notif-filter="opportunity"]')).toHaveCount(1);
     const vitalsText = (await page.locator('#vitals-inspector').textContent()) || '';
     expect(vitalsText).toContain('Цель');
     expect(vitalsText).toContain('Минимум');

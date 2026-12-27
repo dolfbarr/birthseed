@@ -970,7 +970,9 @@ export function buildFamilyTreeHTML(treeData) {
   };
 
   const spousePartnerOf = new Map();
+  const explicitSpousePairs = new Set();
   const exPartners = [];
+  const pairKeyOf = (a, b) => (a < b ? `${a}:${b}` : `${b}:${a}`);
   const registerCouple = (aId, bId) => {
     const a = String(aId || '');
     const b = String(bId || '');
@@ -987,6 +989,7 @@ export function buildFamilyTreeHTML(treeData) {
     const b = String(ed.to_id || '');
     const k = String(ed.kind || '');
     if (k === 'spouse' || k === 'partner') {
+      explicitSpousePairs.add(pairKeyOf(a, b));
       registerCouple(a, b);
     } else if (k === 'ex_partner' || k === 'ex_spouse') {
       if (nodeById.has(a) && nodeById.has(b)) exPartners.push([a, b, k]);
@@ -1000,23 +1003,50 @@ export function buildFamilyTreeHTML(treeData) {
     }
   });
 
+  const relCombinedOf = (n) => `${(n && n.relation) || ''} ${(n && n.relation_text) || ''}`.toLowerCase();
+  const lineageSideOf = (n) => {
+    const rel = relCombinedOf(n);
+    if (rel.includes('paternal') || rel.includes('по отцу') || rel.includes('отцовск')) return 'paternal';
+    if (rel.includes('maternal') || rel.includes('по матери') || rel.includes('материнск')) return 'maternal';
+    return '';
+  };
+  const grandparentRoleOf = (n) => {
+    const rel = relCombinedOf(n);
+    if (rel.includes('grandmother') || rel.includes('бабушк')) return 'grandmother';
+    if (rel.includes('grandfather') || rel.includes('дедушк')) return 'grandfather';
+    return '';
+  };
+
   nodeById.forEach((n) => {
     const pids = Array.isArray(n.parent_ids) ? n.parent_ids.map(String).filter((id) => nodeById.has(id)) : [];
     pids.forEach((pid) => addParentLink(pid, n._id));
     if (pids.length === 2) {
-      registerCouple(pids[0], pids[1]);
+      const pA = nodeById.get(pids[0]);
+      const pB = nodeById.get(pids[1]);
+      const sideA = lineageSideOf(pA);
+      const sideB = lineageSideOf(pB);
+      const gpA = grandparentRoleOf(pA);
+      const gpB = grandparentRoleOf(pB);
+      const hasExplicitEdge = explicitSpousePairs.has(pairKeyOf(pids[0], pids[1]));
+      const conflictingLineage = Boolean(sideA && sideB && sideA !== sideB);
+      const sameSexGrandparentsWithoutEdge = Boolean(gpA && gpB && gpA === gpB && !hasExplicitEdge);
+      if (!conflictingLineage && !sameSexGrandparentsWithoutEdge) {
+        registerCouple(pids[0], pids[1]);
+      }
     }
   });
 
-  // Determine paternal (left) vs maternal (right) branch hints from relation tags
+  // Determine paternal (left) vs maternal (right) branch hints from BOTH relation AND relation_text
   const branchWeightOf = (n) => {
-    const rel = String(n.relation || n.relation_text || '').toLowerCase();
-    if (rel.includes('paternal') || rel.includes('father') || rel.includes('отц') || rel.includes('пап')) return 0;
+    const rel = relCombinedOf(n);
+    if (rel.includes('paternal') || rel.includes('по отцу') || rel.includes('отцовск')) return 0;
+    if (rel.includes('maternal') || rel.includes('по матери') || rel.includes('материнск')) return 3;
+    if (/\bfather\b/.test(rel) || /(?:^|[^а-яё])(?:отец|отца|папа)(?:$|[^а-яё])/.test(rel)) return 0;
+    if (/\bmother\b/.test(rel) || /(?:^|[^а-яё])(?:мать|матери|мама)(?:$|[^а-яё])/.test(rel)) return 3;
     if (rel.includes('self') || n.is_active) return 1;
     if (rel.includes('spouse') || rel.includes('partner') || rel.includes('супруг') || rel.includes('партн')) return 1.1;
     if (rel.includes('sibling') || rel.includes('brother') || rel.includes('sister') || rel.includes('брат') || rel.includes('сестр')) return 1.3;
     if (rel.includes('uncle') || rel.includes('aunt') || rel.includes('дяд') || rel.includes('тёт') || rel.includes('тет')) return 2;
-    if (rel.includes('maternal') || rel.includes('mother') || rel.includes('мат') || rel.includes('мам')) return 3;
     if (rel.includes('cousin') || rel.includes('кузен') || rel.includes('двоюрод')) return 2.5;
     return 1.8;
   };
@@ -1075,7 +1105,7 @@ export function buildFamilyTreeHTML(treeData) {
         if (pset && pset.size > 0) {
           for (const pid of pset) {
             const pu = unitOfNode.get(pid);
-            if (!pu || pu.tier >= u.tier) continue;
+            if (!pu || (tierOrderIdx.get(pu.tierKey) ?? pu.tierKey) >= (tierOrderIdx.get(u.tierKey) ?? u.tierKey)) continue;
             if (!foundParentUnit) {
               foundParentUnit = pu;
             }
@@ -1133,8 +1163,8 @@ export function buildFamilyTreeHTML(treeData) {
     units.forEach((u, idx) => unitXHint.set(u.unitId, idx));
   });
 
-  // SA-55: True Reingold-Tilford / D3-hierarchy bottom-up pedigree layout + non-occluding left generation rail!
-  const nodeW = 174;
+  // SA-55 / v3.2.1: True Reingold-Tilford / D3-hierarchy bottom-up pedigree layout + non-occluding left generation rail!
+  const nodeW = 196;
   const nodeH = 64;
   const coupleGap = 24;
   const siblingGap = 24;
@@ -1301,18 +1331,23 @@ export function buildFamilyTreeHTML(treeData) {
         const lifeLine = isDeceased
           ? `${n.birth_year || '?'}–${n.death_year || '?'}`
           : formatAge(n.age_years || 0, state.lang);
-        const subTxt = `${n.relation_text || n.relation || ''} · ${lifeLine}`;
-        const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
+        const relLabel = String(n.relation_text || n.relation || '').trim();
         const trunc = (s, max) => (s && s.length > max ? `${s.slice(0, max - 1)}…` : (s || ''));
+        // Never clip age digits: preserve full ` · ${lifeLine}` suffix within 34-char budget
+        const maxSubChars = 34;
+        const suffix = lifeLine ? ` · ${lifeLine}` : '';
+        const availRelChars = Math.max(8, maxSubChars - suffix.length);
+        const subTxt = `${trunc(relLabel, availRelChars)}${suffix}`;
+        const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
         const pidVal = n.entity_id || n.person_id;
         const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
 
         nodesSVG.push(`
           <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(n.name || '')}">
             <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 21))}</text>
-            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(trunc(subTxt, 25))}</text>
-            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 25))}</text>` : ''}
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 24))}</text>
+            <text x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(subTxt)}</text>
+            ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 30))}</text>` : ''}
           </g>`);
         x += nodeW;
       });
@@ -1363,14 +1398,17 @@ export function buildFamilyTreeHTML(treeData) {
       const childUnits = edgeChildrenOfUnit.get(u.unitId) || [];
       if (childUnits.length > 0) {
         const childPositions = [];
+        const uMemberIds = new Set(u.members.map((m) => m._id));
         childUnits.forEach((cu) => {
-          const uMemberIds = new Set(u.members.map((m) => m._id));
-          let bloodMember = cu.members.find((cm) => {
+          const matchedMembers = cu.members.filter((cm) => {
             const pset = parentsOf.get(cm._id);
             return pset && Array.from(pset).some((pid) => uMemberIds.has(pid));
-          }) || cu.members[0];
-          const cp = bloodMember && posById.get(bloodMember._id);
-          if (cp) childPositions.push(cp);
+          });
+          const targets = matchedMembers.length ? matchedMembers : (cu.members.length === 1 ? cu.members : []);
+          targets.forEach((cm) => {
+            const cp = posById.get(cm._id);
+            if (cp) childPositions.push(cp);
+          });
         });
         if (childPositions.length > 0) {
           const nextNodeY = tierNodeY.get(sortedTiers[tIdx + 1]) ?? (ub.y + nodeH + 46);

@@ -179,19 +179,6 @@
         <button id="btn-reopen-interrupt" class="cmd-btn cmd-primary" type="button">Reopen Decision</button>
       </div>
 
-      <!-- Top Opportunities Banner Strip (SA-68: compact decision-style bar pinned above center scroll) -->
-      <section class="opp-panel-card hidden" id="opps-card" role="region" aria-labelledby="lbl-opps">
-        <div class="opp-panel-head">
-          <div class="opp-panel-title-wrap">
-            <span class="status-dot pos" aria-hidden="true"></span>
-            <span id="lbl-opps" class="pill pill-accent">Active Opportunities</span>
-            <span id="opps-count" class="num opp-count-badge"></span>
-          </div>
-          <span id="lbl-opps-tag" class="opp-head-tag">Actionable</span>
-        </div>
-        <div id="opps-list" class="opp-top-grid"></div>
-      </section>
-
       <div class="pane-scroll center-scroll">
         <!-- Group 1: Story (Life Book & Chronicle; World News lives strictly under World per PT-11) -->
         <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
@@ -303,6 +290,7 @@
             <button class="sub-pill" data-money-sub="balance" type="button">Balance &amp; Credit</button>
             <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
             <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
+            <button class="sub-pill" data-money-sub="items" type="button">Inventory</button>
             <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
           </div>
           <div id="money-markets-wrap" class="panel-body-stack hidden">
@@ -333,7 +321,6 @@
             <button class="sub-pill" data-people-sub="secrets" type="button">Secrets</button>
             <button class="sub-pill" data-people-sub="crime" type="button">Underground</button>
             <button class="sub-pill" data-people-sub="civic" type="button">Politics</button>
-            <button class="sub-pill" data-people-sub="items" type="button">Inventory</button>
             <button class="sub-pill" data-people-sub="legacy" type="button">Legacy</button>
           </div>
           <div id="people-legacy-sub" class="sub-nav-inline hidden">
@@ -430,6 +417,7 @@
     </div>
     <div id="notif-filter-row" class="sub-nav-inline notif-filter-row">
       <button class="filter-pill active" data-notif-filter="all" type="button">All</button>
+      <button class="filter-pill" data-notif-filter="opportunity" type="button">Opportunities</button>
       <button class="filter-pill" data-notif-filter="milestone" type="button">Milestones</button>
       <button class="filter-pill" data-notif-filter="error" type="button">Alerts</button>
     </div>

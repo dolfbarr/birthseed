@@ -240,6 +240,7 @@ export const state = {
   notifications: [],
   unreadNotifications: 0,
   notifFilter: 'all',
+  seenOppIds: new Set(),
   mainMenuOpen: false,
   mainMenuDismissed: false,
   vitalsTab: 'overview',
@@ -264,7 +265,16 @@ export function updateNotificationBadge() {
   if (typeof document === 'undefined') return;
   const badge = $('notif-unread-badge');
   if (!badge) return;
-  const n = Math.max(0, Number(state.unreadNotifications || 0));
+  const activeOpps = (state.bundle && Array.isArray(state.bundle.opportunities))
+    ? state.bundle.opportunities.length
+    : 0;
+  const hasMinDecision = Boolean(
+    state.minimizedInterruptId
+    && state.bundle
+    && Array.isArray(state.bundle.interrupts)
+    && state.bundle.interrupts.length > 0,
+  ) ? 1 : 0;
+  const n = Math.max(0, Number(state.unreadNotifications || 0)) + activeOpps + hasMinDecision;
   badge.textContent = n > 99 ? '99+' : String(n);
   badge.classList.toggle('hidden', n === 0);
 }
@@ -346,11 +356,21 @@ export function showToast(msg, isError = false, kind = '') {
     stack = host;
   }
   if (!stack) return;
+  const textVal = String(msg || '');
+  if (isError && typeof stack.querySelectorAll === 'function') {
+    const existingErrs = Array.from(stack.querySelectorAll('.toast-err'));
+    if (existingErrs.some((el) => {
+      const sp = el.querySelector && el.querySelector('span');
+      return (sp ? sp.textContent : el.textContent) === textVal;
+    })) {
+      return;
+    }
+  }
   const chip = document.createElement('div');
   chip.className = `toast-chip ${isError ? 'toast-err' : kind === 'milestone' ? 'toast-milestone' : 'toast-ok'}`;
   chip.setAttribute('role', isError ? 'alert' : 'status');
   const txt = document.createElement('span');
-  txt.textContent = String(msg || '');
+  txt.textContent = textVal;
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'toast-close';
@@ -433,6 +453,7 @@ export function resetTimelineCaches() {
   state.deathShownTick = -1;
   state.notifications = [];
   state.unreadNotifications = 0;
+  state.seenOppIds = new Set();
   state.prevProcessMap = new Map();
   state.prevUnlockedSet = new Set();
   updateNotificationBadge();
