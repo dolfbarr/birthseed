@@ -2,7 +2,7 @@
 
 import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
-import { t, icon, humanizeEnum, infoTip, localizeCountryISO } from './i18n_ui.js';
+import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
   confirmDialog,
@@ -23,6 +23,14 @@ import {
   buildFullTrajectorySVG,
   buildFIRECurveSVG,
 } from './render_viz.js';
+
+function formatKpiMoney(moneyObj) {
+  const full = formatMoney(moneyObj);
+  if (full.length > 11 && moneyObj && typeof moneyObj === 'object') {
+    return { value: formatCompactMoney(moneyObj, state.lang), valueTitle: full };
+  }
+  return { value: full, valueTitle: full };
+}
 
 function normalizeHorizonKey(raw) {
   const s = String(raw || 'month').toLowerCase();
@@ -283,15 +291,15 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
       </div>
     </div>
     <div class="kpi-strip kpi-strip-4">
-      ${kpi({ label: lblInflow, value: formatMoney(dispIncome), sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`, subTipHtml: infoTip('tip.fi'), tone: 'pos' })}
+      ${kpi({ label: lblInflow, ...formatKpiMoney(dispIncome), sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`, subTipHtml: infoTip('tip.fi'), tone: 'pos' })}
       ${kpi({
         label: lblOutflow,
-        value: formatMoney(dispOutflow),
+        ...formatKpiMoney(dispOutflow),
         sub: hasDebt ? `${t('money.dti')} ${Number(m.dti_pct || 0).toFixed(1)}%` : livingHousingLabel,
         subTipHtml: hasDebt ? infoTip('tip.dti') : '',
         tone: 'neg',
       })}
-      ${kpi({ label: lblNet, value: formatMoney(dispNet), sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`, tone: netCls })}
+      ${kpi({ label: lblNet, ...formatKpiMoney(dispNet), sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`, tone: netCls })}
       ${kpi({ label: t('money.runway'), value: runwayTxt, sub: tierLabel, isText: true })}
     </div>
     <div class="card" id="cashflow-sankey-card">
@@ -358,6 +366,7 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 export function openCreditActionModal(mode, ctx, onApply) {
   const dlg = $('dlg-credit-action');
   const body = $('credit-action-modal-body');
+  const foot = $('credit-action-modal-foot');
   const titleEl = $('dlg-credit-action-title');
   if (!dlg || !body) return;
   const ru = state.lang === 'ru';
@@ -394,6 +403,9 @@ export function openCreditActionModal(mode, ctx, onApply) {
   const presets = isRepay ? [500, 1000, 5000, 25000] : [1000, 5000, 15000, 50000];
   const defaultFac = ctx.defaultFacility || (facilities[0] && facilities[0].id) || '';
 
+  const footBtnsHTML = `
+      <button class="cmd-btn" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-credit-modal-submit" class="cmd-btn cmd-primary" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>`;
   body.innerHTML = `
     <div id="credit-modal-error" class="modal-inline-error hidden" role="alert"></div>
     <label class="field-label" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')} · <span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></span>
@@ -417,10 +429,11 @@ export function openCreditActionModal(mode, ctx, onApply) {
         <span class="muted small-note">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>
       </div>
     </div>
-    <div class="modal-btn-row modal-footer-inline divider-top">
-      <button class="cmd-btn" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-credit-modal-submit" class="cmd-btn cmd-primary" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>
-    </div>`;
+    ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${footBtnsHTML}</div>`}`;
+  if (foot) {
+    foot.innerHTML = footBtnsHTML;
+  }
+  const footScope = foot || body;
 
   const buildCommandSpec = () => {
     const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
@@ -444,7 +457,7 @@ export function openCreditActionModal(mode, ctx, onApply) {
   let previewSeq = 0;
   const previewBox = body.querySelector('#credit-modal-preview');
   const errBox = body.querySelector('#credit-modal-error');
-  const submitBtn = body.querySelector('#btn-credit-modal-submit');
+  const submitBtn = footScope.querySelector('#btn-credit-modal-submit');
   const refreshCreditPreview = async () => {
     const spec = buildCommandSpec();
     if (!spec || !previewBox) return;
@@ -504,7 +517,7 @@ export function openCreditActionModal(mode, ctx, onApply) {
     }
   };
 
-  body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+  footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   body.querySelectorAll('[data-credit-preset]').forEach((b) => {
     b.addEventListener('click', () => {
       const inp = body.querySelector('#credit-modal-amount');
@@ -521,6 +534,16 @@ export function openCreditActionModal(mode, ctx, onApply) {
       const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
       const amtMajor = Math.max(100, Number((body.querySelector('#credit-modal-amount') || {}).value || defaultAmt));
       const amtMinor = Math.round(amtMajor * 100);
+      if (fac === 'reverse_mortgage') {
+        const ok = await confirmDialog({
+          title: ru ? 'Оформить обратную ипотеку?' : 'Open Reverse Mortgage?',
+          message: ru ? 'Долг под залог дома будет накапливаться с процентами и уменьшит наследуемую долю недвижимости.' : 'Equity drawn accrues compound interest against your home and reduces the estate passed to heirs.',
+          confirmLabel: ru ? 'Оформить' : 'Open Reverse Mortgage',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (!ok) return;
+      }
       const run = () => {
         if (fac === 'draw_credit_line') return onApply('draw_credit_line', { amount: amtMinor });
         if (fac === 'repay_credit_line') return onApply('repay_credit_line', { amount: amtMinor });
@@ -735,9 +758,9 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 
   wrap.innerHTML = `
     <div class="kpi-strip">
-      ${kpi({ label: t('top.networth'), value: formatMoney(bm.net_worth), tone: 'pos' })}
-      ${kpi({ label: t('money.total_assets'), value: formatMoney(bm.total_assets), tone: 'accent' })}
-      ${showTotalDebt ? kpi({ label: t('money.debt'), value: formatMoney(bm.total_debt), tone: 'warn' }) : ''}
+      ${kpi({ label: t('top.networth'), ...formatKpiMoney(bm.net_worth), tone: 'pos' })}
+      ${kpi({ label: t('money.total_assets'), ...formatKpiMoney(bm.total_assets), tone: 'accent' })}
+      ${showTotalDebt ? kpi({ label: t('money.debt'), ...formatKpiMoney(bm.total_debt), tone: 'warn' }) : ''}
       ${kpi({
         label: ru ? 'Кредитный рейтинг' : 'Credit Score',
         value: String(creditScore),
@@ -1133,6 +1156,7 @@ export function renderExtendedMarketsSection(extData, onApply) {
 
 export function bindExtendedMarketsEvents(root, onApply) {
   if (!root || !onApply) return;
+  const ru = state.lang === 'ru';
   root.querySelectorAll('[data-buy-bond]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const cid = Number(btn.dataset.buyBond);
@@ -1145,8 +1169,15 @@ export function bindExtendedMarketsEvents(root, onApply) {
     });
   });
   root.querySelectorAll('[data-sell-bond]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      onApply('sell_bond', { bond_id: Number(btn.dataset.sellBond) });
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: ru ? 'Продать облигацию досрочно?' : 'Sell Sovereign Bond Early?',
+        message: ru ? 'Продажа на вторичном рынке закроет будущие купонные выплаты и может понести дисконт.' : 'Selling on the secondary market forfeits remaining coupons and may incur market price slippage.',
+        confirmLabel: ru ? 'Продать облигацию' : 'Sell Bond',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (ok) onApply('sell_bond', { bond_id: Number(btn.dataset.sellBond) });
     });
   });
   const openCdBtn = root.querySelector('#btn-open-cd');
@@ -1160,18 +1191,39 @@ export function bindExtendedMarketsEvents(root, onApply) {
     });
   }
   root.querySelectorAll('[data-redeem-cd]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      onApply('redeem_cd', { deposit_id: Number(btn.dataset.redeemCd) });
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: ru ? 'Закрыть вклад досрочно?' : 'Redeem Certificate of Deposit Early?',
+        message: ru ? 'Досрочное снятие депозита влечёт штраф и потерю начисленных процентов.' : 'Early CD withdrawal incurs an early-redemption penalty and forfeits accrued interest.',
+        confirmLabel: ru ? 'Закрыть вклад' : 'Redeem CD',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (ok) onApply('redeem_cd', { deposit_id: Number(btn.dataset.redeemCd) });
     });
   });
   root.querySelectorAll('[data-invest-angel]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      onApply('invest_angel', { offer_slot: Number(btn.dataset.investAngel) });
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: ru ? 'Инвестировать в стартап?' : 'Commit Angel Investment?',
+        message: ru ? 'Капитал будет заморожен в неликвидной сделке с высоким риском полной потери средств.' : 'Capital will be locked in an illiquid early-stage startup with high risk of total loss.',
+        confirmLabel: ru ? 'Инвестировать' : 'Commit Capital',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (ok) onApply('invest_angel', { offer_slot: Number(btn.dataset.investAngel) });
     });
   });
   root.querySelectorAll('[data-commit-lp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      onApply('commit_lp_fund', { offer_slot: Number(btn.dataset.commitLp) });
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: ru ? 'Вложить капитал в фонд (LP)?' : 'Commit Capital to Private Fund (LP)?',
+        message: ru ? 'Средства будут зафиксированы на многолетний срок работы фонда без возможности быстрого вывода.' : 'Funds will be locked for a multi-year private fund commitment with illiquid exit timing.',
+        confirmLabel: ru ? 'Подписать обязательство' : 'Commit LP Capital',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (ok) onApply('commit_lp_fund', { offer_slot: Number(btn.dataset.commitLp) });
     });
   });
 }

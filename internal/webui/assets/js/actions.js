@@ -87,7 +87,7 @@ import {
 } from './render_profile.js';
 import { renderCapitalPanel } from './render_capital.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
-import { submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from './ui_kit.js';
+import { ensureModalDialog, submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from './ui_kit.js';
 
 const VISIBILITY_SUBTAB_MAP = [
   { key: 'life.career', tab: 'life', sub: 'career', sel: '[data-life-sub="career"]' },
@@ -1518,9 +1518,9 @@ export async function searchGlobalCities(query) {
 export async function startEvolvedWorld() {
   try {
     const res = await rpc('timeline.evolved_world', {});
-    if (res && res.id) state.timelineId = res.id;
-    state.deathShownTick = -1;
-    state.historyPts = [];
+    resetTimelineCaches();
+    const nextId = (res && (res.timeline_id || res.id)) || '';
+    if (nextId) state.timelineId = nextId;
     state.book = null;
     const dlg = $('dlg-death');
     if (dlg && dlg.open) dlg.close();
@@ -2327,8 +2327,8 @@ export async function advanceTicks(ticks) {
 export async function loadTimeline(id) {
   try {
     stopAutoPlay(false);
-    resetTimelineCaches();
     const res = await rpc('timeline.load', { timeline_id: id });
+    resetTimelineCaches();
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
@@ -2382,8 +2382,8 @@ export async function createTimeline() {
   const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
     stopAutoPlay(false);
-    resetTimelineCaches();
     const res = await rpc('timeline.create', { name, launch });
+    resetTimelineCaches();
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
@@ -2408,11 +2408,11 @@ export async function startDemoPreset(presetSlug) {
   const cfg = map[presetSlug] || map.age35;
   try {
     stopAutoPlay(false);
-    resetTimelineCaches();
     const res = await rpc('timeline.create', {
       name: cfg.label,
       launch: { mode: cfg.mode, quick_start_preset: cfg.quick_start_preset },
     });
+    resetTimelineCaches();
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
@@ -2436,8 +2436,8 @@ export async function refreshWeeklyChallenge() {
 export async function startChallenge(code = '') {
   try {
     stopAutoPlay(false);
-    resetTimelineCaches();
     const res = await rpc('challenge.start', code ? { code } : {});
+    resetTimelineCaches();
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
@@ -2572,6 +2572,22 @@ export function switchCenterTab(tab, subOverride = '') {
     const p = $(`panel-${k}`);
     if (p) p.classList.toggle('hidden', k !== targetTab);
   });
+  const activePanel = $(`panel-${targetTab}`);
+  if (activePanel && typeof activePanel.querySelector === 'function') {
+    const activePill = activePanel.querySelector('.sub-nav .sub-pill.active');
+    if (activePill && typeof activePill.scrollIntoView === 'function') {
+      try { activePill.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch { /* ignore */ }
+    }
+    const navWrap = activePanel.querySelector('.sub-nav-wrap');
+    const navEl = navWrap && typeof navWrap.querySelector === 'function' ? navWrap.querySelector('.sub-nav') : null;
+    if (navWrap && navEl && navWrap.classList) {
+      const left = Number(navEl.scrollLeft || 0);
+      const cw = Number(navEl.clientWidth || 0);
+      const sw = Number(navEl.scrollWidth || 0);
+      navWrap.classList.toggle('has-overflow-left', left > 2);
+      navWrap.classList.toggle('has-overflow-right', sw > cw + 2 && left + cw < sw - 2);
+    }
+  }
   hydrateActiveTab().then(() => renderAll());
 }
 
@@ -2814,6 +2830,7 @@ export async function deleteStudioPreset() {
 
 export async function openLaunchModal() {
   stopAutoPlay(false);
+  closeMainMenu();
   const dlg = $('dlg-launch');
   if (dlg && !dlg.open) dlg.showModal();
   const q = ($('launch-city-search') && $('launch-city-search').value) || '';
@@ -2857,7 +2874,6 @@ export async function submitLaunchNewWorld() {
   setButtonLoading(btn, true);
   try {
     stopAutoPlay(false);
-    resetTimelineCaches();
     const mode = state.launchMode || 'random_birth';
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const launch = collectStudioLaunchPayload();
@@ -2881,6 +2897,7 @@ export async function submitLaunchNewWorld() {
       name = `${state.lang === 'ru' ? 'Сценарий' : 'Scenario'}: ${scTitle}`;
     }
     const res = await rpc('timeline.create', { name, seed, launch });
+    resetTimelineCaches();
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
@@ -3046,6 +3063,7 @@ let cachedSaveLoadActiveId = '';
 
 export function rerenderSaveLoadModal() {
   const dlg = $('dlg-save-load');
+  const ru = state.lang === 'ru';
   renderSaveLoadModal(cachedSaveLoadTimelines, cachedSaveLoadActiveId || state.timelineId, {
     onLoad: async (id) => {
       if (dlg && dlg.open) dlg.close();
@@ -3054,6 +3072,85 @@ export function rerenderSaveLoadModal() {
     onFork: async () => {
       if (dlg && dlg.open) dlg.close();
       await forkActive('');
+    },
+    onRename: async (id) => {
+      const target = cachedSaveLoadTimelines.find((x) => x && x.id === id) || {};
+      const curName = String(target.name || target.actor_name || '').trim();
+      const rDlg = ensureModalDialog('dlg-rename-timeline', ru ? 'Переименовать сохранение' : 'Rename Timeline', { sizeClass: 'modal-narrow' });
+      const rBody = $('dlg-rename-timeline-body');
+      const rFoot = $('dlg-rename-timeline-foot');
+      if (!rDlg || !rBody) return;
+      rBody.innerHTML = `
+        <div id="rename-tl-error" class="modal-inline-error hidden" role="alert"></div>
+        <label class="field-label" for="rename-tl-input"><span>${esc(ru ? 'Новое название' : 'New Timeline Name')}</span>
+          <input id="rename-tl-input" class="text-input" type="text" maxlength="64" value="${esc(curName)}" placeholder="${esc(ru ? 'Введите название…' : 'Enter timeline name…')}">
+        </label>`;
+      const footHTML = `
+        <button class="cmd-btn" data-close="dlg-rename-timeline" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-rename-tl-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить' : 'Rename')}</button>`;
+      if (rFoot) {
+        rFoot.classList.remove('hidden');
+        rFoot.innerHTML = footHTML;
+      } else {
+        rBody.innerHTML += `<div class="modal-btn-row modal-footer-inline divider-top">${footHTML}</div>`;
+      }
+      const fScope = rFoot || rBody;
+      fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (rDlg.open) rDlg.close(); }));
+      const saveBtn = fScope.querySelector('#btn-rename-tl-save');
+      const errEl = rBody.querySelector('#rename-tl-error');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', async () => {
+          const nextName = ((rBody.querySelector('#rename-tl-input') || {}).value || '').trim();
+          if (!nextName) {
+            setModalError(errEl, ru ? 'Введите непустое название.' : 'Please enter a non-empty name.');
+            return;
+          }
+          setButtonLoading(saveBtn, true);
+          try {
+            await rpc('timeline.rename', { timeline_id: id, name: nextName });
+            if (rDlg.open) rDlg.close();
+            const listRes = await safeRPC('timeline.list', {});
+            if (listRes && Array.isArray(listRes.timelines)) {
+              cachedSaveLoadTimelines = listRes.timelines;
+              cachedSaveLoadActiveId = listRes.active_timeline_id || state.timelineId;
+            }
+            rerenderSaveLoadModal();
+            if (id === state.timelineId) await refreshBundle();
+          } catch (e) {
+            setModalError(errEl, formatRPCError(e, state.lang));
+          } finally {
+            setButtonLoading(saveBtn, false);
+          }
+        });
+      }
+      if (!rDlg.open && typeof rDlg.showModal === 'function') rDlg.showModal();
+    },
+    onDelete: async (id) => {
+      const target = cachedSaveLoadTimelines.find((x) => x && x.id === id) || {};
+      const label = String(target.actor_name || target.name || id).trim();
+      const ok = await confirmDialog({
+        title: ru ? 'Удалить сохранение?' : 'Delete Saved Timeline?',
+        message: ru
+          ? `Сохранение «${label}» будет безвозвратно удалено из локальной базы.`
+          : `Saved timeline "${label}" will be permanently deleted from local storage.`,
+        confirmLabel: ru ? 'Удалить' : 'Delete Save',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await rpc('timeline.delete', { timeline_id: id });
+        const listRes = await safeRPC('timeline.list', {});
+        if (listRes && Array.isArray(listRes.timelines)) {
+          cachedSaveLoadTimelines = listRes.timelines;
+          cachedSaveLoadActiveId = listRes.active_timeline_id || state.timelineId;
+        } else {
+          cachedSaveLoadTimelines = cachedSaveLoadTimelines.filter((x) => x && x.id !== id);
+        }
+        rerenderSaveLoadModal();
+      } catch (e) {
+        showToast(formatRPCError(e, state.lang), true);
+      }
     },
   });
 }
@@ -3561,13 +3658,20 @@ export async function openAuditLedgerModal() {
   stopAutoPlay(false);
   const dlg = $('dlg-audit-ledger');
   const body = $('audit-ledger-modal-body');
+  const foot = $('audit-ledger-modal-foot');
   if (!dlg || !body) return;
+  const ru = state.lang === 'ru';
   if ($('dlg-audit-ledger-title')) {
     $('dlg-audit-ledger-title').textContent = t('set.open_ledger');
   }
   const data = await safeRPC('query.sfc_ledger', { lang: state.lang });
   state.domainViews.ledger = data;
   renderCapitalPanel(body, 'ledger', data, applyCommand);
+  if (foot) {
+    foot.innerHTML = `<button class="cmd-btn" data-close="dlg-audit-ledger" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    const closeBtn = foot.querySelector('[data-close="dlg-audit-ledger"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+  }
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
   }

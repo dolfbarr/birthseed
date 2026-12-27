@@ -327,6 +327,7 @@ export function card({
 export function kpi({
   label = '',
   value = '',
+  valueTitle = '',
   sub = '',
   subTipHtml = '',
   tone = '',
@@ -334,13 +335,15 @@ export function kpi({
 } = {}) {
   const resolvedLabel = resolveText(label, '');
   const resolvedVal = resolveText(value, '');
+  const resolvedTitle = resolveText(valueTitle, '') || (resolvedVal.length > 10 ? resolvedVal : '');
   const resolvedSub = resolveText(sub, '');
   const valCls = isText ? 'kpi-val-text' : 'kpi-val';
   const toneCls = tone ? ` ${esc(tone)}` : '';
+  const titleAttr = resolvedTitle ? ` title="${esc(resolvedTitle)}"` : '';
   const subRow = (resolvedSub || subTipHtml)
     ? `<div class="kpi-sub"><span class="kpi-sub-text" title="${esc(resolvedSub)}">${esc(resolvedSub)}</span>${subTipHtml}</div>`
     : '';
-  return `<div class="kpi-box"><div class="kpi-lbl">${esc(resolvedLabel)}</div><div class="${valCls}${toneCls}">${esc(resolvedVal)}</div>${subRow}</div>`;
+  return `<div class="kpi-box"><div class="kpi-lbl">${esc(resolvedLabel)}</div><div class="${valCls}${toneCls}"${titleAttr}>${esc(resolvedVal)}</div>${subRow}</div>`;
 }
 
 export function emptyState({

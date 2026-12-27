@@ -6,6 +6,7 @@ import {
   formatNominalMoney,
   formatMoneyDiff,
   formatReserveDeltaMinor,
+  convertReserveDeltaToDisplay,
   formatAge,
   formatMonths,
   esc,
@@ -216,16 +217,18 @@ export function renderTrajectorySVG() {
   const last = pts[pts.length - 1];
   const dNw = Math.round(Number(last.nw || 0) - Number(first.nw || 0));
   const rawDeltaTxt = formatReserveDeltaMinor(dNw, ov.net_worth_reserve);
-  // Compact large 7+ digit deltas so #cf-delta-badge never crowds the Chart link in the narrow left sidebar.
+  // QA-15: ALWAYS convert dNw to active display currency BEFORE compact suffix formatting so local symbols never prefix USD magnitude.
+  const dispDelta = convertReserveDeltaToDisplay(dNw, ov.net_worth_reserve);
   let nwDeltaTxt = rawDeltaTxt;
-  const absMajor = Math.abs(dNw) / 100;
-  if (absMajor >= 1_000_000) {
-    const sign = dNw >= 0 ? '+' : '-';
-    const symMatch = rawDeltaTxt.match(/^[+-]?([^0-9\s.,]+)/);
-    const sym = (symMatch && symMatch[1]) || '$';
-    const compactVal = absMajor >= 1_000_000_000
-      ? `${(absMajor / 1_000_000_000).toFixed(1)}${ru ? ' млрд' : 'B'}`
-      : `${(absMajor / 1_000_000).toFixed(1)}${ru ? ' млн' : 'M'}`;
+  const absDispMajor = Math.abs(dispDelta.minor) / 100;
+  if (absDispMajor >= 1_000_000) {
+    const sign = dispDelta.minor >= 0 ? '+' : '-';
+    const sym = dispDelta.symbol || '$';
+    const compactVal = absDispMajor >= 1_000_000_000_000
+      ? `${(absDispMajor / 1_000_000_000_000).toFixed(1)}${ru ? ' трлн' : 'T'}`
+      : absDispMajor >= 1_000_000_000
+        ? `${(absDispMajor / 1_000_000_000).toFixed(1)}${ru ? ' млрд' : 'B'}`
+        : `${(absDispMajor / 1_000_000).toFixed(1)}${ru ? ' млн' : 'M'}`;
     nwDeltaTxt = `${sign}${sym}${compactVal}`;
   }
   const spanTicks = Math.max(1, Number(last.tick || 0) - Number(first.tick || 0));
@@ -311,6 +314,34 @@ export function renderRegimeBanner(bundle, onNavigate) {
   }
 }
 
+function computeStressMonthlyDrift(vs, stressBar, eqTarget) {
+  if (vs && vs.net_monthly_delta !== undefined && Number.isFinite(Number(vs.net_monthly_delta))) {
+    return Number(vs.net_monthly_delta);
+  }
+  if (vs && vs.stress_net_monthly !== undefined && Number.isFinite(Number(vs.stress_net_monthly))) {
+    return Number(vs.stress_net_monthly);
+  }
+  if (stressBar && stressBar.net_monthly !== undefined && Number.isFinite(Number(stressBar.net_monthly))) {
+    return Number(stressBar.net_monthly);
+  }
+  if (vs && Array.isArray(vs.stress_monthly_drivers) && vs.stress_monthly_drivers.length > 0) {
+    return vs.stress_monthly_drivers.reduce((acc, d) => acc + Number((d && d.delta) || 0), 0);
+  }
+  const cur = Number((stressBar && stressBar.value) ?? 0);
+  const target = Number(eqTarget ?? (vs && vs.stress_equilibrium) ?? cur);
+  if (!Number.isFinite(cur) || !Number.isFinite(target) || Math.abs(target - cur) < 0.05) {
+    return 0;
+  }
+  const recoverMult = Number((vs && vs.stress_recover_mult) || 1);
+  const gainMult = Number((vs && vs.stress_gain_mult) || 1);
+  if (cur > target) {
+    const dec = (0.55 + 0.025 * (cur - target)) * recoverMult;
+    return -Math.min(cur - target, dec);
+  }
+  const inc = (0.75 + 0.02 * (target - cur)) * gainMult;
+  return Math.min(target - cur, inc);
+}
+
 // Tier-1 3-Bar Vitals Sidebar (UP-06 / UP-31 / UP-45 / PT-42 / AUD-UI-03)
 export function renderVitals(vs, onApply, onOpenInspector) {
   const el = $('vitals-inspector');
@@ -360,7 +391,7 @@ export function renderVitals(vs, onApply, onOpenInspector) {
 
   const eqTarget = Math.max(0, Math.min(100, Math.round(Number(vs && vs.stress_equilibrium || 0))));
   const restFloor = Math.max(0, Math.min(100, Math.round(Number(vs && (vs.recovery_floor ?? vs.non_suppressible_floor) || 0))));
-  const stressDrift = (stressBar.contributors || []).reduce((acc, d) => acc + Number(d.delta || 0), 0);
+  const stressDrift = computeStressMonthlyDrift(vs, stressBar, eqTarget);
 
   const renderTier1Row = (bar, tabKey) => {
     const maxVal = Math.max(1, Number(bar.max || 100));
@@ -567,10 +598,10 @@ export function renderVitalsModal(vs, ov, onApply) {
     const amb = Math.round(Number((vs && vs.work_life_ambient) || 0));
     const floor = Math.round(Number((vs && (vs.recovery_floor ?? vs.non_suppressible_floor)) || 0));
     const relief = Number((vs && vs.main_relief_per_month) || 0);
-    const monthlyDrivers = (vs && Array.isArray(vs.stress_monthly_drivers) && vs.stress_monthly_drivers.length)
+    const monthlyDrivers = (vs && Array.isArray(vs.stress_monthly_drivers))
       ? vs.stress_monthly_drivers
-      : (stressBar.contributors || []);
-    const netDrift = monthlyDrivers.reduce((acc, d) => acc + Number(d.delta || 0), 0);
+      : [];
+    const netDrift = computeStressMonthlyDrift(vs, stressBar, eq);
     const settlingLbl = stressVal > eq + 2
       ? (ru ? 'Снижается к равновесию' : 'Settling Toward Equilibrium')
       : stressVal < eq - 2

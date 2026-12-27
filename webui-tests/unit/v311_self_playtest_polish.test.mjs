@@ -373,17 +373,19 @@ test('SA-39, SA-40, SA-41, SA-42: resetTimelineCaches clears stale domainViews/n
   const { renderWorldGroup } = await import('../../internal/webui/assets/js/render_center.js');
   const { renderPowerPanel } = await import('../../internal/webui/assets/js/render_power.js');
 
-  // SA-42: resetTimelineCaches clears stale domainViews, notifications, selectedAtlasISO & historyPts
+  // SA-42 / QA-54: resetTimelineCaches clears stale domainViews, notifications, mapSelectedIso, bookmarkedSeqs & historyPts
   state.domainViews = { mobility: { meta: { tax_residency_iso3: 'GTM' } } };
   state.notifications = [{ id: 'n-1', text: 'old' }];
   state.unreadNotifications = 7;
-  state.selectedAtlasISO = 'GTM';
+  state.mapSelectedIso = 'GTM';
+  state.bookmarkedSeqs = new Set([101, 202]);
   state.historyPts = [{ tick: 1, nw: 100 }];
   resetTimelineCaches();
   assert.deepEqual(state.domainViews, {}, 'SA-42: domainViews cleared on timeline switch');
   assert.equal(state.notifications.length, 0, 'SA-42: notifications cleared on timeline switch');
   assert.equal(state.unreadNotifications, 0, 'SA-42: unread count cleared');
-  assert.equal(state.selectedAtlasISO, '', 'SA-42: selectedAtlasISO cleared');
+  assert.equal(state.mapSelectedIso, '', 'QA-54: mapSelectedIso cleared');
+  assert.equal(state.bookmarkedSeqs.size, 0, 'QA-54: bookmarkedSeqs cleared');
 
   // SA-39: World Atlas localizes south_southeast_asia in RU (zero English leak)
   state.lang = 'ru';
