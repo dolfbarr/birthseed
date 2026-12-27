@@ -21,7 +21,7 @@ func scaleTaintedFirmsOnRedenom(ws *kernel.WorldState, reg *kernel.ComponentRegi
 				continue
 			}
 			if scaled, err := kernel.MulDiv(fc.TaintedProceedsUSD, 1, factor); err == nil {
-				fc.TaintedProceedsUSD = maxAmt(scaled, 100)
+				fc.TaintedProceedsUSD = max(scaled, 100)
 				_ = kernel.SetComponent(fEnt, reg, modern.CompFirm, fc)
 			}
 		}
@@ -42,7 +42,7 @@ func scaleSyndicateBribesOnRedenom(ws *kernel.WorldState, reg *kernel.ComponentR
 		for i := range syn.Bribes {
 			if syn.Bribes[i].Currency == ccy && syn.Bribes[i].MonthlyRetainer > 0 {
 				if scaled, err := kernel.MulDiv(syn.Bribes[i].MonthlyRetainer, 1, factor); err == nil {
-					syn.Bribes[i].MonthlyRetainer = maxAmt(scaled, 100)
+					syn.Bribes[i].MonthlyRetainer = max(scaled, 100)
 					changed = true
 				}
 			}
@@ -119,7 +119,7 @@ func tickSyndicateProfile(
 			}
 		}
 		if fc.TaintedProceedsUSD > 0 && (!hasSyn || !modern.IsFirmSyndicateFrontBound(syn, fid)) {
-			decay := maxAmt(fc.TaintedProceedsUSD/10, 5_000)
+			decay := max(fc.TaintedProceedsUSD/10, 5_000)
 			if decay >= fc.TaintedProceedsUSD {
 				fc.TaintedProceedsUSD = 0
 				fc.IsSyndicateFront = false
@@ -374,7 +374,7 @@ func tickSyndicateProfile(
 				}
 			}
 			if !cm.IsInformant && activeSettled > 0 && syn.Investigation.WiretapEvidence >= 25 {
-				flipP := modern.ComputeInformantFlipHazard(syn.Investigation.WiretapEvidence, minFloat(cm.Loyalty, syn.CrewLoyalty), modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick), cm.Arrested)
+				flipP := modern.ComputeInformantFlipHazard(syn.Investigation.WiretapEvidence, min(cm.Loyalty, syn.CrewLoyalty), modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick), cm.Arrested)
 				if kernel.SplitRNG(ws.Seed, fmt.Sprintf("informant_flip_%s", cm.ID), ent.ID, ws.Clock.Tick).Float64() < flipP {
 					cm.IsInformant = true
 					cm.SuspectedRat = true
@@ -453,7 +453,7 @@ func tickSyndicateProfile(
 				CrewLoyalty:          syn.CrewLoyalty,
 				RegionalViolenceMult: arch.ViolenceMult,
 			})
-			intr := modern.BuildTurfConflictInterrupt(ws.Clock.Tick, modern.FormatUSDDisplay(maxAmt(feeUSD, 100_000)), enforceOdds.FinalOdds)
+			intr := modern.BuildTurfConflictInterrupt(ws.Clock.Tick, modern.FormatUSDDisplay(max(feeUSD, 100_000)), enforceOdds.FinalOdds)
 			intr.EventSeq = ws.NextEventSeq()
 			ws.EnqueueInterrupt(intr)
 		}
@@ -465,7 +465,7 @@ func tickSyndicateProfile(
 		ws.StoryletCooldowns[modern.StoryletSyndicateInternalAudit] = ws.Clock.Tick + 12
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		feeLocal := modern.SyndicateAuditBuyoutCostLocal(scaledWage, fx)
-		feeUSD := maxAmt(kernel.Amount(math.Round(float64(feeLocal)/fx)), 150_000)
+		feeUSD := max(kernel.Amount(math.Round(float64(feeLocal)/fx)), 150_000)
 		intr := modern.BuildInternalAuditInterrupt(ws.Clock.Tick, modern.FormatUSDDisplay(feeUSD))
 		intr.EventSeq = ws.NextEventSeq()
 		ws.EnqueueInterrupt(intr)
@@ -515,9 +515,4 @@ func removeCorruptOfficialEdge(ws *kernel.WorldState, actorID, officialID kernel
 	}
 }
 
-func minFloat(a, b float64) float64 {
-	if a <= b {
-		return a
-	}
-	return b
-}
+func minFloat(a, b float64) float64 { return min(a, b) }

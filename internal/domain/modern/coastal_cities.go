@@ -2,31 +2,39 @@ package modern
 
 import "strings"
 
-// landlockedCountries lists sovereign ISO3 codes with no open-ocean coastline.
-var landlockedCountries = map[string]bool{
-	"AFG": true, "AND": true, "ARM": true, "AUT": true, "AZE": true,
-	"BDI": true, "BFA": true, "BLR": true, "BOL": true, "BTN": true,
-	"BWA": true, "CAF": true, "CHE": true, "CZE": true, "ETH": true,
-	"HUN": true, "KAZ": true, "KGZ": true, "LAO": true, "LIE": true,
-	"LSO": true, "LUX": true, "MDA": true, "MKD": true, "MLI": true,
-	"MNG": true, "MWI": true, "NER": true, "NPL": true, "PRY": true,
-	"RWA": true, "SMR": true, "SRB": true, "SSD": true, "SVK": true,
-	"SWZ": true, "TCD": true, "TJK": true, "TKM": true, "UGA": true,
-	"UZB": true, "VAT": true, "XKX": true, "ZMB": true, "ZWE": true,
+func isoCodeSet(codes ...string) map[string]bool {
+	out := make(map[string]bool, len(codes))
+	for _, c := range codes {
+		out[c] = true
+	}
+	return out
 }
 
+// landlockedCountries lists sovereign ISO3 codes with no open-ocean coastline.
+var landlockedCountries = isoCodeSet(
+	"AFG", "AND", "ARM", "AUT", "AZE",
+	"BDI", "BFA", "BLR", "BOL", "BTN",
+	"BWA", "CAF", "CHE", "CZE", "ETH",
+	"HUN", "KAZ", "KGZ", "LAO", "LIE",
+	"LSO", "LUX", "MDA", "MKD", "MLI",
+	"MNG", "MWI", "NER", "NPL", "PRY",
+	"RWA", "SMR", "SRB", "SSD", "SVK",
+	"SWZ", "TCD", "TJK", "TKM", "UGA",
+	"UZB", "VAT", "XKX", "ZMB", "ZWE",
+)
+
 // islandOrMicroCoastalStates lists island/peninsular states where all represented cities have immediate maritime access.
-var islandOrMicroCoastalStates = map[string]bool{
-	"ATG": true, "BHR": true, "BHS": true, "BRB": true, "BRN": true,
-	"COM": true, "CPV": true, "CYP": true, "DJI": true, "DMA": true,
-	"FJI": true, "FSM": true, "GMB": true, "GNB": true, "GRD": true,
-	"HKG": true, "ISL": true, "JAM": true, "KIR": true, "KNA": true,
-	"KWT": true, "LCA": true, "MAC": true, "MCO": true, "MDV": true,
-	"MHL": true, "MLT": true, "MUS": true, "NRU": true, "PLW": true,
-	"QAT": true, "SGP": true, "SLB": true, "STP": true, "SYC": true,
-	"TLS": true, "TON": true, "TTO": true, "TUV": true, "VCT": true,
-	"VUT": true, "WSM": true,
-}
+var islandOrMicroCoastalStates = isoCodeSet(
+	"ATG", "BHR", "BHS", "BRB", "BRN",
+	"COM", "CPV", "CYP", "DJI", "DMA",
+	"FJI", "FSM", "GMB", "GNB", "GRD",
+	"HKG", "ISL", "JAM", "KIR", "KNA",
+	"KWT", "LCA", "MAC", "MCO", "MDV",
+	"MHL", "MLT", "MUS", "NRU", "PLW",
+	"QAT", "SGP", "SLB", "STP", "SYC",
+	"TLS", "TON", "TTO", "TUV", "VCT",
+	"VUT", "WSM",
+)
 
 // coastalCitySlugs enumerates normalized city slugs (lowercase, underscores) with direct maritime/seaport access.
 var coastalCitySlugs = map[string]bool{
@@ -121,6 +129,11 @@ var coastalCitySlugs = map[string]bool{
 // IsLandlockedCountry reports whether iso3 has no direct open-ocean coastline.
 func IsLandlockedCountry(iso3 string) bool {
 	return landlockedCountries[strings.ToUpper(strings.TrimSpace(iso3))]
+}
+
+// IsLandlockedISO3 reports whether iso3 has no direct open-ocean coastline.
+func IsLandlockedISO3(iso3 string) bool {
+	return IsLandlockedCountry(iso3)
 }
 
 func normalizeCityCoastalSlug(raw string, iso3 string) string {

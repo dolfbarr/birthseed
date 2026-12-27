@@ -296,7 +296,7 @@ linters:
             - pkg: "math/rand/v2"
               desc: "use injected kernel.RNG instead of direct math/rand/v2 imports outside internal/kernel/rng.go"
     dupl:
-      threshold: 150
+      threshold: 120
     revive:
       rules:
         - name: exported

@@ -10,6 +10,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
@@ -50,9 +51,10 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
 				req := m.formatMoney(seedCap, hud.CashCurrency)
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					"Not enough cash for startup capital ("+req+" needed).",
 					"Недостаточно средств для старта бизнеса (нужно "+req+").")
+
 				return m, nil
 			}
 			selfManaged := 0
@@ -62,9 +64,10 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 				}
 			}
 			if selfManaged >= 2 {
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					"Already self-managing 2 businesses — hire a Manager [G] or press [M] to launch with a Manager.",
 					"Вы уже управляете 2 бизнесами — наймите директора [G] или нажмите [M] для запуска с директором.")
+
 				return m, nil
 			}
 			return m, m.previewStartBusiness(sectors[m.BizSectorCursor].ID)
@@ -126,9 +129,10 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
 				req := m.formatMoney(seedCap, hud.CashCurrency)
-				m.StatusMsg = pickLang(m.Lang == "ru",
+				m.StatusMsg = kit.PickLang(m.Lang == "ru",
 					"Not enough cash for startup capital ("+req+" needed).",
 					"Недостаточно средств для старта бизнеса (нужно "+req+").")
+
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(m.startBusinessPayloadForCursor(sectors[m.BizSectorCursor].ID, true))
@@ -265,7 +269,7 @@ func (m *Model) selectedBusinessArchetype() string {
 	if len(archs) == 0 {
 		return sim.BizArchetypeStandard
 	}
-	idx := clampInt(m.BizArchetypeCursor, 0, len(archs)-1)
+	idx := kit.ClampInt(m.BizArchetypeCursor, 0, len(archs)-1)
 	return archs[idx].ID
 }
 
@@ -411,26 +415,26 @@ func (m *Model) visibleSocialContacts(soc sim.SocialView) []sim.SocialContactRow
 func (m *Model) socialFilterLabel(ru bool) string {
 	switch m.SocialFilterMode {
 	case 1:
-		return pickLang(ru, "Family", "Семья")
+		return kit.PickLang(ru, "Family", "Семья")
 	case 2:
-		return pickLang(ru, "Partner", "Пара")
+		return kit.PickLang(ru, "Partner", "Пара")
 	case 3:
-		return pickLang(ru, "Network", "Связи")
+		return kit.PickLang(ru, "Network", "Связи")
 	case 4:
-		return pickLang(ru, "Memorial", "Память")
+		return kit.PickLang(ru, "Memorial", "Память")
 	default:
-		return pickLang(ru, "All", "Все")
+		return kit.PickLang(ru, "All", "Все")
 	}
 }
 
 func (m *Model) socialSortLabel(ru bool) string {
 	switch m.SocialSortMode {
 	case 1:
-		return pickLang(ru, "Trust", "Дов.")
+		return kit.PickLang(ru, "Trust", "Дов.")
 	case 2:
-		return pickLang(ru, "Age", "Возраст")
+		return kit.PickLang(ru, "Age", "Возраст")
 	default:
-		return pickLang(ru, "Default", "Умолч.")
+		return kit.PickLang(ru, "Default", "Умолч.")
 	}
 }
 
@@ -459,7 +463,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "g", "enter":
 		if m.SocialCursor < len(all) {
 			if !all[m.SocialCursor].Alive {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "deepen_bond"})
@@ -468,12 +472,12 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "v":
 		if m.SocialCursor < len(all) {
 			if !all[m.SocialCursor].Alive {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 				return m, nil
 			}
 		}
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Available from age 18.", "Доступно с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Available from age 18.", "Доступно с 18 лет.")
 			return m, nil
 		}
 		if !soc.CanAffordGift {
@@ -490,48 +494,48 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "d":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Online dating requires age 18+.", "Знакомства онлайн доступны с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Online dating requires age 18+.", "Знакомства онлайн доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenDatingModal()
 		return m, nil
 	case "u":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Household finances require age 18+.", "Семейный бюджет доступен с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Household finances require age 18+.", "Семейный бюджет доступен с 18 лет.")
 			return m, nil
 		}
 		m.OpenFinanceModal()
 		return m, nil
 	case "r":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Conflict resolution requires age 18+.", "Урегулирование конфликтов доступно с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Conflict resolution requires age 18+.", "Урегулирование конфликтов доступно с 18 лет.")
 			return m, nil
 		}
 		m.OpenDisputeModal()
 		return m, nil
 	case "k":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Contraception & family planning require age 18+.", "Контрацепция и планирование доступны с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Contraception & family planning require age 18+.", "Контрацепция и планирование доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenContraceptionModal()
 		return m, nil
 	case "o":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Social circles require age 18+.", "Круги общения доступны с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Social circles require age 18+.", "Круги общения доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenSocialCirclesModal()
 		return m, nil
 	case "n":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "VIP pins require age 18+.", "Закрепление VIP доступно с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "VIP pins require age 18+.", "Закрепление VIP доступно с 18 лет.")
 			return m, nil
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
 			if !target.Alive || target.IsPeer {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living contact to pin.", "Выберите живого контакта для приоритета.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Select a living contact to pin.", "Выберите живого контакта для приоритета.")
 				return m, nil
 			}
 			nextPin := "pin_high"
@@ -552,19 +556,19 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "a":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Romance actions require age 18+.", "Романтика доступна с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Romance actions require age 18+.", "Романтика доступна с 18 лет.")
 			return m, nil
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
 			if !target.Alive || target.IsPeer {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living contact to take a romance or dating action.", "Выберите живого контакта для действия.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Select a living contact to take a romance or dating action.", "Выберите живого контакта для действия.")
 				return m, nil
 			}
 			if hint := selectPrimarySocialAction(target.AvailableActions); hint != nil {
 				return m, m.queuePreview(kernel.CommandEnvelope{Type: hint.CommandType, Payload: hint.Payload})
 			}
-			m.StatusMsg = pickLang(m.Lang == "ru", "No dating or courtship action available for this contact right now.", "Для этого контакта сейчас нет романтических действий.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "No dating or courtship action available for this contact right now.", "Для этого контакта сейчас нет романтических действий.")
 			return m, nil
 		}
 	case "x":
@@ -575,36 +579,36 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 					return m, m.queuePreview(kernel.CommandEnvelope{Type: h.CommandType, Payload: h.Payload})
 				}
 			}
-			m.StatusMsg = pickLang(m.Lang == "ru", "No active match or relationship to end for this contact.", "Нет активного матча или романа с этим контактом.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "No active match or relationship to end for this contact.", "Нет активного матча или романа с этим контактом.")
 			return m, nil
 		}
 	case "m":
 		if m.cachedHUD().AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Marriage requires age 18+.", "Брак доступен с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Marriage requires age 18+.", "Брак доступен с 18 лет.")
 			return m, nil
 		}
 		for _, c := range soc.Contacts {
 			if c.Alive && c.Relation == "spouse" && c.Stage != sim.StageDivorced && c.Stage != sim.StageWidowed {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Character is already married.", "Персонаж уже состоит в браке.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Character is already married.", "Персонаж уже состоит в браке.")
 				return m, nil
 			}
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
 			if !target.Alive {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot marry someone who has passed away.", "Нельзя вступить в брак с умершим человеком.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "You cannot marry someone who has passed away.", "Нельзя вступить в брак с умершим человеком.")
 				return m, nil
 			}
 			if isBloodRelativeRelation(target.Relation) {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
 				return m, nil
 			}
 			if target.AgeYears < 18 {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living adult contact for marriage.", "Выберите взрослого живого контакта для брака.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Select a living adult contact for marriage.", "Выберите взрослого живого контакта для брака.")
 				return m, nil
 			}
 			if !target.CanMarryDirect {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Build courtship to Engaged (or long-term Trust 75+) before marriage.", "Сначала постройте отношения до помолвки (или долгосрочного доверия 75+).")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Build courtship to Engaged (or long-term Trust 75+) before marriage.", "Сначала постройте отношения до помолвки (или долгосрочного доверия 75+).")
 				return m, nil
 			}
 			m.OpenWeddingModal(target.PersonID)
@@ -613,7 +617,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "h":
 		age := m.cachedHUD().AgeYears
 		if age < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Family planning opens at age 18+.", "Планирование семьи доступно с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Family planning opens at age 18+.", "Планирование семьи доступно с 18 лет.")
 			return m, nil
 		}
 		m.OpenFamilyPlanModal()
@@ -627,20 +631,20 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "b":
 		age := m.cachedHUD().AgeYears
 		if age < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Wills & estate planning require age 18+.", "Завещание и страхование жизни доступны с 18 лет.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Wills & estate planning require age 18+.", "Завещание и страхование жизни доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenEstateModal()
 		return m, nil
 	case "alt+w":
 		if !m.IsSandboxMode() {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
 			return m, nil
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
 			if !target.Alive || target.AgeYears < 18 {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Target character must be alive and at least age 18.", "Персонаж для переключения должен быть жив и старше 18 лет.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Target character must be alive and at least age 18.", "Персонаж для переключения должен быть жив и старше 18 лет.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: target.PersonID})
@@ -649,7 +653,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		hud := m.cachedHUD()
 		if hud.Alive && hud.AgeYears < 55 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Succession requires retirement (age 55+) or end of life.", "Передача наследства доступна с 55 лет или в конце жизни.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Succession requires retirement (age 55+) or end of life.", "Передача наследства доступна с 55 лет или в конце жизни.")
 			return m, nil
 		}
 		if m.SocialCursor < len(all) {
@@ -674,7 +678,7 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 	case "r", "enter":
 		if m.CityCursor < len(world.Cities) {
 			if world.Cities[m.CityCursor].IsCurrent {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You already live in this city.", "Вы уже живёте в этом городе.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "You already live in this city.", "Вы уже живёте в этом городе.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: world.Cities[m.CityCursor].CityID})
@@ -702,7 +706,7 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 	case "t":
 		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
 			if world.Cities[m.CityCursor].IsCurrent {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You already live in this city.", "Вы уже живёте в этом городе.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "You already live in this city.", "Вы уже живёте в этом городе.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.RequestICTPayload{TargetCityID: world.Cities[m.CityCursor].CityID})

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"birthseed/internal/domain/modern"
 	"birthseed/internal/storage"
 )
 
@@ -330,15 +331,6 @@ var statutoryEstateTaxByISO3 = map[string]float64{
 	"CMR": 0.10, "GAB": 0.10, "MDG": 0.10, "MLI": 0.10, "NER": 0.10,
 }
 
-var landlockedISOs = map[string]bool{
-	"AFG": true, "AND": true, "ARM": true, "AUT": true, "AZE": true, "BDI": true, "BFA": true,
-	"BLR": true, "BOL": true, "BTN": true, "BWA": true, "CAF": true, "CHE": true, "CZE": true,
-	"ETH": true, "HUN": true, "KAZ": true, "KGZ": true, "LAO": true, "LIE": true, "LSO": true,
-	"LUX": true, "MDA": true, "MKD": true, "MLI": true, "MNG": true, "MWI": true, "NER": true,
-	"NPL": true, "PRY": true, "RWA": true, "SMR": true, "SRB": true, "SSD": true, "SVK": true,
-	"SWZ": true, "TCD": true, "TJK": true, "TKM": true, "UGA": true, "UZB": true, "ZMB": true, "ZWE": true,
-}
-
 var inlandHubCities = map[string]bool{
 	"world:city:ind_new_delhi": true, "world:city:ind_bengaluru": true, "world:city:ind_hyderabad": true, "world:city:ind_pune": true,
 	"world:city:chn_beijing": true, "world:city:chn_chengdu": true, "world:city:tur_ankara": true,
@@ -521,9 +513,9 @@ func ApplyEmpiricalV220Refinements(
 			}
 
 			// Inland vs Coastal multi-hazard realism (landlocked & deep inland hubs zero out cyclone/tsunami).
-			if landlockedISOs[iso] || inlandHubCities[ci.ID] {
+			if modern.IsLandlockedISO3(iso) || inlandHubCities[ci.ID] {
 				ci.CoastalTsunamiRisk = false
-				if landlockedISOs[iso] {
+				if modern.IsLandlockedISO3(iso) {
 					ci.CycloneAnnualProb = 0.0
 				} else if ci.CycloneAnnualProb > 0.015 {
 					ci.CycloneAnnualProb = round4(ci.CycloneAnnualProb * 0.25)

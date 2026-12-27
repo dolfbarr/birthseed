@@ -1,7 +1,7 @@
 import { $, state } from '../state.js';
 import { esc, formatMonths } from '../format.js';
 import { icon } from '../i18n_ui.js';
-import { lockedAction, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
+import { lockedAction, modalFooter, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 // internal/webui/src/panels/life_edu_property_modals.ts
@@ -311,7 +311,7 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
 	}) : ''}
         ${pqMeta.est_monthly_rent_text ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
       </div>` : ''}
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
     </div>`;
 	if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	const pqCloseBtn = (foot || body).querySelector('[data-close="dlg-property-buy"]');

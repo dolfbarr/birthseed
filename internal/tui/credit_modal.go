@@ -2,14 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenCreditModal opens the Credit Score, Active Loans & Credit Line overlay ([C]).
@@ -22,7 +21,7 @@ func (m *Model) OpenCreditModal() {
 	}
 	if m.client() != nil {
 		loans := m.client().QueryLoans(m.Lang)
-		m.CreditCursor = clampInt(m.CreditCursor, 0, maxInt(len(loans)-1, 0))
+		m.CreditCursor = kit.ClampInt(m.CreditCursor, 0, max(len(loans)-1, 0))
 	}
 }
 
@@ -35,7 +34,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 	ch := m.client().QueryCharacter(m.Lang)
 	ru := m.Lang == "ru"
 	if len(loans) > 0 {
-		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
+		m.CreditCursor = kit.ClampInt(m.CreditCursor, 0, len(loans)-1)
 	} else {
 		m.CreditCursor = 0
 	}
@@ -81,7 +80,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "r":
 		if len(loans) == 0 {
-			m.CreditNotice = pickLang(ru, "No active loan selected.", "Активный займ не выбран.")
+			m.CreditNotice = kit.PickLang(ru, "No active loan selected.", "Активный займ не выбран.")
 			return m, nil
 		}
 		sel := loans[m.CreditCursor]
@@ -118,12 +117,12 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "p":
 		if len(loans) == 0 {
-			m.CreditNotice = pickLang(ru, "No active loan to prepay.", "Нет активного займа для досрочного погашения.")
+			m.CreditNotice = kit.PickLang(ru, "No active loan to prepay.", "Нет активного займа для досрочного погашения.")
 			return m, nil
 		}
 		sel := loans[m.CreditCursor]
 		pcts := [4]kernel.Amount{10, 25, 50, 100}
-		pct := pcts[clampInt(m.CreditPrepayPresetIdx, 0, 3)]
+		pct := pcts[kit.ClampInt(m.CreditPrepayPresetIdx, 0, 3)]
 		pay := (sel.RemainingPrincipal * pct) / 100
 		if pay < 10_000 {
 			pay = sel.RemainingPrincipal
@@ -148,7 +147,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		headroom := ch.CreditLineLimitLocal - ch.CreditLineUsedLocal
 		if headroom <= 0 {
-			m.CreditNotice = pickLang(ru, "Credit line limit reached — repay before drawing more.", "Лимит кредитной линии исчерпан — сначала погасите долг.")
+			m.CreditNotice = kit.PickLang(ru, "Credit line limit reached — repay before drawing more.", "Лимит кредитной линии исчерпан — сначала погасите долг.")
 			return m, nil
 		}
 		drawAmt := headroom / 4
@@ -174,7 +173,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		if clRow == nil {
-			m.CreditNotice = pickLang(ru, "No drawn credit line balance to repay.", "Задолженность по кредитной линии отсутствует.")
+			m.CreditNotice = kit.PickLang(ru, "No drawn credit line balance to repay.", "Задолженность по кредитной линии отсутствует.")
 			return m, nil
 		}
 		repAmt := clRow.RemainingPrincipal / 2
@@ -212,7 +211,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.queuePreview(env)
 	case "w":
 		if ch.SBLOCUsedLocal <= 0 || ch.SBLOCLoanID == 0 {
-			m.CreditNotice = pickLang(ru, "No drawn SBLOC balance to repay.", "Задолженность по кредиту под портфель отсутствует.")
+			m.CreditNotice = kit.PickLang(ru, "No drawn SBLOC balance to repay.", "Задолженность по кредиту под портфель отсутствует.")
 			return m, nil
 		}
 		repAmt := ch.SBLOCUsedLocal / 4
@@ -253,78 +252,62 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	ch := m.client().QueryCharacter(m.Lang)
 	hud := m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
 	if len(loans) > 0 {
-		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
+		m.CreditCursor = kit.ClampInt(m.CreditCursor, 0, len(loans)-1)
 	}
 
-	boxW := minInt(width-4, 106)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 106, 76)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := pickLang(ru, "Credit Profile, Loans & Credit Line", "Кредитный профиль и займы")
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(kit.PickLang(ru, "Credit Profile, Loans & Credit Line", "Кредитный профиль и займы"), true, innerW, &lines, &hits)
 
 	headSummary := fmt.Sprintf("%s: %.0f/850 · %s: %s / %s · %s: %s",
-		pickLang(ru, "Credit Score", "Рейтинг"), ch.CreditScore,
-		pickLang(ru, "Credit Line", "Кред. линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
-		pickLang(ru, "Cash", "Кэш"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
+		kit.PickLang(ru, "Credit Score", "Рейтинг"), ch.CreditScore,
+		kit.PickLang(ru, "Credit Line", "Кред. линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
+		kit.PickLang(ru, "Cash", "Кэш"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
 	lines = append(lines, m.Theme.Value.Render(FitWidth(headSummary, innerW)))
 	if ch.BankruptMonthsLeft > 0 {
-		bnkTxt := fmt.Sprintf("%s (%d %s)", m.tr("ui.credit.bankruptcy_banner"), ch.BankruptMonthsLeft, pickLang(ru, "mo", "мес."))
+		bnkTxt := fmt.Sprintf("%s (%d %s)", m.tr("ui.credit.bankruptcy_banner"), ch.BankruptMonthsLeft, kit.PickLang(ru, "mo", "мес."))
 		lines = append(lines, m.Theme.Critical.Render(FitWidth(bnkTxt, innerW)))
 	}
 	if ch.SBLOCLimitLocal > 0 || ch.SBLOCUsedLocal > 0 || ch.SBLOCMarginCallCount > 0 {
 		callNote := ""
 		if ch.SBLOCMarginCallCount > 0 {
-			callNote = fmt.Sprintf(pickLang(ru, " · Calls x%d", " · Сброс x%d"), ch.SBLOCMarginCallCount)
+			callNote = fmt.Sprintf(kit.PickLang(ru, " · Calls x%d", " · Сброс x%d"), ch.SBLOCMarginCallCount)
 		}
-		sbHead := fmt.Sprintf(pickLang(ru,
+		sbHead := fmt.Sprintf(kit.PickLang(ru,
 			"SBLOC: %s / %s (50%% Max LTV) · Collat: %s · %.2f%%%s",
 			"Залог портфеля: %s / %s (макс 50%%) · База: %s · %.2f%%%s"),
+
 			ch.SBLOCUsedText, ch.SBLOCLimitText, ch.SBLOCCollateralText, ch.SBLOCAnnualRate*100, callNote)
 		lines = append(lines, m.Theme.Value.Render(FitWidth(sbHead, innerW)))
 		ltvRatio := ch.SBLOCLTVPct / 100.0
 		tone := "positive"
-		ltvTag := pickLang(ru, "[OK]", "[ОК]")
+		ltvTag := kit.PickLang(ru, "[OK]", "[ОК]")
 		if ch.SBLOCLTVPct >= 70.0 {
 			tone = "negative"
-			ltvTag = pickLang(ru, "[CALL!]", "[СБРОС!]")
+			ltvTag = kit.PickLang(ru, "[CALL!]", "[СБРОС!]")
 		} else if ch.SBLOCLTVPct >= 45.0 {
 			tone = "warning"
-			ltvTag = pickLang(ru, "[WARN]", "[ВНИМ]")
+			ltvTag = kit.PickLang(ru, "[WARN]", "[ВНИМ]")
 		}
-		barW := minInt(maxInt(innerW-44, 8), 18)
+		barW := min(max(innerW-44, 8), 18)
 		if compact {
-			barW = minInt(maxInt(innerW-44, 6), 10)
+			barW = min(max(innerW-44, 6), 10)
 		}
 		bar := RenderMeter(ltvRatio, barW, m.Theme, tone)
-		ltvLine := fmt.Sprintf(pickLang(ru,
+		ltvLine := fmt.Sprintf(kit.PickLang(ru,
 			"LTV %.1f%% %s [%s] 50%% Draw · Call 70%%",
 			"Долг/залог %.1f%% %s [%s] 50%% · Сброс 70%%"),
+
 			ch.SBLOCLTVPct, ltvTag, bar)
 		lines = append(lines, ClampLine(ltvLine, innerW))
 	} else {
-		sbHint := fmt.Sprintf(pickLang(ru,
+		sbHint := fmt.Sprintf(kit.PickLang(ru,
 			"SBLOC (50%% Max LTV): Hold unlocked stocks/bonds >= $10K (Collat: %s)",
 			"Кредит под портфель: ликвидные акции/бонды >= $10 тыс. (база %s)"),
+
 			ch.SBLOCCollateralText)
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(sbHint, innerW)))
 	}
@@ -334,19 +317,20 @@ func (m *Model) RenderCreditModal(width, height int) string {
 
 	if len(loans) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(
-			pickLang(ru, "You currently have zero active loans. Use [D] to draw from your personal credit line.",
-				"Активных займов нет. Нажмите [D], чтобы воспользоваться кредитной линией."), innerW)))
+			kit.PickLang(ru, "You currently have zero active loans. Use [D] to draw from your personal credit line.",
+				"Активных займов нет. Нажмите [D], чтобы воспользоваться кредитной линией."),
+			innerW)))
 	} else {
-		perMo := pickLang(ru, "/mo", "/мес.")
+		perMo := kit.PickLang(ru, "/mo", "/мес.")
 		maxVisible := len(loans)
 		if compact && maxVisible > 2 {
 			maxVisible = 2
 		}
 		startIdx := 0
 		if len(loans) > maxVisible {
-			startIdx = clampInt(m.CreditCursor-maxVisible/2, 0, len(loans)-maxVisible)
+			startIdx = kit.ClampInt(m.CreditCursor-maxVisible/2, 0, len(loans)-maxVisible)
 		}
-		endIdx := minInt(startIdx+maxVisible, len(loans))
+		endIdx := min(startIdx+maxVisible, len(loans))
 		for i := startIdx; i < endIdx; i++ {
 			ln := loans[i]
 			prefix := "  "
@@ -363,15 +347,15 @@ func (m *Model) RenderCreditModal(width, height int) string {
 			}
 			rateLabel := ln.RateTypeText
 			if ln.LoanKind == sim.LoanKindCreditLine {
-				rateLabel = pickLang(ru, "Variable", "Плавающая")
+				rateLabel = kit.PickLang(ru, "Variable", "Плавающая")
 			} else if ln.RateType == sim.RateTypeVariable {
-				rateLabel = pickLang(ru, "ARM", "Плав. ARM")
+				rateLabel = kit.PickLang(ru, "ARM", "Плав. ARM")
 			}
 			rowTxt := fmt.Sprintf("%s%s (%s)%s · %s: %s · %s%s · %.2f%%%s · %d%s",
 				prefix, ln.LoanKindText, rateLabel, colPart,
-				pickLang(ru, "Bal", "Ост."), ln.RemainingText,
+				kit.PickLang(ru, "Bal", "Ост."), ln.RemainingText,
 				ln.MonthlyPaymentText, perMo, ln.AnnualRate*100, pmiPart,
-				ln.RemainingMonths, pickLang(ru, "m", "м."))
+				ln.RemainingMonths, kit.PickLang(ru, "m", "м."))
 			st := m.Theme.Value
 			if i == m.CreditCursor {
 				st = m.Theme.Selected
@@ -379,12 +363,12 @@ func (m *Model) RenderCreditModal(width, height int) string {
 			relY := len(lines)
 			lines = append(lines, st.Render(FitWidth(rowTxt, innerW)))
 			idxCopy := i
-			hits = append(hits, hitSpec{
+			hits = append(hits, modalHitSpec{
 				relX: 0, relY: relY, w: innerW,
 				cb: func(mod *Model) tea.Cmd { mod.CreditCursor = idxCopy; mod.CreditNotice = ""; return nil },
 			})
 			if i == m.CreditCursor && ln.LoanKind == sim.LoanKindMortgage && !ln.CanRefinance && ln.RefiBlockReason != "" {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+pickLang(ru, "Refi note: ", "Рефинанс.: ")+ln.RefiBlockReason, innerW)))
+				lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+kit.PickLang(ru, "Refi note: ", "Рефинанс.: ")+ln.RefiBlockReason, innerW)))
 			}
 		}
 	}
@@ -400,9 +384,9 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	if refiTerm != 180 && refiTerm != 240 && refiTerm != 360 {
 		refiTerm = 240
 	}
-	rateLbl := pickLang(ru, "Fixed", "Фикс.")
+	rateLbl := kit.PickLang(ru, "Fixed", "Фикс.")
 	if refiRate == sim.RateTypeVariable {
-		rateLbl = pickLang(ru, "ARM Variable", "Плав. ARM")
+		rateLbl = kit.PickLang(ru, "ARM Variable", "Плав. ARM")
 	}
 	vPill := fmt.Sprintf("[V: %s]", rateLbl)
 	lPill := fmt.Sprintf("[L: %dm]", refiTerm)
@@ -411,18 +395,18 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	}
 	refiCfgY := len(lines)
 	lines = append(lines, FitWidth(
-		m.Theme.Label.Render(pickLang(ru, "Refinance terms: ", "Условия реф.: "))+
+		m.Theme.Label.Render(kit.PickLang(ru, "Refinance terms: ", "Условия реф.: "))+
 			m.Theme.Badge.Render(vPill)+" · "+m.Theme.Badge.Render(lPill),
 		innerW,
 	))
-	prefixW := ansi.StringWidth(pickLang(ru, "Refinance terms: ", "Условия реф.: "))
+	prefixW := ansi.StringWidth(kit.PickLang(ru, "Refinance terms: ", "Условия реф.: "))
 	hits = append(hits,
-		hitSpec{
-			relX: prefixW, relY: refiCfgY, w: minInt(ansi.StringWidth(vPill), maxInt(innerW-prefixW, 0)),
+		modalHitSpec{
+			relX: prefixW, relY: refiCfgY, w: min(ansi.StringWidth(vPill), max(innerW-prefixW, 0)),
 			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("v"); return cmd },
 		},
-		hitSpec{
-			relX: prefixW + ansi.StringWidth(vPill) + 3, relY: refiCfgY, w: minInt(ansi.StringWidth(lPill), maxInt(innerW-prefixW-ansi.StringWidth(vPill)-3, 0)),
+		modalHitSpec{
+			relX: prefixW + ansi.StringWidth(vPill) + 3, relY: refiCfgY, w: min(ansi.StringWidth(lPill), max(innerW-prefixW-ansi.StringWidth(vPill)-3, 0)),
 			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("l"); return cmd },
 		},
 	)
@@ -437,107 +421,76 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.CreditNotice, innerW)))
 	} else {
 		lines = append(lines, m.Theme.Positive.Render(FitWidth(
-			pickLang(ru, "Choose an action below to preview & confirm.", "Выберите действие ниже для предпросмотра."), innerW)))
+			kit.PickLang(ru, "Choose an action below to preview & confirm.", "Выберите действие ниже для предпросмотра."), innerW)))
 	}
 
 	pcts := [4]int{10, 25, 50, 100}
-	prePct := pcts[clampInt(m.CreditPrepayPresetIdx, 0, 3)]
-	refiBtn := pickLang(ru, "[R: Refinance]", "[R: Рефинанс.]")
-	preBtn := fmt.Sprintf(pickLang(ru, "[P: Prepay %d%%]", "[P: Погасить %d%%]"), prePct)
+	prePct := pcts[kit.ClampInt(m.CreditPrepayPresetIdx, 0, 3)]
+	refiBtn := kit.PickLang(ru, "[R: Refinance]", "[R: Рефинанс.]")
+	preBtn := fmt.Sprintf(kit.PickLang(ru, "[P: Prepay %d%%]", "[P: Погасить %d%%]"), prePct)
 	sizeBtn := fmt.Sprintf("[Z: %d%%]", prePct)
-	drawBtn := pickLang(ru, "[D: Draw Line]", "[D: Взять с линии]")
-	repBtn := pickLang(ru, "[Y: Repay Line]", "[Y: Погасить линию]")
-	sbDrawBtn := pickLang(ru, "[S: Draw SBLOC]", "[S: Залог+]")
-	sbRepBtn := pickLang(ru, "[W: Repay SBLOC]", "[W: Погасить залог]")
-	closeBtn := pickLang(ru, "[Esc]", "[Esc]")
+	drawBtn := kit.PickLang(ru, "[D: Draw Line]", "[D: Взять с линии]")
+	repBtn := kit.PickLang(ru, "[Y: Repay Line]", "[Y: Погасить линию]")
+	sbDrawBtn := kit.PickLang(ru, "[S: Draw SBLOC]", "[S: Залог+]")
+	sbRepBtn := kit.PickLang(ru, "[W: Repay SBLOC]", "[W: Погасить залог]")
+	closeBtn := kit.PickLang(ru, "[Esc]", "[Esc]")
 	if compact {
-		refiBtn = pickLang(ru, "[R:Refi]", "[R:Реф.]")
-		preBtn = fmt.Sprintf(pickLang(ru, "[P:%d%%]", "[P:%d%%]"), prePct)
+		refiBtn = kit.PickLang(ru, "[R:Refi]", "[R:Реф.]")
+		preBtn = fmt.Sprintf(kit.PickLang(ru, "[P:%d%%]", "[P:%d%%]"), prePct)
 		sizeBtn = "[Z]"
-		drawBtn = pickLang(ru, "[D:Draw]", "[D:Снять]")
-		repBtn = pickLang(ru, "[Y:Repay]", "[Y:Линия]")
-		sbDrawBtn = pickLang(ru, "[S:SBLOC+]", "[S:Залог+]")
-		sbRepBtn = pickLang(ru, "[W:SBLOC-]", "[W:Залог-]")
+		drawBtn = kit.PickLang(ru, "[D:Draw]", "[D:Снять]")
+		repBtn = kit.PickLang(ru, "[Y:Repay]", "[Y:Линия]")
+		sbDrawBtn = kit.PickLang(ru, "[S:SBLOC+]", "[S:Залог+]")
+		sbRepBtn = kit.PickLang(ru, "[W:SBLOC-]", "[W:Залог-]")
 	}
-	btnRelY := len(lines)
-	btnSep := " "
-	var barStrs []string
-	bx := 0
-	addActTo := func(rowY int, dst *[]string, x *int, lbl string, st lipgloss.Style, k string) {
-		*dst = append(*dst, st.Render(lbl))
-		w := ansi.StringWidth(lbl)
-		keyCopy := k
-		if *x < innerW {
-			hits = append(hits, hitSpec{
-				relX: *x, relY: rowY, w: minInt(w, innerW-*x),
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey(keyCopy); return cmd },
-			})
-		}
-		*x += w + 1
+	creditKeyCB := func(k string) func(*Model) tea.Cmd {
+		return func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey(k); return cmd }
 	}
-	canRefi := len(loans) > 0 && loans[m.CreditCursor].CanRefinance
-	if canRefi {
-		addActTo(btnRelY, &barStrs, &bx, refiBtn, m.Theme.Positive, "r")
-	} else {
-		addActTo(btnRelY, &barStrs, &bx, refiBtn, m.Theme.Locked, "r")
+	refiSt := m.Theme.Locked
+	if len(loans) > 0 && loans[m.CreditCursor].CanRefinance {
+		refiSt = m.Theme.Positive
 	}
+	preSt := m.Theme.Locked
 	if len(loans) > 0 {
-		addActTo(btnRelY, &barStrs, &bx, preBtn, m.Theme.Badge, "p")
-	} else {
-		addActTo(btnRelY, &barStrs, &bx, preBtn, m.Theme.Locked, "p")
+		preSt = m.Theme.Badge
 	}
-	addActTo(btnRelY, &barStrs, &bx, sizeBtn, m.Theme.Muted, "z")
+	drawSt := m.Theme.Locked
 	if ch.CreditLineLimitLocal > ch.CreditLineUsedLocal && ch.BankruptMonthsLeft == 0 {
-		addActTo(btnRelY, &barStrs, &bx, drawBtn, m.Theme.Badge, "d")
-	} else {
-		addActTo(btnRelY, &barStrs, &bx, drawBtn, m.Theme.Locked, "d")
+		drawSt = m.Theme.Badge
 	}
+	repSt := m.Theme.Locked
 	if ch.CreditLineUsedLocal > 0 {
-		addActTo(btnRelY, &barStrs, &bx, repBtn, m.Theme.Warning, "y")
-	} else {
-		addActTo(btnRelY, &barStrs, &bx, repBtn, m.Theme.Locked, "y")
+		repSt = m.Theme.Warning
 	}
-	lines = append(lines, FitWidth(strings.Join(barStrs, btnSep), innerW))
+	m.renderModalActionRow([]modalActionBtn{
+		{label: refiBtn, style: refiSt, cb: creditKeyCB("r")},
+		{label: preBtn, style: preSt, cb: creditKeyCB("p")},
+		{label: sizeBtn, style: m.Theme.Muted, cb: creditKeyCB("z")},
+		{label: drawBtn, style: drawSt, cb: creditKeyCB("d")},
+		{label: repBtn, style: repSt, cb: creditKeyCB("y")},
+	}, " ", innerW, &lines, &hits)
 
-	btn2RelY := len(lines)
-	var barStrs2 []string
-	bx2 := 0
+	sbDrawSt := m.Theme.Locked
 	if ch.SBLOCLimitLocal > ch.SBLOCUsedLocal && ch.BankruptMonthsLeft == 0 {
-		addActTo(btn2RelY, &barStrs2, &bx2, sbDrawBtn, m.Theme.Positive, "s")
-	} else {
-		addActTo(btn2RelY, &barStrs2, &bx2, sbDrawBtn, m.Theme.Locked, "s")
+		sbDrawSt = m.Theme.Positive
 	}
+	sbRepSt := m.Theme.Locked
 	if ch.SBLOCUsedLocal > 0 {
-		addActTo(btn2RelY, &barStrs2, &bx2, sbRepBtn, m.Theme.Warning, "w")
-	} else {
-		addActTo(btn2RelY, &barStrs2, &bx2, sbRepBtn, m.Theme.Locked, "w")
+		sbRepSt = m.Theme.Warning
+	}
+	row2Btns := []modalActionBtn{
+		{label: sbDrawBtn, style: sbDrawSt, cb: creditKeyCB("s")},
+		{label: sbRepBtn, style: sbRepSt, cb: creditKeyCB("w")},
 	}
 	if ch.CanFileBankruptcy {
-		bkBtn := pickLang(ru, "[B: Bankrupt]", "[B: Банкротство]")
+		bkBtn := kit.PickLang(ru, "[B: Bankrupt]", "[B: Банкротство]")
 		if compact {
-			bkBtn = pickLang(ru, "[B:Bankr]", "[B:Банкр]")
+			bkBtn = kit.PickLang(ru, "[B:Bankr]", "[B:Банкр]")
 		}
-		addActTo(btn2RelY, &barStrs2, &bx2, bkBtn, m.Theme.Warning, "b")
+		row2Btns = append(row2Btns, modalActionBtn{label: bkBtn, style: m.Theme.Warning, cb: creditKeyCB("b")})
 	}
-	leftBar2 := strings.Join(barStrs2, btnSep)
-	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar2, m.Theme.Muted.Render(closeBtn), innerW), innerW))
-	cw := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-cw, 0), relY: btn2RelY, w: cw,
-		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("esc"); return cmd },
-	})
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	m.renderModalActionRowWithRight(row2Btns, " ", modalActionBtn{
+		label: closeBtn, style: m.Theme.Muted, cb: creditKeyCB("esc"),
+	}, innerW, &lines, &hits)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

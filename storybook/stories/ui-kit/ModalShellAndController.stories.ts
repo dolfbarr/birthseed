@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import {
   modalShell,
+  modalFooter,
   ensureModalDialog,
   setModalError,
   ensureModalErrorBanner,
@@ -49,6 +50,11 @@ export const StaticModalShellPreview: StoryObj = {
                 <span>${ru ? 'Доля свободного остатка (%)' : 'Share of Free Cashflow (%)'}</span>
                 <input class="${cx(TW.textInput, TW.num)}" type="number" value="15" min="0" max="80">
               </label>
+              ${modalFooter(
+                button({ label: ru ? 'Сбросить' : 'Reset', variant: 'ghost' }),
+                button({ label: ru ? 'Предпросмотр' : 'Preview', variant: 'secondary' }),
+                { split: true },
+              )}
             </div>`,
           footerHtml: `
             ${button({ label: ru ? 'Отмена' : 'Cancel', variant: 'secondary' })}

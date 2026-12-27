@@ -942,58 +942,27 @@ func (h *spinoutDeepTechHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		return nil
 	}
 
-	bizEnt := ws.Entities.Add(kernel.Entity{
-		Kind:  kernel.KindBusiness,
-		DefID: fmt.Sprintf("modern:business:%s", p.SectorID),
-		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
-			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
-			"City":   kernel.EntityParam(p.CityID),
-		}),
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
-	})
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.ResCcy, p.SeedCapital, depth, "business:spinout_seed"); err != nil {
-		bizEnt.Alive = false
-		return err
-	}
-	var lockUntil kernel.Tick
-	if p.InvestorID != 0 {
-		lockUntil = ws.Clock.Tick + 18
-		if p.InvestorCheck > 0 && h.eng.CapPoolID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
-		}
-	}
-	fcSpin := modern.FirmComponent{
+	_, err := h.eng.spawnBusinessEntity(ctx, businessSpawnSpec{
+		ActorID:           p.ActorID,
 		CityID:            p.CityID,
 		SectorID:          p.SectorID,
+		SectorKey:         p.SectorKey,
 		Currency:          p.Currency,
-		Headcount:         4,
-		PlayerOwned:       true,
-		HasGM:             p.HireManager,
+		ResCcy:            p.ResCcy,
+		DepthUSD:          depth,
 		SeedCapital:       p.SeedCapital,
+		SeedReason:        "business:spinout_seed",
+		InitHeadcount:     4,
+		HireManager:       p.HireManager,
 		Productivity:      1.35,
 		MarketShare:       0.07,
 		InvestorID:        p.InvestorID,
 		InvestorEquityBps: p.InvestorEquityBps,
-		InvestorPrincipal: p.InvestorCheck,
-		InvestorLockUntil: lockUntil,
-	}
-	modern.NormalizeCapTable(&fcSpin, p.ActorID)
-	if p.InvestorID != 0 {
-		fcSpin.FundingStage = modern.FundingStageSeed
-		fcSpin.LastRoundTick = ws.Clock.Tick
-	}
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcSpin); err != nil {
+		InvestorCheck:     p.InvestorCheck,
+	})
+	if err != nil {
 		return err
 	}
-	if p.InvestorID != 0 {
-		if socSpin, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc {
-			socSpin.ActiveInvestorOffer = nil
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socSpin)
-		}
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
 
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
 	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {

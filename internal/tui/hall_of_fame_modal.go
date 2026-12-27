@@ -3,13 +3,13 @@ package tui
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var (
@@ -91,8 +91,8 @@ func (m *Model) refreshHallOfFameEntries() {
 	if m.TimelineStore == nil {
 		return
 	}
-	fMode := hofFilterModes[clampInt(m.HOFFilterIdx, 0, len(hofFilterModes)-1)]
-	sMode := hofSortModes[clampInt(m.HOFSortIdx, 0, len(hofSortModes)-1)]
+	fMode := hofFilterModes[kit.ClampInt(m.HOFFilterIdx, 0, len(hofFilterModes)-1)]
+	sMode := hofSortModes[kit.ClampInt(m.HOFSortIdx, 0, len(hofSortModes)-1)]
 	rows, err := m.TimelineStore.QueryHallOfFame(context.Background(), sim.HallOfFameFilter{
 		FilterMode: fMode,
 		SortBy:     sMode,
@@ -102,7 +102,7 @@ func (m *Model) refreshHallOfFameEntries() {
 		m.HOFEntries = rows
 	}
 	if m.HOFCursor >= len(m.HOFEntries) {
-		m.HOFCursor = maxInt(len(m.HOFEntries)-1, 0)
+		m.HOFCursor = max(len(m.HOFEntries)-1, 0)
 	}
 }
 
@@ -178,7 +178,7 @@ func (m *Model) handleHallOfFameKey(key string) (tea.Model, tea.Cmd) {
 	switch m.HOFTab {
 	case 1: // Trophy Wall
 		tw := m.queryTrophyWall()
-		maxScroll := maxInt(len(tw.Trophies)-1, 0)
+		maxScroll := max(len(tw.Trophies)-1, 0)
 		switch key {
 		case "up":
 			if m.HOFTrophyScroll > 0 {
@@ -189,9 +189,9 @@ func (m *Model) handleHallOfFameKey(key string) (tea.Model, tea.Cmd) {
 				m.HOFTrophyScroll++
 			}
 		case "pgup":
-			m.HOFTrophyScroll = maxInt(m.HOFTrophyScroll-6, 0)
+			m.HOFTrophyScroll = max(m.HOFTrophyScroll-6, 0)
 		case "pgdown", "pgdn":
-			m.HOFTrophyScroll = minInt(m.HOFTrophyScroll+6, maxScroll)
+			m.HOFTrophyScroll = min(m.HOFTrophyScroll+6, maxScroll)
 		}
 		return m, nil
 
@@ -238,7 +238,7 @@ func (m *Model) handleHallOfFameKey(key string) (tea.Model, tea.Cmd) {
 		m.refreshHallOfFameEntries()
 	case "c":
 		if len(m.HOFEntries) >= 2 {
-			m.HOFCompareIdxA = clampInt(m.HOFCursor, 0, len(m.HOFEntries)-1)
+			m.HOFCompareIdxA = kit.ClampInt(m.HOFCursor, 0, len(m.HOFEntries)-1)
 			if m.HOFCompareIdxB == m.HOFCompareIdxA || m.HOFCompareIdxB >= len(m.HOFEntries) {
 				m.HOFCompareIdxB = (m.HOFCompareIdxA + 1) % len(m.HOFEntries)
 			}
@@ -267,28 +267,19 @@ func (m *Model) handleHallOfFameKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderHallOfFameModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	innerW := clampInt(width-8, 52, 104)
-	innerH := clampInt(height-8, 12, 26)
-	m.HOFTab = clampInt(m.HOFTab, 0, 2)
+	innerW := kit.ClampInt(width-8, 52, 104)
+	innerH := kit.ClampInt(height-8, 12, 26)
+	m.HOFTab = kit.ClampInt(m.HOFTab, 0, 2)
 
 	var lines []string
+	var hits []modalHitSpec
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.hof.title"), innerW)))
 
-	tabLabels := [3]string{
-		m.tr("ui.v2232.hof_tab_ledger"),
-		m.tr("ui.v2232.hof_tab_trophies"),
-		m.tr("ui.v2232.hof_tab_compare"),
-	}
-	tabLineIdx := len(lines)
-	var tabParts []string
-	for i, lbl := range tabLabels {
-		if i == m.HOFTab {
-			tabParts = append(tabParts, m.Theme.Selected.Render(" "+lbl+" "))
-		} else {
-			tabParts = append(tabParts, m.Theme.Muted.Render(" "+lbl+" "))
-		}
-	}
-	lines = append(lines, ClampLine(strings.Join(tabParts, " "), innerW))
+	m.renderModalTabRow([]modalTabSpec{
+		{label: m.tr("ui.v2232.hof_tab_ledger"), cb: func(mod *Model) tea.Cmd { mod.HOFTab = 0; return nil }},
+		{label: m.tr("ui.v2232.hof_tab_trophies"), cb: func(mod *Model) tea.Cmd { mod.HOFTab = 1; return nil }},
+		{label: m.tr("ui.v2232.hof_tab_compare"), cb: func(mod *Model) tea.Cmd { mod.HOFTab = 2; return nil }},
+	}, m.HOFTab, " ", innerW, &lines, &hits)
 
 	listStartLine := -1
 	var rowStart, rowEnd int
@@ -303,13 +294,13 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 			innerW,
 		)))
 		lines = append(lines, m.Theme.RuleLine(innerW))
-		listH := maxInt(innerH-6, 5)
+		listH := max(innerH-6, 5)
 		if len(tw.Trophies) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.v2232.hof_trophies_empty"), innerW)))
 		} else {
-			start := clampInt(m.HOFTrophyScroll, 0, maxInt(len(tw.Trophies)-listH, 0))
+			start := kit.ClampInt(m.HOFTrophyScroll, 0, max(len(tw.Trophies)-listH, 0))
 			m.HOFTrophyScroll = start
-			end := minInt(start+listH, len(tw.Trophies))
+			end := min(start+listH, len(tw.Trophies))
 			for i := start; i < end; i++ {
 				tr := tw.Trophies[i]
 				mark := "[ ]"
@@ -335,8 +326,8 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				innerW,
 			)))
 		} else {
-			idxA := clampInt(m.HOFCompareIdxA, 0, len(m.HOFEntries)-1)
-			idxB := clampInt(m.HOFCompareIdxB, 0, len(m.HOFEntries)-1)
+			idxA := kit.ClampInt(m.HOFCompareIdxA, 0, len(m.HOFEntries)-1)
+			idxB := kit.ClampInt(m.HOFCompareIdxB, 0, len(m.HOFEntries)-1)
 			if idxA == idxB {
 				idxB = (idxA + 1) % len(m.HOFEntries)
 			}
@@ -361,7 +352,7 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 					return fmt.Sprintf("$%d", amt/100)
 				}
 				colLblW := 18
-				colValW := maxInt((innerW-colLblW-16)/2, 12)
+				colValW := max((innerW-colLblW-16)/2, 12)
 				hdrRow := padRightCols(m.tr("ui.v2232.hof_compare_metric"), colLblW) +
 					padRightCols(TruncateTail("[A] "+nameA, colValW-1, m.Theme.ASCII), colValW) +
 					padRightCols(TruncateTail("[B] "+nameB, colValW-1, m.Theme.ASCII), colValW) +
@@ -394,8 +385,8 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 		footerText = m.tr("ui.v2232.hof_compare_footer")
 
 	default: // Tab 0: Hall of Fame Ledger
-		fKey := "ui.hof.filter_" + hofFilterModes[clampInt(m.HOFFilterIdx, 0, len(hofFilterModes)-1)]
-		sKey := "ui.hof.sort_" + hofSortModes[clampInt(m.HOFSortIdx, 0, len(hofSortModes)-1)]
+		fKey := "ui.hof.filter_" + hofFilterModes[kit.ClampInt(m.HOFFilterIdx, 0, len(hofFilterModes)-1)]
+		sKey := "ui.hof.sort_" + hofSortModes[kit.ClampInt(m.HOFSortIdx, 0, len(hofSortModes)-1)]
 		lines = append(lines, m.Theme.Muted.Render(ClampLine(
 			fmt.Sprintf(m.tr("ui.v2232.hof_filter_bar"),
 				m.tr(fKey), m.tr(sKey), len(m.HOFEntries)),
@@ -430,9 +421,9 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				padRightCols(m.tr("ui.hof.col_peak_nw"), 13) +
 				m.tr("ui.hof.col_mode_medal")
 			lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
-			listH := maxInt(innerH-8, 4)
-			rowStart = clampInt(m.HOFCursor-listH/2, 0, maxInt(len(m.HOFEntries)-listH, 0))
-			rowEnd = minInt(rowStart+listH, len(m.HOFEntries))
+			listH := max(innerH-8, 4)
+			rowStart = kit.ClampInt(m.HOFCursor-listH/2, 0, max(len(m.HOFEntries)-listH, 0))
+			rowEnd = min(rowStart+listH, len(m.HOFEntries))
 			listStartLine = len(lines)
 			for i := rowStart; i < rowEnd; i++ {
 				rec := m.HOFEntries[i]
@@ -492,35 +483,20 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	footerLineIdx := len(lines)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(footerText, innerW)))
-	boxW := minInt(innerW+6, width-2)
-	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
-	boxH := lipgloss.Height(box)
-	ox := maxInt((width-lipgloss.Width(box))/2, 0)
-	oy := maxInt((height-boxH)/2, 0)
-	tabY := oy + 2 + tabLineIdx
-	tabSegW := maxInt(innerW/3, 12)
-	for ti := 0; ti < 3; ti++ {
-		tabIdx := ti
-		tx1 := ox + 2 + ti*tabSegW
-		tx2 := minInt(tx1+tabSegW-1, ox+boxW-3)
-		m.addHit(tx1, tabY, tx2, tabY, func(mod *Model) tea.Cmd {
-			mod.HOFTab = tabIdx
-			return nil
-		})
-	}
 	if listStartLine >= 0 {
 		for i := rowStart; i < rowEnd; i++ {
 			idx := i
-			y := oy + 2 + listStartLine + (i - rowStart)
-			m.addHit(ox+2, y, ox+boxW-3, y, func(mod *Model) tea.Cmd {
-				mod.HOFCursor = idx
-				return nil
+			hits = append(hits, modalHitSpec{
+				relX: 0, relY: listStartLine + (i - rowStart), w: innerW,
+				cb: func(mod *Model) tea.Cmd { mod.HOFCursor = idx; return nil },
 			})
 		}
 	}
-	fy := oy + 2 + footerLineIdx
-	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
-		return mod.closeModal("hall_of_fame")
+	hits = append(hits, modalHitSpec{
+		relX: max(innerW-14, 0), relY: footerLineIdx, w: 14,
+		cb: func(mod *Model) tea.Cmd { return mod.closeModal("hall_of_fame") },
 	})
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
+	boxW := min(innerW+6, width-2)
+	fm := kit.ModalFrameMetrics{BoxW: boxW, InnerW: innerW, PadV: 1, PadX: 2}
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

@@ -2,7 +2,7 @@ import { $, state } from '../state.js';
 import { esc, formatMoney } from '../format.js';
 import { rpc } from '../rpc.js';
 import { humanizeEnum, icon } from '../i18n_ui.js';
-import { emptyState, lockedAction, renderPreviewSummaryHTML, setModalError, submitModalCommand } from '../ui_kit.js';
+import { dataTable, emptyState, kvRow, lockedAction, modalFooter, renderPreviewSummaryHTML, setModalError, submitModalCommand } from '../ui_kit.js';
 import { canonicalLanguagesForCountry, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/world_modals.ts
@@ -51,10 +51,7 @@ export function openHospitalityModal(biz, onApply) {
 		['strict', ru ? 'Строгий' : 'Strict']
 	].map(([hyg, lbl]) => `<button class="${btnClass({ activeToggle: biz.hygiene_budget_tier === hyg })}" data-hosp-hyg="${hyg}" type="button">${esc(lbl)}</button>`).join('')}
       </div>
-      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-hospitality-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-        <span></span>
-      </div>
+      ${modalFooter(`<button class="${btnClass()}" data-close="dlg-hospitality-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '<span></span>')}
     </div>`;
 	const errEl = body.querySelector('#hosp-modal-error');
 	const closeBtn = body.querySelector('[data-close="dlg-hospitality-modal"]');
@@ -185,12 +182,22 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Доступные и действующие визовые программы' : 'Eligible & Held Visa Pathways')}</div>
-      ${eligiblePathways.length ? `<div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Программа' : 'Program')}</th><th class="${TW.num}">${esc(ru ? 'Сбор' : 'Fee')}</th><th class="${TW.num}">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${eligiblePathways.map(renderPathwayRow).join('')}</tbody>
-        </table>
-      </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(hasVisaAccess ? ru ? 'Дополнительная виза не требуется — можно планировать переезд напрямую.' : 'No additional visa needed — you can plan relocation directly.' : ru ? 'Сейчас нет сразу доступных визовых программ. Раскройте список ниже, чтобы увидеть требования.' : 'No visa programs currently eligible. Expand the list below to inspect requirements.')}</div>`}
+      ${dataTable({
+		columns: [
+			{ label: ru ? 'Программа' : 'Program' },
+			{
+				label: ru ? 'Сбор' : 'Fee',
+				num: true
+			},
+			{
+				label: ru ? 'Шанс' : 'Odds',
+				num: true
+			},
+			{ label: ru ? 'Действие' : 'Action' }
+		],
+		rowsHtml: eligiblePathways.map(renderPathwayRow).join(''),
+		emptyHtml: `<div class="${cx(TW.muted, TW.smallNote)}">${esc(hasVisaAccess ? ru ? 'Дополнительная виза не требуется — можно планировать переезд напрямую.' : 'No additional visa needed — you can plan relocation directly.' : ru ? 'Сейчас нет сразу доступных визовых программ. Раскройте список ниже, чтобы увидеть требования.' : 'No visa programs currently eligible. Expand the list below to inspect requirements.')}</div>`
+	})}
       ${lockedPathways.length ? `
       <details class="${TW.studioAdvDetails}">
         <summary class="${TW.studioAdvSummary}">${esc(ru ? `Недоступные программы (${lockedPathways.length})` : `Ineligible Programs (${lockedPathways.length})`)}</summary>
@@ -199,7 +206,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
         </div>
       </details>` : ''}
     </div>
-    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}`;
+    ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}`;
 	if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	const relCloseBtn = (foot || body).querySelector('[data-close="dlg-relocate-country"]');
 	if (relCloseBtn) relCloseBtn.addEventListener('click', () => {
@@ -271,21 +278,86 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
 	body.innerHTML = `
     <div class="${TW.cityCompareGrid}">
       <div class="${cx(TW.subCard, TW.formStack)}">
-        <div class="${TW.kvRow}"><strong>${esc(curCityName)}</strong><span class="${pillClass()}">${esc(ru ? 'Текущий город' : 'Current')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="${cx(TW.num, TW.bold)}">${esc(curRow ? formatMoney(curRow.gross_income) : '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Расходы / мес.' : 'Cost of Living / mo')}</span><span class="${TW.num}">${esc(curRow ? formatMoney(curRow.living_cost) : '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="${cx(TW.num, TW.pos, TW.bold)}">${esc(curRow ? formatMoney(curRow.net_surplus) : '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${TW.num}">${curTax > 0 ? `${curTax.toFixed(1)}%` : '—'}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(ru ? 'Текущая резиденция' : 'Current Residence')}</span></div>
+        ${kvRow({
+		labelHtml: `<strong>${esc(curCityName)}</strong>`,
+		valueHtml: `<span class="${pillClass()}">${esc(ru ? 'Текущий город' : 'Current')}</span>`
+	})}
+        ${kvRow({
+		label: ru ? 'Доход / мес.' : 'Est. Income / mo',
+		value: curRow ? formatMoney(curRow.gross_income) : '—',
+		labelMuted: true,
+		num: true,
+		bold: true
+	})}
+        ${kvRow({
+		label: ru ? 'Расходы / мес.' : 'Cost of Living / mo',
+		value: curRow ? formatMoney(curRow.living_cost) : '—',
+		labelMuted: true,
+		num: true
+	})}
+        ${kvRow({
+		label: ru ? 'Остаток / мес.' : 'Monthly Surplus',
+		value: curRow ? formatMoney(curRow.net_surplus) : '—',
+		labelMuted: true,
+		num: true,
+		bold: true,
+		tone: 'pos'
+	})}
+        ${kvRow({
+		label: ru ? 'Эффективный налог' : 'Effective Tax',
+		value: curTax > 0 ? `${curTax.toFixed(1)}%` : '—',
+		labelMuted: true,
+		num: true
+	})}
+        ${kvRow({
+		label: ru ? 'Визовый статус' : 'Visa Status',
+		value: ru ? 'Текущая резиденция' : 'Current Residence',
+		labelMuted: true
+	})}
       </div>
       <div class="${cx(TW.subCard, TW.formStack, TW.selectedCard)}">
-        <div class="${TW.kvRow}"><strong>${esc(tgtRow && tgtRow.city_name || tgtCity && tgtCity.name || targetName)}</strong><span class="${pillClass({ tone: 'accent' })}">${esc(targetName)}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="${cx(TW.num, TW.bold)}">${esc(tgtRow ? formatMoney(tgtRow.gross_income) : tgtCity && tgtCity.median_wage_text || '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Расходы / мес. · Индекс' : 'CoL / mo · Index')}</span><span class="${TW.num}">${esc(tgtRow ? formatMoney(tgtRow.living_cost) : targetCol ? `${targetCol}` : '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="${cx(TW.num, TW.pos, TW.bold)}">${esc(tgtRow ? formatMoney(tgtRow.net_surplus) : '—')}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${TW.num}">${targetTax.toFixed(1)}%</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(stripTUIBrackets$1(tgtRow && tgtRow.visa_status || c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Срок переезда' : 'Move Lead-Time')}</span><span class="${TW.num}">${esc(ru ? `~${Number(tgtCity && tgtCity.move_months || 2)} мес.` : `~${Number(tgtCity && tgtCity.move_months || 2)}m`)}</span></div>
+        ${kvRow({
+		labelHtml: `<strong>${esc(tgtRow && tgtRow.city_name || tgtCity && tgtCity.name || targetName)}</strong>`,
+		valueHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(targetName)}</span>`
+	})}
+        ${kvRow({
+		label: ru ? 'Доход / мес.' : 'Est. Income / mo',
+		value: tgtRow ? formatMoney(tgtRow.gross_income) : tgtCity && tgtCity.median_wage_text || '—',
+		labelMuted: true,
+		num: true,
+		bold: true
+	})}
+        ${kvRow({
+		label: ru ? 'Расходы / мес. · Индекс' : 'CoL / mo · Index',
+		value: tgtRow ? formatMoney(tgtRow.living_cost) : targetCol ? `${targetCol}` : '—',
+		labelMuted: true,
+		num: true
+	})}
+        ${kvRow({
+		label: ru ? 'Остаток / мес.' : 'Monthly Surplus',
+		value: tgtRow ? formatMoney(tgtRow.net_surplus) : '—',
+		labelMuted: true,
+		num: true,
+		bold: true,
+		tone: 'pos'
+	})}
+        ${kvRow({
+		label: ru ? 'Эффективный налог' : 'Effective Tax',
+		value: `${targetTax.toFixed(1)}%`,
+		labelMuted: true,
+		num: true
+	})}
+        ${kvRow({
+		label: ru ? 'Визовый статус' : 'Visa Status',
+		value: stripTUIBrackets$1(tgtRow && tgtRow.visa_status || c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')),
+		labelMuted: true
+	})}
+        ${kvRow({
+		label: ru ? 'Срок переезда' : 'Move Lead-Time',
+		value: ru ? `~${Number(tgtCity && tgtCity.move_months || 2)} мес.` : `~${Number(tgtCity && tgtCity.move_months || 2)}m`,
+		labelMuted: true,
+		num: true
+	})}
       </div>
     </div>
     ${(() => {
@@ -296,7 +368,7 @@ export function openCityCompareModal(country, compareData, onOpenRelocate) {
 			foot.innerHTML = cmpFootHTML;
 			return '';
 		}
-		return `<div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">${cmpFootHTML}</div>`;
+		return modalFooter(cmpFootHTML, '');
 	})()}`;
 	const footScope = foot || body;
 	const closeBtn = footScope.querySelector('[data-close="dlg-city-compare"]');
@@ -349,10 +421,7 @@ export function openTripModal(country, travelData, isOwnCountry, onApply) {
         </select>
       </label>
       <div id="trip-preview-box" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости и эффекта поездки…' : 'Calculating trip cost & effects…')}</div>
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-submit-trip" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plane', TW.icoXs)} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>
-      </div>`}
+      ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-submit-trip" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plane', TW.icoXs)} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>`)}
     </div>`;
 	if (foot) foot.innerHTML = `
       <button class="${btnClass()}" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
@@ -448,7 +517,7 @@ export function openLanguageCourseModal(country, mobData, onApply) {
             </div>`;
 	}).join('')}
       </div>
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
     </div>`;
 	if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	const footScope = foot || body;
@@ -494,10 +563,7 @@ export function openWillModal(estData, onApply) {
           ${heirs.map((h) => `<option value="${esc(String(h.entity_id || h.person_id || 0))}">${esc(h.name)} · ${esc(h.relation)}</option>`).join('')}
         </select>
       </label>` : ''}
-      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-will-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-save-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
-      </div>
+      ${modalFooter(`<button class="${btnClass()}" data-close="dlg-will-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-save-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>`)}
     </div>`;
 	const errEl = body.querySelector('#will-modal-error');
 	const closeBtn = body.querySelector('[data-close="dlg-will-modal"]');

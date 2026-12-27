@@ -611,7 +611,7 @@ func computeBusinessCurve(bundle *packs.LoadedBundle, cityID, sectorID string, h
 
 func evalBusinessMonthly(medianWage kernel.Amount, fx, gdp, secBonus, corpTaxRate float64, hc int, prod float64) (revUSD, netDivUSD, exitUSD float64) {
 	revPayroll, _ := kernel.MulDiv(medianWage, int64(hc), 1)
-	revMult := clampFloat((1.15+gdp*2.0+secBonus)*prod-float64(hc)*0.0005, 0.40, 3.20)
+	revMult := kernel.Clamp((1.15+gdp*2.0+secBonus)*prod-float64(hc)*0.0005, 0.40, 3.20)
 	revBps := int64(math.Round(revMult * 10_000))
 	rev, _ := kernel.MulDiv(revPayroll, revBps, 10_000)
 
@@ -1011,14 +1011,14 @@ func simulateOverload(months, bw int) (stress, health float64) {
 	health = 100
 	delta := modern.BandwidthOverloadStress(bw, 100, modern.InnateAttributes{}, nil, 0)
 	for range months {
-		stress = clampFloat(stress+delta, 0, 100)
+		stress = kernel.Clamp(stress+delta, 0, 100)
 		switch {
 		case stress >= 95:
-			health = clampFloat(health-2.6, 0, 100)
+			health = kernel.Clamp(health-2.6, 0, 100)
 		case stress >= 85:
-			health = clampFloat(health-1.8, 0, 100)
+			health = kernel.Clamp(health-1.8, 0, 100)
 		case stress >= 70:
-			health = clampFloat(health-0.6, 0, 100)
+			health = kernel.Clamp(health-0.6, 0, 100)
 		}
 	}
 	return stress, health
@@ -1044,7 +1044,7 @@ func simulateRecovery(months int, startStress float64, mode string) float64 {
 				stress = math.Max(target, stress-(0.55+0.025*(stress-target)))
 			}
 		}
-		stress = clampFloat(stress, 0, 100)
+		stress = kernel.Clamp(stress, 0, 100)
 	}
 	return stress
 }
@@ -1258,14 +1258,4 @@ func joinFloats1(vals []float64) string {
 		parts[i] = fmt.Sprintf("%.1f", v)
 	}
 	return strings.Join(parts, ", ")
-}
-
-func clampFloat(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

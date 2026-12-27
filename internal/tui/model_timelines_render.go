@@ -174,7 +174,7 @@ func (m *Model) advanceTicks(n int64) {
 	}
 	if res.PausedReason == "coming_of_age" || (prevAge >= 0 && prevAge < 18 && nextAge >= 18 && !hud.AutopilotEnabled) {
 		m.Playing = false
-		m.StatusMsg = pickLang(m.Lang == "ru", "Turned 18 — Career & Money unlocked!", "Исполнилось 18 лет — открыты Карьера и финансы!")
+		m.StatusMsg = kit.PickLang(m.Lang == "ru", "Turned 18 — Career & Money unlocked!", "Исполнилось 18 лет — открыты Карьера и финансы!")
 	}
 	if (res.PausedByInterrupt || res.PausedReason == "interrupt") && len(curSt.PendingInterrupts) > 0 {
 		if wasPlaying {
@@ -312,7 +312,7 @@ func (m *Model) ForkTimeline() {
 	}
 	m.diffCache = nil
 	m.ActiveTimelineID = id
-	m.StatusMsg = pickLang(m.Lang == "ru", "Forked timeline: "+name, "Создана ветка: "+name)
+	m.StatusMsg = kit.PickLang(m.Lang == "ru", "Forked timeline: "+name, "Создана ветка: "+name)
 }
 
 // SwitchNextTimeline cycles to the next Sandbox timeline branch and loads its snapshot cleanly.
@@ -352,7 +352,7 @@ func (m *Model) SwitchNextTimeline() {
 	m.diffCache = nil
 	m.ActiveTimelineID = target.ID
 	m.MinimizedModals = nil
-	m.StatusMsg = pickLang(m.Lang == "ru", "Switched timeline: "+target.Name, "Активная ветка: "+target.Name)
+	m.StatusMsg = kit.PickLang(m.Lang == "ru", "Switched timeline: "+target.Name, "Активная ветка: "+target.Name)
 }
 
 func (m *Model) syncActiveTimelineHead() {
@@ -445,11 +445,11 @@ func (m *Model) cycleCadence() {
 	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw}); err == nil {
 		switch next {
 		case "1m":
-			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 1m (Monthly)", "Темп хода: 1м (Ежемесячно)")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Turn cadence: 1m (Monthly)", "Темп хода: 1м (Ежемесячно)")
 		case "3m":
-			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 3m (Quarterly)", "Темп хода: 3м (Поквартально)")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Turn cadence: 3m (Quarterly)", "Темп хода: 3м (Поквартально)")
 		case "12m":
-			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 12m (Annual)", "Темп хода: 12м (Ежегодно)")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Turn cadence: 12m (Annual)", "Темп хода: 12м (Ежегодно)")
 		}
 	}
 }
@@ -485,9 +485,9 @@ func (m *Model) marketBuyPresetLabel(ru bool) string {
 	case 2:
 		return "10"
 	case 3:
-		return pickLang(ru, "25% Cash", "25% нал.")
+		return kit.PickLang(ru, "25% Cash", "25% нал.")
 	case 4:
-		return pickLang(ru, "50% Cash", "50% нал.")
+		return kit.PickLang(ru, "50% Cash", "50% нал.")
 	default:
 		return "1"
 	}
@@ -597,8 +597,8 @@ func (m *Model) RenderFrame() string {
 
 	if drawerW > 0 {
 		drawer := m.RenderInspectDrawerDocked(drawerW, bodyH)
-		dInnerH := maxInt(bodyH-2, 6)
-		dPaneH := maxInt(dInnerH-4, 2)
+		dInnerH := max(bodyH-2, 6)
+		dPaneH := max(dInnerH-4, 2)
 		m.registerPaneRect("inspect_drawer", mainW+3, 7, w-3, 6+dPaneH, m.maxOffsetForPane("inspect_drawer"))
 		body = lipgloss.JoinHorizontal(lipgloss.Top, body, " ", drawer)
 	}
@@ -611,16 +611,16 @@ func (m *Model) RenderFrame() string {
 	verRaw := "v" + sim.SimVersion
 	verTag := m.Theme.Muted.Render(verRaw)
 	footerRight := verTag
-	availHintsW := maxInt(w-ansi.StringWidth(verRaw)-2, 0)
+	availHintsW := max(w-ansi.StringWidth(verRaw)-2, 0)
 
 	if toast := m.effectiveToast(); !toast.IsEmpty() {
-		maxToastW := maxInt(w/2-2, 24)
-		if maxToastW > maxInt(w-ansi.StringWidth(verRaw)-4, 10) {
-			maxToastW = maxInt(w-ansi.StringWidth(verRaw)-4, 10)
+		maxToastW := max(w/2-2, 24)
+		if maxToastW > max(w-ansi.StringWidth(verRaw)-4, 10) {
+			maxToastW = max(w-ansi.StringWidth(verRaw)-4, 10)
 		}
 		renderedToast := toast.Render(maxToastW, m.Theme)
 		footerRight = renderedToast + "  " + verTag
-		availHintsW = maxInt(w-ansi.StringWidth(footerRight)-2, 0)
+		availHintsW = max(w-ansi.StringWidth(footerRight)-2, 0)
 	}
 	if footerKey == "ui.footer.hints" && ansi.StringWidth(footerHintsRaw) > availHintsW {
 		footerHintsRaw = m.tr("ui.footer.hints_compact")
@@ -640,11 +640,11 @@ func (m *Model) RenderFrame() string {
 			return ansi.StringWidth(footerHintsRaw[:idx+sep]) - 1
 		}
 		fx1 := ansi.StringWidth(footerHintsRaw[:idx])
-		return minInt(fx1+fallbackW, w-1)
+		return min(fx1+fallbackW, w-1)
 	}
 	if actIdx := strings.Index(footerHintsRaw, "[/]"); actIdx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:actIdx])
-		fx2 := minInt(hintSegEnd(actIdx, 12), availHintsW-1)
+		fx2 := min(hintSegEnd(actIdx, 12), availHintsW-1)
 		if fx1 < availHintsW && fx2 >= fx1 {
 			m.addHit(fx1, h-1, fx2, h-1, func(mod *Model) tea.Cmd {
 				mod.OpenActionsHub()
@@ -654,7 +654,7 @@ func (m *Model) RenderFrame() string {
 	}
 	if f2Idx := strings.Index(footerHintsRaw, "[F2]"); f2Idx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:f2Idx])
-		fx2 := minInt(hintSegEnd(f2Idx, 14), availHintsW-1)
+		fx2 := min(hintSegEnd(f2Idx, 14), availHintsW-1)
 		if fx1 < availHintsW && fx2 >= fx1 {
 			m.addHit(fx1, h-1, fx2, h-1, func(mod *Model) tea.Cmd {
 				mod.OpenSettingsModal()

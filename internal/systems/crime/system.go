@@ -75,7 +75,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		if scaled, mErr := kernel.MulDiv(pc.DirtyProceedsUSD, 1, p.Factor); mErr == nil {
-			pc.DirtyProceedsUSD = maxAmt(scaled, 100)
+			pc.DirtyProceedsUSD = max(scaled, 100)
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		}
 	}
@@ -204,7 +204,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				})
 				rngBust := kernel.SplitRNG(ws.Seed, "racket_bust", ent.ID, ws.Clock.Tick)
 				if rngBust.Float64() < detOdds.FinalOdds && pc.PendingCase == nil && !modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
-					illicitUSD := maxAmt(payoutUSD*2, 500_000)
+					illicitUSD := max(payoutUSD*2, 500_000)
 					pc.RacketActive = false
 					pc.LegalStatus = modern.LegalStatusArrested
 					lc := modern.BuildLegalCase(rngBust, ws.Clock.Tick, modern.OffenseUndergroundRkt, modern.OffenseClassFelOrganized, cc.ISO3, illicitUSD, priorFelonies, gov, false)
@@ -274,7 +274,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			stingP := kernel.Clamp((pc.IllicitHeat-60.0)*0.0025*clr, 0.01, 0.12)
 			rngSting := kernel.SplitRNG(ws.Seed, "crime_heat_sting", ent.ID, ws.Clock.Tick)
 			if rngSting.Float64() < stingP {
-				illicitUSD := maxAmt(500_000, pc.DirtyProceedsUSD/2)
+				illicitUSD := max(500_000, pc.DirtyProceedsUSD/2)
 				pc.LegalStatus = modern.LegalStatusArrested
 				lc := modern.BuildLegalCase(rngSting, ws.Clock.Tick, modern.OffenseFenceGoods, modern.OffenseClassFelProperty, cc.ISO3, illicitUSD, priorFelonies, gov, false)
 				pc.PendingCase = &lc
@@ -487,11 +487,4 @@ func isActorDiscreetAndOptedIn(ws *kernel.WorldState, actor *kernel.Entity, pc m
 		}
 	}
 	return false, optOut
-}
-
-func maxAmt(a, b kernel.Amount) kernel.Amount {
-	if a >= b {
-		return a
-	}
-	return b
 }

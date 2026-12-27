@@ -78,9 +78,9 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 			NetWorthUSD: hud.NetWorthUSD,
 		}}
 	}
-	m.GraphCursor = clampInt(m.GraphCursor, 0, len(pts)-1)
+	m.GraphCursor = kit.ClampInt(m.GraphCursor, 0, len(pts)-1)
 
-	chartW := minInt(maxInt(innerW-28, 20), 60)
+	chartW := min(max(innerW-28, 20), 60)
 	// Map chart columns cleanly across available history points.
 	sampled := sampleJournalPoints(pts, chartW)
 	selCol := 0
@@ -123,7 +123,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	if m.Theme.ASCII {
 		markerStr = strings.Repeat(" ", selCol) + "^"
 	}
-	markerLine := m.Theme.Label.Render(m.Theme.FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(m.Theme.FitWidth(markerStr, chartW))
+	markerLine := m.Theme.Label.Render(m.Theme.FitWidth(kit.PickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(m.Theme.FitWidth(markerStr, chartW))
 
 	dateStr := m.client().FormatTickDate(selPt.Tick, m.Lang)
 	nwText := m.formatMoney(selPt.EffectiveNetWorthUSD(), kernel.ReserveCurrency)
@@ -167,8 +167,8 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	lines = append(lines, WrapStyledLines(" "+snapSummary, innerW, m.Theme.Selected)...)
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.graph.events_header"), innerW, m.Theme.ASCII)))
 
-	eventBudget := maxInt(height-len(lines)-6-2*fm.PadV, 4)
-	contentW := maxInt(innerW-2, 18)
+	eventBudget := max(height-len(lines)-6-2*fm.PadV, 4)
+	contentW := max(innerW-2, 18)
 	var evLines []string
 	if len(periodEvents) == 0 {
 		msg := "Quiet period — steady daily life with no major milestones."
@@ -199,13 +199,13 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	m.setPaneOffset("journal_graph_events", evActualOff)
 	lines = append(lines, strings.Split(evRendered, "\n")...)
 
-	prevBtn := pickLang(ru, "[← Prev]", "[← Назад]")
-	nextBtn := pickLang(ru, "[Next →]", "[Вперёд →]")
+	prevBtn := kit.PickLang(ru, "[← Prev]", "[← Назад]")
+	nextBtn := kit.PickLang(ru, "[Next →]", "[Вперёд →]")
 	if m.Theme.ASCII {
-		prevBtn = pickLang(ru, "[<- Prev]", "[<- Назад]")
-		nextBtn = pickLang(ru, "[Next ->]", "[Вперёд ->]")
+		prevBtn = kit.PickLang(ru, "[<- Prev]", "[<- Назад]")
+		nextBtn = kit.PickLang(ru, "[Next ->]", "[Вперёд ->]")
 	}
-	closeBtn := pickLang(ru, "[Esc Close]", "[Esc Закрыть]")
+	closeBtn := kit.PickLang(ru, "[Esc Close]", "[Esc Закрыть]")
 	controls := m.Theme.Badge.Render(prevBtn) + "  " + m.Theme.Badge.Render(nextBtn) + "  " + m.Theme.Muted.Render(closeBtn)
 	ctrlRelY := len(lines) + 1
 	lines = append(lines,
@@ -218,7 +218,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 
 	// Register exact mouse hit-boxes for clicking anywhere along the 4 charts + scrollable events + Prev/Next/Close buttons!
 	contentX := startX
-	m.registerPaneRect("journal_graph_events", contentX, startY+evStartRelY, contentX+innerW-1, startY+evStartRelY+maxInt(eventBudget-1, 0), evMaxOff)
+	m.registerPaneRect("journal_graph_events", contentX, startY+evStartRelY, contentX+innerW-1, startY+evStartRelY+max(eventBudget-1, 0), evMaxOff)
 	chartX := contentX + lblW + 1
 	chartY1 := startY + 2 // Health..marker lines (rows 2..6 of lines)
 	chartY2 := startY + 6
@@ -238,21 +238,21 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	prevW := ansi.StringWidth(prevBtn)
 	nextW := ansi.StringWidth(nextBtn)
 	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(contentX, ctrlY, contentX+maxInt(prevW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX, ctrlY, contentX+max(prevW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor > 0 {
 			mod.GraphCursor--
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+maxInt(nextW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+max(nextW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor+1 < len(pts) {
 			mod.GraphCursor++
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+maxInt(closeW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+max(closeW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		mod.GraphEventScroll = 0
 		return mod.closeModal("journal_graph")
 	})
@@ -278,8 +278,4 @@ func renderFixedRangeSpark(vals []kernel.Amount, width int, ascii, fixed0to100 b
 		raw[i] = int64(v)
 	}
 	return kit.RenderFixedRangeSpark(raw, width, ascii, fixed0to100)
-}
-
-func pickLang(ru bool, en, ruText string) string {
-	return kit.PickLang(ru, en, ruText)
 }

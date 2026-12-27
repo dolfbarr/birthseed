@@ -11,6 +11,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 type eduPayModeOption struct {
@@ -119,18 +120,20 @@ func (m *Model) eligibleEduPayModes(
 	ru := m.Lang == "ru"
 	if uni.TotalLocal <= 0 {
 		zeroTxt := m.formatMoney(0, cat.Currency)
-		lbl := pickLang(ru,
+		lbl := kit.PickLang(ru,
 			fmt.Sprintf("Statutory Free / Covered (%s)", zeroTxt),
 			fmt.Sprintf("Бесплатно / Покрыто (%s)", zeroTxt))
+
 		if cat.HasScholarshipVoucher {
-			lbl = pickLang(ru,
+			lbl = kit.PickLang(ru,
 				fmt.Sprintf("Full Scholarship Grant (%s + 15%% odds)", zeroTxt),
 				fmt.Sprintf("Полный грант (%s + 15%% к шансу)", zeroTxt))
 		} else if uni.MonthlyStipendLocal > 0 {
 			stipTxt := m.formatMoney(uni.MonthlyStipendLocal, cat.Currency)
-			lbl = pickLang(ru,
+			lbl = kit.PickLang(ru,
 				fmt.Sprintf("Free Seat (%s) + %s/mo stipend", zeroTxt, stipTxt),
 				fmt.Sprintf("Бюджет (%s) + стипендия %s/мес.", zeroTxt, stipTxt))
+
 		}
 		return []eduPayModeOption{{
 			ChoiceID:    sim.EduPayCash,
@@ -143,7 +146,7 @@ func (m *Model) eligibleEduPayModes(
 	modes := []eduPayModeOption{{
 		ChoiceID:    sim.EduPayCash,
 		PaymentMode: sim.EduPayCash,
-		Label: pickLang(ru,
+		Label: kit.PickLang(ru,
 			fmt.Sprintf("Cash Upfront (%s)", totTxt),
 			fmt.Sprintf("Оплата сразу (%s)", totTxt)),
 	}}
@@ -152,7 +155,7 @@ func (m *Model) eligibleEduPayModes(
 		modes = append(modes, eduPayModeOption{
 			ChoiceID:    sim.EduPayParentsFull,
 			PaymentMode: sim.EduPayParentsFull,
-			Label: pickLang(ru,
+			Label: kit.PickLang(ru,
 				fmt.Sprintf("Pay via Parents (100%% · %s)", pTxt),
 				fmt.Sprintf("Оплата родителями (100%% · %s)", pTxt)),
 		})
@@ -163,7 +166,7 @@ func (m *Model) eligibleEduPayModes(
 		modes = append(modes, eduPayModeOption{
 			ChoiceID:    "parents_copay_cash",
 			PaymentMode: sim.EduPayParentsCopay,
-			Label: pickLang(ru,
+			Label: kit.PickLang(ru,
 				fmt.Sprintf("Parents 50%% (%s) + Cash (%s)", m.formatMoney(half, cat.Currency), m.formatMoney(stuCash, cat.Currency)),
 				fmt.Sprintf("Родители 50%% (%s) + Наличные (%s)", m.formatMoney(half, cat.Currency), m.formatMoney(stuCash, cat.Currency))),
 		})
@@ -172,7 +175,7 @@ func (m *Model) eligibleEduPayModes(
 				ChoiceID:    "parents_copay_loan",
 				PaymentMode: sim.EduPayParentsCopay,
 				UseLoan:     true,
-				Label: pickLang(ru,
+				Label: kit.PickLang(ru,
 					fmt.Sprintf("Parents 50%% (%s) + Student Loan", m.formatMoney(half, cat.Currency)),
 					fmt.Sprintf("Родители 50%% (%s) + Кредит", m.formatMoney(half, cat.Currency))),
 			})
@@ -182,7 +185,7 @@ func (m *Model) eligibleEduPayModes(
 		modes = append(modes, eduPayModeOption{
 			ChoiceID:    sim.EduPayICLLoan,
 			PaymentMode: sim.EduPayICLLoan,
-			Label: pickLang(ru,
+			Label: kit.PickLang(ru,
 				fmt.Sprintf("Income-Contingent Loan (%s, income-linked)", totTxt),
 				fmt.Sprintf("Кредит по доходу ICL (%s)", totTxt)),
 		})
@@ -192,7 +195,7 @@ func (m *Model) eligibleEduPayModes(
 			ChoiceID:    sim.EduPayLoan,
 			PaymentMode: sim.EduPayLoan,
 			UseLoan:     true,
-			Label: pickLang(ru,
+			Label: kit.PickLang(ru,
 				"Deferred Student Loan (10y after grad, "+uni.LoanMonthlyText+")",
 				"Учебный кредит (10 лет после выпуска, "+uni.LoanMonthlyText+")"),
 		})
@@ -265,7 +268,7 @@ func stepEduTierCursor(degrees []sim.DegreeOptionRow, currentIdx, delta int) int
 	if len(order) == 0 {
 		return 0
 	}
-	cur := clampInt(currentIdx, 0, len(degrees)-1)
+	cur := kit.ClampInt(currentIdx, 0, len(degrees)-1)
 	pos := 0
 	for i, idx := range order {
 		if idx == cur {
@@ -273,7 +276,7 @@ func stepEduTierCursor(degrees []sim.DegreeOptionRow, currentIdx, delta int) int
 			break
 		}
 	}
-	return order[clampInt(pos+delta, 0, len(order)-1)]
+	return order[kit.ClampInt(pos+delta, 0, len(order)-1)]
 }
 
 func (m *Model) setEduTierCursor(next int) {
@@ -293,7 +296,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		m.popModal("education")
 		return m, m.maybeResumeAutoPlay()
 	}
-	m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+	m.EduTierCursor = kit.ClampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 	selDeg := cat.Degrees[m.EduTierCursor]
 
 	// Filter faculties eligible for the selected tier (including 24m Conversion Master's for non-medical fields).
@@ -301,16 +304,16 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	if len(eligFacs) == 0 {
 		eligFacs = cat.Faculties
 	}
-	m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
+	m.EduFacultyCursor = kit.ClampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 	selFac := eligFacs[m.EduFacultyCursor]
 	minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
 	unis := m.client().QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
-	m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
+	m.EduUniCursor = kit.ClampInt(m.EduUniCursor, 0, max(len(unis)-1, 0))
 	var selUni sim.UniOptionRow
 	if len(unis) > 0 {
 		selUni = unis[m.EduUniCursor]
 	}
-	m.EduSpecCursor = clampInt(m.EduSpecCursor, 0, maxInt(len(selFac.Specializations)-1, 0))
+	m.EduSpecCursor = kit.ClampInt(m.EduSpecCursor, 0, max(len(selFac.Specializations)-1, 0))
 
 	switch key {
 	case "c", "]":
@@ -382,7 +385,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "pgup":
 		if m.EduStep == 1 {
-			m.EduFacultyCursor = maxInt(m.EduFacultyCursor-6, 0)
+			m.EduFacultyCursor = max(m.EduFacultyCursor-6, 0)
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
 			m.EduPayMode = ""
@@ -390,7 +393,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "pgdown":
 		if m.EduStep == 1 {
-			m.EduFacultyCursor = minInt(m.EduFacultyCursor+6, maxInt(len(eligFacs)-1, 0))
+			m.EduFacultyCursor = min(m.EduFacultyCursor+6, max(len(eligFacs)-1, 0))
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
 			m.EduPayMode = ""
@@ -416,7 +419,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 				m.setEduTierCursor(order[len(order)-1])
 			}
 		case 1:
-			m.EduFacultyCursor = maxInt(len(eligFacs)-1, 0)
+			m.EduFacultyCursor = max(len(eligFacs)-1, 0)
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
 			m.EduPayMode = ""
@@ -437,7 +440,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		modes := m.eligibleEduPayModes(cat, selUni, ps)
 		if len(modes) <= 1 {
 			if selUni.TotalLocal > 0 && !cat.CanUseLoan && !ps.FullEligible && !ps.CopayEligible && !selUni.ICLEligible {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Student loans require credit score 620+.", "Учебный кредит доступен при кредитном рейтинге от 620.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Student loans require credit score 620+.", "Учебный кредит доступен при кредитном рейтинге от 620.")
 			}
 			return m, nil
 		}
@@ -452,7 +455,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 			if selDeg.PrerequisiteText != "" {
 				m.StatusMsg = selDeg.PrerequisiteText
 			} else {
-				m.StatusMsg = pickLang(m.Lang == "ru", "Prerequisites not met for this degree.", "Не выполнены требования для этой ступени.")
+				m.StatusMsg = kit.PickLang(m.Lang == "ru", "Prerequisites not met for this degree.", "Не выполнены требования для этой ступени.")
 			}
 			return m, nil
 		}
@@ -526,8 +529,8 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		padY, padX = 0, 1
 	}
 	cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
-	boxW := minInt(width-4, 88)
-	innerW := maxInt(boxW-padX*2, 40)
+	boxW := min(width-4, 88)
+	innerW := max(boxW-padX*2, 40)
 
 	grantBadge := ""
 	if cat.HasScholarshipVoucher {
@@ -535,18 +538,20 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		if pct <= 0 {
 			pct = 100
 		}
-		grantBadge = fmt.Sprintf(pickLang(ru, " [Grant -%d%%]", " [Грант -%d%%]"), pct)
+		grantBadge = fmt.Sprintf(kit.PickLang(ru, " [Grant -%d%%]", " [Грант -%d%%]"), pct)
 	}
-	stepTitle := pickLang(ru,
+	stepTitle := kit.PickLang(ru,
 		fmt.Sprintf("University Enrollment (%s) — Step %d/4%s", cat.CountryISO3, m.EduStep+1, grantBadge),
 		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/4%s", cat.CountryISO3, m.EduStep+1, grantBadge))
+
 	minPill := m.tr("ui.dock.minimize")
 	headerLine := joinLeftRightOpt(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW, m.Theme.ASCII)
-	hintLine := pickLang(ru,
+	hintLine := kit.PickLang(ru,
 		"↑/↓ · [C]: Country · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
 		"↑/↓ · [C]: Страна · Enter: Далее · [M]: Доп. профиль · [F]: Оплата · Tab · Esc: Назад")
+
 	if innerW >= 96 {
-		hintLine = pickLang(ru,
+		hintLine = kit.PickLang(ru,
 			"↑/↓/PgUp/PgDn: Choose · [C]: Country · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",
 			"↑/↓/PgUp/PgDn: Выбор · [C]: Страна · Enter: Далее · [M]: Доп. профиль · [F]: Оплата · Tab: Св. · Esc: Назад")
 	}
@@ -585,7 +590,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		}
 	}
 	midText := fmt.Sprintf("%s: %s (%s) [%s]%s", m.tr("ui.edu.study_country"), selDest.Name, selDest.ISO3, tag, statusTxt)
-	midCap := maxInt(innerW-ansi.StringWidth(leftArrow)-ansi.StringWidth(rightArrow)-2, 8)
+	midCap := max(innerW-ansi.StringWidth(leftArrow)-ansi.StringWidth(rightArrow)-2, 8)
 	midFit := TruncateTail(midText, midCap, m.Theme.ASCII)
 	destLeft := m.Theme.Badge.Render(leftArrow) + " "
 	if !selDest.IsHome && !selDest.LangGateOK {
@@ -611,24 +616,24 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		selStart, selEnd := -1, -1
 
 		if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
-			body = append(body, WrapStyledLines(pickLang(ru, "No programs available.", "Нет доступных программ."), w, m.Theme.Warning)...)
+			body = append(body, WrapStyledLines(kit.PickLang(ru, "No programs available.", "Нет доступных программ."), w, m.Theme.Warning)...)
 			return body, hits, selStart, selEnd
 		}
-		m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+		m.EduTierCursor = kit.ClampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 		selDeg := cat.Degrees[m.EduTierCursor]
 		eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
 		if len(eligFacs) == 0 {
 			eligFacs = cat.Faculties
 		}
-		m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
+		m.EduFacultyCursor = kit.ClampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 		selFac := eligFacs[m.EduFacultyCursor]
 		minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
 		unis := m.client().QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
-		m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
+		m.EduUniCursor = kit.ClampInt(m.EduUniCursor, 0, max(len(unis)-1, 0))
 
 		switch m.EduStep {
 		case 0:
-			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), w, m.Theme.ASCII)))
+			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), w, m.Theme.ASCII)))
 			formatDeg := func(i int, d sim.DegreeOptionRow) (string, bool) {
 				prefix := "  "
 				if i == m.EduTierCursor {
@@ -637,16 +642,16 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				if !d.Eligible {
 					prereq := d.PrerequisiteText
 					if prereq == "" {
-						prereq = pickLang(ru, "Prerequisites not met", "Недоступно")
+						prereq = kit.PickLang(ru, "Prerequisites not met", "Недоступно")
 					}
 					if d.Subtitle != "" {
-						return fmt.Sprintf("%s%s · %s [%s · %s]", prefix, d.FullName, d.Subtitle, pickLang(ru, "Locked", "Закрыто"), prereq), false
+						return fmt.Sprintf("%s%s · %s [%s · %s]", prefix, d.FullName, d.Subtitle, kit.PickLang(ru, "Locked", "Закрыто"), prereq), false
 					}
-					return fmt.Sprintf("%s%s [%s · %s]", prefix, d.FullName, pickLang(ru, "Locked", "Закрыто"), prereq), false
+					return fmt.Sprintf("%s%s [%s · %s]", prefix, d.FullName, kit.PickLang(ru, "Locked", "Закрыто"), prereq), false
 				}
 				gemTag := ""
 				if d.GEMEligible {
-					gemTag = pickLang(ru, " [GEM 48m]", " [Ускор. 48м]")
+					gemTag = kit.PickLang(ru, " [GEM 48m]", " [Ускор. 48м]")
 				}
 				subTag := ""
 				if d.Subtitle != "" {
@@ -668,7 +673,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				used[tier] = true
 				return fmt.Sprintf("__WL_DEG_%d__", idx), true
 			}
-			t := NewStyledTree(pickLang(ru, "Secondary / High School", "Среднее образование"), m.Theme)
+			t := NewStyledTree(kit.PickLang(ru, "Secondary / High School", "Среднее образование"), m.Theme)
 			if tok, ok := claimTier(sim.DegreeVocational); ok {
 				t.Child(tok)
 			}
@@ -725,7 +730,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					} else if !elig {
 						st = m.Theme.Locked
 					}
-					wrapped := WrapPlain(lbl, maxInt(w-prefW, 12))
+					wrapped := WrapPlain(lbl, max(w-prefW, 12))
 					idxCopy := tokenIdx
 					if tokenIdx == m.EduTierCursor {
 						selStart = len(body)
@@ -762,10 +767,10 @@ func (m *Model) RenderEducationModal(width, height int) string {
 
 		case 1:
 			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(
-				fmt.Sprintf("%s: %s (%d/%d)", pickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"),
+				fmt.Sprintf("%s: %s (%d/%d)", kit.PickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"),
 					selDeg.FullName, m.EduFacultyCursor+1, len(eligFacs)), w, m.Theme.ASCII)))
 
-			maxRows := clampInt(height-12, 6, 18)
+			maxRows := kit.ClampInt(height-12, 6, 18)
 			if len(eligFacs) < maxRows {
 				maxRows = len(eligFacs)
 			}
@@ -779,7 +784,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					startIdx = len(eligFacs) - maxRows
 				}
 			}
-			endIdx := minInt(startIdx+maxRows, len(eligFacs))
+			endIdx := min(startIdx+maxRows, len(eligFacs))
 
 			for i := startIdx; i < endIdx; i++ {
 				f := eligFacs[i]
@@ -808,9 +813,10 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				}
 			}
 			if len(eligFacs) > maxRows {
-				scrollHint := fmt.Sprintf(pickLang(ru,
+				scrollHint := fmt.Sprintf(kit.PickLang(ru,
 					"Showing %d–%d of %d faculties · ↑/↓, PgUp/PgDn or Wheel to scroll",
 					"Показано %d–%d из %d факультетов · ↑/↓, PgUp/PgDn или колесо"),
+
 					startIdx+1, endIdx, len(eligFacs))
 				body = append(body, WrapStyledLines(scrollHint, w, m.Theme.Muted)...)
 			}
@@ -818,7 +824,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		case 2:
 			ceilName := m.tr("modern.uni_tier." + string(cat.CountryMaxTier))
 			stepHead := fmt.Sprintf("%s · %s (%s)",
-				pickLang(ru, "3. Select University Tier & Seat", "3. Уровень вуза и форма обучения"),
+				kit.PickLang(ru, "3. Select University Tier & Seat", "3. Уровень вуза и форма обучения"),
 				selDeg.ShortName, ceilName)
 			body = append(body, WrapStyledLines(stepHead, w, m.Theme.SectionHeader)...)
 
@@ -829,7 +835,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				if i == m.EduUniCursor {
 					prefix = "> "
 				}
-				rightMeta := fmt.Sprintf("%s · %s ~%d%%", u.CostText, pickLang(ru, "Odds", "Шанс"), u.OddsPct)
+				rightMeta := fmt.Sprintf("%s · %s ~%d%%", u.CostText, kit.PickLang(ru, "Odds", "Шанс"), u.OddsPct)
 				row := FitWidth(joinLeftRightOpt(prefix+u.Title, rightMeta, w, m.Theme.ASCII), w)
 				hits = append(hits, PaneHit{
 					LineIdx: len(body), X1: 0, X2: w - 1,
@@ -869,7 +875,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				selUni = unis[m.EduUniCursor]
 			}
 			stepHead := fmt.Sprintf("%s: %s · %s",
-				pickLang(ru, "4. Specialization & Financing", "4. Специализация и оплата"),
+				kit.PickLang(ru, "4. Specialization & Financing", "4. Специализация и оплата"),
 				selDeg.ShortName, selFac.ShortName)
 			body = append(body, WrapStyledLines(stepHead, w, m.Theme.SectionHeader)...)
 			for i, sp := range selFac.Specializations {
@@ -901,13 +907,13 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			}
 			body = append(body, "")
 			if selDeg.Tier == sim.DegreeBachelors {
-				minorTxt := pickLang(ru, "None (+0 load)", "Нет (+0 нагр.)")
+				minorTxt := kit.PickLang(ru, "None (+0 load)", "Нет (+0 нагр.)")
 				if m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
-					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + pickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
+					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + kit.PickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
 				}
 				mStart := len(body)
 				for _, wl := range WrapStyledLines(
-					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация"), minorTxt), w, m.Theme.Label) {
+					fmt.Sprintf("[M] %s: %s", kit.PickLang(ru, "Optional Minor", "Доп. специализация"), minorTxt), w, m.Theme.Label) {
 					hits = append(hits, PaneHit{
 						LineIdx: len(body), X1: 0, X2: w - 1,
 						Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleEducationModalKey("m"); return cmd },
@@ -920,7 +926,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			modes := m.eligibleEduPayModes(cat, selUni, ps)
 			_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
 			for _, wl := range WrapStyledLines(
-				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), activeMode.Label), w, m.Theme.Badge) {
+				fmt.Sprintf("[F] %s: %s", kit.PickLang(ru, "Financing", "Оплата"), activeMode.Label), w, m.Theme.Badge) {
 				hits = append(hits, PaneHit{
 					LineIdx: len(body), X1: 0, X2: w - 1,
 					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleEducationModalKey("f"); return cmd },
@@ -943,12 +949,12 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		return body, hits, selStart, selEnd
 	}
 
-	maxBodyCap := maxInt(height-2-2*padY-len(hdrLines), 4)
+	maxBodyCap := max(height-2-2*padY-len(hdrLines), 4)
 	bodyLines, paneHits, selStart, selEnd := buildEduBody(innerW)
 	if len(bodyLines) > maxBodyCap && innerW >= 8 {
 		bodyLines, paneHits, selStart, selEnd = buildEduBody(innerW - 1)
 	}
-	bodyH := clampInt(len(bodyLines), 1, maxBodyCap)
+	bodyH := kit.ClampInt(len(bodyLines), 1, maxBodyCap)
 	eduCurKey := m.EduStep*100000 + m.EduTierCursor
 	switch m.EduStep {
 	case 1:
@@ -977,13 +983,13 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	box := m.Theme.RenderModalSurface(boxW, padY, padX, false, strings.Join(lines, "\n"))
 	boxRenderedW := lipgloss.Width(box)
 	boxH := len(strings.Split(box, "\n"))
-	boxX := maxInt((width-boxRenderedW)/2, 0)
-	boxY := maxInt((height-boxH)/2, 0)
+	boxX := max((width-boxRenderedW)/2, 0)
+	boxY := max((height-boxH)/2, 0)
 	contentX := boxX + 1 + padX
 	contentY := boxY + 1 + padY
 	minW := ansi.StringWidth(minPill)
-	minX2 := minInt(contentX+innerW-1, width-1)
-	minX1 := maxInt(minX2-minW+1, contentX)
+	minX2 := min(contentX+innerW-1, width-1)
+	minX1 := max(minX2-minW+1, contentX)
 	m.addHit(minX1, contentY, minX2, contentY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
@@ -991,12 +997,12 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	if len(dests) > 1 {
 		lw := ansi.StringWidth(leftArrow)
 		rw := ansi.StringWidth(rightArrow)
-		m.addHit(contentX, contentY+destBarIdx, minInt(contentX+lw-1, width-1), contentY+destBarIdx, func(mod *Model) tea.Cmd {
+		m.addHit(contentX, contentY+destBarIdx, min(contentX+lw-1, width-1), contentY+destBarIdx, func(mod *Model) tea.Cmd {
 			mod.cycleEduDestination(-1)
 			return nil
 		})
-		rx2 := minInt(contentX+innerW-1, width-1)
-		rx1 := maxInt(rx2-rw+1, contentX)
+		rx2 := min(contentX+innerW-1, width-1)
+		rx1 := max(rx2-rw+1, contentX)
 		m.addHit(rx1, contentY+destBarIdx, rx2, contentY+destBarIdx, func(mod *Model) tea.Cmd {
 			mod.cycleEduDestination(1)
 			return nil

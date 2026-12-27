@@ -3,11 +3,11 @@
 import { state, $, THEMES, getThemeLabel, isLightTheme, showToast, updateNotificationBadge } from './state.js';
 import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
-import { resolveText, emptyState } from './ui_kit.js';
+import { dataTable, resolveText, emptyState } from './ui_kit.js';
 import { TW, cx, btnClass, pillClass, barFillClass, notifItemClass } from './tw_classes.js';
 import type { NotifSeverity, PillTone } from './tw_classes.js';
 import { getShortcutsHelpRows } from './shortcuts_registry.js';
-import { buildTypologyEmblemSVG } from './render_viz.js';
+import { buildTypologyEmblemSVG, resolveTimelineRoot } from './render_viz.js';
 import type { ActiveProcessDTO, LocalizedValue, ScenarioRowDTO } from './types/app.js';
 import type {
   ActiveProcessesHandlers,
@@ -86,20 +86,6 @@ export function renderKinship(
       });
     });
   }
-}
-
-// Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.
-function resolveTimelineRoot(
-  tl: TimelineRow | null | undefined,
-  byId: Map<string, TimelineRow>,
-): string {
-  let cur = tl;
-  const seen = new Set<string>();
-  while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-    seen.add(cur.id);
-    cur = byId.get(cur.parent_id);
-  }
-  return (cur && cur.id) || (tl && tl.id) || '';
 }
 
 export function renderTimelines(
@@ -187,7 +173,15 @@ export function renderTimelineDiff(diff: TimelineDiffLike | null | undefined): v
     </tr>`;
   }).join('');
   el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Общий предок' : 'Common ancestor')}: ${esc(lcaName)} · ${esc(formatMonths(diff.lca_tick || 0, state.lang))}</div>
-    <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="${TW.num}">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="${TW.num}">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="${TW.num}">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    ${dataTable({
+      columns: [
+        { label: ru ? 'Показатель' : 'Metric' },
+        { label: ru ? 'Ветка A' : 'Branch A', num: true },
+        { label: ru ? 'Ветка B' : 'Branch B', num: true },
+        { label: 'Δ', num: true },
+      ],
+      rowsHtml: rows,
+    })}`;
 }
 
 let _oppActionHandler: ((action: string, oppId: string) => void) | null = null;
@@ -780,6 +774,23 @@ interface RawHubCategory {
 }
 
 // Context-Aware Action Command Palette (960x660 Stitch UP-09 / UP-52 / PT-34 / PT-35)
+function normalizeCommandCatalogItem(c: CommandSchemaLike, ru: boolean): HubItemRecord {
+  const cType = String(c.type || '');
+  return {
+    key: cType,
+    cmdType: cType,
+    title: localizeActionProse(c.title || humanizeEnum(cType), ru),
+    subtitle: localizeActionProse(c.description || '', ru),
+    category: c.category || 'general',
+    catTitle: c.category_label || humanizeEnum(c.category),
+    available: c.available !== false,
+    visibility: c.available === false ? 'locked' : 'show',
+    lockReason: localizeActionProse(c.lock_reason || '', ru),
+    costText: '',
+    payload: null,
+  };
+}
+
 export function renderCommandCatalog(
   filter: string | null | undefined,
   onSelect?: (() => void) | null,
@@ -816,19 +827,7 @@ export function renderCommandCatalog(
     const hubMeta = hub.meta as { categories?: RawHubCategory[] } | undefined;
     cats = (hubMeta && Array.isArray(hubMeta.categories)) ? hubMeta.categories : [];
   } else {
-    allItems = (state.commands || []).map((c) => ({
-      key: c.type,
-      cmdType: c.type,
-      title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
-      subtitle: localizeActionProse(c.description || '', ru),
-      category: c.category || 'general',
-      catTitle: c.category_label || humanizeEnum(c.category),
-      available: c.available !== false,
-      visibility: c.available === false ? 'locked' : 'show',
-      lockReason: localizeActionProse(c.lock_reason || '', ru),
-      costText: '',
-      payload: null,
-    }));
+    allItems = (state.commands || []).map((c) => normalizeCommandCatalogItem(c as unknown as CommandSchemaLike, ru));
   }
 
   const availCount = allItems.filter((i) => i.available).length;
@@ -875,19 +874,7 @@ export function renderCommandCatalog(
       if (seenCmds.has(c.type)) return;
       if (!state.actionsHubShowLocked && c.available === false) return;
       if (c.type.toLowerCase().includes(q) || (c.title && c.title.toLowerCase().includes(q)) || (c.category_label && c.category_label.toLowerCase().includes(q))) {
-        filtered.push({
-          key: c.type,
-          cmdType: c.type,
-          title: localizeActionProse(c.title || humanizeEnum(c.type), ru),
-          subtitle: localizeActionProse(c.description || '', ru),
-          category: c.category || 'general',
-          catTitle: c.category_label || humanizeEnum(c.category),
-          available: c.available !== false,
-          visibility: c.available === false ? 'locked' : 'show',
-          lockReason: localizeActionProse(c.lock_reason || '', ru),
-          costText: '',
-          payload: null,
-        });
+        filtered.push(normalizeCommandCatalogItem(c as unknown as CommandSchemaLike, ru));
       }
     });
   }

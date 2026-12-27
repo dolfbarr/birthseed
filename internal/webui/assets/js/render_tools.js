@@ -1,6 +1,7 @@
 import { $, state } from './state.js';
 import { esc, formatAge, formatMoney, formatReserveDeltaMinor } from './format.js';
 import { icon } from './i18n_ui.js';
+import { kvRow } from './ui_kit.js';
 import { TW, cx } from './tw_classes.js';
 // internal/webui/src/render_tools.ts
 export function renderReplayVerifyReport(rep) {
@@ -23,14 +24,29 @@ export function renderReplayVerifyReport(rep) {
     <div class="${cx(TW.replayReport, ok ? 'is-ok' : 'is-err')}">
       <div class="${TW.sectionHeaderRow}">
         <strong class="${ok ? TW.pos : TW.neg}">${icon(ok ? 'check' : 'alert', TW.icoXs)} ${esc(ok ? ru ? 'ПРОВЕРКА ПРОЙДЕНА' : 'VERIFIED OK' : ru ? 'РАСХОЖДЕНИЕ' : 'VERIFICATION MISMATCH')}</strong>
-        <span class="${cx(TW.muted, TW.smallNote)}">v${esc(rep.sim_version || '4.6.0')}</span>
+        <span class="${cx(TW.muted, TW.smallNote)}">v${esc(rep.sim_version || '4.7.0')}</span>
       </div>
       ${rep.error ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(rep.error)}</div>` : ''}
-      <div class="${TW.kvRow}"><span>${esc(ru ? 'Выполнено команд' : 'Commands Played')}</span><span class="${cx(TW.bold, TW.num)}">${esc(String(rep.commands_played ?? 0))}</span></div>
-      <div class="${TW.kvRow}"><span>${esc(ru ? 'Финальный месяц и возраст' : 'Final Month & Age')}</span><span class="${cx(TW.bold, TW.num)}">${esc(String(act.final_tick ?? exp.final_tick ?? 0))} · ${esc(formatAge(act.final_age ?? exp.final_age ?? 0, state.lang))}</span></div>
-      <div class="${TW.kvRow}"><span>${esc(ru ? 'Баланс двойной записи' : 'Ledger Conservation')}</span><span class="${cx(ok ? TW.pos : TW.neg, TW.bold)}">${esc(ok ? ru ? 'СБАЛАНСИРОВАН' : 'BALANCED' : ru ? 'ОШИБКА' : 'CHECK FAILED')}</span></div>
-      <div class="${TW.kvRow}"><span>${esc(ru ? 'Контрольная сумма' : 'StateSHA256')}</span><span class="${cx(shaMatch ? TW.pos : TW.neg, TW.bold, TW.num)}">${esc(shaMatch ? ru ? 'СОВПАДАЕТ' : 'MATCH' : ru ? 'РАСХОЖДЕНИЕ' : 'DIFF')}${shaShort ? ` · ${esc(shaShort)}…` : ''}</span></div>
-      <div class="${TW.kvRow}"><span>${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</span><span class="${cx(TW.bold, TW.num)}">${esc(finalNwTxt)}</span></div>
+      ${kvRow({
+		label: ru ? 'Выполнено команд' : 'Commands Played',
+		valueHtml: `<span class="${cx(TW.bold, TW.num)}">${esc(String(rep.commands_played ?? 0))}</span>`
+	})}
+      ${kvRow({
+		label: ru ? 'Финальный месяц и возраст' : 'Final Month & Age',
+		valueHtml: `<span class="${cx(TW.bold, TW.num)}">${esc(String(act.final_tick ?? exp.final_tick ?? 0))} · ${esc(formatAge(act.final_age ?? exp.final_age ?? 0, state.lang))}</span>`
+	})}
+      ${kvRow({
+		label: ru ? 'Баланс двойной записи' : 'Ledger Conservation',
+		valueHtml: `<span class="${cx(ok ? TW.pos : TW.neg, TW.bold)}">${esc(ok ? ru ? 'СБАЛАНСИРОВАН' : 'BALANCED' : ru ? 'ОШИБКА' : 'CHECK FAILED')}</span>`
+	})}
+      ${kvRow({
+		label: ru ? 'Контрольная сумма' : 'StateSHA256',
+		valueHtml: `<span class="${cx(shaMatch ? TW.pos : TW.neg, TW.bold, TW.num)}">${esc(shaMatch ? ru ? 'СОВПАДАЕТ' : 'MATCH' : ru ? 'РАСХОЖДЕНИЕ' : 'DIFF')}${shaShort ? ` · ${esc(shaShort)}…` : ''}</span>`
+	})}
+      ${kvRow({
+		label: ru ? 'Итоговый капитал' : 'Final Net Worth',
+		valueHtml: `<span class="${cx(TW.bold, TW.num)}">${esc(finalNwTxt)}</span>`
+	})}
     </div>`;
 }
 export function renderLicensesModalText(res) {

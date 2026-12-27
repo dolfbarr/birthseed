@@ -202,15 +202,7 @@ func ComputeFamilyOfficeNAV(ws *kernel.WorldState, comps *kernel.ComponentRegist
 		}
 		switch target.Kind {
 		case kernel.KindMarket:
-			qty := int64(edge.Meta["qty_millis"])
-			if qty <= 0 {
-				continue
-			}
-			if mc, ok, _ := kernel.GetComponent[MarketComponent](target, comps, CompMarket); ok && mc.Price > 0 {
-				if val, err := kernel.MulDiv(mc.Price, qty, 1000); err == nil && val > 0 {
-					totalNAV += ConvertCurrencyFX(ws, val, mc.Currency, foCcy)
-				}
-			}
+			totalNAV += MarketHoldingValueInCurrency(ws, comps, edge, target, foCcy)
 		case kernel.KindItem:
 			if dc, ok, _ := kernel.GetComponent[DepositComponent](target, comps, CompDeposit); ok && dc.Principal > 0 {
 				totalNAV += ConvertCurrencyFX(ws, dc.Principal+dc.AccruedInterest, dc.Currency, foCcy)

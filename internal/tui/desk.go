@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // enrolledStudyLabel formats an active university enrollment with Degree · Faculty · Specialization (and optional Minor).
@@ -46,11 +47,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 	occupationText := func() string {
 		if ch.AgeYears < 6 {
-			return pickLang(ru, "Growing up at home", "Растёт в семье")
+			return kit.PickLang(ru, "Growing up at home", "Растёт в семье")
 		}
 		if ch.AgeYears < 18 {
 			if ch.SchoolStatus == "not_enrolled" {
-				return pickLang(ru, "Out of school (Night School open)", "Вне школы (доступна вечерняя)")
+				return kit.PickLang(ru, "Out of school (Night School open)", "Вне школы (доступна вечерняя)")
 			}
 			if ch.SecondaryTrackText != "" {
 				return fmt.Sprintf("%s (%s)", ch.SchoolStatusText, ch.SecondaryTrackText)
@@ -58,7 +59,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			return ch.SchoolStatusText
 		}
 		if ch.Incarcerated {
-			return pickLang(ru, "Incarcerated", "В заключении")
+			return kit.PickLang(ru, "Incarcerated", "В заключении")
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
@@ -92,21 +93,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			return base
 		}
 		if ch.Retired {
-			return pickLang(ru, "Retired", "На пенсии")
+			return kit.PickLang(ru, "Retired", "На пенсии")
 		}
 		if ch.OwnedBusinessCount > 0 {
-			return pickLang(ru, "Business Owner", "Владелец бизнеса")
+			return kit.PickLang(ru, "Business Owner", "Владелец бизнеса")
 		}
 		if ch.JobSearchActive {
-			return pickLang(ru, "Actively Looking for Work", "Активный поиск работы")
+			return kit.PickLang(ru, "Actively Looking for Work", "Активный поиск работы")
 		}
 		if ch.FinancialHardship {
-			return pickLang(ru, "Financial Hardship / Struggling", "Финансовые трудности")
+			return kit.PickLang(ru, "Financial Hardship / Struggling", "Финансовые трудности")
 		}
 		if ch.FinanciallyIndependent {
-			return pickLang(ru, "Financially Independent / Savings", "Финансово независим / На сбережениях")
+			return kit.PickLang(ru, "Financially Independent / Savings", "Финансово независим / На сбережениях")
 		}
-		return pickLang(ru, "Between Jobs / Not Seeking Work", "Без работы / Не ищет работу")
+		return kit.PickLang(ru, "Between Jobs / Not Seeking Work", "Без работы / Не ищет работу")
 	}
 
 	focusOptions := func() []kernel.FocusMode {
@@ -127,28 +128,28 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	}
 
 	educationLineText := func() string {
-		degText := pickLang(ru, "None", "нет")
+		degText := kit.PickLang(ru, "None", "нет")
 		if len(ch.DegreesText) > 0 {
 			degText = strings.Join(ch.DegreesText, ", ")
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-			return fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), dur)
+			return fmt.Sprintf("%s: %s (%s)", kit.PickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), dur)
 		}
 		if ch.AgeYears < 18 {
-			return fmt.Sprintf("%s: %s", pickLang(ru, "School", "Школа"), ch.SchoolStatusText)
+			return fmt.Sprintf("%s: %s", kit.PickLang(ru, "School", "Школа"), ch.SchoolStatusText)
 		}
 		return fmt.Sprintf("%s · %s: %s",
 			ch.SchoolStatusText,
-			pickLang(ru, "Degrees", "Дипломы"), degText)
+			kit.PickLang(ru, "Degrees", "Дипломы"), degText)
 	}
 
 	// Build Character Profile + Monthly Budget + Clickable Focus panel inside ScrollablePane.
 	buildCharacterPanel := func(innerW, innerH int) ([]string, []clickRegion, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.life.about"), innerW, m.Theme.ASCII))
 		if !m.ShowDrawer && innerW >= 24 {
-			drawerBtn := pickLang(ru, "[I: Drawer]", "[I: Детали]")
-			titleCap := maxInt(innerW-ansi.StringWidth(drawerBtn)-1, 8)
+			drawerBtn := kit.PickLang(ru, "[I: Drawer]", "[I: Детали]")
+			titleCap := max(innerW-ansi.StringWidth(drawerBtn)-1, 8)
 			titleLine = joinLeftRightOpt(
 				m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.life.about"), titleCap, m.Theme.ASCII)),
 				m.Theme.Badge.Render(drawerBtn),
@@ -156,20 +157,20 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				m.Theme.ASCII,
 			)
 		}
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
 			var hits []PaneHit
 			b = append(b, WrapStyledLines(ch.FullName, w, m.Theme.CharName)...)
 			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), w, m.Theme.Value)...)
 			if ch.HeritageInline != "" {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Heritage", "Наследие"), ch.HeritageInline, w, m.Theme.Label, m.Theme.Muted)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Heritage", "Наследие"), ch.HeritageInline, w, m.Theme.Label, m.Theme.Muted)...)
 			}
 			if ch.BeliefSummary != "" {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Belief", "Убеждения"), ch.BeliefSummary, w, m.Theme.Label, m.Theme.Muted)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Belief", "Убеждения"), ch.BeliefSummary, w, m.Theme.Label, m.Theme.Muted)...)
 			}
 			if idSummary := formatActorIdentitySummary(ch); idSummary != "" {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Gender", "Пол"), idSummary, w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Gender", "Пол"), idSummary, w, m.Theme.Label, m.Theme.Value)...)
 			}
 			if ch.AgeYears >= 6 && ch.AgeYears < 18 && ch.ChildhoodActivityText != "" {
 				b = append(b, RenderWrappedKV(m.tr("ui.desk.youth_activity"), ch.ChildhoodActivityText, w, m.Theme.Label, m.Theme.Badge)...)
@@ -184,18 +185,18 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				disTxt := fmt.Sprintf("%s (%d%s)",
 					m.tr("modern.hazard."+hud.ActiveDisasterKind),
 					hud.ActiveDisasterMonthsLeft,
-					pickLang(ru, "m", " мес."),
+					kit.PickLang(ru, "m", " мес."),
 				)
-				b = append(b, RenderWrappedKV(pickLang(ru, "Active Disaster", "Бедствие"), disTxt, w, m.Theme.Label, m.Theme.Critical)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Active Disaster", "Бедствие"), disTxt, w, m.Theme.Label, m.Theme.Critical)...)
 			}
 			if hud.ClimateTPSMonthsLeft > 0 {
 				tpsTxt := m.trParams("ui.mob.climate_tps_active", map[string]kernel.ParamValue{
 					"Country": kernel.StrParam(hud.ClimateTPSOriginISO3),
 					"Months":  kernel.IntParam(int64(hud.ClimateTPSMonthsLeft)),
 				})
-				b = append(b, RenderWrappedKV(pickLang(ru, "Asylum", "Убежище"), tpsTxt, w, m.Theme.Label, m.Theme.Positive)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Asylum", "Убежище"), tpsTxt, w, m.Theme.Label, m.Theme.Positive)...)
 			}
-			birthOrigin := fmt.Sprintf("%s %s", pickLang(ru, "Born in", "Родом из"), ch.BirthCityName)
+			birthOrigin := fmt.Sprintf("%s %s", kit.PickLang(ru, "Born in", "Родом из"), ch.BirthCityName)
 			if ch.BirthOriginText != "" {
 				birthOrigin = ch.BirthOriginText
 			}
@@ -204,7 +205,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && ch.EnrolledMajorText != "" {
 				dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-				b = append(b, RenderWrappedKV(pickLang(ru, "Studying", "Учёба"), fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur), w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Studying", "Учёба"), fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur), w, m.Theme.Label, m.Theme.Value)...)
 				facLine := ch.EnrolledMajorText
 				if ch.EnrolledSpecText != "" {
 					facLine += " · " + ch.EnrolledSpecText
@@ -224,7 +225,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				case "deferred", "civilian":
 					svcStyle = m.Theme.Badge
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Service", "Служба"), ch.ConscriptionStatusText, w, m.Theme.Label, svcStyle)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Service", "Служба"), ch.ConscriptionStatusText, w, m.Theme.Label, svcStyle)...)
 			}
 			if ch.VeteranBadge != "" {
 				b = append(b, WrapStyledLines(ch.VeteranBadge, w, m.Theme.Positive)...)
@@ -232,13 +233,13 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 			if ch.ActiveSideHustleText != "" {
 				if ch.AgeYears < 18 {
-					b = append(b, WrapStyledLines(fmt.Sprintf("%s %s", pickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), w, m.Theme.Badge)...)
+					b = append(b, WrapStyledLines(fmt.Sprintf("%s %s", kit.PickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), w, m.Theme.Badge)...)
 				} else {
 					shVal := ch.ActiveSideHustleText
 					if ch.SideHustleMonths > 0 {
-						shVal += pickLang(ru, fmt.Sprintf(" (%dm)", ch.SideHustleMonths), fmt.Sprintf(" (%d мес.)", ch.SideHustleMonths))
+						shVal += kit.PickLang(ru, fmt.Sprintf(" (%dm)", ch.SideHustleMonths), fmt.Sprintf(" (%d мес.)", ch.SideHustleMonths))
 					}
-					b = append(b, RenderWrappedKV(pickLang(ru, "Side Hustle", "Подработка"), shVal, w, m.Theme.Label, m.Theme.Value)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Side Hustle", "Подработка"), shVal, w, m.Theme.Label, m.Theme.Value)...)
 				}
 			}
 			if ch.TrustFundRevealed && ch.TrustFundLockedUSD > 0 {
@@ -246,18 +247,18 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if ru {
 					trustVal = fmt.Sprintf("%s (%d л.)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge)
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Trust Fund", "Траст-фонд"), trustVal, w, m.Theme.Label, m.Theme.Positive)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Trust Fund", "Траст-фонд"), trustVal, w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if len(ch.TraitsText) > 0 {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Traits", "Черты"), strings.Join(ch.TraitsText, ", "), w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Traits", "Черты"), strings.Join(ch.TraitsText, ", "), w, m.Theme.Label, m.Theme.Value)...)
 			}
 			if len(ch.EarnedTraitsText) > 0 {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Qualities", "Качества"), strings.Join(ch.EarnedTraitsText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Qualities", "Качества"), strings.Join(ch.EarnedTraitsText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
 			if len(ch.RevealedCongenitalText) > 0 {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Natural", "Природа"), strings.Join(ch.RevealedCongenitalText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Natural", "Природа"), strings.Join(ch.RevealedCongenitalText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
-			durUnit := pickLang(ru, "m", " мес.")
+			durUnit := kit.PickLang(ru, "m", " мес.")
 			var hpAlerts []string
 			if ch.Health.HasAcute {
 				hpAlerts = append(hpAlerts, fmt.Sprintf("%s (%d%s)", ch.Health.AcuteText, ch.Health.AcuteMonthsLeft, durUnit))
@@ -278,7 +279,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				hpAlerts = append(hpAlerts, m.tr("ui.health.desk_status_healthy"))
 			}
 			if ch.Health.EffectiveBioAge > 0 {
-				hpAlerts = append(hpAlerts, fmt.Sprintf("%s %.0f", pickLang(ru, "Bio", "Био"), ch.Health.EffectiveBioAge))
+				hpAlerts = append(hpAlerts, fmt.Sprintf("%s %.0f", kit.PickLang(ru, "Bio", "Био"), ch.Health.EffectiveBioAge))
 			}
 			hpRowStart := len(b)
 			b = append(b, RenderWrappedKV(m.tr("hud.hp"), strings.Join(hpAlerts, " · "), w, m.Theme.Label, hpStyle)...)
@@ -310,14 +311,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				careParts = append(careParts, fmt.Sprintf("%s %d%s", m.tr("ui.health.therapy"), ch.Health.TherapyStreakMonths, durUnit))
 			}
 			if ch.Health.PsychMedActive {
-				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Rx", "Курс"), ch.Health.PsychMedStreakMonths, durUnit))
+				careParts = append(careParts, fmt.Sprintf("%s %d%s", kit.PickLang(ru, "Rx", "Курс"), ch.Health.PsychMedStreakMonths, durUnit))
 			}
 			if ch.Health.ScreeningDamperMonths > 0 {
-				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Shield", "Чек-ап"), ch.Health.ScreeningDamperMonths, durUnit))
+				careParts = append(careParts, fmt.Sprintf("%s %d%s", kit.PickLang(ru, "Shield", "Чек-ап"), ch.Health.ScreeningDamperMonths, durUnit))
 			}
 			if len(careParts) > 0 {
 				careStart := len(b)
-				b = append(b, RenderWrappedKV(pickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
 				for ly := careStart; ly < len(b); ly++ {
 					hits = append(hits, PaneHit{
 						LineIdx: ly, X1: 0, X2: w - 1,
@@ -326,28 +327,28 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 			}
 			if ch.ParentCareMode != "" && ch.ParentCareMode != sim.ParentCareNone && ch.ParentCareText != "" {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Parent Care", "Уход за род."), ch.ParentCareText, w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Parent Care", "Уход за род."), ch.ParentCareText, w, m.Theme.Label, m.Theme.Badge)...)
 			}
 			fpOv := m.client().QueryFamilyPlanOverview(m.Lang)
 			if fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Family Plan", "Семья"), fpOv.StatusSummaryText, w, m.Theme.Label, m.Theme.Positive)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Family Plan", "Семья"), fpOv.StatusSummaryText, w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if len(ch.Health.Pets) > 0 {
 				petParts := make([]string, 0, len(ch.Health.Pets))
 				for _, p := range ch.Health.Pets {
 					entry := fmt.Sprintf("%s (%s, %.0f%%", p.Name, p.SpeciesText, p.Health)
 					if p.TherapyCertified {
-						entry += " · " + pickLang(ru, "Therapy", "Терапия")
+						entry += " · " + kit.PickLang(ru, "Therapy", "Терапия")
 					}
 					if p.ShowAwards > 0 {
-						entry += fmt.Sprintf(" · %s:%d", pickLang(ru, "Awards", "Награды"), p.ShowAwards)
+						entry += fmt.Sprintf(" · %s:%d", kit.PickLang(ru, "Awards", "Награды"), p.ShowAwards)
 					}
 					entry += ")"
 					petParts = append(petParts, entry)
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			} else if ch.AgeYears >= 16 {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), pickLang(ru, "None · [/] Adopt Dog/Cat", "Нет · [/] Завести питомца"), w, m.Theme.Label, m.Theme.Muted)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Pets", "Питомцы"), kit.PickLang(ru, "None · [/] Adopt Dog/Cat", "Нет · [/] Завести питомца"), w, m.Theme.Label, m.Theme.Muted)...)
 			}
 			if len(ch.Health.Habits) > 0 {
 				var habitParts []string
@@ -410,23 +411,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if len(ch.VisitedISO3s) > 0 {
 					stamps = strings.Join(ch.VisitedISO3s, ", ")
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Travel Stamps", "Штампы в паспорте"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), w, m.Theme.Label, m.Theme.Positive)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Travel Stamps", "Штампы в паспорте"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if ch.DynastyGeneration > 1 || ch.HeirloomCount > 0 {
-				dynVal := fmt.Sprintf("%s %d", pickLang(ru, "Gen", "Пок."), maxInt(ch.DynastyGeneration, 1))
+				dynVal := fmt.Sprintf("%s %d", kit.PickLang(ru, "Gen", "Пок."), max(ch.DynastyGeneration, 1))
 				if ch.DynastySurname != "" {
 					dynVal += " · " + ch.DynastySurname
 				}
 				if ch.HeirloomCount > 0 {
-					dynVal += fmt.Sprintf(" · %s: %d", pickLang(ru, "Heirlooms", "Реликвии"), ch.HeirloomCount)
+					dynVal += fmt.Sprintf(" · %s: %d", kit.PickLang(ru, "Heirlooms", "Реликвии"), ch.HeirloomCount)
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Dynasty", "Династия"), dynVal, w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Dynasty", "Династия"), dynVal, w, m.Theme.Label, m.Theme.Badge)...)
 			}
 
 			b = append(b, m.Theme.RuleLine(w))
 			if ch.AgeYears >= 18 {
 				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.budget"), w, m.Theme.ASCII)))
-				perMo := pickLang(ru, "/mo", "/мес.")
+				perMo := kit.PickLang(ru, "/mo", "/мес.")
 				cf := m.cachedCashflow()
 				inc := cf.TotalGrossInflow
 				var tax kernel.Amount
@@ -438,14 +439,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					living += ln.AmountLocal
 				}
 				net := cf.NetMonthlySurplus
-				incTxt := fmt.Sprintf("%s%s (%s: -%s)", m.formatMoney(inc, hud.CashCurrency), perMo, pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency))
-				liveTxt := fmt.Sprintf("-%s%s (%s: %s)", m.formatMoney(living, hud.CashCurrency), perMo, pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency))
-				b = append(b, RenderWrappedKV(pickLang(ru, "Income", "Доход"), incTxt, w, m.Theme.Label, m.Theme.Value)...)
+				incTxt := fmt.Sprintf("%s%s (%s: -%s)", m.formatMoney(inc, hud.CashCurrency), perMo, kit.PickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency))
+				liveTxt := fmt.Sprintf("-%s%s (%s: %s)", m.formatMoney(living, hud.CashCurrency), perMo, kit.PickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency))
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Income", "Доход"), incTxt, w, m.Theme.Label, m.Theme.Value)...)
 				if cf.TotalPassiveInflow > 0 {
-					b = append(b, RenderWrappedKV(pickLang(ru, "Passive", "Пассив."), m.formatMoney(cf.TotalPassiveInflow, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Passive", "Пассив."), m.formatMoney(cf.TotalPassiveInflow, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
 				}
 				if ch.WelfareProgramText != "" && ch.WelfareMonthsLeft > 0 {
-					wVal := fmt.Sprintf("%s · %s (%d %s)", ch.WelfareProgramText, ch.WelfareMonthlyText, ch.WelfareMonthsLeft, pickLang(ru, "mo", "мес."))
+					wVal := fmt.Sprintf("%s · %s (%d %s)", ch.WelfareProgramText, ch.WelfareMonthlyText, ch.WelfareMonthsLeft, kit.PickLang(ru, "mo", "мес."))
 					b = append(b, RenderWrappedKV(m.tr("ui.career.welfare"), wVal, w, m.Theme.Label, m.Theme.Positive)...)
 				}
 				if ch.HasRetirementInfo {
@@ -460,27 +461,27 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					hVal := ch.HousingModeText
 					hStyle := m.Theme.Badge
 					if ch.HousingMode == sim.HousingEmergency {
-						hVal = fmt.Sprintf("%s (%d %s)", ch.HousingModeText, ch.EmergencyHousingMonths, pickLang(ru, "mo", "мес."))
+						hVal = fmt.Sprintf("%s (%d %s)", ch.HousingModeText, ch.EmergencyHousingMonths, kit.PickLang(ru, "mo", "мес."))
 						hStyle = m.Theme.Critical
 					} else if ch.HousingTierText != "" && ch.HousingMode != sim.HousingParents && ch.HousingMode != sim.HousingRoommates {
 						hVal += " · " + ch.HousingTierText
 					}
-					b = append(b, RenderWrappedKV(pickLang(ru, "Housing", "Жильё"), hVal, w, m.Theme.Label, hStyle)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Housing", "Жильё"), hVal, w, m.Theme.Label, hStyle)...)
 				}
 				if ch.WelfareTierText != "" && (ch.HousingMode == sim.HousingEmergency || ch.BankruptMonthsLeft > 0 || ch.WelfareMonthsLeft > 0) {
-					b = append(b, RenderWrappedKV(pickLang(ru, "Safety Net", "Тип защиты"), ch.WelfareTierText, w, m.Theme.Label, m.Theme.Badge)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Safety Net", "Тип защиты"), ch.WelfareTierText, w, m.Theme.Label, m.Theme.Badge)...)
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
 				netStyle := m.Theme.Positive
 				netSign := "+"
 				if net < 0 {
 					netStyle = m.Theme.Negative
 					netSign = ""
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "Monthly Net", "Итог/мес."), netSign+m.formatMoney(net, hud.CashCurrency), w, m.Theme.Label, netStyle)...)
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Monthly Net", "Итог/мес."), netSign+m.formatMoney(net, hud.CashCurrency), w, m.Theme.Label, netStyle)...)
 				lifeIdx := len(b)
 				lifeLine := ClampLine(
-					m.Theme.Label.Render(pickLang(ru, "Lifestyle: ", "Уровень жизни: "))+m.Theme.Badge.Render(fmt.Sprintf("[%s]", ch.LifestyleText)),
+					m.Theme.Label.Render(kit.PickLang(ru, "Lifestyle: ", "Уровень жизни: "))+m.Theme.Badge.Render(fmt.Sprintf("[%s]", ch.LifestyleText)),
 					w,
 				)
 				hits = append(hits, PaneHit{
@@ -497,29 +498,29 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 						"Dirty":   kernel.StrParam(m.formatMoney(ch.DirtyProceedsUSD, kernel.ReserveCurrency)),
 						"Records": kernel.IntParam(int64(ch.ActiveConvictions)),
 					})
-					b = append(b, RenderWrappedKV(pickLang(ru, "Justice", "Право"), legLine, w, m.Theme.Label, m.Theme.Warning)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Justice", "Право"), legLine, w, m.Theme.Label, m.Theme.Warning)...)
 				}
 				if ch.InWitnessProtection {
-					b = append(b, RenderWrappedKV(pickLang(ru, "WITSEC", "Защита"), pickLang(ru, "Protected Alias Active", "Новое имя под защитой"), w, m.Theme.Label, m.Theme.Positive)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "WITSEC", "Защита"), kit.PickLang(ru, "Protected Alias Active", "Новое имя под защитой"), w, m.Theme.Label, m.Theme.Positive)...)
 				} else if ch.SyndicateRank > 0 {
-					synText := fmt.Sprintf("%s · %s %d%%", ch.SyndicateRankText, pickLang(ru, "Wire", "Прослушка"), ch.WiretapPct)
-					b = append(b, RenderWrappedKV(pickLang(ru, "Syndicate", "Синдикат"), synText, w, m.Theme.Label, m.Theme.Warning)...)
+					synText := fmt.Sprintf("%s · %s %d%%", ch.SyndicateRankText, kit.PickLang(ru, "Wire", "Прослушка"), ch.WiretapPct)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Syndicate", "Синдикат"), synText, w, m.Theme.Label, m.Theme.Warning)...)
 				}
 				if ch.CivicRung > 0 && ch.CivicTitleText != "" {
 					civText := fmt.Sprintf("%s (%.0f%%)", ch.CivicTitleText, ch.CivicApproval)
-					b = append(b, RenderWrappedKV(pickLang(ru, "Office", "Госслужба"), civText, w, m.Theme.Label, m.Theme.Positive)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Office", "Госслужба"), civText, w, m.Theme.Label, m.Theme.Positive)...)
 				} else if ch.CivicCampaignActive {
-					b = append(b, RenderWrappedKV(pickLang(ru, "Campaign", "Кампания"), pickLang(ru, "Active race", "Участие в гонке"), w, m.Theme.Label, m.Theme.Badge)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Campaign", "Кампания"), kit.PickLang(ru, "Active race", "Участие в гонке"), w, m.Theme.Label, m.Theme.Badge)...)
 				}
 			} else {
-				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
 				if ch.AgeYears >= 6 {
 					polTxt := ch.YouthAllowancePolicyText
 					if polTxt == "" {
-						polTxt = pickLang(ru, "Balanced", "Баланс")
+						polTxt = kit.PickLang(ru, "Balanced", "Баланс")
 					}
 					polStart := len(b)
-					b = append(b, RenderWrappedKV(pickLang(ru, "Pocket Money", "Карманные"), polTxt+" · [A]", w, m.Theme.Label, m.Theme.Badge)...)
+					b = append(b, RenderWrappedKV(kit.PickLang(ru, "Pocket Money", "Карманные"), polTxt+" · [A]", w, m.Theme.Label, m.Theme.Badge)...)
 					for ly := polStart; ly < len(b); ly++ {
 						hits = append(hits, PaneHit{
 							LineIdx: ly, X1: 0, X2: w - 1,
@@ -636,7 +637,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					LineIdx: blIdx, X1: 0, X2: w - 1,
 					Target: func(mod *Model) tea.Cmd { mod.OpenBucketListModal(false); return nil },
 				})
-				b = append(b, RenderWrappedKV(pickLang(ru, "Bucket List", "Цели жизни"),
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Bucket List", "Цели жизни"),
 					fmt.Sprintf("%d/%d · [G]", ch.BucketCompletedCount, ch.BucketTotalCount),
 					w, m.Theme.Label, m.Theme.Positive)...)
 			}
@@ -646,7 +647,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					LineIdx: civIdx, X1: 0, X2: w - 1,
 					Target: func(mod *Model) tea.Cmd { mod.OpenCivilCourtModal(); return nil },
 				})
-				b = append(b, RenderWrappedKV(pickLang(ru, "Civil Docket", "Гражд. суды"),
+				b = append(b, RenderWrappedKV(kit.PickLang(ru, "Civil Docket", "Гражд. суды"),
 					fmt.Sprintf("%d/%d · [K]", ch.ActiveCivilCasesCount, sim.MaxActiveCivilCases),
 					w, m.Theme.Label, m.Theme.Warning)...)
 			}
@@ -687,10 +688,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	// Build separate World News panel inside ScrollablePane.
 	buildWorldNewsPanel := func(innerW, innerH int) ([]string, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.Icons.News+m.tr("ui.life.world_news"), innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) []string {
 			if len(desk.WorldNews) == 0 {
-				return WrapStyledLines(pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир)."), w, m.Theme.Muted)
+				return WrapStyledLines(kit.PickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир)."), w, m.Theme.Muted)
 			}
 			var b []string
 			bul := "• "
@@ -737,7 +738,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	buildStoryAndOpps := func(innerW, innerH int) []string {
 		graphHint := "[" + m.tr("ui.hud.graph_btn") + " · J]"
 		if innerW < 56 {
-			graphHint = pickLang(ru, "[Graph · J]", "[График · J]")
+			graphHint = kit.PickLang(ru, "[Graph · J]", "[График · J]")
 		}
 		var hdr string
 		if compact {
@@ -759,8 +760,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			rightHits = append(rightHits,
 				rightHitRect{
 					relY:   0,
-					xStart: maxInt(innerW-gw-1-nw-1-bw, 0),
-					xEnd:   maxInt(innerW-gw-1-nw-2, 0),
+					xStart: max(innerW-gw-1-nw-1-bw, 0),
+					xEnd:   max(innerW-gw-1-nw-2, 0),
 					action: func(mod *Model) tea.Cmd {
 						mod.CompactShowNews = false
 						mod.ToggleBookMode()
@@ -769,8 +770,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				},
 				rightHitRect{
 					relY:   0,
-					xStart: maxInt(innerW-gw-nw-1, 0),
-					xEnd:   maxInt(innerW-gw-2, 0),
+					xStart: max(innerW-gw-nw-1, 0),
+					xEnd:   max(innerW-gw-2, 0),
 					action: func(mod *Model) tea.Cmd {
 						mod.CompactShowNews = !mod.CompactShowNews
 						mod.JournalScroll = 0
@@ -780,7 +781,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				},
 				rightHitRect{
 					relY:   0,
-					xStart: maxInt(innerW-gw, 0),
+					xStart: max(innerW-gw, 0),
 					xEnd:   innerW - 1,
 					action: func(mod *Model) tea.Cmd {
 						mod.OpenJournalGraph()
@@ -806,8 +807,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			)
 			gw := ansi.StringWidth(graphHint)
 			bw := ansi.StringWidth(bookBtn)
-			bookStart := maxInt(innerW-gw-1-bw, 0)
-			bookEnd := maxInt(innerW-gw-2, bookStart)
+			bookStart := max(innerW-gw-1-bw, 0)
+			bookEnd := max(innerW-gw-2, bookStart)
 			rightHits = append(rightHits,
 				rightHitRect{
 					relY:   0,
@@ -820,7 +821,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				},
 				rightHitRect{
 					relY:   0,
-					xStart: maxInt(innerW-gw, 0),
+					xStart: max(innerW-gw, 0),
 					xEnd:   innerW - 1,
 					action: func(mod *Model) tea.Cmd {
 						mod.OpenJournalGraph()
@@ -849,22 +850,22 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		activeProcs := m.queryActiveProcesses()
 		queueReserve := 0
 		if len(activeProcs) > 0 {
-			queueReserve = minInt(len(activeProcs), 3) + 2
+			queueReserve = min(len(activeProcs), 3) + 2
 		}
 		oppReserve := 0
 		if totalDock > 0 {
-			oppReserve = minInt(totalDock+2, 7)
+			oppReserve = min(totalDock+2, 7)
 			if compact {
-				oppReserve = minInt(totalDock+2, 5)
+				oppReserve = min(totalDock+2, 5)
 			}
 		}
 		if compact && len(activeProcs) > 0 {
-			queueReserve = minInt(len(activeProcs), 2) + 1
+			queueReserve = min(len(activeProcs), 2) + 1
 		}
 
 		lines := []string{ClampLine(hdr, innerW)}
 		if desk.LockedByIntr {
-			lines = append(lines, m.Theme.Critical.Render(FitWidth(m.tr("ui.interrupt.locked_banner"), maxInt(innerW-2, 16))))
+			lines = append(lines, m.Theme.Critical.Render(FitWidth(m.tr("ui.interrupt.locked_banner"), max(innerW-2, 16))))
 		}
 		if bannerTxt, isCrit := m.activeRegimeBannerText(hud, ch); bannerTxt != "" {
 			bSt := m.Theme.Warning
@@ -886,21 +887,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				label string
 			}
 			cats := []catChip{
-				{"", pickLang(ru, "All", "Все")},
-				{"career", pickLang(ru, "Career", "Карьера")},
-				{"finance", pickLang(ru, "Money", "Деньги")},
-				{"family", pickLang(ru, "Family", "Семья")},
-				{"health", pickLang(ru, "Health", "Здоровье")},
-				{"world", pickLang(ru, "World", "Мир")},
+				{"", kit.PickLang(ru, "All", "Все")},
+				{"career", kit.PickLang(ru, "Career", "Карьера")},
+				{"finance", kit.PickLang(ru, "Money", "Деньги")},
+				{"family", kit.PickLang(ru, "Family", "Семья")},
+				{"health", kit.PickLang(ru, "Health", "Здоровье")},
+				{"world", kit.PickLang(ru, "World", "Мир")},
 			}
 			if innerW < 54 {
 				cats = []catChip{
-					{"", pickLang(ru, "All", "Все")},
-					{"career", pickLang(ru, "Job", "Дело")},
-					{"finance", pickLang(ru, "Cash", "Финансы")},
-					{"family", pickLang(ru, "Fam", "Семья")},
-					{"health", pickLang(ru, "Vit", "Здор.")},
-					{"world", pickLang(ru, "Wld", "Мир")},
+					{"", kit.PickLang(ru, "All", "Все")},
+					{"career", kit.PickLang(ru, "Job", "Дело")},
+					{"finance", kit.PickLang(ru, "Cash", "Финансы")},
+					{"family", kit.PickLang(ru, "Fam", "Семья")},
+					{"health", kit.PickLang(ru, "Vit", "Здор.")},
+					{"world", kit.PickLang(ru, "Wld", "Мир")},
 				}
 			}
 			var barParts []string
@@ -924,7 +925,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					rightHits = append(rightHits, rightHitRect{
 						relY:   catBarRelY,
 						xStart: cx,
-						xEnd:   minInt(cx+cw-1, innerW-1),
+						xEnd:   min(cx+cw-1, innerW-1),
 						action: func(mod *Model) tea.Cmd {
 							mod.ChronicleCategory = catID
 							mod.ChroniclePageOffset = 0
@@ -947,7 +948,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				rightHits = append(rightHits, rightHitRect{
 					relY:   catBarRelY,
 					xStart: cx,
-					xEnd:   minInt(cx+sw-1, innerW-1),
+					xEnd:   min(cx+sw-1, innerW-1),
 					action: func(mod *Model) tea.Cmd {
 						mod.ToggleStarSelectedChronicle()
 						return nil
@@ -963,7 +964,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				rightHits = append(rightHits, rightHitRect{
 					relY:   catBarRelY,
 					xStart: cx,
-					xEnd:   minInt(cx+nw-1, innerW-1),
+					xEnd:   min(cx+nw-1, innerW-1),
 					action: func(mod *Model) tea.Cmd {
 						mod.OpenNotePrompt()
 						return nil
@@ -988,30 +989,30 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			feedItems = pageView.Rows
 			hasPager = pageView.TotalCount > chronPageSize
 		}
-		emptyMsg := pickLang(ru, "Your story begins now — press [Space] to let time flow.", "Ваша история начинается — нажмите [Space], чтобы запустить время.")
+		emptyMsg := kit.PickLang(ru, "Your story begins now — press [Space] to let time flow.", "Ваша история начинается — нажмите [Space], чтобы запустить время.")
 		if showFilterStrip && m.ChronicleCategory != "" {
-			emptyMsg = pickLang(ru, "No entries in this category yet.", "В этой категории пока нет записей.")
+			emptyMsg = kit.PickLang(ru, "No entries in this category yet.", "В этой категории пока нет записей.")
 		}
 		if compact && m.CompactShowNews {
 			feedItems = desk.WorldNews
-			emptyMsg = pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир).")
+			emptyMsg = kit.PickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир).")
 		}
 
 		pagerReserve := 0
 		if hasPager {
 			pagerReserve = 1
 		}
-		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve-pagerReserve, 3)
+		feedBudget := max(innerH-len(lines)-oppReserve-queueReserve-pagerReserve, 3)
 		buildFeed := func(w int) []string {
 			if m.ShowBookMode && (!compact || !m.CompactShowNews) {
 				book := m.cachedLifeBook()
 				if len(book.Chapters) == 0 {
 					return WrapStyledLines(m.tr("ui.book.empty"), w, m.Theme.Muted)
 				}
-				m.BookChapterIdx = clampInt(m.BookChapterIdx, 0, len(book.Chapters)-1)
+				m.BookChapterIdx = kit.ClampInt(m.BookChapterIdx, 0, len(book.Chapters)-1)
 				ch := book.Chapters[m.BookChapterIdx]
 				var bLines []string
-				chHdr := fmt.Sprintf("%s %d/%d · %s (%d–%d)", pickLang(ru, "Chapter", "Глава"), ch.Number, len(book.Chapters), ch.Title, ch.StartYear, ch.EndYear)
+				chHdr := fmt.Sprintf("%s %d/%d · %s (%d–%d)", kit.PickLang(ru, "Chapter", "Глава"), ch.Number, len(book.Chapters), ch.Title, ch.StartYear, ch.EndYear)
 				bLines = append(bLines, WrapStyledLines(chHdr, w, m.Theme.SectionHeader)...)
 				bLines = append(bLines, "")
 				for _, p := range ch.Paragraphs {
@@ -1045,7 +1046,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				return WrapStyledLines(emptyMsg, w, m.Theme.Muted)
 			}
 			var fLines []string
-			innerFeedW := maxInt(w-2, 10)
+			innerFeedW := max(w-2, 10)
 			var pageSeqs []uint64
 			starredSet := make(map[uint64]bool)
 			if showFilterStrip {
@@ -1054,7 +1055,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					starredSet[sq] = true
 				}
 				if len(feedItems) > 0 {
-					m.ChronicleCursor = clampInt(m.ChronicleCursor, 0, len(feedItems)-1)
+					m.ChronicleCursor = kit.ClampInt(m.ChronicleCursor, 0, len(feedItems)-1)
 				}
 			}
 			for rowIdx, c := range feedItems {
@@ -1114,7 +1115,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			totalPages := (pageView.TotalCount + chronPageSize - 1) / chronPageSize
 			prevBtn := "[<]"
 			nextBtn := "[>]"
-			pageInfo := fmt.Sprintf(pickLang(ru, "Page %d/%d (%d)", "Стр. %d/%d (%d)"), curPage, totalPages, pageView.TotalCount)
+			pageInfo := fmt.Sprintf(kit.PickLang(ru, "Page %d/%d (%d)", "Стр. %d/%d (%d)"), curPage, totalPages, pageView.TotalCount)
 			pRelY := len(lines)
 			prevSt := m.Theme.Badge
 			if m.ChroniclePageOffset <= 0 {
@@ -1123,7 +1124,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				rightHits = append(rightHits, rightHitRect{
 					relY: pRelY, xStart: 0, xEnd: ansi.StringWidth(prevBtn) - 1,
 					action: func(mod *Model) tea.Cmd {
-						mod.ChroniclePageOffset = maxInt(mod.ChroniclePageOffset-chronPageSize, 0)
+						mod.ChroniclePageOffset = max(mod.ChroniclePageOffset-chronPageSize, 0)
 						mod.JournalScroll = 0
 						mod.setPaneOffset("desk_story", 0)
 						return nil
@@ -1137,7 +1138,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				nextSt = m.Theme.Locked
 			} else if nextX < innerW {
 				rightHits = append(rightHits, rightHitRect{
-					relY: pRelY, xStart: nextX, xEnd: minInt(nextX+ansi.StringWidth(nextBtn)-1, innerW-1),
+					relY: pRelY, xStart: nextX, xEnd: min(nextX+ansi.StringWidth(nextBtn)-1, innerW-1),
 					action: func(mod *Model) tea.Cmd {
 						if mod.ChroniclePageOffset+chronPageSize < pageView.TotalCount {
 							mod.ChroniclePageOffset += chronPageSize
@@ -1163,9 +1164,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			qTitle := fmt.Sprintf("%s%s (%d) — %s",
 				m.Icons.Queue,
-				pickLang(ru, "In Progress", "В процессе"),
+				kit.PickLang(ru, "In Progress", "В процессе"),
 				len(activeProcs),
-				pickLang(ru, "[O] / click to view", "[O] / клик — открыть"))
+				kit.PickLang(ru, "[O] / click to view", "[O] / клик — открыть"))
 			if len(lines) < innerH-oppReserve {
 				lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(qTitle, innerW)))
 			}
@@ -1175,7 +1176,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			for pi := 0; pi < len(activeProcs) && pi < maxShow && len(lines) < innerH-oppReserve; pi++ {
 				pr := activeProcs[pi]
-				progTxt := fmt.Sprintf("%d/%d%s", pr.MonthsElapsed, maxInt(pr.MonthsTotal, 1), pickLang(ru, "m", "м"))
+				progTxt := fmt.Sprintf("%d/%d%s", pr.MonthsElapsed, max(pr.MonthsTotal, 1), kit.PickLang(ru, "m", "м"))
 				if pr.ETADate != "" && !compact {
 					progTxt += " · " + pr.ETADate
 				}
@@ -1207,7 +1208,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 				lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(oppTitle, innerW)))
 			}
-			m.DeskCursor = clampInt(m.DeskCursor, 0, totalDock-1)
+			m.DeskCursor = kit.ClampInt(m.DeskCursor, 0, totalDock-1)
 			resumeTag := m.tr("ui.dock.resume_hint")
 			pausedTag := m.tr("ui.dock.paused_badge")
 			for mi, mm := range m.MinimizedModals {
@@ -1299,29 +1300,29 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	if compact {
 		// Compact 80x24: concise 2-line Character Summary strip + Story & Opportunities box!
 		summary1 := fmt.Sprintf("%s · %s · %s, %s · %s", ch.FullName, ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName, occupationText())
-		focusPill := fmt.Sprintf("[%s: %s]", pickLang(ru, "Focus", "Фокус"), hud.FocusText)
+		focusPill := fmt.Sprintf("[%s: %s]", kit.PickLang(ru, "Focus", "Фокус"), hud.FocusText)
 		m.addHit(width-ansi.StringWidth(focusPill)-1, bodyTopY+1, width-1, bodyTopY+1, func(mod *Model) tea.Cmd {
 			mod.cycleFocus()
 			return nil
 		})
-		budgetTxt := pickLang(ru, "Family support (under 18)", "На обеспечении семьи (до 18)")
+		budgetTxt := kit.PickLang(ru, "Family support (under 18)", "На обеспечении семьи (до 18)")
 		if ch.AgeYears >= 18 {
 			cf := m.cachedCashflow()
 			budgetTxt = fmt.Sprintf("%s %s · %s -%s · %s %s",
-				pickLang(ru, "Income", "Доход"), m.formatMoney(cf.TotalGrossInflow, hud.CashCurrency),
-				pickLang(ru, "Outflow", "Расход"), m.formatMoney(cf.TotalOutflow, hud.CashCurrency),
-				pickLang(ru, "Net", "Итог"), m.formatMoney(cf.NetMonthlySurplus, hud.CashCurrency))
+				kit.PickLang(ru, "Income", "Доход"), m.formatMoney(cf.TotalGrossInflow, hud.CashCurrency),
+				kit.PickLang(ru, "Outflow", "Расход"), m.formatMoney(cf.TotalOutflow, hud.CashCurrency),
+				kit.PickLang(ru, "Net", "Итог"), m.formatMoney(cf.NetMonthlySurplus, hud.CashCurrency))
 		}
 		topStrip := m.Theme.PaintChromeLine(ClampLine(m.Theme.CharName.Render(TruncateTail(summary1, width, m.Theme.ASCII)), width), width) + "\n" +
 			m.Theme.PaintChromeLine(joinLeftRightOpt(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width, m.Theme.ASCII), width)
 
-		boxH := maxInt(bodyHeight-4, 6)
-		innerW := maxInt(width-4, 24)
+		boxH := max(bodyHeight-4, 6)
+		innerW := max(width-4, 24)
 		storyLines := buildStoryAndOpps(innerW, boxH)
-		m.registerPaneRect("desk_story", 2, bodyTopY+3+storyMeta.relY, minInt(2+innerW-1, width-3), bodyTopY+3+storyMeta.relY+storyMeta.height-1, storyMeta.maxOff)
+		m.registerPaneRect("desk_story", 2, bodyTopY+3+storyMeta.relY, min(2+innerW-1, width-3), bodyTopY+3+storyMeta.relY+storyMeta.height-1, storyMeta.maxOff)
 		for _, rh := range rightHits {
 			y := bodyTopY + 3 + rh.relY // 2 strip lines + 1 box top border
-			m.addHit(2+rh.xStart, y, minInt(2+rh.xEnd, width-3), y, rh.action)
+			m.addHit(2+rh.xStart, y, min(2+rh.xEnd, width-3), y, rh.action)
 		}
 		storyBox := m.Theme.RenderPanel(width-2, boxH, strings.Join(storyLines, "\n"))
 		return topStrip + "\n" + storyBox
@@ -1336,7 +1337,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		rightW = 42
 		leftW = width - rightW - 1
 	}
-	innerH := maxInt(bodyHeight-2, 6)
+	innerH := max(bodyHeight-2, 6)
 
 	// Split left column into Character Profile + Focus (top box) and separate World News (bottom box).
 	charInnerH := 25
@@ -1344,9 +1345,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		charInnerH = 18
 	}
 	if charInnerH > innerH-5 {
-		charInnerH = maxInt(innerH-5, 10)
+		charInnerH = max(innerH-5, 10)
 	}
-	newsInnerH := maxInt(bodyHeight-4-charInnerH, 3)
+	newsInnerH := max(bodyHeight-4-charInnerH, 3)
 
 	charLines, charHits, charMaxOff := buildCharacterPanel(leftW-4, charInnerH)
 	newsLines, newsMaxOff := buildWorldNewsPanel(leftW-4, newsInnerH)
@@ -1354,9 +1355,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 	// Register pane hits (origin Y = bodyTopY+2 since title row is at bodyTopY+1).
 	if !m.ShowDrawer && leftW-4 >= 24 {
-		drawerBtnW := ansi.StringWidth(pickLang(ru, "[I: Drawer]", "[I: Детали]"))
-		btnX1 := maxInt(2+(leftW-4)-drawerBtnW, 2)
-		btnX2 := minInt(leftW-3, 2+(leftW-4)-1)
+		drawerBtnW := ansi.StringWidth(kit.PickLang(ru, "[I: Drawer]", "[I: Детали]"))
+		btnX1 := max(2+(leftW-4)-drawerBtnW, 2)
+		btnX2 := min(leftW-3, 2+(leftW-4)-1)
 		m.addHit(btnX1, bodyTopY+1, btnX2, bodyTopY+1, func(mod *Model) tea.Cmd {
 			mod.ShowDrawer = !mod.ShowDrawer
 			return nil
@@ -1365,12 +1366,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	m.registerPaneHits(2, bodyTopY+2, charHits)
 	m.registerPaneRect("desk_char", 2, bodyTopY+2, leftW-3, bodyTopY+1+charInnerH, charMaxOff)
 	newsBodyStartY := bodyTopY + charInnerH + 4
-	m.registerPaneRect("desk_news", 2, newsBodyStartY, leftW-3, newsBodyStartY+maxInt(newsInnerH-2, 0), newsMaxOff)
+	m.registerPaneRect("desk_news", 2, newsBodyStartY, leftW-3, newsBodyStartY+max(newsInnerH-2, 0), newsMaxOff)
 	m.registerPaneRect("desk_story", leftW+3, bodyTopY+1+storyMeta.relY, width-3, bodyTopY+storyMeta.relY+storyMeta.height, storyMeta.maxOff)
 
 	for _, rh := range rightHits {
 		y := bodyTopY + 1 + rh.relY
-		m.addHit(leftW+3+rh.xStart, y, minInt(leftW+3+rh.xEnd, width-3), y, rh.action)
+		m.addHit(leftW+3+rh.xStart, y, min(leftW+3+rh.xEnd, width-3), y, rh.action)
 	}
 
 	charBox := m.Theme.RenderPanel(leftW-2, charInnerH, strings.Join(charLines, "\n"))
@@ -1383,15 +1384,15 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 func focusEffectHint(f kernel.FocusMode, ru bool) string {
 	switch f {
 	case kernel.FocusRecover:
-		return pickLang(ru, "(-stress, +health)", "(-стресс, +здоровье)")
+		return kit.PickLang(ru, "(-stress, +health)", "(-стресс, +здоровье)")
 	case kernel.FocusUpskill:
-		return pickLang(ru, "(+edu, +stress)", "(+обр., +стресс)")
+		return kit.PickLang(ru, "(+edu, +stress)", "(+обр., +стресс)")
 	case kernel.FocusGrindCareer:
-		return pickLang(ru, "(+career, +stress)", "(+карьера, +стресс)")
+		return kit.PickLang(ru, "(+career, +stress)", "(+карьера, +стресс)")
 	case kernel.FocusNetwork:
-		return pickLang(ru, "(+rep, +friends)", "(+реп., +друзья)")
+		return kit.PickLang(ru, "(+rep, +friends)", "(+реп., +друзья)")
 	case kernel.FocusScoutDeals:
-		return pickLang(ru, "(+offers, +stress)", "(+офферы, +стресс)")
+		return kit.PickLang(ru, "(+offers, +stress)", "(+офферы, +стресс)")
 	default:
 		return ""
 	}

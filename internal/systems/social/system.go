@@ -364,15 +364,8 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 		ws.Graph.Remove(pid)
 	}
 	if support > 0 {
-		actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]-minFloat(support, 0.6), 0, 100)
+		actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]-min(support, 0.6), 0, 100)
 	}
-}
-
-func maxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 func (*System) checkMilestones(ctx *kernel.TickContext) error {
@@ -640,13 +633,6 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 	return nil
-}
-
-func minFloat(a, b float64) float64 {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 // Subscribe wires EventCurrencyRedenominated to rescale local currency commitments inside SocialProfileComponent.

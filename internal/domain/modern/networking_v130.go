@@ -273,16 +273,6 @@ func EffectiveCircleTier(base string, focus kernel.FocusMode, circle string) str
 	return NormalizePriorityTier(base)
 }
 
-func clamp01(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	if v > 1 {
-		return 1
-	}
-	return v
-}
-
 // ComputeCityHubScore computes Glaeser & Resseger (2010) skill-city score & Tier (1..4).
 func ComputeCityHubScore(city CityComponent, fxRate float64, isCapital bool) (float64, int) {
 	if fxRate <= 1e-6 {
@@ -292,17 +282,17 @@ func ComputeCityHubScore(city CityComponent, fxRate float64, isCapital bool) (fl
 	if wageUSD < 100 {
 		wageUSD = 100
 	}
-	wageScore := clamp01((math.Log10(wageUSD) - 2.30) / 1.60)
+	wageScore := kernel.Clamp((math.Log10(wageUSD)-2.30)/1.60, 0, 1)
 	pop := float64(city.Population)
 	if pop < 50_000 {
 		pop = 50_000
 	}
-	popScore := clamp01((math.Log10(pop) - 4.70) / 2.50)
+	popScore := kernel.Clamp((math.Log10(pop)-4.70)/2.50, 0, 1)
 	depth := float64(city.MonthlyDepthUSD)
 	if depth < 25_000_000 {
 		depth = 25_000_000
 	}
-	depthScore := clamp01((math.Log10(depth) - 7.40) / 3.30)
+	depthScore := kernel.Clamp((math.Log10(depth)-7.40)/3.30, 0, 1)
 
 	sectorPeak := 0.0
 	if len(city.SectorBonuses) > 0 {
@@ -311,16 +301,16 @@ func ComputeCityHubScore(city CityComponent, fxRate float64, isCapital bool) (fl
 				sectorPeak = b
 			}
 		}
-		sectorPeak = clamp01(sectorPeak / 0.25)
+		sectorPeak = kernel.Clamp(sectorPeak/0.25, 0, 1)
 	} else {
 		mult := 0.45
 		if isCapital {
 			mult = 0.65
 		}
-		sectorPeak = clamp01(wageScore * mult)
+		sectorPeak = kernel.Clamp(wageScore*mult, 0, 1)
 	}
 
-	score := clamp01(0.42*wageScore + 0.23*(wageScore*popScore) + 0.20*depthScore + 0.15*sectorPeak)
+	score := kernel.Clamp(0.42*wageScore+0.23*(wageScore*popScore)+0.20*depthScore+0.15*sectorPeak, 0, 1)
 	switch {
 	case score >= 0.70:
 		return score, CityHubGlobal
@@ -492,7 +482,7 @@ func ComputeDomainNetworkScore(ws *kernel.WorldState, pid kernel.EntityID, domai
 			sum += w * inf * strFactor
 		}
 	}
-	return clamp01(sum)
+	return kernel.Clamp(sum, 0, 1)
 }
 
 // ComputeRecommendationIssueOdds evaluates academic/career letter issuance odds via ComputeLogOdds.

@@ -194,7 +194,7 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 			}
 		}
 
-		resCcy, depthUSD := s.payerFXContext(ctx, pid, kernel.ReserveCurrency)
+		resCcy, depthUSD := modern.ResolvePayerFXContext(ctx.State, ctx.Components, pid, kernel.ReserveCurrency)
 		for i := range pc.LPFundCommitments {
 			lp := &pc.LPFundCommitments[i]
 			if lp.Status != modern.PrivateWealthStatusActive {
@@ -259,8 +259,8 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						lp.DistributedLocal += finalPayout
 						if lp.DistributedLocal < lp.CalledLocal {
 							modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, lp.Currency, 0, lp.DistributedLocal, lp.CalledLocal)
-						} else if gain := maxAmount(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
-							prevGain := maxAmount(0, prevDist-lp.CalledLocal)
+						} else if gain := max(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
+							prevGain := max(0, prevDist-lp.CalledLocal)
 							taxable := gain - prevGain
 							if taxable > 0 {
 								netTaxable, _ := modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, lp.Currency, 0, taxable, 0)
@@ -285,8 +285,8 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						}
 						prevDist := lp.DistributedLocal
 						lp.DistributedLocal += interimDist
-						if gain := maxAmount(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
-							prevGain := maxAmount(0, prevDist-lp.CalledLocal)
+						if gain := max(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
+							prevGain := max(0, prevDist-lp.CalledLocal)
 							taxable := gain - prevGain
 							if taxable > 0 {
 								withholdCapitalGainsTax(ctx, ws, pid, pc, pc.ResidenceCountryID, lp.Currency, taxable, interimDist, elapsedMo, "tax:lp_cgt")
@@ -415,7 +415,7 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 					remainingToRaise -= fullValLoanCcy
 					actualRaisedLoanCcy += fullValLoanCcy
 				} else {
-					sellAmt, sErr := kernel.MulDiv(kernel.Amount(millis), int64(remainingToRaise), int64(maxAmount(fullValLoanCcy, 1)))
+					sellAmt, sErr := kernel.MulDiv(kernel.Amount(millis), int64(remainingToRaise), int64(max(fullValLoanCcy, 1)))
 					sellMillis := int64(sellAmt)
 					if sErr != nil || sellMillis <= 0 {
 						sellMillis = 1
@@ -504,7 +504,7 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 					paid = payWant
 				}
 			} else {
-				resCcy, depthUSD := s.payerFXContext(ctx, borrowerID, lc.Currency)
+				resCcy, depthUSD := modern.ResolvePayerFXContext(ctx.State, ctx.Components, borrowerID, lc.Currency)
 				if fxErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, borrowerID, lenderID, lc.Currency, resCcy, payWant, depthUSD, "sbloc:margin_repay"); fxErr == nil {
 					paid = payWant
 				} else if bal > 0 {

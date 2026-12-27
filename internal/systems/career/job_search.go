@@ -302,7 +302,7 @@ func (s *System) tryAnnualPromotion(
 				if step.NextBandwidth > 0 {
 					career.BandwidthCost = step.NextBandwidth
 				}
-				career.MonthlySalary = maxAmount(newSal, career.MonthlySalary+1)
+				career.MonthlySalary = max(newSal, career.MonthlySalary+1)
 				career.BaseMonthlySalary = career.MonthlySalary
 				career.TenureMonths = 0
 				career.Performance = 55
@@ -392,7 +392,7 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 	if nextDef.BandwidthCost > 0 {
 		career.BandwidthCost = nextDef.BandwidthCost
 	}
-	career.MonthlySalary = maxAmount(newSal, career.MonthlySalary+1)
+	career.MonthlySalary = max(newSal, career.MonthlySalary+1)
 	career.BaseMonthlySalary = career.MonthlySalary
 	career.TenureMonths = 0
 	career.Performance = 55
@@ -444,7 +444,7 @@ func (s *System) computePromotedSalary(ctx *kernel.TickContext, career modern.Ca
 			}
 		}
 	}
-	return maxAmount(newSal, career.MonthlySalary+1)
+	return max(newSal, career.MonthlySalary+1)
 }
 
 func (s *System) tickJobSearchAndInterviews(

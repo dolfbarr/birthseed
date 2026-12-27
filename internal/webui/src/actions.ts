@@ -63,6 +63,7 @@ export {
   refreshWeeklyChallenge,
   startChallenge,
   applyContentFilterUI,
+  applySessionPrefsToState,
   savePrefs,
   switchCenterTab,
 } from './actions/commands.js';

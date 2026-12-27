@@ -6,7 +6,7 @@ import { buildMyGrainSparklineSVG, buildTypologyEmblemSVG, buildVillageDioramaSV
 import { renderKinshipFamilyView, renderRelationshipsDatingView } from '../render_profile.js';
 import { renderPowerPanel } from '../render_power.js';
 import { openFIRECalculatorModal } from '../render_money.js';
-import { emptyState, gatedActionButton, infoPopover, openAmountPickerModal, segmentedControl, submitModalCommand } from '../ui_kit.js';
+import { card, dataTable, emptyState, gatedActionButton, infoPopover, kpi, kpiStrip, kvRow, openAmountPickerModal, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { buildAvailabilityMap, buildProgressRingSVG, resolveCountryName } from './center_shared.js';
 import { openWillModal } from './world_modals.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
@@ -127,21 +127,36 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				attrs: `data-est-cmd="create_foundation" data-foundation-min="${esc(String(foundationMinMinor))}"`
 			});
 			el.innerHTML = `
-        <div class="${TW.kpiStrip4}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="${cx(TW.kpiVal, TW.warn)}">${Number(m.probate_pct || 0)}%</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="${cx(TW.kpiVal, TW.neg)}">${esc(formatMoney(m.est_estate_tax))}</div></div>
-        </div>
-        <div class="card">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage')}</strong>
-            <span class="${pillClass()}">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>
-          </div>
+        ${kpiStrip([
+				`<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>`,
+				kpi({
+					label: ru ? 'Завещание' : 'Will Preset',
+					value: String(m.will_preset_label || humanizeEnum(m.will_preset)),
+					tone: TW.accent,
+					isText: true
+				}),
+				kpi({
+					label: ru ? 'Пошлина' : 'Probate Fee',
+					value: `${Number(m.probate_pct || 0)}%`,
+					tone: 'warn'
+				}),
+				kpi({
+					label: ru ? 'Налог на наследство' : 'Est. Estate Tax',
+					value: formatMoney(m.est_estate_tax),
+					tone: 'neg'
+				})
+			], { cols: 4 })}
+        ${card({
+				title: esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage'),
+				badgeHtml: `<span class="${pillClass()}">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>`,
+				bodyHtml: `
           <div class="${TW.heirSplitBar}" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
             ${splitParts.map((sp) => `<div class="${cx(TW.heirSplitSeg, sp.cls)}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
           </div>
-          <div class="${TW.kvRow}"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? cx(TW.pos, TW.bold) : TW.muted}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
+          ${kvRow({
+					label: ru ? 'Срочное страхование жизни' : 'Term Life Insurance',
+					valueHtml: `<span class="${m.term_life_active ? cx(TW.pos, TW.bold) : TW.muted}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span>`
+				})}
           ${age >= 18 ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">
             <button id="btn-open-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Изменить завещание' : 'Edit Will & Distribution')}</button>
             ${m.can_enroll_term_life ? `<button class="${btnClass()}" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
@@ -152,8 +167,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
             ${donateBtn}
             ${foundationBtn}
           </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
-          ${heirs.length ? `<div class="${TW.dividerTop}"><div class="${TW.kpiLbl}">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="${TW.kvRow}"><span>${esc(h.name)}<span class="${TW.metaInline}">${esc(h.relation)}</span></span><span class="${TW.muted}">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
-        </div>`;
+          ${heirs.length ? `<div class="${TW.dividerTop}"><div class="${TW.kpiLbl}">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="${TW.kvRow}"><span>${esc(h.name)}<span class="${TW.metaInline}">${esc(h.relation)}</span></span><span class="${TW.muted}">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}`
+			})}`;
 			const openWillBtn = el.querySelector('#btn-open-will-modal');
 			if (openWillBtn) openWillBtn.addEventListener('click', () => openWillModal(est, onApply));
 			el.querySelectorAll('[data-est-cmd]').forEach((btn) => {
@@ -336,31 +351,28 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			});
 			const rows = hofRows.map((r) => `
         <tr><td class="${TW.bold}">${esc(r.full_name || r.full_name_en)}</td><td>${esc(resolveCountryName(r.birth_country_iso3))}→${esc(resolveCountryName(r.final_country_iso3))}</td><td class="${TW.num}">${esc(formatAge(r.age_years, state.lang))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(r.peak_net_worth))}</td><td class="${TW.num}">${Number(r.children_count || 0)}</td><td class="${TW.num}">${Number(r.countries_lived || 0)}</td></tr>`).join('');
-			const trophyHTML = twItems.length ? `
-        <div class="card">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${icon('trophy', TW.icoXs)} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}</strong>
-            ${segmentedControl([
-				{
-					key: 'all',
-					label: `${ru ? 'Все' : 'All'} (${twItems.length})`
-				},
-				{
-					key: 'unlocked',
-					label: `${ru ? 'Открыты' : 'Unlocked'} (${Number(twMeta.unlocked_count || 0)})`
-				},
-				{
-					key: 'in_progress',
-					label: ru ? 'В процессе' : 'In Progress'
-				}
-			], achFilter, 'data-ach-filter')}
-          </div>
-          <div class="${TW.trophyGrid}">${filteredTrophies.map((tr) => {
-				const curN = Number(tr.current || 0);
-				const tgtN = Number(tr.target || 0);
-				const computedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
-				const pct = tr.unlocked ? 100 : Number(tr.progress_pct) > 0 ? Number(tr.progress_pct) : computedPct;
-				return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(tr.unlocked) && 'unlocked')}">
+			const trophyHTML = twItems.length ? card({
+				title: `${icon('trophy', TW.icoXs)} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}`,
+				actionsHtml: segmentedControl([
+					{
+						key: 'all',
+						label: `${ru ? 'Все' : 'All'} (${twItems.length})`
+					},
+					{
+						key: 'unlocked',
+						label: `${ru ? 'Открыты' : 'Unlocked'} (${Number(twMeta.unlocked_count || 0)})`
+					},
+					{
+						key: 'in_progress',
+						label: ru ? 'В процессе' : 'In Progress'
+					}
+				], achFilter, 'data-ach-filter'),
+				bodyHtml: `<div class="${TW.trophyGrid}">${filteredTrophies.map((tr) => {
+					const curN = Number(tr.current || 0);
+					const tgtN = Number(tr.target || 0);
+					const computedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
+					const pct = tr.unlocked ? 100 : Number(tr.progress_pct) > 0 ? Number(tr.progress_pct) : computedPct;
+					return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(tr.unlocked) && 'unlocked')}">
               ${buildProgressRingSVG(pct, tr.unlocked)}
               <div class="${TW.achRingCopy}">
                 <div class="${TW.bold}">${esc(tr.title)}</div>
@@ -368,28 +380,35 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
                 <div class="${TW.achRingFoot}"><span class="${cx(TW.smallNote, TW.accent)}">${esc(tr.progress || '')}</span></div>
               </div>
             </div>`;
-			}).join('')}</div>
-        </div>` : '';
+				}).join('')}</div>`
+			}) : '';
 			const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} · ${esc(formatAge(r.age_years, state.lang))}</option>`).join('');
 			const cmpView = views.hof_compare;
 			const cmp = cmpView && cmpView.meta && cmpView.meta.found ? cmpView.meta : null;
-			const cmpHTML = hofRows.length >= 2 ? `
-        <div class="card">
+			const cmpHTML = hofRows.length >= 2 ? card({ bodyHtml: `
           <div class="${TW.sectionTitle}">${esc(ru ? 'Сравнить две жизни' : 'Compare Two Lives')}</div>
           <div class="${TW.formRow}">
             <select id="hof-cmp-a" class="${TW.textInput}" data-filter-control="true">${opts}</select>
             <select id="hof-cmp-b" class="${TW.textInput}" data-filter-control="true">${opts}</select>
             <button id="btn-hof-compare" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сравнить' : 'Compare')}</button>
           </div>
-          ${cmp ? `<div class="${TW.kvRow}"><span>${esc(ru ? 'Разница возраста' : 'Age Δ')}</span><span class="${cx(TW.num, TW.bold)}">${Number(cmp.age_delta || 0) >= 0 ? '+' : ''}${Number(cmp.age_delta || 0)}${ru ? ' лет' : 'y'}</span></div><div class="${TW.kvRow}"><span>${esc(ru ? 'Пик капитала Δ' : 'Peak NW Δ')}</span><span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="${TW.kvRow}"><span>${esc(ru ? 'Дети Δ' : 'Children Δ')}</span><span class="${TW.num}">${Number(cmp.children_delta || 0) >= 0 ? '+' : ''}${Number(cmp.children_delta || 0)}</span></div>` : ''}
-        </div>` : '';
+          ${cmp ? `${kvRow({
+				label: ru ? 'Разница возраста' : 'Age Δ',
+				valueHtml: `<span class="${cx(TW.num, TW.bold)}">${Number(cmp.age_delta || 0) >= 0 ? '+' : ''}${Number(cmp.age_delta || 0)}${ru ? ' лет' : 'y'}</span>`
+			})}${kvRow({
+				label: ru ? 'Пик капитала Δ' : 'Peak NW Δ',
+				valueHtml: `<span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(cmp.peak_nw_delta))}</span>`
+			})}${kvRow({
+				label: ru ? 'Дети Δ' : 'Children Δ',
+				value: `${Number(cmp.children_delta || 0) >= 0 ? '+' : ''}${Number(cmp.children_delta || 0)}`,
+				num: true
+			})}` : ''}` }) : '';
 			const grain = views.my_grain || null;
-			const grainHTML = grain && Number(grain.total_lives || 0) > 0 ? `
-        <div class="card" id="my-grain-card">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature')}</strong>
-            <span class="${pillClass({ tone: 'accent' })}">${esc(grain.consistency_band || '')} · ${esc(ru ? 'Разброс' : 'Spread')} ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>
-          </div>
+			const grainHTML = grain && Number(grain.total_lives || 0) > 0 ? card({
+				id: 'my-grain-card',
+				title: esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature'),
+				badgeHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(grain.consistency_band || '')} · ${esc(ru ? 'Разброс' : 'Spread')} ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>`,
+				bodyHtml: `
           <div class="${TW.typologyLayout}">
             <div class="${TW.emblemBox}">
               ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
@@ -397,43 +416,84 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
             </div>
             <div class="${TW.typologyAxesCol}">
               <div class="${TW.smallNote}">${esc(grain.centroid_desc || '')}</div>
-              <div class="${TW.kvRow}"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="${pillClass({ tone: 'pos' })}">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
+              ${kvRow({
+					label: ru ? 'Доминирующий вектор' : 'Signature Pull',
+					valueHtml: `<span class="${pillClass({ tone: 'pos' })}">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span>`
+				})}
               ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
             </div>
-          </div>
-        </div>` : '';
+          </div>`
+			}) : '';
 			const villagePlots = grain && Array.isArray(grain.village_plots) && grain.village_plots.length ? grain.village_plots : hofRows;
 			const villagePage = Number(state.villagePage || 0);
 			const villageTotal = Number(grain && grain.total_lives || villagePlots.length);
-			const villageHTML = villageTotal > 0 && villagePlots.length > 0 ? `
-        <div class="card" id="village-diorama-card">
+			const villageHTML = villageTotal > 0 && villagePlots.length > 0 ? card({
+				id: 'village-diorama-card',
+				bodyHtml: `
           ${buildVillageDioramaSVG(villagePlots, {
-				page: villagePage,
-				pageSize: 36,
-				totalCount: villageTotal,
-				darkMode,
-				lang: state.lang
-			})}
+					page: villagePage,
+					pageSize: 36,
+					totalCount: villageTotal,
+					darkMode,
+					lang: state.lang
+				})}
           <div class="${cx(TW.actionRow, TW.dividerTop)}">
             <button id="btn-village-prev" class="${btnClass()}" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${icon('chevron-left', TW.icoXs)} ${esc(ru ? 'Пред. квартал' : 'Prev District')}</button>
             <button id="btn-village-next" class="${btnClass()}" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', TW.icoXs)}</button>
           </div>
-          <div id="village-plot-inspector" class="${cx(TW.subCard, TW.dividerTop, 'hidden')}"></div>
-        </div>` : '';
+          <div id="village-plot-inspector" class="${cx(TW.subCard, TW.dividerTop, 'hidden')}"></div>`
+			}) : '';
 			el.innerHTML = `
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="${TW.kpiVal}">${Number(hofMeta.total_lives || hofRows.length)}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Средний возраст' : 'Avg Age')}</div><div class="${TW.kpiVal}">${esc(formatAge(hofMeta.average_age || 0, state.lang))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${Number(hofMeta.max_dynasty_gen || 1)}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="${TW.kpiVal}">${Number(hofMeta.unique_birth_countries || 0)}</div></div>
-        </div>
+        ${kpiStrip([
+				kpi({
+					label: ru ? 'Архивных жизней' : 'Archived Lives',
+					value: String(Number(hofMeta.total_lives || hofRows.length))
+				}),
+				kpi({
+					label: ru ? 'Средний возраст' : 'Avg Age',
+					value: formatAge(hofMeta.average_age || 0, state.lang)
+				}),
+				kpi({
+					label: ru ? 'Макс. поколение' : 'Max Gen',
+					value: String(Number(hofMeta.max_dynasty_gen || 1)),
+					tone: TW.accent
+				}),
+				kpi({
+					label: ru ? 'Стран рождения' : 'Birth Countries',
+					value: String(Number(hofMeta.unique_birth_countries || 0))
+				})
+			])}
         ${trophyHTML}
         ${grainHTML}
         ${villageHTML}
-        ${rows ? `<div class="${cx(TW.dataTableWrap, TW.dividerTop)}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="${TW.num}">${esc(ru ? 'Возраст' : 'Age')}</th><th class="${TW.num}">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="${TW.num}">${esc(ru ? 'Дети' : 'Kids')}</th><th class="${TW.num}">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
-				iconId: 'i-trophy',
-				title: ru ? 'Зал славы пока пуст' : 'Hall of Fame Empty',
-				description: ru ? 'Завершённые жизни вашей династии появятся здесь.' : 'Completed lives in your dynasty will be archived here.'
+        ${dataTable({
+				wrapClass: TW.dividerTop,
+				columns: [
+					{ label: ru ? 'Персонаж' : 'Character' },
+					{ label: ru ? 'Путь' : 'Path' },
+					{
+						label: ru ? 'Возраст' : 'Age',
+						num: true
+					},
+					{
+						label: ru ? 'Пик капитала' : 'Peak NW',
+						num: true
+					},
+					{
+						label: ru ? 'Дети' : 'Kids',
+						num: true
+					},
+					{
+						label: ru ? 'Страны' : 'Countries',
+						num: true
+					}
+				],
+				rowsHtml: rows,
+				emptyHtml: emptyState({
+					iconId: 'i-trophy',
+					title: ru ? 'Зал славы пока пуст' : 'Hall of Fame Empty',
+					description: ru ? 'Завершённые жизни вашей династии появятся здесь.' : 'Completed lives in your dynasty will be archived here.'
+				})
 			})}
         ${cmpHTML}`;
 			el.querySelectorAll('[data-ach-filter]').forEach((btn) => btn.addEventListener('click', () => {
@@ -493,19 +553,16 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				mastery: 'Мастерство',
 				lifestyle: 'Образ жизни'
 			};
-			el.innerHTML = `
-        <div class="card">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${icon('target', TW.icoXs)} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}</strong>
-            <span class="${pillClass({ tone: 'pos' })}">${gItems.filter((g) => Boolean(g.completed)).length} / ${gItems.length}</span>
-          </div>
-          <div class="${TW.trophyGrid}">${gItems.map((g) => {
-				const curN = Number(g.current || 0);
-				const tgtN = Number(g.target || 0);
-				const derivedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
-				const pct = g.completed ? 100 : typeof g.progress_pct === 'number' ? Math.max(0, Math.min(100, g.progress_pct)) : derivedPct;
-				const catLbl = String(g.category_label || (ru ? catRu[String(g.category || '').toLowerCase()] || humanizeEnum(g.category) : humanizeEnum(g.category)));
-				return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(g.completed) && 'unlocked')}">
+			el.innerHTML = card({
+				title: `${icon('target', TW.icoXs)} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}`,
+				badgeHtml: `<span class="${pillClass({ tone: 'pos' })}">${gItems.filter((g) => Boolean(g.completed)).length} / ${gItems.length}</span>`,
+				bodyHtml: `<div class="${TW.trophyGrid}">${gItems.map((g) => {
+					const curN = Number(g.current || 0);
+					const tgtN = Number(g.target || 0);
+					const derivedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
+					const pct = g.completed ? 100 : typeof g.progress_pct === 'number' ? Math.max(0, Math.min(100, g.progress_pct)) : derivedPct;
+					const catLbl = String(g.category_label || (ru ? catRu[String(g.category || '').toLowerCase()] || humanizeEnum(g.category) : humanizeEnum(g.category)));
+					return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(g.completed) && 'unlocked')}">
               ${buildProgressRingSVG(pct, g.completed)}
               <div class="${TW.achRingCopy}">
                 <div class="${TW.bold}">${esc(g.title)}</div>
@@ -515,8 +572,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
                 </div>
               </div>
             </div>`;
-			}).join('')}</div>
-        </div>`;
+				}).join('')}</div>`
+			});
 			if (onApply) el.querySelectorAll('[data-toggle-bucket]').forEach((btn) => btn.addEventListener('click', () => void onApply('toggle_bucket_goal', { goal_id: btn.dataset.toggleBucket })));
 		} else {
 			const retData = data;
@@ -541,30 +598,71 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
             <span class="${pillClass({ tone: isPayoutPhase ? 'pos' : 'accent' })}">${esc(isPayoutPhase ? ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+' : ru ? 'Фаза накопления' : 'Accumulation Phase')}</span>
           </div>
         </div>
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пенсионный возраст' : 'Statutory Retire Age')}</div><div class="${TW.kpiVal}">${Number(meta.stat_retire_age || 65)}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Накопленный стаж' : 'Credited Tenure')}</div><div class="${TW.kpiVal}">${esc(formatMonths(Number(meta.contrib_months || 0), state.lang))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Прогноз госпенсии' : 'Projected State Pension')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(meta.projected_pension))}</div></div>
-        </div>
+        ${kpiStrip([
+				kpi({
+					label: ru ? 'Пенсионный возраст' : 'Statutory Retire Age',
+					value: String(Number(meta.stat_retire_age || 65))
+				}),
+				kpi({
+					label: ru ? 'Накопленный стаж' : 'Credited Tenure',
+					value: formatMonths(Number(meta.contrib_months || 0), state.lang)
+				}),
+				kpi({
+					label: ru ? 'Прогноз госпенсии' : 'Projected State Pension',
+					value: formatMoney(meta.projected_pension),
+					tone: 'pos'
+				})
+			])}
         ${meta.has_wrapper && age >= 18 ? `<div class="${TW.actionRow}">
           ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="${btnClass({ variant: 'primary' })}" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}
           ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="${btnClass()}" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
           <span class="${cx(TW.muted, TW.smallNote)}">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
         </div>` : ''}
-        ${rows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="${TW.num}">${esc(ru ? 'С начала года' : 'YTD')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
-				iconId: 'i-wallet',
-				title: ru ? 'Пенсионных счетов пока нет' : 'No Active Retirement Wrappers',
-				description: ru ? 'Личные налоговые пенсионные счета открываются после начала официальной карьеры.' : 'Tax-advantaged retirement accounts become available once you earn formal income.'
+        ${dataTable({
+				columns: [
+					{ label: ru ? 'Пенсионный счёт' : 'Wrapper' },
+					{ label: ru ? 'Страна' : 'Country' },
+					{
+						label: ru ? 'Баланс' : 'Balance',
+						num: true
+					},
+					{
+						label: ru ? 'С начала года' : 'YTD',
+						num: true
+					},
+					{ label: ru ? 'Действие' : 'Action' }
+				],
+				rowsHtml: rows,
+				emptyHtml: emptyState({
+					iconId: 'i-wallet',
+					title: ru ? 'Пенсионных счетов пока нет' : 'No Active Retirement Wrappers',
+					description: ru ? 'Личные налоговые пенсионные счета открываются после начала официальной карьеры.' : 'Tax-advantaged retirement accounts become available once you earn formal income.'
+				})
 			})}
       </div>
-      <div class="card">
+      ${card({ bodyHtml: `
         <div class="${TW.sectionTitle}">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>
-        ${multiRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Месяцы' : 'Months')}</th><th>${esc(ru ? 'Договор' : 'Treaty')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th class="${TW.num}">${esc(ru ? 'Оценка / мес.' : 'Est. / mo')}</th></tr></thead><tbody>${multiRows}</tbody></table></div>` : emptyState({
-				iconId: 'i-globe',
-				title: ru ? 'Пенсионный стаж ещё не накоплен' : 'No Sovereign Pension Credits Yet',
-				description: ru ? 'Стаж начисляется автоматически за месяцы официальной занятости.' : 'Sovereign pension credits accrue automatically during formal employment.'
-			})}
-      </div>`;
+        ${dataTable({
+				columns: [
+					{ label: ru ? 'Страна' : 'Country' },
+					{
+						label: ru ? 'Месяцы' : 'Months',
+						num: true
+					},
+					{ label: ru ? 'Договор' : 'Treaty' },
+					{ label: ru ? 'Статус' : 'Status' },
+					{
+						label: ru ? 'Оценка / мес.' : 'Est. / mo',
+						num: true
+					}
+				],
+				rowsHtml: multiRows,
+				emptyHtml: emptyState({
+					iconId: 'i-globe',
+					title: ru ? 'Пенсионный стаж ещё не накоплен' : 'No Sovereign Pension Credits Yet',
+					description: ru ? 'Стаж начисляется автоматически за месяцы официальной занятости.' : 'Sovereign pension credits accrue automatically during formal employment.'
+				})
+			})}` })}`;
 			const fireBtn = el.querySelector('#btn-open-fire-calc');
 			if (fireBtn) fireBtn.addEventListener('click', () => {
 				if (extraHandlers && typeof extraHandlers.onOpenFireModal === 'function') extraHandlers.onOpenFireModal();

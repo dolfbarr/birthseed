@@ -680,34 +680,10 @@ func (h *foAllocateHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 		}
 		// E-P0-8: Enforce Capital Gains Tax on realized FO equity gains.
-		var capTax, hostCapTax, usResidual kernel.Amount
-		var treasuryID, usTreasuryID kernel.EntityID
 		basisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(sellM) / math.Max(1, float64(owned)))))
-		if gross > basisPortion {
-			gain := gross - basisPortion
-			if fo.TaxLedger != nil {
-				availLoss := fo.TaxLedger.YTDRealizedLoss[mc.Currency] + fo.TaxLedger.LossCarryforward[mc.Currency]
-				if availLoss >= gain {
-					gain = 0
-				} else {
-					gain -= availLoss
-				}
-			}
-			if gain > 0 {
-				acqTick := rel.Meta["acquired_tick"]
-				if acqTick <= 0 {
-					acqTick = float64(rel.CreatedAt)
-				}
-				heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
-				hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
-				capTax = hostCapTax + usResidual
-				if capTax > gross {
-					capTax = gross
-					hostCapTax = min(hostCapTax, capTax)
-					usResidual = capTax - hostCapTax
-				}
-			}
-		}
+		capTax, hostCapTax, treasuryID, usResidual, usTreasuryID := previewEquitySaleCapGainsTax(
+			state, h.eng.Components, pc, fo.TaxLedger, mc, rel, gross, basisPortion,
+		)
 		netProceeds := gross - capTax
 		return ActionPlan{
 			CommandType: CmdFOAllocate,

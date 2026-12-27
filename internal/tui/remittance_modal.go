@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -42,28 +41,28 @@ func (m *Model) handleRemittanceModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "r":
 		if len(ov.Recipients) > 0 {
-			idx := clampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
+			idx := kit.ClampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
 			rec := ov.Recipients[idx]
 			raw, _ := sim.MarshalPayload(sim.SetRemittancePayload{RecipientID: rec.PersonID, MonthlyAmount: 50_000})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetRemittance, Payload: raw})
 		}
 	case "o":
 		if len(ov.Recipients) > 0 {
-			idx := clampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
+			idx := kit.ClampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
 			rec := ov.Recipients[idx]
 			raw, _ := sim.MarshalPayload(sim.SendRemittanceOneOffPayload{RecipientID: rec.PersonID, Amount: 100_000})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSendRemittanceOneOff, Payload: raw})
 		}
 	case "c":
 		if len(ov.Recipients) > 0 {
-			idx := clampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
+			idx := kit.ClampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
 			rec := ov.Recipients[idx]
 			raw, _ := sim.MarshalPayload(sim.SetRemittancePayload{RecipientID: rec.PersonID, Cancel: true})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetRemittance, Payload: raw})
 		}
 	case "s":
 		if len(ov.Recipients) > 0 {
-			idx := clampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
+			idx := kit.ClampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
 			rec := ov.Recipients[idx]
 			raw, _ := sim.MarshalPayload(sim.SponsorRelativeVisaPayload{RelativeID: rec.PersonID})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSponsorRelativeVisa, Payload: raw})
@@ -84,7 +83,7 @@ func (m *Model) RenderRemittanceModal(w, h int) string {
 	footerTxt := m.client().RenderCatalogKey(m.Lang, "modern.tui.remit.footer", nil)
 	hdr := joinLeftRightOpt(
 		m.Theme.PanelTitle.Render(title),
-		m.Theme.Muted.Render(pickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
+		m.Theme.Muted.Render(kit.PickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
 		innerW,
 		m.Theme.ASCII,
 	)
@@ -94,7 +93,7 @@ func (m *Model) RenderRemittanceModal(w, h int) string {
 	if len(ov.Recipients) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(m.client().RenderCatalogKey(m.Lang, "modern.tui.remit.empty", nil)))
 	} else {
-		curIdx := clampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
+		curIdx := kit.ClampInt(m.RemittanceCursor, 0, len(ov.Recipients)-1)
 		for i, rec := range ov.Recipients {
 			prefix := "  "
 			style := m.Theme.Value
@@ -104,37 +103,26 @@ func (m *Model) RenderRemittanceModal(w, h int) string {
 			}
 			feeTxt := fmt.Sprintf("%.1f%%", float64(rec.CorridorFeeBps)/100.0)
 			if rec.CorridorBlocked {
-				feeTxt = pickLang(ru, "EMBARGO", "ЭМБАРГО")
+				feeTxt = kit.PickLang(ru, "EMBARGO", "ЭМБАРГО")
 			}
-			moTxt := pickLang(ru, "none", "нет")
+			moTxt := kit.PickLang(ru, "none", "нет")
 			if rec.ActiveMonthly > 0 {
 				moTxt = m.client().FormatDisplayMoney(rec.ActiveMonthly, ov.SendCurrency)
 			}
 			visaTxt := ""
 			if rec.SponsorshipState != "" {
-				visaTxt = " · " + pickLang(ru, "Visa: ", "Виза: ") + rec.SponsorshipState
+				visaTxt = " · " + kit.PickLang(ru, "Visa: ", "Виза: ") + rec.SponsorshipState
 			}
 			row := fmt.Sprintf("%s%s (%s) · %s · %s: %s%s",
 				prefix, rec.Name, rec.CountryISO3, feeTxt,
-				pickLang(ru, "Monthly", "В мес."), moTxt, visaTxt)
+				kit.PickLang(ru, "Monthly", "В мес."), moTxt, visaTxt)
 			lines = append(lines, ClampLine(style.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)), innerW-2))
 		}
 	}
 
-	bodyH := maxInt(fm.MaxBodyH-4, 6)
-	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "remit_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    lines,
-		Offset:   m.PaneScroll["remit_body"],
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("remit_body", actOff)
-
-	footer := m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII))
-	content := strings.Join([]string{hdr, rule, bodyRendered, rule, footer}, "\n")
-	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
-	m.registerPaneRect("remit_body", startX, startY+2, minInt(startX+innerW-1, w-1), minInt(startY+2+bodyH-1, h-1), maxOff)
-	return m.Theme.ClampFrame(placed, w, h)
+	bodyH := max(fm.MaxBodyH-4, 6)
+	outLines := []string{hdr, rule}
+	pane := m.renderModalScrollBody("remit_body", innerW, bodyH, -1, nil, lines, nil, &outLines)
+	outLines = append(outLines, rule, m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII)))
+	return m.placeModalFrame(outLines, fm, w, h, false, nil, pane)
 }

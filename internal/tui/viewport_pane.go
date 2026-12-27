@@ -136,7 +136,7 @@ func (m *Model) scrollPane(id string, delta, maxOffset int) int {
 		m.setPaneOffset(id, 0)
 		return 0
 	}
-	next := clampInt(m.paneOffset(id)+delta, 0, maxOffset)
+	next := kit.ClampInt(m.paneOffset(id)+delta, 0, maxOffset)
 	m.setPaneOffset(id, next)
 	return next
 }
@@ -183,14 +183,14 @@ func (m *Model) registerPaneRect(id string, x1, y1, x2, y2, maxOffset int) {
 	if m.paneMaxOffsets == nil {
 		m.paneMaxOffsets = make(map[string]int)
 	}
-	m.paneMaxOffsets[id] = maxInt(maxOffset, 0)
+	m.paneMaxOffsets[id] = max(maxOffset, 0)
 	m.paneRects = append(m.paneRects, PaneRect{
 		ID:        id,
 		X1:        x1,
 		Y1:        y1,
 		X2:        x2,
 		Y2:        y2,
-		MaxOffset: maxInt(maxOffset, 0),
+		MaxOffset: max(maxOffset, 0),
 	})
 	m.ensureTracker().RegisterRect(id, x1, y1, x2, y2, maxOffset)
 }

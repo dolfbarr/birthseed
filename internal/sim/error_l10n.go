@@ -42,82 +42,53 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError, s
 		if formatted, ok := e.lookupCommandErrorText(lang, b.Detail); ok {
 			return formatted
 		}
-		if b.Status == wire.ActionStatusAgeLocked && (b.MinAge > 0 || b.MaxAge > 0) {
-			if b.MinAge > 0 && b.MaxAge > 0 {
-				return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
-					"Min": kernel.IntParam(int64(b.MinAge)),
-					"Max": kernel.IntParam(int64(b.MaxAge)),
-				}))
-			}
-			if b.MinAge > 0 {
-				return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
-					"Min": kernel.IntParam(int64(b.MinAge)),
-				}))
-			}
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_max_detail", map[string]kernel.ParamValue{
-				"Max": kernel.IntParam(int64(b.MaxAge)),
-			}))
-		}
-		if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cooldown_months", map[string]kernel.ParamValue{
-				"Months": kernel.IntParam(int64(b.CooldownMonths)),
-			}))
-		}
-		if b.Status == wire.ActionStatusInProgress {
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.in_progress", nil))
-		}
-		if b.Status == wire.ActionStatusCompleted {
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_completed", nil))
-		}
-		if b.Status == wire.ActionStatusSandboxOnly {
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.sandbox_only", nil))
-		}
-		if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {
-			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.requires_prereq", map[string]kernel.ParamValue{
-				"Label": kernel.StrParam(lbl),
-			}))
-		}
-		if !silent {
-			logUnmappedCommandError("blocked", b.Detail)
-		}
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
 	}
+	if rendered, ok := e.formatBlockedFallback(lang, b); ok {
+		return rendered
+	}
+	if b.Detail != "" && !silent {
+		logUnmappedCommandError("blocked", b.Detail)
+	}
+	return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
+}
+
+func (e *Engine) formatBlockedFallback(lang string, b *ActionBlockedError) (string, bool) {
 	if b.Status == wire.ActionStatusAgeLocked && (b.MinAge > 0 || b.MaxAge > 0) {
 		if b.MinAge > 0 && b.MaxAge > 0 {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
 				"Min": kernel.IntParam(int64(b.MinAge)),
 				"Max": kernel.IntParam(int64(b.MaxAge)),
-			}))
+			})), true
 		}
 		if b.MinAge > 0 {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
 				"Min": kernel.IntParam(int64(b.MinAge)),
-			}))
+			})), true
 		}
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_max_detail", map[string]kernel.ParamValue{
 			"Max": kernel.IntParam(int64(b.MaxAge)),
-		}))
+		})), true
 	}
 	if b.Status == wire.ActionStatusCooldown && b.CooldownMonths > 0 {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cooldown_months", map[string]kernel.ParamValue{
 			"Months": kernel.IntParam(int64(b.CooldownMonths)),
-		}))
+		})), true
 	}
 	if b.Status == wire.ActionStatusInProgress {
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.in_progress", nil))
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.in_progress", nil)), true
 	}
 	if b.Status == wire.ActionStatusCompleted {
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_completed", nil))
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_completed", nil)), true
 	}
 	if b.Status == wire.ActionStatusSandboxOnly {
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.sandbox_only", nil))
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.sandbox_only", nil)), true
 	}
 	if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.requires_prereq", map[string]kernel.ParamValue{
 			"Label": kernel.StrParam(lbl),
-		}))
+		})), true
 	}
-	return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable", nil))
+	return "", false
 }
 
 func (e *Engine) resolveBlockedPrereqLabel(lang string, b *ActionBlockedError) string {

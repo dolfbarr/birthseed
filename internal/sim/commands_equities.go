@@ -149,15 +149,9 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.requireAdultFreeActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if !modern.CanAccessFormalBanking(pc) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -420,35 +414,10 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 
 	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths, CapitalTaxLedger loss offsets, & US CBT FTC residual.
-	var capTax, hostCapTax, usResidual kernel.Amount
-	var treasuryID, usTreasuryID kernel.EntityID
 	costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(millis) / float64(ownedMillis))))
-	if gross > costBasisPortion {
-		gain := gross - costBasisPortion
-		if pc.TaxLedger != nil {
-			// Preview net taxable gain after YTD realized losses and prior-year carryforward (non-mutating).
-			availLoss := pc.TaxLedger.YTDRealizedLoss[mc.Currency] + pc.TaxLedger.LossCarryforward[mc.Currency]
-			if availLoss >= gain {
-				gain = 0
-			} else {
-				gain -= availLoss
-			}
-		}
-		if gain > 0 {
-			acqTick := rel.Meta["acquired_tick"]
-			if acqTick <= 0 {
-				acqTick = float64(rel.CreatedAt)
-			}
-			heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
-			hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
-			capTax = hostCapTax + usResidual
-			if capTax > gross {
-				capTax = gross
-				hostCapTax = min(hostCapTax, capTax)
-				usResidual = capTax - hostCapTax
-			}
-		}
-	}
+	capTax, hostCapTax, treasuryID, usResidual, usTreasuryID := previewEquitySaleCapGainsTax(
+		state, h.eng.Components, pc, pc.TaxLedger, mc, rel, gross, costBasisPortion,
+	)
 
 	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)

@@ -101,7 +101,7 @@ func tickHospitalityOpsMonthly(
 		bps := modern.HygieneMonthlyCostPctBps(ops.HygieneBudgetTier)
 		rawCost, err := kernel.MulDiv(scaledWage, bps*int64(venues), 10_000)
 		if err == nil && rawCost > 0 {
-			pay := minAmount(rawCost, ws.Ledger.Balance(bid, fc.Currency))
+			pay := min(rawCost, ws.Ledger.Balance(bid, fc.Currency))
 			if pay > 0 {
 				if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, pay, "business:hospitality_hygiene", false); tErr == nil {
 					hygieneSpent = pay
@@ -147,7 +147,7 @@ func tickHospitalityOpsMonthly(
 		}
 		if ws.Clock.Tick >= ops.LastInspectionTick+12 && rng.Float64() < inspProb {
 			ops.LastInspectionTick = ws.Clock.Tick
-			fineAmt, _ := kernel.MulDiv(maxAmount(scaledWage, 200_000), 3500+int64(venues-1)*1000, 10_000)
+			fineAmt, _ := kernel.MulDiv(max(scaledWage, 200_000), 3500+int64(venues-1)*1000, 10_000)
 			if ops.HygieneScore >= 82 {
 				fineAmt = 0
 			}
@@ -170,13 +170,13 @@ func tickHospitalityOpsMonthly(
 				Choices: []kernel.InterruptChoice{
 					{ID: "standard_audit", Label: kernel.NewTextRef("modern.story.v212_hosp_inspection.choice.standard", nil)},
 					{ID: "deep_sanitize", Label: kernel.NewTextRef("modern.story.v212_hosp_inspection.choice.deep_sanitize", map[string]kernel.ParamValue{
-						"Amount": kernel.MoneyValParam(maxAmount(fineAmt, scaledWage/4), fc.Currency),
+						"Amount": kernel.MoneyValParam(max(fineAmt, scaledWage/4), fc.Currency),
 					})},
 				},
 			})
 		} else if ws.Clock.Tick >= ops.LastCriticTick+15 && ops.ReputationScore >= 58 && rng.Float64() < 0.045 {
 			ops.LastCriticTick = ws.Clock.Tick
-			tastingCost, _ := kernel.MulDiv(maxAmount(scaledWage, 200_000), 2500, 10_000)
+			tastingCost, _ := kernel.MulDiv(max(scaledWage, 200_000), 2500, 10_000)
 			ws.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         fmt.Sprintf("v212_hosp_critic:%d:%d", bid, ws.Clock.Tick),
 				StoryletID: modern.StoryletHospitalityFoodCritic,

@@ -561,7 +561,7 @@ func ComputeRICOTrialAcquittalOdds(in RICOTrialInput) LogOddsResult {
 
 // ComputeRICOSentenceMonths computes USSG §2E1.1 / §3B1.1 scaled custodial term (48..180m base * SentencingMult).
 func ComputeRICOSentenceMonths(rank, predicates int, sentMult float64, rng *kernel.RNG) int {
-	base := 64.0 + float64(clampInt(predicates, 0, 8))*8.0
+	base := 64.0 + float64(kernel.ClampInt(predicates, 0, 8))*8.0
 	if rng != nil {
 		base += rng.Float64() * 28.0
 	} else {
@@ -573,7 +573,7 @@ func ComputeRICOSentenceMonths(rank, predicates int, sentMult float64, rng *kern
 		sentMult = 1.0
 	}
 	mo := int(math.Round(base * mult * clampApt(sentMult, 0.65, 1.60)))
-	return clampInt(mo, 36, 240)
+	return kernel.ClampInt(mo, 36, 240)
 }
 
 // ComputeTurfConflictHazard returns the monthly probability of a turf conflict escalation event.
@@ -834,14 +834,4 @@ func SyndicateAuditBuyoutCostLocal(scaledWage kernel.Amount, fx float64) kernel.
 	}
 	floorLocal := USDToLocalRounded(150_000, fx)
 	return maxAmtLocal(floorLocal, scaledWage*2)
-}
-
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

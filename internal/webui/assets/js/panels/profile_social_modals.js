@@ -2,7 +2,7 @@ import { $, state } from '../state.js';
 import { esc, formatAge, renderSkeleton } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
 import { rpc } from '../rpc.js';
-import { confirmDialog, infoPopover, lockedAction, renderPreviewSummaryHTML, resolveText, submitModalCommand } from '../ui_kit.js';
+import { confirmDialog, infoPopover, lockedAction, modalFooter, renderPreviewSummaryHTML, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, barFillClass, btnClass, cx, pillClass } from '../tw_classes.js';
 import { openFamilyPlanningModal } from './profile_kinship.js';
 // internal/webui/src/panels/profile_social_modals.ts
@@ -86,7 +86,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           <label class="${TW.schemaFieldInline}"><input id="dating-filter-edu" type="checkbox" ${dp.filter_education ? 'checked' : ''}> <span>${esc(ru ? 'Образование' : 'Education Match')}</span></label>
           <label class="${TW.schemaFieldInline}"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${datingFootHTML}</div>`}
+        ${foot ? '' : modalFooter(datingFootHTML, '')}
       </div>`;
 		if (foot) foot.innerHTML = datingFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -137,7 +137,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
           </select>
         </label>
         ${m && m.marital_prop_text ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${budgetFootHTML}</div>`}
+        ${foot ? '' : modalFooter(budgetFootHTML, '')}
       </div>`;
 		if (foot) foot.innerHTML = budgetFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -175,7 +175,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
         </label>
         <label class="${TW.schemaFieldInline}"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
         <div id="wedding-modal-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${wedFootHTML}</div>`}
+        ${foot ? '' : modalFooter(wedFootHTML, '')}
       </div>`;
 		if (foot) foot.innerHTML = wedFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -237,7 +237,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 			return `<button class="${btnClass({ variant: ak === 'talk_it_out' ? 'primary' : ak === 'ultimatum_or_escalate' ? 'danger' : 'secondary' })}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`;
 		}).join('')}
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dispFootHTML}</div>`}
+        ${foot ? '' : modalFooter(dispFootHTML, '')}
       </div>`;
 		if (foot) foot.innerHTML = dispFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -412,7 +412,7 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 		return `${secondaryBtns.join('')}${primaryBtn}`;
 	})() : `<button class="${btnClass()}" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	if (foot) foot.innerHTML = dossierFootHTML;
-	else body.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dossierFootHTML}</div>`;
+	else body.innerHTML += modalFooter(dossierFootHTML, '');
 	const footScope = foot || body;
 	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 	const fpBtn = footScope.querySelector('#btn-dossier-family-plan');

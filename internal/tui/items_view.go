@@ -12,6 +12,7 @@ import (
 	"birthseed/internal/config"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var storeAisleCycle = []string{
@@ -52,19 +53,19 @@ func (m *Model) storeAislePillLabel(aisle string, compact, ru bool) string {
 	}
 	switch aisle {
 	case "tech_office":
-		return pickLang(ru, "Tech", "Техн.")
+		return kit.PickLang(ru, "Tech", "Техн.")
 	case "mobility":
-		return pickLang(ru, "Mob.", "Авто")
+		return kit.PickLang(ru, "Mob.", "Авто")
 	case "home_appliances":
-		return pickLang(ru, "Home", "Дом")
+		return kit.PickLang(ru, "Home", "Дом")
 	case "personal_luxury":
-		return pickLang(ru, "Lux", "Люкс")
+		return kit.PickLang(ru, "Lux", "Люкс")
 	case "hobby_fitness":
-		return pickLang(ru, "Hobby", "Хобби")
+		return kit.PickLang(ru, "Hobby", "Хобби")
 	case "ultra_luxury":
-		return pickLang(ru, "Ultra", "Ультра")
+		return kit.PickLang(ru, "Ultra", "Ультра")
 	default:
-		return pickLang(ru, "All", "Все")
+		return kit.PickLang(ru, "All", "Все")
 	}
 }
 
@@ -82,85 +83,85 @@ func (m *Model) formatItemSlot(slot string) string {
 func localizedItemSlot(slot string, ru bool) string {
 	switch slot {
 	case "computer":
-		return pickLang(ru, "Computer", "Компьютер")
+		return kit.PickLang(ru, "Computer", "Компьютер")
 	case "furniture":
-		return pickLang(ru, "Workspace", "Рабочее место")
+		return kit.PickLang(ru, "Workspace", "Рабочее место")
 	case "phone":
-		return pickLang(ru, "Phone", "Смартфон")
+		return kit.PickLang(ru, "Phone", "Смартфон")
 	case "micro_mobility":
-		return pickLang(ru, "Micro-mobility", "Микромобильность")
+		return kit.PickLang(ru, "Micro-mobility", "Микромобильность")
 	case "transport":
-		return pickLang(ru, "Transport", "Транспорт")
+		return kit.PickLang(ru, "Transport", "Транспорт")
 	case "appliance":
-		return pickLang(ru, "Appliance", "Техника")
+		return kit.PickLang(ru, "Appliance", "Техника")
 	case "utility":
-		return pickLang(ru, "Power", "Энергосеть")
+		return kit.PickLang(ru, "Power", "Энергосеть")
 	case "climate":
-		return pickLang(ru, "Climate", "Климат")
+		return kit.PickLang(ru, "Climate", "Климат")
 	case "wardrobe":
-		return pickLang(ru, "Wardrobe", "Гардероб")
+		return kit.PickLang(ru, "Wardrobe", "Гардероб")
 	case "luxury_watch":
-		return pickLang(ru, "Watch", "Часы")
+		return kit.PickLang(ru, "Watch", "Часы")
 	case "art_collection":
-		return pickLang(ru, "Fine Art", "Искусство")
+		return kit.PickLang(ru, "Fine Art", "Искусство")
 	case "fitness_gear":
-		return pickLang(ru, "Fitness Gear", "Спортивный инвентарь")
+		return kit.PickLang(ru, "Fitness Gear", "Спортивный инвентарь")
 	case "arts_gear":
-		return pickLang(ru, "Arts & Studio", "Творчество и студия")
+		return kit.PickLang(ru, "Arts & Studio", "Творчество и студия")
 	case "maker_gear":
-		return pickLang(ru, "Maker Lab", "Мастерская")
+		return kit.PickLang(ru, "Maker Lab", "Мастерская")
 	case "transit_pass":
-		return pickLang(ru, "Transit Pass", "Проездной")
+		return kit.PickLang(ru, "Transit Pass", "Проездной")
 	case "health_plan":
-		return pickLang(ru, "Health Plan", "Медстраховка")
+		return kit.PickLang(ru, "Health Plan", "Медстраховка")
 	case "coaching":
-		return pickLang(ru, "Coaching", "Коучинг")
+		return kit.PickLang(ru, "Coaching", "Коучинг")
 	case "legal_retainer":
-		return pickLang(ru, "Legal Counsel", "Юр. защита")
+		return kit.PickLang(ru, "Legal Counsel", "Юр. защита")
 	case "property_ins":
-		return pickLang(ru, "Home Insurance", "Страховка жилья")
+		return kit.PickLang(ru, "Home Insurance", "Страховка жилья")
 	case "life_ins":
-		return pickLang(ru, "Life Insurance", "Страхование жизни")
+		return kit.PickLang(ru, "Life Insurance", "Страхование жизни")
 	case "home_gym":
-		return pickLang(ru, "Home Gym", "Домашний зал")
+		return kit.PickLang(ru, "Home Gym", "Домашний зал")
 	case "air_water_filter":
-		return pickLang(ru, "Air & Water", "Фильтрация")
+		return kit.PickLang(ru, "Air & Water", "Фильтрация")
 	case "home_security":
-		return pickLang(ru, "Home Security", "Охрана дома")
+		return kit.PickLang(ru, "Home Security", "Охрана дома")
 	case "sleep_system":
-		return pickLang(ru, "Sleep Recovery", "Система сна")
+		return kit.PickLang(ru, "Sleep Recovery", "Система сна")
 	case "home_medical":
-		return pickLang(ru, "Home Medical", "Медмониторинг")
+		return kit.PickLang(ru, "Home Medical", "Медмониторинг")
 	case "ev_charger":
-		return pickLang(ru, "EV Charging", "Зарядка и АКБ")
+		return kit.PickLang(ru, "EV Charging", "Зарядка и АКБ")
 	case "wine_cellar":
-		return pickLang(ru, "Wine Cellar", "Винный погреб")
+		return kit.PickLang(ru, "Wine Cellar", "Винный погреб")
 	case "collector_car":
-		return pickLang(ru, "Collector Car", "Ретро-авто")
+		return kit.PickLang(ru, "Collector Car", "Ретро-авто")
 	case "marine_vessel":
-		return pickLang(ru, "Marine Vessel", "Судно / Яхта")
+		return kit.PickLang(ru, "Marine Vessel", "Судно / Яхта")
 	case "aircraft":
-		return pickLang(ru, "Aviation", "Авиация")
+		return kit.PickLang(ru, "Aviation", "Авиация")
 	case "gym_club":
-		return pickLang(ru, "Athletic Club", "Фитнес-клуб")
+		return kit.PickLang(ru, "Athletic Club", "Фитнес-клуб")
 	case "personal_trainer":
-		return pickLang(ru, "Trainer & Diet", "Тренер и питание")
+		return kit.PickLang(ru, "Trainer & Diet", "Тренер и питание")
 	case "domestic_staff":
-		return pickLang(ru, "Domestic Staff", "Домашний персонал")
+		return kit.PickLang(ru, "Domestic Staff", "Домашний персонал")
 	case "concierge_medicine":
-		return pickLang(ru, "Concierge Care", "Консьерж-медицина")
+		return kit.PickLang(ru, "Concierge Care", "Консьерж-медицина")
 	case "private_security":
-		return pickLang(ru, "Security Detail", "Личная охрана")
+		return kit.PickLang(ru, "Security Detail", "Личная охрана")
 	case "wealth_manager":
-		return pickLang(ru, "Wealth Manager", "Управляющий капиталом")
+		return kit.PickLang(ru, "Wealth Manager", "Управляющий капиталом")
 	case "martial_arts_gear":
-		return pickLang(ru, "Martial Arts Gear", "Экипировка единоборств")
+		return kit.PickLang(ru, "Martial Arts Gear", "Экипировка единоборств")
 	case "camera_gear":
-		return pickLang(ru, "Photography Gear", "Фототехника")
+		return kit.PickLang(ru, "Photography Gear", "Фототехника")
 	case "garden_gear":
-		return pickLang(ru, "Garden & Greenhouse", "Сад и теплица")
+		return kit.PickLang(ru, "Garden & Greenhouse", "Сад и теплица")
 	case "sailing_craft":
-		return pickLang(ru, "Sailing Craft", "Парусное судно")
+		return kit.PickLang(ru, "Sailing Craft", "Парусное судно")
 	default:
 		return slot
 	}
@@ -185,7 +186,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	const topY = 4
 
 	catalog := m.filteredStoreCatalog(items)
-	m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
+	m.ItemCatalogCursor = kit.ClampInt(m.ItemCatalogCursor, 0, max(len(catalog)-1, 0))
 	selectedCanBuy := false
 	selectedCanLoan := false
 	if m.ItemCatalogCursor < len(catalog) {
@@ -198,29 +199,29 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		selectedCanBuy = !sel.AlreadyOwned && !sel.EligibilityBlocked && items.CashLocal >= req
 	}
 	aisleLabel := m.storeAisleLabel(m.ItemAisleFilter)
-	buyBtn := pickLang(ru, "[Enter: Buy]", "[Enter: Купить]")
+	buyBtn := kit.PickLang(ru, "[Enter: Buy]", "[Enter: Купить]")
 	aisleBtn := fmt.Sprintf("[A: %s]", aisleLabel)
-	loanBtn := pickLang(ru, "[F: Loan Off]", "[F: Кредит Выкл]")
+	loanBtn := kit.PickLang(ru, "[F: Loan Off]", "[F: Кредит Выкл]")
 	if m.ItemFinanceAuto {
-		loanBtn = pickLang(ru, "[F: Auto Loan]", "[F: Автокредит]")
+		loanBtn = kit.PickLang(ru, "[F: Auto Loan]", "[F: Автокредит]")
 	}
-	mortBtn := pickLang(ru, "[M: Property]", "[M: Объект]")
-	houseBtn := pickLang(ru, "[H: Housing]", "[H: Жильё]")
-	credBtn := pickLang(ru, "[C: Credit]", "[C: Займы]")
+	mortBtn := kit.PickLang(ru, "[M: Property]", "[M: Объект]")
+	houseBtn := kit.PickLang(ru, "[H: Housing]", "[H: Жильё]")
+	credBtn := kit.PickLang(ru, "[C: Credit]", "[C: Займы]")
 	plansBtn := m.tr("ui.items.plans_btn")
-	heirloomBtn := pickLang(ru, "[D: Heirloom]", "[D: Реликвия]")
-	sellBtn := pickLang(ru, "[S: Sell]", "[S: Продать]")
-	rentBtn := pickLang(ru, "[R: Rent/Own]", "[R: Сдать/дом]")
+	heirloomBtn := kit.PickLang(ru, "[D: Heirloom]", "[D: Реликвия]")
+	sellBtn := kit.PickLang(ru, "[S: Sell]", "[S: Продать]")
+	rentBtn := kit.PickLang(ru, "[R: Rent/Own]", "[R: Сдать/дом]")
 	if compact {
-		buyBtn = pickLang(ru, "[Enter:Buy]", "[Ent:Куп.]")
+		buyBtn = kit.PickLang(ru, "[Enter:Buy]", "[Ent:Куп.]")
 		aisleBtn = fmt.Sprintf("[A:%s]", TruncateTail(aisleLabel, 8, m.Theme.ASCII))
-		loanBtn = pickLang(ru, "[F:Loan]", "[F:Кред.]")
-		mortBtn = pickLang(ru, "[M:Prop]", "[M:Жильё]")
-		houseBtn = pickLang(ru, "[H:Rent]", "[H:Аренда]")
-		credBtn = pickLang(ru, "[C:Debt]", "[C:Долг]")
-		plansBtn = pickLang(ru, "[P:Plans]", "[P:План]")
-		sellBtn = pickLang(ru, "[S:Sell]", "[S:Прод.]")
-		rentBtn = pickLang(ru, "[R:Use]", "[R:Реж.]")
+		loanBtn = kit.PickLang(ru, "[F:Loan]", "[F:Кред.]")
+		mortBtn = kit.PickLang(ru, "[M:Prop]", "[M:Жильё]")
+		houseBtn = kit.PickLang(ru, "[H:Rent]", "[H:Аренда]")
+		credBtn = kit.PickLang(ru, "[C:Debt]", "[C:Долг]")
+		plansBtn = kit.PickLang(ru, "[P:Plans]", "[P:План]")
+		sellBtn = kit.PickLang(ru, "[S:Sell]", "[S:Прод.]")
+		rentBtn = kit.PickLang(ru, "[R:Use]", "[R:Реж.]")
 	}
 	anyMortgageReady := false
 	if items.HomeQuote != nil {
@@ -250,7 +251,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		barParts = append(barParts, style.Render(txt))
 		bw := ansi.StringWidth(txt)
 		if fn != nil && ax < width {
-			m.addHit(ax, topY, minInt(ax+bw-1, width-1), topY, fn)
+			m.addHit(ax, topY, min(ax+bw-1, width-1), topY, fn)
 		}
 		ax += bw + sepW
 	}
@@ -284,16 +285,16 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	}
 	hint := ClampLine(strings.Join(barParts, btnSep), width)
 
-	panelH := maxInt(bodyHeight-1, 8)
+	panelH := max(bodyHeight-1, 8)
 	buildOwned := func(innerW, innerH int) ([]string, []clickRegion, int) {
-		ownedTitle := pickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё")
+		ownedTitle := kit.PickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё")
 		if len(items.OwnedItems) > 0 {
-			ownedTitle = pickLang(ru, "Owned Gear & Homes ([D] Heirloom)", "Ваши вещи и жильё ([D] Реликвия)")
+			ownedTitle = kit.PickLang(ru, "Owned Gear & Homes ([D] Heirloom)", "Ваши вещи и жильё ([D] Реликвия)")
 		}
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(ownedTitle, innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		totalOwned := len(items.OwnedItems) + len(items.OwnedProperties)
-		m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor, 0, maxInt(totalOwned-1, 0))
+		m.ItemOwnedCursor = kit.ClampInt(m.ItemOwnedCursor, 0, max(totalOwned-1, 0))
 
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
@@ -319,7 +320,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 			}
 			if len(items.OwnedItems) == 0 {
-				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet — browse the Store aisles on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "No gear owned yet — browse the Store aisles on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
 			}
 			for i, it := range items.OwnedItems {
 				prefix := "  "
@@ -346,7 +347,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					detailParts = append(detailParts, m.tr("ui.badge.lapsed"))
 				}
 				if it.IsHeirloom {
-					detailParts = append(detailParts, fmt.Sprintf(pickLang(ru, "[Heirloom Gen %d]", "[Реликвия Пок. %d]"), maxInt(it.HeirloomGenCount, 1)))
+					detailParts = append(detailParts, fmt.Sprintf(kit.PickLang(ru, "[Heirloom Gen %d]", "[Реликвия Пок. %d]"), max(it.HeirloomGenCount, 1)))
 				}
 				st := m.Theme.Value
 				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
@@ -386,9 +387,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					break
 				}
 			}
-			homeHdr := pickLang(ru, "Homes & Real Estate (Renting)", "Недвижимость (Аренда)")
+			homeHdr := kit.PickLang(ru, "Homes & Real Estate (Renting)", "Недвижимость (Аренда)")
 			if hasPrimaryHome {
-				homeHdr = fmt.Sprintf(pickLang(ru, "Homes & Real Estate (%sHome)", "Недвижимость (%sНаш дом)"), star)
+				homeHdr = fmt.Sprintf(kit.PickLang(ru, "Homes & Real Estate (%sHome)", "Недвижимость (%sНаш дом)"), star)
 			}
 			if len(b) > 0 {
 				b = append(b, "")
@@ -400,25 +401,25 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
 					prefix = "> "
 				}
-				mode := star + pickLang(ru, "Home", "Наш дом")
+				mode := star + kit.PickLang(ru, "Home", "Наш дом")
 				switch {
 				case prop.RenovationMonthsLeft > 0:
-					mode = fmt.Sprintf(pickLang(ru, "Renovating %dm->L%d", "Ремонт %dм->L%d"), prop.RenovationMonthsLeft, prop.PendingRenovationLevel)
+					mode = fmt.Sprintf(kit.PickLang(ru, "Renovating %dm->L%d", "Ремонт %dм->L%d"), prop.RenovationMonthsLeft, prop.PendingRenovationLevel)
 				case prop.TenantEvictionActive:
-					mode = pickLang(ru, "Eviction", "Выселение")
+					mode = kit.PickLang(ru, "Eviction", "Выселение")
 				case prop.OccupiedByBizName != "":
-					mode = fmt.Sprintf("%s (%s)", pickLang(ru, "CRE Biz", "Под бизнес"), prop.OccupiedByBizName)
+					mode = fmt.Sprintf("%s (%s)", kit.PickLang(ru, "CRE Biz", "Под бизнес"), prop.OccupiedByBizName)
 				case prop.UseMode == sim.PropUseVacation:
 					if prop.ManagedByAgency {
-						mode = pickLang(ru, "Short-Stay", "Посуточная")
+						mode = kit.PickLang(ru, "Short-Stay", "Посуточная")
 					} else {
-						mode = pickLang(ru, "Private Retreat", "Личная дача")
+						mode = kit.PickLang(ru, "Private Retreat", "Личная дача")
 					}
 				case !prop.IsPrimary:
 					if prop.VacantMonths > 0 {
-						mode = fmt.Sprintf("%s (%s %dm)", pickLang(ru, "Vacant", "Простой"), pickLang(ru, "vac.", "мес."), prop.VacantMonths)
+						mode = fmt.Sprintf("%s (%s %dm)", kit.PickLang(ru, "Vacant", "Простой"), kit.PickLang(ru, "vac.", "мес."), prop.VacantMonths)
 					} else {
-						mode = pickLang(ru, "Rented Out", "Сдаётся в аренду")
+						mode = kit.PickLang(ru, "Rented Out", "Сдаётся в аренду")
 					}
 				}
 				nameWithCity := prop.Name
@@ -440,22 +441,22 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 				metaParts = append(metaParts, fmt.Sprintf("%.0f%% L%d", prop.Condition, prop.RenovationLevel))
 				if prop.TotalUnits > 1 {
-					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "%d/%du", "%d/%d кв."), prop.OccupiedUnits, prop.TotalUnits))
+					metaParts = append(metaParts, fmt.Sprintf(kit.PickLang(ru, "%d/%du", "%d/%d кв."), prop.OccupiedUnits, prop.TotalUnits))
 				}
 				if prop.CoOwnerName != "" {
-					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "Joint %.0f%%", "Совм. %.0f%%"), prop.CoOwnerSharePct))
+					metaParts = append(metaParts, fmt.Sprintf(kit.PickLang(ru, "Joint %.0f%%", "Совм. %.0f%%"), prop.CoOwnerSharePct))
 				}
 				if prop.GoldenVisaAsset {
-					metaParts = append(metaParts, pickLang(ru, "Golden Visa", "Золотая виза"))
+					metaParts = append(metaParts, kit.PickLang(ru, "Golden Visa", "Золотая виза"))
 				}
 				if prop.RezonedBonusPct > 0 {
-					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "Rezoned +%d%%", "Резонинг +%d%%"), prop.RezonedBonusPct))
+					metaParts = append(metaParts, fmt.Sprintf(kit.PickLang(ru, "Rezoned +%d%%", "Резонинг +%d%%"), prop.RezonedBonusPct))
 				}
 				if prop.DistressedPurchase && prop.RenovationLevel == 0 && prop.PendingRenovationLevel == 0 {
-					metaParts = append(metaParts, pickLang(ru, "Fixer", "Под ремонт"))
+					metaParts = append(metaParts, kit.PickLang(ru, "Fixer", "Под ремонт"))
 				}
 				if prop.LoanRemainingText != "" {
-					metaParts = append(metaParts, fmt.Sprintf("%s %s", pickLang(ru, "Debt", "Долг"), prop.LoanRemainingText))
+					metaParts = append(metaParts, fmt.Sprintf("%s %s", kit.PickLang(ru, "Debt", "Долг"), prop.LoanRemainingText))
 				}
 				metaParts = append(metaParts, mode)
 				st := m.Theme.Value
@@ -482,7 +483,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 			}
 			if len(items.OwnedProperties) > 0 {
-				propOps := pickLang(ru, "[R: Use/Rent] [X: Repair] [U: Renovate] [K: Rent Ask]", "[R: Режим] [X: Ремонт] [U: Реновация] [K: Аренда %]")
+				propOps := kit.PickLang(ru, "[R: Use/Rent] [X: Repair] [U: Renovate] [K: Rent Ask]", "[R: Режим] [X: Ремонт] [U: Реновация] [K: Аренда %]")
 				b = append(b, m.Theme.Muted.Render(TruncateTail("  "+propOps, w, m.Theme.ASCII)))
 			}
 			if items.HomeQuote != nil && len(items.HomeQuote.Presets) > 0 {
@@ -490,7 +491,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				p0 := q.Presets[0]
 				badge := p0.Preview.BadgeText
 				ctaFull := fmt.Sprintf("+ %s · %s (%s · %s · 20%% %s)",
-					pickLang(ru, "Buy Home", "Купить жильё"),
+					kit.PickLang(ru, "Buy Home", "Купить жильё"),
 					q.CityName, q.PurchasePriceText, q.FloorAreaText, p0.DownPaymentText)
 				if badge != "" {
 					ctaFull += " " + badge
@@ -563,7 +564,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	var aisleHits []pillHit
 	buildCatalog := func(innerW, innerH int) ([]string, []clickRegion, int, int, int) {
 		aisleHits = aisleHits[:0]
-		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
+		m.ItemCatalogCursor = kit.ClampInt(m.ItemCatalogCursor, 0, max(len(catalog)-1, 0))
 		catPos := ""
 		if len(catalog) > 0 {
 			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(catalog))
@@ -571,7 +572,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		headerLines := []string{
 			m.Theme.PanelTitle.Render(TruncateTail(fmt.Sprintf("%s%s (%s: %s)",
 				m.tr("ui.items.store_title"), catPos,
-				pickLang(ru, "Cash", "Деньги"),
+				kit.PickLang(ru, "Cash", "Деньги"),
 				m.formatMoney(items.CashLocal, items.CashCurrency)), innerW, m.Theme.ASCII)),
 		}
 
@@ -597,7 +598,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			pills = append(pills, st.Render(tag))
 			startX := px
 			aisleHits = append(aisleHits, pillHit{
-				x1: startX, x2: minInt(startX+tw-1, innerW-1), relY: len(headerLines), aisle: a,
+				x1: startX, x2: min(startX+tw-1, innerW-1), relY: len(headerLines), aisle: a,
 			})
 			px += tw + 1
 		}
@@ -614,15 +615,15 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				info += " · " + m.formatItemSlot(sel.Slot)
 			}
 			if sel.AppreciationPerMonth > 0 {
-				info += fmt.Sprintf(pickLang(ru, " · +%.2f%%/mo", " · +%.2f%%/мес."), sel.AppreciationPerMonth*100)
+				info += fmt.Sprintf(kit.PickLang(ru, " · +%.2f%%/mo", " · +%.2f%%/мес."), sel.AppreciationPerMonth*100)
 			} else if sel.DepreciationPerMonth > 0 {
-				info += fmt.Sprintf(pickLang(ru, " · -%.1f%%/mo", " · -%.1f%%/мес."), sel.DepreciationPerMonth*100)
+				info += fmt.Sprintf(kit.PickLang(ru, " · -%.1f%%/mo", " · -%.1f%%/мес."), sel.DepreciationPerMonth*100)
 			}
 			if sel.UpkeepText != "" {
 				info += " · " + m.tr("ui.items.upkeep_label") + " " + sel.UpkeepText
 			}
 			if sel.CanAutoFinance {
-				info += pickLang(ru, " · [F: 20% Loan]", " · [F: Кредит 20%]")
+				info += kit.PickLang(ru, " · [F: 20% Loan]", " · [F: Кредит 20%]")
 			}
 			meta = append(meta, info)
 			if sel.EligibilityBlocked && sel.EligibilityReason != "" {
@@ -646,7 +647,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			detailLines = append([]string{m.Theme.RuleLine(innerW)}, card...)
 		}
-		listH := maxInt(innerH-len(headerLines)-len(detailLines), 1)
+		listH := max(innerH-len(headerLines)-len(detailLines), 1)
 		buildCatBody := func(w int) ([]string, []PaneHit, []int, []int) {
 			var b []string
 			var hits []PaneHit
@@ -671,7 +672,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				case c.EligibilityBlocked:
 					statusMark = " " + m.tr("ui.badge.locked")
 				case items.CashLocal < reqCash:
-					statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
+					statusMark = kit.PickLang(ru, " [Need cash]", " [Нет средств]")
 				}
 				left := fmt.Sprintf("%s%s", prefix, c.Name)
 				right := c.PriceText + statusMark
@@ -741,11 +742,11 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	}
 
 	if compact {
-		topH := maxInt(panelH*45/100, 5)
-		botH := maxInt(panelH-topH, 5)
-		innerW := maxInt(width-4, 20)
-		oH := maxInt(topH-2, 3)
-		cH := maxInt(botH-2, 3)
+		topH := max(panelH*45/100, 5)
+		botH := max(panelH-topH, 5)
+		innerW := max(width-4, 20)
+		oH := max(topH-2, 3)
+		cH := max(botH-2, 3)
 		oLines, oRelHits, oMaxOff := buildOwned(innerW, oH)
 		cLines, cRelHits, cMaxOff, cHdrN, cListH := buildCatalog(innerW, cH)
 		m.registerPaneHits(2, topY+3, oRelHits)
@@ -753,7 +754,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		for _, ph := range aisleHits {
 			aisle := ph.aisle
 			y := topY + 1 + topH + 1 + ph.relY
-			m.addHit(2+ph.x1, y, minInt(2+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+			m.addHit(2+ph.x1, y, min(2+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
 				mod.ItemsFocusCatalog = true
 				mod.ItemAisleFilter = aisle
 				mod.ItemCatalogCursor = 0
@@ -770,7 +771,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 
 	leftW := width * 46 / 100
 	rightW := width - leftW - 1
-	innerH := maxInt(panelH-2, 4)
+	innerH := max(panelH-2, 4)
 	oLines, oRelHits, oMaxOff := buildOwned(leftW-4, innerH)
 	cLines, cRelHits, cMaxOff, cHdrN, cListH := buildCatalog(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, oRelHits)
@@ -778,7 +779,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	for _, ph := range aisleHits {
 		aisle := ph.aisle
 		y := topY + 2 + ph.relY
-		m.addHit(leftW+3+ph.x1, y, minInt(leftW+3+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+		m.addHit(leftW+3+ph.x1, y, min(leftW+3+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
 			mod.ItemsFocusCatalog = true
 			mod.ItemAisleFilter = aisle
 			mod.ItemCatalogCursor = 0
@@ -796,9 +797,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 // renderEasyMarketsTab renders the approachable Easy Investing interface (3 guided funds + Monthly Auto-Invest)
 // with a one-click [M: Pro Manual] switch for advanced traders.
 func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int, compact bool, topY int, ru bool) string {
-	proBtn := fmt.Sprintf(pickLang(ru, "[M: Pro Manual (%d Markets)]", "[M: Профи-режим (%d рынков)]"), len(mkts.Equities))
-	autoLbl := fmt.Sprintf("[A: %s: %s]", pickLang(ru, "Auto-Invest", "Автоинвест"), m.autoInvestRuleSummary(ru))
-	sellBtn := pickLang(ru, "[S: Sell Holding]", "[S: Продать актив]")
+	proBtn := fmt.Sprintf(kit.PickLang(ru, "[M: Pro Manual (%d Markets)]", "[M: Профи-режим (%d рынков)]"), len(mkts.Equities))
+	autoLbl := fmt.Sprintf("[A: %s: %s]", kit.PickLang(ru, "Auto-Invest", "Автоинвест"), m.autoInvestRuleSummary(ru))
+	sellBtn := kit.PickLang(ru, "[S: Sell Holding]", "[S: Продать актив]")
 
 	var barParts []string
 	ax := 0
@@ -827,7 +828,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	}
 	hint := ClampLine(strings.Join(barParts, "  "), width)
 
-	panelH := maxInt(bodyHeight-1, 8)
+	panelH := max(bodyHeight-1, 8)
 	type fundOption struct {
 		name string
 		desc string
@@ -835,33 +836,33 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	}
 	funds := []fundOption{
 		{
-			name: pickLang(ru, "1. Safe Savings (Government Bonds)", "1. Надёжные сбережения (Гособлигации)"),
-			desc: pickLang(ru, "Steady annual interest in your home country's sovereign bonds.", "Стабильный годовой процент в гособлигациях вашей страны."),
-			risk: pickLang(ru, "Low risk · Predictable income", "Низкий риск · Стабильный доход"),
+			name: kit.PickLang(ru, "1. Safe Savings (Government Bonds)", "1. Надёжные сбережения (Гособлигации)"),
+			desc: kit.PickLang(ru, "Steady annual interest in your home country's sovereign bonds.", "Стабильный годовой процент в гособлигациях вашей страны."),
+			risk: kit.PickLang(ru, "Low risk · Predictable income", "Низкий риск · Стабильный доход"),
 		},
 		{
 			name: m.tr("ui.markets.balanced_6040_title"),
 			desc: m.tr("ui.markets.balanced_6040_desc"),
-			risk: pickLang(ru, "Medium risk · Dividends + growth", "Средний риск · Дивиденды и рост"),
+			risk: kit.PickLang(ru, "Medium risk · Dividends + growth", "Средний риск · Дивиденды и рост"),
 		},
 		{
-			name: pickLang(ru, "3. Global Technology Growth Fund", "3. Глобальный технологический фонд"),
-			desc: pickLang(ru, "High-growth global technology sector shares (1 share).", "Акции быстрорастущего мирового технологического сектора."),
-			risk: pickLang(ru, "Higher risk · Higher long-term return", "Высокий риск · Высокий потенциал"),
+			name: kit.PickLang(ru, "3. Global Technology Growth Fund", "3. Глобальный технологический фонд"),
+			desc: kit.PickLang(ru, "High-growth global technology sector shares (1 share).", "Акции быстрорастущего мирового технологического сектора."),
+			risk: kit.PickLang(ru, "Higher risk · Higher long-term return", "Высокий риск · Высокий потенциал"),
 		},
 	}
 
 	buildFunds := func(innerW, innerH int) ([]string, []clickRegion, int) {
-		title := pickLang(ru, "Markets — Easy Investing (Click / Enter to Invest)", "Фондовый рынок — Простой режим (Клик / Enter)")
+		title := kit.PickLang(ru, "Markets — Easy Investing (Click / Enter to Invest)", "Фондовый рынок — Простой режим (Клик / Enter)")
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(title, innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
-		m.EasyMarketCursor = clampInt(m.EasyMarketCursor, 0, len(funds)-1)
+		bodyH := max(innerH-1, 1)
+		m.EasyMarketCursor = kit.ClampInt(m.EasyMarketCursor, 0, len(funds)-1)
 
 		buildBody := func(w int) ([]string, []PaneHit, []int) {
 			var b []string
 			if innerH > 10 {
-				b = append(b, WrapStyledLines(fmt.Sprintf(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all %d markets.", "Простые фонды. Нажмите [M] для ручной торговли по всем %d рынкам."), len(mkts.Equities)), w, m.Theme.Muted)...)
-				b = append(b, WrapStyledLines(pickLang(ru, "Auto-Invest: ", "Автоинвест: ")+m.autoInvestRuleSummary(ru), w, m.Theme.Badge)...)
+				b = append(b, WrapStyledLines(fmt.Sprintf(kit.PickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all %d markets.", "Простые фонды. Нажмите [M] для ручной торговли по всем %d рынкам."), len(mkts.Equities)), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "Auto-Invest: ", "Автоинвест: ")+m.autoInvestRuleSummary(ru), w, m.Theme.Badge)...)
 				b = append(b, "")
 			}
 			var hits []PaneHit
@@ -926,8 +927,8 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	}
 
 	buildPortfolio := func(innerW, innerH int) ([]string, int) {
-		titleLine := m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Your Investment Portfolio", "Ваш инвестиционный портфель"), innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(kit.PickLang(ru, "Your Investment Portfolio", "Ваш инвестиционный портфель"), innerW, m.Theme.ASCII))
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) []string {
 			var b []string
 			hasHoldings := false
@@ -965,7 +966,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 					continue
 				}
 				hasHoldings = true
-				rem := pickLang(ru, "matured", "завершён")
+				rem := kit.PickLang(ru, "matured", "завершён")
 				if dep.MaturityTick > nowTick {
 					rem = sim.FormatHumanDuration(int(dep.MaturityTick-nowTick), m.Lang)
 				}
@@ -981,20 +982,20 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 			}
 			for _, lp := range mkts.ActiveLPs {
 				hasHoldings = true
-				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %s %s", lp.FundName, pickLang(ru, "NAV", "Ст-ть"), lp.NAVText), w, m.Theme.Badge, m.Theme.Positive)...)
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %s %s", lp.FundName, kit.PickLang(ru, "NAV", "Ст-ть"), lp.NAVText), w, m.Theme.Badge, m.Theme.Positive)...)
 			}
 			if ch := m.client().QueryCharacter(m.Lang); ch.FoundationActive {
 				hasHoldings = true
-				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Foundation", "Личный фонд"), ch.FoundationCorpusText, ch.FoundationFocusLabel), w, m.Theme.Badge, m.Theme.Value)...)
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s: %s (%s)", kit.PickLang(ru, "Foundation", "Личный фонд"), ch.FoundationCorpusText, ch.FoundationFocusLabel), w, m.Theme.Badge, m.Theme.Value)...)
 			}
 			if !hasHoldings {
-				b = append(b, WrapStyledLines(pickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), w, m.Theme.Muted)...)
 			}
-			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Debts", "Активные долги"), w, m.Theme.ASCII)))
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Active Debts", "Активные долги"), w, m.Theme.ASCII)))
 			if len(mkts.Debts) == 0 {
-				b = append(b, WrapStyledLines(pickLang(ru, "Debt-free.", "Долгов нет."), w, m.Theme.Positive)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "Debt-free.", "Долгов нет."), w, m.Theme.Positive)...)
 			} else {
-				perMo := pickLang(ru, "/mo", "/мес.")
+				perMo := kit.PickLang(ru, "/mo", "/мес.")
 				for _, d := range mkts.Debts {
 					kindLbl := d.KindLabel
 					if kindLbl == "" {
@@ -1022,11 +1023,11 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	}
 
 	if compact {
-		topH := maxInt(panelH*58/100, 6)
-		botH := maxInt(panelH-topH, 5)
-		innerW := maxInt(width-4, 20)
-		fH := maxInt(topH-2, 4)
-		pH := maxInt(botH-2, 3)
+		topH := max(panelH*58/100, 6)
+		botH := max(panelH-topH, 5)
+		innerW := max(width-4, 20)
+		fH := max(topH-2, 4)
+		pH := max(botH-2, 3)
 		fLines, fRelHits, fMaxOff := buildFunds(innerW, fH)
 		pLines, pMaxOff := buildPortfolio(innerW, pH)
 		m.registerPaneHits(2, topY+3, fRelHits)
@@ -1040,7 +1041,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 
 	leftW := width * 58 / 100
 	rightW := width - leftW - 1
-	innerH := maxInt(panelH-2, 4)
+	innerH := max(panelH-2, 4)
 	fLines, fRelHits, fMaxOff := buildFunds(leftW-4, innerH)
 	pLines, pMaxOff := buildPortfolio(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, fRelHits)
@@ -1054,22 +1055,22 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 func autoInvestLabel(mode int, ru bool) string {
 	switch mode {
 	case 1:
-		return pickLang(ru, "Safe Bonds", "Облигации")
+		return kit.PickLang(ru, "Safe Bonds", "Облигации")
 	case 2:
-		return pickLang(ru, "Index Fund", "Индекс")
+		return kit.PickLang(ru, "Index Fund", "Индекс")
 	case 3:
-		return pickLang(ru, "Tech Growth", "Технологии")
+		return kit.PickLang(ru, "Tech Growth", "Технологии")
 	case 4:
-		return pickLang(ru, "Balanced 50/50", "Баланс 50/50")
+		return kit.PickLang(ru, "Balanced 50/50", "Баланс 50/50")
 	default:
-		return pickLang(ru, "Off", "Выкл")
+		return kit.PickLang(ru, "Off", "Выкл")
 	}
 }
 
 func (m *Model) autoInvestRuleSummary(ru bool) string {
-	mode := clampInt(m.AutoInvestMode, 0, 4)
+	mode := kit.ClampInt(m.AutoInvestMode, 0, 4)
 	if mode == 0 {
-		return pickLang(ru, "Off", "Выкл")
+		return kit.PickLang(ru, "Off", "Выкл")
 	}
 	defCfg := config.Default()
 	pct := m.AutoInvestPct
@@ -1080,11 +1081,11 @@ func (m *Model) autoInvestRuleSummary(ru bool) string {
 	if resMo <= 0 {
 		resMo = defCfg.AutoInvestReserveMonths
 	}
-	basisShort := pickLang(ru, "Net", "Дох.")
+	basisShort := kit.PickLang(ru, "Net", "Дох.")
 	if m.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
-		basisShort = pickLang(ru, "Surplus", "Сверхрез.")
+		basisShort = kit.PickLang(ru, "Surplus", "Сверхрез.")
 	}
-	moTag := pickLang(ru, "m", "м")
+	moTag := kit.PickLang(ru, "m", "м")
 	return fmt.Sprintf("%s %d%% %s (%d%s)", autoInvestLabel(mode, ru), pct, basisShort, resMo, moTag)
 }
 

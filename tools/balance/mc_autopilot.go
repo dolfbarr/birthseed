@@ -113,10 +113,6 @@ func runSingleAutopilotLife(preset modern.AutopilotPreset, seed uint64) Autopilo
 			break
 		}
 		pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actorAfter, eng.Components, modern.CompPerson)
-		carAfter, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actorAfter, eng.Components, modern.CompCareer)
-		if hasCar && carAfter.Rung > res.MaxRung {
-			res.MaxRung = carAfter.Rung
-		}
 		if len(pcAfter.EarnedDegrees) > 0 {
 			res.HasDegree = true
 		}
@@ -128,27 +124,25 @@ func runSingleAutopilotLife(preset modern.AutopilotPreset, seed uint64) Autopilo
 				}
 			}
 		}
-		if pcAfter.ChronicBurnout {
-			res.EverBurnout = true
+		tm := mcTickMetrics{
+			MaxRung:       res.MaxRung,
+			EverBurnout:   res.EverBurnout,
+			EverBankrupt:  res.EverBankrupt,
+			PeakNWUSD:     res.PeakNWUSD,
+			DeathNWUSD:    res.DeathNWUSD,
+			LifespanYears: res.LifespanYears,
 		}
-		if pcAfter.BankruptUntilTick > 0 {
-			res.EverBankrupt = true
-		}
-
-		stress := actorAfter.BaseStats["core:stat:stress"]
-		health := actorAfter.BaseStats["core:stat:health"]
-		edu := actorAfter.BaseStats["core:stat:education"]
-		if mcIsNaNOrInf(stress) || mcIsNaNOrInf(health) || mcIsNaNOrInf(edu) {
+		_, _, ok := recordMCTickMetrics(eng, actorAfter, pcAfter, &tm)
+		res.MaxRung = tm.MaxRung
+		res.EverBurnout = tm.EverBurnout
+		res.EverBankrupt = tm.EverBankrupt
+		res.PeakNWUSD = tm.PeakNWUSD
+		res.DeathNWUSD = tm.DeathNWUSD
+		res.LifespanYears = tm.LifespanYears
+		if !ok {
 			res.NaNDetected = true
 			break
 		}
-
-		nwUSD := float64(eng.NetWorthUSD(actorAfter.ID)) / 100.0
-		if nwUSD > res.PeakNWUSD {
-			res.PeakNWUSD = nwUSD
-		}
-		res.DeathNWUSD = nwUSD
-		res.LifespanYears = float64(ws.Clock.Tick-pcAfter.BirthTick) / 12.0
 
 		if !actorAfter.Alive {
 			break

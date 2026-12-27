@@ -281,24 +281,29 @@ func RecomputeChronicBioAge(chronics []ChronicCondition) float64 {
 }
 
 // UpsertChronic inserts or updates one chronic condition and keeps the slice canonically sorted by Kind.
-func UpsertChronic(chronics []ChronicCondition, next ChronicCondition) []ChronicCondition {
-	out := make([]ChronicCondition, 0, len(chronics)+1)
+func upsertSortedByKey[T any, K cmp.Ordered](items []T, next T, key func(T) K) []T {
+	out := make([]T, 0, len(items)+1)
+	nextKey := key(next)
 	replaced := false
-	for _, c := range chronics {
-		if c.Kind == next.Kind {
+	for _, item := range items {
+		if key(item) == nextKey {
 			out = append(out, next)
 			replaced = true
 		} else {
-			out = append(out, c)
+			out = append(out, item)
 		}
 	}
 	if !replaced {
 		out = append(out, next)
 	}
-	slices.SortFunc(out, func(a, b ChronicCondition) int {
-		return cmp.Compare(a.Kind, b.Kind)
+	slices.SortFunc(out, func(a, b T) int {
+		return cmp.Compare(key(a), key(b))
 	})
 	return out
+}
+
+func UpsertChronic(chronics []ChronicCondition, next ChronicCondition) []ChronicCondition {
+	return upsertSortedByKey(chronics, next, func(c ChronicCondition) string { return c.Kind })
 }
 
 // HasChronic reports whether the actor holds a condition of kind (and optionally checks stage).

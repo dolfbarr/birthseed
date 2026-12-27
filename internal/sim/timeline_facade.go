@@ -18,27 +18,8 @@ var (
 	ErrHallOfFameNotFound     = storage.ErrHallOfFameNotFound
 )
 
-// TimelineMeta describes one node in the persisted Git-like branching timeline tree.
-type TimelineMeta struct {
-	ID                string      `json:"id"`
-	Name              string      `json:"name"`
-	ParentID          string      `json:"parent_id,omitempty"`
-	ForkTick          kernel.Tick `json:"fork_tick"`
-	ForkSeq           uint64      `json:"fork_seq"`
-	ForkChronSeq      uint64      `json:"fork_chron_seq"`
-	Seed              uint64      `json:"seed"`
-	PackSimHash       string      `json:"pack_sim_hash"`
-	Packs             []string    `json:"packs"`
-	HeadTick          kernel.Tick `json:"head_tick"`
-	HeadSeq           uint64      `json:"head_seq"`
-	HeadChronSeq      uint64      `json:"head_chron_seq"`
-	CreatedAt         int64       `json:"created_at"`
-	IsIronman         bool        `json:"is_ironman,omitempty"`
-	ScenarioID        string      `json:"scenario_id,omitempty"`
-	QuickStartPreset  string      `json:"quick_start_preset,omitempty"`
-	WorldEpochYear    int         `json:"world_epoch_year,omitempty"`
-	LaunchOptionsJSON string      `json:"launch_options_json,omitempty"`
-}
+// TimelineMeta mirrors storage.TimelineMeta across the sim boundary so UI/CLI never import internal/storage.
+type TimelineMeta = storage.TimelineMeta
 
 // HallOfFameRecord mirrors storage.HallOfFameRecord across the sim boundary so UI/CLI never import internal/storage.
 type HallOfFameRecord = storage.HallOfFameRecord
@@ -122,7 +103,7 @@ func (a *TimelineArchive) GetTimeline(ctx context.Context, id string) (TimelineM
 	if err != nil {
 		return TimelineMeta{}, err
 	}
-	return fromStorageTimelineMeta(meta), nil
+	return cloneTimelineMeta(meta), nil
 }
 
 // CreateTimeline registers a new timeline and stores its initial compressed keyframe atomically.
@@ -130,7 +111,7 @@ func (a *TimelineArchive) CreateTimeline(ctx context.Context, meta TimelineMeta,
 	if a == nil || a.store == nil {
 		return ErrTimelineArchiveNil
 	}
-	return a.store.CreateTimeline(ctx, toStorageTimelineMeta(meta), initialSnapshot)
+	return a.store.CreateTimeline(ctx, cloneTimelineMeta(meta), initialSnapshot)
 }
 
 // ForkTimeline performs an O(1) persistent branch fork from parentID at the given tick/sequence offsets.
@@ -149,7 +130,7 @@ func (a *TimelineArchive) ForkTimeline(
 	if err != nil {
 		return TimelineMeta{}, err
 	}
-	return fromStorageTimelineMeta(meta), nil
+	return cloneTimelineMeta(meta), nil
 }
 
 // RenameTimeline updates the display name of a persisted timeline (UX-P0-10).
@@ -161,7 +142,7 @@ func (a *TimelineArchive) RenameTimeline(ctx context.Context, id, name string) (
 	if err != nil {
 		return TimelineMeta{}, err
 	}
-	return fromStorageTimelineMeta(meta), nil
+	return cloneTimelineMeta(meta), nil
 }
 
 // DeleteTimeline safely removes a persisted timeline and its associated data in one transaction (UX-P0-10).
@@ -314,7 +295,7 @@ func (a *TimelineArchive) ListTimelines(ctx context.Context) ([]TimelineMeta, er
 	}
 	out := make([]TimelineMeta, len(metas))
 	for i, m := range metas {
-		out[i] = fromStorageTimelineMeta(m)
+		out[i] = cloneTimelineMeta(m)
 	}
 	return out, nil
 }
@@ -446,48 +427,7 @@ func (a *TimelineArchive) LoadAspirationProfile(ctx context.Context) (Aspiration
 	return a.store.LoadAspirationProfile(ctx)
 }
 
-func toStorageTimelineMeta(m TimelineMeta) storage.TimelineMeta {
-	return storage.TimelineMeta{
-		ID:                m.ID,
-		Name:              m.Name,
-		ParentID:          m.ParentID,
-		ForkTick:          m.ForkTick,
-		ForkSeq:           m.ForkSeq,
-		ForkChronSeq:      m.ForkChronSeq,
-		Seed:              m.Seed,
-		PackSimHash:       m.PackSimHash,
-		Packs:             slices.Clone(m.Packs),
-		HeadTick:          m.HeadTick,
-		HeadSeq:           m.HeadSeq,
-		HeadChronSeq:      m.HeadChronSeq,
-		CreatedAt:         m.CreatedAt,
-		IsIronman:         m.IsIronman,
-		ScenarioID:        m.ScenarioID,
-		QuickStartPreset:  m.QuickStartPreset,
-		WorldEpochYear:    m.WorldEpochYear,
-		LaunchOptionsJSON: m.LaunchOptionsJSON,
-	}
-}
-
-func fromStorageTimelineMeta(m storage.TimelineMeta) TimelineMeta {
-	return TimelineMeta{
-		ID:                m.ID,
-		Name:              m.Name,
-		ParentID:          m.ParentID,
-		ForkTick:          m.ForkTick,
-		ForkSeq:           m.ForkSeq,
-		ForkChronSeq:      m.ForkChronSeq,
-		Seed:              m.Seed,
-		PackSimHash:       m.PackSimHash,
-		Packs:             slices.Clone(m.Packs),
-		HeadTick:          m.HeadTick,
-		HeadSeq:           m.HeadSeq,
-		HeadChronSeq:      m.HeadChronSeq,
-		CreatedAt:         m.CreatedAt,
-		IsIronman:         m.IsIronman,
-		ScenarioID:        m.ScenarioID,
-		QuickStartPreset:  m.QuickStartPreset,
-		WorldEpochYear:    m.WorldEpochYear,
-		LaunchOptionsJSON: m.LaunchOptionsJSON,
-	}
+func cloneTimelineMeta(m TimelineMeta) TimelineMeta {
+	m.Packs = slices.Clone(m.Packs)
+	return m
 }

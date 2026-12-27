@@ -463,76 +463,30 @@ func mergePackGameplayYAMLs(
 	bilateralMap map[string]BilateralDef,
 	bilateralOrder *[]string,
 ) error {
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "stats.yaml"), limits.MaxSingleFileBytes, totalBytes, func(sf *statsFile) error {
-		seen := make(map[kernel.StatID]bool, len(sf.Stats))
-		for _, s := range sf.Stats {
-			if seen[s.ID] {
-				return fmt.Errorf("duplicate stat id %q in same file", s.ID)
-			}
-			seen[s.ID] = true
-			if _, exists := bundle.Stats[s.ID]; exists && !m.AllowsOverride("stats") {
-				return fmt.Errorf("override of stat %q not permitted by merge_policy", s.ID)
-			}
-			bundle.Stats[s.ID] = s
-		}
-		return checkCollectionCap("stats", len(bundle.Stats), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s stats: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "stats.yaml", "stats", "stat", m, limits, totalBytes, bundle.Stats,
+		func(sf *statsFile) []kernel.StatDef { return sf.Stats },
+		func(s kernel.StatDef) kernel.StatID { return s.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "resources.yaml"), limits.MaxSingleFileBytes, totalBytes, func(rf *resourcesFile) error {
-		seen := make(map[kernel.ResourceID]bool, len(rf.Resources))
-		for _, r := range rf.Resources {
-			if seen[r.ID] {
-				return fmt.Errorf("duplicate resource id %q in same file", r.ID)
-			}
-			seen[r.ID] = true
-			if _, exists := bundle.Resources[r.ID]; exists && !m.AllowsOverride("resources") {
-				return fmt.Errorf("override of resource %q not permitted by merge_policy", r.ID)
-			}
-			bundle.Resources[r.ID] = r
-		}
-		return checkCollectionCap("resources", len(bundle.Resources), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s resources: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "resources.yaml", "resources", "resource", m, limits, totalBytes, bundle.Resources,
+		func(rf *resourcesFile) []kernel.ResourceDef { return rf.Resources },
+		func(r kernel.ResourceDef) kernel.ResourceID { return r.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "items.yaml"), limits.MaxSingleFileBytes, totalBytes, func(itf *itemsFile) error {
-		seen := make(map[string]bool, len(itf.Items))
-		for _, it := range itf.Items {
-			if seen[it.ID] {
-				return fmt.Errorf("duplicate item id %q in same file", it.ID)
-			}
-			seen[it.ID] = true
-			if _, exists := bundle.Items[it.ID]; exists && !m.AllowsOverride("items") {
-				return fmt.Errorf("override of item %q not permitted by merge_policy", it.ID)
-			}
-			bundle.Items[it.ID] = it
-		}
-		return checkCollectionCap("items", len(bundle.Items), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s items: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "items.yaml", "items", "item", m, limits, totalBytes, bundle.Items,
+		func(itf *itemsFile) []kernel.ItemDef { return itf.Items },
+		func(it kernel.ItemDef) string { return it.ID },
+	); err != nil {
+		return err
 	}
 	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "geography.yaml"), limits.MaxSingleFileBytes, totalBytes, func(gf *geographyFile) error {
-		seenC := make(map[string]bool, len(gf.Countries))
-		for _, c := range gf.Countries {
-			if seenC[c.ID] {
-				return fmt.Errorf("duplicate country id %q in same file", c.ID)
-			}
-			seenC[c.ID] = true
-			if _, exists := bundle.Countries[c.ID]; exists && !m.AllowsOverride("countries") {
-				return fmt.Errorf("override of country %q not permitted by merge_policy", c.ID)
-			}
-			bundle.Countries[c.ID] = c
+		if err := mergeUniqueEntries(bundle.Countries, gf.Countries, "countries", "country", m, limits.MaxEntriesPerCollection, func(c CountryDef) string { return c.ID }); err != nil {
+			return err
 		}
-		seenCi := make(map[string]bool, len(gf.Cities))
-		for _, ci := range gf.Cities {
-			if seenCi[ci.ID] {
-				return fmt.Errorf("duplicate city id %q in same file", ci.ID)
-			}
-			seenCi[ci.ID] = true
-			if _, exists := bundle.Cities[ci.ID]; exists && !m.AllowsOverride("cities") {
-				return fmt.Errorf("override of city %q not permitted by merge_policy", ci.ID)
-			}
-			bundle.Cities[ci.ID] = ci
+		if err := mergeUniqueEntries(bundle.Cities, gf.Cities, "cities", "city", m, limits.MaxEntriesPerCollection, func(ci CityDef) string { return ci.ID }); err != nil {
+			return err
 		}
 		for _, bi := range gf.Bilateral {
 			k := bilateralCanonicalKey(bi)
@@ -541,142 +495,59 @@ func mergePackGameplayYAMLs(
 			}
 			bilateralMap[k] = bi
 		}
-		if err := checkCollectionCap("countries", len(bundle.Countries), limits.MaxEntriesPerCollection); err != nil {
-			return err
-		}
-		return checkCollectionCap("cities", len(bundle.Cities), limits.MaxEntriesPerCollection)
+		return nil
 	}); err != nil {
 		return fmt.Errorf("pack %s geography: %w", id, err)
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "sectors.yaml"), limits.MaxSingleFileBytes, totalBytes, func(sf *sectorsFile) error {
-		seen := make(map[string]bool, len(sf.Sectors))
-		for _, sec := range sf.Sectors {
-			if seen[sec.ID] {
-				return fmt.Errorf("duplicate sector id %q in same file", sec.ID)
-			}
-			seen[sec.ID] = true
-			if _, exists := bundle.Sectors[sec.ID]; exists && !m.AllowsOverride("sectors") {
-				return fmt.Errorf("override of sector %q not permitted by merge_policy", sec.ID)
-			}
-			bundle.Sectors[sec.ID] = sec
-		}
-		return checkCollectionCap("sectors", len(bundle.Sectors), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s sectors: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "sectors.yaml", "sectors", "sector", m, limits, totalBytes, bundle.Sectors,
+		func(sf *sectorsFile) []SectorDef { return sf.Sectors },
+		func(s SectorDef) string { return s.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "faculties.yaml"), limits.MaxSingleFileBytes, totalBytes, func(ff *facultiesFile) error {
-		seen := make(map[string]bool, len(ff.Faculties))
-		for _, f := range ff.Faculties {
-			if seen[f.ID] {
-				return fmt.Errorf("duplicate faculty id %q in same file", f.ID)
-			}
-			seen[f.ID] = true
-			if _, exists := bundle.Faculties[f.ID]; exists && !m.AllowsOverride("faculties") {
-				return fmt.Errorf("override of faculty %q not permitted by merge_policy", f.ID)
-			}
-			bundle.Faculties[f.ID] = f
-		}
-		return checkCollectionCap("faculties", len(bundle.Faculties), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s faculties: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "faculties.yaml", "faculties", "faculty", m, limits, totalBytes, bundle.Faculties,
+		func(ff *facultiesFile) []modern.FacultyDef { return ff.Faculties },
+		func(f modern.FacultyDef) string { return f.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "careers.yaml"), limits.MaxSingleFileBytes, totalBytes, func(cf *careersFile) error {
-		seen := make(map[string]bool, len(cf.Careers))
-		for _, c := range cf.Careers {
-			if seen[c.ID] {
-				return fmt.Errorf("duplicate career id %q in same file", c.ID)
-			}
-			seen[c.ID] = true
-			if _, exists := bundle.Careers[c.ID]; exists && !m.AllowsOverride("careers") {
-				return fmt.Errorf("override of career %q not permitted by merge_policy", c.ID)
-			}
-			bundle.Careers[c.ID] = c
-		}
-		return checkCollectionCap("careers", len(bundle.Careers), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s careers: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "careers.yaml", "careers", "career", m, limits, totalBytes, bundle.Careers,
+		func(cf *careersFile) []modern.CareerDef { return cf.Careers },
+		func(c modern.CareerDef) string { return c.ID },
+	); err != nil {
+		return err
 	}
 	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml", "storylets_v2160.yaml", "storylets_v2170.yaml", "storylets_v2180.yaml", "storylets_v2190.yaml", "storylets_v2200.yaml", "storylets_v2210.yaml", "storylets_v2220.yaml", "storylets_v2230.yaml"} {
-		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
-			seen := make(map[string]bool, len(stf.Storylets))
-			for _, st := range stf.Storylets {
-				if seen[st.ID] {
-					return fmt.Errorf("duplicate storylet id %q", st.ID)
-				}
-				seen[st.ID] = true
-				if _, exists := bundle.Storylets[st.ID]; exists && !m.AllowsOverride("storylets") {
-					return fmt.Errorf("override of storylet %q not permitted by merge_policy", st.ID)
-				}
-				bundle.Storylets[st.ID] = st
-			}
-			return checkCollectionCap("storylets", len(bundle.Storylets), limits.MaxEntriesPerCollection)
-		}); err != nil {
-			return fmt.Errorf("pack %s %s: %w", id, stFile, err)
+		if err := mergeOptionalYAMLMap(fsys, dir, id, stFile, "storylets", "storylet", m, limits, totalBytes, bundle.Storylets,
+			func(stf *storyletsFile) []modern.StoryletDef { return stf.Storylets },
+			func(st modern.StoryletDef) string { return st.ID },
+		); err != nil {
+			return err
 		}
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "mncs.yaml"), limits.MaxSingleFileBytes, totalBytes, func(mf *mncsFile) error {
-		seen := make(map[string]bool, len(mf.MNCs))
-		for _, mnc := range mf.MNCs {
-			if seen[mnc.ID] {
-				return fmt.Errorf("duplicate mnc id %q", mnc.ID)
-			}
-			seen[mnc.ID] = true
-			if _, exists := bundle.MNCs[mnc.ID]; exists && !m.AllowsOverride("mncs") {
-				return fmt.Errorf("override of mnc %q not permitted by merge_policy", mnc.ID)
-			}
-			bundle.MNCs[mnc.ID] = mnc
-		}
-		return checkCollectionCap("mncs", len(bundle.MNCs), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s mncs: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "mncs.yaml", "mncs", "mnc", m, limits, totalBytes, bundle.MNCs,
+		func(mf *mncsFile) []MNCDef { return mf.MNCs },
+		func(mnc MNCDef) string { return mnc.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "scenarios.yaml"), limits.MaxSingleFileBytes, totalBytes, func(sf *scenariosFile) error {
-		seen := make(map[string]bool, len(sf.Scenarios))
-		for _, sc := range sf.Scenarios {
-			if seen[sc.ID] {
-				return fmt.Errorf("duplicate scenario id %q", sc.ID)
-			}
-			seen[sc.ID] = true
-			if _, exists := bundle.Scenarios[sc.ID]; exists && !m.AllowsOverride("scenarios") {
-				return fmt.Errorf("override of scenario %q not permitted by merge_policy", sc.ID)
-			}
-			bundle.Scenarios[sc.ID] = sc
-		}
-		return checkCollectionCap("scenarios", len(bundle.Scenarios), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s scenarios: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "scenarios.yaml", "scenarios", "scenario", m, limits, totalBytes, bundle.Scenarios,
+		func(sf *scenariosFile) []modern.ScenarioDef { return sf.Scenarios },
+		func(sc modern.ScenarioDef) string { return sc.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "rituals.yaml"), limits.MaxSingleFileBytes, totalBytes, func(rf *ritualsFile) error {
-		seen := make(map[string]bool, len(rf.Rituals))
-		for _, r := range rf.Rituals {
-			if seen[r.ID] {
-				return fmt.Errorf("duplicate ritual id %q", r.ID)
-			}
-			seen[r.ID] = true
-			if _, exists := bundle.Rituals[r.ID]; exists && !m.AllowsOverride("rituals") {
-				return fmt.Errorf("override of ritual %q not permitted by merge_policy", r.ID)
-			}
-			bundle.Rituals[r.ID] = r
-		}
-		return checkCollectionCap("rituals", len(bundle.Rituals), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s rituals: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "rituals.yaml", "rituals", "ritual", m, limits, totalBytes, bundle.Rituals,
+		func(rf *ritualsFile) []modern.RitualDef { return rf.Rituals },
+		func(r modern.RitualDef) string { return r.ID },
+	); err != nil {
+		return err
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "collections.yaml"), limits.MaxSingleFileBytes, totalBytes, func(cf *collectionsFile) error {
-		seen := make(map[string]bool, len(cf.Collections))
-		for _, c := range cf.Collections {
-			if seen[c.ID] {
-				return fmt.Errorf("duplicate collection id %q", c.ID)
-			}
-			seen[c.ID] = true
-			if _, exists := bundle.Collections[c.ID]; exists && !m.AllowsOverride("collections") {
-				return fmt.Errorf("override of collection %q not permitted by merge_policy", c.ID)
-			}
-			bundle.Collections[c.ID] = c
-		}
-		return checkCollectionCap("collections", len(bundle.Collections), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s collections: %w", id, err)
+	if err := mergeOptionalYAMLMap(fsys, dir, id, "collections.yaml", "collections", "collection", m, limits, totalBytes, bundle.Collections,
+		func(cf *collectionsFile) []modern.CollectionDef { return cf.Collections },
+		func(c modern.CollectionDef) string { return c.ID },
+	); err != nil {
+		return err
 	}
 	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "world_earth.yaml"), limits.MaxSingleFileBytes, totalBytes, func(we *WorldEarthPackData) error {
 		mergeWorldEarthPackData(&bundle.WorldEarth, we)
@@ -904,6 +775,51 @@ func mergeOptionalYAMLLimited[T any](fsys fs.FS, filePath string, maxBytes int64
 		return err
 	}
 	return apply(&parsed)
+}
+
+func mergeUniqueEntries[T any, K ~string](
+	dst map[K]T,
+	items []T,
+	collectionName, singularName string,
+	m PackManifest,
+	maxEntries int,
+	idOf func(T) K,
+) error {
+	seen := make(map[K]bool, len(items))
+	for _, item := range items {
+		k := idOf(item)
+		if seen[k] {
+			return fmt.Errorf("duplicate %s id %q in same file", singularName, k)
+		}
+		seen[k] = true
+		if _, exists := dst[k]; exists && !m.AllowsOverride(collectionName) {
+			return fmt.Errorf("override of %s %q not permitted by merge_policy", singularName, k)
+		}
+		dst[k] = item
+	}
+	return checkCollectionCap(collectionName, len(dst), maxEntries)
+}
+
+func mergeOptionalYAMLMap[F any, T any, K ~string](
+	fsys fs.FS,
+	dir, packID, fileName, collectionName, singularName string,
+	m PackManifest,
+	limits PackLoadLimits,
+	totalBytes *int64,
+	dst map[K]T,
+	extract func(*F) []T,
+	idOf func(T) K,
+) error {
+	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, fileName), limits.MaxSingleFileBytes, totalBytes, func(f *F) error {
+		return mergeUniqueEntries(dst, extract(f), collectionName, singularName, m, limits.MaxEntriesPerCollection, idOf)
+	}); err != nil {
+		label := collectionName
+		if strings.HasPrefix(fileName, "storylets") {
+			label = fileName
+		}
+		return fmt.Errorf("pack %s %s: %w", packID, label, err)
+	}
+	return nil
 }
 
 func sortedBilateralForHash(in []BilateralDef) []BilateralDef {

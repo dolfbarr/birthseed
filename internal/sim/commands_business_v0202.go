@@ -543,16 +543,8 @@ func (h *raiseFundingRoundHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			return err
 		}
 	}
-	if p.SecondaryCash > 0 && poolID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, p.ActorID, p.Currency, p.SecondaryCash, "business:secondary_sale", true); err != nil {
-			return err
-		}
-		if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:business_exit_cgt", false)
-		}
-		if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false)
-		}
+	if err := settleFounderCashWithCGT(ws, poolID, p.ActorID, p.Currency, p.SecondaryCash, "business:secondary_sale", p.HostCapGainsTax, p.TreasuryID, p.USCapGainsResidual, p.USTreasuryID); err != nil {
+		return err
 	}
 
 	role := modern.EquityRoleVC
@@ -1101,16 +1093,8 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			return err
 		}
 	}
-	if p.FounderCashSlice > 0 && poolID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, p.ActorID, p.Currency, p.FounderCashSlice, "business:ipo_secondary", true); err != nil {
-			return err
-		}
-		if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:business_exit_cgt", false)
-		}
-		if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false)
-		}
+	if err := settleFounderCashWithCGT(ws, poolID, p.ActorID, p.Currency, p.FounderCashSlice, "business:ipo_secondary", p.HostCapGainsTax, p.TreasuryID, p.USCapGainsResidual, p.USTreasuryID); err != nil {
+		return err
 	}
 	for _, po := range p.Payouts {
 		if po.Role != modern.EquityRoleCofounder || po.HolderID == 0 || po.HolderID == p.ActorID || po.Amount <= 0 || poolID == 0 {

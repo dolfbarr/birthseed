@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -34,7 +33,7 @@ func (m *Model) executeLiquidationChoice(lv sim.AssetLiquidationView, idx int) t
 	if idx < len(lv.Presets) {
 		p := lv.Presets[idx]
 		if p.Millis <= 0 || lv.MarketID == 0 {
-			msg := pickLang(ru, "No sellable shares available under active lockups.", "Нет доступных к продаже акций с учётом ограничений.")
+			msg := kit.PickLang(ru, "No sellable shares available under active lockups.", "Нет доступных к продаже акций с учётом ограничений.")
 			if lv.LockBadgeText != "" {
 				msg = lv.LockBadgeText
 			}
@@ -49,7 +48,7 @@ func (m *Model) executeLiquidationChoice(lv sim.AssetLiquidationView, idx int) t
 		return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
 	}
 	if lv.AllHoldingsSellableCount <= 0 {
-		m.SetToast(pickLang(ru, "No sellable holdings across your portfolio.", "В портфеле нет доступных к продаже позиций."), ToastWarning)
+		m.SetToast(kit.PickLang(ru, "No sellable holdings across your portfolio.", "В портфеле нет доступных к продаже позиций."), ToastWarning)
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.SellAllAssetsPayload{})
@@ -60,8 +59,8 @@ func (m *Model) executeLiquidationChoice(lv sim.AssetLiquidationView, idx int) t
 func (m *Model) handleLiquidationModalKey(key string) (tea.Model, tea.Cmd) {
 	lv := m.client().QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
 	total := liquidationOptionCount(lv)
-	maxIdx := maxInt(total-1, 0)
-	m.LiquidationCursor = clampInt(m.LiquidationCursor, 0, maxIdx)
+	maxIdx := max(total-1, 0)
+	m.LiquidationCursor = kit.ClampInt(m.LiquidationCursor, 0, maxIdx)
 
 	switch key {
 	case "ctrl+c":
@@ -112,23 +111,11 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 
 	lv := m.client().QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
 	total := liquidationOptionCount(lv)
-	m.LiquidationCursor = clampInt(m.LiquidationCursor, 0, maxInt(total-1, 0))
+	m.LiquidationCursor = kit.ClampInt(m.LiquidationCursor, 0, max(total-1, 0))
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	closeBtn := pickLang(ru, "[Esc: Cancel]", "[Esc: Отмена]")
-	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 16)
-	title := TruncateTail(pickLang(ru, "Sell Shares & Liquidate Portfolio", "Продажа акций и ликвидация портфеля"), titleMax, m.Theme.ASCII)
-
-	var hits []crimeHitSpec
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(kit.PickLang(ru, "Sell Shares & Liquidate Portfolio", "Продажа акций и ликвидация портфеля"), true, innerW, &lines, &hits)
 
 	if lv.AssetName != "" {
 		ownedSh := float64(lv.OwnedSharesMillis) / 1000.0
@@ -139,13 +126,13 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 		}
 		hdr := fmt.Sprintf("%s · %s: %.2f · %s: %.2f",
 			nameDisp,
-			pickLang(ru, "Owned", "Всего"), ownedSh,
-			pickLang(ru, "Sellable", "Доступно"), sellableSh)
+			kit.PickLang(ru, "Owned", "Всего"), ownedSh,
+			kit.PickLang(ru, "Sellable", "Доступно"), sellableSh)
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(hdr, innerW)))
 	}
 	if lv.LockBadgeText != "" {
 		lines = append(lines, RenderRailCard(
-			pickLang(ru, "Liquidation Constraint", "Ограничение продажи"),
+			kit.PickLang(ru, "Liquidation Constraint", "Ограничение продажи"),
 			[]string{lv.LockBadgeText},
 			innerW,
 			m.Theme.RailWarning,
@@ -153,7 +140,7 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 			m.Theme.ASCII,
 		)...)
 	}
-	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Select Sale Preset", "Выберите объём продажи"), innerW, m.Theme.ASCII)))
+	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Select Sale Preset", "Выберите объём продажи"), innerW, m.Theme.ASCII)))
 
 	for i, p := range lv.Presets {
 		prefix := "  "
@@ -168,14 +155,14 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 		left := fmt.Sprintf("%s[%d] %s", prefix, i+1, p.Label)
 		right := p.GrossText
 		if p.LockedClamp && p.Millis > 0 {
-			right = pickLang(ru, "[Clamped] ", "[Огр.] ") + right
+			right = kit.PickLang(ru, "[Clamped] ", "[Огр.] ") + right
 		} else if p.Millis <= 0 {
-			right = pickLang(ru, "[Locked]", "[Заблок.]")
+			right = kit.PickLang(ru, "[Locked]", "[Заблок.]")
 		}
 		relY := len(lines)
 		lines = append(lines, st.Render(FitWidth(joinLeftRightOpt(left, right, innerW, m.Theme.ASCII), innerW)))
 		idxCopy := i
-		hits = append(hits, crimeHitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.LiquidationCursor = idxCopy
@@ -194,14 +181,14 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 		}
 		allLbl := fmt.Sprintf("%s[%d] %s (%d)",
 			prefix, sellAllIdx+1,
-			pickLang(ru, "Sell All Holdings", "Продать весь портфель"),
+			kit.PickLang(ru, "Sell All Holdings", "Продать весь портфель"),
 			lv.AllHoldingsSellableCount)
 		allRight := lv.AllHoldingsGrossText
 		relY := len(lines)
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		relY++
 		lines = append(lines, st.Render(FitWidth(joinLeftRightOpt(allLbl, allRight, innerW, m.Theme.ASCII), innerW)))
-		hits = append(hits, crimeHitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.LiquidationCursor = sellAllIdx
@@ -209,41 +196,17 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 			},
 		})
 	} else if len(lv.Presets) == 0 {
-		lines = append(lines, WrapStyledLines(pickLang(ru, "No holdings currently available to sell.", "Нет акций для продажи."), innerW, m.Theme.Muted)...)
+		lines = append(lines, WrapStyledLines(kit.PickLang(ru, "No holdings currently available to sell.", "Нет акций для продажи."), innerW, m.Theme.Muted)...)
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	footRelY := len(lines)
-	confirmBtn := pickLang(ru, "[Enter: Preview Sale]", "[Enter: Предпросмотр]")
-	cw := ansi.StringWidth(closeBtn)
-	rightTxt := confirmBtn + " " + closeBtn
-	rw := ansi.StringWidth(rightTxt)
-	footLeft := pickLang(ru, "[1-5: Quick Pick] [Tab: Dock]", "[1-5: Выбор] [Tab: В док]")
-	lines = append(lines, joinLeftRightOpt(
-		m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-rw-2, 10), m.Theme.ASCII)),
-		m.Theme.Positive.Render(confirmBtn)+" "+m.Theme.Muted.Render(closeBtn),
-		innerW,
-		m.Theme.ASCII,
-	))
-	rightX := maxInt(innerW-rw, 0)
-	cfW := ansi.StringWidth(confirmBtn)
-	hits = append(hits,
-		crimeHitSpec{
-			relX: rightX, relY: footRelY, w: cfW,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleLiquidationModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "[1-5: Quick Pick] [Tab: Dock]", "[1-5: Выбор] [Tab: В док]"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Preview Sale]", "[Enter: Предпросмотр]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleLiquidationModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Cancel]", "[Esc: Отмена]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { return mod.closeModal("liquidation") }},
 		},
-		crimeHitSpec{
-			relX: rightX + cfW + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { return mod.closeModal("liquidation") },
-		},
+		innerW, &lines, &hits,
 	)
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

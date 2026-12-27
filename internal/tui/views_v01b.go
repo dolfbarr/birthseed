@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // RenderPeopleWorldView renders View 3 ([3] People & World) with clickable sub-tabs:
@@ -26,7 +27,7 @@ func (m *Model) RenderPeopleWorldView(_ sim.HUDView, width, bodyHeight int, comp
 		{label: m.tr("ui.sub.people") + pplDot, active: m.ActiveTab == TabSocial, onClick: func(mod *Model) { mod.ActiveTab = TabSocial; mod.markActiveTabPanelsSeen() }},
 		{label: m.tr("ui.sub.world") + wldDot, active: m.ActiveTab == TabWorld, onClick: func(mod *Model) { mod.ActiveTab = TabWorld; mod.markActiveTabPanelsSeen() }},
 	})
-	subBodyH := maxInt(bodyHeight-1, 8)
+	subBodyH := max(bodyHeight-1, 8)
 	var content string
 	if m.ActiveTab == TabWorld {
 		content = m.RenderWorldTab(m.cachedWorld(), width, subBodyH, compact)
@@ -54,25 +55,25 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 	canSelfStart := canAffordSeed && selfManaged < 2
 
-	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
-	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
+	startBtn := kit.PickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
+	mgrStartBtn := kit.PickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
 	leversBtn := m.tr("ui.tui.biz.levers_btn")
 	capBtn := m.tr("ui.tui.biz.cap_btn")
-	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
-	premBtn := pickLang(ru, "[P: Premises]", "[P: Помещение]")
-	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
-	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
+	gmBtn := kit.PickLang(ru, "[G: Manager]", "[G: Директор]")
+	premBtn := kit.PickLang(ru, "[P: Premises]", "[P: Помещение]")
+	loanBtn := kit.PickLang(ru, "[T: Credit]", "[T: Кредит]")
+	sellBtn := kit.PickLang(ru, "[X: Sell]", "[X: Продать]")
 	sep := "  "
 	if compact {
 		sep = " "
-		startBtn = pickLang(ru, "[Enter:Start]", "[Enter:Старт]")
-		mgrStartBtn = pickLang(ru, "[M:+Mgr]", "[M:+Дир]")
+		startBtn = kit.PickLang(ru, "[Enter:Start]", "[Enter:Старт]")
+		mgrStartBtn = kit.PickLang(ru, "[M:+Mgr]", "[M:+Дир]")
 		leversBtn = m.tr("ui.tui.biz.levers_btn_c")
 		capBtn = m.tr("ui.tui.biz.cap_btn_c")
-		gmBtn = pickLang(ru, "[G:Mgr]", "[G:Дир]")
-		premBtn = pickLang(ru, "[P:Prem]", "[P:Пом]")
-		loanBtn = pickLang(ru, "[T:Debt]", "[T:Кред]")
-		sellBtn = pickLang(ru, "[X:Sell]", "[X:Прод]")
+		gmBtn = kit.PickLang(ru, "[G:Mgr]", "[G:Дир]")
+		premBtn = kit.PickLang(ru, "[P:Prem]", "[P:Пом]")
+		loanBtn = kit.PickLang(ru, "[T:Debt]", "[T:Кред]")
+		sellBtn = kit.PickLang(ru, "[X:Sell]", "[X:Прод]")
 	}
 	startStyle := m.Theme.Positive
 	if !canSelfStart {
@@ -114,47 +115,47 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		ax += mw + sepW
 		levw := ansi.StringWidth(leversBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+levw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("s"); return cmd })
+			m.addHit(ax, topY, min(ax+levw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("s"); return cmd })
 		}
 		ax += levw + sepW
 		capw := ansi.StringWidth(capBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+capw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("c"); return cmd })
+			m.addHit(ax, topY, min(ax+capw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("c"); return cmd })
 		}
 		ax += capw + sepW
 		gw := ansi.StringWidth(gmBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+gw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
+			m.addHit(ax, topY, min(ax+gw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
 		}
 		ax += gw + sepW
 		pw := ansi.StringWidth(premBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+pw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
+			m.addHit(ax, topY, min(ax+pw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
 		}
 		ax += pw + sepW
 		lw := ansi.StringWidth(loanBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+lw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
+			m.addHit(ax, topY, min(ax+lw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
 		}
 		ax += lw + sepW
 		xw := ansi.StringWidth(sellBtn)
 		if ax < width {
-			m.addHit(ax, topY, minInt(ax+xw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
+			m.addHit(ax, topY, min(ax+xw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
 		}
 	}
 
-	panelH := maxInt(bodyHeight-1, 8)
+	panelH := max(bodyHeight-1, 8)
 	sectors := m.client().SectorList()
 	if len(bizList) > 0 {
-		m.BizCursor = clampInt(m.BizCursor, 0, len(bizList)-1)
+		m.BizCursor = kit.ClampInt(m.BizCursor, 0, len(bizList)-1)
 	}
 	if len(sectors) > 0 {
-		m.BizSectorCursor = clampInt(m.BizSectorCursor, 0, len(sectors)-1)
+		m.BizSectorCursor = kit.ClampInt(m.BizSectorCursor, 0, len(sectors)-1)
 	}
 
 	buildOwnedLines := func(innerW, innerH int) ([]string, []clickRegion, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.business.owned"), innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
 			var hits []PaneHit
@@ -162,8 +163,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				b = append(b, WrapStyledLines(m.tr("ui.business.empty"), w, m.Theme.Muted)...)
 				b = append(b, "")
 				statusTxt := fmt.Sprintf("%s: %s (%s: %s)",
-					pickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
-					pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
+					kit.PickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
+					kit.PickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
 				stStyle := m.Theme.Warning
 				if canAffordSeed {
 					stStyle = m.Theme.Positive
@@ -171,16 +172,16 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				b = append(b, WrapStyledLines(statusTxt, w, stStyle)...)
 				return b, hits
 			}
-			perMo := pickLang(ru, "/month", "/мес.")
+			perMo := kit.PickLang(ru, "/month", "/мес.")
 			for i, bz := range bizList {
 				prefix := ""
 				selected := !m.BizFocusLaunch && i == m.BizCursor
 				if selected {
 					prefix = "> "
 				}
-				mgr := pickLang(ru, "Self-Run", "Сам")
+				mgr := kit.PickLang(ru, "Self-Run", "Сам")
 				if bz.HasGM {
-					mgr = pickLang(ru, "Manager Hired", "С директором")
+					mgr = kit.PickLang(ru, "Manager Hired", "С директором")
 				}
 				cardTitle := fmt.Sprintf("%s%s · %s%s", prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo)
 				maxHCTxt := fmt.Sprintf("%d", bz.Headcount)
@@ -194,38 +195,38 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						m.tr("ui.tui.biz.cash_lbl"), m.formatMoney(bz.Cash, bz.Currency)),
 					fmt.Sprintf("%s · %s %.0f%% · %s: %d",
 						bz.FundingStageText,
-						pickLang(ru, "You", "Доля"), float64(bz.FounderEquityBps)/100.0,
-						pickLang(ru, "Co-Founders", "Соосн."), bz.CofounderCount),
+						kit.PickLang(ru, "You", "Доля"), float64(bz.FounderEquityBps)/100.0,
+						kit.PickLang(ru, "Co-Founders", "Соосн."), bz.CofounderCount),
 					fmt.Sprintf("%s %s · %s · %s %.1f%%",
-						pickLang(ru, "Staff", "Штат"), maxHCTxt, mgr,
-						pickLang(ru, "Share", "Рынок"), bz.MarketShare*100),
+						kit.PickLang(ru, "Staff", "Штат"), maxHCTxt, mgr,
+						kit.PickLang(ru, "Share", "Рынок"), bz.MarketShare*100),
 					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %.0f%% · %s %s",
-						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
+						kit.PickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
 						m.tr("ui.tui.biz.mkt_lbl"), bz.MarketingLever*100,
 						m.tr("ui.tui.biz.reinv_lbl"), bz.ReinvestLever*100,
-						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
+						kit.PickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
 				}
 				if bz.OnboardingCostPerHire > 0 {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s: +%d",
 						m.tr("ui.tui.biz.hire_cost_lbl"), m.formatMoney(bz.OnboardingCostPerHire, bz.Currency),
-						m.tr("ui.tui.biz.max_step_lbl"), maxInt(bz.MaxHireStep, 1)))
+						m.tr("ui.tui.biz.max_step_lbl"), max(bz.MaxHireStep, 1)))
 				}
 				if bz.HasBoardSeat {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %.0f/100",
-						pickLang(ru, "VC Board Pressure", "Давление совета"), bz.BoardPressure))
+						kit.PickLang(ru, "VC Board Pressure", "Давление совета"), bz.BoardPressure))
 				}
 				if bz.LicenseText != "" {
-					cardBody = append(cardBody, fmt.Sprintf("%s: %s", pickLang(ru, "License", "Лицензия"), bz.LicenseText))
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s", kit.PickLang(ru, "License", "Лицензия"), bz.LicenseText))
 				}
 				if bz.FranchiseRoyaltyBps > 0 {
-					cardBody = append(cardBody, pickLang(ru, "7% Royalty · Brand Pricing Lock", "Роялти 7% · Фикс. цена сети"))
+					cardBody = append(cardBody, kit.PickLang(ru, "7% Royalty · Brand Pricing Lock", "Роялти 7% · Фикс. цена сети"))
 				}
 				if bz.FranchiseNetworkActive {
-					cardBody = append(cardBody, pickLang(ru,
+					cardBody = append(cardBody, kit.PickLang(ru,
 						fmt.Sprintf("Franchise Network: %d units", bz.FranchiseNetworkUnits),
 						fmt.Sprintf("Сеть франшиз: %d точ.", bz.FranchiseNetworkUnits)))
 				} else if bz.CanLaunchFranchise {
-					cardBody = append(cardBody, pickLang(ru, "[R] Launch Franchise Network", "[R] Запустить сеть франшиз"))
+					cardBody = append(cardBody, kit.PickLang(ru, "[R] Launch Franchise Network", "[R] Запустить сеть франшиз"))
 				}
 				if bz.UsingOwnCRE {
 					carryPct := 35
@@ -233,16 +234,16 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						carryPct = int(archSpec.OwnedCRECarryPct)
 					}
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s (%d%% CRE) · %s%s",
-						pickLang(ru, "Premises", "Помещение"), bz.PremisesName, carryPct,
+						kit.PickLang(ru, "Premises", "Помещение"), bz.PremisesName, carryPct,
 						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
 				} else if bz.MonthlyPremisesCost > 0 {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s%s",
-						pickLang(ru, "Premises", "Помещение"), pickLang(ru, "Market Lease", "Рыночная аренда"),
+						kit.PickLang(ru, "Premises", "Помещение"), kit.PickLang(ru, "Market Lease", "Рыночная аренда"),
 						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
 				}
 				if bz.IsHospitality {
 					cardBody = append(cardBody, fmt.Sprintf("%s · %s · %d/100 · %d★ · x%d",
-						bz.MenuTierText, bz.OriginCuisineISO3, int(bz.HygieneScore), bz.StarRating, maxInt(bz.VenueCount, 1)))
+						bz.MenuTierText, bz.OriginCuisineISO3, int(bz.HygieneScore), bz.StarRating, max(bz.VenueCount, 1)))
 				} else if bz.IsCasino {
 					line := m.trParams("ui.casino.compliance_short", map[string]kernel.ParamValue{
 						"Score": kernel.IntParam(int64(bz.CasinoCompliance)),
@@ -255,7 +256,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					cardBody = append(cardBody, fmt.Sprintf("x%d %s", bz.VenueCount, m.tr("ui.cmd.expand_venue_location")))
 				}
 				if bz.RivalReaction != "" {
-					cardBody = append(cardBody, fmt.Sprintf("! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText))
+					cardBody = append(cardBody, fmt.Sprintf("! %s: %s", kit.PickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText))
 				}
 				railSt := m.Theme.ScrollRail
 				titleSt := m.Theme.Value
@@ -283,11 +284,11 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				}
 				eligCofs := m.client().QueryEligibleCofounders(m.Lang, bz.BusinessID)
 				btns := []bizActBtn{
-					{label: pickLang(ru, "[K:Co-Founder]", "[K:Соосн.]"), key: "k", active: len(eligCofs) > 0 && bz.CofounderCount < sim.MaxActiveCofounders},
-					{label: pickLang(ru, "[U:Round]", "[U:Раунд]"), key: "u", active: bz.CanRaiseRound},
-					{label: pickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
-					{label: pickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
-					{label: pickLang(ru, "[Y:Sub]", "[Y:Фил.]"), key: "y", active: true},
+					{label: kit.PickLang(ru, "[K:Co-Founder]", "[K:Соосн.]"), key: "k", active: len(eligCofs) > 0 && bz.CofounderCount < sim.MaxActiveCofounders},
+					{label: kit.PickLang(ru, "[U:Round]", "[U:Раунд]"), key: "u", active: bz.CanRaiseRound},
+					{label: kit.PickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
+					{label: kit.PickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
+					{label: kit.PickLang(ru, "[Y:Sub]", "[Y:Фил.]"), key: "y", active: true},
 				}
 				if bz.IsHospitality {
 					btns = append(btns, bizActBtn{label: "[H:Ops]", key: "h", active: true})
@@ -351,11 +352,11 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	buildLaunchLines := func(innerW, innerH int) ([]string, []clickRegion, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.business.launch"), innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit, []int) {
 			archID := m.selectedBusinessArchetype()
 			archLabel := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.business.archetype."+archID, nil))
-			fmtLine := fmt.Sprintf("[A] %s: %s", pickLang(ru, "Format", "Формат"), archLabel)
+			fmtLine := fmt.Sprintf("[A] %s: %s", kit.PickLang(ru, "Format", "Формат"), archLabel)
 			var b []string
 			var hits []PaneHit
 			for _, wl := range WrapPlain(fmtLine, w) {
@@ -368,7 +369,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				})
 				b = append(b, m.Theme.Badge.Render(wl))
 			}
-			b = append(b, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), w, m.Theme.Muted)...)
+			b = append(b, WrapStyledLines(fmt.Sprintf("%s: %s", kit.PickLang(ru, "Minimum capital", "Мин. капитал"), seedText), w, m.Theme.Muted)...)
 			rowLines := make([]int, len(sectors))
 			for i, sec := range sectors {
 				prefix := "  "
@@ -377,22 +378,22 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					prefix = "> "
 				}
 				name := m.client().RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
-				risk := pickLang(ru, "Moderate risk", "Средний риск")
+				risk := kit.PickLang(ru, "Moderate risk", "Средний риск")
 				if sec.Volatility >= 0.055 {
-					risk = pickLang(ru, "High growth", "Высокий рост")
+					risk = kit.PickLang(ru, "High growth", "Высокий рост")
 				} else if sec.Volatility <= 0.035 {
-					risk = pickLang(ru, "Steady", "Стабильный")
+					risk = kit.PickLang(ru, "Steady", "Стабильный")
 				}
 				compatible := sim.ArchetypeSupportsSector(archID, sec.ID)
 				licMissing := archID == sim.BizArchetypePrivatePractice && compatible && m.activeActorLicenseForSector(sec.ID) == ""
 				lockTag := ""
 				switch {
 				case !compatible:
-					lockTag = pickLang(ru, " [N/A]", " [Н/Д]")
+					lockTag = kit.PickLang(ru, " [N/A]", " [Н/Д]")
 				case licMissing:
-					lockTag = pickLang(ru, " [License]", " [Лицензия]")
+					lockTag = kit.PickLang(ru, " [License]", " [Лицензия]")
 				case !canAffordSeed:
-					lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+					lockTag = kit.PickLang(ru, " [Need cash]", " [Нет средств]")
 				}
 				st := m.Theme.Value
 				if !compatible || licMissing || !canAffordSeed {
@@ -446,11 +447,11 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 
 	if compact {
-		topH := maxInt(panelH*52/100, 5)
-		botH := maxInt(panelH-topH, 5)
-		innerW := maxInt(width-4, 20)
-		oH := maxInt(topH-2, 3)
-		sH := maxInt(botH-2, 3)
+		topH := max(panelH*52/100, 5)
+		botH := max(panelH-topH, 5)
+		innerW := max(width-4, 20)
+		oH := max(topH-2, 3)
+		sH := max(botH-2, 3)
 		oLines, oRelHits, oMaxOff := buildOwnedLines(innerW, oH)
 		sLines, sRelHits, sMaxOff := buildLaunchLines(innerW, sH)
 		m.registerPaneHits(2, topY+3, oRelHits)
@@ -465,7 +466,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
-	innerH := maxInt(panelH-2, 4)
+	innerH := max(panelH-2, 4)
 	oLines, oRelHits, oMaxOff := buildOwnedLines(leftW-4, innerH)
 	sLines, sRelHits, sMaxOff := buildLaunchLines(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, oRelHits)
@@ -525,7 +526,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	}
 	var selPerson *sim.SocialContactRow
 	if len(allPeople) > 0 {
-		m.SocialCursor = clampInt(m.SocialCursor, 0, len(allPeople)-1)
+		m.SocialCursor = kit.ClampInt(m.SocialCursor, 0, len(allPeople)-1)
 		selPerson = &allPeople[m.SocialCursor]
 	}
 	canInteract := selPerson != nil && selPerson.Alive && !selPerson.IsPeer
@@ -548,9 +549,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	if !canInteract {
 		spendStyle = m.Theme.Locked
 	}
-	spendLabel := pickLang(ru, "[G: Spend Time]", "[G: Общаться]")
+	spendLabel := kit.PickLang(ru, "[G: Spend Time]", "[G: Общаться]")
 	if compact {
-		spendLabel = pickLang(ru, "[G:Time]", "[G:Общ]")
+		spendLabel = kit.PickLang(ru, "[G:Time]", "[G:Общ]")
 	}
 	btns := []socialBtn{
 		{spendLabel, "g", spendStyle, canInteract},
@@ -558,14 +559,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	if isAdult {
 		dv := soc.DatingProfile
 		datingStyle := m.Theme.Badge
-		datingLbl := pickLang(ru, "[D: Dating]", "[D: Знакомства]")
+		datingLbl := kit.PickLang(ru, "[D: Dating]", "[D: Знакомства]")
 		if compact {
-			datingLbl = pickLang(ru, "[D:Date]", "[D:Сайт]")
+			datingLbl = kit.PickLang(ru, "[D:Date]", "[D:Сайт]")
 		}
 		if dv.Active {
 			datingStyle = m.Theme.Positive
 			if !compact {
-				datingLbl = pickLang(ru, "[D: Dating ON]", "[D: Сайт ВКЛ]")
+				datingLbl = kit.PickLang(ru, "[D: Dating ON]", "[D: Сайт ВКЛ]")
 			}
 		} else if dv.PausedForExclusive || !dv.Eligible {
 			datingStyle = m.Theme.Warning
@@ -580,9 +581,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				actStyle = m.Theme.Badge
 			}
 		}
-		actLbl := pickLang(ru, "[A: Romance]", "[A: Роман]")
+		actLbl := kit.PickLang(ru, "[A: Romance]", "[A: Роман]")
 		if compact {
-			actLbl = pickLang(ru, "[A:Act]", "[A:Дейс]")
+			actLbl = kit.PickLang(ru, "[A:Act]", "[A:Дейс]")
 		}
 
 		canGift := selPerson != nil && selPerson.Alive && soc.CanAffordGift
@@ -590,24 +591,24 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canGift {
 			giftStyle = m.Theme.Locked
 		}
-		giftBtn := pickLang(ru, "[V: Gift]", "[V: Дар]")
+		giftBtn := kit.PickLang(ru, "[V: Gift]", "[V: Дар]")
 		if soc.GiftCostText != "" {
 			if compact {
 				giftBtn = fmt.Sprintf("[V:%s]", soc.GiftCostText)
 			} else {
-				giftBtn = fmt.Sprintf(pickLang(ru, "[V: Gift · %s]", "[V: Дар · %s]"), soc.GiftCostText)
+				giftBtn = fmt.Sprintf(kit.PickLang(ru, "[V: Gift · %s]", "[V: Дар · %s]"), soc.GiftCostText)
 			}
 		} else if compact {
-			giftBtn = pickLang(ru, "[V:Gift]", "[V:Дар]")
+			giftBtn = kit.PickLang(ru, "[V:Gift]", "[V:Дар]")
 		}
 
 		marryStyle := m.Theme.Badge
 		if !canMarry {
 			marryStyle = m.Theme.Locked
 		}
-		marryLbl := pickLang(ru, "[M: Marry]", "[M: Брак]")
+		marryLbl := kit.PickLang(ru, "[M: Marry]", "[M: Брак]")
 		if compact {
-			marryLbl = pickLang(ru, "[M:Marry]", "[M:Брак]")
+			marryLbl = kit.PickLang(ru, "[M:Marry]", "[M:Брак]")
 		}
 
 		canHaveChild := parentingAge
@@ -615,26 +616,26 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canHaveChild {
 			childStyle = m.Theme.Locked
 		}
-		childLbl := pickLang(ru, "[H: Child]", "[H: Ребёнок]")
+		childLbl := kit.PickLang(ru, "[H: Child]", "[H: Ребёнок]")
 		if compact {
-			childLbl = pickLang(ru, "[H:Kid]", "[H:Дети]")
+			childLbl = kit.PickLang(ru, "[H:Kid]", "[H:Дети]")
 		}
 
-		finLbl := pickLang(ru, "[U: Budget]", "[U: Бюджет]")
+		finLbl := kit.PickLang(ru, "[U: Budget]", "[U: Бюджет]")
 		if compact {
-			finLbl = pickLang(ru, "[U:Bud]", "[U:Бюд]")
+			finLbl = kit.PickLang(ru, "[U:Bud]", "[U:Бюд]")
 		}
-		estLbl := pickLang(ru, "[B: Wills]", "[B: Завещ.]")
+		estLbl := kit.PickLang(ru, "[B: Wills]", "[B: Завещ.]")
 		if compact {
-			estLbl = pickLang(ru, "[B:Will]", "[B:Зав]")
+			estLbl = kit.PickLang(ru, "[B:Will]", "[B:Зав]")
 		}
-		circLbl := pickLang(ru, "[O: Circles]", "[O: Круги]")
+		circLbl := kit.PickLang(ru, "[O: Circles]", "[O: Круги]")
 		if compact {
-			circLbl = pickLang(ru, "[O:Circ]", "[O:Круг]")
+			circLbl = kit.PickLang(ru, "[O:Circ]", "[O:Круг]")
 		}
-		pinLbl := pickLang(ru, "[N: Pin]", "[N: Пин]")
+		pinLbl := kit.PickLang(ru, "[N: Pin]", "[N: Пин]")
 		if compact {
-			pinLbl = pickLang(ru, "[N:Pin]", "[N:Пин]")
+			pinLbl = kit.PickLang(ru, "[N:Pin]", "[N:Пин]")
 		}
 		canPin := selPerson != nil && selPerson.Alive && !selPerson.IsPeer
 		pinStyle := m.Theme.Badge
@@ -659,9 +660,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			btns = append(btns, socialBtn{eldLbl, "f", m.Theme.Badge, true})
 		}
 		if len(soc.ActiveDisputes) > 0 {
-			dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
+			dispLbl := kit.PickLang(ru, "[R: Dispute]", "[R: Спор]")
 			if compact {
-				dispLbl = pickLang(ru, "[R:Disp]", "[R:Спор]")
+				dispLbl = kit.PickLang(ru, "[R:Disp]", "[R:Спор]")
 			}
 			btns = append(btns, socialBtn{dispLbl, "r", m.Theme.Warning, true})
 		}
@@ -672,14 +673,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			socialBtn{childLbl, "h", childStyle, canHaveChild},
 		)
 	}
-	peersLbl := pickLang(ru, "[T: Peers]", "[T: Ровесники]")
+	peersLbl := kit.PickLang(ru, "[T: Peers]", "[T: Ровесники]")
 	if m.SocialShowPeers {
-		peersLbl = pickLang(ru, "[T: Detail]", "[T: Детали]")
+		peersLbl = kit.PickLang(ru, "[T: Detail]", "[T: Детали]")
 	}
 	if compact {
-		peersLbl = pickLang(ru, "[T:Peers]", "[T:Ров]")
+		peersLbl = kit.PickLang(ru, "[T:Peers]", "[T:Ров]")
 		if m.SocialShowPeers {
-			peersLbl = pickLang(ru, "[T:Det]", "[T:Дет]")
+			peersLbl = kit.PickLang(ru, "[T:Det]", "[T:Дет]")
 		}
 	}
 	btns = append(btns, socialBtn{peersLbl, "t", m.Theme.Badge, true})
@@ -690,7 +691,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canSwitch {
 			swStyle = m.Theme.Locked
 		}
-		swLbl := pickLang(ru, "[Alt+W: Switch]", "[Alt+W: Перекл.]")
+		swLbl := kit.PickLang(ru, "[Alt+W: Switch]", "[Alt+W: Перекл.]")
 		if compact {
 			swLbl = "[Alt+W]"
 		}
@@ -716,7 +717,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		bw := ansi.StringWidth(btn.txt)
 		if ax < width && btn.enabled {
 			k := btn.key
-			x2 := minInt(ax+bw-1, width-1)
+			x2 := min(ax+bw-1, width-1)
 			m.addHit(ax, topY, x2, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
 		}
 		barParts = append(barParts, btn.style.Render(btn.txt))
@@ -724,7 +725,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	}
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
-	panelH := maxInt(bodyHeight-1, 8)
+	panelH := max(bodyHeight-1, 8)
 	totalContacts := len(visContacts)
 	totalLiving := totalContacts + len(visPeers)
 	langTag := 0
@@ -743,19 +744,19 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		bucket     int
 	}
 	renderContactPane := func(paneW, paneH int) (string, []clickRegion, int) {
-		contentW := maxInt(paneW-2, 18)
-		leafW := maxInt(contentW-8, 12)
+		contentW := max(paneW-2, 18)
+		leafW := max(contentW-8, 12)
 		var paneLines []string
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
 
 		ftTop := m.client().QueryFamilyTree(m.Lang)
 		ftLine := fmt.Sprintf("%s [Y]: %s %d · %d %s",
-			pickLang(ru, "Family Tree", "Семейное древо"),
-			pickLang(ru, "Gen", "Пок."), ftTop.DynastyGeneration,
-			ftTop.LivingCount, pickLang(ru, "living", "живых"))
+			kit.PickLang(ru, "Family Tree", "Семейное древо"),
+			kit.PickLang(ru, "Gen", "Пок."), ftTop.DynastyGeneration,
+			ftTop.LivingCount, kit.PickLang(ru, "living", "живых"))
 		if ftTop.HeirloomCount > 0 {
-			ftLine += fmt.Sprintf(" · %s: %d", pickLang(ru, "Heirlooms", "Реликвий"), ftTop.HeirloomCount)
+			ftLine += fmt.Sprintf(" · %s: %d", kit.PickLang(ru, "Heirlooms", "Реликвий"), ftTop.HeirloomCount)
 		}
 		yFT := len(paneLines)
 		paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(ftLine, contentW, m.Theme.ASCII)))
@@ -767,14 +768,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if isAdult {
 			dv := soc.DatingProfile
 			dSt := m.Theme.Muted
-			dSummary := pickLang(ru, "Dating: Off [D: Setup]", "Знакомства: Выкл [D: Настроить]")
+			dSummary := kit.PickLang(ru, "Dating: Off [D: Setup]", "Знакомства: Выкл [D: Настроить]")
 			if dv.Active {
 				dSt = m.Theme.Positive
-				dSummary = fmt.Sprintf(pickLang(ru, "Dating: ON (%s · %d/%d) [D]", "Знакомства: ВКЛ (%s · %d/%d) [D]"),
-					dv.PlatformText, dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, sim.MaxDatingQueue))
+				dSummary = fmt.Sprintf(kit.PickLang(ru, "Dating: ON (%s · %d/%d) [D]", "Знакомства: ВКЛ (%s · %d/%d) [D]"),
+					dv.PlatformText, dv.ActiveMatchCount, max(dv.MaxMatchCount, sim.MaxDatingQueue))
 			} else if dv.PausedForExclusive {
 				dSt = m.Theme.Warning
-				dSummary = pickLang(ru, "Dating: Paused (Exclusive) [D]", "Знакомства: Пауза (в паре) [D]")
+				dSummary = kit.PickLang(ru, "Dating: Paused (Exclusive) [D]", "Знакомства: Пауза (в паре) [D]")
 			}
 			y0 := len(paneLines)
 			paneLines = append(paneLines, dSt.Render(TruncateTail(dSummary, contentW, m.Theme.ASCII)))
@@ -787,7 +788,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if finModeTxt == "" {
 				finModeTxt = m.tr("modern.finance_mode.separate")
 			}
-			finLine := fmt.Sprintf("%s: %s [U]", pickLang(ru, "Finances", "Бюджет"), finModeTxt)
+			finLine := fmt.Sprintf("%s: %s [U]", kit.PickLang(ru, "Finances", "Бюджет"), finModeTxt)
 			yFin := len(paneLines)
 			paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(finLine, contentW, m.Theme.ASCII)))
 			hits = append(hits, PaneHit{
@@ -799,9 +800,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if contraTxt == "" {
 				contraTxt = m.tr("modern.contraception.none")
 			}
-			contraLine := fmt.Sprintf("%s: %s [K]", pickLang(ru, "Contraception", "Контрацепция"), contraTxt)
+			contraLine := fmt.Sprintf("%s: %s [K]", kit.PickLang(ru, "Contraception", "Контрацепция"), contraTxt)
 			if soc.ActorPregnancyMonths > 0 {
-				contraLine += fmt.Sprintf(" · %s", fmt.Sprintf(pickLang(ru, "Expecting (%dm)", "Ожидание (%dм)"), soc.ActorPregnancyMonths))
+				contraLine += fmt.Sprintf(" · %s", fmt.Sprintf(kit.PickLang(ru, "Expecting (%dm)", "Ожидание (%dм)"), soc.ActorPregnancyMonths))
 			}
 			yContra := len(paneLines)
 			paneLines = append(paneLines, m.Theme.Muted.Render(TruncateTail(contraLine, contentW, m.Theme.ASCII)))
@@ -811,7 +812,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			})
 
 			fpOv := m.client().QueryFamilyPlanOverview(m.Lang)
-			fpLine := fmt.Sprintf("%s [H]: %s", pickLang(ru, "Family Plan", "План семьи"), fpOv.StatusSummaryText)
+			fpLine := fmt.Sprintf("%s [H]: %s", kit.PickLang(ru, "Family Plan", "План семьи"), fpOv.StatusSummaryText)
 			fpSt := m.Theme.Badge
 			if fpOv.IsPregnant || fpOv.OnParentalLeave {
 				fpSt = m.Theme.Positive
@@ -828,7 +829,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if estOv.TermLifeActive {
 				estVal = fmt.Sprintf("%s · %s", estOv.WillPresetLabel, m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency))
 			}
-			estLine := fmt.Sprintf("%s [B]: %s", pickLang(ru, "Estate & Wills", "Завещание"), estVal)
+			estLine := fmt.Sprintf("%s [B]: %s", kit.PickLang(ru, "Estate & Wills", "Завещание"), estVal)
 			estSt := m.Theme.Muted
 			if estOv.TermLifeActive || estOv.WillPreset != sim.WillPresetIntestate {
 				estSt = m.Theme.Badge
@@ -846,7 +847,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				hubLbl = m.tr("modern.city_hub.tier3")
 			}
 			circLine := fmt.Sprintf("%s: %d %s · VIP %d/3 · %s [O]",
-				pickLang(ru, "Circles", "Круги"), circTotalBW, pickLang(ru, "Load", "нагр."), soc.VIPPinCount, hubLbl)
+				kit.PickLang(ru, "Circles", "Круги"), circTotalBW, kit.PickLang(ru, "Load", "нагр."), soc.VIPPinCount, hubLbl)
 			yCirc := len(paneLines)
 			paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(circLine, contentW, m.Theme.ASCII)))
 			hits = append(hits, PaneHit{
@@ -856,7 +857,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 			if len(soc.ActiveDisputes) > 0 {
 				dTopic := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
-				dispLine := fmt.Sprintf(pickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
+				dispLine := fmt.Sprintf(kit.PickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
 				yDisp := len(paneLines)
 				paneLines = append(paneLines, m.Theme.Warning.Render(TruncateTail(dispLine, contentW, m.Theme.ASCII)))
 				hits = append(hits, PaneHit{
@@ -873,12 +874,12 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		fzW := ansi.StringWidth(fltLbl)
 		szW := ansi.StringWidth(srtLbl)
 		hits = append(hits, PaneHit{
-			LineIdx: ctrlY, X1: 0, X2: minInt(fzW-1, paneW-1),
+			LineIdx: ctrlY, X1: 0, X2: min(fzW-1, paneW-1),
 			Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey("z"); return cmd },
 		})
 		if fzW+2 < paneW {
 			hits = append(hits, PaneHit{
-				LineIdx: ctrlY, X1: fzW + 2, X2: minInt(fzW+2+szW-1, paneW-1),
+				LineIdx: ctrlY, X1: fzW + 2, X2: min(fzW+2+szW-1, paneW-1),
 				Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey("s"); return cmd },
 			})
 		}
@@ -887,7 +888,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			paneLines = append(paneLines, m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.social.contacts"), contentW, m.Theme.ASCII)))
 			emptyMsg := m.tr("ui.social.empty")
 			if len(soc.Contacts) > 0 || len(soc.Memorial) > 0 {
-				emptyMsg = pickLang(ru, "No contacts match the active filter [Z].", "Нет контактов по выбранному фильтру [Z].")
+				emptyMsg = kit.PickLang(ru, "No contacts match the active filter [Z].", "Нет контактов по выбранному фильтру [Z].")
 			}
 			paneLines = append(paneLines, WrapStyledLines(emptyMsg, contentW, m.Theme.Muted)...)
 		} else {
@@ -923,24 +924,24 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					ldrTag += " [LDR]"
 				}
 				if c.HasPrenup {
-					ldrTag += pickLang(ru, " [Prenup]", " [БД]")
+					ldrTag += kit.PickLang(ru, " [Prenup]", " [БД]")
 				}
 				if c.InCounseling {
-					ldrTag += pickLang(ru, " [Counseling]", " [Терапия]")
+					ldrTag += kit.PickLang(ru, " [Counseling]", " [Терапия]")
 				}
 				if c.HasActiveDispute {
-					ldrTag += pickLang(ru, " [DISPUTE]", " [СПОР]")
+					ldrTag += kit.PickLang(ru, " [DISPUTE]", " [СПОР]")
 				}
 				if c.AlimonyActive {
-					ldrTag += pickLang(ru, " [Alimony]", " [Алименты]")
+					ldrTag += kit.PickLang(ru, " [Alimony]", " [Алименты]")
 				}
 				if c.IsSecretAffair {
-					ldrTag += pickLang(ru, " [SECRET]", " [ТАЙНО]")
+					ldrTag += kit.PickLang(ru, " [SECRET]", " [ТАЙНО]")
 				} else if c.RelMode != "" && c.RelMode != sim.RelModeMonogamous && c.RelModeText != "" {
 					ldrTag += " [" + c.RelModeText + "]"
 				}
 				if c.IsPregnant {
-					ldrTag += fmt.Sprintf(pickLang(ru, " [Expecting %dm]", " [Берем. %dм]"), c.PregnancyMonthsLeft)
+					ldrTag += fmt.Sprintf(kit.PickLang(ru, " [Expecting %dm]", " [Берем. %dм]"), c.PregnancyMonthsLeft)
 				}
 				pinGlyph := ""
 				switch c.PinLevel {
@@ -964,14 +965,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					ldrTag += " [" + c.ReachTierText + "]"
 				}
 				if c.FavorBalance != 0 {
-					ldrTag += fmt.Sprintf(" [%s %+.1f]", pickLang(ru, "Favor", "Усл."), c.FavorBalance)
+					ldrTag += fmt.Sprintf(" [%s %+.1f]", kit.PickLang(ru, "Favor", "Усл."), c.FavorBalance)
 				}
 				if c.RivalryScore > 0 {
-					ldrTag += fmt.Sprintf(" [%s %.0f]", pickLang(ru, "Rival", "Соп."), c.RivalryScore)
+					ldrTag += fmt.Sprintf(" [%s %.0f]", kit.PickLang(ru, "Rival", "Соп."), c.RivalryScore)
 				}
-				trustPart := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Trust", "Дов."), c.Strength)
+				trustPart := fmt.Sprintf("%s %.0f%%", kit.PickLang(ru, "Trust", "Дов."), c.Strength)
 				if c.Romance > 0 || c.Category == sim.ContactCatPartnerDating {
-					trustPart += fmt.Sprintf(" · %s %.0f%%", pickLang(ru, "Rom", "Ром"), c.Romance)
+					trustPart += fmt.Sprintf(" · %s %.0f%%", kit.PickLang(ru, "Rom", "Ром"), c.Romance)
 				}
 				rowRaw := fmt.Sprintf("%s%s%s · %s%s · %s",
 					prefix, pinGlyph, c.Name, roleLabel, ldrTag, trustPart)
@@ -987,9 +988,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if c.CityName != "" {
 					subParts = append(subParts, c.CityName)
 				}
-				subParts = append(subParts, fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), c.AgeYears))
+				subParts = append(subParts, fmt.Sprintf("%s %d", kit.PickLang(ru, "Age", "Возраст"), c.AgeYears))
 				if c.OccupationText != "" {
-					subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Job", "Работа"), c.OccupationText))
+					subParts = append(subParts, fmt.Sprintf("%s: %s", kit.PickLang(ru, "Job", "Работа"), c.OccupationText))
 				}
 				if c.TypologyFogTier >= 2 && c.TypologyBadge != "" {
 					bTxt := c.TypologyBadge
@@ -1008,17 +1009,17 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						if m.Theme.ASCII {
 							pmSym = "+/-"
 						}
-						subParts = append(subParts, fmt.Sprintf("%s %.0f%s%.0f", pickLang(ru, "Compat", "Совм."), c.Compatibility, pmSym, c.CompatUncertainty))
+						subParts = append(subParts, fmt.Sprintf("%s %.0f%s%.0f", kit.PickLang(ru, "Compat", "Совм."), c.Compatibility, pmSym, c.CompatUncertainty))
 					} else {
-						subParts = append(subParts, fmt.Sprintf("%s %.0f%%", pickLang(ru, "Compat", "Совм."), c.Compatibility))
+						subParts = append(subParts, fmt.Sprintf("%s %.0f%%", kit.PickLang(ru, "Compat", "Совм."), c.Compatibility))
 					}
 				}
 				finStr := c.FinancesText
 				if finStr == "" {
 					finStr = m.formatMoney(c.NetWorthUSD, kernel.ReserveCurrency)
 				}
-				subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Finances", "Финансы"), finStr))
-				subIndentW := maxInt(leafW-2, 10)
+				subParts = append(subParts, fmt.Sprintf("%s: %s", kit.PickLang(ru, "Finances", "Финансы"), finStr))
+				subIndentW := max(leafW-2, 10)
 				curClause := ""
 				flushClause := func(s string) {
 					for _, sl := range WrapPlain(s, subIndentW) {
@@ -1103,7 +1104,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					}
 					rowRaw := fmt.Sprintf("%s%s%s · %s · %s %d %s%s",
 						prefix, mark, mem.Name, mem.RelationText,
-						pickLang(ru, "Age", "Возраст"), mem.AgeYears,
+						kit.PickLang(ru, "Age", "Возраст"), mem.AgeYears,
 						deceasedTag, deathMeta)
 					hdrLines := WrapPlain(rowRaw, leafW)
 					var styledItem []string
@@ -1141,7 +1142,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if found < 0 {
 					continue
 				}
-				endY := minInt(found+ent.lineCount-1, len(paneLines)-1)
+				endY := min(found+ent.lineCount-1, len(paneLines)-1)
 				idx := ent.unifiedIdx
 				for ly := found; ly <= endY; ly++ {
 					hits = append(hits, PaneHit{
@@ -1163,7 +1164,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if selStartY < off {
 				off = selStartY
 			} else if selEndY >= off+paneH {
-				off = maxInt(selEndY-paneH+1, 0)
+				off = max(selEndY-paneH+1, 0)
 			}
 		}
 		rendered, relHits, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
@@ -1180,30 +1181,30 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	}
 
 	renderDetailPane := func(paneW, paneH int) (string, string, []clickRegion, int, string) {
-		toggleBtn := pickLang(ru, "[T: Peers]", "[T: Ровесники]")
-		titleTxt := pickLang(ru, "Contact Detail", "Карточка контакта")
+		toggleBtn := kit.PickLang(ru, "[T: Peers]", "[T: Ровесники]")
+		titleTxt := kit.PickLang(ru, "Contact Detail", "Карточка контакта")
 		titleLine := joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(titleTxt, maxInt(paneW-ansi.StringWidth(toggleBtn)-2, 12), m.Theme.ASCII)),
+			m.Theme.PanelTitle.Render(TruncateTail(titleTxt, max(paneW-ansi.StringWidth(toggleBtn)-2, 12), m.Theme.ASCII)),
 			m.Theme.Badge.Render(toggleBtn),
 			paneW,
 			m.Theme.ASCII,
 		)
-		bodyH := maxInt(paneH-1, 2)
-		contentW := maxInt(paneW-2, 16)
+		bodyH := max(paneH-1, 2)
+		contentW := max(paneW-2, 16)
 		var lines []string
 		var hits []PaneHit
 
 		if selPerson == nil {
-			lines = append(lines, WrapStyledLines(pickLang(ru, "Select a contact to inspect relationship details.", "Выберите контакт для просмотра деталей."), contentW, m.Theme.Muted)...)
+			lines = append(lines, WrapStyledLines(kit.PickLang(ru, "Select a contact to inspect relationship details.", "Выберите контакт для просмотра деталей."), contentW, m.Theme.Muted)...)
 		} else if !selPerson.Alive {
 			p := *selPerson
 			memSym := "† "
 			if m.Theme.ASCII {
 				memSym = "[+] "
 			}
-			deceasedTag := pickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
+			deceasedTag := kit.PickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
 			lines = append(lines, m.Theme.Negative.Render(TruncateTail(memSym+p.Name, contentW, m.Theme.ASCII)))
-			subLine := fmt.Sprintf("%s · %s %d (%s)", p.RelationText, pickLang(ru, "Age", "Возраст"), p.AgeYears, deceasedTag)
+			subLine := fmt.Sprintf("%s · %s %d (%s)", p.RelationText, kit.PickLang(ru, "Age", "Возраст"), p.AgeYears, deceasedTag)
 			if p.DeathYear > 0 {
 				subLine += fmt.Sprintf(" · %d", p.DeathYear)
 			}
@@ -1217,9 +1218,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if p.DeathYear > 0 {
 					causeVal += fmt.Sprintf(" (%d)", p.DeathYear)
 				}
-				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Cause of Death", "Причина смерти"), causeVal))
+				memBody = append(memBody, fmt.Sprintf("%s: %s", kit.PickLang(ru, "Cause of Death", "Причина смерти"), causeVal))
 			} else if p.DeathYear > 0 {
-				memBody = append(memBody, fmt.Sprintf("%s: %d", pickLang(ru, "Died", "Год смерти"), p.DeathYear))
+				memBody = append(memBody, fmt.Sprintf("%s: %d", kit.PickLang(ru, "Died", "Год смерти"), p.DeathYear))
 			}
 			var originParts []string
 			if p.CityName != "" {
@@ -1229,23 +1230,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				originParts = append(originParts, p.Nationality)
 			}
 			if p.OriginText != "" {
-				originParts = append(originParts, pickLang(ru, "Via: ", "Через: ")+p.OriginText)
+				originParts = append(originParts, kit.PickLang(ru, "Via: ", "Через: ")+p.OriginText)
 			}
 			if len(originParts) > 0 {
 				memBody = append(memBody, strings.Join(originParts, " · "))
 			}
 			if p.OccupationText != "" {
-				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Vocation", "Деятельность"), p.OccupationText))
+				memBody = append(memBody, fmt.Sprintf("%s: %s", kit.PickLang(ru, "Vocation", "Деятельность"), p.OccupationText))
 			}
 			memBody = append(memBody, fmt.Sprintf("%s %d · %s: %d",
-				pickLang(ru, "Dynasty Gen", "Поколение"), ftMem.DynastyGeneration,
-				pickLang(ru, "Heirlooms", "Реликвии"), ftMem.HeirloomCount))
+				kit.PickLang(ru, "Dynasty Gen", "Поколение"), ftMem.DynastyGeneration,
+				kit.PickLang(ru, "Heirlooms", "Реликвии"), ftMem.HeirloomCount))
 			if p.NetWorthUSD != 0 {
-				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Estate Record", "Состояние"), m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)))
+				memBody = append(memBody, fmt.Sprintf("%s: %s", kit.PickLang(ru, "Estate Record", "Состояние"), m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)))
 			}
 			lines = append(lines, m.Theme.RuleLine(contentW))
 			lines = append(lines, RenderRailCard(
-				pickLang(ru, "Memorial Dossier", "Памятное досье"),
+				kit.PickLang(ru, "Memorial Dossier", "Памятное досье"),
 				memBody,
 				contentW,
 				m.Theme.RailAccent,
@@ -1253,7 +1254,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				m.Theme.ASCII,
 			)...)
 			lines = append(lines, "")
-			lines = append(lines, WrapStyledLines(pickLang(ru, "Honored in dynasty memory.", "В памяти семьи и династии."), contentW, m.Theme.Muted)...)
+			lines = append(lines, WrapStyledLines(kit.PickLang(ru, "Honored in dynasty memory.", "В памяти семьи и династии."), contentW, m.Theme.Muted)...)
 		} else {
 			p := *selPerson
 			showCourtship := p.Category != sim.ContactCatFamily && (p.Category == sim.ContactCatPartnerDating || p.IsRomanticEligible || p.OriginText != "")
@@ -1261,7 +1262,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if p.StageText != "" && (p.Category == sim.ContactCatPartnerDating || (showCourtship && p.Stage != sim.StageAcquaintance)) {
 				roleStr += " · " + p.StageText
 				if p.MonthsInStage > 0 {
-					roleStr += fmt.Sprintf(" (%d%s)", p.MonthsInStage, pickLang(ru, "m", "м"))
+					roleStr += fmt.Sprintf(" (%d%s)", p.MonthsInStage, kit.PickLang(ru, "m", "м"))
 				}
 			}
 			if p.IsLDR {
@@ -1277,17 +1278,17 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 
 			meta := []string{
-				fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears),
+				fmt.Sprintf("%s %d", kit.PickLang(ru, "Age", "Возраст"), p.AgeYears),
 				p.CityName,
 			}
 			if p.Nationality != "" {
 				meta = append(meta, p.Nationality)
 			}
 			if p.OriginText != "" {
-				meta = append(meta, pickLang(ru, "Via: ", "Через: ")+p.OriginText)
+				meta = append(meta, kit.PickLang(ru, "Via: ", "Через: ")+p.OriginText)
 			}
 			if p.CoParentName != "" {
-				meta = append(meta, pickLang(ru, "Co-parent: ", "Второй родит.: ")+p.CoParentName)
+				meta = append(meta, kit.PickLang(ru, "Co-parent: ", "Второй родит.: ")+p.CoParentName)
 			}
 			if p.GenderText != "" {
 				meta = append(meta, p.GenderText)
@@ -1300,7 +1301,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				lines = append(lines, m.Theme.Muted.Render(wl))
 			}
 			if len(p.TraitsText) > 0 {
-				tTxt := pickLang(ru, "Traits: ", "Черты: ") + strings.Join(p.TraitsText, ", ")
+				tTxt := kit.PickLang(ru, "Traits: ", "Черты: ") + strings.Join(p.TraitsText, ", ")
 				for _, wl := range WrapPlain(tTxt, contentW) {
 					lines = append(lines, m.Theme.Muted.Render(wl))
 				}
@@ -1318,9 +1319,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 			}
 			if p.HostLawChip != "" {
-				lawPrefix := pickLang(ru, "Host Law: ", "Закон: ") + p.HostLawChip
+				lawPrefix := kit.PickLang(ru, "Host Law: ", "Закон: ") + p.HostLawChip
 				if p.DiscreetActive {
-					lawPrefix += pickLang(ru, " [Discreet]", " [Приватно]")
+					lawPrefix += kit.PickLang(ru, " [Discreet]", " [Приватно]")
 				}
 				for _, wl := range WrapPlain(lawPrefix, contentW) {
 					lines = append(lines, m.Theme.Badge.Render(wl))
@@ -1328,7 +1329,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 
 			lines = append(lines, m.Theme.RuleLine(contentW))
-			barW := clampInt(contentW-22, 8, 22)
+			barW := kit.ClampInt(contentW-22, 8, 22)
 			trustTone := "badge"
 			if p.Strength >= 60 {
 				trustTone = "positive"
@@ -1337,21 +1338,21 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 			trustBar := RenderMeter(p.Strength/100.0, barW, m.Theme, trustTone)
 			lines = append(lines, ClampLine(joinLeftRightOpt(
-				m.Theme.Value.Render(pickLang(ru, "Trust", "Доверие")),
+				m.Theme.Value.Render(kit.PickLang(ru, "Trust", "Доверие")),
 				trustBar+m.Theme.Value.Render(fmt.Sprintf(" %.0f%%", p.Strength)),
 				contentW, m.Theme.ASCII), contentW))
 
 			if p.Romance > 0 || p.Category == sim.ContactCatPartnerDating {
 				romBar := RenderMeter(p.Romance/100.0, barW, m.Theme, "positive")
 				lines = append(lines, ClampLine(joinLeftRightOpt(
-					m.Theme.Value.Render(pickLang(ru, "Romance", "Романтика")),
+					m.Theme.Value.Render(kit.PickLang(ru, "Romance", "Романтика")),
 					romBar+m.Theme.Positive.Render(fmt.Sprintf(" %.0f%%", p.Romance)),
 					contentW, m.Theme.ASCII), contentW))
 			}
 			if p.Strain > 0 {
 				strainBar := RenderMeter(p.Strain/100.0, barW, m.Theme, "warning")
 				lines = append(lines, ClampLine(joinLeftRightOpt(
-					m.Theme.Warning.Render(pickLang(ru, "Strain", "Напряж.")),
+					m.Theme.Warning.Render(kit.PickLang(ru, "Strain", "Напряж.")),
 					strainBar+m.Theme.Warning.Render(fmt.Sprintf(" %.0f%%", p.Strain)),
 					contentW, m.Theme.ASCII), contentW))
 			}
@@ -1370,39 +1371,39 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					compVal += " (" + p.CompatTierText + ")"
 				}
 				lines = append(lines, ClampLine(joinLeftRightOpt(
-					m.Theme.SectionHeader.Render(pickLang(ru, "Compatibility", "Совместимость")),
+					m.Theme.SectionHeader.Render(kit.PickLang(ru, "Compatibility", "Совместимость")),
 					m.Theme.Badge.Render(compVal),
 					contentW, m.Theme.ASCII), contentW))
 
 				var flags []string
 				if p.StatedIntentText != "" {
-					flags = append(flags, pickLang(ru, "Intent: ", "Цель: ")+p.StatedIntentText)
+					flags = append(flags, kit.PickLang(ru, "Intent: ", "Цель: ")+p.StatedIntentText)
 				}
 				if p.VerifiedVideo {
-					flags = append(flags, pickLang(ru, "[Video OK]", "[Видео OK]"))
+					flags = append(flags, kit.PickLang(ru, "[Video OK]", "[Видео OK]"))
 				}
 				if p.ValuesChecked {
-					flags = append(flags, pickLang(ru, "[Values OK]", "[Ценности OK]"))
+					flags = append(flags, kit.PickLang(ru, "[Values OK]", "[Ценности OK]"))
 				}
 				if p.HasPrenup {
-					flags = append(flags, pickLang(ru, "[Prenup 25% cap]", "[Брачный дог. 25%]"))
+					flags = append(flags, kit.PickLang(ru, "[Prenup 25% cap]", "[Брачный дог. 25%]"))
 				}
 				if p.InCounseling {
-					flags = append(flags, pickLang(ru, "[Counseling 3m]", "[Терапия 3м]"))
+					flags = append(flags, kit.PickLang(ru, "[Counseling 3m]", "[Терапия 3м]"))
 				}
 				if p.LDRTravelActive {
-					flags = append(flags, pickLang(ru, "[LDR Visits]", "[Поездки LDR]"))
+					flags = append(flags, kit.PickLang(ru, "[LDR Visits]", "[Поездки LDR]"))
 				}
 				if p.AlimonyActive {
-					flags = append(flags, pickLang(ru, "[Alimony]", "[Алименты]"))
+					flags = append(flags, kit.PickLang(ru, "[Alimony]", "[Алименты]"))
 				}
 				if p.IsSecretAffair {
-					flags = append(flags, pickLang(ru, "[Secret Affair]", "[Тайный роман]"))
+					flags = append(flags, kit.PickLang(ru, "[Secret Affair]", "[Тайный роман]"))
 				} else if p.RelMode != "" && p.RelMode != sim.RelModeMonogamous && p.RelModeText != "" {
 					flags = append(flags, "["+p.RelModeText+"]")
 				}
 				if p.IsPregnant {
-					flags = append(flags, fmt.Sprintf(pickLang(ru, "[Expecting %dm]", "[Берем. %dм]"), p.PregnancyMonthsLeft))
+					flags = append(flags, fmt.Sprintf(kit.PickLang(ru, "[Expecting %dm]", "[Берем. %dм]"), p.PregnancyMonthsLeft))
 				}
 				if len(flags) > 0 {
 					for _, wl := range WrapPlain(strings.Join(flags, " · "), contentW) {
@@ -1410,7 +1411,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					}
 				}
 				if p.HasActiveDispute {
-					dispNotice := fmt.Sprintf(pickLang(ru, "Dispute (Lv.%d): %s — press [R]", "Конфликт (Ур.%d): %s — [R]"), p.DisputeSeverity, p.DisputeTopicText)
+					dispNotice := fmt.Sprintf(kit.PickLang(ru, "Dispute (Lv.%d): %s — press [R]", "Конфликт (Ур.%d): %s — [R]"), p.DisputeSeverity, p.DisputeTopicText)
 					for _, wl := range WrapPlain(dispNotice, contentW) {
 						lines = append(lines, m.Theme.Warning.Render(wl))
 					}
@@ -1423,7 +1424,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						dSt = m.Theme.Warning
 					}
 					lines = append(lines, ClampLine(joinLeftRightOpt(
-						m.Theme.Muted.Render(TruncateTail("  "+cf.Label, maxInt(contentW-ansi.StringWidth(cf.DeltaText)-2, 10), m.Theme.ASCII)),
+						m.Theme.Muted.Render(TruncateTail("  "+cf.Label, max(contentW-ansi.StringWidth(cf.DeltaText)-2, 10), m.Theme.ASCII)),
 						dSt.Render(cf.DeltaText),
 						contentW, m.Theme.ASCII), contentW))
 				}
@@ -1431,7 +1432,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 			if len(p.AvailableActions) > 0 {
 				lines = append(lines, m.Theme.RuleLine(contentW))
-				lines = append(lines, m.Theme.SectionHeader.Render(pickLang(ru, "Actions (Click / [A]/[X])", "Действия (Клик / [A]/[X])")))
+				lines = append(lines, m.Theme.SectionHeader.Render(kit.PickLang(ru, "Actions (Click / [A]/[X])", "Действия (Клик / [A]/[X])")))
 				for _, act := range p.AvailableActions {
 					aCopy := act
 					btnSt := m.Theme.Locked
@@ -1444,7 +1445,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						}
 					}
 					right := aCopy.BadgeText
-					leftTxt := TruncateTail(mark+aCopy.Title, maxInt(contentW-ansi.StringWidth(right)-2, 12), m.Theme.ASCII)
+					leftTxt := TruncateTail(mark+aCopy.Title, max(contentW-ansi.StringWidth(right)-2, 12), m.Theme.ASCII)
 					rowStr := ClampLine(joinLeftRightOpt(btnSt.Render(leftTxt), m.Theme.Muted.Render(right), contentW, m.Theme.ASCII), contentW)
 					y := len(lines)
 					lines = append(lines, rowStr)
@@ -1457,7 +1458,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 			} else if p.IsPeer {
 				lines = append(lines, m.Theme.RuleLine(contentW))
-				lines = append(lines, WrapStyledLines(pickLang(ru, "Cohort benchmark peer. Press [T] for peer list or [Alt+W] in Sandbox to switch.", "Ровесник для сравнения. Нажмите [T] для списка или [Alt+W] в Песочнице."), contentW, m.Theme.Muted)...)
+				lines = append(lines, WrapStyledLines(kit.PickLang(ru, "Cohort benchmark peer. Press [T] for peer list or [Alt+W] in Sandbox to switch.", "Ровесник для сравнения. Нажмите [T] для списка или [Alt+W] в Песочнице."), contentW, m.Theme.Muted)...)
 			}
 		}
 
@@ -1479,21 +1480,21 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	}
 
 	renderPeerPane := func(paneW, paneH int) (string, string, []clickRegion, int, string) {
-		toggleBtn := pickLang(ru, "[T: Detail]", "[T: Детали]")
+		toggleBtn := kit.PickLang(ru, "[T: Detail]", "[T: Детали]")
 		titleLine := joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.social.peers"), maxInt(paneW-ansi.StringWidth(toggleBtn)-2, 12), m.Theme.ASCII)),
+			m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.social.peers"), max(paneW-ansi.StringWidth(toggleBtn)-2, 12), m.Theme.ASCII)),
 			m.Theme.Badge.Render(toggleBtn),
 			paneW,
 			m.Theme.ASCII,
 		)
-		bodyH := maxInt(paneH-1, 2)
-		contentW := maxInt(paneW-2, 16)
+		bodyH := max(paneH-1, 2)
+		contentW := max(paneW-2, 16)
 		var lines []string
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
 
 		if len(visPeers) == 0 {
-			lines = append(lines, WrapStyledLines(pickLang(ru, "No cohort peers found.", "Ровесники пока не найдены."), contentW, m.Theme.Muted)...)
+			lines = append(lines, WrapStyledLines(kit.PickLang(ru, "No cohort peers found.", "Ровесники пока не найдены."), contentW, m.Theme.Muted)...)
 		} else {
 			for j, p := range visPeers {
 				unifiedIdx := totalContacts + j
@@ -1503,7 +1504,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					prefix = "> "
 					hdrSt = m.Theme.Selected
 				}
-				ageLbl := fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears)
+				ageLbl := fmt.Sprintf("%s %d", kit.PickLang(ru, "Age", "Возраст"), p.AgeYears)
 				rowRaw := fmt.Sprintf("%s%s (%s) · %s · %s",
 					prefix, p.Name, ageLbl, p.CityName, m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
 				startY := len(lines)
@@ -1518,7 +1519,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					sub += strings.Join(p.TraitsText, ", ")
 				}
 				if sub != "" {
-					for _, sl := range WrapPlain(sub, maxInt(contentW-4, 10)) {
+					for _, sl := range WrapPlain(sub, max(contentW-4, 10)) {
 						lines = append(lines, m.Theme.Muted.Render("    "+sl))
 					}
 				}
@@ -1543,7 +1544,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if selStartY < off {
 				off = selStartY
 			} else if selEndY >= off+bodyH {
-				off = maxInt(selEndY-bodyH+1, 0)
+				off = max(selEndY-bodyH+1, 0)
 			}
 		}
 		rendered, relHits, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
@@ -1560,11 +1561,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	}
 
 	if compact {
-		topH := maxInt(panelH*52/100, 5)
-		botH := maxInt(panelH-topH, 5)
-		innerW := maxInt(width-4, 20)
-		cInnerH := maxInt(topH-2, 3)
-		pInnerH := maxInt(botH-2, 3)
+		topH := max(panelH*52/100, 5)
+		botH := max(panelH-topH, 5)
+		innerW := max(width-4, 20)
+		cInnerH := max(topH-2, 3)
+		pInnerH := max(botH-2, 3)
 		cRendered, cRelHits, cMaxOff := renderContactPane(innerW, cInnerH)
 		var rTitle, rRendered, togBtn string
 		var rRelHits []clickRegion
@@ -1584,8 +1585,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		m.registerPaneHits(2, topY+2, cRelHits)
 		m.registerPaneRect("social_contacts", 2, topY+2, width-3, topY+1+cInnerH, cMaxOff)
 		tbW := ansi.StringWidth(togBtn)
-		tbX1 := maxInt(2+innerW-tbW, 2)
-		m.addHit(tbX1, topY+1+topH+1, minInt(tbX1+tbW-1, width-1), topY+1+topH+1, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
+		tbX1 := max(2+innerW-tbW, 2)
+		m.addHit(tbX1, topY+1+topH+1, min(tbX1+tbW-1, width-1), topY+1+topH+1, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
 		m.registerPaneHits(2, topY+1+topH+2, rRelHits)
 		m.registerPaneRect(rightPaneID, 2, topY+1+topH+2, width-3, topY+1+topH+pInnerH, rMaxOff)
 		topBox := m.Theme.RenderPanel(width-2, cInnerH, cRendered)
@@ -1595,7 +1596,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
-	innerH := maxInt(panelH-2, 4)
+	innerH := max(panelH-2, 4)
 	cRendered, cRelHits, cMaxOff := renderContactPane(leftW-4, innerH)
 	var rTitle, rRendered, togBtn string
 	var rRelHits []clickRegion
@@ -1615,8 +1616,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	m.registerPaneHits(2, topY+2, cRelHits)
 	m.registerPaneRect("social_contacts", 2, topY+2, leftW-3, topY+1+innerH, cMaxOff)
 	tbW := ansi.StringWidth(togBtn)
-	tbX1 := maxInt(leftW+3+(rightW-4)-tbW, leftW+3)
-	m.addHit(tbX1, topY+2, minInt(tbX1+tbW-1, width-1), topY+2, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
+	tbX1 := max(leftW+3+(rightW-4)-tbW, leftW+3)
+	m.addHit(tbX1, topY+2, min(tbX1+tbW-1, width-1), topY+2, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
 	m.registerPaneHits(leftW+3, topY+3, rRelHits)
 	m.registerPaneRect(rightPaneID, leftW+3, topY+3, width-3, topY+1+innerH, rMaxOff)
 	leftBox := m.Theme.RenderPanel(leftW-2, innerH, cRendered)

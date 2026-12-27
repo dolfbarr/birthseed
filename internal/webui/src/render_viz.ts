@@ -1631,24 +1631,29 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
     </div>`;
 }
 
+// Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.
+export function resolveTimelineRoot(
+  tl: TimelineRow | null | undefined,
+  byId: ReadonlyMap<string, TimelineRow>,
+): string {
+  let cur = tl;
+  const seen = new Set<string>();
+  while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    cur = byId.get(cur.parent_id);
+  }
+  return (cur && cur.id) || (tl && tl.id) || '';
+}
+
 // 7. Git-Style Timeline Branching DAG SVG (strictly connects ONLY real parent_id forks — NEVER unrelated lives!)
 export function buildTimelineDAGHTML(timelines: readonly TimelineRow[] | null | undefined, activeId: string): string {
   const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
   if (!list.length) return `<p class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
   const byId = new Map<string, TimelineRow>(list.map((tl) => [tl.id, tl]));
-  const rootOf = (tl: TimelineRow | undefined): string => {
-    let cur = tl;
-    const seen = new Set<string>();
-    while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      cur = byId.get(cur.parent_id);
-    }
-    return (cur && cur.id) || (tl && tl.id) || '';
-  };
   const activeTl = byId.get(activeId) || list[0];
-  const activeRoot = rootOf(activeTl);
-  const treeList = list.filter((tl) => rootOf(tl) === activeRoot);
+  const activeRoot = resolveTimelineRoot(activeTl, byId);
+  const treeList = list.filter((tl) => resolveTimelineRoot(tl, byId) === activeRoot);
   const yById = new Map<string, number>();
   const rowH = 42;
   treeList.forEach((tl, idx) => yById.set(tl.id, 24 + idx * rowH));
@@ -1857,7 +1862,7 @@ export function buildShareableLifeCardSVG(
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.6.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.7.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

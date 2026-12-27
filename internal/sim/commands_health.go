@@ -1091,29 +1091,11 @@ func (e *Engine) healthInterruptCostLocal(ws *kernel.WorldState, actor *kernel.E
 	if ws == nil || actor == nil {
 		return 0, "", 0
 	}
-	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
-	if !hasPC {
+	cityPtr, ccPtr, ok := e.resolveActorGeoPtrs(ws, actor)
+	if !ok {
 		return 0, "", 0
 	}
-	var city modern.CityComponent
-	var cc modern.CountryComponent
-	var cityPtr *modern.CityComponent
-	var ccPtr *modern.CountryComponent
-	if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
-		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
-			city = ci
-			cityPtr = &city
-		}
-	}
-	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
-		if ctry, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
-			cc = ctry
-			ccPtr = &cc
-		}
-	}
-	if ccPtr == nil || cc.Currency == "" {
-		return 0, "", 0
-	}
+	cc := *ccPtr
 	var baseUSD kernel.Amount
 	applyOOP := false
 	switch storyletID {

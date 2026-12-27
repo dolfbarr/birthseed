@@ -2,10 +2,8 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
 	"birthseed/internal/sim"
@@ -18,8 +16,8 @@ const autoInvestModalRows = 4
 func (m *Model) OpenAutoInvestModal() {
 	m.pauseForModal()
 	m.openModal("autoinvest")
-	m.AutoInvestCursor = clampInt(m.AutoInvestCursor, 0, autoInvestModalRows-1)
-	m.AutoInvestMode = clampInt(m.AutoInvestMode, 0, 4)
+	m.AutoInvestCursor = kit.ClampInt(m.AutoInvestCursor, 0, autoInvestModalRows-1)
+	m.AutoInvestMode = kit.ClampInt(m.AutoInvestMode, 0, 4)
 	if m.AutoInvestBasis != config.AutoInvestBasisCashSurplus {
 		m.AutoInvestBasis = config.AutoInvestBasisNetIncome
 	}
@@ -46,7 +44,7 @@ func (m *Model) cycleAutoInvestRow(row, delta int) {
 	}
 	m.savePrefs()
 	ru := m.Lang == "ru"
-	m.SetToast(pickLang(ru, "Auto-Invest: ", "Автоинвест: ")+m.autoInvestRuleSummary(ru), ToastInfo)
+	m.SetToast(kit.PickLang(ru, "Auto-Invest: ", "Автоинвест: ")+m.autoInvestRuleSummary(ru), ToastInfo)
 }
 
 func (m *Model) handleAutoInvestModalKey(key string) (tea.Model, tea.Cmd) {
@@ -96,27 +94,15 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 84, 72)
 	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 16)
-	title := TruncateTail(pickLang(ru, "Monthly Auto-Invest Settings", "Настройки автоинвестирования"), titleMax, m.Theme.ASCII)
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(kit.PickLang(ru, "Monthly Auto-Invest Settings", "Настройки автоинвестирования"), true, innerW, &lines, &hits)
 
-	var hits []crimeHitSpec
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
-
-	basisLabel := pickLang(ru, "Net Income (positive CF only)", "Чистый доход (только при плюсе)")
+	basisLabel := kit.PickLang(ru, "Net Income (positive CF only)", "Чистый доход (только при плюсе)")
 	if m.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
-		basisLabel = pickLang(ru, "Cash Surplus Sweep", "Остаток сверх резерва")
+		basisLabel = kit.PickLang(ru, "Cash Surplus Sweep", "Остаток сверх резерва")
 	}
-	pctLabel := fmt.Sprintf("%d%%", maxInt(m.AutoInvestPct, 5))
+	pctLabel := fmt.Sprintf("%d%%", max(m.AutoInvestPct, 5))
 	reserveMonths := m.AutoInvestReserveMonths
 	if reserveMonths <= 0 {
 		reserveMonths = config.Default().AutoInvestReserveMonths
@@ -133,9 +119,9 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 		{"[4] " + m.tr("ui.settings.autoinvest_reserve"), resLabel},
 	}
 
-	labelW := minInt(innerW*44/100, 34)
-	valW := maxInt(innerW-labelW-2, 18)
-	m.AutoInvestCursor = clampInt(m.AutoInvestCursor, 0, autoInvestModalRows-1)
+	labelW := min(innerW*44/100, 34)
+	valW := max(innerW-labelW-2, 18)
+	m.AutoInvestCursor = kit.ClampInt(m.AutoInvestCursor, 0, autoInvestModalRows-1)
 	for i, r := range rows {
 		relY := len(lines)
 		lines = append(lines, kit.RenderSettingRow(kit.SettingRowSpec{
@@ -145,7 +131,7 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 			Kind:     kit.SettingCycle,
 		}, labelW, valW, innerW, m.Theme))
 		idxCopy := i
-		hits = append(hits, crimeHitSpec{
+		hits = append(hits, modalHitSpec{
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.AutoInvestCursor = idxCopy
@@ -162,22 +148,22 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 	estTxt := m.formatMoney(estBudget, hud.CashCurrency)
 	var cardLines []string
 	cardLines = append(cardLines,
-		fmt.Sprintf("%s: %s", pickLang(ru, "Active Rule", "Текущее правило"), m.autoInvestRuleSummary(ru)),
+		fmt.Sprintf("%s: %s", kit.PickLang(ru, "Active Rule", "Текущее правило"), m.autoInvestRuleSummary(ru)),
 		fmt.Sprintf("%s: %s · %s: %s",
-			pickLang(ru, "Reserve Floor", "Порог резерва"), reserveTxt,
-			pickLang(ru, "Est. Next Order", "Следующий ордер"), estTxt),
+			kit.PickLang(ru, "Reserve Floor", "Порог резерва"), reserveTxt,
+			kit.PickLang(ru, "Est. Next Order", "Следующий ордер"), estTxt),
 	)
 	if m.AutoInvestBasis != config.AutoInvestBasisCashSurplus && netCF <= 0 {
-		cardLines = append(cardLines, pickLang(ru,
+		cardLines = append(cardLines, kit.PickLang(ru,
 			"Paused until monthly income exceeds expenses (savings protected).",
 			"На паузе, пока доходы не превышают расходы (резерв защищён)."))
 	} else if hud.CashLocal <= reserveAmt {
-		cardLines = append(cardLines, pickLang(ru,
+		cardLines = append(cardLines, kit.PickLang(ru,
 			"Paused until liquid cash exceeds your reserve floor.",
 			"На паузе, пока наличные не превысят ваш резерв."))
 	}
 	lines = append(lines, RenderRailCard(
-		pickLang(ru, "Live Rule Preview", "Предпросмотр правила"),
+		kit.PickLang(ru, "Live Rule Preview", "Предпросмотр правила"),
 		cardLines,
 		innerW,
 		m.Theme.RailAccent,
@@ -186,26 +172,10 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 	)...)
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	footRelY := len(lines)
-	footLeft := pickLang(ru, "[<-/-> / Enter: Change] [1-4: Row] [Tab: Dock]", "[<-/-> / Enter: Изм.] [1-4: Стр.] [Tab: В док]")
-	cw := ansi.StringWidth(closeBtn)
-	lines = append(lines, joinLeftRightOpt(
-		m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-cw-2, 10), m.Theme.ASCII)),
-		m.Theme.Muted.Render(closeBtn),
-		innerW,
-		m.Theme.ASCII,
-	))
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-		cb: func(mod *Model) tea.Cmd { return mod.closeModal("autoinvest") },
-	})
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return m.Theme.ClampFrame(placed, width, height)
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "[<-/-> / Enter: Change] [1-4: Row] [Tab: Dock]", "[<-/-> / Enter: Изм.] [1-4: Стр.] [Tab: В док]"),
+		[]modalActionBtn{{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { return mod.closeModal("autoinvest") }}},
+		innerW, &lines, &hits,
+	)
+	return m.placeModalFrame(lines, fm, width, height, false, hits)
 }

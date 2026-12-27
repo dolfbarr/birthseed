@@ -2066,6 +2066,38 @@ func (e *Engine) findQualifyingGoldenVisaProperty(ws *kernel.WorldState, actorID
 
 // --- Interrupt Resolvers for Immigration Expiry & Asylum Denial ---
 
+func repatriateActorToCitizenship(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
+			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+			for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
+				ws.Graph.Remove(edge.ID)
+			}
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+		}
+	}
+	targetCit := pc.CitizenshipCountryID
+	if targetCit != 0 {
+		for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
+			if ciEnt := ws.Entities.Get(cityID); ciEnt != nil && ciEnt.Alive {
+				if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); hasC && ci.CountryID == targetCit {
+					pc.ResidenceCountryID = targetCit
+					pc.ResidenceCityID = cityID
+					pc.ResidencyMonths = 0
+					pc.SettledMonthsInCity = 0
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
+						"City":    kernel.EntityParam(cityID),
+						"Country": kernel.EntityParam(targetCit),
+					}), nil)
+					break
+				}
+			}
+		}
+	}
+	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *pc)
+}
+
 func (e *Engine) resolveImmigrationStatusExpiry(ctx *kernel.TickContext, _ kernel.PendingInterrupt, choiceID string) {
 	ws := ctx.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -2084,34 +2116,7 @@ func (e *Engine) resolveImmigrationStatusExpiry(ctx *kernel.TickContext, _ kerne
 
 	repatriate := func() {
 		pc.IrregularOverstayISO3 = ""
-		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-			if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
-				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
-				for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
-					ws.Graph.Remove(edge.ID)
-				}
-				_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{})
-			}
-		}
-		targetCit := pc.CitizenshipCountryID
-		if targetCit != 0 {
-			for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
-				if ciEnt := ws.Entities.Get(cityID); ciEnt != nil && ciEnt.Alive {
-					if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); hasC && ci.CountryID == targetCit {
-						pc.ResidenceCountryID = targetCit
-						pc.ResidenceCityID = cityID
-						pc.ResidencyMonths = 0
-						pc.SettledMonthsInCity = 0
-						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
-							"City":    kernel.EntityParam(cityID),
-							"Country": kernel.EntityParam(targetCit),
-						}), nil)
-						break
-					}
-				}
-			}
-		}
-		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		repatriateActorToCitizenship(ctx, actor, &pc)
 	}
 
 	switch choiceID {
@@ -2179,34 +2184,7 @@ func (e *Engine) resolveImmigrationAsylumDenied(ctx *kernel.TickContext, _ kerne
 		}
 	default: // voluntary_return
 		modern.RemoveVisaRecord(&pc, resISO, modern.VisaAsylum)
-		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-			if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
-				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
-				for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
-					ws.Graph.Remove(edge.ID)
-				}
-				_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{})
-			}
-		}
-		targetCit := pc.CitizenshipCountryID
-		if targetCit != 0 {
-			for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
-				if ciEnt := ws.Entities.Get(cityID); ciEnt != nil && ciEnt.Alive {
-					if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); hasC && ci.CountryID == targetCit {
-						pc.ResidenceCountryID = targetCit
-						pc.ResidenceCityID = cityID
-						pc.ResidencyMonths = 0
-						pc.SettledMonthsInCity = 0
-						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
-							"City":    kernel.EntityParam(cityID),
-							"Country": kernel.EntityParam(targetCit),
-						}), nil)
-						break
-					}
-				}
-			}
-		}
-		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		repatriateActorToCitizenship(ctx, actor, &pc)
 	}
 }
 

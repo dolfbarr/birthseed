@@ -249,15 +249,9 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.requireAdultFreeActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot change housing while incarcerated"}
 	}
 
 	mode := p.Mode
@@ -573,35 +567,92 @@ type sellPropertyPlan struct {
 
 type sellPropertyHandler struct{ eng *Engine }
 
+type propertyGeoContext struct {
+	CountryID    kernel.EntityID
+	HHPoolID     kernel.EntityID
+	PropHHPoolID kernel.EntityID
+	TreasuryID   kernel.EntityID
+	DepthUSD     kernel.Amount
+	PropIndex    float64
+	CPIIndex     float64
+}
+
+func (e *Engine) resolvePropertyGeoContext(state *kernel.WorldState, cityID kernel.EntityID, resCC modern.CountryComponent) propertyGeoContext {
+	geo := propertyGeoContext{
+		HHPoolID:   resCC.HouseholdPoolID,
+		TreasuryID: resCC.TreasuryID,
+		DepthUSD:   1_000_000_000,
+		PropIndex:  1.0,
+		CPIIndex:   1.0,
+	}
+	if cEnt := state.Entities.Get(cityID); cEnt != nil {
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasC {
+			geo.CountryID = ci.CountryID
+			if ci.PropertyIndex > 0 {
+				geo.PropIndex = ci.PropertyIndex
+			}
+			if ci.MonthlyDepthUSD > 0 {
+				geo.DepthUSD = ci.MonthlyDepthUSD
+			}
+			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); hasCC {
+					geo.PropHHPoolID = pCC.HouseholdPoolID
+					if pCC.HouseholdPoolID != 0 {
+						geo.HHPoolID = pCC.HouseholdPoolID
+					}
+					if pCC.TreasuryID != 0 {
+						geo.TreasuryID = pCC.TreasuryID
+					}
+					if pCC.CPIIndex > 0 {
+						geo.CPIIndex = pCC.CPIIndex
+					}
+				}
+			}
+		}
+	}
+	return geo
+}
+
+func (e *Engine) resolveOwnedPropertyPlanContext(state *kernel.WorldState, propID kernel.EntityID) (
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	resCC modern.CountryComponent,
+	prop modern.PropertyComponent,
+	rels []kernel.RelationID,
+	err error,
+) {
+	actor, pc, _, resCC, err = e.requireAdultFreeActor(state)
+	if err != nil {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, modern.PropertyComponent{}, nil, err
+	}
+	if propID == 0 {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, modern.PropertyComponent{}, nil, &ActionBlockedError{
+			Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property",
+		}
+	}
+	rels = state.Graph.FindBetween(actor.ID, propID, kernel.RelOwns)
+	if len(rels) == 0 {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, modern.PropertyComponent{}, nil, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, propID)
+	}
+	propEnt := state.Entities.Get(propID)
+	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, modern.PropertyComponent{}, nil, fmt.Errorf("%w: property not active", ErrInvalidCommand)
+	}
+	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, e.Components, modern.CompProperty)
+	if !ok {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, modern.PropertyComponent{}, nil, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
+	}
+	return actor, pc, resCC, prop, rels, nil
+}
+
 func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SellPropertyPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, resCC, prop, rels, err := h.eng.resolveOwnedPropertyPlanContext(state, p.PropertyID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if p.PropertyID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
-	}
-	rels := state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)
-	if len(rels) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
-	}
-	propEnt := state.Entities.Get(p.PropertyID)
-	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
-		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
-	}
-	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
 	}
 	if prop.FrozenByCountryID != 0 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -611,26 +662,11 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail:       "sanctions_asset_frozen",
 		}
 	}
-	hhPool := kernel.EntityID(0)
-	var propCountryID kernel.EntityID
-	treasuryID := resCC.TreasuryID
-	depth := kernel.Amount(1_000_000_000)
-	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
-		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
-			propCountryID = ci.CountryID
-			if ci.MonthlyDepthUSD > 0 {
-				depth = ci.MonthlyDepthUSD
-			}
-			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
-				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
-					hhPool = pCC.HouseholdPoolID
-					if pCC.TreasuryID != 0 {
-						treasuryID = pCC.TreasuryID
-					}
-				}
-			}
-		}
-	}
+	geo := h.eng.resolvePropertyGeoContext(state, prop.CityID, resCC)
+	hhPool := geo.PropHHPoolID
+	propCountryID := geo.CountryID
+	treasuryID := geo.TreasuryID
+	depth := geo.DepthUSD
 
 	gross := prop.CurrentValue
 	if gross <= 0 {
@@ -952,26 +988,9 @@ func (h *setPropertyRentHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, _, _, prop, _, err := h.eng.resolveOwnedPropertyPlanContext(state, p.PropertyID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if p.PropertyID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
-	}
-	propEnt := state.Entities.Get(p.PropertyID)
-	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
-	if !ok || !propEnt.Alive {
-		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
 	}
 	if prop.IsPrimary || prop.OccupiedByBusinessID != 0 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1035,26 +1054,9 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	actor, _, resCC, prop, _, err := h.eng.resolveOwnedPropertyPlanContext(state, p.PropertyID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if p.PropertyID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
-	}
-	propEnt := state.Entities.Get(p.PropertyID)
-	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
-	if !ok || !propEnt.Alive {
-		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
 	}
 	cond := prop.Condition
 	if cond <= 0 {
@@ -1064,30 +1066,7 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "property already in mint condition"}
 	}
 	cost := modern.ComputePropertyRepairCost(prop.CurrentValue, cond)
-	hhPool := resCC.HouseholdPoolID
-	depth := kernel.Amount(1_000_000_000)
-	propIdx := 1.0
-	cpiIdx := 1.0
-	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
-		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
-			if ci.PropertyIndex > 0 {
-				propIdx = ci.PropertyIndex
-			}
-			if ci.MonthlyDepthUSD > 0 {
-				depth = ci.MonthlyDepthUSD
-			}
-			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
-				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
-					if pCC.HouseholdPoolID != 0 {
-						hhPool = pCC.HouseholdPoolID
-					}
-					if pCC.CPIIndex > 0 {
-						cpiIdx = pCC.CPIIndex
-					}
-				}
-			}
-		}
-	}
+	geo := h.eng.resolvePropertyGeoContext(state, prop.CityID, resCC)
 	if !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, cost) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -1107,7 +1086,7 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: repairPropertyPlan{
 			ActorID: actor.ID, PropertyID: p.PropertyID, Currency: prop.Currency, ResCcy: resCC.Currency,
-			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx, CPIIndex: cpiIdx,
+			HHPoolID: geo.HHPoolID, DepthUSD: geo.DepthUSD, Cost: cost, PropIndex: geo.PropIndex, CPIIndex: geo.CPIIndex,
 		},
 	}, nil
 }
@@ -1165,26 +1144,9 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	actor, _, resCC, prop, _, err := h.eng.resolveOwnedPropertyPlanContext(state, p.PropertyID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if p.PropertyID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
-	}
-	propEnt := state.Entities.Get(p.PropertyID)
-	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
-	if !ok || !propEnt.Alive {
-		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
 	}
 	if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "raw land cannot be renovated"}
@@ -1205,30 +1167,7 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		cost += modern.ComputePropertyRenovationCost(prop.CurrentValue, lvl)
 	}
 	durMonths := modern.ComputeRenovationDurationMonths(prop.RenovationLevel, target, prop.DistressedPurchase)
-	hhPool := resCC.HouseholdPoolID
-	depth := kernel.Amount(1_000_000_000)
-	propIdx := 1.0
-	cpiIdx := 1.0
-	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
-		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
-			if ci.PropertyIndex > 0 {
-				propIdx = ci.PropertyIndex
-			}
-			if ci.MonthlyDepthUSD > 0 {
-				depth = ci.MonthlyDepthUSD
-			}
-			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
-				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
-					if pCC.HouseholdPoolID != 0 {
-						hhPool = pCC.HouseholdPoolID
-					}
-					if pCC.CPIIndex > 0 {
-						cpiIdx = pCC.CPIIndex
-					}
-				}
-			}
-		}
-	}
+	geo := h.eng.resolvePropertyGeoContext(state, prop.CityID, resCC)
 	if !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, cost) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -1253,7 +1192,7 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		InternalData: renovatePropertyPlan{
 			ActorID: actor.ID, PropertyID: p.PropertyID, TargetLevel: target, DurationMonths: durMonths,
 			Currency: prop.Currency, ResCcy: resCC.Currency,
-			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx, CPIIndex: cpiIdx,
+			HHPoolID: geo.HHPoolID, DepthUSD: geo.DepthUSD, Cost: cost, PropIndex: geo.PropIndex, CPIIndex: geo.CPIIndex,
 		},
 	}, nil
 }
@@ -1307,29 +1246,9 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, _, _, _, fc, _, err := h.eng.planAdultOwnedBusiness(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if p.BusinessID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
-	}
-	bizEnt := state.Entities.Get(p.BusinessID)
-	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
-		return ActionPlan{}, fmt.Errorf("%w: invalid business", ErrInvalidCommand)
-	}
-	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
 
 	if p.PropertyID != 0 {

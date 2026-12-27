@@ -3,7 +3,6 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -19,7 +18,7 @@ func (m *Model) OpenActiveProcessesModal() {
 	m.openModal("active_processes")
 	m.ActiveProcNotice = ""
 	procs := m.queryActiveProcesses()
-	m.ActiveProcCursor = clampInt(m.ActiveProcCursor, 0, maxInt(len(procs)-1, 0))
+	m.ActiveProcCursor = kit.ClampInt(m.ActiveProcCursor, 0, max(len(procs)-1, 0))
 	m.setPaneOffset("active_proc_body", 0)
 }
 
@@ -84,7 +83,7 @@ func (m *Model) cancelActiveProcess(proc wire.ActiveProcessDTO) tea.Cmd {
 
 func (m *Model) handleActiveProcessesModalKey(key string) (tea.Model, tea.Cmd) {
 	procs := m.queryActiveProcesses()
-	m.ActiveProcCursor = clampInt(m.ActiveProcCursor, 0, maxInt(len(procs)-1, 0))
+	m.ActiveProcCursor = kit.ClampInt(m.ActiveProcCursor, 0, max(len(procs)-1, 0))
 	switch key {
 	case "esc", "o":
 		m.popModal("active_processes")
@@ -120,13 +119,15 @@ func (m *Model) handleActiveProcessesModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderActiveProcessesModal(width, height int) string {
 	m.clearHits()
 	procs := m.queryActiveProcesses()
-	m.ActiveProcCursor = clampInt(m.ActiveProcCursor, 0, maxInt(len(procs)-1, 0))
+	m.ActiveProcCursor = kit.ClampInt(m.ActiveProcCursor, 0, max(len(procs)-1, 0))
 
 	fm := kit.ComputeModalFrame(width, height, 92, 76)
 	innerW := fm.InnerW
 	title := fmt.Sprintf("%s (%d)", m.tr("ui.tui.in_progress.title"), len(procs))
-	closeBtn := m.tr("ui.tui.close_esc")
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(title, func(mod *Model) tea.Cmd { _, cmd := mod.handleActiveProcessesModalKey("esc"); return cmd }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, []PaneHit, int, int) {
 		var b []string
@@ -142,7 +143,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 			if sel {
 				prefix = "> "
 			}
-			progTxt := fmt.Sprintf("%d/%d%s", p.MonthsElapsed, maxInt(p.MonthsTotal, 1), m.tr("ui.tui.month_short"))
+			progTxt := fmt.Sprintf("%d/%d%s", p.MonthsElapsed, max(p.MonthsTotal, 1), m.tr("ui.tui.month_short"))
 			etaTxt := ""
 			if p.ETADate != "" {
 				etaTxt = " · " + p.ETADate
@@ -152,7 +153,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 				cancelTag = m.tr("ui.tui.in_progress.cancel_tag")
 			}
 			right := progTxt + etaTxt + cancelTag
-			leftCap := maxInt(w-ansi.StringWidth(right)-2, 14)
+			leftCap := max(w-ansi.StringWidth(right)-2, 14)
 			left := TruncateTail(prefix+p.Title, leftCap, m.Theme.ASCII)
 			line := ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)
 			st := m.Theme.Value
@@ -165,7 +166,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 			if p.MonthsTotal > 0 {
 				pct = float64(p.MonthsElapsed) / float64(p.MonthsTotal)
 			}
-			meter := RenderMeter(pct, clampInt(w/4, 8, 18), m.Theme, "positive")
+			meter := RenderMeter(pct, kit.ClampInt(w/4, 8, 18), m.Theme, "positive")
 			domLbl := m.canonicalDomainLabelTr(p.Domain, p.Domain)
 			sub := fmt.Sprintf("    %s  %s", meter, m.Theme.Muted.Render(domLbl))
 			if p.Subtitle != "" {
@@ -179,7 +180,7 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 			}
 			for ly := y1; ly <= y2; ly++ {
 				hits = append(hits, PaneHit{
-					LineIdx: ly, X1: 0, X2: maxInt(w-1, 0),
+					LineIdx: ly, X1: 0, X2: max(w-1, 0),
 					Target: func(mod *Model) tea.Cmd {
 						mod.ActiveProcCursor = idxCopy
 						mod.ActiveProcNotice = ""
@@ -195,43 +196,17 @@ func (m *Model) RenderActiveProcessesModal(width, height int) string {
 	if m.ActiveProcNotice != "" {
 		noticeLines = 1
 	}
-	bodyH := clampInt(fm.MaxBodyH-5-noticeLines, 4, 16)
+	bodyH := kit.ClampInt(fm.MaxBodyH-5-noticeLines, 4, 16)
 	bodyLines, pHits, selStart, selEnd := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
 		bodyLines, pHits, selStart, selEnd = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("active_proc_body")
-	if selStart >= 0 && selEnd >= selStart {
-		reqOff = m.ensureCursorVisible("active_proc_body", m.ActiveProcCursor, selStart, selEnd, bodyH)
-	}
-	rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "active_proc_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Hits:     pHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("active_proc_body", actOff)
-
-	lines := []string{hdrLine, m.Theme.RuleLine(innerW)}
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(rendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("active_proc_body", innerW, bodyH, m.ActiveProcCursor, selStart, selEnd, bodyLines, pHits, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.ActiveProcNotice != "" {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.ActiveProcNotice, innerW)))
 	}
 	foot := m.tr("ui.tui.in_progress.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(foot, innerW)))
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleActiveProcessesModalKey("esc")
-		return cmd
-	})
-	m.registerPaneHits(startX, startY+paneRelY, relHits)
-	m.registerPaneRect("active_proc_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

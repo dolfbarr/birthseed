@@ -85,11 +85,11 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		}
 		catalog := m.filteredStoreCatalog(items)
 		if len(catalog) > 0 {
-			c := catalog[clampInt(m.ItemCatalogCursor, 0, len(catalog)-1)]
+			c := catalog[kit.ClampInt(m.ItemCatalogCursor, 0, len(catalog)-1)]
 			return InspectTarget{Kind: InspectItem, RefID: c.DefID, Title: c.Name}
 		}
 	case TabCashflow:
-		return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: pickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
+		return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: kit.PickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
 	case TabBusiness:
 		bizList := m.cachedBusinesses()
 		if m.BizCursor >= 0 && m.BizCursor < len(bizList) {
@@ -122,8 +122,8 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 
 // RenderInspectDrawerDocked renders the right-hand side Inspect Drawer for Wide (>=100x30) viewports.
 func (m *Model) RenderInspectDrawerDocked(width, height int) string {
-	innerW := maxInt(width-4, 20)
-	innerH := maxInt(height-2, 6)
+	innerW := max(width-4, 20)
+	innerH := max(height-2, 6)
 	lines, _ := m.buildInspectDrawerLines(innerW, innerH)
 	return m.Theme.RenderDrawer(width-2, innerH, strings.Join(lines, "\n"))
 }
@@ -132,11 +132,11 @@ func (m *Model) RenderInspectDrawerDocked(width, height int) string {
 func (m *Model) RenderInspectDrawerOverlay(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 72, 72)
 	innerW := fm.InnerW
-	innerH := maxInt(fm.MaxBodyH-2, 10)
+	innerH := max(fm.MaxBodyH-2, 10)
 	lines, maxOff := m.buildInspectDrawerLines(innerW, innerH)
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	paneH := maxInt(innerH-4, 2)
-	m.registerPaneRect("inspect_drawer", startX, startY+3, minInt(startX+innerW-1, width-1), minInt(startY+3+paneH-1, height-1), maxOff)
+	paneH := max(innerH-4, 2)
+	m.registerPaneRect("inspect_drawer", startX, startY+3, min(startX+innerW-1, width-1), min(startY+3+paneH-1, height-1), maxOff)
 	return m.Theme.ClampFrame(placed, width, height)
 }
 
@@ -145,7 +145,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	target := m.ActiveInspectTarget()
 	escHint := "[Esc]"
 	titleLine := joinLeftRightOpt(
-		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.drawer.title"), maxInt(innerW-len(escHint)-1, 8), m.Theme.ASCII)),
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.drawer.title"), max(innerW-len(escHint)-1, 8), m.Theme.ASCII)),
 		m.Theme.Muted.Render(escHint),
 		innerW,
 		m.Theme.ASCII,
@@ -157,8 +157,8 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	}
 	footerLine := m.Theme.Muted.Render(TruncateTail(m.tr("ui.drawer.close"), innerW, m.Theme.ASCII))
 
-	paneH := maxInt(maxLines-4, 2)
-	contentW := maxInt(innerW-2, 18)
+	paneH := max(maxLines-4, 2)
+	contentW := max(innerW-2, 18)
 	var body []string
 
 	kv := func(enKey, ruKey, val string, st ...lipgloss.Style) {
@@ -206,7 +206,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
 				countryDisp := eq.CountryISO3
 				if eq.CountryISO3 == "GLB" {
-					countryDisp = pickLang(ru, "Global", "Глобальный")
+					countryDisp = kit.PickLang(ru, "Global", "Глобальный")
 				}
 				kv("Country", "Страна", countryDisp)
 				if eq.AssetClassText != "" {
@@ -235,7 +235,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct)), deltaSt)
 				kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency))
 				if sim.IsNonDividendAssetClass(eq.AssetClass) {
-					kv("Dividend", "Дивиденд", pickLang(ru, "No dividend", "Без дивидендов"), m.Theme.Muted)
+					kv("Dividend", "Дивиденд", kit.PickLang(ru, "No dividend", "Без дивидендов"), m.Theme.Muted)
 				} else {
 					kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
 				}
@@ -247,7 +247,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				kv(volKey, "Риск/β", fmt.Sprintf(volFmt, eq.Volatility*100.0, eq.Beta))
 				kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency)))
-				body = append(body, m.Theme.Value.Render(TruncateTail(RenderSparkline(eq.History, minInt(contentW, 20), m.Theme.ASCII), contentW, m.Theme.ASCII)))
+				body = append(body, m.Theme.Value.Render(TruncateTail(RenderSparkline(eq.History, min(contentW, 20), m.Theme.ASCII), contentW, m.Theme.ASCII)))
 				break
 			}
 		}
@@ -264,7 +264,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if c.MatchBadge != "" || c.ExpOddsDelta != 0 {
 					fitStr := c.MatchBadge
 					if fitStr == "" {
-						fitStr = pickLang(ru, "General", "Общий")
+						fitStr = kit.PickLang(ru, "General", "Общий")
 					}
 					if c.ExpOddsDelta != 0 {
 						fitStr = fmt.Sprintf("%s (%+.0f%%)", fitStr, c.ExpOddsDelta*100)
@@ -272,9 +272,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					kv("Role Fit", "Совпадение", fitStr)
 				}
 				if c.MinEducation > ch.EduSoftCap {
-					body = append(body, WrapStyledLines(pickLang(ru,
+					body = append(body, WrapStyledLines(kit.PickLang(ru,
 						"Stretch role: extra prep & steeper odds",
-						"Сложная цель: дольше подготовка, ниже шанс"), contentW, m.Theme.Warning)...)
+						"Сложная цель: дольше подготовка, ниже шанс"),
+
+						contentW, m.Theme.Warning)...)
 				}
 				break
 			}
@@ -284,12 +286,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 			kv("Studying", "Учёба", fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur))
 		}
 		if len(ch.Resume) > 0 {
-			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Resume", "Опыт работы"), contentW, m.Theme.ASCII)))
+			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Resume", "Опыт работы"), contentW, m.Theme.ASCII)))
 			resItems := make([]string, 0, len(ch.Resume))
 			for _, r := range ch.Resume {
 				note := ""
 				if r.GapMonths > 36 {
-					note = fmt.Sprintf(pickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
+					note = fmt.Sprintf(kit.PickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
 				}
 				resItems = append(resItems, fmt.Sprintf("%s: %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, note))
 			}
@@ -297,16 +299,16 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		}
 		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
 			ipVal := fmt.Sprintf("%d %s · %d %s",
-				ch.PublicationsCount, pickLang(ru, "papers", "публ."),
-				ch.PatentsCount, pickLang(ru, "patents", "пат."))
+				ch.PublicationsCount, kit.PickLang(ru, "papers", "публ."),
+				ch.PatentsCount, kit.PickLang(ru, "patents", "пат."))
 			if ch.MonthlyRoyaltyText != "" {
-				ipVal += " · " + ch.MonthlyRoyaltyText + pickLang(ru, "/mo", "/мес.")
+				ipVal += " · " + ch.MonthlyRoyaltyText + kit.PickLang(ru, "/mo", "/мес.")
 			}
 			kv("Research & IP", "Наука и патенты", ipVal)
 		}
 		kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk))
 		kv("Offshore", "Офшор", m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
-		kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л.")))
+		kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, kit.PickLang(ru, "years", "л.")))
 		body = append(body, "")
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
@@ -337,22 +339,22 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 						kv("Occupancy", "Юниты", fmt.Sprintf("%d / %d", pr.OccupiedUnits, pr.TotalUnits))
 					}
 					if pr.RenovationMonthsLeft > 0 {
-						kv("Renovation", "Реконструкция", fmt.Sprintf(pickLang(ru, "%dm -> L%d", "%d мес. -> L%d"), pr.RenovationMonthsLeft, pr.PendingRenovationLevel))
+						kv("Renovation", "Реконструкция", fmt.Sprintf(kit.PickLang(ru, "%dm -> L%d", "%d мес. -> L%d"), pr.RenovationMonthsLeft, pr.PendingRenovationLevel))
 					}
 					if pr.CoOwnerName != "" {
 						kv("Co-Owner", "Совладелец", fmt.Sprintf("%s (%.0f%%)", pr.CoOwnerName, pr.CoOwnerSharePct))
 					}
 					if pr.JointMortgage {
-						kv("Mortgage", "Ипотека", pickLang(ru, "Joint Co-Borrower", "Совместный заём"))
+						kv("Mortgage", "Ипотека", kit.PickLang(ru, "Joint Co-Borrower", "Совместный заём"))
 					}
 					if pr.TenantEvictionActive {
-						kv("Tenant", "Арендатор", pickLang(ru, "Eviction active", "Идёт выселение"), m.Theme.Warning)
+						kv("Tenant", "Арендатор", kit.PickLang(ru, "Eviction active", "Идёт выселение"), m.Theme.Warning)
 					}
 					if pr.RezonedBonusPct > 0 {
 						kv("Rezoning", "Резонинг", fmt.Sprintf("+%d%%", pr.RezonedBonusPct), m.Theme.Positive)
 					}
 					if pr.GoldenVisaAsset {
-						kv("Golden Visa", "Золотая виза", pickLang(ru, "Qualifying RE Asset", "Базовый актив ВНЖ"), m.Theme.Positive)
+						kv("Golden Visa", "Золотая виза", kit.PickLang(ru, "Qualifying RE Asset", "Базовый актив ВНЖ"), m.Theme.Positive)
 					}
 					if pr.LoanRemainingText != "" {
 						kv("Debt", "Ипотека", pr.LoanRemainingText)
@@ -383,9 +385,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 						kv("Upkeep", "Содерж.", it.UpkeepText)
 					}
 					if it.IsHeirloom {
-						gen := maxInt(it.HeirloomGenCount, 1)
+						gen := max(it.HeirloomGenCount, 1)
 						bps := sim.HeirloomResaleBonusBps(gen)
-						prov := fmt.Sprintf(pickLang(ru, "Gen %d (+%d%% resale)", "Пок. %d (+%d%% выкуп)"), gen, bps/100)
+						prov := fmt.Sprintf(kit.PickLang(ru, "Gen %d (+%d%% resale)", "Пок. %d (+%d%% выкуп)"), gen, bps/100)
 						if it.HeirloomOriginName != "" {
 							prov += " · " + it.HeirloomOriginName
 						}
@@ -408,9 +410,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 					kv("Price", "Цена", cat.PriceText)
 					if cat.AppreciationPerMonth > 0 {
-						kv("Appreciation", "Рост стоимости", fmt.Sprintf("+%.2f%%/%s", cat.AppreciationPerMonth*100, pickLang(ru, "mo", "мес.")), m.Theme.Positive)
+						kv("Appreciation", "Рост стоимости", fmt.Sprintf("+%.2f%%/%s", cat.AppreciationPerMonth*100, kit.PickLang(ru, "mo", "мес.")), m.Theme.Positive)
 					} else if cat.DepreciationPerMonth > 0 {
-						kv("Depreciation", "Амортизация", fmt.Sprintf("-%.1f%%/%s", cat.DepreciationPerMonth*100, pickLang(ru, "mo", "мес.")))
+						kv("Depreciation", "Амортизация", fmt.Sprintf("-%.1f%%/%s", cat.DepreciationPerMonth*100, kit.PickLang(ru, "mo", "мес.")))
 					}
 					if cat.UpkeepText != "" {
 						kv("Upkeep", "Содерж.", cat.UpkeepText)
@@ -430,11 +432,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	case InspectBusiness:
 		for _, bz := range m.cachedBusinesses() {
 			if bz.BusinessID == target.EntityID {
-				gm := pickLang(ru, "No (Self-run)", "Нет (сам)")
+				gm := kit.PickLang(ru, "No (Self-run)", "Нет (сам)")
 				if bz.HasGM {
-					gm = pickLang(ru, "Yes (Delegated)", "Да (делегировано)")
+					gm = kit.PickLang(ru, "Yes (Delegated)", "Да (делегировано)")
 				}
-				perMo := pickLang(ru, "/mo", "/мес.")
+				perMo := kit.PickLang(ru, "/mo", "/мес.")
 				secName := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
 				kv("City", "Город", bz.CityName)
 				kv("Industry", "Отрасль", secName)
@@ -449,7 +451,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 					boardTag := ""
 					if ct.BoardSeat {
-						boardTag = pickLang(ru, " [Board]", " [Совет]")
+						boardTag = kit.PickLang(ru, " [Board]", " [Совет]")
 					}
 					kv("  Cap Table", "  Капитал", fmt.Sprintf("%s · %.1f%% (%s)%s", holder, float64(ct.EquityBps)/100.0, ct.RoleText, boardTag))
 				}
@@ -459,7 +461,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if bz.HasBoardSeat {
 					kv("Board Pressure", "Давление совета", fmt.Sprintf("%.0f/100", bz.BoardPressure))
 				}
-				kv("Profit Streak", "Прибыль подряд", pickLang(ru, fmt.Sprintf("%d/24m", bz.PositiveEBITDAStreak), fmt.Sprintf("%d/24 мес.", bz.PositiveEBITDAStreak)))
+				kv("Profit Streak", "Прибыль подряд", kit.PickLang(ru, fmt.Sprintf("%d/24m", bz.PositiveEBITDAStreak), fmt.Sprintf("%d/24 мес.", bz.PositiveEBITDAStreak)))
 				if bz.LicenseText != "" {
 					kv("License", "Лицензия", bz.LicenseText)
 				}
@@ -494,9 +496,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		for _, p := range all {
 			if p.PersonID == target.EntityID {
-				stateStr := pickLang(ru, "Living", livingStatusRU(p.Gender, true))
+				stateStr := kit.PickLang(ru, "Living", livingStatusRU(p.Gender, true))
 				if !p.Alive {
-					stateStr = pickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
+					stateStr = kit.PickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
 				}
 				traits := "-"
 				if len(p.TraitsText) > 0 {
@@ -556,29 +558,29 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
 				kv("City", "Город", p.CityName)
 				if p.IsLDR {
-					distStr := pickLang(ru, "Long-Distance (LDR)", "На расстоянии (LDR)")
+					distStr := kit.PickLang(ru, "Long-Distance (LDR)", "На расстоянии (LDR)")
 					if p.LDRTravelActive {
-						distStr += pickLang(ru, " + Travel Visits", " + Поездки")
+						distStr += kit.PickLang(ru, " + Travel Visits", " + Поездки")
 					}
 					kv("Distance", "Дистанция", distStr)
 				}
 				if p.HasPrenup {
-					kv("Prenup", "Брачный дог.", pickLang(ru, "Signed (25% cap)", "Подписан (потолок 25%)"))
+					kv("Prenup", "Брачный дог.", kit.PickLang(ru, "Signed (25% cap)", "Подписан (потолок 25%)"))
 				}
 				if p.InCounseling {
-					kv("Counseling", "Психотерапия", pickLang(ru, "Active (3m)", "Активна (3 мес.)"))
+					kv("Counseling", "Психотерапия", kit.PickLang(ru, "Active (3m)", "Активна (3 мес.)"))
 				}
 				if p.HasActiveDispute {
 					kv("Dispute", "Конфликт", fmt.Sprintf("%s (Lv.%d)", p.DisputeTopicText, p.DisputeSeverity))
 				}
 				if p.AlimonyActive {
-					kv("Alimony", "Алименты", pickLang(ru, "Active Support Contract", "Активный контракт"))
+					kv("Alimony", "Алименты", kit.PickLang(ru, "Active Support Contract", "Активный контракт"))
 				}
 				if p.RelMode != "" && p.RelMode != "monogamous" && p.RelModeText != "" {
 					kv("Agreement", "Формат", p.RelModeText)
 				}
 				if p.IsPregnant {
-					kv("Pregnancy", "Беременность", fmt.Sprintf(pickLang(ru, "Expecting (%dm remaining)", "Ожидание (%d мес.)"), p.PregnancyMonthsLeft))
+					kv("Pregnancy", "Беременность", fmt.Sprintf(kit.PickLang(ru, "Expecting (%dm remaining)", "Ожидание (%d мес.)"), p.PregnancyMonthsLeft))
 				}
 				kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength))
 				if p.Romance > 0 {
@@ -638,11 +640,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 					switch {
 					case confCnt > 0:
-						kv("Intelligence", "Разведка", fmt.Sprintf("%d %s", confCnt, pickLang(ru, "confirmed dossier(s)", "подтв. досье")))
+						kv("Intelligence", "Разведка", fmt.Sprintf("%d %s", confCnt, kit.PickLang(ru, "confirmed dossier(s)", "подтв. досье")))
 					case suspCnt > 0:
-						kv("Intelligence", "Разведка", pickLang(ru, "Suspected lead — [Z] Hire PI", "Есть наводка — [Z] Детектив"))
+						kv("Intelligence", "Разведка", kit.PickLang(ru, "Suspected lead — [Z] Hire PI", "Есть наводка — [Z] Детектив"))
 					default:
-						kv("Intelligence", "Разведка", pickLang(ru, "None — [Z] Hire PI", "Нет — [Z] Детектив"))
+						kv("Intelligence", "Разведка", kit.PickLang(ru, "None — [Z] Hire PI", "Нет — [Z] Детектив"))
 					}
 					if sv.IsSandbox {
 						for _, hs := range sv.SandboxHidden {
@@ -660,17 +662,17 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		w := m.cachedWorld()
 		for _, ci := range w.Cities {
 			if ci.CityID == target.EntityID {
-				perMo := pickLang(ru, "/mo", "/мес.")
+				perMo := kit.PickLang(ru, "/mo", "/мес.")
 				kv("Country", "Страна", ci.CountryISO3)
 				kv("Population", "Население", fmt.Sprintf("%.1fM", float64(ci.Population)/1_000_000.0))
 				kv("Avg. Wage", "Ср. ЗП", m.formatMoney(ci.MedianWage, ci.Currency)+perMo)
 				kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru))
 				kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru))
 				if ci.NonResidentMaxLTVPct > 0 {
-					kv("Foreign RE", "Покупка нерез.", fmt.Sprintf(pickLang(ru, "%.0f%% duty · %d%% max LTV", "сбор %.0f%% · макс. займ %d%%"), ci.ForeignStampDutyPct, ci.NonResidentMaxLTVPct))
+					kv("Foreign RE", "Покупка нерез.", fmt.Sprintf(kit.PickLang(ru, "%.0f%% duty · %d%% max LTV", "сбор %.0f%% · макс. займ %d%%"), ci.ForeignStampDutyPct, ci.NonResidentMaxLTVPct))
 				}
 				if ci.GoldenVisaREEligible {
-					kv("Golden Visa", "Золотая виза", pickLang(ru, "Real Estate Eligible", "Доступна за жильё"), m.Theme.Positive)
+					kv("Golden Visa", "Золотая виза", kit.PickLang(ru, "Real Estate Eligible", "Доступна за жильё"), m.Theme.Positive)
 				}
 				if ci.DistanceText != "" {
 					kv("Distance", "Расстояние", ci.DistanceText)
@@ -701,7 +703,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					disVal := fmt.Sprintf("%s (%d%s)",
 						m.tr("modern.hazard."+ci.ActiveDisasterKind),
 						ci.ActiveDisasterMonthsLeft,
-						pickLang(ru, "m", " мес."),
+						kit.PickLang(ru, "m", " мес."),
 					)
 					kv("Active Disaster", "Бедствие", disVal, m.Theme.Critical)
 				}
@@ -763,19 +765,19 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	ch := m.cachedCharacter()
 	lines := []string{m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.drawer.modifiers"), innerW, m.Theme.ASCII))}
 	if idSummary := formatActorIdentitySummary(ch); idSummary != "" {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Identity:", "Идентичность:"), idSummary, innerW, m.Theme.Label, m.Theme.Value)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Identity:", "Идентичность:"), idSummary, innerW, m.Theme.Label, m.Theme.Value)...)
 	}
 	if ch.MonthlyPassiveIncomeLocal > 0 {
-		perMo := pickLang(ru, "/mo", "/мес.")
+		perMo := kit.PickLang(ru, "/mo", "/мес.")
 		hud := m.cachedHUD()
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Passive Income:", "Пассив. доход:"), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, innerW, m.Theme.Label, m.Theme.Positive)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Passive Income:", "Пассив. доход:"), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 		dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Studying:", "Учёба:"), fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur), innerW, m.Theme.Label, m.Theme.Value)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Studying:", "Учёба:"), fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur), innerW, m.Theme.Label, m.Theme.Value)...)
 	}
 	if len(ch.RevealedCongenitalText) > 0 {
-		lines = append(lines, WrapStyledLines(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW, m.Theme.Badge)...)
+		lines = append(lines, WrapStyledLines(kit.PickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW, m.Theme.Badge)...)
 	}
 	if ch.IsSandbox {
 		lines = append(lines, WrapStyledLines(m.trParams("ui.tui.attrs_short", map[string]kernel.ParamValue{
@@ -794,15 +796,17 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}), innerW, m.Theme.Muted)...)
 	} else {
 		if len(ch.AptitudeClues) > 0 {
-			lines = append(lines, WrapStyledLines(pickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(ch.AptitudeClues, "; "), innerW, m.Theme.Badge)...)
+			lines = append(lines, WrapStyledLines(kit.PickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(ch.AptitudeClues, "; "), innerW, m.Theme.Badge)...)
 		}
 		if ch.AboveEduSoftCap || ch.AboveSocialSoftCap {
-			lines = append(lines, WrapStyledLines(pickLang(ru,
+			lines = append(lines, WrapStyledLines(kit.PickLang(ru,
 				"Comfort zone passed: mastery slows naturally",
-				"Выше зоны комфорта: прогресс замедляется"), innerW, m.Theme.Warning)...)
+				"Выше зоны комфорта: прогресс замедляется"),
+
+				innerW, m.Theme.Warning)...)
 		}
 	}
-	durUnit := pickLang(ru, "m", " мес.")
+	durUnit := kit.PickLang(ru, "m", " мес.")
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.health.header"), innerW, m.Theme.ASCII)))
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.bio_age")+":", fmt.Sprintf("%.1f", ch.Health.EffectiveBioAge), innerW, m.Theme.Label, m.Theme.Value)...)
 	if ch.Health.HealthcareRegimeText != "" {
@@ -811,12 +815,12 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if m.client() != nil {
 		sv := m.client().QuerySecrets(m.Lang)
 		if len(sv.OwnSecrets) > 0 || len(sv.ActiveOps) > 0 || sv.CounterIntelMonthsLeft > 0 {
-			ciLbl := pickLang(ru, "Off", "Нет")
+			ciLbl := kit.PickLang(ru, "Off", "Нет")
 			if sv.CounterIntelMonthsLeft > 0 {
 				ciLbl = fmt.Sprintf("%d%s", sv.CounterIntelMonthsLeft, durUnit)
 			}
 			lines = append(lines, RenderWrappedKV(
-				pickLang(ru, "Exposure / Shield:", "Риск / Щит:"),
+				kit.PickLang(ru, "Exposure / Shield:", "Риск / Щит:"),
 				fmt.Sprintf("%s · %s · +%d BW", sv.ExposureRiskText, ciLbl, sv.BandwidthUsed),
 				innerW, m.Theme.Label, m.Theme.Warning,
 			)...)
@@ -856,21 +860,21 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		psychVal = fmt.Sprintf("%d%s", ch.Health.PsychMedStreakMonths, durUnit)
 		psychSt = m.Theme.Positive
 	}
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Psychiatric Rx:", "Препараты:"), psychVal, innerW, m.Theme.Label, psychSt)...)
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Psychiatric Rx:", "Препараты:"), psychVal, innerW, m.Theme.Label, psychSt)...)
 	for _, hint := range ch.Health.MentalHealthHints {
 		lines = append(lines, WrapStyledLines("  "+hint, innerW, m.Theme.Muted)...)
 	}
 	if ch.Health.SocialIsolationMonths >= 3 {
 		isoTxt := fmt.Sprintf("%d%s", ch.Health.SocialIsolationMonths, durUnit)
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Social Isolation:", "Соц. изоляция:"), isoTxt, innerW, m.Theme.Label, m.Theme.Warning)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Social Isolation:", "Соц. изоляция:"), isoTxt, innerW, m.Theme.Label, m.Theme.Warning)...)
 	}
 	if ch.BucketTotalCount > 0 {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Bucket List:", "Цели жизни:"),
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Bucket List:", "Цели жизни:"),
 			fmt.Sprintf("%d/%d", ch.BucketCompletedCount, ch.BucketTotalCount),
 			innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if ch.ActiveCivilCasesCount > 0 {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Civil Docket:", "Гражд. иски:"),
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Civil Docket:", "Гражд. иски:"),
 			fmt.Sprintf("%d/%d", ch.ActiveCivilCasesCount, sim.MaxActiveCivilCases),
 			innerW, m.Theme.Label, m.Theme.Warning)...)
 	}
@@ -888,7 +892,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}), ch.Health.MedicalLeavePayPct), innerW, m.Theme.Label, m.Theme.Warning)...)
 	}
 	if ch.Health.OnParentalLeave {
-		lines = append(lines, RenderWrappedKV(m.tr("modern.delta.parental_leave")+":", fmt.Sprintf("%d%s (%d%% %s)", ch.Health.ParentalLeaveMonthsLeft, durUnit, ch.Health.ParentalLeavePayPct, pickLang(ru, "pay", "оплаты")), innerW, m.Theme.Label, m.Theme.Positive)...)
+		lines = append(lines, RenderWrappedKV(m.tr("modern.delta.parental_leave")+":", fmt.Sprintf("%d%s (%d%% %s)", ch.Health.ParentalLeaveMonthsLeft, durUnit, ch.Health.ParentalLeavePayPct, kit.PickLang(ru, "pay", "оплаты")), innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if fpOv := m.client().QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.family_plan.status")+":", fpOv.StatusSummaryText, innerW, m.Theme.Label, m.Theme.Badge)...)
@@ -898,16 +902,16 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		if estOv.TermLifeActive {
 			estTxt += " · " + m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency)
 		}
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Wills & Life", "Завещание")+":", estTxt, innerW, m.Theme.Label, m.Theme.Badge)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Wills & Life", "Завещание")+":", estTxt, innerW, m.Theme.Label, m.Theme.Badge)...)
 		if ch.FoundationActive {
-			lines = append(lines, RenderWrappedKV(pickLang(ru, "Foundation", "Личный фонд")+":", fmt.Sprintf("%s · %s", ch.FoundationCorpusText, ch.FoundationFocusLabel), innerW, m.Theme.Label, m.Theme.Positive)...)
+			lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Foundation", "Личный фонд")+":", fmt.Sprintf("%s · %s", ch.FoundationCorpusText, ch.FoundationFocusLabel), innerW, m.Theme.Label, m.Theme.Positive)...)
 		}
 		if ch.SBLOCUsedLocal > 0 {
-			lines = append(lines, RenderWrappedKV(pickLang(ru, "Portfolio Line", "Залог портфеля")+":", fmt.Sprintf("%s (%.1f%%)", ch.SBLOCUsedText, ch.SBLOCLTVPct), innerW, m.Theme.Label, m.Theme.Warning)...)
+			lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Portfolio Line", "Залог портфеля")+":", fmt.Sprintf("%s (%.1f%%)", ch.SBLOCUsedText, ch.SBLOCLTVPct), innerW, m.Theme.Label, m.Theme.Warning)...)
 		}
 	}
 	if ch.ParentCareMode != "" && ch.ParentCareMode != sim.ParentCareNone && ch.ParentCareText != "" {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Parent Care:", "Уход за род.:"), ch.ParentCareText, innerW, m.Theme.Label, m.Theme.Badge)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Parent Care:", "Уход за род.:"), ch.ParentCareText, innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
 	petsVal := m.tr("ui.health.none")
 	petsStyle := m.Theme.Muted
@@ -920,17 +924,17 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			}
 			extra = append(extra, fmt.Sprintf("%.0f%%", p.Health))
 			if p.TherapyCertified {
-				extra = append(extra, pickLang(ru, "Therapy", "Терапия"))
+				extra = append(extra, kit.PickLang(ru, "Therapy", "Терапия"))
 			}
 			if p.ShowAwards > 0 {
-				extra = append(extra, fmt.Sprintf("%s %d", pickLang(ru, "Awards", "Наград"), p.ShowAwards))
+				extra = append(extra, fmt.Sprintf("%s %d", kit.PickLang(ru, "Awards", "Наград"), p.ShowAwards))
 			}
 			petParts = append(petParts, fmt.Sprintf("%s (%s)", p.Name, strings.Join(extra, ", ")))
 		}
 		petsVal = strings.Join(petParts, ", ")
 		petsStyle = m.Theme.Badge
 	} else if ch.AgeYears >= 16 {
-		petsVal = pickLang(ru, "None ([/: Actions Hub -> Pets])", "Нет ([/: Центр действий -> Питомцы])")
+		petsVal = kit.PickLang(ru, "None ([/: Actions Hub -> Pets])", "Нет ([/: Центр действий -> Питомцы])")
 	}
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.pets")+":", petsVal, innerW, m.Theme.Label, petsStyle)...)
 
@@ -1020,9 +1024,9 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 
 	vs := m.client().QueryVitalStatus(m.Lang)
-	perMo := pickLang(ru, "/mo", "/мес.")
-	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Vital Causality", "Причинность состояния"), innerW, m.Theme.ASCII)))
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Health:", "Здоровье:"),
+	perMo := kit.PickLang(ru, "/mo", "/мес.")
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Vital Causality", "Причинность состояния"), innerW, m.Theme.ASCII)))
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Health:", "Здоровье:"),
 		fmt.Sprintf("%.0f -> %.0f (%+.2f%s)", vs.HealthBase, vs.HealthEffective, vs.HealthNetMonthly, perMo),
 		innerW, m.Theme.Label, m.Theme.Value)...)
 	for i := 0; i < len(vs.HealthDrivers) && i < 3; i++ {
@@ -1033,8 +1037,8 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			lines = append(lines, WrapStyledLines(fmt.Sprintf("  %+.2f%s %s", d.Delta, perMo, d.Label), innerW, m.Theme.Muted)...)
 		}
 	}
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Stress:", "Стресс:"),
-		fmt.Sprintf("%.0f -> %s %.0f", vs.StressEffective, pickLang(ru, "Eq.", "Равн."), vs.StressEquilibrium),
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Stress:", "Стресс:"),
+		fmt.Sprintf("%.0f -> %s %.0f", vs.StressEffective, kit.PickLang(ru, "Eq.", "Равн."), vs.StressEquilibrium),
 		innerW, m.Theme.Label, m.Theme.Value)...)
 	for i := 0; i < len(vs.StressDrivers) && i < 3; i++ {
 		d := vs.StressDrivers[i]
@@ -1044,14 +1048,14 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if vs.BandwidthHeadroom < 0 {
 		bwSt = m.Theme.Negative
 	}
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Bandwidth:", "Нагрузка:"),
-		fmt.Sprintf("%d/%d (%s %d)", vs.BandwidthUsed, vs.BandwidthCap, pickLang(ru, "Strain", "Штамм"), vs.StrainLevel),
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Bandwidth:", "Нагрузка:"),
+		fmt.Sprintf("%d/%d (%s %d)", vs.BandwidthUsed, vs.BandwidthCap, kit.PickLang(ru, "Strain", "Штамм"), vs.StrainLevel),
 		innerW, m.Theme.Label, bwSt)...)
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Efficiency:", "Эффективность:"),
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Efficiency:", "Эффективность:"),
 		fmt.Sprintf("%.2fx", vs.EfficiencyMult),
 		innerW, m.Theme.Label, m.Theme.Badge)...)
 	if vs.HasHomeMedicalMonitor {
-		lines = append(lines, WrapStyledLines("  "+pickLang(ru, "Home Monitor active", "Меднабор активен"), innerW, m.Theme.Positive)...)
+		lines = append(lines, WrapStyledLines("  "+kit.PickLang(ru, "Home Monitor active", "Меднабор активен"), innerW, m.Theme.Positive)...)
 	}
 
 	stats := []struct {
@@ -1078,46 +1082,46 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			modItems = append(modItems, fmt.Sprintf("%s %s", opStr, mod.SourceText))
 		}
 		if len(modItems) > 0 {
-			lines = append(lines, NewStyledList(modItems, maxInt(innerW-2, 12), m.Theme, m.Theme.Badge, m.Theme.Muted)...)
+			lines = append(lines, NewStyledList(modItems, max(innerW-2, 12), m.Theme, m.Theme.Badge, m.Theme.Muted)...)
 		}
 	}
-	lines = append(lines, WrapStyledLines(pickLang(ru, "[W: Full Status Diagnostics]", "[W: Полная диагностика]"), innerW, m.Theme.Badge)...)
+	lines = append(lines, WrapStyledLines(kit.PickLang(ru, "[W: Full Status Diagnostics]", "[W: Полная диагностика]"), innerW, m.Theme.Badge)...)
 
 	mobOv := m.client().QueryMobilityOverview(m.Lang, "")
-	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Mobility & Languages", "Визы и языки"), innerW, m.Theme.ASCII)))
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Mobility & Languages", "Визы и языки"), innerW, m.Theme.ASCII)))
 	passVal := "—"
 	if len(mobOv.Passports) > 0 {
 		passVal = strings.Join(mobOv.Passports, ", ")
 	}
-	lines = append(lines, RenderWrappedKV(pickLang(ru, "Passports:", "Паспорта:"), passVal, innerW, m.Theme.Label, m.Theme.Value)...)
+	lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Passports:", "Паспорта:"), passVal, innerW, m.Theme.Label, m.Theme.Value)...)
 	if ch.TripsTaken > 0 || len(ch.VisitedISO3s) > 0 {
 		stamps := "—"
 		if len(ch.VisitedISO3s) > 0 {
 			stamps = strings.Join(ch.VisitedISO3s, ", ")
 		}
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Travel Stamps:", "Штампы в паспорте:"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), innerW, m.Theme.Label, m.Theme.Positive)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Travel Stamps:", "Штампы в паспорте:"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if mobOv.TaxResidencyISO3 != "" {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Tax Residency:", "Налог. резд.:"), mobOv.TaxResidencyISO3, innerW, m.Theme.Label, m.Theme.Value)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Tax Residency:", "Налог. резд.:"), mobOv.TaxResidencyISO3, innerW, m.Theme.Label, m.Theme.Value)...)
 	}
 	if len(mobOv.ActiveVisas) > 0 {
 		vp := make([]string, 0, len(mobOv.ActiveVisas))
 		for _, av := range mobOv.ActiveVisas {
 			vp = append(vp, fmt.Sprintf("%s:%s", av.CountryISO3, av.KindText))
 		}
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Active Visas:", "Активные визы:"), strings.Join(vp, ", "), innerW, m.Theme.Label, m.Theme.Badge)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Active Visas:", "Активные визы:"), strings.Join(vp, ", "), innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
 	if len(mobOv.Languages) > 0 {
-		maxLangs := minInt(len(mobOv.Languages), 4)
+		maxLangs := min(len(mobOv.Languages), 4)
 		lp := make([]string, 0, maxLangs)
 		for i := 0; i < maxLangs; i++ {
 			lr := mobOv.Languages[i]
 			lp = append(lp, fmt.Sprintf("%s %s (%.0f%%)", lr.Name, lr.CEFR, lr.Fluency))
 		}
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Languages:", "Языки:"), strings.Join(lp, " · "), innerW, m.Theme.Label, m.Theme.Value)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Languages:", "Языки:"), strings.Join(lp, " · "), innerW, m.Theme.Label, m.Theme.Value)...)
 	}
 	if mobOv.ActiveCourseLangName != "" {
-		lines = append(lines, RenderWrappedKV(pickLang(ru, "Course:", "Курс:"), mobOv.ActiveCourseLangName, innerW, m.Theme.Label, m.Theme.Positive)...)
+		lines = append(lines, RenderWrappedKV(kit.PickLang(ru, "Course:", "Курс:"), mobOv.ActiveCourseLangName, innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if m.client() != nil {
 		tv := m.client().QueryTypology(m.Lang)

@@ -25,6 +25,216 @@ const (
 	CmdIncorporateSideHustle  = "incorporate_side_hustle"
 )
 
+type businessSpawnSpec struct {
+	ActorID           kernel.EntityID
+	CityID            kernel.EntityID
+	SectorID          string
+	SectorKey         string
+	Currency          kernel.ResourceID
+	ResCcy            kernel.ResourceID
+	DepthUSD          kernel.Amount
+	SeedCapital       kernel.Amount
+	SeedReason        string
+	CasinoLicenseFee  kernel.Amount
+	CasinoLicenseUSD  kernel.Amount
+	TreasuryID        kernel.EntityID
+	InitHeadcount     int
+	HireManager       bool
+	Productivity      float64
+	MarketShare       float64
+	Archetype         string
+	LicenseTag        string
+	RoyaltyBps        int64
+	InvestorID        kernel.EntityID
+	InvestorEquityBps int64
+	InvestorCheck     kernel.Amount
+	SetInvestorVal    bool
+	OptOutJobSearch   bool
+}
+
+func (e *Engine) spawnBusinessEntity(ctx *kernel.TickContext, req businessSpawnSpec) (*kernel.Entity, error) {
+	ws := ctx.State
+	actor := ws.Entities.Get(req.ActorID)
+	depth := req.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	bizEnt := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindBusiness,
+		DefID: fmt.Sprintf("modern:business:%s", req.SectorID),
+		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef(req.SectorKey, nil)),
+			"City":   kernel.EntityParam(req.CityID),
+		}),
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	seedReason := req.SeedReason
+	if seedReason == "" {
+		seedReason = "business:seed"
+	}
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, req.ActorID, bizEnt.ID, req.Currency, req.ResCcy, req.SeedCapital, depth, seedReason); err != nil {
+		bizEnt.Alive = false
+		return nil, err
+	}
+	if req.CasinoLicenseFee > 0 && req.TreasuryID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, req.ActorID, req.TreasuryID, req.Currency, req.ResCcy, req.CasinoLicenseFee, depth, "business:casino_license_fee"); err != nil {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, bizEnt.ID, req.ActorID, req.Currency, req.SeedCapital, "business:seed_refund", false)
+			bizEnt.Alive = false
+			return nil, err
+		}
+	}
+	prod := req.Productivity
+	if prod <= 0 {
+		prod = 1.0
+	}
+	share := req.MarketShare
+	if share <= 0 {
+		share = 0.05
+	}
+	var lockUntil kernel.Tick
+	if req.InvestorID != 0 {
+		lockUntil = ws.Clock.Tick + 18
+		if req.InvestorCheck > 0 && e.CapPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, e.CapPoolID, bizEnt.ID, req.Currency, req.InvestorCheck, "business:investor_seed", true)
+		}
+	}
+	initHC := req.InitHeadcount
+	if initHC <= 0 {
+		initHC = 4
+	}
+	archStore := req.Archetype
+	if archStore == modern.BizArchetypeStandard {
+		archStore = ""
+	}
+	fc := modern.FirmComponent{
+		CityID:              req.CityID,
+		SectorID:            req.SectorID,
+		Currency:            req.Currency,
+		Headcount:           initHC,
+		PlayerOwned:         true,
+		HasGM:               req.HireManager,
+		SeedCapital:         req.SeedCapital,
+		Productivity:        prod,
+		MarketShare:         share,
+		InvestorID:          req.InvestorID,
+		InvestorEquityBps:   req.InvestorEquityBps,
+		InvestorPrincipal:   req.InvestorCheck,
+		InvestorLockUntil:   lockUntil,
+		Archetype:           archStore,
+		LicenseTag:          req.LicenseTag,
+		FranchiseRoyaltyBps: req.RoyaltyBps,
+	}
+	if modern.IsCasinoArchetype(req.Archetype) {
+		fc.CasinoCompliance = &modern.CasinoComplianceState{
+			LicenseActive:     true,
+			LicenseFeePaidUSD: req.CasinoLicenseUSD,
+			ComplianceScore:   85.0,
+		}
+	}
+	if modern.IsHospitalityArchetype(req.Archetype) || modern.IsVenueExpandableArchetype(req.Archetype) {
+		origISO := "LOCAL"
+		if pcOrig, hasPCO, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPCO && pcOrig.BirthCityID != 0 {
+			if bCiEnt := ws.Entities.Get(pcOrig.BirthCityID); bCiEnt != nil {
+				if bCi, okBCi, _ := kernel.GetComponent[modern.CityComponent](bCiEnt, ctx.Components, modern.CompCity); okBCi {
+					if bCoEnt := ws.Entities.Get(bCi.CountryID); bCoEnt != nil {
+						if bCo, okBCo, _ := kernel.GetComponent[modern.CountryComponent](bCoEnt, ctx.Components, modern.CompCountry); okBCo && bCo.ISO3 != "" {
+							origISO = bCo.ISO3
+						}
+					}
+				}
+			}
+		}
+		initOps := modern.DefaultHospitalityOps(origISO)
+		fc.HospitalityOps = &initOps
+	}
+	modern.NormalizeCapTable(&fc, req.ActorID)
+	if req.InvestorID != 0 {
+		fc.FundingStage = modern.FundingStageSeed
+		fc.LastRoundTick = ws.Clock.Tick
+		if req.SetInvestorVal {
+			invDenom := max(req.InvestorEquityBps, int64(1))
+			estVal, _ := kernel.MulDiv(req.InvestorCheck, 10_000, invDenom)
+			fc.LastValuation = max(req.SeedCapital+req.InvestorCheck, estVal)
+		}
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return nil, err
+	}
+	if req.InvestorID != 0 && actor != nil {
+		if socBiz, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc {
+			socBiz.ActiveInvestorOffer = nil
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socBiz)
+		}
+	}
+	ws.Graph.Add(kernel.Relation{From: req.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: req.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+	if req.OptOutJobSearch && actor != nil {
+		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
+			car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+			if !hasCar || car.EmployerID == 0 {
+				pc.JobSearchActive = false
+				pc.JobSearchMonthsActive = 0
+				pc.NotSeekingJob = true
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+		}
+	}
+	return bizEnt, nil
+}
+
+func (e *Engine) planAdultOwnedBusiness(state *kernel.WorldState, bizID kernel.EntityID) (
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	resCC modern.CountryComponent,
+	bizEnt *kernel.Entity,
+	fc modern.FirmComponent,
+	rels []kernel.RelationID,
+	err error,
+) {
+	actor, pc, _, resCC, err = e.requireAdultFreeActor(state)
+	if err != nil {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, nil, err
+	}
+	if bizID == 0 {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, nil, &ActionBlockedError{
+			Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business",
+		}
+	}
+	rels = state.Graph.FindBetween(actor.ID, bizID, kernel.RelOwns)
+	if len(rels) == 0 {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, nil, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, bizID)
+	}
+	bizEnt = state.Entities.Get(bizID)
+	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, nil, fmt.Errorf("%w: business %d inactive", ErrInvalidCommand, bizID)
+	}
+	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, e.Components, modern.CompFirm)
+	if !ok {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, nil, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
+	}
+	return actor, pc, resCC, bizEnt, fc, rels, nil
+}
+
+func (e *Engine) planOwnedBusinessBase(state *kernel.WorldState, bizID kernel.EntityID) (
+	actor *kernel.Entity,
+	city modern.CityComponent,
+	resCC modern.CountryComponent,
+	bizEnt *kernel.Entity,
+	fc modern.FirmComponent,
+	err error,
+) {
+	actor, _, city, resCC, err = e.activeActorContext(state)
+	if err != nil {
+		return nil, modern.CityComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, err
+	}
+	bizEnt, fc, err = e.ownedBusinessForActor(state, actor.ID, bizID)
+	if err != nil {
+		return nil, modern.CityComponent{}, modern.CountryComponent{}, nil, modern.FirmComponent{}, err
+	}
+	return actor, city, resCC, bizEnt, fc, nil
+}
+
 func (e *Engine) registerBusinessCommands() {
 	e.RegisterCommand(CmdStartBusiness, &startBusinessHandler{eng: e})
 	e.RegisterCommand(CmdSetBusinessLevers, &setBusinessLeversHandler{eng: e})
@@ -405,115 +615,34 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		return nil
 	}
 
-	bizEnt := ws.Entities.Add(kernel.Entity{
-		Kind:  kernel.KindBusiness,
-		DefID: fmt.Sprintf("modern:business:%s", p.SectorID),
-		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
-			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
-			"City":   kernel.EntityParam(p.CityID),
-		}),
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
+	bizEnt, err := h.eng.spawnBusinessEntity(ctx, businessSpawnSpec{
+		ActorID:           p.ActorID,
+		CityID:            p.CityID,
+		SectorID:          p.SectorID,
+		SectorKey:         p.SectorKey,
+		Currency:          p.Currency,
+		ResCcy:            p.ResCcy,
+		DepthUSD:          depth,
+		SeedCapital:       p.SeedCapital,
+		SeedReason:        "business:seed",
+		CasinoLicenseFee:  p.CasinoLicenseFee,
+		CasinoLicenseUSD:  p.CasinoLicenseUSD,
+		TreasuryID:        p.TreasuryID,
+		InitHeadcount:     p.InitHeadcount,
+		HireManager:       p.HireManager,
+		Productivity:      p.Productivity,
+		MarketShare:       0.05,
+		Archetype:         p.Archetype,
+		LicenseTag:        p.LicenseTag,
+		RoyaltyBps:        p.RoyaltyBps,
+		InvestorID:        p.InvestorID,
+		InvestorEquityBps: p.InvestorEquityBps,
+		InvestorCheck:     p.InvestorCheck,
+		SetInvestorVal:    true,
+		OptOutJobSearch:   true,
 	})
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.ResCcy, p.SeedCapital, depth, "business:seed"); err != nil {
-		bizEnt.Alive = false
+	if err != nil {
 		return err
-	}
-	if p.CasinoLicenseFee > 0 && p.TreasuryID != 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.CasinoLicenseFee, depth, "business:casino_license_fee"); err != nil {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, bizEnt.ID, p.ActorID, p.Currency, p.SeedCapital, "business:seed_refund", false)
-			bizEnt.Alive = false
-			return err
-		}
-	}
-	prod := p.Productivity
-	if prod <= 0 {
-		prod = 1.0
-	}
-	var lockUntil kernel.Tick
-	if p.InvestorID != 0 {
-		lockUntil = ws.Clock.Tick + 18
-		if p.InvestorCheck > 0 && h.eng.CapPoolID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
-		}
-	}
-	initHC := p.InitHeadcount
-	if initHC <= 0 {
-		initHC = 4
-	}
-	archStore := p.Archetype
-	if archStore == modern.BizArchetypeStandard {
-		archStore = ""
-	}
-	fcStart := modern.FirmComponent{
-		CityID:              p.CityID,
-		SectorID:            p.SectorID,
-		Currency:            p.Currency,
-		Headcount:           initHC,
-		PlayerOwned:         true,
-		HasGM:               p.HireManager,
-		SeedCapital:         p.SeedCapital,
-		Productivity:        prod,
-		MarketShare:         0.05,
-		InvestorID:          p.InvestorID,
-		InvestorEquityBps:   p.InvestorEquityBps,
-		InvestorPrincipal:   p.InvestorCheck,
-		InvestorLockUntil:   lockUntil,
-		Archetype:           archStore,
-		LicenseTag:          p.LicenseTag,
-		FranchiseRoyaltyBps: p.RoyaltyBps,
-	}
-	if modern.IsCasinoArchetype(p.Archetype) {
-		fcStart.CasinoCompliance = &modern.CasinoComplianceState{
-			LicenseActive:     true,
-			LicenseFeePaidUSD: p.CasinoLicenseUSD,
-			ComplianceScore:   85.0,
-		}
-	}
-	if modern.IsHospitalityArchetype(p.Archetype) || modern.IsVenueExpandableArchetype(p.Archetype) {
-		origISO := "LOCAL"
-		if pcOrig, hasPCO, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPCO && pcOrig.BirthCityID != 0 {
-			if bCiEnt := ws.Entities.Get(pcOrig.BirthCityID); bCiEnt != nil {
-				if bCi, okBCi, _ := kernel.GetComponent[modern.CityComponent](bCiEnt, ctx.Components, modern.CompCity); okBCi {
-					if bCoEnt := ws.Entities.Get(bCi.CountryID); bCoEnt != nil {
-						if bCo, okBCo, _ := kernel.GetComponent[modern.CountryComponent](bCoEnt, ctx.Components, modern.CompCountry); okBCo && bCo.ISO3 != "" {
-							origISO = bCo.ISO3
-						}
-					}
-				}
-			}
-		}
-		initOps := modern.DefaultHospitalityOps(origISO)
-		fcStart.HospitalityOps = &initOps
-	}
-	modern.NormalizeCapTable(&fcStart, p.ActorID)
-	if p.InvestorID != 0 {
-		fcStart.FundingStage = modern.FundingStageSeed
-		fcStart.LastRoundTick = ws.Clock.Tick
-		invDenom := max(p.InvestorEquityBps, int64(1))
-		estVal, _ := kernel.MulDiv(p.InvestorCheck, 10_000, invDenom)
-		fcStart.LastValuation = max(p.SeedCapital+p.InvestorCheck, estVal)
-	}
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcStart); err != nil {
-		return err
-	}
-	if p.InvestorID != 0 {
-		if socBiz, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc {
-			socBiz.ActiveInvestorOffer = nil
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socBiz)
-		}
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
-	// When launching a business without a salaried day job, auto-opt out of unsolicited job hunting.
-	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
-		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
-		if !hasCar || car.EmployerID == 0 {
-			pc.JobSearchActive = false
-			pc.JobSearchMonthsActive = 0
-			pc.NotSeekingJob = true
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
-		}
 	}
 	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_started", map[string]kernel.ParamValue{
 		"Business": kernel.EntityParam(bizEnt.ID),
@@ -546,33 +675,9 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pcLev, _, resCC, err := h.eng.activeActorContext(state)
+	_, _, resCC, _, fc, _, err := h.eng.planAdultOwnedBusiness(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pcLev.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pcLev) {
-		return ActionPlan{}, &ActionBlockedError{
-			Code:   ErrCodeIncarcerated,
-			Status: wire.ActionStatusBlocked,
-			Detail: "cannot adjust business levers while incarcerated",
-		}
-	}
-	if p.BusinessID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
-	}
-	bizEnt := state.Entities.Get(p.BusinessID)
-	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
-		return ActionPlan{}, fmt.Errorf("%w: business %d inactive", ErrInvalidCommand, p.BusinessID)
-	}
-	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
 	archSpec, okArch := modern.LookupBusinessArchetype(fc.Archetype)
 	if !okArch {
@@ -765,30 +870,9 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: debt draw must be > 0", ErrInvalidCommand)
 	}
-	actor, pcDebt, _, _, err := h.eng.activeActorContext(state)
+	_, _, _, _, fc, _, err := h.eng.planAdultOwnedBusiness(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pcDebt.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pcDebt) {
-		return ActionPlan{}, &ActionBlockedError{
-			Code:   ErrCodeIncarcerated,
-			Status: wire.ActionStatusBlocked,
-			Detail: "cannot draw business debt while incarcerated",
-		}
-	}
-	if p.BusinessID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
-	}
-	bizEnt := state.Entities.Get(p.BusinessID)
-	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-	if !ok || !bizEnt.Alive {
-		return ActionPlan{}, fmt.Errorf("%w: invalid business", ErrInvalidCommand)
 	}
 
 	// Debt Covenant: total corporate debt <= max(50% of business cash, 2x annualized EBITDA),
@@ -913,34 +997,9 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, fc, rels, err := h.eng.planAdultOwnedBusiness(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{
-			Code:   ErrCodeIncarcerated,
-			Status: wire.ActionStatusBlocked,
-			Detail: "cannot exit business while incarcerated",
-		}
-	}
-	if p.BusinessID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
-	}
-	rels := state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)
-	if len(rels) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
-	}
-	bizEnt := state.Entities.Get(p.BusinessID)
-	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not active", ErrInvalidCommand, p.BusinessID)
-	}
-	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
 	if locked, left := modern.HasActiveLockup(fc, state.Clock.Tick); locked {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1026,30 +1085,9 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, resCC, prop, _, err := h.eng.resolveOwnedPropertyPlanContext(state, p.PropertyID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{
-			Code:   ErrCodeIncarcerated,
-			Status: wire.ActionStatusBlocked,
-			Detail: "cannot manage property occupancy while incarcerated",
-		}
-	}
-	if p.PropertyID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_property", Detail: "select an owned property"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
-	}
-	propEnt := state.Entities.Get(p.PropertyID)
-	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
-	if !ok || !propEnt.Alive {
-		return ActionPlan{}, fmt.Errorf("%w: invalid property", ErrInvalidCommand)
 	}
 	if prop.PendingRenovationLevel > 0 && state.Clock.Tick < prop.RenovationLockUntil {
 		rem := max(int(prop.RenovationLockUntil-state.Clock.Tick), 1)
@@ -1264,33 +1302,9 @@ func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload j
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	actor, _, resCC, _, fc, _, err := h.eng.planAdultOwnedBusiness(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{
-			Code:   ErrCodeIncarcerated,
-			Status: wire.ActionStatusBlocked,
-			Detail: "cannot expand franchise while incarcerated",
-		}
-	}
-	if p.BusinessID == 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_business", Detail: "select an owned business"}
-	}
-	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
-		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
-	}
-	bizEnt := state.Entities.Get(p.BusinessID)
-	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
-		return ActionPlan{}, fmt.Errorf("%w: business %d inactive", ErrInvalidCommand, p.BusinessID)
-	}
-	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
 	if fc.FranchiseNetworkActive {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1595,47 +1609,26 @@ func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan Act
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	bizEnt := ws.Entities.Add(kernel.Entity{
-		Kind:  kernel.KindBusiness,
-		DefID: fmt.Sprintf("modern:business:%s", p.SectorID),
-		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
-			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
-			"City":   kernel.EntityParam(p.CityID),
-		}),
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
+	bizEnt, err := h.eng.spawnBusinessEntity(ctx, businessSpawnSpec{
+		ActorID:       p.ActorID,
+		CityID:        p.CityID,
+		SectorID:      p.SectorID,
+		SectorKey:     p.SectorKey,
+		Currency:      p.Currency,
+		ResCcy:        p.ResCcy,
+		DepthUSD:      depth,
+		SeedCapital:   p.SeedCapital,
+		SeedReason:    "business:seed",
+		InitHeadcount: p.InitHeadcount,
+		HireManager:   p.HireManager,
+		Productivity:  1.10,
+		MarketShare:   0.05,
+		Archetype:     p.Archetype,
+		LicenseTag:    p.LicenseTag,
 	})
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.ResCcy, p.SeedCapital, depth, "business:seed"); err != nil {
-		bizEnt.Alive = false
+	if err != nil {
 		return err
 	}
-	initHC := p.InitHeadcount
-	if initHC <= 0 {
-		initHC = 4
-	}
-	archStore := p.Archetype
-	if archStore == modern.BizArchetypeStandard {
-		archStore = ""
-	}
-	fcInc := modern.FirmComponent{
-		CityID:       p.CityID,
-		SectorID:     p.SectorID,
-		Currency:     p.Currency,
-		Headcount:    initHC,
-		PlayerOwned:  true,
-		HasGM:        p.HireManager,
-		SeedCapital:  p.SeedCapital,
-		Productivity: 1.10,
-		MarketShare:  0.05,
-		Archetype:    archStore,
-		LicenseTag:   p.LicenseTag,
-	}
-	modern.NormalizeCapTable(&fcInc, p.ActorID)
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcInc); err != nil {
-		return err
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
 
 	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
 		pc.ActiveSideHustle = ""

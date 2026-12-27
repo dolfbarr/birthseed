@@ -48,27 +48,27 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if lc.OriginalPrincipal > 0 {
 			if v, mErr := kernel.MulDiv(lc.OriginalPrincipal, 1, p.Factor); mErr == nil {
-				lc.OriginalPrincipal = maxAmount(v, 1)
+				lc.OriginalPrincipal = max(v, 1)
 			}
 		}
 		if lc.RemainingPrincipal > 0 {
 			if v, mErr := kernel.MulDiv(lc.RemainingPrincipal, 1, p.Factor); mErr == nil {
-				lc.RemainingPrincipal = maxAmount(v, 1)
+				lc.RemainingPrincipal = max(v, 1)
 			}
 		}
 		if lc.CreditLimit > 0 {
 			if v, mErr := kernel.MulDiv(lc.CreditLimit, 1, p.Factor); mErr == nil {
-				lc.CreditLimit = maxAmount(v, 1)
+				lc.CreditLimit = max(v, 1)
 			}
 		}
 		if lc.ReverseMonthlyDraw > 0 {
 			if v, mErr := kernel.MulDiv(lc.ReverseMonthlyDraw, 1, p.Factor); mErr == nil {
-				lc.ReverseMonthlyDraw = maxAmount(v, 1)
+				lc.ReverseMonthlyDraw = max(v, 1)
 			}
 		}
 		if lc.ReverseMaxPrincipal > 0 {
 			if v, mErr := kernel.MulDiv(lc.ReverseMaxPrincipal, 1, p.Factor); mErr == nil {
-				lc.ReverseMaxPrincipal = maxAmount(v, 1)
+				lc.ReverseMaxPrincipal = max(v, 1)
 			}
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc); err != nil {
@@ -86,17 +86,17 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if bond.Principal > 0 {
 			if v, mErr := kernel.MulDiv(bond.Principal, 1, p.Factor); mErr == nil {
-				bond.Principal = maxAmount(v, 1)
+				bond.Principal = max(v, 1)
 			}
 		}
 		if bond.OriginalPrincipal > 0 {
 			if v, mErr := kernel.MulDiv(bond.OriginalPrincipal, 1, p.Factor); mErr == nil {
-				bond.OriginalPrincipal = maxAmount(v, 1)
+				bond.OriginalPrincipal = max(v, 1)
 			}
 		}
 		if bond.PurchaseCost > 0 {
 			if v, mErr := kernel.MulDiv(bond.PurchaseCost, 1, p.Factor); mErr == nil {
-				bond.PurchaseCost = maxAmount(v, 1)
+				bond.PurchaseCost = max(v, 1)
 			}
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompBond, bond); err != nil {
@@ -140,7 +140,7 @@ func redenominateInterestBearingItems[T any](
 		}
 		if *principal > 0 {
 			if v, mErr := kernel.MulDiv(*principal, 1, factor); mErr == nil {
-				*principal = maxAmount(v, 1)
+				*principal = max(v, 1)
 			}
 		}
 		if *accrued > 0 {
@@ -257,7 +257,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if c.Amount <= 0 {
 			continue
 		}
-		resCcy, depthUSD := s.payerFXContext(ctx, c.Payer, c.Resource)
+		resCcy, depthUSD := modern.ResolvePayerFXContext(ctx.State, ctx.Components, c.Payer, c.Resource)
 		// v1.4.0 Standing cross-border/domestic remittance clearing with corridor fees & FX pool conservation.
 		if c.Kind == "remittance" {
 			if rErr := s.settleRemittanceContract(ctx, c, depthUSD); rErr != nil {
@@ -282,7 +282,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if lc.LoanKind == modern.LoanKindMortgage && lc.CoBorrowerID != 0 && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
 						if coEnt := ws.Entities.Get(lc.CoBorrowerID); coEnt != nil && coEnt.Alive {
 							if coShare, mErr := kernel.MulDiv(dueAmount, lc.CoBorrowerShareBps, 10_000); mErr == nil && coShare > 0 {
-								coCcy, coDepth := s.payerFXContext(ctx, lc.CoBorrowerID, c.Resource)
+								coCcy, coDepth := modern.ResolvePayerFXContext(ctx.State, ctx.Components, lc.CoBorrowerID, c.Resource)
 								_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, lc.CoBorrowerID, c.Payer, c.Resource, coCcy, coShare, coDepth, "mortgage:co_borrower_share")
 							}
 						}
@@ -816,27 +816,6 @@ func (s *System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, fallback kernel.ResourceID) (kernel.ResourceID, kernel.Amount) {
-	ws := ctx.State
-	ent := ws.Entities.Get(payerID)
-	if ent != nil && ent.Kind == kernel.KindPerson {
-		if pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); err == nil && ok {
-			if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
-				if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
-					var depth kernel.Amount = 1_000_000_000
-					if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-						if ci, hasCi, ciErr := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); ciErr == nil && hasCi && ci.MonthlyDepthUSD > 0 {
-							depth = ci.MonthlyDepthUSD
-						}
-					}
-					return cc.Currency, depth
-				}
-			}
-		}
-	}
-	return fallback, 1_000_000_000
-}
-
 func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loanByContract map[kernel.ContractID]kernel.EntityID) error {
 	ws := ctx.State
 	c.MissedStreak++
@@ -1247,11 +1226,4 @@ func (*System) payerScaledWage(ctx *kernel.TickContext, payerID kernel.EntityID)
 		return 0
 	}
 	return modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
 }

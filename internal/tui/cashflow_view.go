@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
@@ -50,8 +51,8 @@ func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
 		m.CashflowPeriodMode = cycleOptionIndex(horizons, cur, 1)
 		return m, nil
 	case "up":
-		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")-1, 0))
-		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")-1, 0))
+		m.setPaneOffset("cashflow_in", max(m.paneOffset("cashflow_in")-1, 0))
+		m.setPaneOffset("cashflow_out", max(m.paneOffset("cashflow_out")-1, 0))
 		return m, nil
 	case "down":
 		m.setPaneOffset("cashflow_in", m.paneOffset("cashflow_in")+1)
@@ -66,28 +67,28 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	hBtn := pickLang(ru, "[H: Housing]", "[H: Жильё]")
-	cBtn := pickLang(ru, "[C: Credit & Loans]", "[C: Кредиты и долг]")
-	mBtn := pickLang(ru, "[M: Buy Property]", "[M: Недвижимость]")
+	hBtn := kit.PickLang(ru, "[H: Housing]", "[H: Жильё]")
+	cBtn := kit.PickLang(ru, "[C: Credit & Loans]", "[C: Кредиты и долг]")
+	mBtn := kit.PickLang(ru, "[M: Buy Property]", "[M: Недвижимость]")
 	pBtn := m.tr("ui.items.plans_btn")
 	rBtn := "[" + m.tr("ui.cashflow.pension_btn") + "]"
-	fBtn := pickLang(ru, "[F: Tax & FIRE]", "[F: Налоги/ФН]")
+	fBtn := kit.PickLang(ru, "[F: Tax & FIRE]", "[F: Налоги/ФН]")
 	sep := "  "
 	if compact {
-		hBtn = pickLang(ru, "[H:Housing]", "[H:Жильё]")
-		cBtn = pickLang(ru, "[C:Credit]", "[C:Кредиты]")
-		mBtn = pickLang(ru, "[M:Property]", "[M:Ипотека]")
-		pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
-		rBtn = pickLang(ru, "[R:Pen]", "[R:Пен]")
-		fBtn = pickLang(ru, "[F:FI]", "[F:ФН]")
+		hBtn = kit.PickLang(ru, "[H:Housing]", "[H:Жильё]")
+		cBtn = kit.PickLang(ru, "[C:Credit]", "[C:Кредиты]")
+		mBtn = kit.PickLang(ru, "[M:Property]", "[M:Ипотека]")
+		pBtn = kit.PickLang(ru, "[P:Plans]", "[P:Полисы]")
+		rBtn = kit.PickLang(ru, "[R:Pen]", "[R:Пен]")
+		fBtn = kit.PickLang(ru, "[F:FI]", "[F:ФН]")
 		sep = " "
 	} else {
 		totalW := ansi.StringWidth(hBtn) + ansi.StringWidth(cBtn) + ansi.StringWidth(mBtn) + ansi.StringWidth(pBtn) + ansi.StringWidth(rBtn) + ansi.StringWidth(fBtn) + 10
 		if totalW > width {
 			sep = " "
 			if ansi.StringWidth(hBtn)+ansi.StringWidth(cBtn)+ansi.StringWidth(mBtn)+ansi.StringWidth(pBtn)+ansi.StringWidth(rBtn)+ansi.StringWidth(fBtn)+5 > width {
-				pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
-				fBtn = pickLang(ru, "[F:FI]", "[F:ФН]")
+				pBtn = kit.PickLang(ru, "[P:Plans]", "[P:Полисы]")
+				fBtn = kit.PickLang(ru, "[F:FI]", "[F:ФН]")
 			}
 		}
 	}
@@ -98,7 +99,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		barParts = append(barParts, st.Render(lbl))
 		bw := ansi.StringWidth(lbl)
 		if fn != nil && ax < width {
-			m.addHit(ax, topY, minInt(ax+bw-1, width-1), topY, fn)
+			m.addHit(ax, topY, min(ax+bw-1, width-1), topY, fn)
 		}
 		ax += bw + sepW
 	}
@@ -118,9 +119,9 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	// KPI strip line.
-	runwayTxt := pickLang(ru, "Unlimited", "Безлим.")
+	runwayTxt := kit.PickLang(ru, "Unlimited", "Безлим.")
 	if cf.CashRunwayMonths >= 0 {
-		runwayTxt = fmt.Sprintf(pickLang(ru, "%d mo", "%d мес."), cf.CashRunwayMonths)
+		runwayTxt = fmt.Sprintf(kit.PickLang(ru, "%d mo", "%d мес."), cf.CashRunwayMonths)
 	}
 	surplusSign := "+"
 	surplusCue := ""
@@ -189,21 +190,21 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 	showDebtKPI := cf.HasDebt || cf.TotalDebtService > 0 || len(cf.DebtService) > 0
 	if compact {
-		netSeg = m.Theme.Label.Render(pickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
-		savSeg = m.Theme.Label.Render(pickLang(ru, "Sav:", "Сбер.:")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
-		passSeg = m.Theme.Label.Render(pickLang(ru, "Pass:", "Пасс.:")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
+		netSeg = m.Theme.Label.Render(kit.PickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
+		savSeg = m.Theme.Label.Render(kit.PickLang(ru, "Sav:", "Сбер.:")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
+		passSeg = m.Theme.Label.Render(kit.PickLang(ru, "Pass:", "Пасс.:")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
 		if showDebtKPI {
 			dtiSeg = sepDot + m.Theme.Label.Render(m.tr("ui.tui.dti_label")) + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
 		}
-		runSeg = m.Theme.Label.Render(pickLang(ru, "Run:", "Запас:")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
+		runSeg = m.Theme.Label.Render(kit.PickLang(ru, "Run:", "Запас:")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 	} else {
 		netSeg = m.Theme.Label.Render(periodLbl+": ") + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
-		savSeg = m.Theme.Label.Render(pickLang(ru, "Savings: ", "Сбережения: ")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
-		passSeg = m.Theme.Label.Render(pickLang(ru, "Passive Cov.: ", "Пассив.: ")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
+		savSeg = m.Theme.Label.Render(kit.PickLang(ru, "Savings: ", "Сбережения: ")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
+		passSeg = m.Theme.Label.Render(kit.PickLang(ru, "Passive Cov.: ", "Пассив.: ")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
 		if showDebtKPI {
 			dtiSeg = sepDot + m.Theme.Label.Render(m.tr("ui.tui.debt_label")) + dtiStyle.Render(fmt.Sprintf("%s (%.0f%%%s)", m.formatMoney(cf.TotalDebtLocal, cf.Currency), cf.DTIPct, dtiCue))
 		}
-		runSeg = m.Theme.Label.Render(pickLang(ru, "Runway: ", "Запас: ")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
+		runSeg = m.Theme.Label.Render(kit.PickLang(ru, "Runway: ", "Запас: ")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 		if cf.BankingTier != "" {
 			tierKey := "ui.banking_tier." + cf.BankingTier
 			runSeg += sepDot + m.Theme.Badge.Render(m.tr("ui.banking_tier.label")+": "+m.tr(tierKey))
@@ -211,25 +212,25 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 	kpiLine := m.Theme.PaintChromeLine(ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+dtiSeg+sepDot+runSeg, width), width)
 
-	panelH := maxInt(bodyHeight-2, 6)
+	panelH := max(bodyHeight-2, 6)
 	buildInflowPane := func(innerW, innerH int) ([]string, int) {
 		inAmt := fmt.Sprintf(" (+%s)", m.formatMoney(cf.TotalGrossInflow, cf.Currency))
-		titleCap := maxInt(innerW-ansi.StringWidth(inAmt), 8)
+		titleCap := max(innerW-ansi.StringWidth(inAmt), 8)
 		titleLine := ClampLine(
-			m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Monthly Inflows", "Доходы в месяц"), titleCap, m.Theme.ASCII))+
+			m.Theme.PanelTitle.Render(TruncateTail(kit.PickLang(ru, "Monthly Inflows", "Доходы в месяц"), titleCap, m.Theme.ASCII))+
 				m.Theme.Positive.Render(inAmt),
 			innerW,
 		)
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) []string {
 			var b []string
 			if len(cf.ActiveIncome) == 0 && len(cf.PassiveIncome) == 0 {
-				b = append(b, WrapStyledLines(pickLang(ru, "No active or passive income streams yet.", "Постоянных источников дохода пока нет."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "No active or passive income streams yet.", "Постоянных источников дохода пока нет."), w, m.Theme.Muted)...)
 				return b
 			}
-			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Income", "Активный доход"), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Active Income", "Активный доход"), w, m.Theme.ASCII)))
 			if len(cf.ActiveIncome) == 0 {
-				b = append(b, m.Theme.Muted.Render(FitWidth(pickLang(ru, "  None", "  Нет"), w)))
+				b = append(b, m.Theme.Muted.Render(FitWidth(kit.PickLang(ru, "  None", "  Нет"), w)))
 			}
 			for _, ln := range cf.ActiveIncome {
 				row := joinLeftRightOpt("  "+ln.Label, "+"+m.formatMoney(ln.AmountLocal, cf.Currency), w, m.Theme.ASCII)
@@ -237,10 +238,10 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 			}
 			b = append(b, "", m.Theme.RuleLine(w))
 			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(
-				fmt.Sprintf("%s (%s)", pickLang(ru, "Passive Income", "Пассивный доход"), m.formatMoney(cf.TotalPassiveInflow, cf.Currency)),
+				fmt.Sprintf("%s (%s)", kit.PickLang(ru, "Passive Income", "Пассивный доход"), m.formatMoney(cf.TotalPassiveInflow, cf.Currency)),
 				w, m.Theme.ASCII)))
 			if len(cf.PassiveIncome) == 0 {
-				b = append(b, m.Theme.Muted.Render(FitWidth(pickLang(ru, "  None yet", "  Пока нет"), w)))
+				b = append(b, m.Theme.Muted.Render(FitWidth(kit.PickLang(ru, "  None yet", "  Пока нет"), w)))
 			}
 			for _, ln := range cf.PassiveIncome {
 				row := joinLeftRightOpt("  "+ln.Label, "+"+m.formatMoney(ln.AmountLocal, cf.Currency), w, m.Theme.ASCII)
@@ -266,13 +267,13 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 
 	buildOutflowPane := func(innerW, innerH int) ([]string, int) {
 		outAmt := fmt.Sprintf(" (-%s)", m.formatMoney(cf.TotalOutflow, cf.Currency))
-		titleCap := maxInt(innerW-ansi.StringWidth(outAmt), 8)
+		titleCap := max(innerW-ansi.StringWidth(outAmt), 8)
 		titleLine := ClampLine(
-			m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Monthly Outflows", "Расходы в месяц"), titleCap, m.Theme.ASCII))+
+			m.Theme.PanelTitle.Render(TruncateTail(kit.PickLang(ru, "Monthly Outflows", "Расходы в месяц"), titleCap, m.Theme.ASCII))+
 				m.Theme.Negative.Render(outAmt),
 			innerW,
 		)
-		bodyH := maxInt(innerH-1, 1)
+		bodyH := max(innerH-1, 1)
 		buildBody := func(w int) []string {
 			var b []string
 			appendGroup := func(hdr string, items []sim.CashflowLine, st lipgloss.Style) {
@@ -295,7 +296,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 				}
 				b = append(b, "")
 			}
-			appendGroup(pickLang(ru, "Taxes & Statutory", "Налоги и взносы"), cf.TaxAndStatutory, m.Theme.Warning)
+			appendGroup(kit.PickLang(ru, "Taxes & Statutory", "Налоги и взносы"), cf.TaxAndStatutory, m.Theme.Warning)
 			if len(cf.HousingLines) > 0 || len(cf.LivingLines) > 0 {
 				livingHdr := cf.HousingAndLivingLabel
 				if livingHdr == "" {
@@ -340,7 +341,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 				)
 			}
 			if len(b) == 0 {
-				b = append(b, WrapStyledLines(pickLang(ru, "No monthly outflows recorded.", "Ежемесячные расходы отсутствуют."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(kit.PickLang(ru, "No monthly outflows recorded.", "Ежемесячные расходы отсутствуют."), w, m.Theme.Muted)...)
 			}
 			return b
 		}
@@ -361,11 +362,11 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 
 	if compact {
-		topH := maxInt(panelH*44/100, 4)
-		botH := maxInt(panelH-topH, 4)
-		innerW := maxInt(width-4, 20)
-		inH := maxInt(topH-2, 2)
-		outH := maxInt(botH-2, 2)
+		topH := max(panelH*44/100, 4)
+		botH := max(panelH-topH, 4)
+		innerW := max(width-4, 20)
+		inH := max(topH-2, 2)
+		outH := max(botH-2, 2)
 		inLines, inMaxOff := buildInflowPane(innerW, inH)
 		outLines, outMaxOff := buildOutflowPane(innerW, outH)
 		m.registerPaneRect("cashflow_in", 2, topY+4, width-3, topY+2+inH, inMaxOff)
@@ -377,7 +378,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 
 	leftW := width * 46 / 100
 	rightW := width - leftW - 1
-	innerH := maxInt(panelH-2, 4)
+	innerH := max(panelH-2, 4)
 	inLines, inMaxOff := buildInflowPane(leftW-4, innerH)
 	outLines, outMaxOff := buildOutflowPane(rightW-4, innerH)
 	m.registerPaneRect("cashflow_in", 2, topY+4, leftW-3, topY+2+innerH, inMaxOff)

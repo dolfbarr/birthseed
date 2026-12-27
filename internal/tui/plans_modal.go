@@ -2,14 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 type planModalEntry struct {
@@ -25,7 +24,7 @@ func (m *Model) OpenPlansModal() {
 	m.PlansModalNotice = ""
 	if m.client() != nil {
 		entries := plansModalEntries(m.client().QuerySubscriptions(m.Lang))
-		m.PlansCursor = clampInt(m.PlansCursor, 0, maxInt(len(entries)-1, 0))
+		m.PlansCursor = kit.ClampInt(m.PlansCursor, 0, max(len(entries)-1, 0))
 	}
 }
 
@@ -71,11 +70,11 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "pgup":
-		m.PlansCursor = maxInt(m.PlansCursor-5, 0)
+		m.PlansCursor = max(m.PlansCursor-5, 0)
 		m.PlansModalNotice = ""
 		return m, nil
 	case "pgdown":
-		m.PlansCursor = minInt(m.PlansCursor+5, maxInt(len(entries)-1, 0))
+		m.PlansCursor = min(m.PlansCursor+5, max(len(entries)-1, 0))
 		m.PlansModalNotice = ""
 		return m, nil
 	case "home":
@@ -83,14 +82,14 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 		m.PlansModalNotice = ""
 		return m, nil
 	case "end":
-		m.PlansCursor = maxInt(len(entries)-1, 0)
+		m.PlansCursor = max(len(entries)-1, 0)
 		m.PlansModalNotice = ""
 		return m, nil
 	case "enter":
 		if len(entries) == 0 {
 			return m, nil
 		}
-		sel := entries[clampInt(m.PlansCursor, 0, len(entries)-1)]
+		sel := entries[kit.ClampInt(m.PlansCursor, 0, len(entries)-1)]
 		if sel.isActive {
 			raw, _ := sim.MarshalPayload(sim.CancelSubscriptionPayload{ItemID: sel.active.EntityID})
 			env := kernel.CommandEnvelope{Type: sim.CmdCancelSubscription, Payload: raw}
@@ -103,7 +102,7 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 			if cat.EligibilityReason != "" {
 				m.PlansModalNotice = cat.EligibilityReason
 			} else {
-				m.PlansModalNotice = pickLang(ru, "Eligibility requirements not met.", "Требования программы не выполнены.")
+				m.PlansModalNotice = kit.PickLang(ru, "Eligibility requirements not met.", "Требования программы не выполнены.")
 			}
 			return m, nil
 		}
@@ -133,45 +132,25 @@ func (m *Model) RenderPlansModal(width, height int) string {
 	compact := height <= 25 || width < 96
 	sv := m.client().QuerySubscriptions(m.Lang)
 	entries := plansModalEntries(sv)
-	m.PlansCursor = clampInt(m.PlansCursor, 0, maxInt(len(entries)-1, 0))
+	m.PlansCursor = kit.ClampInt(m.PlansCursor, 0, max(len(entries)-1, 0))
 
-	boxW := minInt(width-4, 90)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 38)
+	fm := kit.ComputeModalFrame(width, height, 90, 78)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
 	title := m.tr("ui.plans_modal.title")
 	if sv.CountryISO3 != "" {
 		title = fmt.Sprintf("%s (%s)", title, sv.CountryISO3)
 	}
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		joinLeftRightOpt(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)), m.Theme.Badge.Render(minBtn), innerW, m.Theme.ASCII),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd {
-			mod.MinimizeActiveModal()
-			return nil
-		},
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(title, true, innerW, &lines, &hits)
 
 	regimeLeft := fmt.Sprintf("%s: %s", m.tr("ui.plans_modal.regime_label"), sv.HealthcareRegimeText)
 	totalRight := fmt.Sprintf("%s: %s · %s: %s",
-		pickLang(ru, "Monthly", "В месяц"), sv.TotalMonthlyText,
-		pickLang(ru, "Cash", "Деньги"), m.formatMoney(sv.CashLocal, sv.CashCurrency))
-	regimeMaxW := maxInt(innerW-ansi.StringWidth(totalRight)-2, 20)
+		kit.PickLang(ru, "Monthly", "В месяц"), sv.TotalMonthlyText,
+		kit.PickLang(ru, "Cash", "Деньги"), m.formatMoney(sv.CashLocal, sv.CashCurrency))
+	regimeMaxW := max(innerW-ansi.StringWidth(totalRight)-2, 20)
 	lines = append(lines,
 		joinLeftRightOpt(m.Theme.Badge.Render(TruncateTail(regimeLeft, regimeMaxW, m.Theme.ASCII)), m.Theme.Muted.Render(totalRight), innerW, m.Theme.ASCII),
 		m.Theme.RuleLine(innerW),
@@ -197,7 +176,7 @@ func (m *Model) RenderPlansModal(width, height int) string {
 					badge = " " + m.tr("ui.badge.lapsed")
 				}
 				right := act.UpkeepText + badge
-				leftCap := maxInt(w-ansi.StringWidth(right)-2, 16)
+				leftCap := max(w-ansi.StringWidth(right)-2, 16)
 				left := TruncateTail(prefix+act.Name, leftCap, m.Theme.ASCII)
 				line := ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)
 				st := m.Theme.Positive
@@ -245,10 +224,10 @@ func (m *Model) RenderPlansModal(width, height int) string {
 				case cat.EligibilityBlocked:
 					statusMark = " " + m.tr("ui.badge.locked")
 				case sv.CashLocal < cat.UpkeepLocal:
-					statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
+					statusMark = kit.PickLang(ru, " [Need cash]", " [Нет средств]")
 				}
 				right := cat.UpkeepText + statusMark
-				leftCap := maxInt(w-ansi.StringWidth(right)-2, 16)
+				leftCap := max(w-ansi.StringWidth(right)-2, 16)
 				left := TruncateTail(prefix+cat.Name, leftCap, m.Theme.ASCII)
 				line := ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)
 				st := m.Theme.Value
@@ -286,9 +265,11 @@ func (m *Model) RenderPlansModal(width, height int) string {
 		}
 
 		if len(entries) == 0 {
-			b = append(b, WrapStyledLines(pickLang(ru,
+			b = append(b, WrapStyledLines(kit.PickLang(ru,
 				"No recurring coverage plans available in this region.",
-				"В этом регионе нет доступных полисов и подписок."), w, m.Theme.Muted)...)
+				"В этом регионе нет доступных полисов и подписок."),
+
+				w, m.Theme.Muted)...)
 		}
 		return b, pHits, rowLines
 	}
@@ -335,37 +316,20 @@ func (m *Model) RenderPlansModal(width, height int) string {
 		}
 	}
 
-	chromeH := 5 + 2*padV + len(detailCard)
+	chromeH := 5 + 2*fm.PadV + len(detailCard)
 	if len(detailCard) > 0 {
 		chromeH++
 	}
-	paneH := maxInt(height-chromeH-4, 5)
-	if paneH > 14 {
-		paneH = 14
-	}
-
+	paneH := min(max(height-chromeH-4, 5), 14)
 	bodyLines, paneHits, rowLines := buildBody(innerW)
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("plans_body")
+	selStart, selEnd := -1, -1
 	if len(rowLines) > 0 && m.PlansCursor >= 0 && m.PlansCursor < len(rowLines) {
-		rl := rowLines[m.PlansCursor]
-		reqOff = m.ensureCursorVisible("plans_body", m.PlansCursor, rl, rl+1, paneH)
+		selStart, selEnd = rowLines[m.PlansCursor], rowLines[m.PlansCursor]+1
 	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "plans_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("plans_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("plans_body", innerW, paneH, m.PlansCursor, selStart, selEnd, bodyLines, paneHits, &lines)
 	if len(detailCard) > 0 {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		lines = append(lines, detailCard...)
@@ -374,34 +338,8 @@ func (m *Model) RenderPlansModal(width, height int) string {
 	if banner := m.renderNoticeBanner(m.PlansModalNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	footRelY := len(lines)
-	footTxt := TruncateTail(m.tr("ui.plans_modal.footer"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 16), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Muted.Render(closeBtn), innerW))
-	cw := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-		cb: func(mod *Model) tea.Cmd {
-			_, cmd := mod.handlePlansModalKey("esc")
-			return cmd
-		},
-	})
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("plans_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	m.appendModalFooterActions(m.tr("ui.plans_modal.footer"), []modalActionBtn{
+		{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handlePlansModalKey("esc"); return cmd }},
+	}, innerW, &lines, &hits)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

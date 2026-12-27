@@ -126,12 +126,53 @@ export interface CardOptions {
 
 export interface KPIOptions {
   label?: LocalizedValue;
+  labelTipHtml?: string;
   value?: LocalizedValue;
   valueTitle?: LocalizedValue;
   sub?: LocalizedValue;
   subTipHtml?: string;
   tone?: string;
   isText?: boolean;
+}
+
+export interface KPIStripOptions {
+  cols?: 4;
+  className?: string;
+  id?: string;
+}
+
+export interface KVRowOptions {
+  label?: LocalizedValue;
+  labelHtml?: string;
+  labelMuted?: boolean;
+  value?: LocalizedValue;
+  valueHtml?: string;
+  num?: boolean;
+  bold?: boolean;
+  tone?: 'pos' | 'neg' | 'warn' | 'muted' | '';
+  className?: string;
+}
+
+interface DataTableColumn {
+  label: LocalizedValue;
+  num?: boolean;
+  className?: string;
+}
+
+export interface DataTableOptions {
+  columns: readonly DataTableColumn[];
+  rowsHtml: string;
+  emptyHtml?: string;
+  tableClass?: string;
+  wrapClass?: string;
+  id?: string;
+}
+
+export interface ModalFooterOptions {
+  inline?: boolean;
+  split?: boolean;
+  divider?: boolean;
+  className?: string;
 }
 
 export interface EmptyStateOptions {
@@ -347,7 +388,7 @@ export function lockedAction({
   });
 }
 
-function lookupAvailability(cmd: string, availabilityMap: AvailabilityMap): AvailabilityEntry {
+export function lookupAvailability(cmd: string, availabilityMap: AvailabilityMap): AvailabilityEntry {
   if (!cmd || !availabilityMap) return null;
   if (availabilityMap instanceof Map) {
     return availabilityMap.get(cmd) || null;
@@ -543,6 +584,7 @@ export function card({
 
 export function kpi({
   label = '',
+  labelTipHtml = '',
   value = '',
   valueTitle = '',
   sub = '',
@@ -557,10 +599,83 @@ export function kpi({
   const valCls = isText ? 'kpi-val-text' : 'kpi-val';
   const toneCls = tone ? ` ${esc(tone)}` : '';
   const titleAttr = resolvedTitle ? ` title="${esc(resolvedTitle)}"` : '';
+  const lblInner = labelTipHtml ? `${esc(resolvedLabel)} ${labelTipHtml}` : esc(resolvedLabel);
   const subRow = (resolvedSub || subTipHtml)
     ? `<div class="kpi-sub"><span class="kpi-sub-text" title="${esc(resolvedSub)}">${esc(resolvedSub)}</span>${subTipHtml}</div>`
     : '';
-  return `<div class="kpi-box"><div class="kpi-lbl">${esc(resolvedLabel)}</div><div class="${valCls}${toneCls}"${titleAttr}>${esc(resolvedVal)}</div>${subRow}</div>`;
+  return `<div class="kpi-box"><div class="kpi-lbl">${lblInner}</div><div class="${valCls}${toneCls}"${titleAttr}>${esc(resolvedVal)}</div>${subRow}</div>`;
+}
+
+export function kpiStrip(items: readonly string[], opts: KPIStripOptions = {}): string {
+  const base = opts.cols === 4 ? TW.kpiStrip4 : TW.kpiStrip;
+  const cls = cx(base, opts.className);
+  const idAttr = opts.id ? ` id="${esc(opts.id)}"` : '';
+  const body = (Array.isArray(items) ? items : []).filter(Boolean).join('');
+  return `<div class="${cls}"${idAttr}>${body}</div>`;
+}
+
+export function kvRow({
+  label = '',
+  labelHtml,
+  labelMuted = false,
+  value = '',
+  valueHtml,
+  num = false,
+  bold = false,
+  tone = '',
+  className = '',
+}: KVRowOptions): string {
+  const toneCls = tone === 'pos'
+    ? TW.pos
+    : tone === 'neg'
+      ? TW.neg
+      : tone === 'warn'
+        ? TW.warn
+        : tone === 'muted'
+          ? TW.muted
+          : '';
+  const valCls = cx(num && TW.num, bold && TW.bold, toneCls);
+  const lblPart = labelHtml !== undefined
+    ? labelHtml
+    : `<span${labelMuted ? ` class="${TW.muted}"` : ''}>${esc(resolveText(label, ''))}</span>`;
+  const valPart = valueHtml !== undefined
+    ? valueHtml
+    : `<span${valCls ? ` class="${valCls}"` : ''}>${esc(resolveText(value, ''))}</span>`;
+  return `<div class="${cx(TW.kvRow, className)}">${lblPart}${valPart}</div>`;
+}
+
+export function dataTable({
+  columns,
+  rowsHtml,
+  emptyHtml,
+  tableClass = '',
+  wrapClass = '',
+  id = '',
+}: DataTableOptions): string {
+  if (!rowsHtml && emptyHtml !== undefined) return emptyHtml;
+  const cols = Array.isArray(columns) ? columns : [];
+  const headCells = cols.map((c) => {
+    const cls = cx(c.num && TW.num, c.className);
+    return `<th${cls ? ` class="${cls}"` : ''}>${esc(resolveText(c.label, ''))}</th>`;
+  }).join('');
+  const tblCls = tableClass
+    ? (tableClass.includes('data-table') ? tableClass : cx(TW.dataTable, tableClass))
+    : TW.dataTable;
+  const idAttr = id ? ` id="${esc(id)}"` : '';
+  return `<div class="${cx(TW.dataTableWrap, wrapClass)}"><table class="${tblCls}"${idAttr}><thead><tr>${headCells}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+}
+
+export function modalFooter(
+  leftHtml: string,
+  rightHtml = '',
+  { inline = true, split = false, divider = true, className = '' }: ModalFooterOptions = {},
+): string {
+  const base = split
+    ? cx(TW.modalBtnRow, TW.modalFooterSplit, divider && TW.dividerTop)
+    : inline
+      ? cx(TW.modalBtnRow, TW.modalFooterInline, divider && TW.dividerTop)
+      : TW.modalFoot;
+  return `<div class="${cx(base, className)}">${leftHtml}${rightHtml}</div>`;
 }
 
 export function emptyState({

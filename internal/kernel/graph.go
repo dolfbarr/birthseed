@@ -158,28 +158,32 @@ func (g *RelationGraph) Remove(id RelationID) {
 }
 
 // Expire removes all edges whose ExpiresAt > 0 and ExpiresAt <= tick in deterministic ID order.
-func (g *RelationGraph) Expire(tick Tick) {
-	if len(g.byExpiry) == 0 || (g.minExpiry > 0 && tick < g.minExpiry) {
+func expireByTick[ID any](byExpiry map[Tick][]ID, minExpiry *Tick, tick Tick, remove func(ID)) {
+	if len(byExpiry) == 0 || (*minExpiry > 0 && tick < *minExpiry) {
 		return
 	}
-	var expiredTicks []Tick
+	var due []Tick
 	var nextMin Tick
-	for t := range g.byExpiry {
+	for t := range byExpiry {
 		if t > 0 && t <= tick {
-			expiredTicks = append(expiredTicks, t)
+			due = append(due, t)
 		} else if t > 0 && (nextMin == 0 || t < nextMin) {
 			nextMin = t
 		}
 	}
-	slices.Sort(expiredTicks)
-	for _, t := range expiredTicks {
-		ids := slices.Clone(g.byExpiry[t])
-		delete(g.byExpiry, t)
+	slices.Sort(due)
+	for _, t := range due {
+		ids := slices.Clone(byExpiry[t])
+		delete(byExpiry, t)
 		for _, id := range ids {
-			g.Remove(id)
+			remove(id)
 		}
 	}
-	g.minExpiry = nextMin
+	*minExpiry = nextMin
+}
+
+func (g *RelationGraph) Expire(tick Tick) {
+	expireByTick(g.byExpiry, &g.minExpiry, tick, g.Remove)
 }
 
 // Outgoing returns all edges leaving from (filtered by kind if non-empty) in ascending RelationID order.

@@ -1,7 +1,7 @@
 /* Birthseed Editorial-Analytics Workstation Entry Point */
 
-import { state, $, showToast, setTheme, applyFontScale, updateNotificationBadge } from './state.js';
-import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
+import { state, $, showToast, setTheme, updateNotificationBadge } from './state.js';
+import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading, inputVal, checkboxChecked, dialogEl } from './format.js';
 import { isEditableEventTarget, matchShortcutEvent } from './shortcuts_registry.js';
 import { rpc, connectWS, setPushHandler, setReconnectHandler } from './rpc.js';
 import { bindInfoPopovers, submitModalCommand, setModalError } from './ui_kit.js';
@@ -31,6 +31,7 @@ import {
   savePrefs,
   saveActiveTimeline,
   applyContentFilterUI,
+  applySessionPrefsToState,
   switchCenterTab,
   toggleAutoPlay,
   stopAutoPlay,
@@ -96,20 +97,6 @@ import type { SessionHelloDTO } from '../../../sdk/ts/birthseed-wire.d.ts';
 
 const extState = (): ActionsStateExt => state as ActionsStateExt;
 
-function inputVal(id: string): string {
-  const el = $(id) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
-  return (el && el.value) || '';
-}
-
-function checkboxChecked(id: string, defaultWhenMissing = false): boolean {
-  const el = $(id) as HTMLInputElement | null;
-  return el ? Boolean(el.checked) : defaultWhenMissing;
-}
-
-function dialogEl(id: string): HTMLDialogElement | null {
-  return $(id) as HTMLDialogElement | null;
-}
-
 const tutorialCtrl = new TutorialController({
   onComplete: () => {
     state.tutorialCompleted = true;
@@ -131,42 +118,8 @@ async function bootstrap(): Promise<void> {
     ? hello.display_currencies
     : ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'];
   const hp = hello.prefs || {};
-  state.lang = hp.lang || state.languages[0] || 'en';
-  if (typeof document !== 'undefined' && document.documentElement) {
-    document.documentElement.lang = state.lang;
-  }
-  if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
-    window.birthseedDesktop.setLang(state.lang as 'en' | 'ru');
-  }
-  state.displayCurrency = hp.display_currency || 'local';
-  const basisOrder = ['nominal', 'real_2026', 'ppp_2026'];
-  const prefBasis = hp.display_price_basis || '';
-  state.displayPriceBasis = basisOrder.includes(prefBasis) ? prefBasis : 'nominal';
-  state.playSpeed = hp.default_play_speed || 1;
-  state.units = hp.units || 'metric';
-  state.contentFilter = hp.content_filter || 'standard';
-  if (typeof hp.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = hp.leave_out_frightening_scenes;
-  if (typeof hp.pause_and_reflect === 'boolean') state.pauseAndReflect = hp.pause_and_reflect;
-  if (typeof hp.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = hp.hide_decision_cards_auto;
-  if (typeof hp.break_reminder_minutes === 'number') state.breakReminderMinutes = hp.break_reminder_minutes;
-  if (typeof hp.tutorial_completed === 'boolean') state.tutorialCompleted = hp.tutorial_completed;
-  if (typeof hp.tutorial_hints_enabled === 'boolean') {
-    state.tutorialHintsEnabled = hp.tutorial_hints_enabled;
-  } else {
-    state.tutorialHintsEnabled = false;
-  }
-  if (hp.auto_invest_mode) state.autoInvestMode = hp.auto_invest_mode;
-  if (hp.auto_invest_basis) state.autoInvestBasis = hp.auto_invest_basis;
-  if (hp.auto_invest_pct) state.autoInvestPct = hp.auto_invest_pct;
-  if (hp.auto_invest_reserve_months) state.autoInvestReserveMonths = hp.auto_invest_reserve_months;
-  if (hp.default_cadence) state.defaultCadence = hp.default_cadence;
-  if (hp.storyteller_preset) state.storytellerPreset = hp.storyteller_preset;
-  if (hp.pronoun_policy) state.pronounPolicy = hp.pronoun_policy;
-  if (hp.autopilot_preset) state.autopilotPreset = hp.autopilot_preset;
-  if (hp.autopilot_milestones && typeof hp.autopilot_milestones === 'object') {
-    state.autopilotMilestones = { ...state.autopilotMilestones, ...hp.autopilot_milestones };
-  }
-  if (hp.font_scale) applyFontScale(hp.font_scale);
+  applySessionPrefsToState(hp, { isBootstrap: true });
+  if (typeof window !== 'undefined') window.birthseedDesktop?.setLang?.(state.lang as 'en' | 'ru');
   // UP-02: Legacy procedural WebAudio disabled until dedicated Soundscape update ships.
   state.audioEnabled = false;
   audioEngine.setConfig({ enabled: false, playSpeed: state.playSpeed });
@@ -190,13 +143,7 @@ async function bootstrap(): Promise<void> {
     if (mq.addEventListener) mq.addEventListener('change', onSysChange);
   }
   if (reqLang && state.languages.includes(reqLang) && reqLang !== state.lang) {
-    state.lang = reqLang;
-    if (typeof document !== 'undefined' && document.documentElement) {
-      document.documentElement.lang = state.lang;
-    }
-    if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.setLang === 'function') {
-      window.birthseedDesktop.setLang(state.lang as 'en' | 'ru');
-    }
+    applySessionPrefsToState({ lang: reqLang });
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
   if (reqTab) {
@@ -679,11 +626,22 @@ function wireEvents(): void {
   });
   $('btn-save-settings')?.addEventListener('click', async () => {
     const pbRadio = document.querySelector<HTMLInputElement>('input[name="set_price_basis"]:checked');
-    const priceBasis = (pbRadio && pbRadio.value) || 'nominal';
+    const rawBasis = (pbRadio && pbRadio.value) || 'nominal';
+    const priceBasis = rawBasis === 'ppp_2026' || rawBasis === 'real_2026' ? rawBasis : 'nominal';
     const btn = $('btn-save-settings') as HTMLButtonElement | null;
     setModalError($('set-modal-error'), '');
     setButtonLoading(btn, true);
     try {
+      const autopilotMilestones = {
+        marriage_or_proposal: checkboxChecked('set-ap-ms-marriage', true),
+        child_birth_or_adoption: checkboxChecked('set-ap-ms-child', true),
+        university_graduation: checkboxChecked('set-ap-ms-grad', true),
+        layoff_or_termination: checkboxChecked('set-ap-ms-layoff', true),
+        arrest_indictment_audit: checkboxChecked('set-ap-ms-arrest', true),
+        international_relocation: checkboxChecked('set-ap-ms-reloc', true),
+        chronic_illness_or_crisis: checkboxChecked('set-ap-ms-illness', true),
+        death_or_heir_selection: checkboxChecked('set-ap-ms-death', true),
+      };
       const savedOk = await savePrefs({
         theme: inputVal('set-theme'),
         lang: inputVal('set-lang'),
@@ -701,16 +659,7 @@ function wireEvents(): void {
         storyteller_preset: inputVal('set-storyteller-preset') || 'balanced',
         pronoun_policy: inputVal('set-pronoun-policy') || 'current',
         autopilot_preset: inputVal('set-autopilot-preset') || 'balanced',
-        autopilot_milestones: {
-          marriage_or_proposal: checkboxChecked('set-ap-ms-marriage', true),
-          child_birth_or_adoption: checkboxChecked('set-ap-ms-child', true),
-          university_graduation: checkboxChecked('set-ap-ms-grad', true),
-          layoff_or_termination: checkboxChecked('set-ap-ms-layoff', true),
-          arrest_indictment_audit: checkboxChecked('set-ap-ms-arrest', true),
-          international_relocation: checkboxChecked('set-ap-ms-reloc', true),
-          chronic_illness_or_crisis: checkboxChecked('set-ap-ms-illness', true),
-          death_or_heir_selection: checkboxChecked('set-ap-ms-death', true),
-        },
+        autopilot_milestones: autopilotMilestones,
         break_reminder_minutes: Number(inputVal('set-break-reminder') || 0),
         audio_enabled: checkboxChecked('set-audio-enabled'),
         master_volume: Number(inputVal('set-audio-master') || 80),
@@ -724,16 +673,7 @@ function wireEvents(): void {
       const apPresetEl = $('set-autopilot-preset') as HTMLSelectElement | null;
       if (apPresetEl) {
         state.autopilotPreset = apPresetEl.value || 'balanced';
-        state.autopilotMilestones = {
-          marriage_or_proposal: checkboxChecked('set-ap-ms-marriage', true),
-          child_birth_or_adoption: checkboxChecked('set-ap-ms-child', true),
-          university_graduation: checkboxChecked('set-ap-ms-grad', true),
-          layoff_or_termination: checkboxChecked('set-ap-ms-layoff', true),
-          arrest_indictment_audit: checkboxChecked('set-ap-ms-arrest', true),
-          international_relocation: checkboxChecked('set-ap-ms-reloc', true),
-          chronic_illness_or_crisis: checkboxChecked('set-ap-ms-illness', true),
-          death_or_heir_selection: checkboxChecked('set-ap-ms-death', true),
-        };
+        state.autopilotMilestones = autopilotMilestones;
         await applyCommand('toggle_autopilot', {
           preset: state.autopilotPreset,
           milestones: state.autopilotMilestones,

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/tui/kit"
 )
@@ -16,8 +15,10 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 78, 76)
 	innerW := fm.InnerW
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.help.title")), m.Theme.Muted.Render(closeBtn), innerW)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(m.tr("ui.help.title"), func(mod *Model) tea.Cmd { return mod.closeModal("help") }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	var bodySrc []string
 	if ru {
@@ -55,11 +56,11 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 	helpline := "  " + m.tr("ui.help.helpline_footer")
 	bodySrc = append(bodySrc, "", quickStart, helpline, "", disclaimer)
 	if m.LogPath != "" {
-		logPrefix := pickLang(ru, "  Log: ", "  Лог: ")
+		logPrefix := kit.PickLang(ru, "  Log: ", "  Лог: ")
 		bodySrc = append(bodySrc, "", logPrefix+m.LogPath)
 	}
 
-	lineW := maxInt(innerW-1, 16)
+	lineW := max(innerW-1, 16)
 	var bodyLines []string
 	for _, raw := range bodySrc {
 		if raw == "" {
@@ -73,46 +74,11 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 		}
 	}
 
-	bodyH := clampInt(fm.MaxBodyH-4, 4, maxInt(len(bodyLines), 4))
-	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "help_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Offset:   m.paneOffset("help_body"),
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("help_body", actOff)
-
-	allLines := []string{
-		hdrLine,
-		m.Theme.RuleLine(innerW),
-	}
-	allLines = append(allLines, strings.Split(rendered, "\n")...)
-	allLines = append(allLines,
+	bodyH := kit.ClampInt(fm.MaxBodyH-4, 4, max(len(bodyLines), 4))
+	pane := m.renderModalScrollBody("help_body", innerW, bodyH, -1, nil, bodyLines, nil, &lines)
+	lines = append(lines,
 		m.Theme.RuleLine(innerW),
 		m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.help.footer"), innerW)),
 	)
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(allLines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		return mod.closeModal("help")
-	})
-	m.registerPaneRect("help_body", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+bodyH-1, height-1), maxOff)
-	return m.Theme.ClampFrame(placed, width, height)
-}
-
-func minInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

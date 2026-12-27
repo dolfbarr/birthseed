@@ -1060,21 +1060,6 @@ type DrawSBLOCPayload struct {
 	Amount kernel.Amount `json:"amount"`
 }
 
-type drawSBLOCPlan struct {
-	ActorID      kernel.EntityID
-	LoanEntityID kernel.EntityID
-	CountryID    kernel.EntityID
-	Currency     kernel.ResourceID
-	LenderID     kernel.EntityID
-	Amount       kernel.Amount
-	CreditLimit  kernel.Amount
-	CollatLocal  kernel.Amount
-	AnnualRate   float64
-	BaseSpread   float64
-	PrevBalance  kernel.Amount
-	NewMinPay    kernel.Amount
-}
-
 type drawSBLOCHandler struct{ eng *Engine }
 
 func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -1117,22 +1102,7 @@ func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 	}
 	limit := modern.ComputeSBLOCMaxLimit(collatLocal)
-	var existingID kernel.EntityID
-	var currentDrawn kernel.Amount
-	var totalAllCcyDrawnUSD kernel.Amount
-	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
-		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindSBLOC {
-				if lc.RemainingPrincipal > 0 {
-					totalAllCcyDrawnUSD += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
-				}
-				if lc.Currency == cc.Currency && existingID == 0 {
-					existingID = lid
-					currentDrawn = lc.RemainingPrincipal
-				}
-			}
-		}
-	}
+	existingID, currentDrawn, totalAllCcyDrawnUSD := h.eng.sumRevolvingLoanDrawn(state, actor.ID, modern.LoanKindSBLOC, cc.Currency)
 	totalAllCcyDrawnLocal := modern.ConvertCurrencyFX(state, totalAllCcyDrawnUSD, kernel.ReserveCurrency, cc.Currency)
 	if totalAllCcyDrawnLocal+p.Amount > limit {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1174,38 +1144,34 @@ func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: drawSBLOCPlan{
-			ActorID: actor.ID, LoanEntityID: existingID, CountryID: pc.ResidenceCountryID,
-			Currency: cc.Currency, LenderID: lenderID, Amount: p.Amount, CreditLimit: limit,
-			CollatLocal: collatLocal, AnnualRate: apr, BaseSpread: spread, PrevBalance: currentDrawn, NewMinPay: minPay,
+		InternalData: revolvingCreditDrawSpec{
+			ActorID:      actor.ID,
+			LoanEntityID: existingID,
+			CountryID:    pc.ResidenceCountryID,
+			LenderID:     lenderID,
+			Currency:     cc.Currency,
+			Amount:       p.Amount,
+			CreditLimit:  limit,
+			AnnualRate:   apr,
+			BaseSpread:   spread,
+			NewMinPay:    minPay,
+			TransferTag:  "sbloc:draw",
+			DefID:        "modern:loan:sbloc",
+			LoanKind:     modern.LoanKindSBLOC,
+			LoanNameKey:  "modern.loan_kind.sbloc",
+			ContractKind: "sbloc",
+			Priority:     kernel.PrioritySecuredDebt,
+			ChronicleKey: "modern.chron.sbloc_drawn",
 		},
 	}, nil
 }
 
 func (h *drawSBLOCHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(drawSBLOCPlan)
+	p, ok := plan.InternalData.(revolvingCreditDrawSpec)
 	if !ok {
 		return fmt.Errorf("%w: invalid draw_sbloc plan", ErrInvalidCommand)
 	}
-	return executeRevolvingCreditDraw(ctx, revolvingCreditDrawSpec{
-		ActorID:      p.ActorID,
-		LoanEntityID: p.LoanEntityID,
-		CountryID:    p.CountryID,
-		LenderID:     p.LenderID,
-		Currency:     p.Currency,
-		Amount:       p.Amount,
-		CreditLimit:  p.CreditLimit,
-		AnnualRate:   p.AnnualRate,
-		BaseSpread:   p.BaseSpread,
-		NewMinPay:    p.NewMinPay,
-		TransferTag:  "sbloc:draw",
-		DefID:        "modern:loan:sbloc",
-		LoanKind:     modern.LoanKindSBLOC,
-		LoanNameKey:  "modern.loan_kind.sbloc",
-		ContractKind: "sbloc",
-		Priority:     kernel.PrioritySecuredDebt,
-		ChronicleKey: "modern.chron.sbloc_drawn",
-	})
+	return executeRevolvingCreditDraw(ctx, p)
 }
 
 // --- 7. RepaySBLOC ---
@@ -1216,16 +1182,7 @@ type RepaySBLOCPayload struct {
 	Amount kernel.Amount   `json:"amount"`
 }
 
-type repaySBLOCPlan struct {
-	ActorID    kernel.EntityID
-	LoanID     kernel.EntityID
-	ContractID kernel.ContractID
-	LenderID   kernel.EntityID
-	Currency   kernel.ResourceID
-	ResCcy     kernel.ResourceID
-	DepthUSD   kernel.Amount
-	PayAmount  kernel.Amount
-}
+type repaySBLOCPlan = loanRepaymentPlan
 
 type repaySBLOCHandler struct{ eng *Engine }
 
@@ -1234,62 +1191,14 @@ func (h *repaySBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	if p.Amount <= 0 {
-		return ActionPlan{}, fmt.Errorf("%w: repayment amount must be positive", ErrInvalidCommand)
-	}
-	actor, _, city, resCC, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	var targetEnt *kernel.Entity
-	var lc modern.LoanComponent
-	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
-		if p.LoanID != 0 && lid != p.LoanID {
-			continue
-		}
-		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if c, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && c.LoanKind == modern.LoanKindSBLOC && c.RemainingPrincipal > 0 {
-				targetEnt = lEnt
-				lc = c
-				break
-			}
-		}
-	}
-	if targetEnt == nil {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "no active sbloc balance to repay"}
-	}
-	pay := min(p.Amount, lc.RemainingPrincipal)
-	if !canAffordWithAutoFX(state, actor.ID, lc.Currency, resCC.Currency, pay) {
-		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusNeedCash, RequiredMinor: pay, RequiredCcy: lc.Currency,
-			Detail: "insufficient funds to repay sbloc",
-		}
-	}
-	depth := city.MonthlyDepthUSD
-	if depth <= 0 {
-		depth = 1_000_000_000
-	}
-	lender := lc.LenderID
-	if lender == 0 {
-		lender = modern.FindCapitalMarketsPoolID(state)
-		if lender == 0 {
-			lender = resCC.HouseholdPoolID
-		}
-	}
-	return ActionPlan{
-		CommandType: CmdRepaySBLOC,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.sbloc_balance", nil),
-			Before: h.eng.FormatDisplayMoney(lc.RemainingPrincipal, lc.Currency),
-			After:  h.eng.FormatDisplayMoney(lc.RemainingPrincipal-pay, lc.Currency),
-			Delta:  "-" + h.eng.FormatDisplayMoney(pay, lc.Currency),
-		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: repaySBLOCPlan{
-			ActorID: actor.ID, LoanID: targetEnt.ID, ContractID: lc.ContractID, LenderID: lender,
-			Currency: lc.Currency, ResCcy: resCC.Currency, DepthUSD: depth, PayAmount: pay,
-		},
-	}, nil
+	return h.eng.planLoanRepayment(state, p.LoanID, p.Amount, loanRepaymentSpec{
+		CommandType:     CmdRepaySBLOC,
+		LoanKind:        modern.LoanKindSBLOC,
+		DeltaLabelKey:   "modern.delta.sbloc_balance",
+		EmptyDetail:     "no active sbloc balance to repay",
+		NeedCashDetail:  "insufficient funds to repay sbloc",
+		FallbackCapPool: true,
+	})
 }
 
 func (h *repaySBLOCHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
@@ -1297,33 +1206,9 @@ func (h *repaySBLOCHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if !ok {
 		return fmt.Errorf("%w: invalid repay_sbloc plan", ErrInvalidCommand)
 	}
-	ws := ctx.State
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.PayAmount, p.DepthUSD, "sbloc:repay"); err != nil {
-		return err
-	}
-	loanEnt := ws.Entities.Get(p.LoanID)
-	lc, _, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan)
-	lc.RemainingPrincipal -= p.PayAmount
-	if lc.RemainingPrincipal <= 0 {
-		lc.RemainingPrincipal = 0
-		if c := ws.Contracts.Get(p.ContractID); c != nil {
-			c.Active = false
-			c.Amount = 0
-			c.ArrearsAmount = 0
-			ws.Contracts.RebuildIndexes()
-		}
-	} else if c := ws.Contracts.Get(p.ContractID); c != nil {
-		c.Amount = modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
-		c.Active = true
-		ws.Contracts.RebuildIndexes()
-	}
-	if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.sbloc_repaid", map[string]kernel.ParamValue{
-		"Amount": kernel.MoneyValParam(p.PayAmount, p.Currency),
-	}), nil)
-	return nil
+	return executeLoanRepayment(ctx, p, "sbloc:repay", func(lc modern.LoanComponent, _ kernel.Amount) kernel.Amount {
+		return modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
+	}, "modern.chron.sbloc_repaid")
 }
 
 // reconcileV0205WealthOnLoad normalizes CharityShareBps and syncs SBLOC collateral limits on legacy saves.

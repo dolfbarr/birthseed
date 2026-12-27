@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/sim"
 	"birthseed/internal/tui/kit"
@@ -164,11 +163,11 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		view = m.client().QueryVisaMatrix(m.Lang, m.activeVisaMatrixFilter())
 	}
 	if m.VisaMatrixCursor >= len(view.Rows) {
-		m.VisaMatrixCursor = maxInt(len(view.Rows)-1, 0)
+		m.VisaMatrixCursor = max(len(view.Rows)-1, 0)
 	}
 
 	modeKey := "ui.planner.visa.filter_all"
-	switch visaMatrixFilterModes[clampInt(m.VisaMatrixModeIdx, 0, len(visaMatrixFilterModes)-1)] {
+	switch visaMatrixFilterModes[kit.ClampInt(m.VisaMatrixModeIdx, 0, len(visaMatrixFilterModes)-1)] {
 	case "free_movement":
 		modeKey = "ui.planner.visa.filter_free"
 	case "dnv":
@@ -182,17 +181,15 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	case "eligible_now":
 		modeKey = "ui.planner.visa.filter_eligible"
 	}
-	sortRaw := visaMatrixSortModes[clampInt(m.VisaMatrixSortIdx, 0, len(visaMatrixSortModes)-1)]
+	sortRaw := visaMatrixSortModes[kit.ClampInt(m.VisaMatrixSortIdx, 0, len(visaMatrixSortModes)-1)]
 	sortName := m.tr("ui.planner.visa.sort_" + sortRaw)
 
-	closeBtn := m.tr("ui.tui.close_esc")
-	hdrLine := m.Theme.JoinLeftRight(
-		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.planner.visa.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
-		m.Theme.Muted.Render(closeBtn),
-		innerW,
-	)
+	var lines []string
+	var hits []modalHitSpec
+	closeModal := func(mod *Model) tea.Cmd { return mod.closeModal("visa_matrix") }
+	m.appendModalCloseHeader(m.tr("ui.planner.visa.title"), closeModal, innerW, &lines, &hits)
 	metaLine := fmt.Sprintf(
-		pickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s | [/] Search: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s | [/] Поиск: %s"),
+		kit.PickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s | [/] Search: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s | [/] Поиск: %s"),
 		strings.Join(view.PassportISO3s, ","), m.tr(modeKey), view.MatchedCountries, view.TotalCountries, sortName,
 		func() string {
 			if m.VisaMatrixSearchActive {
@@ -282,7 +279,7 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 			hits = append(hits, PaneHit{
 				LineIdx: len(b),
 				X1:      0,
-				X2:      maxInt(w-1, 0),
+				X2:      max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.VisaMatrixCursor = idx
 					return nil
@@ -293,22 +290,22 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		return b, hits
 	}
 
-	topLines := []string{
-		hdrLine,
+	lines = append(lines,
 		m.Theme.Muted.Render(ClampLine(metaLine, innerW)),
 		m.Theme.RuleLine(innerW),
-	}
+	)
 	var bottomLines []string
 	if len(view.Rows) > 0 {
-		topLines = append(topLines, m.Theme.Badge.Render(formatHdr(innerW)))
+		lines = append(lines, m.Theme.Badge.Render(formatHdr(innerW)))
 		sel := view.Rows[m.VisaMatrixCursor]
 		dnvYes := noText
 		if sel.DNVEligible {
 			dnvYes = yesText
 		}
 		detail := fmt.Sprintf(
-			pickLang(ru, "%s (%s) | DNV: %s (%d%%) | Nat: %dy | Lang: %s %d%%",
+			kit.PickLang(ru, "%s (%s) | DNV: %s (%d%%) | Nat: %dy | Lang: %s %d%%",
 				"%s (%s) | Кочевник: %s (%d%%) | Гражд.: %dл | Язык: %s %d%%"),
+
 			sel.PrimaryCityName, sel.ISO3, dnvYes, sel.DNVOddsPct, sel.NaturalizationYears,
 			sel.HostLangName, sel.HostLangFluency,
 		)
@@ -322,42 +319,20 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.footer"), innerW)),
 	)
 
-	bodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
+	bodyH := max(fm.MaxBodyH-len(lines)-len(bottomLines), 4)
 	bodyLines, paneHits := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
 		bodyLines, paneHits = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("visa_matrix_rows")
+	selStart, selEnd := -1, -1
 	if len(view.Rows) > 0 {
-		reqOff = m.ensureCursorVisible("visa_matrix_rows", m.VisaMatrixCursor, m.VisaMatrixCursor, m.VisaMatrixCursor, bodyH)
+		selStart, selEnd = m.VisaMatrixCursor, m.VisaMatrixCursor
 	}
-	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "visa_matrix_rows",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("visa_matrix_rows", actOff)
-
-	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
-	lines = append(lines, topLines...)
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("visa_matrix_rows", innerW, bodyH, m.VisaMatrixCursor, selStart, selEnd, bodyLines, paneHits, &lines)
 	lines = append(lines, bottomLines...)
-	footerLineIdx := len(lines) - 1
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		return mod.closeModal("visa_matrix")
+	hits = append(hits, modalHitSpec{
+		relX: max(innerW-14, 0), relY: len(lines) - 1, w: 14,
+		cb: closeModal,
 	})
-	m.registerPaneHits(startX, startY+paneRelY, relHits)
-	m.registerPaneRect("visa_matrix_rows", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	m.addHit(startX+maxInt(innerW-14, 0), startY+footerLineIdx, minInt(startX+innerW-1, width-1), startY+footerLineIdx, func(mod *Model) tea.Cmd {
-		return mod.closeModal("visa_matrix")
-	})
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

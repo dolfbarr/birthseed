@@ -94,7 +94,7 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		if v, mErr := kernel.MulDiv(ic.PurchasePrice, 1, p.Factor); mErr == nil {
-			ic.PurchasePrice = maxAmount(v, 1)
+			ic.PurchasePrice = max(v, 1)
 		}
 		if v, mErr := kernel.MulDiv(ic.UpkeepMonthly, 1, p.Factor); mErr == nil {
 			ic.UpkeepMonthly = v
@@ -116,7 +116,7 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if pc.EnrolledStipendMonthly > 0 {
 			if _, cc, okGeo := s.personGeo(ctx, pc.ResidenceCityID, pc.ResidenceCountryID); okGeo && cc.Currency == p.Currency {
 				if v, mErr := kernel.MulDiv(pc.EnrolledStipendMonthly, 1, p.Factor); mErr == nil {
-					pc.EnrolledStipendMonthly = maxAmount(v, 1)
+					pc.EnrolledStipendMonthly = max(v, 1)
 					changed = true
 				}
 			}
@@ -127,11 +127,11 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				continue
 			}
 			if v, mErr := kernel.MulDiv(loan.Principal, 1, p.Factor); mErr == nil && loan.Principal > 0 {
-				loan.Principal = maxAmount(v, 1)
+				loan.Principal = max(v, 1)
 				changed = true
 			}
 			if v, mErr := kernel.MulDiv(loan.RepaymentThresholdLocal, 1, p.Factor); mErr == nil && loan.RepaymentThresholdLocal > 0 {
-				loan.RepaymentThresholdLocal = maxAmount(v, 1)
+				loan.RepaymentThresholdLocal = max(v, 1)
 				changed = true
 			}
 		}
@@ -141,11 +141,11 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				continue
 			}
 			if v, mErr := kernel.MulDiv(icl.RemainingPrincipal, 1, p.Factor); mErr == nil && icl.RemainingPrincipal > 0 {
-				icl.RemainingPrincipal = maxAmount(v, 1)
+				icl.RemainingPrincipal = max(v, 1)
 				changed = true
 			}
 			if v, mErr := kernel.MulDiv(icl.RepaymentThresholdLocal, 1, p.Factor); mErr == nil && icl.RepaymentThresholdLocal > 0 {
-				icl.RepaymentThresholdLocal = maxAmount(v, 1)
+				icl.RepaymentThresholdLocal = max(v, 1)
 				changed = true
 			}
 		}
@@ -155,28 +155,28 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				continue
 			}
 			if v, mErr := kernel.MulDiv(tf.InitialPrincipal, 1, p.Factor); mErr == nil {
-				tf.InitialPrincipal = maxAmount(v, 1)
+				tf.InitialPrincipal = max(v, 1)
 				changed = true
 			}
 		}
 		if pc.LeaseDepositHeld > 0 {
 			if _, cc, okGeo := s.personGeo(ctx, pc.ResidenceCityID, pc.ResidenceCountryID); okGeo && cc.Currency == p.Currency {
 				if v, mErr := kernel.MulDiv(pc.LeaseDepositHeld, 1, p.Factor); mErr == nil {
-					pc.LeaseDepositHeld = maxAmount(v, 1)
+					pc.LeaseDepositHeld = max(v, 1)
 					changed = true
 				}
 			}
 		}
 		if pc.WelfareMonthlyLocal > 0 && pc.WelfareCurrency == p.Currency {
 			if v, mErr := kernel.MulDiv(pc.WelfareMonthlyLocal, 1, p.Factor); mErr == nil {
-				pc.WelfareMonthlyLocal = maxAmount(v, 1)
+				pc.WelfareMonthlyLocal = max(v, 1)
 				changed = true
 			}
 		}
 		if pc.LastLayoffSalaryLocal > 0 {
 			if _, cc, okGeo := s.personGeo(ctx, pc.ResidenceCityID, pc.ResidenceCountryID); okGeo && cc.Currency == p.Currency {
 				if v, mErr := kernel.MulDiv(pc.LastLayoffSalaryLocal, 1, p.Factor); mErr == nil {
-					pc.LastLayoffSalaryLocal = maxAmount(v, 1)
+					pc.LastLayoffSalaryLocal = max(v, 1)
 					changed = true
 				}
 			}
@@ -188,13 +188,13 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 			if acct.Balance > 0 {
 				if v, mErr := kernel.MulDiv(acct.Balance, 1, p.Factor); mErr == nil {
-					acct.Balance = maxAmount(v, 1)
+					acct.Balance = max(v, 1)
 					changed = true
 				}
 			}
 			if acct.CostBasis > 0 {
 				if v, mErr := kernel.MulDiv(acct.CostBasis, 1, p.Factor); mErr == nil {
-					acct.CostBasis = maxAmount(v, 1)
+					acct.CostBasis = max(v, 1)
 					changed = true
 				}
 			}
@@ -216,7 +216,7 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if pc.Foundation != nil && pc.Foundation.Currency == p.Currency {
 			if pc.Foundation.InitialCorpus > 0 {
 				if v, mErr := kernel.MulDiv(pc.Foundation.InitialCorpus, 1, p.Factor); mErr == nil {
-					pc.Foundation.InitialCorpus = maxAmount(v, 1)
+					pc.Foundation.InitialCorpus = max(v, 1)
 					changed = true
 				}
 			}
@@ -234,7 +234,7 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 			if inv.InvestedLocal > 0 {
 				if v, mErr := kernel.MulDiv(inv.InvestedLocal, 1, p.Factor); mErr == nil {
-					inv.InvestedLocal = maxAmount(v, 1)
+					inv.InvestedLocal = max(v, 1)
 					changed = true
 				}
 			}
@@ -252,13 +252,13 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 			if lp.CommittedLocal > 0 {
 				if v, mErr := kernel.MulDiv(lp.CommittedLocal, 1, p.Factor); mErr == nil {
-					lp.CommittedLocal = maxAmount(v, 1)
+					lp.CommittedLocal = max(v, 1)
 					changed = true
 				}
 			}
 			if lp.CalledLocal > 0 {
 				if v, mErr := kernel.MulDiv(lp.CalledLocal, 1, p.Factor); mErr == nil {
-					lp.CalledLocal = maxAmount(v, 1)
+					lp.CalledLocal = max(v, 1)
 					changed = true
 				}
 			}
@@ -2865,7 +2865,7 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 			acct.Balance -= draw
 			if acct.CostBasis > 0 && oldBal > 0 {
 				if basisDec, bErr := kernel.MulDiv(acct.CostBasis, int64(draw), int64(oldBal)); bErr == nil {
-					acct.CostBasis = maxAmount(acct.CostBasis-basisDec, 0)
+					acct.CostBasis = max(acct.CostBasis-basisDec, 0)
 				}
 			}
 		}
@@ -2901,7 +2901,7 @@ func (*System) tickPeakNetWorthCrashShock(ctx *kernel.TickContext, ent *kernel.E
 		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.20)
 		pc.LastNWCrashShockTick = ws.Clock.Tick
-		pc.PeakNetWorth6mUSD = maxAmount(nwUSD, 0)
+		pc.PeakNetWorth6mUSD = max(nwUSD, 0)
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.nw_crash_shock", nil), nil)
 	}
 }
@@ -3550,13 +3550,6 @@ func defaultSecondaryTrack(inn modern.InnateAttributes, cong []string) string {
 	default:
 		return modern.TrackHumanities
 	}
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 func parentHasFaculty(ws *kernel.WorldState, comps *kernel.ComponentRegistry, childID kernel.EntityID, facultyID string) bool {

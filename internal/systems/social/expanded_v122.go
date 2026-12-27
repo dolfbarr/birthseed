@@ -291,21 +291,10 @@ func (s *System) tickPolyJealousyAndCommonLaw(ctx *kernel.TickContext, actor *ke
 			}
 			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+gain, 0, 100)
 			if rel.Meta[modern.MetaStrain] >= 45 && len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletPolyJealousyCheckin] <= ws.Clock.Tick {
-				ws.StoryletCooldowns[modern.StoryletPolyJealousyCheckin] = ws.Clock.Tick + 12
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletPolyJealousyCheckin, ws.Clock.Tick),
-					StoryletID: modern.StoryletPolyJealousyCheckin,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhasePlayer),
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   rel.OtherEnd(actor.ID),
-					Title:      kernel.NewTextRef("modern.story.poly_jealousy.title", nil),
-					Body:       kernel.NewTextRef("modern.story.poly_jealousy.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(rel.OtherEnd(actor.ID))}),
-					Choices: []kernel.InterruptChoice{
-						{ID: "dedicated_quality_time", Label: kernel.NewTextRef("modern.story.poly_jealousy.choice_time", nil)},
-						{ID: "joint_checkin_reassure", Label: kernel.NewTextRef("modern.story.poly_jealousy.choice_checkin", nil)},
-						{ID: "deescalate_exclusive", Label: kernel.NewTextRef("modern.story.poly_jealousy.choice_deescalate", nil)},
-					},
+				enqueueSocialTargetStorylet(ws, modern.StoryletPolyJealousyCheckin, 12, 0, rel.OtherEnd(actor.ID), "modern.story.poly_jealousy", [][2]string{
+					{"dedicated_quality_time", "choice_time"},
+					{"joint_checkin_reassure", "choice_checkin"},
+					{"deescalate_exclusive", "choice_deescalate"},
 				})
 				return
 			}
@@ -714,20 +703,10 @@ func (s *System) tickEarlyMarriageFrictionAndFlingPruning(ctx *kernel.TickContex
 		}
 		if ws.Clock.Tick <= since+18 && rel.Meta[modern.MetaStrain] >= 25 && len(ws.PendingInterrupts) == 0 {
 			modern.SetRelationTag(rel, "mid_preg_friction_fired")
-			ws.EnqueueInterrupt(kernel.PendingInterrupt{
-				ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceEarlyMarriageFriction, ws.Clock.Tick),
-				StoryletID: modern.StoryletRomanceEarlyMarriageFriction,
-				Tick:       ws.Clock.Tick,
-				PhaseOrder: int(kernel.PhasePlayer),
-				EventSeq:   ws.NextEventSeq(),
-				TargetID:   rel.OtherEnd(actor.ID),
-				Title:      kernel.NewTextRef("modern.story.early_marriage_friction.title", nil),
-				Body:       kernel.NewTextRef("modern.story.early_marriage_friction.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(rel.OtherEnd(actor.ID))}),
-				Choices: []kernel.InterruptChoice{
-					{ID: "embrace_counseling", Label: kernel.NewTextRef("modern.story.early_marriage_friction.choice_counsel", nil)},
-					{ID: "set_patient_boundaries", Label: kernel.NewTextRef("modern.story.early_marriage_friction.choice_boundaries", nil)},
-					{ID: "withdraw_emotionally", Label: kernel.NewTextRef("modern.story.early_marriage_friction.choice_withdraw", nil)},
-				},
+			enqueueSocialTargetStorylet(ws, modern.StoryletRomanceEarlyMarriageFriction, 0, 0, rel.OtherEnd(actor.ID), "modern.story.early_marriage_friction", [][2]string{
+				{"embrace_counseling", "choice_counsel"},
+				{"set_patient_boundaries", "choice_boundaries"},
+				{"withdraw_emotionally", "choice_withdraw"},
 			})
 			break
 		}

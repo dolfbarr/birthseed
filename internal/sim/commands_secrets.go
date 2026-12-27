@@ -49,6 +49,14 @@ func setSecretsCooldown(pc *modern.PersonComponent, key string, until kernel.Tic
 	pc.CommandCooldowns[key] = until
 }
 
+func (e *Engine) validateSecretsActor(state *kernel.WorldState) (*kernel.Entity, modern.PersonComponent, modern.CountryComponent, error) {
+	actor, pc, _, cc, err := e.requireAdultFreeActor(state)
+	if err != nil {
+		return nil, modern.PersonComponent{}, modern.CountryComponent{}, err
+	}
+	return actor, pc, cc, nil
+}
+
 func (e *Engine) secretsScaleUSDToLocal(ws *kernel.WorldState, cc modern.CountryComponent, usd2026 kernel.Amount) kernel.Amount {
 	cpi := cc.CPIIndex
 	if cpi <= 0 {
@@ -94,18 +102,9 @@ func (h *hirePIHandler) Plan(state *kernel.WorldState, payload json.RawMessage) 
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "incarcerated"}
 	}
 	target := state.Entities.Get(p.TargetID)
 	if target == nil || !target.Alive || target.ID == actor.ID {
@@ -255,18 +254,9 @@ func (h *corpEspionageHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "incarcerated"}
 	}
 	if rem := secretsCooldownRemaining(pc, "secrets:corp_esp", state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "corp_esp_cooldown"}
@@ -416,15 +406,9 @@ func (h *leakToPressHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if rem := secretsCooldownRemaining(pc, "secrets:press_leak", state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "press_leak_cooldown"}
@@ -529,15 +513,9 @@ func (h *demandBlackmailHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	cdKey := "secrets:blackmail:" + p.SecretID
 	if rem := secretsCooldownRemaining(pc, cdKey, state.Clock.Tick); rem > 0 {
@@ -699,15 +677,9 @@ func (h *negotiateNDAHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	cdKey := "secrets:nda:" + p.SecretID
 	if rem := secretsCooldownRemaining(pc, cdKey, state.Clock.Tick); rem > 0 {
@@ -866,15 +838,9 @@ func (h *counterIntelHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, pc, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, cc, err := h.eng.validateSecretsActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if rem := secretsCooldownRemaining(pc, "secrets:counter_intel", state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "counter_intel_cooldown"}

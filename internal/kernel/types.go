@@ -156,6 +156,10 @@ func absUint64(v int64) uint64 {
 // MulDiv computes (a * num) / den using exact 128-bit intermediate precision,
 // truncating toward zero and returning ErrAmountOverflow or ErrDivisionByZero on error.
 func MulDiv(a Amount, num, den int64) (Amount, error) {
+	return mulDiv128(a, num, den, false)
+}
+
+func mulDiv128(a Amount, num, den int64, roundHalfUp bool) (Amount, error) {
 	if den == 0 {
 		return 0, ErrDivisionByZero
 	}
@@ -174,7 +178,10 @@ func MulDiv(a Amount, num, den int64) (Amount, error) {
 	if hi >= ud {
 		return 0, ErrAmountOverflow
 	}
-	q, _ := bits.Div64(hi, lo, ud)
+	q, rem := bits.Div64(hi, lo, ud)
+	if roundHalfUp && rem >= (ud+1)/2 {
+		q++
+	}
 	if !neg {
 		if q > math.MaxInt64 {
 			return 0, ErrAmountOverflow

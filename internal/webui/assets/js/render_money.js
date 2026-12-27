@@ -2,7 +2,7 @@ import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
 import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, t } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { confirmDialog, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
+import { card, confirmDialog, dataTable, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, kpiStrip, kvRow, modalFooter, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
 import { ensureDialogHost } from './panels/profile_shared.js';
 import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 import { buildBalanceSheetDonutSVG, buildCashflowSankeySVG, buildFIRECurveSVG, buildFullTrajectorySVG } from './render_viz.js';
@@ -54,26 +54,24 @@ export async function openFIRECalculatorModal(fireData = null) {
 		const fiTarget = formatMoney(meta.fi_number);
 		const yearsToFi = meta.years_to_fi !== void 0 && meta.years_to_fi !== null ? String(meta.years_to_fi) : '--';
 		body.innerHTML = `
-      <div class="${TW.kpiStrip}">
-        ${kpi({
-			label: ru ? 'Прогресс к FI' : 'FI Progress',
-			value: fiPct,
-			tone: 'pos'
-		})}
-        ${kpi({
-			label: ru ? 'Цель FI' : 'FI Target',
-			value: fiTarget,
-			tone: 'accent'
-		})}
-        ${kpi({
-			label: ru ? 'Лет до FI' : 'Years to FI',
-			value: yearsToFi
-		})}
-      </div>
+      ${kpiStrip([
+			kpi({
+				label: ru ? 'Прогресс к FI' : 'FI Progress',
+				value: fiPct,
+				tone: 'pos'
+			}),
+			kpi({
+				label: ru ? 'Цель FI' : 'FI Target',
+				value: fiTarget,
+				tone: 'accent'
+			}),
+			kpi({
+				label: ru ? 'Лет до FI' : 'Years to FI',
+				value: yearsToFi
+			})
+		])}
       ${renderFIREPlannerEnhanced(meta, items)}
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      </div>`}`;
+      ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}`;
 		if (foot) {
 			foot.classList.remove('hidden');
 			foot.innerHTML = `<span></span><button class="${btnClass()}" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
@@ -167,7 +165,10 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
 		return `
       <div class="${TW.subCard}">
         <div class="${TW.sectionTitle}">${iconId ? `${icon(iconId, TW.icoXs)} ` : ''}${esc(title)}</div>
-        ${rows.map((r) => `<div class="${TW.kvRow}"><span>${esc(resolveText(r.label, ''))}</span><span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(r.amount))}</span></div>`).join('')}
+        ${rows.map((r) => kvRow({
+			label: resolveText(r.label, ''),
+			valueHtml: `<span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(r.amount))}</span>`
+		})).join('')}
       </div>`;
 	};
 	const livingHousingLabel = resolveText(m.housing_and_living_label, t('money.living_housing'));
@@ -194,15 +195,29 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
         <span>${esc(t('money.tax_details_btn'))} (${effPit}%)</span>
         ${icon('chevron-down', TW.icoXs)}
       </button>`;
-		const taxTableHTML = bRows ? `<div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(t('money.bracket'))}</th><th>${esc(t('money.range'))}</th><th class="${TW.num}">${esc(t('money.rate'))}</th><th class="${TW.num}">${esc(t('money.taxable'))}</th><th class="${TW.num}">${esc(t('money.tax_due'))}</th></tr></thead>
-            <tbody>${bRows}</tbody>
-          </table>
-        </div>` : emptyState({
-			iconId: 'i-receipt',
-			title: ru ? 'Налоговые ступени отсутствуют' : 'No Tax Brackets Applicable',
-			description: ru ? 'В текущей юрисдикции действует нулевая или единая ставка НДФЛ.' : 'Zero or flat personal income tax applies in this jurisdiction.'
+		const taxTableHTML = dataTable({
+			columns: [
+				{ label: t('money.bracket') },
+				{ label: t('money.range') },
+				{
+					label: t('money.rate'),
+					num: true
+				},
+				{
+					label: t('money.taxable'),
+					num: true
+				},
+				{
+					label: t('money.tax_due'),
+					num: true
+				}
+			],
+			rowsHtml: bRows,
+			emptyHtml: emptyState({
+				iconId: 'i-receipt',
+				title: ru ? 'Налоговые ступени отсутствуют' : 'No Tax Brackets Applicable',
+				description: ru ? 'В текущей юрисдикции действует нулевая или единая ставка НДФЛ.' : 'Zero or flat personal income tax applies in this jurisdiction.'
+			})
 		});
 		taxDrawerBodyHTML = `
       <div id="tax-details-drawer" class="${cx(TW.taxDrawerWell, !state.taxDrawerOpen && 'hidden')}">
@@ -210,26 +225,26 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
           <strong class="${TW.cardTitle}">${esc(t('money.tax_title'))}${tm.country_name || tm.country_iso3 ? ` · ${esc(resolveText(tm.country_name, '') || localizeCountryISO(tm.country_iso3, '', state.lang))}` : ''}</strong>
           <span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(tm.tax_regime_text || humanizeEnum(tm.tax_regime || tm.regime), ''))}</span>
         </div>
-        <div class="${TW.kpiStrip4}">
-          ${kpi({
-			label: t('money.eff_pit'),
-			value: `${effPit}%`,
-			tone: 'warn'
-		})}
-          ${kpi({
-			label: t('money.cap_gains'),
-			value: `${Number(tm.cap_gains_rate_pct ?? tm.cgt_pct ?? 0).toFixed(1)}%`
-		})}
-          ${kpi({
-			label: t('money.ytd_pnl'),
-			value: formatMoney(tm.ytd_realized_pnl)
-		})}
-          ${kpi({
-			label: t('money.loss_cf'),
-			value: formatMoney(tm.loss_carryforward),
-			tone: 'accent'
-		})}
-        </div>
+        ${kpiStrip([
+			kpi({
+				label: t('money.eff_pit'),
+				value: `${effPit}%`,
+				tone: 'warn'
+			}),
+			kpi({
+				label: t('money.cap_gains'),
+				value: `${Number(tm.cap_gains_rate_pct ?? tm.cgt_pct ?? 0).toFixed(1)}%`
+			}),
+			kpi({
+				label: t('money.ytd_pnl'),
+				value: formatMoney(tm.ytd_realized_pnl)
+			}),
+			kpi({
+				label: t('money.loss_cf'),
+				value: formatMoney(tm.loss_carryforward),
+				tone: 'accent'
+			})
+		], { cols: 4 })}
         ${taxTableHTML}
         ${harvestTarget ? `<div class="${TW.actionRow}">
           <button class="${btnClass()}" data-money-act="harvest_tax_loss" data-market-id="${esc(String(harvestTarget.entity_id))}" title="${esc(harvestTarget.ticker || harvestTarget.name)}" type="button">${esc(t('money.tax_harvest'))}</button>
@@ -257,34 +272,34 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
         <span class="${pillClass({ tone: bankBadgeCls })}" data-testid="banking-tier-badge"><span class="${bankingTier === 'unbanked' ? TW.statusDotWarn : TW.statusDotPos}"></span>${esc(tierLabel + railTag)}</span>
       </div>
     </div>
-    <div class="${TW.kpiStrip4}">
-      ${kpi({
-		label: lblInflow,
-		...formatKpiMoney(dispIncome),
-		sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`,
-		subTipHtml: infoTip('tip.fi'),
-		tone: 'pos'
-	})}
-      ${kpi({
-		label: lblOutflow,
-		...formatKpiMoney(dispOutflow),
-		sub: hasDebt ? `${t('money.dti')} ${Number(m.dti_pct || 0).toFixed(1)}%` : livingHousingLabel,
-		subTipHtml: hasDebt ? infoTip('tip.dti') : '',
-		tone: 'neg'
-	})}
-      ${kpi({
-		label: lblNet,
-		...formatKpiMoney(dispNet),
-		sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`,
-		tone: netCls
-	})}
-      ${kpi({
-		label: t('money.runway'),
-		value: runwayTxt,
-		sub: tierLabel,
-		isText: true
-	})}
-    </div>
+    ${kpiStrip([
+		kpi({
+			label: lblInflow,
+			...formatKpiMoney(dispIncome),
+			sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`,
+			subTipHtml: infoTip('tip.fi'),
+			tone: 'pos'
+		}),
+		kpi({
+			label: lblOutflow,
+			...formatKpiMoney(dispOutflow),
+			sub: hasDebt ? `${t('money.dti')} ${Number(m.dti_pct || 0).toFixed(1)}%` : livingHousingLabel,
+			subTipHtml: hasDebt ? infoTip('tip.dti') : '',
+			tone: 'neg'
+		}),
+		kpi({
+			label: lblNet,
+			...formatKpiMoney(dispNet),
+			sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`,
+			tone: netCls
+		}),
+		kpi({
+			label: t('money.runway'),
+			value: runwayTxt,
+			sub: tierLabel,
+			isText: true
+		})
+	], { cols: 4 })}
     <div class="card" id="cashflow-sankey-card">
       <div class="${TW.sectionHeaderRow}">
         <div>
@@ -419,16 +434,16 @@ export function openCreditActionModal(mode, ctx, onApply) {
       ${presets.map((p) => `<button class="${btnClass()}" data-credit-preset="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
     </div>
     <div id="credit-modal-preview" class="${TW.subCard}" role="status" aria-live="polite">
-      <div class="${TW.kvRow}">
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-        <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
-      </div>
-      <div class="${TW.kvRow}">
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
-        <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>
-      </div>
+      ${kvRow({
+		labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>`,
+		valueHtml: `<span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>`
+	})}
+      ${kvRow({
+		labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>`,
+		valueHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт…' : 'Calculating…')}</span>`
+	})}
     </div>
-    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footBtnsHTML}</div>`}`;
+    ${foot ? '' : modalFooter(footBtnsHTML, '')}`;
 	if (foot) foot.innerHTML = footBtnsHTML;
 	const footScope = foot || body;
 	const buildCommandSpec = () => {
@@ -508,20 +523,26 @@ export function openCreditActionModal(mode, ctx, onApply) {
 				const rec = d;
 				const lbl = resolveText(rec.label || rec.name || rec.metric, '');
 				const val = resolveText(rec.delta_text || rec.delta || rec.after || rec.value_text, '');
-				return lbl && val ? `<div class="${TW.kvRow}"><span class="${cx(TW.muted, TW.smallNote)}">${esc(lbl)}</span><span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(val)}</span></div>` : '';
+				return lbl && val ? kvRow({
+					labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(lbl)}</span>`,
+					valueHtml: `<span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(val)}</span>`
+				}) : '';
 			}).join('');
-			const rateRow = res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '' ? `<div class="${TW.kvRow}"><span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span><span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(String(res.projected_rate))}</span></div>` : '';
+			const rateRow = res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '' ? kvRow({
+				labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span>`,
+				valueHtml: `<span class="${cx(TW.num, TW.smallNote, TW.bold)}">${esc(String(res.projected_rate))}</span>`
+			}) : '';
 			const warnRows = (Array.isArray(res.warnings) ? res.warnings : []).map((w) => `<div class="${cx(TW.smallNote, TW.warn)}">${esc(resolveText(w, ''))}</div>`).join('');
 			const errBlock = res.valid === false && res.error_text ? `<div class="${cx(TW.smallNote, TW.neg)}">${esc(res.error_text)}</div>` : '';
 			previewBox.innerHTML = `
-        <div class="${TW.kvRow}">
-          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-          <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
-        </div>
-        ${oddsText ? `<div class="${TW.kvRow}">
-          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>
-          <span class="${cx(TW.num, TW.bold, oddsCls)}">${esc(oddsText)}</span>
-        </div>` : ''}
+        ${kvRow({
+				labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>`,
+				valueHtml: `<span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>`
+			})}
+        ${oddsText ? kvRow({
+				labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Шанс одобрения' : 'Approval Odds')}</span>`,
+				valueHtml: `<span class="${cx(TW.num, TW.bold, oddsCls)}">${esc(oddsText)}</span>`
+			}) : ''}
         ${rateRow}
         ${deltaRows}
         ${warnRows}
@@ -530,10 +551,10 @@ export function openCreditActionModal(mode, ctx, onApply) {
 		} catch {
 			if (mySeq !== previewSeq) return;
 			previewBox.innerHTML = `
-        <div class="${TW.kvRow}">
-          <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
-          <span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
-        </div>
+        ${kvRow({
+				labelHtml: `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>`,
+				valueHtml: `<span class="${cx(TW.num, TW.bold)}" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>`
+			})}
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Предпросмотр условий временно недоступен — вы всё равно можете отправить заявку.' : 'Live preview currently unavailable — you may still submit this request.')}</div>`;
 			if (submitBtn) submitBtn.disabled = false;
 		}
@@ -771,42 +792,40 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 		}) : ''
 	].filter(Boolean);
 	wrap.innerHTML = `
-    <div class="${TW.kpiStrip}">
-      ${kpi({
-		label: t('top.networth'),
-		...formatKpiMoney(bm.net_worth),
-		tone: 'pos'
-	})}
-      ${kpi({
-		label: t('money.total_assets'),
-		...formatKpiMoney(bm.total_assets),
-		tone: 'accent'
-	})}
-      ${showTotalDebt ? kpi({
-		label: t('money.debt'),
-		...formatKpiMoney(bm.total_debt),
-		tone: 'warn'
-	}) : ''}
-      ${kpi({
-		label: ru ? 'Кредитный рейтинг' : 'Credit Score',
-		value: String(creditScore),
-		sub: creditBand,
-		subTipHtml: infoPopover({
+    ${kpiStrip([
+		kpi({
+			label: t('top.networth'),
+			...formatKpiMoney(bm.net_worth),
+			tone: 'pos'
+		}),
+		kpi({
+			label: t('money.total_assets'),
+			...formatKpiMoney(bm.total_assets),
+			tone: 'accent'
+		}),
+		showTotalDebt ? kpi({
+			label: t('money.debt'),
+			...formatKpiMoney(bm.total_debt),
+			tone: 'warn'
+		}) : '',
+		kpi({
 			label: ru ? 'Кредитный рейтинг' : 'Credit Score',
-			what: ru ? 'Оценка платёжеспособности для ставок по ипотеке и кредитам.' : 'Creditworthiness rating governing mortgage & loan approval and APR.',
-			formula: ru ? 'Вовремя оплаченные счета, низкая долговая нагрузка и стаж кредитной истории.' : 'On-time repayments, low utilization/DTI, and credit history length.',
-			improve: ru ? 'Своевременно гасите обязательства и избегайте просрочек.' : 'Avoid missed payments and keep debt utilization low.'
+			value: String(creditScore),
+			sub: creditBand,
+			subTipHtml: infoPopover({
+				label: ru ? 'Кредитный рейтинг' : 'Credit Score',
+				what: ru ? 'Оценка платёжеспособности для ставок по ипотеке и кредитам.' : 'Creditworthiness rating governing mortgage & loan approval and APR.',
+				formula: ru ? 'Вовремя оплаченные счета, низкая долговая нагрузка и стаж кредитной истории.' : 'On-time repayments, low utilization/DTI, and credit history length.',
+				improve: ru ? 'Своевременно гасите обязательства и избегайте просрочек.' : 'Avoid missed payments and keep debt utilization low.'
+			})
 		})
-	})}
-    </div>
+	])}
 
     <div class="${TW.cardGrid2}">
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('money.balance_title'))}</strong>
-        </div>
-        ${buildBalanceSheetDonutSVG(buckets, bm.total_assets)}
-      </div>
+      ${card({
+		title: esc(t('money.balance_title')),
+		bodyHtml: buildBalanceSheetDonutSVG(buckets, bm.total_assets)
+	})}
 
       <div class="card" id="credit-borrowing-card">
         <div class="${TW.sectionHeaderRow}">
@@ -816,17 +835,14 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
           </div>
           <span class="${pillClass({ tone: creditCls })}">${creditScore} · ${esc(creditBand)}</span>
         </div>
-        <div class="${TW.kpiStrip}">
-          ${kpi({
+        ${kpiStrip([kpi({
 		label: ru ? 'Активных кредитов' : 'Active Facilities',
 		value: String(loans.length)
-	})}
-          ${kpi({
+	}), kpi({
 		label: ru ? 'Платёж / мес.' : 'Monthly Service',
 		value: monthlyServiceText,
 		tone: monthlyDebtService > 0 ? 'warn' : ''
-	})}
-        </div>
+	})])}
         <div class="${TW.formStack}">
           ${eligibleInstruments.map((inst) => `
             <div class="${TW.kvRow}">
@@ -843,33 +859,45 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
       </div>
     </div>
 
-    ${isAdult && bankButtons.length ? `
-    <div class="card" id="retail-banking-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(t('money.retail_banking'))}</strong>
-        <span class="${pillClass({ tone: bankingTier === 'unbanked' ? 'warn' : 'pos' })}">${esc(bankingTierLabel)}</span>
-      </div>
-      <div class="${TW.actionRow}">${bankButtons.join('')}</div>
-    </div>` : ''}
+    ${isAdult && bankButtons.length ? card({
+		id: 'retail-banking-card',
+		title: esc(t('money.retail_banking')),
+		badgeHtml: `<span class="${pillClass({ tone: bankingTier === 'unbanked' ? 'warn' : 'pos' })}">${esc(bankingTierLabel)}</span>`,
+		bodyHtml: `<div class="${TW.actionRow}">${bankButtons.join('')}</div>`
+	}) : ''}
 
-    <div class="card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(t('money.traj_title'))}</strong>
-        ${trajHorizonHTML}
-      </div>
-      ${buildFullTrajectorySVG(state.historyPts, curTrajH, trajMeta)}
-    </div>
+    ${card({
+		title: esc(t('money.traj_title')),
+		actionsHtml: trajHorizonHTML,
+		bodyHtml: buildFullTrajectorySVG(state.historyPts, curTrajH, trajMeta)
+	})}
 
-    ${loans.length ? `
-    <div class="card">
+    ${loans.length ? card({ bodyHtml: `
       <div class="${TW.sectionTitle}">${esc(t('money.loans_title'))}</div>
-      <div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Кредит' : 'Facility')}</th><th>${esc(ru ? 'Обеспечение / условия' : 'Collateral / Terms')}</th><th class="${TW.num}">${esc(ru ? 'Остаток' : 'Remaining')}</th><th class="${TW.num}">${esc(ru ? 'Ставка' : 'APR')}</th><th class="${TW.num}">${esc(ru ? 'Платёж' : 'Monthly')}</th><th class="${TW.num}">${esc(ru ? 'Срок' : 'Term')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${loanRows}</tbody>
-        </table>
-      </div>
-    </div>` : ''}`;
+      ${dataTable({
+		columns: [
+			{ label: ru ? 'Кредит' : 'Facility' },
+			{ label: ru ? 'Обеспечение / условия' : 'Collateral / Terms' },
+			{
+				label: ru ? 'Остаток' : 'Remaining',
+				num: true
+			},
+			{
+				label: ru ? 'Ставка' : 'APR',
+				num: true
+			},
+			{
+				label: ru ? 'Платёж' : 'Monthly',
+				num: true
+			},
+			{
+				label: ru ? 'Срок' : 'Term',
+				num: true
+			},
+			{ label: ru ? 'Действие' : 'Action' }
+		],
+		rowsHtml: loanRows
+	})}` }) : ''}`;
 	wrap.querySelectorAll('[data-traj-horizon]').forEach((btn) => {
 		btn.addEventListener('click', () => {
 			state.trajHorizon = btn.dataset.trajHorizon || '5y';
@@ -1083,10 +1111,7 @@ export function openBondsCDModal(kind, opts = {}, onApply = null) {
 	].map((p) => `<button class="${btnClass()}" ${presetAttr}="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
     </div>
     <div id="bonds-cd-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>
-    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${submitId}" class="${btnClass({ variant: 'primary' })}" type="button">${esc(submitLbl)}</button>
-    </div>`}`;
+    ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="${submitId}" class="${btnClass({ variant: 'primary' })}" type="button">${esc(submitLbl)}</button>`)}`;
 	if (foot) {
 		foot.classList.remove('hidden');
 		foot.innerHTML = `
@@ -1199,35 +1224,65 @@ export function renderExtendedMarketsSection(extData, onApply) {
       <div class="${cx(TW.muted, TW.smallNote)}">LP · ${esc(resolveText(l.strategy, ''))} · ${esc(resolveText(l.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(l.min_commit, ''))} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div>
       ${isAdult ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-commit-lp="${esc(String(l.offer_slot ?? idx))}" type="button">${esc(ru ? 'Войти в фонд LP' : 'Commit LP Fund')}</button></div>` : ''}
     </div>`)].join('');
-	const bondsBodyHTML = bonds.length ? `<div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="${TW.num}">${ru ? '1 год' : '1Y'}</th><th class="${TW.num}">${ru ? '5 лет' : '5Y'}</th><th class="${TW.num}">${ru ? '10 лет' : '10Y'}</th><th class="${TW.num}">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${bondRows}</tbody>
-        </table>
-      </div>` : emptyState({
-		iconId: 'i-coins',
-		title: ru ? 'Рынки облигаций пока не загружены' : 'No Bond Markets Listed',
-		description: ru ? 'Гособлигации и вклады появятся, как только откроются рынки капитала.' : 'Sovereign bond yields and fixed deposits appear once capital markets hydrate.'
+	const bondsBodyHTML = dataTable({
+		columns: [
+			{ label: ru ? 'Эмитент' : 'Issuer' },
+			{
+				label: ru ? '1 год' : '1Y',
+				num: true
+			},
+			{
+				label: ru ? '5 лет' : '5Y',
+				num: true
+			},
+			{
+				label: ru ? '10 лет' : '10Y',
+				num: true
+			},
+			{
+				label: ru ? 'В портфеле' : 'Held',
+				num: true
+			},
+			{ label: ru ? 'Действие' : 'Action' }
+		],
+		rowsHtml: bonds.length ? bondRows : '',
+		emptyHtml: emptyState({
+			iconId: 'i-coins',
+			title: ru ? 'Рынки облигаций пока не загружены' : 'No Bond Markets Listed',
+			description: ru ? 'Гособлигации и вклады появятся, как только откроются рынки капитала.' : 'Sovereign bond yields and fixed deposits appear once capital markets hydrate.'
+		})
 	});
-	return `
-    <div class="card" id="bonds-deposits-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
-        ${isAdult ? `<div class="${TW.actionRow}">
+	return card({
+		id: 'bonds-deposits-card',
+		title: esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits'),
+		actionsHtml: isAdult ? `<div class="${TW.actionRow}">
           <button id="btn-open-cd" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Открыть срочный вклад' : 'Open Fixed CD')}</button>
-        </div>` : ''}
-      </div>
+        </div>` : '',
+		bodyHtml: `
       ${bondsBodyHTML}
       ${deposits.length ? `
         <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Активные срочные вклады' : 'Active Fixed-Term CDs')}</div>
-        <div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Банк / Страна' : 'Bank / Country')}</th><th class="${TW.num}">${esc(ru ? 'Сумма' : 'Principal')}</th><th class="${TW.num}">${esc(ru ? 'Ставка' : 'APY')}</th><th class="${TW.num}">${esc(ru ? 'Срок' : 'Tenor')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-            <tbody>${depRows}</tbody>
-          </table>
-        </div>` : ''}
-      ${altCards ? `<div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Венчурные и частные сделки' : 'Private Angel & VC/PE LP Deal Flow')}</div><div class="${TW.cardGrid2}">${altCards}</div>` : ''}
-    </div>`;
+        ${dataTable({
+			columns: [
+				{ label: ru ? 'Банк / Страна' : 'Bank / Country' },
+				{
+					label: ru ? 'Сумма' : 'Principal',
+					num: true
+				},
+				{
+					label: ru ? 'Ставка' : 'APY',
+					num: true
+				},
+				{
+					label: ru ? 'Срок' : 'Tenor',
+					num: true
+				},
+				{ label: ru ? 'Действие' : 'Action' }
+			],
+			rowsHtml: depRows
+		})}` : ''}
+      ${altCards ? `<div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Венчурные и частные сделки' : 'Private Angel & VC/PE LP Deal Flow')}</div><div class="${TW.cardGrid2}">${altCards}</div>` : ''}`
+	});
 }
 export function bindExtendedMarketsEvents(root, onApply) {
 	if (!root || !onApply) return;
@@ -1312,14 +1367,24 @@ export function renderFIREPlannerEnhanced(meta, items) {
     </tr>`).join('');
 	return `
     ${curve}
-    ${jRows ? `
-      <div class="card">
+    ${jRows ? card({ bodyHtml: `
         <div class="${TW.sectionTitle}">${esc(ru ? 'Сравнение налоговых юрисдикций' : 'Tax Jurisdiction Comparison')}</div>
-        <div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Юрисдикция' : 'Jurisdiction')}</th><th class="${TW.num}">${esc(ru ? 'Эфф. НДФЛ' : 'Eff. PIT')}</th><th class="${TW.num}">${esc(ru ? 'Налог на капитал' : 'Eff. CGT')}</th><th class="${TW.num}">${esc(ru ? 'Возраст FIRE' : 'FIRE Age')}</th></tr></thead>
-            <tbody>${jRows}</tbody>
-          </table>
-        </div>
-      </div>` : ''}`;
+        ${dataTable({
+		columns: [
+			{ label: ru ? 'Юрисдикция' : 'Jurisdiction' },
+			{
+				label: ru ? 'Эфф. НДФЛ' : 'Eff. PIT',
+				num: true
+			},
+			{
+				label: ru ? 'Налог на капитал' : 'Eff. CGT',
+				num: true
+			},
+			{
+				label: ru ? 'Возраст FIRE' : 'FIRE Age',
+				num: true
+			}
+		],
+		rowsHtml: jRows
+	})}` }) : ''}`;
 }

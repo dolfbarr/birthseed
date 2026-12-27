@@ -2,14 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var disputeActionOrder = []string{
@@ -62,7 +61,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 			m.DisputeModalNotice = m.tr("ui.dispute.none")
 			return m, nil
 		}
-		act := disputeActionOrder[clampInt(m.DisputeModalCursor, 0, len(disputeActionOrder)-1)]
+		act := disputeActionOrder[kit.ClampInt(m.DisputeModalCursor, 0, len(disputeActionOrder)-1)]
 		raw, _ := sim.MarshalPayload(sim.ResolveDisputePayload{
 			PartnerID:  partnerID,
 			ActionKind: act,
@@ -73,7 +72,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 			if prev.ErrorText != "" {
 				m.DisputeModalNotice = prev.ErrorText
 			} else {
-				m.DisputeModalNotice = pickLang(ru, "This conflict action is currently unavailable.", "Это действие сейчас недоступно.")
+				m.DisputeModalNotice = kit.PickLang(ru, "This conflict action is currently unavailable.", "Это действие сейчас недоступно.")
 			}
 			return m, nil
 		}
@@ -110,63 +109,24 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderDisputeModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	compact := height <= 25 || width < 96
 	_, partnerID, partnerRow, severity, _, topicText := m.activeDisputeContext()
-	m.DisputeModalCursor = clampInt(m.DisputeModalCursor, 0, len(disputeActionOrder)-1)
+	m.DisputeModalCursor = kit.ClampInt(m.DisputeModalCursor, 0, len(disputeActionOrder)-1)
 
-	boxW := minInt(width-4, 86)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 38)
+	fm := kit.ComputeModalFrame(width, height, 86, 78)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := m.tr("ui.dispute.title")
-
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(m.tr("ui.dispute.title"), true, innerW, &lines, &hits)
 
 	if partnerID == 0 {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		lines = append(lines, WrapStyledLines(m.tr("ui.dispute.none"), innerW, m.Theme.Muted)...)
 		lines = append(lines, m.Theme.RuleLine(innerW))
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		footY := len(lines)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render("Esc"), m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		cw := ansi.StringWidth(closeBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-cw, 0), relY: footY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd },
-		})
-		modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-		placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-		modalH := strings.Count(modal, "\n") + 1
-		modalW := lipgloss.Width(modal)
-		startX := maxInt((width-modalW)/2, 0) + 1 + padX
-		startY := maxInt((height-modalH)/2, 0) + 1 + padV
-		for _, h := range hits {
-			m.addHit(startX+h.relX, startY+h.relY, minInt(startX+h.relX+h.w-1, width-1), startY+h.relY, h.cb)
-		}
-		return ClampFrame(placed, width, height)
+		m.appendModalFooterActions("Esc", []modalActionBtn{
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd }},
+		}, innerW, &lines, &hits)
+		return m.placeModalFrame(lines, fm, width, height, false, hits)
 	}
 
 	partnerName := fmt.Sprintf("#%d", partnerID)
@@ -176,18 +136,18 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 		trustVal = partnerRow.Strength
 		strainVal = partnerRow.Strain
 	}
-	sevBadge := fmt.Sprintf("%s %d/3", m.tr("ui.dispute.severity"), maxInt(severity, 1))
+	sevBadge := fmt.Sprintf("%s %d/3", m.tr("ui.dispute.severity"), max(severity, 1))
 	lines = append(lines,
 		joinLeftRightOpt(
-			m.Theme.Selected.Render(TruncateTail(partnerName, maxInt(innerW-ansi.StringWidth(sevBadge)-2, 16), m.Theme.ASCII)),
+			m.Theme.Selected.Render(TruncateTail(partnerName, max(innerW-ansi.StringWidth(sevBadge)-2, 16), m.Theme.ASCII)),
 			m.Theme.Warning.Render(sevBadge),
 			innerW, m.Theme.ASCII,
 		),
 		joinLeftRightOpt(
-			m.Theme.Badge.Render(TruncateTail(topicText, maxInt(innerW-24, 16), m.Theme.ASCII)),
+			m.Theme.Badge.Render(TruncateTail(topicText, max(innerW-24, 16), m.Theme.ASCII)),
 			m.Theme.Muted.Render(fmt.Sprintf("%s %.0f%% · %s %.0f%%",
-				pickLang(ru, "Trust", "Дов."), trustVal,
-				pickLang(ru, "Strain", "Напр."), strainVal)),
+				kit.PickLang(ru, "Trust", "Дов."), trustVal,
+				kit.PickLang(ru, "Strain", "Напр."), strainVal)),
 			innerW, m.Theme.ASCII,
 		),
 		m.Theme.RuleLine(innerW),
@@ -209,7 +169,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 			if prev.Valid {
 				badge = "100%"
 			} else {
-				badge = pickLang(ru, "Blocked", "Недоступно")
+				badge = kit.PickLang(ru, "Blocked", "Недоступно")
 			}
 		}
 		rows = append(rows, dispRow{
@@ -245,7 +205,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 				bst = m.Theme.Positive
 			}
 			line := ClampLine(joinLeftRightOpt(
-				lst.Render(TruncateTail(prefix+r.label, maxInt(paneW-ansi.StringWidth(r.badge)-2, 16), m.Theme.ASCII)),
+				lst.Render(TruncateTail(prefix+r.label, max(paneW-ansi.StringWidth(r.badge)-2, 16), m.Theme.ASCII)),
 				bst.Render(r.badge),
 				paneW, m.Theme.ASCII), paneW)
 			y := len(body)
@@ -264,7 +224,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 	}
 
 	sel := rows[m.DisputeModalCursor]
-	hintText := pickLang(ru, "Choose how to address this conflict before it escalates trust loss.", "Выберите способ разрешения спора, пока напряжение не разрушило доверие.")
+	hintText := kit.PickLang(ru, "Choose how to address this conflict before it escalates trust loss.", "Выберите способ разрешения спора, пока напряжение не разрушило доверие.")
 	hintSt := m.Theme.Footer
 	if !sel.valid && sel.err != "" {
 		hintText = sel.err
@@ -275,34 +235,9 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 		hintLines = hintLines[:2]
 	}
 
-	chromeH := 6 + 2*padV + len(hintLines) + 1
-	paneH := maxInt(height-chromeH-4, 5)
-	if paneH > 8 {
-		paneH = 8
-	}
-
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-	reqOff := m.paneOffset("dispute_body")
-	if m.DisputeModalCursor >= 0 && m.DisputeModalCursor < len(rowLines) {
-		rl := rowLines[m.DisputeModalCursor]
-		reqOff = m.ensureCursorVisible("dispute_body", m.DisputeModalCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "dispute_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("dispute_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	chromeH := 6 + 2*fm.PadV + len(hintLines) + 1
+	paneH := min(max(height-chromeH-4, 5), 8)
+	pane := m.appendModalScrollBody("dispute_body", innerW, paneH, m.DisputeModalCursor, buildBody, &lines)
 	if len(hintLines) > 0 {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		lines = append(lines, hintLines...)
@@ -311,42 +246,13 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 	if banner := m.renderNoticeBanner(m.DisputeModalNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	actBtn := pickLang(ru, "[Enter: Resolve]", "[Enter: Решить]")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := actBtn + " " + closeBtn
-	footRelY := len(lines)
-	footTxt := TruncateTail(pickLang(ru, "Up/Dn Action · Tab Min", "Вверх/Вниз Выбор · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(actBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	rw := ansi.StringWidth(rightBtns)
-	aw := ansi.StringWidth(actBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-rw, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: aw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Dn Action · Tab Min", "Вверх/Вниз Выбор · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Resolve]", "[Enter: Решить]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + aw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("dispute_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

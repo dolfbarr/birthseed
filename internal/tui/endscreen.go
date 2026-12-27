@@ -86,7 +86,7 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 		m.RestartNewLife()
 		return
 	}
-	idx := clampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
+	idx := kit.ClampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
 	heir := sum.Heirs[idx]
 	if !heir.Eligible {
 		if m.Lang == "ru" {
@@ -99,7 +99,7 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 	petPolicies := []string{"transfer_to_heir", "rehome_shelter", "keep_with_retiree"}
 	petPol := ""
 	if sum.LivingPetCount > 0 {
-		idxPol := clampInt(m.EndPetCustodyIdx, 0, len(petPolicies)-1)
+		idxPol := kit.ClampInt(m.EndPetCustodyIdx, 0, len(petPolicies)-1)
 		if !sum.Alive && idxPol == 2 {
 			idxPol = 0
 		}
@@ -226,7 +226,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	ru := m.Lang == "ru"
 	sum := m.client().QueryLifeSummary(m.Lang)
 
-	boxW := minInt(width-4, 110)
+	boxW := min(width-4, 110)
 	if boxW < 74 {
 		boxW = width - 2
 	}
@@ -234,7 +234,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	if height <= 25 {
 		padV, padX = 0, 1
 	}
-	innerW := maxInt(boxW-2-2*padX, 44)
+	innerW := max(boxW-2-2*padX, 44)
 	compact := boxW < 92
 
 	titleKey := "ui.end.title_death"
@@ -258,12 +258,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	// Build Left Column: Biography & Milestones.
 	buildBio := func(colW int) []string {
 		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Life Biography", "Биография"), colW)),
+			m.Theme.PanelTitle.Render(FitWidth(kit.PickLang(ru, "Life Biography", "Биография"), colW)),
 		}
 		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s · %s", sum.FullName, sum.Nationality), colW, m.Theme.Value)...)
 		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s -> %s, %s", sum.BirthCityName, sum.FinalCityName, sum.FinalCountryName), colW, m.Theme.Muted)...)
 		if !sum.Alive && sum.DeathCauseText != "" {
-			causeLbl := pickLang(ru, "Cause of death: ", "Причина смерти: ")
+			causeLbl := kit.PickLang(ru, "Cause of death: ", "Причина смерти: ")
 			lines = append(lines, WrapStyledLines(m.Icons.Death+causeLbl+sum.DeathCauseText, colW, m.Theme.Negative)...)
 		}
 		peakNW := sum.PeakNetWorthUSD
@@ -272,25 +272,25 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		}
 		lines = append(lines,
 			WrapStyledLines(fmt.Sprintf("%s: %s  ·  %s: %s",
-				pickLang(ru, "Net Worth", "Капитал"), m.formatMoney(sum.FinalNetWorthUSD, kernel.ReserveCurrency),
-				pickLang(ru, "Peak", "Пик"), m.formatMoney(peakNW, kernel.ReserveCurrency)), colW, m.Theme.Positive)...,
+				kit.PickLang(ru, "Net Worth", "Капитал"), m.formatMoney(sum.FinalNetWorthUSD, kernel.ReserveCurrency),
+				kit.PickLang(ru, "Peak", "Пик"), m.formatMoney(peakNW, kernel.ReserveCurrency)), colW, m.Theme.Positive)...,
 		)
 		lines = append(lines,
 			WrapStyledLines(fmt.Sprintf("%s: %.0f  ·  %s: %.0f",
-				pickLang(ru, "Education", "Образование"), sum.Education,
-				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
+				kit.PickLang(ru, "Education", "Образование"), sum.Education,
+				kit.PickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
 		)
 		if cv := m.client().QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 || cv.Syndicate.Rank > 0 || cv.Syndicate.InWitnessProtection {
 			if len(cv.Convictions) > 0 || cv.UnderworldRep > 0 {
 				recNote := fmt.Sprintf("%s: %d · %s: %.0f",
-					pickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
+					kit.PickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
 					m.tr("ui.crime.underworld_rep"), cv.UnderworldRep)
 				lines = append(lines, WrapStyledLines(recNote, colW, m.Theme.Warning)...)
 			}
 			if cv.Syndicate.InWitnessProtection {
 				lines = append(lines, WrapStyledLines(m.tr("ui.syndicate.witsec_active"), colW, m.Theme.Positive)...)
 			} else if cv.Syndicate.Rank > 0 {
-				synBio := fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Syndicate", "Синдикат"), cv.Syndicate.RankText, cv.Syndicate.ArchetypeText)
+				synBio := fmt.Sprintf("%s: %s (%s)", kit.PickLang(ru, "Syndicate", "Синдикат"), cv.Syndicate.RankText, cv.Syndicate.ArchetypeText)
 				lines = append(lines, WrapStyledLines(synBio, colW, m.Theme.Warning)...)
 			}
 		}
@@ -299,30 +299,30 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			if civLbl == "" {
 				civLbl = m.tr(fmt.Sprintf("modern.civic.track.%s", civ.CivicTrack))
 			}
-			civBio := fmt.Sprintf("%s: %s · %s", pickLang(ru, "Civic Office", "Госслужба"),
-				m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(maxInt(civ.Rung, civ.PeakRung)))}), civLbl)
+			civBio := fmt.Sprintf("%s: %s · %s", kit.PickLang(ru, "Civic Office", "Госслужба"),
+				m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(max(civ.Rung, civ.PeakRung)))}), civLbl)
 			lines = append(lines, WrapStyledLines(civBio, colW, m.Theme.Positive)...)
 		}
 		if chBio := m.client().QueryCharacter(m.Lang); chBio.FoundationActive || chBio.HasPhilanthropistTrait {
-			phTxt := pickLang(ru, "Philanthropist", "Меценат")
+			phTxt := kit.PickLang(ru, "Philanthropist", "Меценат")
 			if chBio.FoundationActive {
 				phTxt = fmt.Sprintf("%s (%s)", chBio.FoundationCorpusText, chBio.FoundationFocusLabel)
 			}
-			lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Foundation & Legacy", "Фонд и наследие"), phTxt), colW, m.Theme.Positive)...)
+			lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s", kit.PickLang(ru, "Foundation & Legacy", "Фонд и наследие"), phTxt), colW, m.Theme.Positive)...)
 		}
 		if sum.DynastyGeneration > 1 || sum.HeirloomCount > 0 {
 			dynLine := fmt.Sprintf("%s %d · %s: %d",
-				pickLang(ru, "Dynasty Gen", "Династия: Пок."), maxInt(sum.DynastyGeneration, 1),
-				pickLang(ru, "Heirlooms", "Реликвий"), sum.HeirloomCount)
+				kit.PickLang(ru, "Dynasty Gen", "Династия: Пок."), max(sum.DynastyGeneration, 1),
+				kit.PickLang(ru, "Heirlooms", "Реликвий"), sum.HeirloomCount)
 			lines = append(lines, WrapStyledLines(dynLine, colW, m.Theme.Badge)...)
 		}
 		if sum.BucketTotal > 0 {
 			blLine := fmt.Sprintf("%s: %d/%d (%s) · [G]",
-				pickLang(ru, "Bucket List", "Цели жизни"),
+				kit.PickLang(ru, "Bucket List", "Цели жизни"),
 				sum.BucketCompleted, sum.BucketTotal, sum.BucketRatingText)
 			lines = append(lines, WrapStyledLines(blLine, colW, m.Theme.Positive)...)
 		}
-		maxBioLines := maxInt(height-10, 14)
+		maxBioLines := max(height-10, 14)
 		if rf := m.client().QueryLifeReflection(m.Lang); rf.BirthCountryISO3 != "" || len(rf.Metrics) > 0 || rf.MemoryAnchorsTotal > 0 || rf.CreativeWorksCount > 0 || rf.LocalHallRunsCount > 0 || len(rf.Farewells) > 0 || len(rf.UnachievedDreams) > 0 || len(rf.EstrangedKin) > 0 {
 			cohortPlace := rf.BirthCountryISO3
 			if cohortPlace == "" {
@@ -409,8 +409,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			for i, pt := range sum.JournalHistory {
 				cashHist[i] = pt.EffectiveNetWorthUSD()
 			}
-			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
-			lines = append(lines, ClampLine(m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))
+			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, min(max(colW-18, 12), 28), m.Theme.ASCII, false))
+			lines = append(lines, ClampLine(m.Theme.Label.Render(kit.PickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))
 		}
 		maxM := 3
 		if height >= 38 {
@@ -420,12 +420,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			maxM = 2
 		}
 		if len(sum.Milestones) > 0 && len(lines)+3 <= maxBioLines {
-			lines = append(lines, m.Theme.RuleLine(colW), m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
+			lines = append(lines, m.Theme.RuleLine(colW), m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
 			rail := "┃ "
 			if m.Theme.ASCII {
 				rail = "| "
 			}
-			innerMsW := maxInt(colW-2, 12)
+			innerMsW := max(colW-2, 12)
 			for i, ms := range sum.Milestones {
 				if i >= maxM || len(lines)+2 > maxBioLines {
 					break
@@ -459,22 +459,22 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		hdr = []string{
 			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.end.heirs"), colW)),
 			WrapStyledLines(fmt.Sprintf("%s: %.0f%% + %d%% %s",
-				pickLang(ru, "Estate tax", "Налог на наследство"), sum.InheritanceTax*100,
-				probatePct, pickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
+				kit.PickLang(ru, "Estate tax", "Налог на наследство"), sum.InheritanceTax*100,
+				probatePct, kit.PickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
 		}
 		if sum.LivingPetCount > 0 {
 			polIDs := []string{"transfer_to_heir", "rehome_shelter", "keep_with_retiree"}
-			polIdx := clampInt(m.EndPetCustodyIdx, 0, len(polIDs)-1)
+			polIdx := kit.ClampInt(m.EndPetCustodyIdx, 0, len(polIDs)-1)
 			if !sum.Alive && polIdx == 2 {
 				polIdx = 0
 			}
 			polLbl := m.renderCatalogStr("modern.pet_custody."+polIDs[polIdx], nil)
 			hdr = append(hdr, m.Theme.Badge.Render(TruncateTail(
-				fmt.Sprintf("%s (%d): %s [P]", pickLang(ru, "Pets", "Питомцы"), sum.LivingPetCount, polLbl),
+				fmt.Sprintf("%s (%d): %s [P]", kit.PickLang(ru, "Pets", "Питомцы"), sum.LivingPetCount, polLbl),
 				colW, m.Theme.ASCII,
 			)))
 		}
-		contentW := maxInt(colW-2, 18)
+		contentW := max(colW-2, 18)
 		var lines []string
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
@@ -482,7 +482,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		if len(sum.Heirs) == 0 {
 			lines = WrapStyledLines(m.tr("ui.end.no_heirs"), contentW, m.Theme.Warning)
 		} else {
-			m.EndHeirCursor = clampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
+			m.EndHeirCursor = kit.ClampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
 			for i, h := range sum.Heirs {
 				prefix := "  "
 				if i == m.EndHeirCursor {
@@ -490,12 +490,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				}
 				tag := ""
 				if !h.Eligible {
-					tag = pickLang(ru, " (under 18)", " (до 18)")
+					tag = kit.PickLang(ru, " (under 18)", " (до 18)")
 				} else if h.IsMinorTrust {
-					tag = pickLang(ru, " [Trust <18]", " [Траст <18]")
+					tag = kit.PickLang(ru, " [Trust <18]", " [Траст <18]")
 				}
 				row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
-					prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
+					prefix, h.Name, h.RelationText, h.AgeYears, kit.PickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
 				st := m.Theme.Value
 				if i == m.EndHeirCursor {
 					st = m.Theme.Selected
@@ -526,7 +526,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 
 		paneH = targetPaneH
 		if paneH < 1 {
-			paneH = minInt(maxInt(len(lines), 1), 6)
+			paneH = min(max(len(lines), 1), 6)
 		}
 		off := m.paneOffset("end_heirs")
 		if selStartY >= 0 {
@@ -560,7 +560,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				heirloomNames = append(heirloomNames, lbl)
 			}
 		}
-		heirloomSummary := pickLang(ru, "None stored", "Нет реликвий")
+		heirloomSummary := kit.PickLang(ru, "None stored", "Нет реликвий")
 		if len(heirloomNames) > 0 {
 			if len(heirloomNames) <= 2 {
 				heirloomSummary = strings.Join(heirloomNames, ", ")
@@ -569,12 +569,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			}
 		}
 		transferBody := []string{
-			fmt.Sprintf("%s: %s · %s", pickLang(ru, "Will", "Воля"), estOv.WillPresetLabel, estOv.HeirshipLabel),
-			fmt.Sprintf("%s: %s", pickLang(ru, "Heirlooms", "Реликвии"), heirloomSummary),
+			fmt.Sprintf("%s: %s · %s", kit.PickLang(ru, "Will", "Воля"), estOv.WillPresetLabel, estOv.HeirshipLabel),
+			fmt.Sprintf("%s: %s", kit.PickLang(ru, "Heirlooms", "Реликвии"), heirloomSummary),
 		}
 		out := []string{m.Theme.RuleLine(colW)}
 		return append(out, RenderRailCard(
-			pickLang(ru, "Heirloom & Transfer", "Реликвии и передача"),
+			kit.PickLang(ru, "Heirloom & Transfer", "Реликвии и передача"),
 			transferBody,
 			colW,
 			m.Theme.RailAccent,
@@ -594,12 +594,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	if compact {
 		bioLines := buildBio(innerW)
 		bioLineCount = len(bioLines)
-		maxAvailHeirs := maxInt(height-bioLineCount-9-2*padV, 2)
+		maxAvailHeirs := max(height-bioLineCount-9-2*padV, 2)
 		var transferBlock []string
-		heirHBudget := minInt(maxAvailHeirs, 4)
+		heirHBudget := min(maxAvailHeirs, 4)
 		if height >= 26 && maxAvailHeirs >= 6 {
 			transferBlock = buildTransferBlock(innerW)
-			heirHBudget = maxInt(minInt(maxAvailHeirs-len(transferBlock), 4), 2)
+			heirHBudget = max(min(maxAvailHeirs-len(transferBlock), 4), 2)
 		}
 		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(innerW, heirHBudget)
 		heirHdrLen = len(heirHdr)
@@ -614,8 +614,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		rightW = innerW - leftW - 2
 		bioLines := buildBio(leftW)
 		transferBlock := buildTransferBlock(rightW)
-		availRightH := maxInt(height-9-2*padV-2, 6)
-		targetH := maxInt(minInt(len(bioLines)-2, availRightH)-len(transferBlock), 4)
+		availRightH := max(height-9-2*padV-2, 6)
+		targetH := max(min(len(bioLines)-2, availRightH)-len(transferBlock), 4)
 		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(rightW, targetH)
 		heirHdrLen = len(heirHdr)
 		heirPaneH = hPaneH
@@ -638,36 +638,36 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			break
 		}
 	}
-	contBtn := pickLang(ru, "[Enter: Continue as Heir]", "[Enter: Продолжить за наследника]")
+	contBtn := kit.PickLang(ru, "[Enter: Continue as Heir]", "[Enter: Продолжить за наследника]")
 	newBtn := "[N: " + m.tr("ui.end.new_life") + "]"
 	bookBtn := "[B: " + m.tr("ui.end.book") + "]"
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
-	treeBtn := pickLang(ru, "[Y: Family Tree]", "[Y: Семейное древо]")
-	hofBtn := pickLang(ru, "[H: Hall of Fame]", "[H: Зал славы]")
-	evoBtn := pickLang(ru, "[W: Evolved]", "[W: Мир]")
+	treeBtn := kit.PickLang(ru, "[Y: Family Tree]", "[Y: Семейное древо]")
+	hofBtn := kit.PickLang(ru, "[H: Hall of Fame]", "[H: Зал славы]")
+	evoBtn := kit.PickLang(ru, "[W: Evolved]", "[W: Мир]")
 	if compact {
-		contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
-		newBtn = pickLang(ru, "[N: New Life]", "[N: Новая]")
-		bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
-		dosBtn = pickLang(ru, "[E: Dossier]", "[E: Досье]")
-		treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
-		hofBtn = pickLang(ru, "[H:HoF]", "[H:Слава]")
-		evoBtn = pickLang(ru, "[W:Evo]", "[W:Мир]")
+		contBtn = kit.PickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
+		newBtn = kit.PickLang(ru, "[N: New Life]", "[N: Новая]")
+		bookBtn = kit.PickLang(ru, "[B: Book]", "[B: Книга]")
+		dosBtn = kit.PickLang(ru, "[E: Dossier]", "[E: Досье]")
+		treeBtn = kit.PickLang(ru, "[Y: Tree]", "[Y: Древо]")
+		hofBtn = kit.PickLang(ru, "[H:HoF]", "[H:Слава]")
+		evoBtn = kit.PickLang(ru, "[W:Evo]", "[W:Мир]")
 	} else {
 		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn) + 2 + ansi.StringWidth(treeBtn) + 2 + ansi.StringWidth(hofBtn) + 2 + ansi.StringWidth(evoBtn)
 		if hasEligible {
 			rowW += ansi.StringWidth(contBtn) + 2
 		}
 		if rowW > innerW {
-			contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
+			contBtn = kit.PickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
 			if ru {
 				newBtn = "[N: Новая]"
 				dosBtn = "[E: Досье]"
 			}
-			bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
-			treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
-			hofBtn = pickLang(ru, "[H:HoF]", "[H:Слава]")
-			evoBtn = pickLang(ru, "[W:Evo]", "[W:Мир]")
+			bookBtn = kit.PickLang(ru, "[B: Book]", "[B: Книга]")
+			treeBtn = kit.PickLang(ru, "[Y: Tree]", "[Y: Древо]")
+			hofBtn = kit.PickLang(ru, "[H:HoF]", "[H:Слава]")
+			evoBtn = kit.PickLang(ru, "[W:Evo]", "[W:Мир]")
 		}
 	}
 	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn) + "  " + m.Theme.Badge.Render(treeBtn) + "  " + m.Theme.Badge.Render(hofBtn) + "  " + m.Theme.Positive.Render(evoBtn)
@@ -693,33 +693,33 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	// Register clickable hit-boxes and scrollable pane bounds for heirs and action buttons.
 	modalW := lipgloss.Width(modal)
 	modalH := lipgloss.Height(modal)
-	startX := maxInt((width-modalW)/2, 0)
-	startY := maxInt((height-modalH)/2, 0)
+	startX := max((width-modalW)/2, 0)
+	startY := max((height-modalH)/2, 0)
 	contentX := startX + 1 + padX
 	bodyStartY := startY + 1 + padV + 2 // header + rule
 	if compact {
 		hPaneY := bodyStartY + bioLineCount + 1 + heirHdrLen
 		m.registerPaneHits(contentX, hPaneY, heirRelHits)
-		m.registerPaneRect("end_heirs", contentX, hPaneY, contentX+innerW-1, hPaneY+maxInt(heirPaneH-1, 0), heirMaxOff)
+		m.registerPaneRect("end_heirs", contentX, hPaneY, contentX+innerW-1, hPaneY+max(heirPaneH-1, 0), heirMaxOff)
 	} else {
 		rx := contentX + leftW + 2
 		hPaneY := bodyStartY + heirHdrLen
 		m.registerPaneHits(rx, hPaneY, heirRelHits)
-		m.registerPaneRect("end_heirs", rx, hPaneY, rx+rightW-1, hPaneY+maxInt(heirPaneH-1, 0), heirMaxOff)
+		m.registerPaneRect("end_heirs", rx, hPaneY, rx+rightW-1, hPaneY+max(heirPaneH-1, 0), heirMaxOff)
 	}
 	bodyLinesCount := strings.Count(bodyBlock, "\n") + 1
 	btnY := bodyStartY + bodyLinesCount + 1
 	cx := contentX
 	if hasEligible {
 		w := ansi.StringWidth(contBtn)
-		m.addHit(cx, btnY, cx+maxInt(w-1, 0), btnY, func(mod *Model) tea.Cmd {
+		m.addHit(cx, btnY, cx+max(w-1, 0), btnY, func(mod *Model) tea.Cmd {
 			mod.continueWithSelectedHeir(mod.client().QueryLifeSummary(mod.Lang))
 			return nil
 		})
 		cx += w + 2
 	}
 	nw := ansi.StringWidth(newBtn)
-	m.addHit(cx, btnY, cx+maxInt(nw-1, 0), btnY, func(mod *Model) tea.Cmd {
+	m.addHit(cx, btnY, cx+max(nw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		var s sim.LifeSummaryView
 		if mod.client() != nil {
 			s = mod.client().QueryLifeSummary(mod.Lang)
@@ -729,19 +729,19 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	})
 	cx += nw + 2
 	bw := ansi.StringWidth(bookBtn)
-	m.addHit(cx, btnY, cx+maxInt(bw-1, 0), btnY, func(mod *Model) tea.Cmd {
+	m.addHit(cx, btnY, cx+max(bw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.OpenMemoirReader()
 		return nil
 	})
 	cx += bw + 2
 	dw := ansi.StringWidth(dosBtn)
-	m.addHit(cx, btnY, cx+maxInt(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
+	m.addHit(cx, btnY, cx+max(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.OpenLifeReview()
 		return nil
 	})
 	cx += dw + 2
 	tw := ansi.StringWidth(treeBtn)
-	m.addHit(cx, btnY, cx+maxInt(tw-1, 0), btnY, func(mod *Model) tea.Cmd {
+	m.addHit(cx, btnY, cx+max(tw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.OpenFamilyTreeModal(true)
 		return nil
 	})

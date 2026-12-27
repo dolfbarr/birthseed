@@ -2,14 +2,12 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 type civicActionRow struct {
@@ -157,7 +155,7 @@ func (m *Model) OpenCivicModal() {
 	if m.client() != nil {
 		cv := m.client().QueryCivicOffice(m.Lang)
 		limit := m.civicTabRowCount(cv) - 1
-		m.CivicCursor = clampInt(m.CivicCursor, 0, maxInt(limit, 0))
+		m.CivicCursor = kit.ClampInt(m.CivicCursor, 0, max(limit, 0))
 	} else {
 		m.CivicCursor = 0
 	}
@@ -225,7 +223,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 	case "e":
 		var pid string
 		if m.CivicTab == 2 && len(cv.Parties) > 0 {
-			pid = cv.Parties[clampInt(m.CivicCursor, 0, len(cv.Parties)-1)].ID
+			pid = cv.Parties[kit.ClampInt(m.CivicCursor, 0, len(cv.Parties)-1)].ID
 		}
 		raw, _ := sim.MarshalPayload(sim.CastElectionVotePayload{PartyID: pid})
 		m.popModal("civic")
@@ -262,7 +260,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 			if len(cv.Ladder) == 0 {
 				return m, nil
 			}
-			idx := clampInt(m.CivicCursor, 0, len(cv.Ladder)-1)
+			idx := kit.ClampInt(m.CivicCursor, 0, len(cv.Ladder)-1)
 			m.popModal("civic")
 			m.CivicNotice = ""
 			return m, m.queuePreview(cv.Ladder[idx].Command)
@@ -271,7 +269,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 			if totalOps == 0 {
 				return m, nil
 			}
-			idx := clampInt(m.CivicCursor, 0, totalOps-1)
+			idx := kit.ClampInt(m.CivicCursor, 0, totalOps-1)
 			m.popModal("civic")
 			m.CivicNotice = ""
 			if idx < len(cv.CampaignActions) {
@@ -282,7 +280,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 			if len(cv.Parties) == 0 {
 				return m, nil
 			}
-			idx := clampInt(m.CivicCursor, 0, len(cv.Parties)-1)
+			idx := kit.ClampInt(m.CivicCursor, 0, len(cv.Parties)-1)
 			m.popModal("civic")
 			m.CivicNotice = ""
 			return m, m.queuePreview(cv.Parties[idx].PrimaryCommand)
@@ -291,7 +289,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 			if len(rows) == 0 {
 				return m, nil
 			}
-			idx := clampInt(m.CivicCursor, 0, len(rows)-1)
+			idx := kit.ClampInt(m.CivicCursor, 0, len(rows)-1)
 			m.popModal("civic")
 			m.CivicNotice = ""
 			return m, m.queuePreview(rows[idx].Command)
@@ -307,74 +305,40 @@ func (m *Model) RenderCivicModal(width, height int) string {
 	compact := height <= 25 || width < 92
 	cv := m.client().QueryCivicOffice(m.Lang)
 
-	boxW := minInt(width-4, 114)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 42)
+	fm := kit.ComputeModalFrame(width, height, 114, 76)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 20)
-	title := TruncateTail(m.tr("ui.civic.title")+" · "+cv.CountryName, titleMax, m.Theme.ASCII)
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(m.tr("ui.civic.title")+" · "+cv.CountryName, true, innerW, &lines, &hits)
 
-	var hits []crimeHitSpec
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
+	civicKeyCB := func(k string) func(*Model) tea.Cmd {
+		return func(mod *Model) tea.Cmd { _, cmd := mod.handleCivicModalKey(k); return cmd }
 	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
-
-	tabLabels := []string{
-		"[" + m.tr("ui.civic.tab_ladder") + "]",
-		"[" + m.tr("ui.civic.tab_policy") + "]",
-		"[" + m.tr("ui.civic.tab_parties") + "]",
-		"[" + m.tr("ui.civic.tab_parliament") + "]",
-	}
-	tabKeys := []string{"1", "2", "3", "4"}
-	tabY := len(lines)
-	var tabParts []string
-	tx := 0
-	for i, lbl := range tabLabels {
-		st := m.Theme.Muted
-		if m.CivicTab == i {
-			st = m.Theme.Selected
-		}
-		tabParts = append(tabParts, st.Render(lbl))
-		lw := ansi.StringWidth(lbl)
-		kCopy := tabKeys[i]
-		if tx < innerW {
-			hits = append(hits, crimeHitSpec{
-				relX: tx, relY: tabY, w: minInt(lw, innerW-tx),
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivicModalKey(kCopy); return cmd },
-			})
-		}
-		tx += lw + 1
-	}
-	lines = append(lines, FitWidth(strings.Join(tabParts, " "), innerW))
+	m.renderModalTabRow([]modalTabSpec{
+		{label: "[" + m.tr("ui.civic.tab_ladder") + "]", cb: civicKeyCB("1")},
+		{label: "[" + m.tr("ui.civic.tab_policy") + "]", cb: civicKeyCB("2")},
+		{label: "[" + m.tr("ui.civic.tab_parties") + "]", cb: civicKeyCB("3")},
+		{label: "[" + m.tr("ui.civic.tab_parliament") + "]", cb: civicKeyCB("4")},
+	}, m.CivicTab, " ", innerW, &lines, &hits)
 
 	// Country civic & governance overview banner.
-	moUnit := pickLang(ru, "mo", "мес.")
+	moUnit := kit.PickLang(ru, "mo", "мес.")
 	hdrStats := fmt.Sprintf("%s: %s · %s: %.0f · %s: %.0f · %s: %s",
-		pickLang(ru, "Regime", "Строй"), cv.CivicTrackText,
+		kit.PickLang(ru, "Regime", "Строй"), cv.CivicTrackText,
 		m.tr("ui.civic.v2200_rol"), cv.RuleOfLaw,
 		m.tr("ui.civic.v2200_cpi"), cv.CorruptionIndex,
 		m.tr("ui.civic.next_election"), cv.NextCycleText)
 	lines = append(lines, m.Theme.Badge.Render(FitWidth(hdrStats, innerW)))
 
 	if cv.InOffice {
-		perMo := pickLang(ru, "/mo", "/мес.")
+		perMo := kit.PickLang(ru, "/mo", "/мес.")
 		offLine := fmt.Sprintf("%s: %s · %s: %.0f%% · %s: %s%s · %s: %d %s · %s: %.0f",
 			m.tr("ui.civic.current_office"), cv.TitleText,
 			m.tr("ui.civic.approval"), cv.ApprovalRating,
-			pickLang(ru, "Salary", "Оклад"), cv.OfficeSalaryText, perMo,
-			pickLang(ru, "Term", "Срок"), cv.TermsRemainingMonths, moUnit,
-			pickLang(ru, "Scandal", "Скандал"), cv.ScandalHeat)
+			kit.PickLang(ru, "Salary", "Оклад"), cv.OfficeSalaryText, perMo,
+			kit.PickLang(ru, "Term", "Срок"), cv.TermsRemainingMonths, moUnit,
+			kit.PickLang(ru, "Scandal", "Скандал"), cv.ScandalHeat)
 		lines = append(lines, m.Theme.Positive.Render(FitWidth(offLine, innerW)))
 	} else if cv.PostOffice != nil && cv.PostOffice.Eligible {
 		poLine := fmt.Sprintf("%s: %s · %s: %s · %s: %d",
@@ -400,7 +364,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 	var bLines []string
 	var bHits []PaneHit
 	var rowLines []int
-	bodyW := maxInt(innerW-1, 20)
+	bodyW := max(innerW-1, 20)
 	appendCivicActionRow := func(idx int, label, detail, blockReason string, eligible bool, lblW int) {
 		rowLines = append(rowLines, len(bLines))
 		prefix := "  "
@@ -420,7 +384,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		bLines = append(bLines, st.Render(FitWidth(line, bodyW)))
 		idxCopy := idx
 		bHits = append(bHits, PaneHit{
-			LineIdx: len(bLines) - 1, X1: 0, X2: maxInt(bodyW-1, 0),
+			LineIdx: len(bLines) - 1, X1: 0, X2: max(bodyW-1, 0),
 			Target: func(mod *Model) tea.Cmd {
 				mod.CivicCursor = idxCopy
 				_, cmd := mod.handleCivicModalKey("enter")
@@ -431,16 +395,16 @@ func (m *Model) RenderCivicModal(width, height int) string {
 
 	switch m.CivicTab {
 	case 0:
-		m.CivicCursor = clampInt(m.CivicCursor, 0, maxInt(len(cv.Ladder)-1, 0))
+		m.CivicCursor = kit.ClampInt(m.CivicCursor, 0, max(len(cv.Ladder)-1, 0))
 		bLines = append(bLines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.civic.ladder_section"), innerW, m.Theme.ASCII)))
 
 		titleW := 26
 		if compact {
 			titleW = 17
 		}
-		bwLbl := pickLang(ru, "BW", "нагр.")
-		yrLbl := pickLang(ru, "y+", "л+")
-		perMo := pickLang(ru, "/mo", "/м")
+		bwLbl := kit.PickLang(ru, "BW", "нагр.")
+		yrLbl := kit.PickLang(ru, "y+", "л+")
+		perMo := kit.PickLang(ru, "/mo", "/м")
 		for i, r := range cv.Ladder {
 			rowLines = append(rowLines, len(bLines))
 			badge := r.RoleBadge
@@ -467,7 +431,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			bLines = append(bLines, st.Render(FitWidth(line, bodyW)))
 			idxCopy := i
 			bHits = append(bHits, PaneHit{
-				LineIdx: len(bLines) - 1, X1: 0, X2: maxInt(bodyW-1, 0),
+				LineIdx: len(bLines) - 1, X1: 0, X2: max(bodyW-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.CivicCursor = idxCopy
 					_, cmd := mod.handleCivicModalKey("enter")
@@ -476,7 +440,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			})
 		}
 		if len(cv.Ladder) > 0 {
-			sel := cv.Ladder[clampInt(m.CivicCursor, 0, len(cv.Ladder)-1)]
+			sel := cv.Ladder[kit.ClampInt(m.CivicCursor, 0, len(cv.Ladder)-1)]
 			if !sel.Eligible && sel.BlockReason != "" {
 				bLines = append(bLines, m.Theme.Warning.Render(FitWidth(sel.BlockReason, bodyW)))
 			}
@@ -484,7 +448,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 
 	case 1:
 		totalOps := len(cv.CampaignActions) + len(cv.Policies)
-		m.CivicCursor = clampInt(m.CivicCursor, 0, maxInt(totalOps-1, 0))
+		m.CivicCursor = kit.ClampInt(m.CivicCursor, 0, max(totalOps-1, 0))
 		bLines = append(bLines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.civic.actions_section"), innerW, m.Theme.ASCII)))
 
 		lblW := 34
@@ -521,7 +485,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			bLines = append(bLines, st.Render(FitWidth(line, bodyW)))
 			idxCopy := idx
 			bHits = append(bHits, PaneHit{
-				LineIdx: len(bLines) - 1, X1: 0, X2: maxInt(bodyW-1, 0),
+				LineIdx: len(bLines) - 1, X1: 0, X2: max(bodyW-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.CivicCursor = idxCopy
 					_, cmd := mod.handleCivicModalKey("enter")
@@ -531,7 +495,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		}
 
 	case 2:
-		m.CivicCursor = clampInt(m.CivicCursor, 0, maxInt(len(cv.Parties)-1, 0))
+		m.CivicCursor = kit.ClampInt(m.CivicCursor, 0, max(len(cv.Parties)-1, 0))
 		hdrP := fmt.Sprintf("%s · %s: %.2f · %s: %d",
 			m.tr("ui.civic.v2200_hdr_parties"),
 			m.tr("ui.civic.v2200_coal_diam"), cv.CoalitionDiameter,
@@ -571,7 +535,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 			bLines = append(bLines, st.Render(FitWidth(line, bodyW)))
 			idxCopy := i
 			bHits = append(bHits, PaneHit{
-				LineIdx: len(bLines) - 1, X1: 0, X2: maxInt(bodyW-1, 0),
+				LineIdx: len(bLines) - 1, X1: 0, X2: max(bodyW-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.CivicCursor = idxCopy
 					_, cmd := mod.handleCivicModalKey("enter")
@@ -583,7 +547,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 
 	case 3:
 		rows := m.buildCivicParliamentLegacyRows(cv)
-		m.CivicCursor = clampInt(m.CivicCursor, 0, maxInt(len(rows)-1, 0))
+		m.CivicCursor = kit.ClampInt(m.CivicCursor, 0, max(len(rows)-1, 0))
 		hdrS := fmt.Sprintf("%s · %s: %.0f%% (%s)",
 			m.tr("ui.civic.v2200_hdr_parliament"),
 			m.tr("ui.civic.v2200_debt_gdp"), cv.DebtToGDP*100, cv.SovereignRating)
@@ -612,25 +576,12 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		}
 	}
 
-	paneH := clampInt(height-len(lines)-5-2*padV, 4, 15)
-	reqOff := m.paneOffset("civic_body")
+	paneH := kit.ClampInt(height-len(lines)-5-2*fm.PadV, 4, 15)
+	selStart, selEnd := -1, -1
 	if m.CivicCursor >= 0 && m.CivicCursor < len(rowLines) {
-		rl := rowLines[m.CivicCursor]
-		reqOff = m.ensureCursorVisible("civic_body", m.CivicTab*10000+m.CivicCursor, rl, rl, paneH)
+		selStart, selEnd = rowLines[m.CivicCursor], rowLines[m.CivicCursor]
 	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "civic_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bLines,
-		Hits:     bHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("civic_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("civic_body", innerW, paneH, m.CivicTab*10000+m.CivicCursor, selStart, selEnd, bLines, bHits, &lines)
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.CivicNotice != "" {
@@ -639,58 +590,28 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.civic.hint"), innerW)))
 	}
 
-	btnY := len(lines)
-	var barParts []string
-	bx := 0
-	addBtn := func(lbl string, st lipgloss.Style, k string) {
-		barParts = append(barParts, st.Render(lbl))
-		bw := ansi.StringWidth(lbl)
-		kCopy := k
-		if bx < innerW {
-			hits = append(hits, crimeHitSpec{
-				relX: bx, relY: btnY, w: minInt(bw, innerW-bx),
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivicModalKey(kCopy); return cmd },
-			})
-		}
-		bx += bw + 1
+	leftBtns := []modalActionBtn{
+		{label: "[" + m.tr("ui.civic.btn_apply") + "]", style: m.Theme.Positive, cb: civicKeyCB("enter")},
 	}
-	addBtn("["+m.tr("ui.civic.btn_apply")+"]", m.Theme.Positive, "enter")
 	if !compact {
-		addBtn(m.tr("ui.civic.v2200_btn_vote"), m.Theme.Badge, "e")
+		leftBtns = append(leftBtns, modalActionBtn{label: m.tr("ui.civic.v2200_btn_vote"), style: m.Theme.Badge, cb: civicKeyCB("e")})
 	}
-	addBtn(m.tr("ui.civic.v2200_btn_lobby"), m.Theme.Badge, "y")
+	leftBtns = append(leftBtns, modalActionBtn{label: m.tr("ui.civic.v2200_btn_lobby"), style: m.Theme.Badge, cb: civicKeyCB("y")})
 	illSt := m.Theme.Locked
 	if cv.CanAcceptIllicit {
 		illSt = m.Theme.Warning
 	}
-	addBtn("["+m.tr("ui.civic.btn_illicit")+"]", illSt, "i")
+	leftBtns = append(leftBtns, modalActionBtn{label: "[" + m.tr("ui.civic.btn_illicit") + "]", style: illSt, cb: civicKeyCB("i")})
 	resSt := m.Theme.Locked
 	if cv.InOffice || cv.CampaignActive {
 		resSt = m.Theme.Warning
 	}
-	addBtn("["+m.tr("ui.civic.btn_resign")+"]", resSt, "x")
+	leftBtns = append(leftBtns, modalActionBtn{label: "[" + m.tr("ui.civic.btn_resign") + "]", style: resSt, cb: civicKeyCB("x")})
 
-	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
-	xw := ansi.StringWidth(btnEsc)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
-		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivicModalKey("esc"); return cmd },
-	})
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("civic_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	m.renderModalActionRowWithRight(
+		leftBtns, " ",
+		modalActionBtn{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: civicKeyCB("esc")},
+		innerW, &lines, &hits,
+	)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

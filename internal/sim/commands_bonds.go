@@ -42,15 +42,9 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if p.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: bond principal must be > 0", ErrInvalidCommand)
 	}
-	actor, pc, city, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, city, resCC, err := h.eng.requireAdultFreeActor(state)
 	if err != nil {
 		return ActionPlan{}, err
-	}
-	if pc.AgeYears < 18 {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 	if !modern.CanAccessFormalBanking(pc) {
 		return ActionPlan{}, &ActionBlockedError{

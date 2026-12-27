@@ -1389,22 +1389,22 @@ export function buildFamilyTreeHTML(treeData) {
       </div>
     </div>`;
 }
+export function resolveTimelineRoot(tl, byId) {
+	let cur = tl;
+	const seen = /* @__PURE__ */ new Set();
+	while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
+		seen.add(cur.id);
+		cur = byId.get(cur.parent_id);
+	}
+	return cur && cur.id || tl && tl.id || '';
+}
 export function buildTimelineDAGHTML(timelines, activeId) {
 	const ru = state.lang === 'ru';
 	const list = Array.isArray(timelines) ? timelines : [];
 	if (!list.length) return `<p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
 	const byId = new Map(list.map((tl) => [tl.id, tl]));
-	const rootOf = (tl) => {
-		let cur = tl;
-		const seen = /* @__PURE__ */ new Set();
-		while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-			seen.add(cur.id);
-			cur = byId.get(cur.parent_id);
-		}
-		return cur && cur.id || tl && tl.id || '';
-	};
-	const activeRoot = rootOf(byId.get(activeId) || list[0]);
-	const treeList = list.filter((tl) => rootOf(tl) === activeRoot);
+	const activeRoot = resolveTimelineRoot(byId.get(activeId) || list[0], byId);
+	const treeList = list.filter((tl) => resolveTimelineRoot(tl, byId) === activeRoot);
 	const yById = /* @__PURE__ */ new Map();
 	const rowH = 42;
 	treeList.forEach((tl, idx) => yById.set(tl.id, 24 + idx * rowH));
@@ -1580,7 +1580,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.6.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.7.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

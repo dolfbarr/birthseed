@@ -61,7 +61,7 @@ func ComputeSelfBuildTargetValue(scaledMedianWage kernel.Amount, settlementTier 
 	case "metro":
 		mult = 54.0
 	}
-	return kernel.Amount(math.Round(float64(scaledMedianWage) * mult * clampFloat(propertyIndex, 0.5, 4.0)))
+	return kernel.Amount(math.Round(float64(scaledMedianWage) * mult * kernel.Clamp(propertyIndex, 0.5, 4.0)))
 }
 
 // ComputeSelfBuildStageCost returns the cash outlay required to complete stage (1..4).

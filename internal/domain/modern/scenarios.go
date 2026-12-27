@@ -206,23 +206,28 @@ func IsValidMacroShockKind(k string) bool {
 }
 
 // FindScenarioState returns the canonical modern:pool:scenario entity without mutating WorldState.
-func FindScenarioState(ws *kernel.WorldState, reg *kernel.ComponentRegistry) (*kernel.Entity, ScenarioRuntimeComponent, bool) {
+func findSingletonComponent[T any](ws *kernel.WorldState, reg *kernel.ComponentRegistry, defID, compID string) (*kernel.Entity, T, bool) {
+	var zero T
 	if ws == nil || reg == nil {
-		return nil, ScenarioRuntimeComponent{}, false
+		return nil, zero, false
 	}
-	ids := ws.Entities.ByDef(ScenarioPoolDefID)
+	ids := ws.Entities.ByDef(defID)
 	if len(ids) == 0 {
-		return nil, ScenarioRuntimeComponent{}, false
+		return nil, zero, false
 	}
 	ent := ws.Entities.Get(ids[0])
 	if ent == nil || !ent.Alive {
-		return nil, ScenarioRuntimeComponent{}, false
+		return nil, zero, false
 	}
-	sc, ok, err := kernel.GetComponent[ScenarioRuntimeComponent](ent, reg, CompScenario)
+	c, ok, err := kernel.GetComponent[T](ent, reg, compID)
 	if err != nil || !ok {
-		return ent, ScenarioRuntimeComponent{}, false
+		return ent, zero, false
 	}
-	return ent, sc, true
+	return ent, c, true
+}
+
+func FindScenarioState(ws *kernel.WorldState, reg *kernel.ComponentRegistry) (*kernel.Entity, ScenarioRuntimeComponent, bool) {
+	return findSingletonComponent[ScenarioRuntimeComponent](ws, reg, ScenarioPoolDefID, CompScenario)
 }
 
 // FindOrCreateScenarioState returns or lazily creates the $0-balance modern:pool:scenario entity.

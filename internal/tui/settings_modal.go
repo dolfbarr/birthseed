@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
 	"birthseed/internal/i18n"
@@ -20,7 +19,7 @@ const settingsRowCount = 25
 func (m *Model) OpenSettingsModal() {
 	m.pauseForModal()
 	m.openModal("settings")
-	m.SettingsCursor = clampInt(m.SettingsCursor, 0, settingsRowCount-1)
+	m.SettingsCursor = kit.ClampInt(m.SettingsCursor, 0, settingsRowCount-1)
 	m.SettingsNotice = ""
 	if m.ConfigWarning != "" {
 		m.SettingsNotice = m.ConfigWarning
@@ -280,19 +279,20 @@ func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 func (m *Model) saveSettingsToDisk() {
 	ru := m.Lang == "ru"
 	if strings.TrimSpace(m.ConfigPath) == "" {
-		m.SettingsNotice = pickLang(ru,
+		m.SettingsNotice = kit.PickLang(ru,
 			"Config saving disabled (--no-config); changes apply to this session only.",
 			"Сохранение на диск отключено (--no-config); изменения действуют в этой сессии.")
+
 		return
 	}
 	cfg := m.buildConfigSnapshot()
 	if err := config.Save(m.ConfigPath, cfg); err != nil {
-		m.SettingsNotice = pickLang(ru, "Failed to save config: ", "Ошибка сохранения: ") + m.formatFileIOError(err)
+		m.SettingsNotice = kit.PickLang(ru, "Failed to save config: ", "Ошибка сохранения: ") + m.formatFileIOError(err)
 		return
 	}
 	m.SettingsDirty = false
 	m.ConfigWarning = ""
-	m.SettingsNotice = pickLang(ru, "Saved to ", "Сохранено в ") + m.ConfigPath
+	m.SettingsNotice = kit.PickLang(ru, "Saved to ", "Сохранено в ") + m.ConfigPath
 }
 
 func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
@@ -329,7 +329,7 @@ func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 		prevMouse := m.MouseEnabled
 		m.applyConfigToSession(config.Default())
 		m.SettingsDirty = true
-		m.SettingsNotice = pickLang(ru, "Defaults restored. Press [S] to save.", "Сброшено по умолчанию. Нажмите [S] для сохранения.")
+		m.SettingsNotice = kit.PickLang(ru, "Defaults restored. Press [S] to save.", "Сброшено по умолчанию. Нажмите [S] для сохранения.")
 		if prevMouse != m.MouseEnabled {
 			if m.MouseEnabled {
 				return m, tea.EnableMouseCellMotion
@@ -349,7 +349,7 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		langVal = "Русский (RU)"
 	}
 
-	ccyVal := pickLang(ru, "Local (native)", "Локальная (страны)")
+	ccyVal := kit.PickLang(ru, "Local (native)", "Локальная (страны)")
 	for _, info := range sim.AllDisplayCurrencies() {
 		if info.Code == cfg.DisplayCurrency && info.Code != sim.DisplayCurrencyLocal {
 			sym := strings.TrimSpace(info.Symbol)
@@ -358,14 +358,14 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		}
 	}
 
-	unitsVal := pickLang(ru, "Metric (m², km, kg, °C)", "Метрические (м², км, кг, °C)")
+	unitsVal := kit.PickLang(ru, "Metric (m², km, kg, °C)", "Метрические (м², км, кг, °C)")
 	if m.Theme.ASCII {
-		unitsVal = pickLang(ru, "Metric (m2, km, kg, C)", "Метрические (м2, км, кг, C)")
+		unitsVal = kit.PickLang(ru, "Metric (m2, km, kg, C)", "Метрические (м2, км, кг, C)")
 	}
 	if cfg.MeasurementUnits == i18n.UnitsImperial {
-		unitsVal = pickLang(ru, "Imperial (sq ft, mi, lb, °F)", "Имперские (кв. фт, мили, фунты, °F)")
+		unitsVal = kit.PickLang(ru, "Imperial (sq ft, mi, lb, °F)", "Имперские (кв. фт, мили, фунты, °F)")
 		if m.Theme.ASCII {
-			unitsVal = pickLang(ru, "Imperial (sq ft, mi, lb, F)", "Имперские (кв. фт, мили, фунты, F)")
+			unitsVal = kit.PickLang(ru, "Imperial (sq ft, mi, lb, F)", "Имперские (кв. фт, мили, фунты, F)")
 		}
 	}
 
@@ -382,76 +382,76 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		}
 	}
 
-	paceVal := pickLang(ru, "Balanced", "Сбалансированный")
+	paceVal := kit.PickLang(ru, "Balanced", "Сбалансированный")
 	switch cfg.StorytellerPreset {
 	case "calm":
-		paceVal = pickLang(ru, "Calm", "Спокойный")
+		paceVal = kit.PickLang(ru, "Calm", "Спокойный")
 	case "intense":
-		paceVal = pickLang(ru, "Intense", "Насыщенный")
+		paceVal = kit.PickLang(ru, "Intense", "Насыщенный")
 	}
 
 	regionVal := m.tr("ui.launch.region." + normalizeTUIBirthRegion(cfg.DefaultBirthRegion))
-	mktVal := pickLang(ru, "Easy", "Простой")
+	mktVal := kit.PickLang(ru, "Easy", "Простой")
 	if cfg.ProMarketsMode {
-		mktVal = pickLang(ru, "Pro Manual", "Профи (ручной)")
+		mktVal = kit.PickLang(ru, "Pro Manual", "Профи (ручной)")
 	}
-	autoVal := pickLang(ru, "Off", "Выкл.")
+	autoVal := kit.PickLang(ru, "Off", "Выкл.")
 	switch cfg.AutoInvestMode {
 	case "bonds":
-		autoVal = pickLang(ru, "Bonds", "Облигации")
+		autoVal = kit.PickLang(ru, "Bonds", "Облигации")
 	case "index":
-		autoVal = pickLang(ru, "Index", "Индекс")
+		autoVal = kit.PickLang(ru, "Index", "Индекс")
 	case "tech":
-		autoVal = pickLang(ru, "Tech", "Техно")
+		autoVal = kit.PickLang(ru, "Tech", "Техно")
 	case config.AutoInvestModeBalanced:
-		autoVal = pickLang(ru, "Balanced 50/50", "Баланс 50/50")
+		autoVal = kit.PickLang(ru, "Balanced 50/50", "Баланс 50/50")
 	}
-	logVal := pickLang(ru, "Default", "По умолчанию")
+	logVal := kit.PickLang(ru, "Default", "По умолчанию")
 	if cfg.LogFileMode == "off" {
-		logVal = pickLang(ru, "Off", "Выкл.")
+		logVal = kit.PickLang(ru, "Off", "Выкл.")
 	} else if cfg.LogFileMode != "" && cfg.LogFileMode != "default" {
 		logVal = cfg.LogFileMode
 	}
 
-	autoStartVal := pickLang(ru, "Off", "Выкл.")
+	autoStartVal := kit.PickLang(ru, "Off", "Выкл.")
 	if cfg.AutopilotDefault {
-		autoStartVal = pickLang(ru, "On", "Вкл.")
+		autoStartVal = kit.PickLang(ru, "On", "Вкл.")
 	}
 	presetVal := m.tr("modern.autopilot.preset." + string(sim.NormalizeAutopilotPreset(cfg.AutopilotPreset)))
-	msModeVal := m.autopilotModeLabel(cfg.AutopilotMilestoneMode) + pickLang(ru, " [Enter: Edit]", " [Enter: Настр.]")
-	pronounVal := pickLang(ru, "Current Identity", "Текущая идент.")
+	msModeVal := m.autopilotModeLabel(cfg.AutopilotMilestoneMode) + kit.PickLang(ru, " [Enter: Edit]", " [Enter: Настр.]")
+	pronounVal := kit.PickLang(ru, "Current Identity", "Текущая идент.")
 	if cfg.PronounPolicy == "historical" {
-		pronounVal = pickLang(ru, "Historical Per-Tick", "По эпохам")
+		pronounVal = kit.PickLang(ru, "Historical Per-Tick", "По эпохам")
 	}
 
 	var colorModeVal string
 	switch kit.NormalizeColorMode(cfg.ColorMode) {
 	case kit.ColorModeOkabeIto:
-		colorModeVal = pickLang(ru, "Okabe-Ito (Colorblind)", "Окабе-Ито (дальтонизм)")
+		colorModeVal = kit.PickLang(ru, "Okabe-Ito (Colorblind)", "Окабе-Ито (дальтонизм)")
 	case kit.ColorModeHighContrast:
-		colorModeVal = pickLang(ru, "High Contrast", "Высокий контраст")
+		colorModeVal = kit.PickLang(ru, "High Contrast", "Высокий контраст")
 	case kit.ColorModeDefault:
-		colorModeVal = pickLang(ru, "Default", "Стандартная")
+		colorModeVal = kit.PickLang(ru, "Default", "Стандартная")
 	}
 
 	var polarityVal string
 	switch kit.NormalizeColorPolarity(cfg.ColorPolarity) {
 	case kit.PolarityDark:
-		polarityVal = pickLang(ru, "Dark", "Тёмная")
+		polarityVal = kit.PickLang(ru, "Dark", "Тёмная")
 	case kit.PolarityLight:
-		polarityVal = pickLang(ru, "Light", "Светлая")
+		polarityVal = kit.PickLang(ru, "Light", "Светлая")
 	case kit.PolarityAuto:
-		polarityVal = pickLang(ru, "Auto", "Авто")
+		polarityVal = kit.PickLang(ru, "Auto", "Авто")
 	}
 
-	mouseVal := pickLang(ru, "Off", "Выкл.")
+	mouseVal := kit.PickLang(ru, "Off", "Выкл.")
 	if cfg.MouseEnabled {
-		mouseVal = pickLang(ru, "On", "Вкл.")
+		mouseVal = kit.PickLang(ru, "On", "Вкл.")
 	}
 
-	basisVal := pickLang(ru, "Net Income", "Чистый доход")
+	basisVal := kit.PickLang(ru, "Net Income", "Чистый доход")
 	if cfg.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
-		basisVal = pickLang(ru, "Cash Surplus Sweep", "Остаток сверх резерва")
+		basisVal = kit.PickLang(ru, "Cash Surplus Sweep", "Остаток сверх резерва")
 	}
 	pctVal := fmt.Sprintf("%d%%", cfg.AutoInvestPct)
 	resVal := sim.FormatHumanDuration(cfg.AutoInvestReserveMonths, m.Lang)
@@ -514,38 +514,24 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 
 	cfg := m.buildConfigSnapshot()
 	rows := m.settingsDisplayValues(cfg)
-	m.SettingsCursor = clampInt(m.SettingsCursor, 0, settingsRowCount-1)
+	m.SettingsCursor = kit.ClampInt(m.SettingsCursor, 0, settingsRowCount-1)
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
+	var hits []modalHitSpec
+	var lines []string
 	dirtyMark := ""
 	if m.SettingsDirty {
-		dirtyMark = pickLang(ru, " · unsaved", " · не сохранено")
+		dirtyMark = kit.PickLang(ru, " · unsaved", " · не сохранено")
 	}
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark), m.Theme.Muted.Render(closeBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	closeW := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
-		cb: func(mod *Model) tea.Cmd {
-			return mod.closeModal("settings")
-		},
-	})
+	m.appendModalCloseHeader(m.tr("ui.settings.title")+dirtyMark, func(mod *Model) tea.Cmd { return mod.closeModal("settings") }, innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	rowsH := clampInt(fm.MaxBodyH-7, 4, settingsRowCount)
+	rowsH := kit.ClampInt(fm.MaxBodyH-7, 4, settingsRowCount)
 	rowContentW := innerW
 	if settingsRowCount > rowsH && innerW >= 6 {
 		rowContentW = innerW - 1
 	}
-	labelColW := minInt(rowContentW*42/100, 30)
-	valColW := maxInt(rowContentW-labelColW-2, 20)
+	labelColW := min(rowContentW*42/100, 30)
+	valColW := max(rowContentW-labelColW-2, 20)
 
 	rowLines := make([]string, settingsRowCount)
 	rowHits := make([]PaneHit, settingsRowCount)
@@ -571,20 +557,8 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 		}
 	}
 
-	rowsOff := m.ensureCursorVisible("settings_rows", m.SettingsCursor, m.SettingsCursor, m.SettingsCursor, rowsH)
-	rowsRelY := len(lines)
-	rowsRendered, relRowHits, rowsMaxOff, rowsActOff := RenderScrollablePane(ScrollablePane{
-		ID:       "settings_rows",
-		Width:    innerW,
-		Height:   rowsH,
-		Lines:    rowLines,
-		Hits:     rowHits,
-		Offset:   rowsOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("settings_rows", rowsActOff)
-	m.SettingsScroll = rowsActOff
-	lines = append(lines, strings.Split(rowsRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("settings_rows", innerW, rowsH, m.SettingsCursor, m.SettingsCursor, m.SettingsCursor, rowLines, rowHits, &lines)
+	m.SettingsScroll = m.paneOffset("settings_rows")
 
 	// Live FX spot rate readout for active display currency.
 	fxHint := ""
@@ -593,52 +567,28 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 	}
 	lines = append(lines,
 		m.Theme.RuleLine(innerW),
-		m.Theme.Badge.Render(m.Theme.FitWidth(pickLang(ru, "FX Rate: ", "Курс валюты: ")+fxHint, innerW)),
+		m.Theme.Badge.Render(m.Theme.FitWidth(kit.PickLang(ru, "FX Rate: ", "Курс валюты: ")+fxHint, innerW)),
 	)
 
 	cfgLine := m.ConfigPath
 	if cfgLine == "" {
-		cfgLine = pickLang(ru, "Config: ephemeral (--no-config)", "Конфиг: временный (--no-config)")
+		cfgLine = kit.PickLang(ru, "Config: ephemeral (--no-config)", "Конфиг: временный (--no-config)")
 	} else {
-		cfgLine = pickLang(ru, "Config: ", "Файл: ") + cfgLine
+		cfgLine = kit.PickLang(ru, "Config: ", "Файл: ") + cfgLine
 	}
 	lines = append(lines, m.Theme.Muted.Render(m.Theme.FitWidth(cfgLine, innerW)))
 	if toast := m.noticeToast(m.SettingsNotice); !toast.IsEmpty() {
 		lines = append(lines, kit.RenderToastBanner(toast, innerW, m.Theme))
 	}
 
-	saveBtn := m.tr("ui.settings.save_btn")
-	resetBtn := m.tr("ui.settings.reset_btn")
-	btnRelY := len(lines)
-	btnLeft := m.Theme.Positive.Render(saveBtn) + "  " + m.Theme.Warning.Render(resetBtn)
-	lines = append(lines, m.Theme.JoinLeftRight(btnLeft, m.Theme.Footer.Render(pickLang(ru, "[←/→] Change", "[←/→] Выбрать")), innerW))
-	sw := ansi.StringWidth(saveBtn)
-	rw := ansi.StringWidth(resetBtn)
-	hits = append(hits,
-		hitSpec{
-			relX: 0, relY: btnRelY, w: sw,
-			cb: func(mod *Model) tea.Cmd {
-				mod.saveSettingsToDisk()
-				return nil
-			},
+	m.renderModalActionRowWithRight(
+		[]modalActionBtn{
+			{label: m.tr("ui.settings.save_btn"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { mod.saveSettingsToDisk(); return nil }},
+			{label: m.tr("ui.settings.reset_btn"), style: m.Theme.Warning, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleSettingsModalKey("r"); return cmd }},
 		},
-		hitSpec{
-			relX: sw + 2, relY: btnRelY, w: rw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleSettingsModalKey("r")
-				return cmd
-			},
-		},
+		"  ",
+		modalActionBtn{label: kit.PickLang(ru, "[←/→] Change", "[←/→] Выбрать"), style: m.Theme.Footer},
+		innerW, &lines, &hits,
 	)
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	m.registerPaneHits(startX, startY+rowsRelY, relRowHits)
-	m.registerPaneRect("settings_rows", startX, startY+rowsRelY, minInt(startX+innerW-1, width-1), minInt(startY+rowsRelY+rowsH-1, height-1), rowsMaxOff)
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

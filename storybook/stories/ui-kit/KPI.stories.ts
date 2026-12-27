@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { kpi, infoPopover, TW, type KPIOptions } from '../../../internal/webui/src/ui_kit.js';
+import { kpi, kpiStrip, infoPopover, type KPIOptions } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta<KPIOptions> = {
   title: 'UI Kit/KPI',
@@ -45,18 +45,18 @@ export const FourColumnStripAndTextVariant: StoryObj<KPIOptions> = {
     });
     return `
       <div class="sb-stack">
-        <div class="${TW.kpiStrip4}">
-          ${kpi({ label: ru ? 'Капитал' : 'Net Worth', value: '€79,911.22', sub: ru ? 'За 24м: +€40,543' : '24m: +€40,543', tone: 'pos' })}
-          ${kpi({ label: ru ? 'Наличные' : 'Liquid Cash', value: '€40,826.49', sub: ru ? 'Подушка: 24 мес.' : 'Runway: 24 mo' })}
-          ${kpi({ label: ru ? 'Инвестиции' : 'Investments', value: '€21,309.13', sub: ru ? 'Акции и ETF' : 'Equities & ETFs' })}
-          ${kpi({ label: ru ? 'Общий долг' : 'Total Debt', value: '€16,364.64', sub: ru ? 'DTI 14.2%' : 'DTI 14.2%', subTipHtml: tip, tone: 'warn' })}
-        </div>
-        <div class="${TW.kpiStrip4}">
-          ${kpi({ label: ru ? 'Текущая роль' : 'Current Role', value: ru ? 'Командир воздушного судна' : 'Airline Captain', sub: ru ? 'Транспорт и авиация' : 'Transport & Aviation', isText: true })}
-          ${kpi({ label: ru ? 'Жильё' : 'Housing', value: ru ? 'Своё жильё' : 'Owned Home', sub: ru ? 'Семейный дом · Манчестер' : 'Family Home · Manchester', isText: true })}
-          ${kpi({ label: ru ? 'Ипотека / мес.' : 'Mortgage / mo', value: '€1,058.66', sub: ru ? 'Остаток €216,843' : 'Balance €216,843', tone: 'warn' })}
-          ${kpi({ label: ru ? 'Кредитный рейтинг' : 'Credit Score', value: '848', sub: ru ? 'Отличный' : 'Excellent', tone: 'pos' })}
-        </div>
+        ${kpiStrip([
+          kpi({ label: ru ? 'Капитал' : 'Net Worth', value: '€79,911.22', sub: ru ? 'За 24м: +€40,543' : '24m: +€40,543', tone: 'pos' }),
+          kpi({ label: ru ? 'Наличные' : 'Liquid Cash', value: '€40,826.49', sub: ru ? 'Подушка: 24 мес.' : 'Runway: 24 mo' }),
+          kpi({ label: ru ? 'Инвестиции' : 'Investments', value: '€21,309.13', sub: ru ? 'Акции и ETF' : 'Equities & ETFs' }),
+          kpi({ label: ru ? 'Общий долг' : 'Total Debt', value: '€16,364.64', sub: ru ? 'DTI 14.2%' : 'DTI 14.2%', subTipHtml: tip, tone: 'warn' }),
+        ], { cols: 4 })}
+        ${kpiStrip([
+          kpi({ label: ru ? 'Текущая роль' : 'Current Role', value: ru ? 'Командир воздушного судна' : 'Airline Captain', sub: ru ? 'Транспорт и авиация' : 'Transport & Aviation', isText: true }),
+          kpi({ label: ru ? 'Жильё' : 'Housing', value: ru ? 'Своё жильё' : 'Owned Home', sub: ru ? 'Семейный дом · Манчестер' : 'Family Home · Manchester', isText: true }),
+          kpi({ label: ru ? 'Ипотека / мес.' : 'Mortgage / mo', value: '€1,058.66', sub: ru ? 'Остаток €216,843' : 'Balance €216,843', tone: 'warn' }),
+          kpi({ label: ru ? 'Кредитный рейтинг' : 'Credit Score', value: '848', sub: ru ? 'Отличный' : 'Excellent', tone: 'pos' }),
+        ], { cols: 4 })}
       </div>`;
   },
 };

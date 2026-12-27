@@ -124,7 +124,9 @@ export function renderInterrupts(
 
   const mmEl = $('main-menu-overlay');
   const mainMenuVisible = Boolean(state.mainMenuOpen || (mmEl && !mmEl.classList.contains('hidden')));
-  if (isMinimized || mainMenuVisible) {
+  const launchDlg = $('dlg-launch') as HTMLDialogElement | null;
+  const launchOpen = Boolean(launchDlg && launchDlg.open);
+  if (isMinimized || mainMenuVisible || launchOpen) {
     if (dlg.open) dlg.close();
   } else if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore if another modal is transitioning */ }

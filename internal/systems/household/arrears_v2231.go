@@ -42,7 +42,7 @@ func settleHouseholdUpkeepShortfall(
 		return 0, 0
 	}
 	if bal := ws.Ledger.Balance(ent.ID, cc.Currency); bal > 0 {
-		pay := minAmt(bal, upkeep)
+		pay := min(bal, upkeep)
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, pay, depth, "household:upkeep_partial"); err == nil {
 			paid = pay
 		}
@@ -104,7 +104,7 @@ func repayHouseholdArrears(ctx *kernel.TickContext, ent *kernel.Entity, cc moder
 	}
 	if c.ArrearsAmount > 0 {
 		if bal := ws.Ledger.Balance(ent.ID, c.Resource); bal > 0 {
-			pay := minAmt(bal, c.ArrearsAmount)
+			pay := min(bal, c.ArrearsAmount)
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, c.Payee, c.Resource, c.Resource, pay, depth, "household:arrears_repay"); err == nil {
 				c.ArrearsAmount -= pay
 			}

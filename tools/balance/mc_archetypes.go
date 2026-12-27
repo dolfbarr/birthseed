@@ -127,31 +127,25 @@ func runSingleArchetypeLifeWithOpts(arch ArchetypeID, seed uint64, opts sim.Laun
 			break
 		}
 		pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actorAfter, eng.Components, modern.CompPerson)
-		carAfter, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actorAfter, eng.Components, modern.CompCareer)
-		if hasCar && carAfter.Rung > res.MaxRung {
-			res.MaxRung = carAfter.Rung
+		tm := mcTickMetrics{
+			MaxRung:       res.MaxRung,
+			EverBurnout:   res.EverBurnout,
+			EverBankrupt:  res.EverBankrupt,
+			PeakNWUSD:     res.PeakNWUSD,
+			DeathNWUSD:    res.DeathNWUSD,
+			LifespanYears: res.LifespanYears,
 		}
-		if pcAfter.ChronicBurnout {
-			res.EverBurnout = true
-		}
-		if pcAfter.BankruptUntilTick > 0 {
-			res.EverBankrupt = true
-		}
-
-		stress := actorAfter.BaseStats["core:stat:stress"]
-		health := actorAfter.BaseStats["core:stat:health"]
-		edu := actorAfter.BaseStats["core:stat:education"]
-		if mcIsNaNOrInf(stress) || mcIsNaNOrInf(health) || mcIsNaNOrInf(edu) {
+		stress, nwUSD, ok := recordMCTickMetrics(eng, actorAfter, pcAfter, &tm)
+		res.MaxRung = tm.MaxRung
+		res.EverBurnout = tm.EverBurnout
+		res.EverBankrupt = tm.EverBankrupt
+		res.PeakNWUSD = tm.PeakNWUSD
+		res.DeathNWUSD = tm.DeathNWUSD
+		res.LifespanYears = tm.LifespanYears
+		if !ok {
 			res.NaNDetected = true
 			break
 		}
-
-		nwUSD := float64(eng.NetWorthUSD(actorAfter.ID)) / 100.0
-		if nwUSD > res.PeakNWUSD {
-			res.PeakNWUSD = nwUSD
-		}
-		res.DeathNWUSD = nwUSD
-		res.LifespanYears = float64(ws.Clock.Tick-pcAfter.BirthTick) / 12.0
 
 		switch {
 		case pcAfter.AgeYears >= 18 && !res.Age18.Recorded:

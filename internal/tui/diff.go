@@ -230,7 +230,7 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 	case "down", "j":
 		m.LifeReviewScroll++
 	case "pgup":
-		m.LifeReviewScroll = maxInt(m.LifeReviewScroll-6, 0)
+		m.LifeReviewScroll = max(m.LifeReviewScroll-6, 0)
 	case "pgdown", "pgdn":
 		m.LifeReviewScroll += 6
 	case "home":
@@ -267,10 +267,10 @@ func (m *Model) exportDossierFromModal() {
 	outName := fmt.Sprintf("birthseed_dossier_%d_%s.md", st.ActiveActorID, time.Now().Format("20060102_150405"))
 	outPath := filepath.Join(dir, outName)
 	if wErr := os.WriteFile(outPath, []byte(md), 0o600); wErr != nil {
-		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+m.formatFileIOError(wErr), ToastError)
+		m.SetToast(kit.PickLang(ru, "Export failed: ", "Ошибка экспорта: ")+m.formatFileIOError(wErr), ToastError)
 		return
 	}
-	m.SetToast(pickLang(ru, "Exported dossier: ", "Досье сохранено: ")+outPath, ToastSuccess)
+	m.SetToast(kit.PickLang(ru, "Exported dossier: ", "Досье сохранено: ")+outPath, ToastSuccess)
 }
 
 // RenderTimelineDiffModal renders the 2-Branch Visual Timeline Diff overlay with LCA Fork Point,
@@ -279,7 +279,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	m.clearHits()
 	fm := kit.ComputeModalFrame(width, height, 114, 78)
 	innerW := fm.InnerW
-	maxContentH := maxInt(fm.MaxBodyH-2, 12)
+	maxContentH := max(fm.MaxBodyH-2, 12)
 
 	diff, err := m.resolveTimelineDiff()
 	if err != nil {
@@ -321,7 +321,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	pinnedTop = append(pinnedTop, WrapStyledLines(ctxB, innerW, m.Theme.Positive)...)
 	pinnedTop = append(pinnedTop, rule)
 
-	contentW := maxInt(innerW-2, 44)
+	contentW := max(innerW-2, 44)
 	// Split columns: left 56%, right 42%, 2-cell gutter.
 	leftW := contentW * 56 / 100
 	rightW := contentW - leftW - 2
@@ -426,8 +426,8 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	scrollContent := append(strings.Split(topBlock, "\n"), contentRule)
 	scrollContent = append(scrollContent, strings.Split(botBlock, "\n")...)
 
-	maxBodyBudget := maxInt(maxContentH-len(pinnedTop)-2, 4)
-	paneH := minInt(len(scrollContent), maxBodyBudget)
+	maxBodyBudget := max(maxContentH-len(pinnedTop)-2, 4)
+	paneH := min(len(scrollContent), maxBodyBudget)
 	if paneH < 4 {
 		paneH = 4
 	}
@@ -448,7 +448,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(allLines, "\n"), fm, width, height, false, m.Theme)
 	paneY := startY + len(pinnedTop)
-	m.registerPaneRect("timeline_diff", startX, paneY, minInt(startX+innerW-1, width-1), minInt(paneY+maxInt(paneH-1, 0), height-1), maxOff)
+	m.registerPaneRect("timeline_diff", startX, paneY, min(startX+innerW-1, width-1), min(paneY+max(paneH-1, 0), height-1), maxOff)
 	return m.Theme.ClampFrame(placed, width, height)
 }
 
@@ -463,25 +463,25 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	if toast := m.effectiveToast(); !toast.IsEmpty() {
 		chromeLines++
 	}
-	maxBodyLines := maxInt(reviewFM.MaxBodyH-chromeLines, 4)
+	maxBodyLines := max(reviewFM.MaxBodyH-chromeLines, 4)
 
 	rule := m.Theme.RuleLine(innerW)
 	thinChar := "·"
 	if m.Theme.ASCII {
 		thinChar = "."
 	}
-	contentW := maxInt(innerW-2, 36)
+	contentW := max(innerW-2, 36)
 	contentRule := m.Theme.RuleLine(contentW)
 	thinRule := m.Theme.Rule.Render(strings.Repeat(thinChar, contentW))
 
 	view, err := m.client().BuildLifeReviewView(m.Lang)
-	badge := pickLang(ru, "LIVE DOSSIER", "ТЕКУЩЕЕ ДОСЬЕ")
+	badge := kit.PickLang(ru, "LIVE DOSSIER", "ТЕКУЩЕЕ ДОСЬЕ")
 	if err == nil && view.IsFinal {
-		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
+		badge = kit.PickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
 	} else if m.client().CanExportLifeReview() {
-		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
+		badge = kit.PickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
 	}
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	closeBtn := kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	titleLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.review.title"))
 	titleRight := m.Theme.Badge.Render("["+badge+"]") + " " + m.Theme.Muted.Render(closeBtn)
 	headerLine := joinLeftRightOpt(titleLeft, titleRight, innerW, m.Theme.ASCII)
@@ -494,9 +494,9 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	if err != nil {
 		content = append(content, WrapStyledLines(m.formatUIError(err), contentW, m.Theme.Negative)...)
 	} else {
-		perMo := pickLang(ru, "/mo", "/мес.")
+		perMo := kit.PickLang(ru, "/mo", "/мес.")
 		sectionHdr := func(en, r string) string {
-			return m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, en, r), contentW, m.Theme.ASCII))
+			return m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, en, r), contentW, m.Theme.ASCII))
 		}
 		kvPair := func(k1, v1, k2, v2 string) []string {
 			return RenderKVGrid2Col([]KVItem{
@@ -520,23 +520,23 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		statusPill := statusStyle.Render("[" + view.Status + "]")
 		content = append(content, joinLeftRightOpt(nameLine, statusPill, contentW, m.Theme.ASCII))
 		if view.DeathCauseText != "" {
-			content = append(content, RenderWrappedKV(m.Icons.Death+pickLang(ru, "Cause of Death:", "Причина смерти:"), view.DeathCauseText, contentW, m.Theme.Negative, m.Theme.Negative)...)
+			content = append(content, RenderWrappedKV(m.Icons.Death+kit.PickLang(ru, "Cause of Death:", "Причина смерти:"), view.DeathCauseText, contentW, m.Theme.Negative, m.Theme.Negative)...)
 		}
 		content = append(content, kvPair(
-			pickLang(ru, "Age & Date", "Возраст и дата"), fmt.Sprintf("%d (%s)", view.AgeYears, view.Date),
-			pickLang(ru, "Location", "Город"), fmt.Sprintf("%s (%s)", view.CityName, view.CountryISO3),
+			kit.PickLang(ru, "Age & Date", "Возраст и дата"), fmt.Sprintf("%d (%s)", view.AgeYears, view.Date),
+			kit.PickLang(ru, "Location", "Город"), fmt.Sprintf("%s (%s)", view.CityName, view.CountryISO3),
 		)...)
 		content = append(content, kvPair(
-			pickLang(ru, "Tax Residency", "Налоги"), fmt.Sprintf("%s (%s)", view.TaxResidencyCountry, sim.FormatHumanDuration(view.ResidencyMonths, m.Lang)),
-			pickLang(ru, "Lifestyle", "Уровень жизни"), view.LifestyleText,
+			kit.PickLang(ru, "Tax Residency", "Налоги"), fmt.Sprintf("%s (%s)", view.TaxResidencyCountry, sim.FormatHumanDuration(view.ResidencyMonths, m.Lang)),
+			kit.PickLang(ru, "Lifestyle", "Уровень жизни"), view.LifestyleText,
 		)...)
 
 		// 2. Wealth & Vitals Cards (aligned table + stat bars)
 		content = append(content, thinRule)
 		wealthItems := []KVItem{
-			{Label: pickLang(ru, "Net Worth:", "Капитал:"), Value: view.NetWorthText, ValueStyle: m.Theme.Positive, HasStyle: true},
-			{Label: pickLang(ru, "Cash:", "Наличные:"), Value: view.CashText, ValueStyle: m.Theme.Value, HasStyle: true},
-			{Label: pickLang(ru, "Debt:", "Долг:"), Value: view.MonthlyDebtText + perMo, ValueStyle: m.Theme.Warning, HasStyle: true},
+			{Label: kit.PickLang(ru, "Net Worth:", "Капитал:"), Value: view.NetWorthText, ValueStyle: m.Theme.Positive, HasStyle: true},
+			{Label: kit.PickLang(ru, "Cash:", "Наличные:"), Value: view.CashText, ValueStyle: m.Theme.Value, HasStyle: true},
+			{Label: kit.PickLang(ru, "Debt:", "Долг:"), Value: view.MonthlyDebtText + perMo, ValueStyle: m.Theme.Warning, HasStyle: true},
 		}
 		content = append(content, RenderKVGrid2Col(wealthItems, contentW, m.Theme.Label, m.Theme.Value)...)
 
@@ -545,34 +545,34 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		eduBar := RenderGauge4(view.Education, m.Theme.ASCII)
 		repBar := RenderGauge4((view.Reputation+100.0)/2.0, m.Theme.ASCII)
 		vitals1 := fmt.Sprintf("%s %s %.0f   %s %s %.0f   %s %s %.0f",
-			m.Theme.Label.Render(pickLang(ru, "Health", "Здоровье")), m.Theme.Positive.Render(hpBar), view.Health,
-			m.Theme.Label.Render(pickLang(ru, "Stress", "Стресс")), m.Theme.Warning.Render(stBar), view.Stress,
-			m.Theme.Label.Render(pickLang(ru, "Education", "Образование")), m.Theme.Badge.Render(eduBar), view.Education)
+			m.Theme.Label.Render(kit.PickLang(ru, "Health", "Здоровье")), m.Theme.Positive.Render(hpBar), view.Health,
+			m.Theme.Label.Render(kit.PickLang(ru, "Stress", "Стресс")), m.Theme.Warning.Render(stBar), view.Stress,
+			m.Theme.Label.Render(kit.PickLang(ru, "Education", "Образование")), m.Theme.Badge.Render(eduBar), view.Education)
 		vitals2 := fmt.Sprintf("%s %s %.0f   ·   %s %.0f",
-			m.Theme.Label.Render(pickLang(ru, "Reputation", "Репутация")), m.Theme.Value.Render(repBar), view.Reputation,
-			m.Theme.Label.Render(pickLang(ru, "Credit Score:", "Кредитный рейтинг:")), view.CreditScore)
+			m.Theme.Label.Render(kit.PickLang(ru, "Reputation", "Репутация")), m.Theme.Value.Render(repBar), view.Reputation,
+			m.Theme.Label.Render(kit.PickLang(ru, "Credit Score:", "Кредитный рейтинг:")), view.CreditScore)
 		content = append(content, ClampLine(vitals1, contentW), ClampLine(vitals2, contentW))
 
 		// 3. Career, Degrees, Resume & Research
 		content = append(content, contentRule, sectionHdr("Career, Education & Research", "Карьера, образование и наука"))
-		content = append(content, RenderWrappedKV(pickLang(ru, "Role:", "Занятость:"), view.OccupationLine, contentW, m.Theme.Label, m.Theme.Value)...)
+		content = append(content, RenderWrappedKV(kit.PickLang(ru, "Role:", "Занятость:"), view.OccupationLine, contentW, m.Theme.Label, m.Theme.Value)...)
 		if len(view.Degrees) > 0 {
-			content = append(content, RenderWrappedKV(pickLang(ru, "Degrees:", "Дипломы:"), strings.Join(view.Degrees, ", "), contentW, m.Theme.Label, m.Theme.Badge)...)
+			content = append(content, RenderWrappedKV(kit.PickLang(ru, "Degrees:", "Дипломы:"), strings.Join(view.Degrees, ", "), contentW, m.Theme.Label, m.Theme.Badge)...)
 		}
 		if view.PublicationsCount > 0 || view.PatentsCount > 0 {
-			ipLine := fmt.Sprintf(pickLang(ru, "Research & IP: %d publications · %d patents", "Наука и патенты: %d публ. · %d пат."), view.PublicationsCount, view.PatentsCount)
+			ipLine := fmt.Sprintf(kit.PickLang(ru, "Research & IP: %d publications · %d patents", "Наука и патенты: %d публ. · %d пат."), view.PublicationsCount, view.PatentsCount)
 			if view.MonthlyRoyaltyText != "" {
-				ipLine += fmt.Sprintf(" · %s%s %s", view.MonthlyRoyaltyText, perMo, pickLang(ru, "royalties", "роялти"))
+				ipLine += fmt.Sprintf(" · %s%s %s", view.MonthlyRoyaltyText, perMo, kit.PickLang(ru, "royalties", "роялти"))
 			}
 			content = append(content, WrapStyledLines(ipLine, contentW, m.Theme.Positive)...)
 		}
 		if len(view.Resume) > 0 {
-			content = append(content, m.Theme.Label.Render(TruncateTail(pickLang(ru, "Work History:", "Опыт работы:"), contentW, m.Theme.ASCII)))
+			content = append(content, m.Theme.Label.Render(TruncateTail(kit.PickLang(ru, "Work History:", "Опыт работы:"), contentW, m.Theme.ASCII)))
 			resItems := make([]string, 0, len(view.Resume))
 			for _, r := range view.Resume {
 				stale := ""
 				if r.IsStale {
-					stale = fmt.Sprintf(pickLang(ru, " (gap %s)", " (перерыв %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
+					stale = fmt.Sprintf(kit.PickLang(ru, " (gap %s)", " (перерыв %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
 				}
 				resItems = append(resItems, fmt.Sprintf("%s — %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, stale))
 			}
@@ -582,12 +582,12 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		// 4. Businesses & Real Estate
 		content = append(content, contentRule, sectionHdr("Businesses & Real Estate", "Бизнес и недвижимость"))
 		if len(view.Businesses) == 0 && len(view.Properties) == 0 {
-			content = append(content, WrapStyledLines(pickLang(ru, "No owned businesses or real estate.", "Нет активов в бизнесе и недвижимости."), contentW, m.Theme.Muted)...)
+			content = append(content, WrapStyledLines(kit.PickLang(ru, "No owned businesses or real estate.", "Нет активов в бизнесе и недвижимости."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, bz := range view.Businesses {
 				row := fmt.Sprintf("%s (%s) · %s %d · %.1f%% · %s%s · %s %s",
-					bz.Name, bz.CityName, pickLang(ru, "Staff", "Штат"), bz.Headcount, bz.MarketShare*100,
-					bz.RevenueText, perMo, pickLang(ru, "Debt", "Долг"), bz.DebtText)
+					bz.Name, bz.CityName, kit.PickLang(ru, "Staff", "Штат"), bz.Headcount, bz.MarketShare*100,
+					bz.RevenueText, perMo, kit.PickLang(ru, "Debt", "Долг"), bz.DebtText)
 				content = append(content, RenderWrappedBullet(bullet, row, contentW, m.Theme.Badge, m.Theme.Value)...)
 			}
 			star := "★ "
@@ -615,7 +615,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		// 5. Financial Portfolio & Gear
 		content = append(content, contentRule, sectionHdr("Financial Portfolio & Gear", "Финансовый портфель и имущество"))
 		if len(view.Holdings) == 0 {
-			content = append(content, WrapStyledLines(pickLang(ru, "No financial holdings or gear.", "Нет финансовых позиций или имущества."), contentW, m.Theme.Muted)...)
+			content = append(content, WrapStyledLines(kit.PickLang(ru, "No financial holdings or gear.", "Нет финансовых позиций или имущества."), contentW, m.Theme.Muted)...)
 		} else {
 			holdItems := make([]string, 0, len(view.Holdings))
 			for _, h := range view.Holdings {
@@ -627,12 +627,12 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		// 6. Family, Network & Cohort Peers
 		content = append(content, contentRule, sectionHdr("Family, Network & Cohort Peers", "Семья, контакты и сверстники"))
 		if len(view.Contacts) == 0 && len(view.Peers) == 0 {
-			content = append(content, WrapStyledLines(pickLang(ru, "No recorded social connections.", "Нет зарегистрированных связей."), contentW, m.Theme.Muted)...)
+			content = append(content, WrapStyledLines(kit.PickLang(ru, "No recorded social connections.", "Нет зарегистрированных связей."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, c := range view.Contacts {
 				row := fmt.Sprintf("[%s] %s (%s, %d) · %s %.0f%% · %s",
 					c.RelationText, c.Name, c.CityName, c.AgeYears,
-					pickLang(ru, "Trust", "Доверие"), c.Strength, c.NetWorthText)
+					kit.PickLang(ru, "Trust", "Доверие"), c.Strength, c.NetWorthText)
 				content = append(content, RenderWrappedBullet(bullet, row, contentW, m.Theme.Badge, m.Theme.Value)...)
 			}
 			for _, p := range view.Peers {
@@ -647,12 +647,12 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		if hasCrime {
 			content = append(content, contentRule, sectionHdr("Justice, Crime & Syndicate", "Право, судимости и синдикат"))
 			crimeKV := []KVItem{
-				{Label: pickLang(ru, "Legal Status:", "Статус:"), Value: view.Crime.LegalStatusText},
-				{Label: pickLang(ru, "Convictions:", "Судимости:"), Value: fmt.Sprintf("%d", view.Crime.ConvictionsCount)},
+				{Label: kit.PickLang(ru, "Legal Status:", "Статус:"), Value: view.Crime.LegalStatusText},
+				{Label: kit.PickLang(ru, "Convictions:", "Судимости:"), Value: fmt.Sprintf("%d", view.Crime.ConvictionsCount)},
 			}
 			if view.Crime.TotalPrisonMonths > 0 {
 				crimeKV = append(crimeKV, KVItem{
-					Label: pickLang(ru, "Prison Served:", "Отбыто срока:"),
+					Label: kit.PickLang(ru, "Prison Served:", "Отбыто срока:"),
 					Value: sim.FormatHumanDuration(view.Crime.TotalPrisonMonths, m.Lang),
 				})
 			}
@@ -662,14 +662,14 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 					synVal += " · " + view.Crime.SyndicateArchText
 				}
 				crimeKV = append(crimeKV, KVItem{
-					Label: pickLang(ru, "Syndicate:", "Синдикат:"),
+					Label: kit.PickLang(ru, "Syndicate:", "Синдикат:"),
 					Value: synVal,
 				})
 			}
 			if view.Crime.InWITSEC {
 				crimeKV = append(crimeKV, KVItem{
-					Label: pickLang(ru, "WITSEC:", "Защита свидетелей:"),
-					Value: pickLang(ru, "Active", "Активна"),
+					Label: kit.PickLang(ru, "WITSEC:", "Защита свидетелей:"),
+					Value: kit.PickLang(ru, "Active", "Активна"),
 				})
 			}
 			content = append(content, RenderKVGrid2Col(crimeKV, contentW, m.Theme.Label, m.Theme.Warning)...)
@@ -679,17 +679,17 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 			content = append(content, contentRule, sectionHdr("Civic Office & Governance", "Госслужба и политика"))
 			civTitle := view.Civic.CurrentTitleText
 			if civTitle == "" {
-				civTitle = pickLang(ru, "Former Officeholder", "Экс-чиновник")
+				civTitle = kit.PickLang(ru, "Former Officeholder", "Экс-чиновник")
 			}
 			civKV := []KVItem{
-				{Label: pickLang(ru, "Office:", "Должность:"), Value: civTitle},
-				{Label: pickLang(ru, "Peak Rung:", "Макс. ранг:"), Value: m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(view.Civic.PeakRung))})},
+				{Label: kit.PickLang(ru, "Office:", "Должность:"), Value: civTitle},
+				{Label: kit.PickLang(ru, "Peak Rung:", "Макс. ранг:"), Value: m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(view.Civic.PeakRung))})},
 			}
 			if view.Civic.TrackText != "" {
-				civKV = append(civKV, KVItem{Label: pickLang(ru, "Track:", "Система:"), Value: view.Civic.TrackText})
+				civKV = append(civKV, KVItem{Label: kit.PickLang(ru, "Track:", "Система:"), Value: view.Civic.TrackText})
 			}
 			if view.Civic.ExecTermsServed > 0 {
-				civKV = append(civKV, KVItem{Label: pickLang(ru, "Terms Served:", "Сроков у власти:"), Value: fmt.Sprintf("%d", view.Civic.ExecTermsServed)})
+				civKV = append(civKV, KVItem{Label: kit.PickLang(ru, "Terms Served:", "Сроков у власти:"), Value: fmt.Sprintf("%d", view.Civic.ExecTermsServed)})
 			}
 			content = append(content, RenderKVGrid2Col(civKV, contentW, m.Theme.Label, m.Theme.Positive)...)
 		}
@@ -697,15 +697,15 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		if view.AgeYears >= 18 {
 			ret := m.client().QueryRetirement(m.Lang)
 			content = append(content, contentRule, sectionHdr("State Pension & Retirement", "Пенсия и накопления"))
-			retStatus := pickLang(ru, fmt.Sprintf("Accruing (Age %d+)", ret.StatRetireAge), fmt.Sprintf("Накопление (с %d л.)", ret.StatRetireAge))
+			retStatus := kit.PickLang(ru, fmt.Sprintf("Accruing (Age %d+)", ret.StatRetireAge), fmt.Sprintf("Накопление (с %d л.)", ret.StatRetireAge))
 			if ret.Retired {
-				retStatus = pickLang(ru, "Retired", "На пенсии")
+				retStatus = kit.PickLang(ru, "Retired", "На пенсии")
 			}
 			penKV := []KVItem{
-				{Label: pickLang(ru, "Status:", "Статус:"), Value: retStatus},
-				{Label: pickLang(ru, "Projected Pension:", "Пенсия/мес.:"), Value: ret.CurrentProjText + perMo},
-				{Label: pickLang(ru, "Totalized Service:", "Общий стаж:"), Value: sim.FormatHumanDuration(ret.TotalizedMonths, m.Lang)},
-				{Label: pickLang(ru, "Ret. Balance:", "Пенс. счета:"), Value: ret.TotalRetBalanceText},
+				{Label: kit.PickLang(ru, "Status:", "Статус:"), Value: retStatus},
+				{Label: kit.PickLang(ru, "Projected Pension:", "Пенсия/мес.:"), Value: ret.CurrentProjText + perMo},
+				{Label: kit.PickLang(ru, "Totalized Service:", "Общий стаж:"), Value: sim.FormatHumanDuration(ret.TotalizedMonths, m.Lang)},
+				{Label: kit.PickLang(ru, "Ret. Balance:", "Пенс. счета:"), Value: ret.TotalRetBalanceText},
 			}
 			content = append(content, RenderKVGrid2Col(penKV, contentW, m.Theme.Label, m.Theme.Value)...)
 		}
@@ -713,7 +713,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		// 8. Chronicle Highlights
 		content = append(content, contentRule, sectionHdr("Chronicle Highlights", "Хроника ключевых событий"))
 		if len(view.Highlights) == 0 {
-			content = append(content, WrapStyledLines(pickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), contentW, m.Theme.Muted)...)
+			content = append(content, WrapStyledLines(kit.PickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, hl := range view.Highlights {
 				catLbl := humanCategoryLabel(hl.Category, ru)
@@ -747,7 +747,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	if maxOff > 0 {
 		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxOff+1)
 	}
-	exportBtn := pickLang(ru, "[S: Export MD]", "[S: Экспорт MD]")
+	exportBtn := kit.PickLang(ru, "[S: Export MD]", "[S: Экспорт MD]")
 	footStr := m.tr("ui.review.footer")
 	if toast := m.effectiveToast(); !toast.IsEmpty() {
 		lines = append(lines, rule, kit.RenderToastBanner(toast, innerW, m.Theme))
@@ -757,17 +757,17 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	footLineRelY := len(lines)
 	rightFoot := m.Theme.Positive.Render(exportBtn) + m.Theme.Muted.Render(scrollInfo)
 	rwFoot := ansi.StringWidth(exportBtn) + ansi.StringWidth(scrollInfo)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(TruncateTail(footStr, maxInt(innerW-rwFoot-2, 12), m.Theme.ASCII)), rightFoot, innerW))
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(TruncateTail(footStr, max(innerW-rwFoot-2, 12), m.Theme.ASCII)), rightFoot, innerW))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), reviewFM, width, height, false, m.Theme)
-	m.registerPaneRect("life_dossier", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+maxInt(maxBodyLines-1, 0), height-1), maxOff)
+	m.registerPaneRect("life_dossier", startX, startY+2, min(startX+innerW-1, width-1), min(startY+2+max(maxBodyLines-1, 0), height-1), maxOff)
 	cw := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+max(innerW-cw, 0), startY, min(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		return mod.closeModal("life_review")
 	})
 	ew := ansi.StringWidth(exportBtn)
-	ex1 := startX + maxInt(innerW-rwFoot, 0)
-	m.addHit(ex1, startY+footLineRelY, minInt(ex1+ew-1, width-1), startY+footLineRelY, func(mod *Model) tea.Cmd {
+	ex1 := startX + max(innerW-rwFoot, 0)
+	m.addHit(ex1, startY+footLineRelY, min(ex1+ew-1, width-1), startY+footLineRelY, func(mod *Model) tea.Cmd {
 		mod.exportDossierFromModal()
 		return nil
 	})

@@ -1080,4 +1080,18 @@ export function setButtonLoading(btn, loading) {
 		if (btn.classList) btn.classList.remove('is-loading');
 	}
 }
+export function inputVal(id) {
+	if (typeof document === 'undefined') return '';
+	const el = document.getElementById(id);
+	return el && el.value || '';
+}
+export function checkboxChecked(id, defaultWhenMissing = false) {
+	if (typeof document === 'undefined') return defaultWhenMissing;
+	const el = document.getElementById(id);
+	return el ? Boolean(el.checked) : defaultWhenMissing;
+}
+export function dialogEl(id) {
+	if (typeof document === 'undefined') return null;
+	return document.getElementById(id);
+}
 export { ISO3_FALLBACK_NAMES };

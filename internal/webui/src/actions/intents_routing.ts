@@ -26,7 +26,7 @@ import { renderPersonDossierModal, openFamilyPlanningModal } from '../render_pro
 import { renderCapitalPanel } from '../render_capital.js';
 import { actionsBus } from './bus.js';
 import { stopAutoPlay, toggleAutoPlay } from './visibility_playback.js';
-import { safeRPC } from './hydration.js';
+import { safeRPC, normalizeCountryList } from './hydration.js';
 import {
   applyCommand,
   refreshEducationOptions,
@@ -38,20 +38,11 @@ import {
 } from './commands.js';
 import { openVitalsModal, openIdentityModal } from './modals_business.js';
 import type { WorldCountryRowDTO } from '../types/app.js';
-import type { CountryListInput, DomainViewStore } from '../types/actions.js';
+import type { DomainViewStore } from '../types/actions.js';
 import type { PanelRecord, PanelViewData } from '../types/panels.js';
 import type { CapitalPanelData, FIREPlannerMeta, FIREPoint, GenericDomainView } from '../types/renderers.js';
 
 const domainViews = (): DomainViewStore => state.domainViews as DomainViewStore;
-
-function normalizeCountryList(
-  raw: CountryListInput,
-  fallback?: readonly WorldCountryRowDTO[] | null,
-): readonly WorldCountryRowDTO[] {
-  if (Array.isArray(raw)) return raw;
-  if (raw && Array.isArray(raw.items)) return raw.items;
-  return Array.isArray(fallback) ? fallback : [];
-}
 
 export function navigateRouteTab(routeStr: string): void {
   const raw = String(routeStr || '').trim();

@@ -129,27 +129,7 @@ func (ms *ModifierStack) RemoveBySourceTag(sourceTag string) {
 
 // Expire atomically evicts all modifiers with 0 < ExpiresAt <= currentTick and prunes buckets.
 func (ms *ModifierStack) Expire(currentTick Tick) {
-	if len(ms.byExpiry) == 0 || (ms.minExpiry > 0 && currentTick < ms.minExpiry) {
-		return
-	}
-	var due []Tick
-	var nextMin Tick
-	for t := range ms.byExpiry {
-		if t > 0 && t <= currentTick {
-			due = append(due, t)
-		} else if t > 0 && (nextMin == 0 || t < nextMin) {
-			nextMin = t
-		}
-	}
-	slices.Sort(due)
-	for _, t := range due {
-		ids := slices.Clone(ms.byExpiry[t])
-		delete(ms.byExpiry, t)
-		for _, id := range ids {
-			ms.RemoveByID(id)
-		}
-	}
-	ms.minExpiry = nextMin
+	expireByTick(ms.byExpiry, &ms.minExpiry, currentTick, ms.RemoveByID)
 }
 
 // HasTarget reports whether ms has any modifier targeting (entityID, stat).

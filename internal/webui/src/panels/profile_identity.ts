@@ -3,7 +3,7 @@
 import { state } from '../state.js';
 import { esc, renderSkeleton } from '../format.js';
 import { t, icon, humanizeEnum, explainTypologyCode, localizeCountryISO } from '../i18n_ui.js';
-import { infoPopover, confirmDialog, gatedActionButton, resolveText, submitModalCommand } from '../ui_kit.js';
+import { card, infoPopover, confirmDialog, gatedActionButton, kvRow, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass, barFillClass, type PillTone } from '../tw_classes.js';
 import { buildTypologyEmblemSVG } from '../render_viz.js';
 import {
@@ -92,10 +92,11 @@ export function openBeliefModal(
           ${convertOptions.map((r) => `<option value="${esc(r.id)}">${esc(ru ? r.ru : r.en)}</option>`).join('')}
         </select>
       </label>
-      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline)}">
-        <button class="${btnClass({ card: true })}" data-close="dlg-belief" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-belief-convert" class="${btnClass({ variant: 'primary', card: true })}" type="button">${esc(ru ? 'Принять веру' : 'Convert')}</button>
-      </div>
+      ${modalFooter(
+        `<button class="${btnClass({ card: true })}" data-close="dlg-belief" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`,
+        `<button id="btn-belief-convert" class="${btnClass({ variant: 'primary', card: true })}" type="button">${esc(ru ? 'Принять веру' : 'Convert')}</button>`,
+        { divider: false },
+      )}
     </div>`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -163,10 +164,10 @@ export function openAspirationReflectionModal(
           </div>`;
       }).join('')}
     </div>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-aspiration-reflection" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-bt-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>
-    </div>`;
+    ${modalFooter(
+      `<button class="${btnClass()}" data-close="dlg-aspiration-reflection" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`,
+      `<button id="btn-bt-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>`,
+    )}`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const btBtn = body.querySelector<HTMLButtonElement>('#btn-bt-submit');
@@ -263,11 +264,10 @@ export function renderProfileIdentityView(
 
   wrap.innerHTML = `
     <div class="${TW.cardGrid2}">
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('prof.identity'))}</strong>
-          ${canEditIdentity ? `<button class="${btnClass({ card: true })}" data-prof-open="transition_step" type="button">${esc(t('prof.edit_identity'))}</button>` : ''}
-        </div>
+      ${card({
+        title: esc(t('prof.identity')),
+        actionsHtml: canEditIdentity ? `<button class="${btnClass({ card: true })}" data-prof-open="transition_step" type="button">${esc(t('prof.edit_identity'))}</button>` : '',
+        bodyHtml: `
         <div class="${TW.kvGrid2}">
           <div class="${TW.kvBlock}"><span class="${TW.kpiLbl}">${esc(t('prof.bio_sex'))}</span><span class="${TW.bold}">${esc(resolveText(m.bio_sex_label || humanizeEnum(m.bio_sex_id), '—'))}</span></div>
           <div class="${TW.kvBlock}"><span class="${TW.kpiLbl}">${esc(t('prof.gender'))}</span><span class="${TW.bold}">${esc(resolveText(m.gender_label || humanizeEnum(m.gender_id), '—'))}</span></div>
@@ -287,7 +287,7 @@ export function renderProfileIdentityView(
             .join(' ');
           return `<div class="${cx(legalLead, legalUtils)}">${esc(t('prof.legal'))}: ${esc(resolveText(law.summary_chip, ''))}</div>`;
         })()}
-        <div class="${cx(TW.kvRow, TW.dividerTop)}"><span class="${TW.muted}">${esc(t('prof.heritage'))}</span><span>${esc(resolveText(m.heritage_inline || m.nationality, '—'))}</span></div>
+        ${kvRow({ label: t('prof.heritage'), value: resolveText(m.heritage_inline || m.nationality, '—'), labelMuted: true, className: TW.dividerTop })}
         <div class="${TW.kvRow}" id="profile-belief-row">
           <span class="${TW.muted}">${esc(t('prof.belief'))}</span>
           <span class="${TW.bold}">${esc(resolveText(m.belief_summary || m.religion_label, '—'))}</span>
@@ -295,46 +295,47 @@ export function renderProfileIdentityView(
         ${beliefBtnHTML ? `<div class="${TW.actionRow}">${beliefBtnHTML}</div>` : ''}
         ${m.church_tax_notice ? `
           <div class="${TW.kvRow}"><span class="${cx(TW.warn, TW.smallNote)}">${esc(resolveText(m.church_tax_notice, ''))}</span>
-          ${m.can_church_tax_opt_out && age >= 16 ? `<button class="${btnClass({ card: true })}" data-prof-act="opt_out_church_tax" type="button">${esc(t('prof.opt_out_church'))}</button>` : ''}</div>` : ''}
-      </div>
+          ${m.can_church_tax_opt_out && age >= 16 ? `<button class="${btnClass({ card: true })}" data-prof-act="opt_out_church_tax" type="button">${esc(t('prof.opt_out_church'))}</button>` : ''}</div>` : ''}`,
+      })}
 
-      <div class="card">
+      ${card({
+        bodyHtml: `
         <div class="${TW.sectionTitle}">${esc(t('prof.innate'))}</div>
         ${statBar(t('prof.intellect'), innate.intellect, innate.edu_soft_cap, ru ? 'Ускоряет обучение, поступление в вуз и сложные профессии.' : 'Governs study speed, university admissions, and analytical career ceiling.')}
         ${statBar(t('prof.physique'), innate.physique, 0, ru ? 'Поддерживает здоровье, выносливость и спортивные успехи.' : 'Supports vitality, physical endurance, and athletic performance.')}
         ${statBar(t('prof.charisma'), innate.charisma, innate.social_soft_cap, ru ? 'Улучшает переговоры, социальные связи и политический успех.' : 'Boosts interviews, salary negotiations, relationships, and leadership.')}
         ${statBar(t('prof.willpower'), innate.willpower, 0, ru ? 'Повышает устойчивость к стрессу, привычкам и выгоранию.' : 'Strengthens stress buffer, habit recovery, and vow discipline.')}
         ${statBar(t('prof.luck'), innate.luck, 0, ru ? 'Влияет на редкие удачные события и неожиданные шансы.' : 'Subtly improves serendipitous opportunities and rare windfalls.')}
-        ${congenital.length ? `<div class="${cx(TW.chipRow, TW.dividerTop)}">${congenital.map((c) => `<span class="${pillClass()}">${esc(resolveText(c, ''))}</span>`).join('')}</div>` : ''}
-      </div>
+        ${congenital.length ? `<div class="${cx(TW.chipRow, TW.dividerTop)}">${congenital.map((c) => `<span class="${pillClass()}">${esc(resolveText(c, ''))}</span>`).join('')}</div>` : ''}`,
+      })}
 
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('prof.passports'))}</strong>
+      ${card({
+        title: esc(t('prof.passports')),
+        actionsHtml: `
           <div class="${TW.actionRow}">
             ${regBirthBtnHTML}
             ${age >= 6 ? `<button class="${btnClass({ card: true })}" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>` : ''}
-          </div>
-        </div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(t('prof.passports_lbl'))}</span><span class="${TW.bold}">${esc(passports.map((p) => localizeCountryISO(String(p), String(p), state.lang)).join(', ') || resolveText(m.nationality, '—'))}</span></div>
-        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(t('prof.tax_residency'))}</span><span>${esc(m.tax_residency_iso3 ? localizeCountryISO(String(m.tax_residency_iso3), String(m.tax_residency_iso3), state.lang) : resolveText(m.residence_country, '—'))}${m.tax_regime_text ? ` · ${esc(resolveText(m.tax_regime_text, ''))}` : ''}</span></div>
+          </div>`,
+        bodyHtml: `
+        ${kvRow({ label: t('prof.passports_lbl'), value: passports.map((p) => localizeCountryISO(String(p), String(p), state.lang)).join(', ') || resolveText(m.nationality, '—'), labelMuted: true, bold: true })}
+        ${kvRow({ label: t('prof.tax_residency'), value: `${m.tax_residency_iso3 ? localizeCountryISO(String(m.tax_residency_iso3), String(m.tax_residency_iso3), state.lang) : resolveText(m.residence_country, '—')}${m.tax_regime_text ? ` · ${resolveText(m.tax_regime_text, '')}` : ''}`, labelMuted: true })}
         <div class="${cx(TW.chipRow, TW.dividerTop)}">
           ${langs.map((lg) => `<span class="${pillClass({ tone: lg.is_native ? 'pos' : lg.is_active ? 'accent' : '' })}">${esc(resolveText(lg.name, ''))}${lg.cefr ? `&nbsp;<strong>${esc(lg.cefr)}</strong>` : ''}</span>`).join('') || `<span class="${TW.muted}">—</span>`}
-        </div>
-      </div>
+        </div>`,
+      })}
 
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('prof.traits'))}</strong>
-          ${age >= 18 ? `<button class="${btnClass({ variant: 'ghost', card: true })}" data-jump-lifestyle="1" type="button">${esc(ru ? 'Изменить уклад' : 'Edit Lifestyle')}</button>` : ''}
-        </div>
-        <div class="${TW.kvRow}">
-          <span class="${TW.muted}">${esc(t('prof.lifestyle_lbl'))}</span>
-          <span class="${TW.footerBtnGroup}">
+      ${card({
+        title: esc(t('prof.traits')),
+        actionsHtml: age >= 18 ? `<button class="${btnClass({ variant: 'ghost', card: true })}" data-jump-lifestyle="1" type="button">${esc(ru ? 'Изменить уклад' : 'Edit Lifestyle')}</button>` : '',
+        bodyHtml: `
+        ${kvRow({
+          label: t('prof.lifestyle_lbl'),
+          labelMuted: true,
+          valueHtml: `<span class="${TW.footerBtnGroup}">
             <span class="${TW.bold}">${esc(resolveText(m.lifestyle_label || humanizeEnum(m.lifestyle_tier), '—'))}</span>
             ${age >= 18 ? `<button class="${TW.linkBtn}" data-jump-lifestyle="1" type="button">${esc(ru ? 'Сменить' : 'Change')}</button>` : ''}
-          </span>
-        </div>
+          </span>`,
+        })}
         <div class="${TW.chipRow}">
           ${[...traits, ...earned].map((tr) => {
             const trTxt = resolveText(tr, '');
@@ -349,21 +350,25 @@ export function renderProfileIdentityView(
             const hbTier = hbObj && hbObj.tier ? resolveText(hbObj.tier, '') : '';
             const hbSkill = hbObj && hbObj.skill !== undefined ? Math.round(Number(hbObj.skill || 0)) : null;
             const metaTxt = [hbTier, hbSkill !== null ? `${hbSkill}` : ''].filter(Boolean).join(' · ');
-            return `<div class="${TW.kvRow}"><span class="${TW.kvLblWithTip}"><span>${esc(hbLbl)}</span>${hobbyTipHtml(hb, ru)}</span><span class="${TW.muted}">${esc(metaTxt || (ru ? 'Активно' : 'Active'))}</span></div>`;
+            return kvRow({
+              labelHtml: `<span class="${TW.kvLblWithTip}"><span>${esc(hbLbl)}</span>${hobbyTipHtml(hb, ru)}</span>`,
+              value: metaTxt || (ru ? 'Активно' : 'Active'),
+              tone: 'muted',
+            });
           }).join('') || `<div class="${cx(TW.muted, TW.smallNote)}">${esc(t('prof.no_hobbies'))}</div>`}
-        </div>
-      </div>
+        </div>`,
+      })}
     </div>
 
-    ${typ ? `
-      <div class="card" id="typology-compass-card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(ru ? 'Поведенческая типология и эмблема' : 'Behavioral Typology & Botanical Emblem')}</strong>
+    ${typ ? card({
+      id: 'typology-compass-card',
+      title: esc(ru ? 'Поведенческая типология и эмблема' : 'Behavioral Typology & Botanical Emblem'),
+      badgeHtml: `
           <span class="${TW.footerBtnGroup}">
             <span class="${pillClass({ tone: 'accent', extra: TW.typoCodeBadge })}" title="${esc(typExplain)}">${esc(resolveText(typ.archetype_code, ''))} · ${esc(resolveText(typ.archetype_name, ''))}</span>
             ${infoPopover({ label: resolveText(typ.archetype_name || typ.archetype_code, ''), what: typExplain || resolveText(typ.archetype_desc, '') })}
-          </span>
-        </div>
+          </span>`,
+      bodyHtml: `
         ${typExplain ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(typExplain)}</div>` : ''}
         <div class="${TW.typologyLayout}">
           <div class="${TW.emblemBox}">
@@ -394,30 +399,26 @@ export function renderProfileIdentityView(
           <div class="${cx(TW.kvRow, TW.dividerTop)}" id="bt-reflection-details">
             <span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» · 10 пар' : '"The Life I Wish For" Pairwise Reflection · 10 Pairs')}</span>
             <button id="btn-open-bt-reflection" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Пройти / обновить рефлексию' : 'Take / Update Reflection')}</button>
-          </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}" id="bt-reflection-locked">${icon('lock', TW.icoXs)} ${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» открывается с 13 лет.' : '"The Life I Wish For" aspiration reflection unlocks at age 13.')}</div>`) : ''}
-      </div>` : ''}
+          </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}" id="bt-reflection-locked">${icon('lock', TW.icoXs)} ${esc(ru ? 'Парная рефлексия «Жизнь, которой я хочу» открывается с 13 лет.' : '"The Life I Wish For" aspiration reflection unlocks at age 13.')}</div>`) : ''}`,
+    }) : ''}
 
-    ${age >= 6 && age < 18 ? `
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('prof.child_act'))}</strong>
-          <span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(m.childhood_activity_label, ru ? 'Не выбрано' : 'None'))}</span>
-        </div>
+    ${age >= 6 && age < 18 ? card({
+      title: esc(t('prof.child_act')),
+      badgeHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(m.childhood_activity_label, ru ? 'Не выбрано' : 'None'))}</span>`,
+      bodyHtml: `
         <div class="${TW.actionRow}">
           ${childActs.map((a) => `<button class="${btnClass({ activeToggle: m.childhood_activity_id === a })}" data-child-act="${a}" type="button">${esc(humanizeEnum(a))}</button>`).join('')}
-        </div>
-      </div>` : ''}
+        </div>`,
+    }) : ''}
 
-    ${(m.retired || age >= 65) ? `
-      <div class="card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(t('prof.ret_pursuit'))}</strong>
-          <span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(m.retirement_pursuit_label, ru ? 'Не выбрано' : 'None'))}</span>
-        </div>
+    ${(m.retired || age >= 65) ? card({
+      title: esc(t('prof.ret_pursuit')),
+      badgeHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(m.retirement_pursuit_label, ru ? 'Не выбрано' : 'None'))}</span>`,
+      bodyHtml: `
         <div class="${TW.actionRow}">
           ${retPursuits.map((p) => `<button class="${btnClass({ activeToggle: m.retirement_pursuit_id === p })}" data-ret-pursuit="${p}" type="button">${esc(humanizeEnum(p))}</button>`).join('')}
-        </div>
-      </div>` : ''}`;
+        </div>`,
+    }) : ''}`;
 
   wrap.querySelectorAll<HTMLElement>('[data-prof-open]').forEach((btn) => {
     btn.addEventListener('click', () => {

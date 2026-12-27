@@ -232,23 +232,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			remaining = append(remaining, pc.PendingStoryletChains[dueIdx+1:]...)
 			pc.PendingStoryletChains = remaining
 			if dueSt.Critical {
-				choices := make([]kernel.InterruptChoice, 0, len(dueSt.Choices))
-				for _, opt := range dueSt.Choices {
-					choices = append(choices, kernel.InterruptChoice{
-						ID:    opt.ID,
-						Label: kernel.NewTextRef(opt.LabelKey, nil),
-					})
-				}
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d_%d", dueSt.ID, ws.Clock.Tick, ws.NextEventSeq()),
-					StoryletID: dueSt.ID,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhaseEvents),
-					EventSeq:   ws.NextEventSeq(),
-					Title:      kernel.NewTextRef(dueSt.TitleKey, nil),
-					Body:       kernel.NewTextRef(dueSt.BodyKey, nil),
-					Choices:    choices,
-				})
+				enqueueStoryletDefInterrupt(ws, dueSt)
 			} else if len(dueSt.Choices) > 0 {
 				applyAmbientChoice(ctx, actor, &pc, dueSt.Choices[0], s.byID)
 				ctx.RecordChronicle(dueSt.Category, kernel.NewTextRef(dueSt.BodyKey, nil), nil)
@@ -1565,24 +1549,28 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, pc
 				})
 				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *pc)
 			} else if nextSt.Critical {
-				choices := make([]kernel.InterruptChoice, 0, len(nextSt.Choices))
-				for _, opt := range nextSt.Choices {
-					choices = append(choices, kernel.InterruptChoice{
-						ID:    opt.ID,
-						Label: kernel.NewTextRef(opt.LabelKey, nil),
-					})
-				}
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d_%d", nextSt.ID, ws.Clock.Tick, ws.NextEventSeq()),
-					StoryletID: nextSt.ID,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhaseEvents),
-					EventSeq:   ws.NextEventSeq(),
-					Title:      kernel.NewTextRef(nextSt.TitleKey, nil),
-					Body:       kernel.NewTextRef(nextSt.BodyKey, nil),
-					Choices:    choices,
-				})
+				enqueueStoryletDefInterrupt(ws, nextSt)
 			}
 		}
 	}
+}
+
+func enqueueStoryletDefInterrupt(ws *kernel.WorldState, st modern.StoryletDef) {
+	choices := make([]kernel.InterruptChoice, 0, len(st.Choices))
+	for _, opt := range st.Choices {
+		choices = append(choices, kernel.InterruptChoice{
+			ID:    opt.ID,
+			Label: kernel.NewTextRef(opt.LabelKey, nil),
+		})
+	}
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", st.ID, ws.Clock.Tick, ws.NextEventSeq()),
+		StoryletID: st.ID,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhaseEvents),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef(st.TitleKey, nil),
+		Body:       kernel.NewTextRef(st.BodyKey, nil),
+		Choices:    choices,
+	})
 }

@@ -67,7 +67,7 @@ func (m *Model) handleParentingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ParentingExtraCursor = (m.ParentingExtraCursor + 1) % len(tuiChildExtras)
 	case "s":
 		if len(ov.Children) > 0 {
-			ch := ov.Children[clampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
+			ch := ov.Children[kit.ClampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
 			nextPlan := "tutored"
 			switch ch.SchoolPlan {
 			case "tutored":
@@ -80,7 +80,7 @@ func (m *Model) handleParentingModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "f":
 		if len(ov.Children) > 0 {
-			ch := ov.Children[clampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
+			ch := ov.Children[kit.ClampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
 			idx := slices.Index(tuiChildFocuses, ch.Focus)
 			nextFocus := tuiChildFocuses[(idx+1)%len(tuiChildFocuses)]
 			raw, _ := sim.MarshalPayload(sim.SetChildFocusPayload{ChildID: ch.ChildID, Focus: nextFocus})
@@ -88,16 +88,16 @@ func (m *Model) handleParentingModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "x":
 		if len(ov.Children) > 0 {
-			ch := ov.Children[clampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
-			exID := tuiChildExtras[clampInt(m.ParentingExtraCursor, 0, len(tuiChildExtras)-1)]
+			ch := ov.Children[kit.ClampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
+			exID := tuiChildExtras[kit.ClampInt(m.ParentingExtraCursor, 0, len(tuiChildExtras)-1)]
 			enroll := !slices.Contains(ch.Extracurriculars, exID)
 			raw, _ := sim.MarshalPayload(sim.ToggleChildExtraPayload{ChildID: ch.ChildID, ExtraID: exID, Enroll: enroll})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleChildExtra, Payload: raw})
 		}
 	case "m", "enter":
 		if len(ov.Children) > 0 {
-			ch := ov.Children[clampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
-			kind := tuiChildMentors[clampInt(m.ParentingMentorIdx, 0, len(tuiChildMentors)-1)]
+			ch := ov.Children[kit.ClampInt(m.ParentingCursor, 0, len(ov.Children)-1)]
+			kind := tuiChildMentors[kit.ClampInt(m.ParentingMentorIdx, 0, len(tuiChildMentors)-1)]
 			raw, _ := sim.MarshalPayload(sim.MentorChildPayload{ChildID: ch.ChildID, Kind: kind})
 			m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMentorChild, Payload: raw})
 		}
@@ -121,26 +121,24 @@ func (m *Model) RenderParentingModal(width, height int) string {
 		ov = m.client().QueryParentingOverview(m.Lang)
 	}
 
-	title := pickLang(ru, "Active Parenting & Children Hub", "Воспитание и развитие детей")
+	title := kit.PickLang(ru, "Active Parenting & Children Hub", "Воспитание и развитие детей")
 	hdr := joinLeftRightOpt(
 		m.Theme.PanelTitle.Render(title),
-		m.Theme.Muted.Render(pickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
+		m.Theme.Muted.Render(kit.PickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
 		innerW,
 		m.Theme.ASCII,
 	)
 
 	var lines []string
 	if len(ov.Children) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+		lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 			"No living minor children (<18) to manage right now.",
-			"Сейчас нет несовершеннолетних детей (<18) под вашей опекой.",
-		)))
+			"Сейчас нет несовершеннолетних детей (<18) под вашей опекой.")))
 	} else {
-		m.ParentingCursor = clampInt(m.ParentingCursor, 0, len(ov.Children)-1)
-		lines = append(lines, m.Theme.SectionHeader.Render(pickLang(ru,
+		m.ParentingCursor = kit.ClampInt(m.ParentingCursor, 0, len(ov.Children)-1)
+		lines = append(lines, m.Theme.SectionHeader.Render(kit.PickLang(ru,
 			fmt.Sprintf("Minor Children (%d) · Childcare: %s", len(ov.Children), ov.ChildCareTierText),
-			fmt.Sprintf("Дети до 18 (%d) · Присмотр: %s", len(ov.Children), ov.ChildCareTierText),
-		)))
+			fmt.Sprintf("Дети до 18 (%d) · Присмотр: %s", len(ov.Children), ov.ChildCareTierText))))
 		for i, ch := range ov.Children {
 			prefix := "  "
 			st := m.Theme.Value
@@ -150,7 +148,7 @@ func (m *Model) RenderParentingModal(width, height int) string {
 			}
 			row := fmt.Sprintf("%s%s (%d) · %s · %s · %s %.0f%%",
 				prefix, ch.Name, ch.AgeYears, ch.SchoolPlanText, ch.FocusText,
-				pickLang(ru, "Inv", "Уч."), ch.ParentInvolvement)
+				kit.PickLang(ru, "Inv", "Уч."), ch.ParentInvolvement)
 			lines = append(lines, ClampLine(st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)), innerW-2))
 		}
 		lines = append(lines, "", rule)
@@ -158,65 +156,54 @@ func (m *Model) RenderParentingModal(width, height int) string {
 		sel := ov.Children[m.ParentingCursor]
 		lines = append(lines, m.Theme.PanelTitle.Render(TruncateTail(
 			fmt.Sprintf("%s (%d %s) · %s %.0f/100",
-				sel.Name, sel.AgeYears, pickLang(ru, "y", "л."),
-				pickLang(ru, "Trust", "Доверие"), sel.RelationshipTrust),
+				sel.Name, sel.AgeYears, kit.PickLang(ru, "y", "л."),
+				kit.PickLang(ru, "Trust", "Доверие"), sel.RelationshipTrust),
 			innerW-2, m.Theme.ASCII,
 		)))
 		lines = append(lines, m.Theme.Value.Render(TruncateTail(
 			fmt.Sprintf("%s: %s   |   %s: %s",
-				pickLang(ru, "School", "Школа"), sel.SchoolPlanText,
-				pickLang(ru, "Focus", "Уклон"), sel.FocusText),
+				kit.PickLang(ru, "School", "Школа"), sel.SchoolPlanText,
+				kit.PickLang(ru, "Focus", "Уклон"), sel.FocusText),
 			innerW-2, m.Theme.ASCII,
 		)))
 		if sel.SecondaryTrackText != "" {
-			lines = append(lines, m.Theme.Muted.Render(pickLang(ru, "Secondary Track: ", "Школьный профиль: ")+sel.SecondaryTrackText))
+			lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru, "Secondary Track: ", "Школьный профиль: ")+sel.SecondaryTrackText))
 		}
-		exList := pickLang(ru, "None", "Нет")
+		exList := kit.PickLang(ru, "None", "Нет")
 		if len(sel.ExtraTexts) > 0 {
 			exList = strings.Join(sel.ExtraTexts, ", ")
 		}
 		lines = append(lines, m.Theme.Value.Render(TruncateTail(
-			fmt.Sprintf("%s (%d/2): %s", pickLang(ru, "Activities", "Кружки"), len(sel.Extracurriculars), exList),
+			fmt.Sprintf("%s (%d/2): %s", kit.PickLang(ru, "Activities", "Кружки"), len(sel.Extracurriculars), exList),
 			innerW-2, m.Theme.ASCII,
 		)))
 		if len(sel.ObservedAptitudes) > 0 {
 			lines = append(lines, m.Theme.Positive.Render(TruncateTail(
-				pickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(sel.ObservedAptitudes, " · "),
+				kit.PickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(sel.ObservedAptitudes, " · "),
 				innerW-2, m.Theme.ASCII,
 			)))
 		}
-		exID := tuiChildExtras[clampInt(m.ParentingExtraCursor, 0, len(tuiChildExtras)-1)]
+		exID := tuiChildExtras[kit.ClampInt(m.ParentingExtraCursor, 0, len(tuiChildExtras)-1)]
 		exLabel := m.renderCatalogStr("modern.child_extra."+exID, nil)
-		mentorID := tuiChildMentors[clampInt(m.ParentingMentorIdx, 0, len(tuiChildMentors)-1)]
+		mentorID := tuiChildMentors[kit.ClampInt(m.ParentingMentorIdx, 0, len(tuiChildMentors)-1)]
 		mentorLabel := m.renderCatalogStr("modern.child_mentor."+mentorID, nil)
 		cdNote := ""
 		if sel.MentorCooldownLeft > 0 {
-			cdNote = fmt.Sprintf(pickLang(ru, " (cooldown %dm)", " (пауза %d мес.)"), sel.MentorCooldownLeft)
+			cdNote = fmt.Sprintf(kit.PickLang(ru, " (cooldown %dm)", " (пауза %d мес.)"), sel.MentorCooldownLeft)
 		}
 		lines = append(lines, "",
-			m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%s %s %s", pickLang(ru, "Selected Club [/]:", "Выбранный кружок [/]:"), exLabel, pickLang(ru, "([X] Toggle)", "([X] Вкл/Выкл)")), innerW-2, m.Theme.ASCII)),
-			m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%s < %s >%s ([M] Run)", pickLang(ru, "Mentor Mode:", "Наставничество:"), mentorLabel, cdNote), innerW-2, m.Theme.ASCII)),
+			m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%s %s %s", kit.PickLang(ru, "Selected Club [/]:", "Выбранный кружок [/]:"), exLabel, kit.PickLang(ru, "([X] Toggle)", "([X] Вкл/Выкл)")), innerW-2, m.Theme.ASCII)),
+			m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%s < %s >%s ([M] Run)", kit.PickLang(ru, "Mentor Mode:", "Наставничество:"), mentorLabel, cdNote), innerW-2, m.Theme.ASCII)),
 		)
 	}
 
-	bodyH := maxInt(fm.MaxBodyH-4, 6)
-	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "parenting_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    lines,
-		Offset:   m.PaneScroll["parenting_body"],
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("parenting_body", actOff)
-
-	footer := m.Theme.Muted.Render(TruncateTail(pickLang(ru,
+	bodyH := max(fm.MaxBodyH-4, 6)
+	outLines := []string{hdr, rule}
+	pane := m.renderModalScrollBody("parenting_body", innerW, bodyH, -1, nil, lines, nil, &outLines)
+	footer := m.Theme.Muted.Render(TruncateTail(kit.PickLang(ru,
 		"[↑/↓] Child · [S] School · [F] Focus · [[/]]/[X] Clubs · [←/→]/[M] Mentor · [T] Trust",
 		"[↑/↓] Ребёнок · [S] Школа · [F] Уклон · [[/]]/[X] Кружки · [←/→]/[M] Наставник · [T] Траст",
 	), innerW, m.Theme.ASCII))
-
-	content := strings.Join([]string{hdr, rule, bodyRendered, rule, footer}, "\n")
-	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, width, height, false, m.Theme)
-	m.registerPaneRect("parenting_body", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+bodyH-1, height-1), maxOff)
-	return m.Theme.ClampFrame(placed, width, height)
+	outLines = append(outLines, rule, footer)
+	return m.placeModalFrame(outLines, fm, width, height, false, nil, pane)
 }

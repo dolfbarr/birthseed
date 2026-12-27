@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-27
+
+### Changed
+- **Cross-Stack Code & Component Deduplication Audit (Go Backend + TUI `internal/tui` + Desktop WebUI & Electron):**
+  - **Go Backend (`Wave 4.7-A`, `86 files`, `+2,041 / -3,029`, `-988 net LOC`):** Deduplicated shared query, command, domain, server, storage, and tool helpers across `internal/sim`, `internal/systems/*`, `internal/domain/modern`, `internal/server`, `internal/storage`, `internal/statsdb`, and `tools/*` while preserving strict `depguard` DAG isolation, `0` unreachable Go functions (native + `js/wasm`), and **46/46 Go packages passing `>= 90.0%`** (**94.5%** total statement coverage).
+  - **TUI (`Wave 4.7-B`, `76 files`, `+4,581 / -6,556`, `-1,975 net LOC`):** Consolidated duplicated modal shells, hitboxes, scroll/cursor wheel handlers, and offer preview builders onto reusable `internal/tui/modal_helpers.go`, `internal/tui/modal_stack.go`, and `internal/tui/kit` primitives while preserving **12/12 `TestTUIGoldenFrames`**, `internal/tui` **95.0%**, and `internal/tui/kit` **98.0%** statement coverage.
+  - **Desktop WebUI & Electron (`Wave 4.7-C`, `40 authored TS/Story files`, `+1,703 / -1,471`):** Consolidated repeated panel markup and DOM/action helpers onto canonical `ui_kit.ts` primitives (`kpiStrip`, `kvRow`, `dataTable`, `modalFooter`, `kpi(labelTipHtml)`, `lookupAvailability`), `format.ts` helpers (`inputVal`, `checkboxChecked`, `dialogEl`), `actions/{hydration,commands}.ts`, `render_viz.ts`, and Electron `writeRestrictedFile`, maintaining **135/135 (`100.0%`)** Storybook coverage (`59` stories / `34` suites), **54/54** Storybook visual regression snapshots vs untouched `v3.2.2` golden baselines, **59×2 `@axe-core/playwright` WCAG 2.1 AA** (`light` + `obsidian`, `0` violations), and **94.05% WebUI / 96.58% Electron (`94.28%` combined)** V8 line coverage.
+- **Tightened CI Duplication Gates (`.golangci.yml`, `.jscpd.json`):**
+  - Tightened `.golangci.yml` `linters.settings.dupl.threshold` from `150 -> 120` (**0 issues** across `./...`).
+  - Tightened `.jscpd.json` from `minLines: 15, minTokens: 100, threshold: 1.0` -> **`minLines: 8, minTokens: 60, threshold: 0.5`** (**0 clones / 0.00%** across `100` files / `36,540` lines / `311,284` tokens).
+
+### Fixed
+- **CI Parallel Registry Hydration Race (`internal/statsdb/v450_mutation_kill_test.go`):** Removed `t.Parallel()` from `TestV450MutationKillsStatsdbBoundaries` and saved/restored package-level `heritageRegistry` and `namesRegistry` snapshots via `t.Cleanup(...)` instead of resetting to `nil`, resolving intermittent parallel read/write races (`go test -race -count=5 -cover ./internal/statsdb` 5/5 PASS, `97.7%`).
+- **Async `#dlg-interrupt` Modal Overlap Over `#dlg-launch` (`internal/webui/src/panels/story.ts`, `webui-tests/unit/v470_ci_defect_fixes.test.mjs`):** Guarded `renderInterrupts` to suppress `#dlg-interrupt.showModal()` (and close any open interrupt modal) while `#dlg-launch` is open during async `resync`/WebSocket updates, with regression coverage (`189/189` WebUI unit tests, `5/5` property tests, `35/35` Electron tests PASS).
+
 ## [4.6.0] - 2026-12-27
 
 ### Changed
