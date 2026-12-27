@@ -1,8 +1,9 @@
-import { resolve } from 'node:path';
+import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MAX_PDF_HTML_BYTES = 8 * 1024 * 1024; // 8 MiB explicit safety cap
 export const MAX_INLINE_DATA_BYTES = 512 * 1024; // 512 KiB for inline SVG/font data URIs
+export const MAX_FILENAME_UTF8_BYTES = 255;
 
 export interface LocalUrlOptions {
   wsUrl?: string;
@@ -19,7 +20,7 @@ export interface IpcSenderEventLike {
 
 export type PdfPayloadValidation =
   | { ok: true; html: string; bytes: number }
-  | { ok: false; reason: 'too_large'; bytes: number; maxBytes: number };
+  | { ok: false; reason: 'empty' | 'too_large'; bytes: number; maxBytes: number };
 
 function parseExpectedOrigin(expectedOrigin: string): URL | null {
   if (!expectedOrigin || typeof expectedOrigin !== 'string') return null;
@@ -174,13 +175,56 @@ export function validatePdfHtmlPayload(
   rawHtml: unknown,
   maxBytes: number = MAX_PDF_HTML_BYTES,
 ): PdfPayloadValidation {
-  const html =
-    typeof rawHtml === 'string' && rawHtml.length > 0
-      ? rawHtml
-      : '<!doctype html><html><body></body></html>';
-  const bytes = Buffer.byteLength(html, 'utf8');
+  if (typeof rawHtml !== 'string' || rawHtml.trim().length === 0) {
+    return { ok: false, reason: 'empty', bytes: 0, maxBytes };
+  }
+  const bytes = Buffer.byteLength(rawHtml, 'utf8');
   if (bytes > maxBytes) {
     return { ok: false, reason: 'too_large', bytes, maxBytes };
   }
-  return { ok: true, html, bytes };
+  return { ok: true, html: rawHtml, bytes };
+}
+
+/**
+ * Sanitizes and clamps a download/export filename to at most `maxBytes` UTF-8 bytes
+ * by iterating Unicode code points (never splitting multi-byte UTF-8 runes), preserving
+ * the file extension whenever possible (QA-58).
+ */
+export function clampFilenameUtf8(
+  rawName: unknown,
+  fallback: string,
+  maxBytes: number = MAX_FILENAME_UTF8_BYTES,
+): string {
+  const safeFallback = basename(fallback || 'export.bin').replace(/[\0/\\]/g, '_') || 'export.bin';
+  const input = typeof rawName === 'string' ? rawName.replace(/\0/g, '').trim() : '';
+  // Normalize Windows & POSIX path separators before taking basename.
+  const stripped = basename(input.replace(/\\/g, '/')).trim();
+  const candidate = !stripped || stripped === '.' || stripped === '..' ? safeFallback : stripped;
+
+  if (Buffer.byteLength(candidate, 'utf8') <= maxBytes) {
+    return candidate;
+  }
+
+  let ext = extname(candidate);
+  let stem = ext ? candidate.slice(0, candidate.length - ext.length) : candidate;
+  if (Buffer.byteLength(ext, 'utf8') >= maxBytes) {
+    ext = '';
+    stem = candidate;
+  }
+  const budget = maxBytes - Buffer.byteLength(ext, 'utf8');
+  let out = '';
+  let used = 0;
+  for (const ch of stem) {
+    const chBytes = Buffer.byteLength(ch, 'utf8');
+    if (used + chBytes > budget) {
+      break;
+    }
+    out += ch;
+    used += chBytes;
+  }
+  const finalName = `${out}${ext}`.trim();
+  if (!finalName || finalName === '.' || finalName === '..') {
+    return safeFallback.slice(0, maxBytes);
+  }
+  return finalName;
 }

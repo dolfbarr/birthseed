@@ -20,7 +20,28 @@ const (
 	MaxHUDLabelCells     = 8
 	MaxFacultyShortCells = 16
 	MaxNatDegShortCells  = 18
+
+	// Numeric domain ceilings for untrusted/mod packs (QA-37).
+	maxSectorBasePriceUSD   kernel.Amount = 1_000_000_000_000     // $10B per share (minor units)
+	maxSectorMarketDepthUSD kernel.Amount = 1_000_000_000_000_000 // $10T (minor units)
+	maxMoneyDomainUSD       kernel.Amount = 1_000_000_000_000_000 // $10T (minor units)
+	maxCareerWageMult       float64       = 50.0
+	maxCareerBandwidthCost  int           = 100
+	maxCareerRung           int           = 20
+	maxCareerMinAge         int           = 120
+	maxCountryAnnualBirths  int64         = 1_000_000_000
+	maxCityPopulation       int64         = 500_000_000
 )
+
+func isFinite(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
+func checkFloatRange(errs *[]string, scope, field string, v, lo, hi float64) {
+	if !isFinite(v) || v < lo || v > hi {
+		*errs = append(*errs, fmt.Sprintf("%s %s (%v) must be finite and within [%v, %v]", scope, field, v, lo, hi))
+	}
+}
 
 // Check runs hardened static validation across gameplay defs, cross-references,
 // economic bounds, locale key/placeholder/plural parity, and terminal cell-width budgets.
@@ -72,8 +93,8 @@ func CheckDiagnostics(b *LoadedBundle, opts CheckOptions) []CheckDiagnostic {
 	}
 
 	for _, r := range b.ResourceList() {
-		if r.BaseFX <= 0 {
-			errs = append(errs, fmt.Sprintf("resource %q base_fx must be > 0, got %v", r.ID, r.BaseFX))
+		if !isFinite(r.BaseFX) || r.BaseFX <= 0 || r.BaseFX > 1e12 {
+			errs = append(errs, fmt.Sprintf("resource %q base_fx must be > 0 and finite (<= 1e12), got %v", r.ID, r.BaseFX))
 		}
 		if r.Symbol == "" {
 			errs = append(errs, fmt.Sprintf("resource %q missing symbol", r.ID))
@@ -314,29 +335,81 @@ func checkGeographyAndSectors(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	bounds := b.RulesetDef.EffectiveValidationBounds()
 	for _, c := range b.CountryList() {
+		scope := fmt.Sprintf("country %q", c.ID)
 		if _, ok := b.Resources[c.Currency]; !ok {
 			errs = append(errs, fmt.Sprintf("country %q references unknown currency %q", c.ID, c.Currency))
 		}
-		if c.IncomeGini < bounds.IncomeGiniMin || c.IncomeGini > bounds.IncomeGiniMax {
+		if !isFinite(c.IncomeGini) || c.IncomeGini < bounds.IncomeGiniMin || c.IncomeGini > bounds.IncomeGiniMax {
 			errs = append(errs, fmt.Sprintf("country %q income_gini %v out of [%.2f, %.2f]", c.ID, c.IncomeGini, bounds.IncomeGiniMin, bounds.IncomeGiniMax))
 		}
-		if c.WealthGini < bounds.WealthGiniMin || c.WealthGini > bounds.WealthGiniMax {
+		if !isFinite(c.WealthGini) || c.WealthGini < bounds.WealthGiniMin || c.WealthGini > bounds.WealthGiniMax {
 			errs = append(errs, fmt.Sprintf("country %q wealth_gini %v out of [%.2f, %.2f]", c.ID, c.WealthGini, bounds.WealthGiniMin, bounds.WealthGiniMax))
 		}
-		if c.AnnualBirths <= 0 {
-			errs = append(errs, fmt.Sprintf("country %q annual_births must be > 0", c.ID))
+		if c.AnnualBirths <= 0 || c.AnnualBirths > maxCountryAnnualBirths {
+			errs = append(errs, fmt.Sprintf("country %q annual_births (%d) must be within (0, %d]", c.ID, c.AnnualBirths, maxCountryAnnualBirths))
 		}
-		if c.LifeExpectancy < bounds.LifeExpectancyMin || c.LifeExpectancy > bounds.LifeExpectancyMax {
+		if !isFinite(c.LifeExpectancy) || c.LifeExpectancy < bounds.LifeExpectancyMin || c.LifeExpectancy > bounds.LifeExpectancyMax {
 			errs = append(errs, fmt.Sprintf("country %q life_expectancy %v out of [%.0f, %.0f]", c.ID, c.LifeExpectancy, bounds.LifeExpectancyMin, bounds.LifeExpectancyMax))
+		}
+		checkFloatRange(&errs, scope, "potential_gdp", c.PotentialGDP, -0.20, 0.30)
+		checkFloatRange(&errs, scope, "target_inflation", c.TargetInflation, -0.10, 1.00)
+		checkFloatRange(&errs, scope, "natural_unemp", c.NaturalUnemp, 0.0, 0.80)
+		checkFloatRange(&errs, scope, "neutral_rate", c.NeutralRate, -0.10, 1.00)
+		checkFloatRange(&errs, scope, "init_gdp", c.InitGDP, -0.50, 0.50)
+		checkFloatRange(&errs, scope, "init_inflation", c.InitInflation, -0.20, 5.00)
+		checkFloatRange(&errs, scope, "init_policy_rate", c.InitPolicyRate, -0.10, 5.00)
+		checkFloatRange(&errs, scope, "init_unemployment", c.InitUnemployment, 0.0, 0.90)
+		checkFloatRange(&errs, scope, "init_stability", c.InitStability, 0.0, 100.0)
+		checkFloatRange(&errs, scope, "income_tax_rate", c.IncomeTaxRate, 0.0, 0.95)
+		checkFloatRange(&errs, scope, "cap_gains_tax_rate", c.CapGainsTaxRate, 0.0, 0.95)
+		checkFloatRange(&errs, scope, "inheritance_tax_rate", c.InheritanceTaxRate, 0.0, 0.95)
+		if c.ExitTaxThreshold < 0 || c.ExitTaxThreshold > maxMoneyDomainUSD {
+			errs = append(errs, fmt.Sprintf("country %q exit_tax_threshold (%d) out of [0, %d]", c.ID, c.ExitTaxThreshold, maxMoneyDomainUSD))
+		}
+		if c.TZOffset < -12 || c.TZOffset > 14 {
+			errs = append(errs, fmt.Sprintf("country %q tz_offset (%d) out of [-12, 14]", c.ID, c.TZOffset))
+		}
+		checkFloatRange(&errs, scope, "primary_enroll_rate", c.PrimaryEnrollRate, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "secondary_enroll_rate", c.SecondaryEnrollRate, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "tertiary_enroll_rate", c.TertiaryEnrollRate, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "child_labour_rate", c.ChildLabourRate, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "healthcare_oop_share", c.HealthcareOOPShare, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "tobacco_prev", c.TobaccoPrev, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "aud_prev", c.AUDPrev, 0.0, 1.0)
+		checkFloatRange(&errs, scope, "gdp_per_capita_usd", c.GDPPerCapitaUSD, 0.0, 10_000_000.0)
+		if !isFinite(c.WealthParetoAlpha) || (c.WealthParetoAlpha != 0 && (c.WealthParetoAlpha <= 1.0 || c.WealthParetoAlpha > 10.0)) {
+			errs = append(errs, fmt.Sprintf("country %q wealth_pareto_alpha (%v) must be 0 or finite within (1.0, 10.0]", c.ID, c.WealthParetoAlpha))
+		}
+		if !isFinite(c.IllnessRiskMult) || (c.IllnessRiskMult != 0 && (c.IllnessRiskMult <= 0.0 || c.IllnessRiskMult > 20.0)) {
+			errs = append(errs, fmt.Sprintf("country %q illness_risk_mult (%v) must be 0 or finite within (0, 20.0]", c.ID, c.IllnessRiskMult))
 		}
 		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "country", c.ID, c.NameKey)...)
 	}
 	for _, ci := range b.CityList() {
+		scope := fmt.Sprintf("city %q", ci.ID)
 		if _, ok := b.Countries[ci.CountryID]; !ok {
 			errs = append(errs, fmt.Sprintf("city %q references unknown country %q", ci.ID, ci.CountryID))
 		}
-		if ci.MedianFormalWage <= 0 || ci.CostOfLivingMult <= 0 {
-			errs = append(errs, fmt.Sprintf("city %q wage/col must be > 0", ci.ID))
+		if ci.Population < 0 || ci.Population > maxCityPopulation {
+			errs = append(errs, fmt.Sprintf("city %q population (%d) out of [0, %d]", ci.ID, ci.Population, maxCityPopulation))
+		}
+		if ci.MedianFormalWage <= 0 || ci.MedianFormalWage > maxMoneyDomainUSD || !isFinite(ci.CostOfLivingMult) || ci.CostOfLivingMult <= 0 || ci.CostOfLivingMult > 50.0 {
+			errs = append(errs, fmt.Sprintf("city %q wage/col out of domain (wage=%d, col=%v)", ci.ID, ci.MedianFormalWage, ci.CostOfLivingMult))
+		}
+		checkFloatRange(&errs, scope, "property_index", ci.PropertyIndex, 0.0, 100.0)
+		checkFloatRange(&errs, scope, "rent_index", ci.RentIndex, 0.0, 100.0)
+		if ci.MonthlyDepthUSD < 0 || ci.MonthlyDepthUSD > maxMoneyDomainUSD {
+			errs = append(errs, fmt.Sprintf("city %q monthly_depth_usd (%d) out of [0, %d]", ci.ID, ci.MonthlyDepthUSD, maxMoneyDomainUSD))
+		}
+		if len(ci.SectorBonuses) > 0 {
+			bonusKeys := make([]string, 0, len(ci.SectorBonuses))
+			for secID := range ci.SectorBonuses {
+				bonusKeys = append(bonusKeys, secID)
+			}
+			slices.Sort(bonusKeys)
+			for _, secID := range bonusKeys {
+				checkFloatRange(&errs, scope, "sector_bonuses["+secID+"]", ci.SectorBonuses[secID], -1.0, 5.0)
+			}
 		}
 		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "city", ci.ID, ci.NameKey)...)
 	}
@@ -347,23 +420,38 @@ func checkGeographyAndSectors(b *LoadedBundle, reqLangs []string) []string {
 		if _, ok := b.Countries[bi.To]; !ok {
 			errs = append(errs, fmt.Sprintf("bilateral to unknown country %q", bi.To))
 		}
+		checkFloatRange(&errs, fmt.Sprintf("bilateral %q->%q", bi.From, bi.To), "strength", bi.Strength, -1.0, 1.0)
 	}
 	for _, sec := range b.SectorList() {
-		if sec.BasePriceUSD <= 0 || sec.MarketDepthUSD <= 0 {
-			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
+		scope := fmt.Sprintf("sector %q", sec.ID)
+		if sec.BasePriceUSD <= 0 || sec.BasePriceUSD > maxSectorBasePriceUSD || sec.MarketDepthUSD <= 0 || sec.MarketDepthUSD > maxSectorMarketDepthUSD {
+			errs = append(errs, fmt.Sprintf("sector %q price/depth out of domain (price=%d, depth=%d)", sec.ID, sec.BasePriceUSD, sec.MarketDepthUSD))
 		}
+		checkFloatRange(&errs, scope, "dividend_yield", sec.DividendYield, 0.0, 0.50)
+		checkFloatRange(&errs, scope, "rate_sensitivity", sec.RateSensitivity, -10.0, 10.0)
+		checkFloatRange(&errs, scope, "inflation_passthrough", sec.InflationPassthrough, -2.0, 3.0)
+		checkFloatRange(&errs, scope, "beta", sec.Beta, -5.0, 5.0)
+		checkFloatRange(&errs, scope, "volatility", sec.Volatility, 0.0, 2.0)
 		if len(sec.IOInputs) > 0 {
 			colSum := 0.0
-			for inSec, w := range sec.IOInputs {
+			inKeys := make([]string, 0, len(sec.IOInputs))
+			for inSec := range sec.IOInputs {
+				inKeys = append(inKeys, inSec)
+			}
+			slices.Sort(inKeys)
+			for _, inSec := range inKeys {
+				w := sec.IOInputs[inSec]
 				if _, ok := b.Sectors[inSec]; !ok {
 					errs = append(errs, fmt.Sprintf("sector %q io_inputs references unknown sector %q", sec.ID, inSec))
 				}
-				if w < 0 || w >= 0.65 {
-					errs = append(errs, fmt.Sprintf("sector %q io_inputs[%q]=%.3f out of [0, 0.65)", sec.ID, inSec, w))
+				if !isFinite(w) || w < 0 || w >= 0.65 {
+					errs = append(errs, fmt.Sprintf("sector %q io_inputs[%q]=%v out of [0, 0.65)", sec.ID, inSec, w))
 				}
-				colSum += w
+				if isFinite(w) {
+					colSum += w
+				}
 			}
-			if colSum > 0.65 {
+			if !isFinite(colSum) || colSum > 0.65 {
 				errs = append(errs, fmt.Sprintf("sector %q Leontief IO column sum %.3f exceeds spectral radius ceiling 0.65", sec.ID, colSum))
 			}
 		}
@@ -502,8 +590,16 @@ func checkCareersAndStorylets(b *LoadedBundle, reqLangs []string) []string {
 				errs = append(errs, fmt.Sprintf("career %q references unknown sector %q", c.ID, c.SectorID))
 			}
 		}
-		if c.WageMult <= 0 || c.BandwidthCost <= 0 {
-			errs = append(errs, fmt.Sprintf("career %q wage_mult/bandwidth_cost must be > 0", c.ID))
+		if !isFinite(c.WageMult) || c.WageMult <= 0 || c.WageMult > maxCareerWageMult || c.BandwidthCost <= 0 || c.BandwidthCost > maxCareerBandwidthCost {
+			errs = append(errs, fmt.Sprintf("career %q wage_mult/bandwidth_cost out of domain (wage_mult=%v, bandwidth_cost=%d)", c.ID, c.WageMult, c.BandwidthCost))
+		}
+		checkFloatRange(&errs, fmt.Sprintf("career %q", c.ID), "min_education", c.MinEducation, 0.0, 100.0)
+		checkFloatRange(&errs, fmt.Sprintf("career %q", c.ID), "layoff_risk", c.LayoffRisk, 0.0, 1.0)
+		if c.MinAge < 0 || c.MinAge > maxCareerMinAge {
+			errs = append(errs, fmt.Sprintf("career %q min_age (%d) out of [0, %d]", c.ID, c.MinAge, maxCareerMinAge))
+		}
+		if c.Rung < 0 || c.Rung > maxCareerRung {
+			errs = append(errs, fmt.Sprintf("career %q rung (%d) out of [0, %d]", c.ID, c.Rung, maxCareerRung))
 		}
 		switch c.RemoteTier {
 		case modern.RemoteOnsite, modern.RemoteDomestic, modern.RemoteRegional, modern.RemoteGlobal:

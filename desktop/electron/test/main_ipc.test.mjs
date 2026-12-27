@@ -185,6 +185,9 @@ function loadMainWithMockElectron(tempDir) {
   };
 
   const defaultSession = mockSessionFactory();
+  const partitionCalls = [];
+  let lastSaveDialogOpts = null;
+  let saveDialogCalls = 0;
   const mockElectron = {
     app: {
       isPackaged: false,
@@ -211,6 +214,8 @@ function loadMainWithMockElectron(tempDir) {
     BrowserWindow: MockBrowserWindow,
     dialog: {
       showSaveDialog: async (_win, opts) => {
+        saveDialogCalls += 1;
+        lastSaveDialogOpts = opts;
         if (opts.filters?.[0]?.extensions?.includes('pdf')) {
           return pdfDialogResult;
         }
@@ -248,7 +253,10 @@ function loadMainWithMockElectron(tempDir) {
     },
     session: {
       defaultSession,
-      fromPartition: () => mockSessionFactory(),
+      fromPartition: (name, opts) => {
+        partitionCalls.push({ name, opts });
+        return mockSessionFactory();
+      },
     },
     shell: {
       openPath: async (p) => {
@@ -316,6 +324,9 @@ function loadMainWithMockElectron(tempDir) {
       themeListeners,
       lastPrintLoadedFile,
       lastPrintSessionPolicy,
+      partitionCalls,
+      saveDialogCalls,
+      lastSaveDialogOpts,
     }),
   };
 }
@@ -555,15 +566,45 @@ setInterval(() => {}, 1000);
       { saved: false },
     );
 
-    // Export PDF: valid <=8 MiB writes 0600 PDF, canceled returns false, >8 MiB returns payload_too_large & shows error box
+    // Export PDF: empty HTML rejected BEFORE Save dialog (QA-58)
+    const dialogsBeforeEmpty = env.getState().saveDialogCalls;
+    const emptyPdf = await env.ipcHandleHandlers.get('birthseed:export-pdf')(trustedEvt, {
+      defaultName: 'empty.pdf',
+      html: '   ',
+    });
+    assert.deepEqual(emptyPdf, { saved: false, error: 'empty_html' });
+    assert.equal(env.getState().saveDialogCalls, dialogsBeforeEmpty, 'empty HTML must not open Save dialog');
+
+    // Export PDF: valid <=8 MiB writes 0600 PDF, clamps >255-byte Cyrillic defaultName, reuses single print partition
     const savedPdf = await env.ipcHandleHandlers.get('birthseed:export-pdf')(trustedEvt, {
-      defaultName: 'life.pdf',
+      defaultName: `${'Альбом'.repeat(40)}.pdf`,
       html: '<!doctype html><html><body>Hi</body></html>',
     });
     assert.equal(savedPdf.saved, true);
     if (process.platform !== 'win32') {
       assert.equal(statSync(savedPdf.path).mode & 0o777, 0o600);
     }
+    const pdfDefaultBase = env.getState().lastSaveDialogOpts.defaultPath.split(/[\\/]/).pop();
+    assert.ok(Buffer.byteLength(pdfDefaultBase, 'utf8') <= 255, 'PDF default filename must be <= 255 UTF-8 bytes');
+    assert.ok(pdfDefaultBase.endsWith('.pdf'));
+
+    // Second PDF export reuses the exact same PDF print partition (no partition leak)
+    const savedPdf2 = await env.ipcHandleHandlers.get('birthseed:export-pdf')(trustedEvt, {
+      defaultName: 'life2.pdf',
+      html: '<!doctype html><html><body>Hi 2</body></html>',
+    });
+    assert.equal(savedPdf2.saved, true);
+    assert.equal(env.getState().partitionCalls.length, 1, 'PDF print session partition must be reused across exports');
+    assert.equal(env.getState().partitionCalls[0].name, 'birthseed-pdf-print');
+
+    // Write failure inside exportPDF is caught cleanly and returns { saved: false, error: 'export_failed' }
+    env.setPdfDialogResult({ canceled: false, filePath: join(tmp, 'nonexistent-dir', 'fail.pdf') });
+    const failedPdf = await env.ipcHandleHandlers.get('birthseed:export-pdf')(trustedEvt, {
+      defaultName: 'fail.pdf',
+      html: '<p>fail</p>',
+    });
+    assert.deepEqual(failedPdf, { saved: false, error: 'export_failed' });
+
     env.setPdfDialogResult({ canceled: true });
     assert.deepEqual(
       await env.ipcHandleHandlers.get('birthseed:export-pdf')(trustedEvt, { defaultName: 'life.pdf', html: '<p>x</p>' }),
@@ -613,11 +654,27 @@ setInterval(() => {}, 1000);
     win.emitWC('context-menu', {}, { isEditable: false, selectionText: 'hello', editFlags: {} });
     assert.equal(st.poppedMenus.length, 2);
 
-    // Renderer error & crash hooks
+    // Renderer error & crash hooks: auto-reload capped at MAX_RENDERER_CRASH_RELOADS (3), 4th crash shows dialog (QA-58)
     win.emitWC('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'http://127.0.0.1:45123/', true);
     assert.ok(env.errorBoxes.some((b) => /Interface Load Error/i.test(b.title)));
+    const crashesBefore = env.errorBoxes.filter((b) => /Display Process Interrupted/i.test(b.title)).length;
     win.emitWC('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
-    assert.equal(env.getState().loadedUrls.length, 2);
+    win.emitWC('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
+    win.emitWC('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
+    assert.equal(env.getState().loadedUrls.length, 4, 'initial load + 3 capped reloads');
+    assert.equal(
+      env.errorBoxes.filter((b) => /Display Process Interrupted/i.test(b.title)).length,
+      crashesBefore,
+      'first 3 crashes auto-reload without dialog',
+    );
+    // 4th crash must stop reloading and display fatal renderer error box instead of infinite loop
+    win.emitWC('render-process-gone', {}, { reason: 'oom', exitCode: 1 });
+    assert.equal(env.getState().loadedUrls.length, 4, '4th crash must not trigger infinite reload loop');
+    assert.equal(
+      env.errorBoxes.filter((b) => /Display Process Interrupted/i.test(b.title)).length,
+      crashesBefore + 1,
+      '4th crash must surface error dialog',
+    );
 
     // Close window persists window-state.json & activate recreates window
     await env.ipcHandleHandlers.get('birthseed:win-close')(trustedEvt);
@@ -765,6 +822,64 @@ test('boot smoke exit mode verifies #hud-identity, prints smoke JSON, and quits 
     else delete process.env.BIRTHSEED_SMOKE_EXIT_ON_READY;
     if (prevSmokeFile !== undefined) process.env.BIRTHSEED_SMOKE_RESULT_FILE = prevSmokeFile;
     else delete process.env.BIRTHSEED_SMOKE_RESULT_FILE;
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('resolveInitialSidecarLang forwards OS ru locale only on first boot without saved prefs, and boot_prepaint.js preserves server theme', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const tmp = mkdtempSync(join(tmpdir(), 'birthseed-locale-prepaint-'));
+  try {
+    const env = loadMainWithMockElectron(tmp);
+    const { resolveInitialSidecarLang } = env.mod;
+    const shellPrefs = join(tmp, 'shell-prefs.json');
+    const savesDir = join(tmp, 'saves');
+
+    // First boot on Russian OS -> forwards 'ru'
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'ru-RU'), 'ru');
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'ru'), 'ru');
+    // First boot on English/other OS -> undefined (sidecar default)
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'en-US'), undefined);
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'de-DE'), undefined);
+
+    // Once shell-prefs.json exists -> does not force --lang
+    writeFileSync(shellPrefs, JSON.stringify({ lang: 'en' }), 'utf8');
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'ru-RU'), undefined);
+    rmSync(shellPrefs);
+
+    // Once saves/prefs.json exists -> does not force --lang
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(savesDir, { recursive: true });
+    writeFileSync(join(savesDir, 'prefs.json'), JSON.stringify({ lang: 'en' }), 'utf8');
+    assert.equal(resolveInitialSidecarLang(shellPrefs, savesDir, 'ru-RU'), undefined);
+
+    // Verify boot_prepaint.js preserves server-injected data-theme when localStorage is empty (QA-58)
+    const prepaintSrc = readFileSync(
+      join(rootDir, '..', '..', 'internal', 'webui', 'assets', 'js', 'boot_prepaint.js'),
+      'utf8',
+    );
+    const attrs = { 'data-theme': 'warm-sepia' };
+    const ctx = {
+      URLSearchParams,
+      location: { search: '' },
+      localStorage: { getItem: () => null },
+      window: {
+        birthseedDesktop: {},
+        matchMedia: () => ({ matches: true }),
+      },
+      document: {
+        documentElement: {
+          getAttribute: (k) => attrs[k] ?? null,
+          setAttribute: (k, v) => {
+            attrs[k] = v;
+          },
+        },
+      },
+    };
+    runInNewContext(prepaintSrc, ctx);
+    assert.equal(attrs['data-theme'], 'warm-sepia', 'must preserve server-injected data-theme when localStorage is empty');
+    assert.equal(attrs['data-boot-menu'], '1');
+  } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 });

@@ -53,6 +53,7 @@ type Config struct {
 // Server hosts a deterministic Birthseed simulation over JSON-RPC 2.0 (Stdio, HTTP, WebSocket).
 type Server struct {
 	mu               sync.Mutex
+	closed           bool
 	cfg              Config
 	archive          *sim.TimelineArchive
 	engine           *sim.Engine
@@ -68,12 +69,15 @@ type Server struct {
 	nextID int64
 	subs   map[int64]chan wire.RPCNotification
 
-	idleMu     sync.Mutex
-	activeWS   int64
-	hadWS      bool
-	idleGrace  time.Duration
-	onIdleExit func()
-	idleTimer  *time.Timer
+	idleMu         sync.Mutex
+	activeWS       int64
+	hadWS          bool
+	idleGrace      time.Duration
+	onIdleExit     func()
+	idleTimer      *time.Timer
+	wsReadTimeout  time.Duration
+	wsWriteTimeout time.Duration
+	wsPingInterval time.Duration
 }
 
 // New initializes a headless Birthseed server, loading packs and attaching optional SQLite persistence.
@@ -166,15 +170,28 @@ func (s *Server) Engine() *sim.Engine {
 	return s.engine
 }
 
-// Close flushes a final keyframe and closes the persistent archive cleanly.
+// Close flushes a final keyframe, marks the server closed, and closes/nils the persistent archive cleanly (QA-41).
 func (s *Server) Close() error {
+	s.idleMu.Lock()
+	if s.idleTimer != nil {
+		s.idleTimer.Stop()
+		s.idleTimer = nil
+	}
+	s.idleMu.Unlock()
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closed {
+		return nil
+	}
+	s.closed = true
 	if s.archive == nil {
 		return nil
 	}
+	archive := s.archive
+	s.archive = nil
 	sess := &sim.TimelineSession{
-		Archive:          s.archive,
+		Archive:          archive,
 		ActiveTimelineID: s.activeTimelineID,
 		HeadSeq:          s.headSeq,
 	}
@@ -348,6 +365,13 @@ func (s *Server) Dispatch(ctx context.Context, req wire.RPCRequest) wire.RPCResp
 		id = json.RawMessage("null")
 	}
 	if req.Method == "replay.verify" {
+		s.mu.Lock()
+		if s.closed {
+			rpcErr := s.rpcErrorKey(wire.CodeInternalError, "modern.err.server.server_closed", nil)
+			s.mu.Unlock()
+			return wire.RPCResponse{JSONRPC: "2.0", ID: id, Error: rpcErr}
+		}
+		s.mu.Unlock()
 		res, rpcErr := s.handleReplayVerify(req.Params)
 		if rpcErr != nil {
 			return wire.RPCResponse{JSONRPC: "2.0", ID: id, Error: rpcErr}
@@ -355,6 +379,11 @@ func (s *Server) Dispatch(ctx context.Context, req wire.RPCRequest) wire.RPCResp
 		return wire.RPCResponse{JSONRPC: "2.0", ID: id, Result: res}
 	}
 	s.mu.Lock()
+	if s.closed {
+		rpcErr := s.rpcErrorKey(wire.CodeInternalError, "modern.err.server.server_closed", nil)
+		s.mu.Unlock()
+		return wire.RPCResponse{JSONRPC: "2.0", ID: id, Error: rpcErr}
+	}
 	var (
 		res    any
 		rpcErr *wire.RPCError
@@ -404,11 +433,12 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Code) == "" {
 			return nil, s.rpcErrorKey(wire.CodeInvalidParams, "modern.err.server.code_required", nil), nil
 		}
-		spec, err := sim.DecodeChallengeCode(req.Code)
-		if err != nil {
-			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
+		lang := s.effectiveLangLocked(req.Lang)
+		spec, rpcErr := s.decodeAndValidateChallengeLocked(req.Code, lang)
+		if rpcErr != nil {
+			return nil, rpcErr, nil
 		}
-		return s.engine.SummarizeChallenge(s.effectiveLangLocked(req.Lang), spec), nil, nil
+		return s.engine.SummarizeChallenge(lang, spec), nil, nil
 	case "challenge.start":
 		return s.handleChallengeStartLocked(ctx, params)
 	case "query.launch_catalog":
@@ -980,6 +1010,53 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 	return s.handleSimResyncLocked(ctx, nil)
 }
 
+func parseFlexibleSeed(raw json.RawMessage) (uint64, bool, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return 0, false, nil
+	}
+	if strings.HasPrefix(trimmed, `"`) {
+		var s string
+		if err := json.Unmarshal(raw, &s); err != nil {
+			return 0, false, err
+		}
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return 0, false, nil
+		}
+		v, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			return 0, false, err
+		}
+		return v, true, nil
+	}
+	var v uint64
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return 0, false, err
+	}
+	return v, true, nil
+}
+
+func (s *Server) decodeAndValidateChallengeLocked(code, lang string) (sim.ChallengeSpec, *wire.RPCError) {
+	spec, err := sim.DecodeChallengeCode(code)
+	if err != nil {
+		if errors.Is(err, sim.ErrChallengeCodeTooLong) {
+			return sim.ChallengeSpec{}, s.rpcErrorKeyLang(wire.CodeInvalidInput, "modern.err.server.challenge_code_too_long", lang, nil)
+		}
+		return sim.ChallengeSpec{}, s.rpcErrorKeyLang(wire.CodeInvalidInput, "modern.err.server.challenge_code_invalid", lang, nil)
+	}
+	if err := s.engine.ValidateChallengeSpec(spec); err != nil {
+		if errors.Is(err, sim.ErrChallengeUnknownScenario) {
+			return sim.ChallengeSpec{}, s.rpcErrorKeyLang(wire.CodeInvalidInput, "modern.err.server.challenge_unknown_scenario", lang, nil)
+		}
+		if errors.Is(err, sim.ErrChallengePackHashMismatch) {
+			return sim.ChallengeSpec{}, s.rpcErrorKeyLang(wire.CodePackHashMismatch, "modern.err.server.challenge_pack_hash_mismatch", lang, nil)
+		}
+		return sim.ChallengeSpec{}, s.rpcErrorLang(wire.CodeInvalidInput, err, lang)
+	}
+	return spec, nil
+}
+
 func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
 	var req struct {
 		ID           string                 `json:"id,omitempty"`
@@ -987,13 +1064,17 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 		FromTimeline string                 `json:"from_timeline_id,omitempty"`
 		FromTick     *kernel.Tick           `json:"from_tick,omitempty"`
 		TargetYear   int                    `json:"target_year,omitempty"`
-		Seed         *uint64                `json:"seed,omitempty"`
+		Seed         json.RawMessage        `json:"seed,omitempty"`
 		Launch       *wire.LaunchOptionsDTO `json:"launch,omitempty"`
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
 			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
+	}
+	parsedSeed, hasSeed, seedErr := parseFlexibleSeed(req.Seed)
+	if seedErr != nil {
+		return nil, s.rpcError(wire.CodeInvalidInput, seedErr), nil
 	}
 	if fromID := strings.TrimSpace(req.FromTimeline); fromID != "" {
 		if s.archive == nil {
@@ -1012,12 +1093,17 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 				return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 			}
 		}
+		if req.TargetYear > 0 {
+			if err := s.engine.EvolveWorldToYear(req.TargetYear); err != nil {
+				return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
+			}
+		}
 	} else if req.TargetYear > 0 {
 		// PT-59: When target_year is requested without from_timeline_id, start a clean evolved world
-		// (no prior timeline chronicle bleed) and advance headlessly to target_year.
+		// (no prior timeline chronicle bleed) and advance headlessly to target_year once.
 		seed := s.engine.State.Seed
-		if req.Seed != nil && *req.Seed != 0 {
-			seed = *req.Seed
+		if hasSeed && parsedSeed != 0 {
+			seed = parsedSeed
 		}
 		freshEng, err := sim.NewEngineFromBundle(s.engine.Bundle, seed, s.cfg.Cadence)
 		if err != nil {
@@ -1029,11 +1115,6 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 		}
 		freshEng.State.Chronicle = nil
 		s.engine = freshEng
-	}
-	if req.TargetYear > 0 {
-		if err := s.engine.EvolveWorldToYear(req.TargetYear); err != nil {
-			return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
-		}
 	}
 
 	launchOpts := sim.DefaultLaunchOptions()
@@ -1085,17 +1166,19 @@ func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.Raw
 	var req struct {
 		Code string `json:"code"`
 		Name string `json:"name,omitempty"`
+		Lang string `json:"lang,omitempty"`
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &req); err != nil {
 			return nil, s.rpcError(wire.CodeInvalidParams, err), nil
 		}
 	}
+	lang := s.effectiveLangLocked(req.Lang)
 	var spec sim.ChallengeSpec
 	if strings.TrimSpace(req.Code) != "" {
-		decoded, err := sim.DecodeChallengeCode(req.Code)
-		if err != nil {
-			return nil, s.rpcError(wire.CodeInvalidInput, err), nil
+		decoded, rpcErr := s.decodeAndValidateChallengeLocked(req.Code, lang)
+		if rpcErr != nil {
+			return nil, rpcErr, nil
 		}
 		spec = decoded
 	} else {

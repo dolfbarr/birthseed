@@ -10,12 +10,50 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
 )
+
+// Hardened HTTP server timeouts to prevent Slowloris & connection-slot exhaustion (QA-36).
+const (
+	DefaultHTTPReadHeaderTimeout = 10 * time.Second
+	DefaultHTTPReadTimeout       = 30 * time.Second
+	DefaultHTTPWriteTimeout      = 30 * time.Second
+	DefaultHTTPIdleTimeout       = 120 * time.Second
+	DefaultHTTPMaxHeaderBytes    = 64 << 10
+)
+
+// SetWSTimeouts configures WebSocket per-frame read/write deadlines and periodic ping liveness interval.
+// Zero or negative values fall back to package defaults.
+func (s *Server) SetWSTimeouts(readTimeout, writeTimeout, pingInterval time.Duration) {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	s.wsReadTimeout = readTimeout
+	s.wsWriteTimeout = writeTimeout
+	s.wsPingInterval = pingInterval
+}
+
+func (s *Server) wsTimeouts() (readTimeout, writeTimeout, pingInterval time.Duration) {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	readTimeout = s.wsReadTimeout
+	if readTimeout <= 0 {
+		readTimeout = DefaultWSReadTimeout
+	}
+	writeTimeout = s.wsWriteTimeout
+	if writeTimeout <= 0 {
+		writeTimeout = DefaultWSWriteTimeout
+	}
+	pingInterval = s.wsPingInterval
+	if pingInterval <= 0 {
+		pingInterval = DefaultWSPingInterval
+	}
+	return readTimeout, writeTimeout, pingInterval
+}
 
 // ValidateBindConfig enforces safe loopback-by-default binding unless --allow-remote + --auth-token are both set.
 func ValidateBindConfig(cfg Config) error {
@@ -136,7 +174,11 @@ func (s *Server) ServeHTTPWithCallback(ctx context.Context, addr string, onListe
 	}
 	srv := &http.Server{
 		Handler:           s.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: DefaultHTTPReadHeaderTimeout,
+		ReadTimeout:       DefaultHTTPReadTimeout,
+		WriteTimeout:      DefaultHTTPWriteTimeout,
+		IdleTimeout:       DefaultHTTPIdleTimeout,
+		MaxHeaderBytes:    DefaultHTTPMaxHeaderBytes,
 	}
 	go func() { //nolint:gosec // shutdown context must outlive canceled parent ctx
 		<-ctx.Done()
@@ -195,6 +237,10 @@ func (s *Server) handleHTTPRPC(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	if !s.isOriginAllowed(r) {
 		http.Error(w, "forbidden origin", http.StatusForbidden)
 		return
@@ -211,7 +257,8 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	if headerContainsToken(r.Header.Get("Sec-WebSocket-Protocol"), "birthseed-v1") {
 		subproto = "birthseed-v1"
 	}
-	ws, err := upgradeWebSocket(w, r, subproto, MaxRPCFrameBytes)
+	readTimeout, writeTimeout, pingInterval := s.wsTimeouts()
+	ws, err := upgradeWebSocket(w, r, subproto, MaxRPCFrameBytes, readTimeout, writeTimeout)
 	if err != nil {
 		s.trackWSDisconnect()
 		return
@@ -226,10 +273,22 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	defer close(done)
 
 	go func() {
+		var pingTicker *time.Ticker
+		var pingC <-chan time.Time
+		if pingInterval > 0 {
+			pingTicker = time.NewTicker(pingInterval)
+			pingC = pingTicker.C
+			defer pingTicker.Stop()
+		}
 		for {
 			select {
 			case <-done:
 				return
+			case <-pingC:
+				if wErr := ws.WritePing(nil); wErr != nil {
+					_ = ws.Close()
+					return
+				}
 			case notif, ok := <-subCh:
 				if !ok {
 					return
@@ -237,6 +296,7 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 				raw, mErr := json.Marshal(notif)
 				if mErr == nil {
 					if wErr := ws.WriteText(raw); wErr != nil {
+						_ = ws.Close()
 						return
 					}
 				}
@@ -279,53 +339,112 @@ func (s *Server) isAuthorized(r *http.Request) bool {
 	return false
 }
 
+func parseCanonicalOrigin(raw string) (scheme, host, port string, ok bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "*" || strings.Contains(trimmed, "*") {
+		return "", "", "", false
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return "", "", "", false
+	}
+	scheme = strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", "", "", false
+	}
+	host = strings.ToLower(strings.TrimSpace(u.Hostname()))
+	if host == "" || strings.ContainsAny(host, "* \t\r\n") {
+		return "", "", "", false
+	}
+	port = u.Port()
+	if port == "" {
+		if scheme == "https" {
+			port = "443"
+		} else {
+			port = "80"
+		}
+	} else {
+		pNum, pErr := strconv.Atoi(port)
+		if pErr != nil || pNum < 1 || pNum > 65535 {
+			return "", "", "", false
+		}
+	}
+	return scheme, host, port, true
+}
+
+func parseRequestHostPort(rawHost string, isTLS bool) (host, port string, ok bool) {
+	h := strings.TrimSpace(rawHost)
+	if h == "" || strings.ContainsAny(h, "* \t\r\n/@") {
+		return "", "", false
+	}
+	var splitErr error
+	host, port, splitErr = net.SplitHostPort(h)
+	if splitErr != nil {
+		// Bare host without explicit port (including bracketed IPv6 like "[::1]").
+		if strings.HasPrefix(h, "[") && strings.HasSuffix(h, "]") {
+			host = strings.TrimSuffix(strings.TrimPrefix(h, "["), "]")
+			if net.ParseIP(host) == nil {
+				return "", "", false
+			}
+		} else if strings.Contains(h, ":") {
+			return "", "", false
+		} else {
+			host = h
+		}
+		if isTLS {
+			port = "443"
+		} else {
+			port = "80"
+		}
+	} else {
+		pNum, pErr := strconv.Atoi(port)
+		if pErr != nil || pNum < 1 || pNum > 65535 {
+			return "", "", false
+		}
+	}
+	host = strings.ToLower(strings.TrimSpace(host))
+	if host == "" {
+		return "", "", false
+	}
+	return host, port, true
+}
+
 func (s *Server) isOriginAllowed(r *http.Request) bool {
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
 	if origin == "" {
 		return true
 	}
+	oScheme, oHost, oPort, ok := parseCanonicalOrigin(origin)
+	if !ok {
+		return false
+	}
 	for _, allowed := range s.cfg.AllowedOrigins {
-		if strings.EqualFold(strings.TrimSpace(allowed), origin) {
+		aScheme, aHost, aPort, aOK := parseCanonicalOrigin(allowed)
+		if aOK && aScheme == oScheme && aHost == oHost && aPort == oPort {
 			return true
 		}
 	}
-	u, err := url.Parse(origin)
-	if err != nil || u.User != nil {
+	reqHost, reqPort, hostOK := parseRequestHostPort(r.Host, r.TLS != nil)
+	if !hostOK {
 		return false
 	}
-	if u.Scheme != "http" && u.Scheme != "https" {
+	reqScheme := "http"
+	if r.TLS != nil {
+		reqScheme = "https"
+	}
+	// Implicit loopback origin is allowed ONLY when BOTH request Host and Origin are loopback
+	// and match exact scheme + host + port (prevents cross-host loopback Origin bypass remotely, QA-40).
+	if !isLoopbackHost(reqHost) || !isLoopbackHost(oHost) {
 		return false
 	}
-	if !isLoopbackHost(u.Hostname()) {
-		return false
-	}
-	originPort := u.Port()
-	if originPort == "" {
-		if u.Scheme == "https" {
-			originPort = "443"
-		} else {
-			originPort = "80"
-		}
-	}
-	reqHost := strings.TrimSpace(r.Host)
-	if reqHost == "" {
-		return false
-	}
-	_, reqPort, splitErr := net.SplitHostPort(reqHost)
-	if splitErr != nil {
-		if r.TLS != nil {
-			reqPort = "443"
-		} else {
-			reqPort = "80"
-		}
-	}
-	return originPort == reqPort
+	return oScheme == reqScheme && oHost == reqHost && oPort == reqPort
 }
 
 func (s *Server) writeCORSHeaders(w http.ResponseWriter, r *http.Request) {
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
-	if origin != "" && s.isOriginAllowed(r) {
+	if origin != "" && origin != "*" && s.isOriginAllowed(r) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Vary", "Origin")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
 	}

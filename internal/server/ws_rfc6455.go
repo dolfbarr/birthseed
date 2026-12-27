@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 )
 
 const wsGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -26,6 +27,11 @@ const (
 
 	maxWSControlFrameBytes = 125
 	maxWSFragments         = 64
+	wsReadChunkBytes       = 16 << 10 // 16 KiB incremental read chunk cap (QA-36)
+
+	DefaultWSReadTimeout  = 60 * time.Second
+	DefaultWSWriteTimeout = 15 * time.Second
+	DefaultWSPingInterval = 25 * time.Second
 )
 
 var (
@@ -34,14 +40,20 @@ var (
 )
 
 type wsConn struct {
-	conn     net.Conn
-	br       *bufio.Reader
-	writeMu  sync.Mutex
-	maxBytes int64
+	conn         net.Conn
+	br           *bufio.Reader
+	writeMu      sync.Mutex
+	maxBytes     int64
+	readTimeout  time.Duration
+	writeTimeout time.Duration
 }
 
 // upgradeWebSocket performs a strict pure-stdlib RFC 6455 server handshake with zero external dependencies.
-func upgradeWebSocket(w http.ResponseWriter, r *http.Request, subprotocol string, maxBytes int64) (*wsConn, error) {
+func upgradeWebSocket(w http.ResponseWriter, r *http.Request, subprotocol string, maxBytes int64, readTimeout, writeTimeout time.Duration) (*wsConn, error) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return nil, fmt.Errorf("ws: upgrade requires GET method, got %s", r.Method)
+	}
 	if !headerContainsToken(r.Header.Get("Connection"), "upgrade") ||
 		!strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket") {
 		http.Error(w, "upgrade to websocket required", http.StatusUpgradeRequired)
@@ -67,6 +79,16 @@ func upgradeWebSocket(w http.ResponseWriter, r *http.Request, subprotocol string
 		return nil, err
 	}
 
+	if readTimeout <= 0 {
+		readTimeout = DefaultWSReadTimeout
+	}
+	if writeTimeout <= 0 {
+		writeTimeout = DefaultWSWriteTimeout
+	}
+	// Clear any deadlines inherited from http.Server so live WebSocket connections are governed
+	// exclusively by per-frame WS read/write deadlines and ping/pong liveness checks.
+	_ = conn.SetDeadline(time.Time{})
+
 	accept := computeWSAccept(key)
 	var hdr strings.Builder
 	hdr.WriteString("HTTP/1.1 101 Switching Protocols\r\n")
@@ -81,18 +103,22 @@ func upgradeWebSocket(w http.ResponseWriter, r *http.Request, subprotocol string
 		hdr.WriteString("\r\n")
 	}
 	hdr.WriteString("\r\n")
+	_ = conn.SetWriteDeadline(time.Now().Add(writeTimeout))
 	if _, err := conn.Write([]byte(hdr.String())); err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
+	_ = conn.SetWriteDeadline(time.Time{})
 
 	if maxBytes <= 0 {
 		maxBytes = MaxRPCFrameBytes
 	}
 	return &wsConn{
-		conn:     conn,
-		br:       rw.Reader,
-		maxBytes: maxBytes,
+		conn:         conn,
+		br:           rw.Reader,
+		maxBytes:     maxBytes,
+		readTimeout:  readTimeout,
+		writeTimeout: writeTimeout,
 	}, nil
 }
 
@@ -114,22 +140,35 @@ func headerContainsToken(hdr, token string) bool {
 func (c *wsConn) ReadMessage() ([]byte, error) {
 	var msg []byte
 	fragments := 0
+	inFragmented := false
 	for {
+		if c.readTimeout > 0 {
+			_ = c.conn.SetReadDeadline(time.Now().Add(c.readTimeout))
+		}
 		var h [2]byte
 		if _, err := io.ReadFull(c.br, h[:]); err != nil {
 			return nil, err
 		}
 		fin := (h[0] & 0x80) != 0
+		rsv := h[0] & 0x70
 		opcode := h[0] & 0x0F
 		masked := (h[1] & 0x80) != 0
 		length := int64(h[1] & 0x7F)
 		isControl := (opcode & 0x08) != 0
 
+		if rsv != 0 {
+			_ = c.WriteClose(1002, "reserved bits must be zero")
+			return nil, fmt.Errorf("ws: non-zero RSV bits 0x%x", rsv)
+		}
 		if !masked {
 			_ = c.WriteClose(1002, "client frames must be masked")
 			return nil, fmt.Errorf("ws: unmasked client frame")
 		}
 		if isControl {
+			if opcode != wsOpClose && opcode != wsOpPing && opcode != wsOpPong {
+				_ = c.WriteClose(1002, "unsupported opcode")
+				return nil, fmt.Errorf("ws: unsupported control opcode %d", opcode)
+			}
 			if !fin {
 				_ = c.WriteClose(1002, "control frames must not be fragmented")
 				return nil, fmt.Errorf("ws: fragmented control frame")
@@ -137,6 +176,22 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 			if length > maxWSControlFrameBytes {
 				_ = c.WriteClose(1002, "control frame exceeds 125 bytes")
 				return nil, fmt.Errorf("ws: control frame payload too large")
+			}
+		} else {
+			switch opcode {
+			case wsOpContinuation:
+				if !inFragmented {
+					_ = c.WriteClose(1002, "unexpected continuation frame")
+					return nil, fmt.Errorf("ws: orphan continuation frame")
+				}
+			case wsOpText, wsOpBinary:
+				if inFragmented {
+					_ = c.WriteClose(1002, "interleaved data frame during fragmentation")
+					return nil, fmt.Errorf("ws: interleaved data frame during fragmentation")
+				}
+			default:
+				_ = c.WriteClose(1002, "unsupported opcode")
+				return nil, fmt.Errorf("ws: unsupported opcode %d", opcode)
 			}
 		}
 		switch length {
@@ -167,12 +222,33 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 		if _, err := io.ReadFull(c.br, maskKey[:]); err != nil {
 			return nil, err
 		}
-		payload := make([]byte, length)
-		if _, err := io.ReadFull(c.br, payload); err != nil {
-			return nil, err
-		}
-		for i := range payload {
-			payload[i] ^= maskKey[i%4]
+
+		// Bounded incremental payload allocation (QA-36): cap initial allocation to wsReadChunkBytes
+		// and grow only as payload bytes actually arrive over the wire.
+		var payload []byte
+		if length > 0 {
+			initCap := length
+			if initCap > wsReadChunkBytes {
+				initCap = wsReadChunkBytes
+			}
+			payload = make([]byte, 0, initCap)
+			var chunkBuf [wsReadChunkBytes]byte
+			var offset int64
+			for offset < length {
+				need := length - offset
+				if need > wsReadChunkBytes {
+					need = wsReadChunkBytes
+				}
+				chunk := chunkBuf[:need]
+				if _, err := io.ReadFull(c.br, chunk); err != nil {
+					return nil, err
+				}
+				for i := range chunk {
+					chunk[i] ^= maskKey[(offset+int64(i))&3]
+				}
+				payload = append(payload, chunk...)
+				offset += need
+			}
 		}
 
 		switch opcode {
@@ -184,7 +260,7 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 			continue
 		case wsOpPong:
 			continue
-		case wsOpText, wsOpBinary, wsOpContinuation:
+		case wsOpText, wsOpBinary:
 			fragments++
 			if fragments > maxWSFragments {
 				_ = c.WriteClose(1009, "too many message fragments")
@@ -194,15 +270,27 @@ func (c *wsConn) ReadMessage() ([]byte, error) {
 			if fin {
 				return msg, nil
 			}
-		default:
-			_ = c.WriteClose(1002, "unsupported opcode")
-			return nil, fmt.Errorf("ws: unsupported opcode %d", opcode)
+			inFragmented = true
+		case wsOpContinuation:
+			fragments++
+			if fragments > maxWSFragments {
+				_ = c.WriteClose(1009, "too many message fragments")
+				return nil, ErrWSFrameTooLarge
+			}
+			msg = append(msg, payload...)
+			if fin {
+				return msg, nil
+			}
 		}
 	}
 }
 
 func (c *wsConn) WriteText(payload []byte) error {
 	return c.writeFrame(wsOpText, payload)
+}
+
+func (c *wsConn) WritePing(payload []byte) error {
+	return c.writeFrame(wsOpPing, payload)
 }
 
 func (c *wsConn) WriteClose(code uint16, reason string) error {
@@ -215,6 +303,10 @@ func (c *wsConn) WriteClose(code uint16, reason string) error {
 func (c *wsConn) writeFrame(opcode byte, payload []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
+
+	if c.writeTimeout > 0 {
+		_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
+	}
 
 	var hdrBuf [10]byte
 	hdrBuf[0] = 0x80 | opcode
