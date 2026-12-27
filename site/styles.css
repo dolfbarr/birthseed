@@ -419,6 +419,10 @@
   .m-0 {
     margin: 0px;
   }
+  .container {
+    width: var(--size-site-container);
+    margin-inline: auto;
+  }
   .mt-1 {
     margin-top: var(--spacing-1);
   }
@@ -1503,10 +1507,6 @@
   }
 }
 @layer components {
-  .container {
-    margin-inline: auto;
-    width: var(--size-site-container);
-  }
   .chrome-bar {
     position: sticky;
     top: 0px;

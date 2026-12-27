@@ -13,6 +13,7 @@
 @custom-variant is-active (&.is-active);
 @custom-variant is-detected (&.is-detected);
 
+@utility container { width: var(--size-site-container); margin-inline: auto; }
 @utility shadow-card { box-shadow: var(--shadow-card); }
 @utility shadow-modal { box-shadow: var(--shadow-modal); }
 @utility shadow-site-window { box-shadow: var(--shadow-site-window); }
@@ -51,7 +52,6 @@
 }
 
 @layer components {
-  .container { @apply w-(--size-site-container) mx-auto; }
   .chrome-bar { @apply sticky top-0 z-(--z-dropdown) bg-chrome border-b border-border; }
   .brand-mark { @apply inline-flex items-center justify-center w-(--size-site-brand-mark) h-(--size-site-brand-mark) rounded-sm bg-brand-bg text-brand-fg font-mono text-site-sm font-bold shrink-0; }
   .version-pill { @apply inline-flex items-center py-0-5 px-2 rounded-full border border-border bg-surface-2 text-muted font-mono tabular-nums text-site-2xs font-semibold whitespace-nowrap; }

@@ -137,8 +137,10 @@ export function runSiteSyncCheck(opts = {}) {
   }
 
   // 4. Screenshot existence & <= 512 KiB size budget
+  const readmePath = path.join(root, 'README.md');
+  const readmeMd = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : '';
   const referencedShots = new Set();
-  for (const txt of [indexHtml, appJs]) {
+  for (const txt of [indexHtml, appJs, readmeMd]) {
     for (const m of txt.matchAll(/assets\/shots\/([a-zA-Z0-9._-]+\.png)/g)) {
       referencedShots.add(m[1]);
     }

@@ -136,4 +136,43 @@ test.describe('Birthseed Promo Site Downloads & Secondary Pages WCAG AA (v4.7.0)
       }
     }
   });
+
+  test('live WASM browser demo boots cleanly with Tailwind v4 UI and theme handoff', async ({ browser }) => {
+    const base = PROMO_URL.replace(/\/$/, '');
+    const wasmProbe = await fetch(`${base}/demo/birthseed.wasm`, { method: 'HEAD' }).catch(() => null);
+    test.skip(!wasmProbe || !wasmProbe.ok, 'birthseed.wasm not staged alongside static site');
+
+    const ctx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    if (process.env.CAPTURE_PROMO_VERIFY_DIR) {
+      await page.goto(base);
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({ path: `${process.env.CAPTURE_PROMO_VERIFY_DIR}/site_dark.png`, fullPage: false });
+      await page.locator('#theme-toggle').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: `${process.env.CAPTURE_PROMO_VERIFY_DIR}/site_light.png`, fullPage: false });
+      await page.locator('#theme-toggle').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    }
+
+    await page.goto(`${base}/demo/`);
+    await expect(page.locator('#wasm-loading')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('#hud-identity')).not.toHaveText(/^(Loading…)?$/, { timeout: 15_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'obsidian');
+    expect(pageErrors).toEqual([]);
+
+    if (process.env.CAPTURE_PROMO_VERIFY_DIR) {
+      await page.screenshot({ path: `${process.env.CAPTURE_PROMO_VERIFY_DIR}/demo_obsidian.png`, fullPage: false });
+    }
+
+    const beforeName = await page.locator('#hud-identity').textContent();
+    await page.locator('#demo-preset-select').selectOption('age18');
+    await expect(page.locator('#hud-identity')).not.toHaveText(beforeName || '', { timeout: 15_000 });
+    expect(pageErrors).toEqual([]);
+    await ctx.close();
+  });
 });
