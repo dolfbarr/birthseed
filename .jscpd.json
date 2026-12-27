@@ -1,7 +1,7 @@
 {
-  "threshold": 1.0,
-  "minLines": 15,
-  "minTokens": 100,
+  "threshold": 0.5,
+  "minLines": 8,
+  "minTokens": 60,
   "reporters": ["console"],
   "path": [
     "internal/webui/src",

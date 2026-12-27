@@ -23,8 +23,8 @@ func TestV2220TypologyQueriesMyGrainAndLifeAlbum(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	if sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" && sim.SimVersion != "3.1.0" && sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" && sim.SimVersion != "3.2.2" && sim.SimVersion != "4.0.0" && sim.SimVersion != "4.1.0" && sim.SimVersion != "4.2.0" && sim.SimVersion != "4.3.0" && sim.SimVersion != "4.4.0" && sim.SimVersion != "4.5.0" && sim.SimVersion != "4.6.0" {
-		t.Fatalf("SimVersion = %q, want 2.22.0..4.6.0", sim.SimVersion)
+	if sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" && sim.SimVersion != "3.0.0" && sim.SimVersion != "3.1.0" && sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" && sim.SimVersion != "3.2.2" && sim.SimVersion != "4.0.0" && sim.SimVersion != "4.1.0" && sim.SimVersion != "4.2.0" && sim.SimVersion != "4.3.0" && sim.SimVersion != "4.4.0" && sim.SimVersion != "4.5.0" && sim.SimVersion != "4.6.0" && sim.SimVersion != "4.7.0" {
+		t.Fatalf("SimVersion = %q, want 2.22.0..4.7.0", sim.SimVersion)
 	}
 
 	// 1. QueryTypology EN + RU.

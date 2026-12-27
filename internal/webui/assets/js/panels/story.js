@@ -95,7 +95,9 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
 	}
 	const mmEl = $('main-menu-overlay');
 	const mainMenuVisible = Boolean(state.mainMenuOpen || mmEl && !mmEl.classList.contains('hidden'));
-	if (isMinimized || mainMenuVisible) {
+	const launchDlg = $('dlg-launch');
+	const launchOpen = Boolean(launchDlg && launchDlg.open);
+	if (isMinimized || mainMenuVisible || launchOpen) {
 		if (dlg.open) dlg.close();
 	} else if (!dlg.open) try {
 		dlg.showModal();

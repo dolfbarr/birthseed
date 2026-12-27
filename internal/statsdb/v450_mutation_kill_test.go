@@ -8,7 +8,7 @@ import (
 )
 
 func TestV450MutationKillsStatsdbBoundaries(t *testing.T) {
-	t.Parallel()
+	// Mutates global heritage/names registries; must not run in parallel with readers.
 
 	// 1. Kills alias.go:106 (< -> <= on u < t.prob[col]).
 	// Build a 2-element table with weights [0, 1] -> Wait: NewAliasTable requires positive weights,
@@ -32,6 +32,8 @@ func TestV450MutationKillsStatsdbBoundaries(t *testing.T) {
 
 	// 2. Kills heritage.go:128,132 (&& -> || in SampleBirthEthnicity city/country check)
 	// and heritage.go:147 (|| -> && in SampleNonMixedBirthEthnicity excludeID filter).
+	origHer := heritageRegistry.Load()
+	t.Cleanup(func() { heritageRegistry.Store(origHer) })
 	SetHeritageData(&HeritageTableData{
 		Ethnicities: []EthnicitySpec{
 			{ID: "eth_a", LabelEN: "A"},
@@ -44,7 +46,6 @@ func TestV450MutationKillsStatsdbBoundaries(t *testing.T) {
 			"city_empty": {},
 		},
 	})
-	t.Cleanup(func() { SetHeritageData(nil) })
 	hRNG := kernel.NewRNG(99, 1)
 	gotEth := SampleBirthEthnicity("TST", "city_empty", false, hRNG)
 	if gotEth != "eth_a" && gotEth != "eth_b" {
@@ -126,6 +127,8 @@ func TestV450MutationKillsStatsdbBoundaries(t *testing.T) {
 	}
 
 	// 7. Kills world_tables_registry.go:144,189,247,282,324.
+	origNames := namesRegistry.Load()
+	t.Cleanup(func() { namesRegistry.Store(origNames) })
 	SetNamesData(&NamesTableData{
 		CulturePools: map[string]CulturePool{
 			"p1": {
@@ -141,7 +144,6 @@ func TestV450MutationKillsStatsdbBoundaries(t *testing.T) {
 			{ID: "r_high", Priority: 10, ISO3: "USA"},
 		},
 	})
-	t.Cleanup(func() { SetNamesData(nil) })
 	if !HasNamesData() {
 		t.Fatalf("HasNamesData() = false after SetNamesData")
 	}

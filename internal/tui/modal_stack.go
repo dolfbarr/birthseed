@@ -22,6 +22,101 @@ type modalSpec struct {
 	render        func(*Model, int, int) string
 }
 
+func modalLangTitle(en, ru string) func(*Model, bool) string {
+	return func(_ *Model, isRU bool) string { return kit.PickLang(isRU, en, ru) }
+}
+
+func modalTrTitle(key string) func(*Model, bool) string {
+	return func(m *Model, _ bool) string { return m.tr(key) }
+}
+
+func modalNormKey(fn func(*Model, string) (tea.Model, tea.Cmd)) func(*Model, tea.KeyMsg) (tea.Model, tea.Cmd) {
+	return func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) { return fn(m, NormalizeKey(msg)) }
+}
+
+func modalKeyWheelSpec(
+	id string,
+	minimizable bool,
+	clearNotice func(*Model),
+	title func(*Model, bool) string,
+	onKey func(*Model, string) (tea.Model, tea.Cmd),
+	render func(*Model, int, int) string,
+) modalSpec {
+	return modalSpec{
+		id:            id,
+		minimizable:   minimizable,
+		blockingClock: true,
+		clearNotice:   clearNotice,
+		title:         title,
+		handleKey:     modalNormKey(onKey),
+		handleWheel: func(m *Model, delta int) bool {
+			if delta > 0 {
+				_, _ = onKey(m, "down")
+			} else {
+				_, _ = onKey(m, "up")
+			}
+			return true
+		},
+		render: render,
+	}
+}
+
+func modalPaneSpec(
+	id string,
+	minimizable bool,
+	title func(*Model, bool) string,
+	onKey func(*Model, string) (tea.Model, tea.Cmd),
+	pane string,
+	render func(*Model, int, int) string,
+) modalSpec {
+	return modalSpec{
+		id:            id,
+		minimizable:   minimizable,
+		blockingClock: true,
+		title:         title,
+		handleKey:     modalNormKey(onKey),
+		handleWheel: func(m *Model, delta int) bool {
+			m.scrollPane(pane, delta*3, m.maxOffsetForPane(pane))
+			return true
+		},
+		render: render,
+	}
+}
+
+func modalCursorSpec(
+	id string,
+	minimizable bool,
+	clearNotice func(*Model),
+	clearOnWheel bool,
+	title func(*Model, bool) string,
+	onKey func(*Model, string) (tea.Model, tea.Cmd),
+	cursor func(*Model) *int,
+	maxIdx func(*Model) int,
+	render func(*Model, int, int) string,
+) modalSpec {
+	return modalSpec{
+		id:            id,
+		minimizable:   minimizable,
+		blockingClock: true,
+		clearNotice:   clearNotice,
+		title:         title,
+		handleKey:     modalNormKey(onKey),
+		handleWheel: func(m *Model, delta int) bool {
+			p := cursor(m)
+			*p = kit.ClampInt(*p+delta, 0, maxIdx(m))
+			if clearOnWheel && clearNotice != nil {
+				clearNotice(m)
+			}
+			return true
+		},
+		render: render,
+	}
+}
+
+func fixedMaxIdx(rowCount int) func(*Model) int {
+	return func(*Model) int { return rowCount - 1 }
+}
+
 // initModalSpecs builds the single authoritative Z-order from bottom (index 0) to top (last).
 // RenderFrame, Update/HandleKey, and HandleWheel all resolve through this single table.
 var (
@@ -123,42 +218,8 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderEducationModal(w, h) },
 		},
-		{
-			id:            "bucket_list",
-			minimizable:   true,
-			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Bucket List", "Цели жизни") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleBucketListModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				if delta > 0 {
-					_, _ = m.handleBucketListModalKey("down")
-				} else {
-					_, _ = m.handleBucketListModalKey("up")
-				}
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderBucketListModal(w, h) },
-		},
-		{
-			id:            "family_tree",
-			minimizable:   true,
-			blockingClock: true,
-			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Family Tree", "Семейное древо") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleFamilyTreeModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				if delta > 0 {
-					_, _ = m.handleFamilyTreeModalKey("down")
-				} else {
-					_, _ = m.handleFamilyTreeModalKey("up")
-				}
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderFamilyTreeModal(w, h) },
-		},
+		modalKeyWheelSpec("bucket_list", true, nil, modalLangTitle("Bucket List", "Цели жизни"), (*Model).handleBucketListModalKey, (*Model).RenderBucketListModal),
+		modalKeyWheelSpec("family_tree", true, nil, modalLangTitle("Family Tree", "Семейное древо"), (*Model).handleFamilyTreeModalKey, (*Model).RenderFamilyTreeModal),
 		{
 			id:            "travel",
 			minimizable:   true,
@@ -180,22 +241,11 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderTravelModal(w, h) },
 		},
-		{
-			id:            "wedding",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.WeddingNotice = "" },
-			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Wedding Planner", "Свадьба") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleWeddingModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.WeddingCursor = kit.ClampInt(m.WeddingCursor+delta, 0, weddingModalRowCount-1)
-				m.WeddingNotice = ""
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderWeddingModal(w, h) },
-		},
+		modalCursorSpec(
+			"wedding", true, func(m *Model) { m.WeddingNotice = "" }, true,
+			modalLangTitle("Wedding Planner", "Свадьба"), (*Model).handleWeddingModalKey,
+			func(m *Model) *int { return &m.WeddingCursor }, fixedMaxIdx(weddingModalRowCount), (*Model).RenderWeddingModal,
+		),
 		{
 			id:            "mobility",
 			minimizable:   true,
@@ -214,60 +264,21 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderMobilityModal(w, h) },
 		},
-		{
-			id:            "estate",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.EstateNotice = "" },
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Estate & Wills", "Наследство и воля")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleEstateModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.EstateModalCursor = kit.ClampInt(m.EstateModalCursor+delta, 0, estateModalRowCount-1)
-				m.EstateNotice = ""
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderEstateModal(w, h) },
-		},
-		{
-			id:            "family_plan",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.FamilyPlanNotice = "" },
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Family Planning", "Планирование семьи")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleFamilyPlanModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.FamilyPlanModalCursor = kit.ClampInt(m.FamilyPlanModalCursor+delta, 0, familyPlanModalRowCount-1)
-				m.FamilyPlanNotice = ""
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderFamilyPlanModal(w, h) },
-		},
-		{
-			id:            "identity",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.IdentityModalNotice = "" },
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Identity & Beliefs", "Идентичность")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleIdentityModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.IdentityModalCursor = kit.ClampInt(m.IdentityModalCursor+delta, 0, identityModalRowCount-1)
-				m.IdentityModalNotice = ""
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderIdentityModal(w, h) },
-		},
+		modalCursorSpec(
+			"estate", true, func(m *Model) { m.EstateNotice = "" }, true,
+			modalLangTitle("Estate & Wills", "Наследство и воля"), (*Model).handleEstateModalKey,
+			func(m *Model) *int { return &m.EstateModalCursor }, fixedMaxIdx(estateModalRowCount), (*Model).RenderEstateModal,
+		),
+		modalCursorSpec(
+			"family_plan", true, func(m *Model) { m.FamilyPlanNotice = "" }, true,
+			modalLangTitle("Family Planning", "Планирование семьи"), (*Model).handleFamilyPlanModalKey,
+			func(m *Model) *int { return &m.FamilyPlanModalCursor }, fixedMaxIdx(familyPlanModalRowCount), (*Model).RenderFamilyPlanModal,
+		),
+		modalCursorSpec(
+			"identity", true, func(m *Model) { m.IdentityModalNotice = "" }, true,
+			modalLangTitle("Identity & Beliefs", "Идентичность"), (*Model).handleIdentityModalKey,
+			func(m *Model) *int { return &m.IdentityModalCursor }, fixedMaxIdx(identityModalRowCount), (*Model).RenderIdentityModal,
+		),
 		{
 			id:            "social_circles",
 			minimizable:   true,
@@ -284,70 +295,26 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderSocialCirclesModal(w, h) },
 		},
-		{
-			id:            "contraception",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.ContraceptionModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Contraception", "Контрацепция") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleContraceptionModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.ContraceptionModalCursor = kit.ClampInt(m.ContraceptionModalCursor+delta, 0, contraceptionModalRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderContraceptionModal(w, h) },
-		},
-		{
-			id:            "dispute",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.DisputeModalNotice = "" },
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Dispute Resolution", "Разрешение спора")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleDisputeModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.DisputeModalCursor = kit.ClampInt(m.DisputeModalCursor+delta, 0, len(disputeActionOrder)-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderDisputeModal(w, h) },
-		},
-		{
-			id:            "finance",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.FinanceModalNotice = "" },
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Household Finances", "Семейный бюджет")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleFinanceModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.FinanceModalCursor = kit.ClampInt(m.FinanceModalCursor+delta, 0, financeModalRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderFinanceModal(w, h) },
-		},
-		{
-			id:            "dating",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.DatingModalNotice = "" },
-			title:         func(_ *Model, ru bool) string { return kit.PickLang(ru, "Online Dating", "Знакомства") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleDatingModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.DatingModalCursor = kit.ClampInt(m.DatingModalCursor+delta, 0, datingModalRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderDatingModal(w, h) },
-		},
+		modalCursorSpec(
+			"contraception", true, func(m *Model) { m.ContraceptionModalNotice = "" }, false,
+			modalLangTitle("Contraception", "Контрацепция"), (*Model).handleContraceptionModalKey,
+			func(m *Model) *int { return &m.ContraceptionModalCursor }, fixedMaxIdx(contraceptionModalRowCount), (*Model).RenderContraceptionModal,
+		),
+		modalCursorSpec(
+			"dispute", true, func(m *Model) { m.DisputeModalNotice = "" }, false,
+			modalLangTitle("Dispute Resolution", "Разрешение спора"), (*Model).handleDisputeModalKey,
+			func(m *Model) *int { return &m.DisputeModalCursor }, fixedMaxIdx(len(disputeActionOrder)), (*Model).RenderDisputeModal,
+		),
+		modalCursorSpec(
+			"finance", true, func(m *Model) { m.FinanceModalNotice = "" }, false,
+			modalLangTitle("Household Finances", "Семейный бюджет"), (*Model).handleFinanceModalKey,
+			func(m *Model) *int { return &m.FinanceModalCursor }, fixedMaxIdx(financeModalRowCount), (*Model).RenderFinanceModal,
+		),
+		modalCursorSpec(
+			"dating", true, func(m *Model) { m.DatingModalNotice = "" }, false,
+			modalLangTitle("Online Dating", "Знакомства"), (*Model).handleDatingModalKey,
+			func(m *Model) *int { return &m.DatingModalCursor }, fixedMaxIdx(datingModalRowCount), (*Model).RenderDatingModal,
+		),
 		{
 			id:            "plans",
 			minimizable:   true,
@@ -588,102 +555,12 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderLifestyleModal(w, h) },
 		},
-		{
-			id:            "status_inspector",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Status Inspector", "Инспектор состояния")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleStatusModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("status_inspector_body", delta*3, m.maxOffsetForPane("status_inspector_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderStatusModal(w, h) },
-		},
-		{
-			id:            "parenting",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Active Parenting", "Воспитание детей")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleParentingModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("parenting_body", delta*3, m.maxOffsetForPane("parenting_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderParentingModal(w, h) },
-		},
-		{
-			id:            "elder_care",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Elder Care", "Уход за старшими")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleElderCareModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("elder_care_body", delta*3, m.maxOffsetForPane("elder_care_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderElderCareModal(w, h) },
-		},
-		{
-			id:            "family_office",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Family Office", "Семейный офис")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleFamilyOfficeModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("fo_body", delta*3, m.maxOffsetForPane("fo_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderFamilyOfficeModal(w, h) },
-		},
-		{
-			id:            "remittance",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Diaspora Remittances", "Переводы диаспоры")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleRemittanceModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("remit_body", delta*3, m.maxOffsetForPane("remit_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderRemittanceModal(w, h) },
-		},
-		{
-			id:            "secrets",
-			minimizable:   true,
-			blockingClock: true,
-			title: func(_ *Model, ru bool) string {
-				return kit.PickLang(ru, "Secrets & Espionage", "Тайны и разведка")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleSecretsModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("secrets_body", delta*3, m.maxOffsetForPane("secrets_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderSecretsModal(w, h) },
-		},
+		modalPaneSpec("status_inspector", true, modalLangTitle("Status Inspector", "Инспектор состояния"), (*Model).handleStatusModalKey, "status_inspector_body", (*Model).RenderStatusModal),
+		modalPaneSpec("parenting", true, modalLangTitle("Active Parenting", "Воспитание детей"), (*Model).handleParentingModalKey, "parenting_body", (*Model).RenderParentingModal),
+		modalPaneSpec("elder_care", true, modalLangTitle("Elder Care", "Уход за старшими"), (*Model).handleElderCareModalKey, "elder_care_body", (*Model).RenderElderCareModal),
+		modalPaneSpec("family_office", true, modalLangTitle("Family Office", "Семейный офис"), (*Model).handleFamilyOfficeModalKey, "fo_body", (*Model).RenderFamilyOfficeModal),
+		modalPaneSpec("remittance", true, modalLangTitle("Diaspora Remittances", "Переводы диаспоры"), (*Model).handleRemittanceModalKey, "remit_body", (*Model).RenderRemittanceModal),
+		modalPaneSpec("secrets", true, modalLangTitle("Secrets & Espionage", "Тайны и разведка"), (*Model).handleSecretsModalKey, "secrets_body", (*Model).RenderSecretsModal),
 		{
 			id:            "preview",
 			minimizable:   true,
@@ -872,34 +749,8 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderVisaMatrixModal(w, h) },
 		},
-		{
-			id:            "city_compare",
-			minimizable:   true,
-			blockingClock: true,
-			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.city.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleCityCompareKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("city_compare_body", delta*3, m.maxOffsetForPane("city_compare_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderCityCompareModal(w, h) },
-		},
-		{
-			id:            "tax_fire_sim",
-			minimizable:   true,
-			blockingClock: true,
-			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.tax_fire.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleTaxFIRESimKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("tax_fire_body", delta*3, m.maxOffsetForPane("tax_fire_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderTaxFIRESimModal(w, h) },
-		},
+		modalPaneSpec("city_compare", true, modalTrTitle("ui.planner.city.title"), (*Model).handleCityCompareKey, "city_compare_body", (*Model).RenderCityCompareModal),
+		modalPaneSpec("tax_fire_sim", true, modalTrTitle("ui.planner.tax_fire.title"), (*Model).handleTaxFIRESimKey, "tax_fire_body", (*Model).RenderTaxFIRESimModal),
 		{
 			id:            "hall_of_fame",
 			minimizable:   false,
@@ -924,149 +775,48 @@ func init() {
 			},
 			render: func(m *Model, w, h int) string { return m.RenderHallOfFameModal(w, h) },
 		},
-		{
-			id:            "timeline_manager",
-			minimizable:   false,
-			blockingClock: true,
-			title:         func(m *Model, _ bool) string { return m.tr("ui.timeline_mgr.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleTimelineManagerKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.TimelineManagerCursor = kit.ClampInt(m.TimelineManagerCursor+delta, 0, max(len(m.TimelineManagerEntries)-1, 0))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderTimelineManagerModal(w, h) },
-		},
-		{
-			id:            "pack_manager",
-			minimizable:   false,
-			blockingClock: true,
-			title:         func(m *Model, _ bool) string { return m.tr("ui.packmgr.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handlePackManagerKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.PackManagerCursor = kit.ClampInt(m.PackManagerCursor+delta, 0, max(len(m.PackManagerItems)-1, 0))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderPackManagerModal(w, h) },
-		},
-		{
-			id:            "active_processes",
-			minimizable:   false,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.ActiveProcNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.in_progress.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleActiveProcessesModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				procs := m.queryActiveProcesses()
-				m.ActiveProcCursor = kit.ClampInt(m.ActiveProcCursor+delta, 0, max(len(procs)-1, 0))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderActiveProcessesModal(w, h) },
-		},
-		{
-			id:            "notifications",
-			minimizable:   false,
-			blockingClock: true,
-			title: func(m *Model, _ bool) string {
-				return m.tr("ui.tui.notif.title")
-			},
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleNotificationLogModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.scrollPane("notif_log_body", delta*3, m.maxOffsetForPane("notif_log_body"))
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderNotificationLogModal(w, h) },
-		},
-		{
-			id:            "business_levers",
-			minimizable:   true,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.BizLeversNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.biz_levers.title_short") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleBusinessLeversModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.BizLeversCursor = kit.ClampInt(m.BizLeversCursor+delta, 0, bizLeversRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderBusinessLeversModal(w, h) },
-		},
-		{
-			id:            "agency_rhythm",
-			minimizable:   false,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.AgencyNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.agency.title_short") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleAgencyRhythmModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				if delta > 0 {
-					_, _ = m.handleAgencyRhythmModalKey("down")
-				} else {
-					_, _ = m.handleAgencyRhythmModalKey("up")
-				}
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderAgencyRhythmModal(w, h) },
-		},
-		{
-			id:            "sanctuary",
-			minimizable:   false,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.SanctuaryNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.tui.sanctuary.title_short") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleSanctuaryModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				if delta > 0 {
-					_, _ = m.handleSanctuaryModalKey("down")
-				} else {
-					_, _ = m.handleSanctuaryModalKey("up")
-				}
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderSanctuaryModal(w, h) },
-		},
-		{
-			id:            "settings",
-			minimizable:   false,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.SettingsNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.settings.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleSettingsModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.SettingsCursor = kit.ClampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderSettingsModal(w, h) },
-		},
-		{
-			id:            "autopilot",
-			minimizable:   false,
-			blockingClock: true,
-			clearNotice:   func(m *Model) { m.AutopilotNotice = "" },
-			title:         func(m *Model, _ bool) string { return m.tr("ui.autopilot.title") },
-			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleAutopilotModalKey(NormalizeKey(msg))
-			},
-			handleWheel: func(m *Model, delta int) bool {
-				m.AutopilotCursor = kit.ClampInt(m.AutopilotCursor+delta, 0, autopilotModalRowCount-1)
-				return true
-			},
-			render: func(m *Model, w, h int) string { return m.RenderAutopilotModal(w, h) },
-		},
+		modalCursorSpec(
+			"timeline_manager", false, nil, false,
+			modalTrTitle("ui.timeline_mgr.title"), (*Model).handleTimelineManagerKey,
+			func(m *Model) *int { return &m.TimelineManagerCursor },
+			func(m *Model) int { return max(len(m.TimelineManagerEntries)-1, 0) },
+			(*Model).RenderTimelineManagerModal,
+		),
+		modalCursorSpec(
+			"pack_manager", false, nil, false,
+			modalTrTitle("ui.packmgr.title"), (*Model).handlePackManagerKey,
+			func(m *Model) *int { return &m.PackManagerCursor },
+			func(m *Model) int { return max(len(m.PackManagerItems)-1, 0) },
+			(*Model).RenderPackManagerModal,
+		),
+		modalCursorSpec(
+			"active_processes", false, func(m *Model) { m.ActiveProcNotice = "" }, false,
+			modalTrTitle("ui.tui.in_progress.title"), (*Model).handleActiveProcessesModalKey,
+			func(m *Model) *int { return &m.ActiveProcCursor },
+			func(m *Model) int { return max(len(m.queryActiveProcesses())-1, 0) },
+			(*Model).RenderActiveProcessesModal,
+		),
+		modalPaneSpec("notifications", false, modalTrTitle("ui.tui.notif.title"), (*Model).handleNotificationLogModalKey, "notif_log_body", (*Model).RenderNotificationLogModal),
+		modalCursorSpec(
+			"business_levers", true, func(m *Model) { m.BizLeversNotice = "" }, false,
+			modalTrTitle("ui.tui.biz_levers.title_short"), (*Model).handleBusinessLeversModalKey,
+			func(m *Model) *int { return &m.BizLeversCursor }, fixedMaxIdx(bizLeversRowCount),
+			(*Model).RenderBusinessLeversModal,
+		),
+		modalKeyWheelSpec("agency_rhythm", false, func(m *Model) { m.AgencyNotice = "" }, modalTrTitle("ui.tui.agency.title_short"), (*Model).handleAgencyRhythmModalKey, (*Model).RenderAgencyRhythmModal),
+		modalKeyWheelSpec("sanctuary", false, func(m *Model) { m.SanctuaryNotice = "" }, modalTrTitle("ui.tui.sanctuary.title_short"), (*Model).handleSanctuaryModalKey, (*Model).RenderSanctuaryModal),
+		modalCursorSpec(
+			"settings", false, func(m *Model) { m.SettingsNotice = "" }, false,
+			modalTrTitle("ui.settings.title"), (*Model).handleSettingsModalKey,
+			func(m *Model) *int { return &m.SettingsCursor }, fixedMaxIdx(settingsRowCount),
+			(*Model).RenderSettingsModal,
+		),
+		modalCursorSpec(
+			"autopilot", false, func(m *Model) { m.AutopilotNotice = "" }, false,
+			modalTrTitle("ui.autopilot.title"), (*Model).handleAutopilotModalKey,
+			func(m *Model) *int { return &m.AutopilotCursor }, fixedMaxIdx(autopilotModalRowCount),
+			(*Model).RenderAutopilotModal,
+		),
 		{
 			id:            "help",
 			minimizable:   false,

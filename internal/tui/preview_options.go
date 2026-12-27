@@ -361,31 +361,19 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdInvestAngel:
 		var p sim.InvestAngelPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			mkts := m.cachedMarkets()
-			minTicket := kernel.Amount(1_000_000)
-			for _, a := range mkts.AngelOffers {
-				if a.Slot == p.OfferSlot && a.MinTicketUSD > 0 {
-					minTicket = a.MinTicketUSD
-					break
-				}
-			}
-			banner = fmt.Sprintf("%s: %s", kit.PickLang(ru, "Angel Ticket", "Чек ангела"), m.formatMoney(p.TicketUSD, kernel.ReserveCurrency))
-			opts = buildScaleTierOpts(minTicket, m.cachedHUD().NetWorthUSD, func(amt kernel.Amount) { p.TicketUSD = amt; updatePayload(p) })
+			minTicket := offerMinAmount(m.cachedMarkets().AngelOffers, 1_000_000, func(a sim.AngelOfferDTO) (bool, kernel.Amount) {
+				return a.Slot == p.OfferSlot, a.MinTicketUSD
+			})
+			banner, opts = m.buildOfferScalePreview(ru, "Angel Ticket", "Чек ангела", p.TicketUSD, minTicket, func(amt kernel.Amount) { p.TicketUSD = amt; updatePayload(p) })
 		}
 
 	case sim.CmdCommitLPFund:
 		var p sim.CommitLPFundPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			mkts := m.cachedMarkets()
-			minCommit := kernel.Amount(5_000_000)
-			for _, lp := range mkts.LPOffers {
-				if lp.Slot == p.OfferSlot && lp.MinCommitUSD > 0 {
-					minCommit = lp.MinCommitUSD
-					break
-				}
-			}
-			banner = fmt.Sprintf("%s: %s", kit.PickLang(ru, "Fund Commitment", "Взнос в фонд"), m.formatMoney(p.CommitmentUSD, kernel.ReserveCurrency))
-			opts = buildScaleTierOpts(minCommit, m.cachedHUD().NetWorthUSD, func(amt kernel.Amount) { p.CommitmentUSD = amt; updatePayload(p) })
+			minCommit := offerMinAmount(m.cachedMarkets().LPOffers, 5_000_000, func(lp sim.LPFundOfferDTO) (bool, kernel.Amount) {
+				return lp.Slot == p.OfferSlot, lp.MinCommitUSD
+			})
+			banner, opts = m.buildOfferScalePreview(ru, "Fund Commitment", "Взнос в фонд", p.CommitmentUSD, minCommit, func(amt kernel.Amount) { p.CommitmentUSD = amt; updatePayload(p) })
 		}
 
 	case sim.CmdRecruitCofounder:
@@ -746,4 +734,24 @@ func renderPreviewOptionLines(m *Model, w int) (lines []string, relHits []modalH
 		lines = append(lines, ClampLine(strings.Join(parts, " "), w))
 	}
 	return lines, relHits
+}
+
+func offerMinAmount[T any](items []T, fallback kernel.Amount, match func(T) (bool, kernel.Amount)) kernel.Amount {
+	for _, it := range items {
+		if ok, minAmt := match(it); ok && minAmt > 0 {
+			return minAmt
+		}
+	}
+	return fallback
+}
+
+func (m *Model) buildOfferScalePreview(
+	ru bool,
+	labelEN, labelRU string,
+	current, minAmt kernel.Amount,
+	setAmt func(kernel.Amount),
+) (string, []previewOptAction) {
+	banner := fmt.Sprintf("%s: %s", kit.PickLang(ru, labelEN, labelRU), m.formatMoney(current, kernel.ReserveCurrency))
+	opts := buildScaleTierOpts(minAmt, m.cachedHUD().NetWorthUSD, setAmt)
+	return banner, opts
 }
