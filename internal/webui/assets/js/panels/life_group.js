@@ -330,10 +330,13 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           <div class="${cx(TW.subCard, Boolean(ad.current) && TW.selectedCard)}">
             <div class="${TW.kvRow}"><strong>${esc(ad.label)}</strong><span class="${pillClass()}">${esc(ad.cost_text)}</span></div>
             <div class="${cx(TW.muted, TW.smallNote)}">${esc(ad.desc)}</div>
-            <button class="${btnClass({
+            <div class="${TW.actionRow}">
+              <button class="${btnClass({
 		activeToggle: Boolean(ad.current),
 		card: true
 	})}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current || age < 18 ? 'disabled' : ''} type="button">${ad.current ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Переехать' : 'Switch')}</button>
+              ${!ad.current && age >= 18 ? `<button class="${btnClass({ card: true })}" data-alt-dwelling-custom="${esc(ad.mode)}" type="button">${esc(ru ? 'С названием…' : 'Custom Name…')}</button>` : ''}
+            </div>
           </div>`).join('')}
       </div>
     </div>` : ''}
@@ -589,7 +592,10 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
 			} else if (act) onApply(act, { property_id: pid });
 		}));
 		el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => {
-			const mode = btn.dataset.altDwelling || '';
+			onApply('switch_alternative_dwelling', { mode: btn.dataset.altDwelling || '' });
+		}));
+		el.querySelectorAll('[data-alt-dwelling-custom]').forEach((btn) => btn.addEventListener('click', () => {
+			const mode = btn.dataset.altDwellingCustom || '';
 			if (!openLabeledFieldsModal({
 				id: 'dlg-alt-dwelling',
 				title: ru ? 'Альтернативное жильё' : 'Switch Alternative Dwelling',

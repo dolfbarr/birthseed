@@ -496,8 +496,12 @@ test('v4.8.0: Housing owned properties suppress Set Primary on income-only, expo
   await flush();
   assert.deepEqual(calls.at(-1), { cmd: 'co_own_property', payload: { property_id: 501, co_owner_id: 21, share_bps: 5000 } });
 
-  // Switch alternative dwelling with optional custom name via Display-First modal
+  // Direct switch alternative dwelling + optional custom name via Display-First modal
   el.querySelector('[data-alt-dwelling="camper_van"]').click();
+  await flush();
+  assert.deepEqual(calls.at(-1), { cmd: 'switch_alternative_dwelling', payload: { mode: 'camper_van' } });
+
+  el.querySelector('[data-alt-dwelling-custom="camper_van"]').click();
   dom.documentObj.getElementById('alt-dwelling-name-input').value = 'Wanderer';
   dom.documentObj.getElementById('dlg-alt-dwelling-submit').click();
   await flush();
