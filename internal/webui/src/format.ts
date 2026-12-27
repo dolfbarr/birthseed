@@ -662,3 +662,20 @@ export function setButtonLoading(btn: ButtonLike | HTMLButtonElement | null | un
     if (btn.classList) btn.classList.remove('is-loading');
   }
 }
+
+export function inputVal(id: string): string {
+  if (typeof document === 'undefined') return '';
+  const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  return (el && el.value) || '';
+}
+
+export function checkboxChecked(id: string, defaultWhenMissing = false): boolean {
+  if (typeof document === 'undefined') return defaultWhenMissing;
+  const el = document.getElementById(id) as HTMLInputElement | null;
+  return el ? Boolean(el.checked) : defaultWhenMissing;
+}
+
+export function dialogEl(id: string): HTMLDialogElement | null {
+  if (typeof document === 'undefined') return null;
+  return document.getElementById(id) as HTMLDialogElement | null;
+}

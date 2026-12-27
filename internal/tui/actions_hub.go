@@ -25,7 +25,7 @@ func (m *Model) OpenActionsHub() {
 	m.HubScroll = 0
 	m.setPaneOffset("actions_hub_list", 0)
 	m.HubNotice = ""
-	m.HubCategoryIdx = clampInt(m.HubCategoryIdx, 0, 7)
+	m.HubCategoryIdx = kit.ClampInt(m.HubCategoryIdx, 0, 7)
 }
 
 // OpenActionsHubCategory opens the Actions Hub scrolled directly to the requested domain category.
@@ -105,39 +105,39 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 
 	ch := m.cachedCharacter()
 	if len(ch.Careers) > 0 {
-		idx := clampInt(m.CareerCursor, 0, len(ch.Careers)-1)
+		idx := kit.ClampInt(m.CareerCursor, 0, len(ch.Careers)-1)
 		ctx.SelectedCareerDefID = ch.Careers[idx].DefID
 	}
 	bizList := m.cachedBusinesses()
 	if len(bizList) > 0 {
-		idx := clampInt(m.BizCursor, 0, len(bizList)-1)
+		idx := kit.ClampInt(m.BizCursor, 0, len(bizList)-1)
 		ctx.SelectedBusinessID = bizList[idx].BusinessID
 	}
 	if secs := m.client().SectorList(); len(secs) > 0 {
-		ctx.SelectedSectorID = secs[clampInt(m.BizSectorCursor, 0, len(secs)-1)].ID
+		ctx.SelectedSectorID = secs[kit.ClampInt(m.BizSectorCursor, 0, len(secs)-1)].ID
 	}
 	ctx.SelectedArchetype = m.selectedBusinessArchetype()
 	mkts := m.cachedMarkets()
 	visEq := m.visibleMarketEquities(mkts)
 	if len(visEq) > 0 {
-		ctx.SelectedMarketID = visEq[clampInt(m.MarketCursor, 0, len(visEq)-1)].MarketID
+		ctx.SelectedMarketID = visEq[kit.ClampInt(m.MarketCursor, 0, len(visEq)-1)].MarketID
 	}
 	if len(mkts.Bonds) > 0 {
-		ctx.SelectedBondCountryID = mkts.Bonds[clampInt(m.BondCursor, 0, len(mkts.Bonds)-1)].CountryID
+		ctx.SelectedBondCountryID = mkts.Bonds[kit.ClampInt(m.BondCursor, 0, len(mkts.Bonds)-1)].CountryID
 	}
 	soc := m.cachedSocial()
 	visSoc := m.visibleSocialContacts(soc)
 	if len(visSoc) > 0 {
-		ctx.SelectedContactID = visSoc[clampInt(m.SocialCursor, 0, len(visSoc)-1)].PersonID
+		ctx.SelectedContactID = visSoc[kit.ClampInt(m.SocialCursor, 0, len(visSoc)-1)].PersonID
 	}
 	world := m.cachedWorld()
 	if len(world.Cities) > 0 {
-		ctx.SelectedCityID = world.Cities[clampInt(m.CityCursor, 0, len(world.Cities)-1)].CityID
+		ctx.SelectedCityID = world.Cities[kit.ClampInt(m.CityCursor, 0, len(world.Cities)-1)].CityID
 	}
 	items := m.cachedItems()
 	filteredCat := m.filteredStoreCatalog(items)
 	if len(filteredCat) > 0 {
-		ctx.SelectedItemDefID = filteredCat[clampInt(m.ItemCatalogCursor, 0, len(filteredCat)-1)].DefID
+		ctx.SelectedItemDefID = filteredCat[kit.ClampInt(m.ItemCatalogCursor, 0, len(filteredCat)-1)].DefID
 	}
 	if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
 		ctx.SelectedOwnedItemID = items.OwnedItems[m.ItemOwnedCursor].EntityID
@@ -145,7 +145,7 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 		ctx.SelectedOwnedItemID = items.OwnedItems[0].EntityID
 	}
 	if len(items.OwnedProperties) > 0 {
-		pIdx := clampInt(m.ItemOwnedCursor-len(items.OwnedItems), 0, len(items.OwnedProperties)-1)
+		pIdx := kit.ClampInt(m.ItemOwnedCursor-len(items.OwnedItems), 0, len(items.OwnedProperties)-1)
 		ctx.SelectedPropertyID = items.OwnedProperties[pIdx].EntityID
 	}
 	return ctx
@@ -205,7 +205,7 @@ func (m *Model) currentHubActions() (sim.ActionsHubView, []sim.ActionRowView) {
 	if len(hub.Categories) == 0 {
 		return hub, nil
 	}
-	m.HubCategoryIdx = clampInt(m.HubCategoryIdx, 0, len(hub.Categories)-1)
+	m.HubCategoryIdx = kit.ClampInt(m.HubCategoryIdx, 0, len(hub.Categories)-1)
 	return hub, hub.Categories[m.HubCategoryIdx].Actions
 }
 
@@ -285,11 +285,11 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyPgUp:
-		m.HubActionCursor = maxInt(m.HubActionCursor-5, 0)
+		m.HubActionCursor = max(m.HubActionCursor-5, 0)
 		m.HubNotice = ""
 		return m, nil
 	case tea.KeyPgDown:
-		m.HubActionCursor = minInt(m.HubActionCursor+5, maxInt(len(rows)-1, 0))
+		m.HubActionCursor = min(m.HubActionCursor+5, max(len(rows)-1, 0))
 		m.HubNotice = ""
 		return m, nil
 	case tea.KeyHome:
@@ -297,14 +297,14 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.HubNotice = ""
 		return m, nil
 	case tea.KeyEnd:
-		m.HubActionCursor = maxInt(len(rows)-1, 0)
+		m.HubActionCursor = max(len(rows)-1, 0)
 		m.HubNotice = ""
 		return m, nil
 	case tea.KeyEnter:
 		if len(rows) == 0 {
 			return m, nil
 		}
-		idx := clampInt(m.HubActionCursor, 0, len(rows)-1)
+		idx := kit.ClampInt(m.HubActionCursor, 0, len(rows)-1)
 		return m, m.executeHubAction(rows[idx])
 	case tea.KeyBackspace, tea.KeyCtrlH:
 		runes := []rune(m.HubQuery)
@@ -418,7 +418,7 @@ func (m *Model) executeHubAction(act sim.ActionRowView) tea.Cmd {
 		if act.BlockReason != "" {
 			m.HubNotice = act.BlockReason
 		} else {
-			m.HubNotice = pickLang(m.Lang == "ru", "Action currently unavailable.", "Действие сейчас недоступно.")
+			m.HubNotice = kit.PickLang(m.Lang == "ru", "Action currently unavailable.", "Действие сейчас недоступно.")
 		}
 		return nil
 	}
@@ -588,27 +588,21 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	compact := width < 96 || height <= 25
 	hub, rows := m.currentHubActions()
 	if len(rows) > 0 {
-		m.HubActionCursor = clampInt(m.HubActionCursor, 0, len(rows)-1)
+		m.HubActionCursor = kit.ClampInt(m.HubActionCursor, 0, len(rows)-1)
 	} else {
 		m.HubActionCursor = 0
 	}
 
 	fm := kit.ComputeModalFrame(width, height, 108, 78)
-	boxW := fm.BoxW
-	padV := fm.PadV
-	padX := fm.PadX
 	innerW := fm.InnerW
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	titleTxt := m.tr("ui.hub.title")
 	if strings.TrimSpace(m.HubQuery) != "" {
 		titleTxt = fmt.Sprintf("%s · %s (%d)", m.tr("ui.hub.title"), m.tr("ui.hub.search_results"), len(rows))
 	}
 
-	headerLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(titleTxt), m.Theme.Muted.Render(closeBtn), innerW)
-
 	var searchLine string
-	searchLabel := pickLang(ru, "Search: ", "Поиск: ")
+	searchLabel := kit.PickLang(ru, "Search: ", "Поиск: ")
 	if m.HubQuery == "" && !m.HubSearchMode {
 		searchLine = m.Theme.Badge.Render(searchLabel) + m.Theme.Muted.Render(FitWidth(m.tr("ui.hub.search_hint"), innerW-ansi.StringWidth(searchLabel)))
 	} else {
@@ -616,29 +610,21 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	}
 	ruleLine := m.Theme.RuleLine(innerW)
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
+	var hits []modalHitSpec
+	var lines []string
 	listRelX, listRelY, listW, listH := 0, 0, 0, 0
 
-	lines := []string{headerLine, searchLine}
+	m.appendModalCloseHeader(titleTxt, func(mod *Model) tea.Cmd {
+		mod.HubSearchMode = false
+		return mod.closeModal("actions_hub")
+	}, innerW, &lines, &hits)
+	lines = append(lines, searchLine)
 	// Search bar click focuses search mode.
-	hits = append(hits, hitSpec{
+	hits = append(hits, modalHitSpec{
 		relX: 0, relY: 1, w: innerW,
 		cb: func(mod *Model) tea.Cmd {
 			mod.HubSearchMode = true
 			return nil
-		},
-	})
-	// Close button click on header line.
-	closeW := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
-		cb: func(mod *Model) tea.Cmd {
-			mod.HubSearchMode = false
-			return mod.closeModal("actions_hub")
 		},
 	})
 	prevHubCur, hadPrevHubCur := m.paneMaxOffsets["__cur_hub"]
@@ -646,7 +632,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 
 	blockText := strings.TrimSpace(m.HubNotice)
 	if blockText == "" && len(rows) > 0 {
-		sel := rows[clampInt(m.HubActionCursor, 0, len(rows)-1)]
+		sel := rows[kit.ClampInt(m.HubActionCursor, 0, len(rows)-1)]
 		if sel.Status != wire.ActionStatusReady && sel.BlockReason != "" {
 			blockText = sel.BlockReason
 		}
@@ -657,7 +643,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		if m.Theme.ASCII {
 			rail = "| "
 		}
-		blockW := maxInt(innerW-2, 10)
+		blockW := max(innerW-2, 10)
 		wrapped := WrapPlain(blockText, blockW)
 		maxBlockLines := 2
 		if height <= 26 {
@@ -679,7 +665,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		}
 		badge := act.BadgeText
 		badgeW := ansi.StringWidth(badge)
-		leftBudget := maxInt(rowW-badgeW-1, 14)
+		leftBudget := max(rowW-badgeW-1, 14)
 
 		leftPlain := prefix + act.Title
 		if act.Shortcut != "" && leftBudget >= 30 {
@@ -705,7 +691,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	if compact {
 		// Compact 2x4 Category Grid.
 		cols := 4
-		colW := maxInt((innerW-3)/cols, 10)
+		colW := max((innerW-3)/cols, 10)
 		for rowIdx := 0; rowIdx < 2; rowIdx++ {
 			relY := len(lines)
 			var cells []string
@@ -727,7 +713,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 					cells = append(cells, m.Theme.Muted.Render(cellTxt))
 				}
 				idxCopy := catI
-				hits = append(hits, hitSpec{
+				hits = append(hits, modalHitSpec{
 					relX: curX, relY: relY, w: colW,
 					cb: func(mod *Model) tea.Cmd {
 						mod.HubCategoryIdx = idxCopy
@@ -745,7 +731,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		}
 		lines = append(lines, ruleLine)
 
-		maxVisible := clampInt(height-11-len(blockLines), 4, 11)
+		maxVisible := kit.ClampInt(height-11-len(blockLines), 4, 11)
 		if hubCurChanged {
 			if m.HubActionCursor < m.HubScroll {
 				m.HubScroll = m.HubActionCursor
@@ -754,8 +740,8 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 				m.HubScroll = m.HubActionCursor - maxVisible + 1
 			}
 		}
-		maxScroll := maxInt(len(rows)-maxVisible, 0)
-		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		maxScroll := max(len(rows)-maxVisible, 0)
+		m.HubScroll = kit.ClampInt(m.HubScroll, 0, maxScroll)
 		m.setPaneOffset("actions_hub_list", m.HubScroll)
 		m.paneMaxOffsets["__cur_hub"] = m.HubActionCursor
 		listRelX, listRelY, listW, listH = 0, len(lines), innerW, maxVisible
@@ -766,14 +752,14 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 				lines = append(lines, FitWidth("", innerW))
 			}
 		} else {
-			end := minInt(m.HubScroll+maxVisible, len(rows))
+			end := min(m.HubScroll+maxVisible, len(rows))
 			for i := m.HubScroll; i < end; i++ {
 				relY := len(lines)
 				act := rows[i]
 				lines = append(lines, renderActionRow(act, innerW, i == m.HubActionCursor))
 				idxCopy := i
 				actCopy := act
-				hits = append(hits, hitSpec{
+				hits = append(hits, modalHitSpec{
 					relX: 0, relY: relY, w: innerW,
 					cb: func(mod *Model) tea.Cmd {
 						mod.HubActionCursor = idxCopy
@@ -789,8 +775,8 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		// Wide 2-Pane Split: Left 31-cell Categories | Right Action List.
 		lines = append(lines, ruleLine)
 		leftW := 31
-		rightW := maxInt(innerW-leftW-3, 36)
-		bodyRows := clampInt(height-13-len(blockLines), 8, 16)
+		rightW := max(innerW-leftW-3, 36)
+		bodyRows := kit.ClampInt(height-13-len(blockLines), 8, 16)
 		if hubCurChanged {
 			if m.HubActionCursor < m.HubScroll {
 				m.HubScroll = m.HubActionCursor
@@ -799,8 +785,8 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 				m.HubScroll = m.HubActionCursor - bodyRows + 1
 			}
 		}
-		maxScroll := maxInt(len(rows)-bodyRows, 0)
-		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		maxScroll := max(len(rows)-bodyRows, 0)
+		m.HubScroll = kit.ClampInt(m.HubScroll, 0, maxScroll)
 		m.setPaneOffset("actions_hub_list", m.HubScroll)
 		m.paneMaxOffsets["__cur_hub"] = m.HubActionCursor
 		listRelX, listRelY, listW, listH = leftW+3, len(lines), rightW, bodyRows
@@ -827,7 +813,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 					leftCell = m.Theme.Muted.Render(rowStr)
 				}
 				idxCopy := r
-				hits = append(hits, hitSpec{
+				hits = append(hits, modalHitSpec{
 					relX: 0, relY: relY, w: leftW,
 					cb: func(mod *Model) tea.Cmd {
 						mod.HubCategoryIdx = idxCopy
@@ -855,7 +841,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 				rightCell = renderActionRow(act, rightW, idx == m.HubActionCursor)
 				idxCopy := idx
 				actCopy := act
-				hits = append(hits, hitSpec{
+				hits = append(hits, modalHitSpec{
 					relX: leftW + 3, relY: relY, w: rightW,
 					cb: func(mod *Model) tea.Cmd {
 						mod.HubActionCursor = idxCopy
@@ -879,22 +865,16 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	}
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(footerText, innerW)))
 
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
+	var panes []modalScrollPaneSpec
 	if listH > 0 && listW > 0 {
-		m.registerPaneRect("actions_hub_list", startX+listRelX, startY+listRelY, minInt(startX+listRelX+listW-1, width-1), minInt(startY+listRelY+listH-1, height-1), maxInt(len(rows)-listH, 0))
+		panes = append(panes, modalScrollPaneSpec{
+			paneID: "actions_hub_list",
+			relX:   listRelX,
+			relY:   listRelY,
+			width:  listW,
+			height: listH,
+			maxOff: max(len(rows)-listH, 0),
+		})
 	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, panes...)
 }

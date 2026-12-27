@@ -4,6 +4,7 @@ import { state, $, showToast } from '../state.js';
 import { formatAge, esc } from '../format.js';
 import { localizeCountryISO } from '../i18n_ui.js';
 import { buildShareableLifeCardSVG } from '../render_viz.js';
+import { kpi, kpiStrip, dataTable } from '../ui_kit.js';
 import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
 import type { DesktopSaveResultLike, PanelRecord, PanelViewData } from '../types/panels.js';
 
@@ -108,7 +109,7 @@ export function renderDeathModal(
           <div class="${TW.actionRow}">${unachieved.map((u) => `<span class="${pillClass({ tone: 'subtle' })}">${esc(u)}</span>`).join('')}</div>
         </div>` : ''}
         ${estranged.length ? `<div class="${cx(TW.subCard, TW.smallNote, TW.warn)}"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
-        ${trivia.length ? `<div class="${TW.kpiStrip}">${trivia.map((q) => `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(q.label)}</div><div class="${TW.kpiVal}">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
+        ${trivia.length ? kpiStrip(trivia.map((q) => kpi({ label: String(q.label ?? ''), value: String(q.value ?? '') }))) : ''}
         ${peersHTML}
         ${ngosHTML}
         <div class="${cx(TW.actionRow, TW.dividerTop)}">
@@ -121,7 +122,16 @@ export function renderDeathModal(
       <div class="${cx(TW.card, TW.formStack)}" id="death-reflection-panel">
         <div class="${TW.sectionTitle}">${esc(ru ? 'Офлайн-рефлексия и эпилог' : 'Offline Birth-Cohort Reflection & Death Epilogue')}</div>
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(refMeta.summary_note || '')}</div>
-        ${refRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th>${esc(ru ? 'Итог' : 'Life')}</th><th>${esc(ru ? 'Ориентир' : 'Cohort')}</th><th>Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
+        ${refRows ? dataTable({
+          columns: [
+            { label: ru ? 'Показатель' : 'Metric' },
+            { label: ru ? 'Итог' : 'Life' },
+            { label: ru ? 'Ориентир' : 'Cohort' },
+            { label: 'Δ' },
+            { label: ru ? 'Источник' : 'Source' },
+          ],
+          rowsHtml: refRows,
+        }) : ''}
         ${albumChips ? `<div class="${TW.actionRow}">${albumChips}</div>` : ''}
         ${epilogueHTML}
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(refMeta.offline_privacy_footnote || '')}</div>

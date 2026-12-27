@@ -11,10 +11,12 @@ import {
 import { renderCapitalPanel } from '../render_capital.js';
 import { renderPowerPanel } from '../render_power.js';
 import {
+  emptyState,
   gatedActionButton,
   confirmDialog,
   openAmountPickerModal,
   submitModalCommand,
+  dataTable,
 } from '../ui_kit.js';
 import { buildAvailabilityMap, resolveCountryName } from './center_shared.js';
 import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
@@ -30,6 +32,21 @@ import type {
   PortfolioDTO,
   ProfileExtraOptions,
 } from '../types/panels.js';
+
+function bindStartBusinessButtons(
+  el: HTMLElement,
+  onApply: PanelApplyFn,
+  extraHandlers?: ProfileExtraOptions,
+): void {
+  el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
+    if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+      (extraHandlers.onOpenBusinessLaunch as () => void)();
+      return;
+    }
+    const cityId = Number((((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord).city_id || 0);
+    if (onApply) void onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
+  }));
+}
 
 export function renderMoneyGroup(
   sub: string,
@@ -82,29 +99,20 @@ export function renderMoneyGroup(
       attrs: 'data-biz-global="spinout_deep_tech"',
     });
     if (!items.length) {
-      el.innerHTML = `
-        <div class="${TW.discoverCard}">
-          <div class="${TW.discoverCardCopy}">
-            <strong class="${TW.cardTitle}">${icon('briefcase', TW.ico)} ${esc(ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures')}</strong>
-            <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru
-              ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.'
-              : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
-          </div>
-          ${age >= 18
-            ? `<div class="${TW.actionRow}">
+      el.innerHTML = emptyState({
+        iconId: 'i-briefcase',
+        title: ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures',
+        description: ru
+          ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.'
+          : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.',
+        actionHtml: age >= 18
+          ? `<div class="${TW.actionRow}">
                 <button class="${btnClass({ variant: 'primary' })}" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
                 ${spinoutBtnHTML}
               </div>`
-            : `<span class="${pillClass()}">${icon('lock', TW.icoXs)} 18+</span>`}
-        </div>`;
-      el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-        if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
-          (extraHandlers.onOpenBusinessLaunch as () => void)();
-          return;
-        }
-        const cityId = Number((((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord).city_id || 0);
-        if (onApply) void onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
-      }));
+          : `<span class="${pillClass()}">${icon('lock', TW.icoXs)} 18+</span>`,
+      });
+      bindStartBusinessButtons(el, onApply, extraHandlers);
       el.querySelectorAll<HTMLElement>('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
         if (onApply && btn.dataset.bizGlobal === 'spinout_deep_tech') void onApply('spinout_deep_tech', { seed_capital: 5000000 });
       }));
@@ -132,7 +140,18 @@ export function renderMoneyGroup(
         <button class="${btnClass({ activeToggle: taxRetainerActive })}" data-biz-global="set_tax_retainer" type="button">${esc(taxRetainerActive ? (ru ? 'Налоговый консультант: вкл.' : 'Tax Retainer: On') : (ru ? 'Налоговый консультант' : 'Tax Retainer'))}</button>
         <button class="${btnClass()}" data-biz-global="offshore_transfer" type="button">${esc(ru ? 'Офшорный перевод' : 'Offshore Transfer')}</button>
       </div>
-      <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="${TW.num}">${esc(ru ? 'Штат' : 'Staff')}</th><th class="${TW.num}">${esc(ru ? 'Точки' : 'Venues')}</th><th class="${TW.num}">${esc(ru ? 'Выручка / мес.' : 'Rev / mo')}</th><th class="${TW.num}">EBITDA</th><th class="${TW.num}">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Actions')}</th></tr></thead><tbody>${items.map((b) => `
+      ${dataTable({
+        columns: [
+          { label: ru ? 'Компания' : 'Business' },
+          { label: ru ? 'Тип' : 'Type' },
+          { label: ru ? 'Штат' : 'Staff', num: true },
+          { label: ru ? 'Точки' : 'Venues', num: true },
+          { label: ru ? 'Выручка / мес.' : 'Rev / mo', num: true },
+          { label: 'EBITDA', num: true },
+          { label: ru ? 'Доля' : 'Equity', num: true },
+          { label: ru ? 'Управление' : 'Actions' },
+        ],
+        rowsHtml: items.map((b) => `
         <tr>
           <td class="${TW.bold}">${esc(b.name)}</td>
           <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="${pillClass({ tone: b.casino_suspended ? 'neg' : '' })}">${Math.round(Number(b.casino_compliance || 0))}/100</span>` : ''}</td>
@@ -147,15 +166,9 @@ export function renderMoneyGroup(
               <button class="${btnClass({ variant: 'danger' })}" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
             </div>
           </td>
-        </tr>`).join('')}</tbody></table></div>${hospCards}`;
-    el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-      if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
-        (extraHandlers.onOpenBusinessLaunch as () => void)();
-        return;
-      }
-      const cityId = Number((((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord).city_id || 0);
-      if (onApply) void onApply('start_business', { city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
-    }));
+        </tr>`).join(''),
+      })}${hospCards}`;
+    bindStartBusinessButtons(el, onApply, extraHandlers);
     if (onApply) {
       el.querySelectorAll<HTMLElement>('[data-biz-global]').forEach((btn) => btn.addEventListener('click', () => {
         const g = btn.dataset.bizGlobal;

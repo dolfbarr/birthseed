@@ -5,24 +5,23 @@ import {
   $,
   showToast,
 } from '../state.js';
-import { formatRPCError, setButtonLoading, esc } from '../format.js';
+import { formatRPCError, setButtonLoading, esc, inputVal, checkboxChecked } from '../format.js';
 import { rpc } from '../rpc.js';
 import { localizeCountryISO } from '../i18n_ui.js';
 import { renderVitalsModal } from '../render_hud.js';
 import { renderMainMenu, renderSaveLoadModal } from '../render_panels.js';
 import { renderPackManagerCard } from '../render_launch.js';
-import { ensureModalDialog, submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from '../ui_kit.js';
+import { ensureModalDialog, modalFooter, submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from '../ui_kit.js';
 import { TW, btnClass, cx } from '../tw_classes.js';
 import { closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
-import { safeRPC, refreshBundle } from './hydration.js';
+import { safeRPC, refreshBundle, normalizeCountryList } from './hydration.js';
 import { applyCommand, loadTimeline, forkActive, startChallenge } from './commands.js';
 import { launchModalHandlers } from './launch_packs.js';
-import type { ActionPreviewLike, WorldCountryRowDTO } from '../types/app.js';
+import type { ActionPreviewLike } from '../types/app.js';
 import type { MainMenuHofRow, MainMenuOptions, WeeklyChallengeInfo } from '../types/renderers.js';
 import type {
   BusinessItem,
-  CountryListInput,
   DomainViewStore,
   ErrorLikeInput,
   MarketsDomainView,
@@ -35,25 +34,6 @@ import type {
 } from '../types/actions.js';
 
 export { closeMainMenu };
-
-function normalizeCountryList(
-  raw: CountryListInput,
-  fallback?: readonly WorldCountryRowDTO[] | null,
-): readonly WorldCountryRowDTO[] {
-  if (Array.isArray(raw)) return raw;
-  if (raw && Array.isArray(raw.items)) return raw.items;
-  return Array.isArray(fallback) ? fallback : [];
-}
-
-function inputValue(id: string): string {
-  const el = $(id) as HTMLInputElement | HTMLSelectElement | null;
-  return (el && el.value) || '';
-}
-
-function checkboxValue(id: string): boolean {
-  const el = $(id) as HTMLInputElement | null;
-  return Boolean(el && el.checked);
-}
 
 // Editorial Main Menu Overlay (UP-05 / PT-01 / SA-50 zero-flicker reveal)
 export async function openMainMenu(): Promise<void> {
@@ -149,7 +129,7 @@ export function rerenderSaveLoadModal(): void {
         rFoot.classList.remove('hidden');
         rFoot.innerHTML = footHTML;
       } else {
-        rBody.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${footHTML}</div>`;
+        rBody.innerHTML += modalFooter(footHTML, '');
       }
       const fScope = rFoot || rBody;
       fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (rDlg.open) rDlg.close(); }));
@@ -250,9 +230,9 @@ export async function refreshBusinessLaunchPreview(): Promise<void> {
   const ru = state.lang === 'ru';
   const ov: OverviewExt = (state.bundle && state.bundle.overview) || {};
   const cityId = Number(ov.city_id || 0);
-  const sector = inputValue('biz-launch-sector') || 'tech';
-  const capLocal = Math.max(100, Number(inputValue('biz-launch-capital') || 25000));
-  const hireGM = checkboxValue('biz-launch-gm');
+  const sector = inputVal('biz-launch-sector') || 'tech';
+  const capLocal = Math.max(100, Number(inputVal('biz-launch-capital') || 25000));
+  const hireGM = checkboxChecked('biz-launch-gm');
   prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта и шансов…' : 'Calculating preview & odds…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', {
@@ -289,9 +269,9 @@ export function openBusinessLaunchModal(): void {
 export async function submitBusinessLaunchForm(): Promise<void> {
   const ov: OverviewExt = (state.bundle && state.bundle.overview) || {};
   const cityId = Number(ov.city_id || 0);
-  const sector = inputValue('biz-launch-sector') || 'tech';
-  const capLocal = Math.max(100, Number(inputValue('biz-launch-capital') || 25000));
-  const hireGM = checkboxValue('biz-launch-gm');
+  const sector = inputVal('biz-launch-sector') || 'tech';
+  const capLocal = Math.max(100, Number(inputVal('biz-launch-capital') || 25000));
+  const hireGM = checkboxChecked('biz-launch-gm');
   await submitModalCommand(
     $('dlg-business-launch') as HTMLDialogElement | null,
     () => applyCommand('start_business', {
@@ -331,22 +311,26 @@ export function switchBusinessLeversTab(tabKey = 'ops'): void {
   if (activeLeversTab === 'capital') refreshBusinessCapitalPreview();
 }
 
-export async function refreshBusinessOpsPreview(): Promise<void> {
-  const prevEl = $('biz-ops-preview');
-  if (!prevEl || !activeLeversBusiness) return;
-  const ru = state.lang === 'ru';
+function readBusinessLeversPayload(biz: BusinessItem): Record<string, unknown> {
   const hcEl = $('biz-lev-hc') as HTMLInputElement | null;
   const prEl = $('biz-lev-pricing') as HTMLInputElement | null;
   const mkEl = $('biz-lev-marketing') as HTMLInputElement | null;
   const riEl = $('biz-lev-reinvest') as HTMLInputElement | null;
-  const payload = {
-    business_id: Number(activeLeversBusiness.entity_id),
-    headcount: Math.max(0, Number((hcEl && hcEl.value) || activeLeversBusiness.headcount || 0)),
-    pricing_lever: Number((prEl && prEl.value) ?? activeLeversBusiness.pricing_lever ?? 0),
-    marketing_lever: Number((mkEl && mkEl.value) ?? activeLeversBusiness.marketing_lever ?? 0.1),
-    reinvest_lever: Number((riEl && riEl.value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
-    has_gm: checkboxValue('biz-lev-gm'),
+  return {
+    business_id: Number(biz.entity_id),
+    headcount: Math.max(0, Number((hcEl && hcEl.value) || biz.headcount || 0)),
+    pricing_lever: Number((prEl && prEl.value) ?? biz.pricing_lever ?? 0),
+    marketing_lever: Number((mkEl && mkEl.value) ?? biz.marketing_lever ?? 0.1),
+    reinvest_lever: Number((riEl && riEl.value) ?? biz.reinvest_lever ?? 0.2),
+    has_gm: checkboxChecked('biz-lev-gm'),
   };
+}
+
+export async function refreshBusinessOpsPreview(): Promise<void> {
+  const prevEl = $('biz-ops-preview');
+  if (!prevEl || !activeLeversBusiness) return;
+  const ru = state.lang === 'ru';
+  const payload = readBusinessLeversPayload(activeLeversBusiness);
   prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'set_business_levers', payload });
@@ -360,7 +344,7 @@ export async function refreshBusinessCapitalPreview(): Promise<void> {
   const prevEl = $('biz-capital-preview');
   if (!prevEl || !activeLeversBusiness) return;
   const ru = state.lang === 'ru';
-  const amtMajor = Math.max(100, Number(inputValue('biz-inject-amount') || 10000));
+  const amtMajor = Math.max(100, Number(inputVal('biz-inject-amount') || 10000));
   prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
   try {
     const res = await rpc<ActionPreviewLike>('sim.preview', {
@@ -606,18 +590,7 @@ export function openBusinessLeversModal(
 
 export async function submitBusinessLeversForm(): Promise<void> {
   if (!activeLeversBusiness) return;
-  const hcEl = $('biz-lev-hc') as HTMLInputElement | null;
-  const prEl = $('biz-lev-pricing') as HTMLInputElement | null;
-  const mkEl = $('biz-lev-marketing') as HTMLInputElement | null;
-  const riEl = $('biz-lev-reinvest') as HTMLInputElement | null;
-  const payload = {
-    business_id: Number(activeLeversBusiness.entity_id),
-    headcount: Math.max(0, Number((hcEl && hcEl.value) || activeLeversBusiness.headcount || 0)),
-    pricing_lever: Number((prEl && prEl.value) ?? activeLeversBusiness.pricing_lever ?? 0),
-    marketing_lever: Number((mkEl && mkEl.value) ?? activeLeversBusiness.marketing_lever ?? 0.1),
-    reinvest_lever: Number((riEl && riEl.value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
-    has_gm: checkboxValue('biz-lev-gm'),
-  };
+  const payload = readBusinessLeversPayload(activeLeversBusiness);
   await submitModalCommand(
     $('dlg-business-levers') as HTMLDialogElement | null,
     () => applyCommand('set_business_levers', payload),
@@ -634,7 +607,7 @@ export async function submitBusinessLeversForm(): Promise<void> {
 export async function submitBusinessCapitalForm(): Promise<void> {
   const biz = activeLeversBusiness;
   if (!biz) return;
-  const major = Math.max(1000, Number(inputValue('biz-inject-amount') || 10000));
+  const major = Math.max(1000, Number(inputVal('biz-inject-amount') || 10000));
   await submitModalCommand(
     $('dlg-business-levers') as HTMLDialogElement | null,
     () => applyCommand('inject_business_capital', {

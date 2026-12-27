@@ -2,22 +2,10 @@ import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton, stripTUIBrackets } from './format.js';
 import { humanizeEnum, icon, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { confirmDialog, emptyState, ensureModalDialog, gatedActionButton, lockedAction, openAmountPickerModal, resolveText, segmentedControl, submitModalCommand } from './ui_kit.js';
+import { card, confirmDialog, dataTable, emptyState, ensureModalDialog, gatedActionButton, kpi, kpiStrip, lockedAction, modalFooter, openAmountPickerModal, resolveText, segmentedControl, submitModalCommand } from './ui_kit.js';
 import { TW, btnClass, cx, pillClass } from './tw_classes.js';
+import { buildAvailabilityMap } from './panels/center_shared.js';
 // internal/webui/src/render_power.ts
-function buildAvailabilityMap() {
-	const map = /* @__PURE__ */ new Map();
-	const hub = state && (state.actionsHubData || state.actionsHub);
-	if (hub && Array.isArray(hub.items)) for (const raw of hub.items) {
-		const it = raw;
-		if (it && it.cmd_type) map.set(it.cmd_type, it);
-	}
-	const cmds = state && state.commands;
-	if (Array.isArray(cmds)) {
-		for (const c of cmds) if (c && c.type && !map.has(c.type)) map.set(c.type, c);
-	}
-	return map;
-}
 function resolveCountryLabel(iso3) {
 	return localizeCountryISO(iso3, '', state.lang);
 }
@@ -62,10 +50,7 @@ export function openElectionBallotModal(parties, onApply) {
             </div>
           </label>`).join('')}
       </div>
-      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-        <button class="${btnClass()}" data-close="dlg-election-ballot" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-submit-ballot" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Отдать голос' : 'Submit Ballot')}</button>
-      </div>`;
+      ${modalFooter(`<button class="${btnClass()}" data-close="dlg-election-ballot" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`, `<button id="btn-submit-ballot" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Отдать голос' : 'Submit Ballot')}</button>`)}`;
 		const closeBtn = body.querySelector('[data-close="dlg-election-ballot"]');
 		if (closeBtn) closeBtn.addEventListener('click', () => {
 			if (dlg.open) dlg.close();
@@ -161,14 +146,12 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
 				attrs: 'data-pow-cmd="corporate_espionage" data-pow-mode="insider_tip"'
 			})
 		].filter(Boolean).join('');
-		const covertBarHTML = age >= 18 && covertBtns ? `
-      <div class="card" id="covert-ops-panel">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(ru ? 'Контрразведка и скрытые операции' : 'Counter-Intelligence & Covert Operations')}</strong>
-          ${m.counter_intel_months_left ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : ''}
-        </div>
-        <div class="${TW.actionRow}">${covertBtns}</div>
-      </div>` : '';
+		const covertBarHTML = age >= 18 && covertBtns ? card({
+			id: 'covert-ops-panel',
+			title: esc(ru ? 'Контрразведка и скрытые операции' : 'Counter-Intelligence & Covert Operations'),
+			badgeHtml: m.counter_intel_months_left ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : '',
+			bodyHtml: `<div class="${TW.actionRow}">${covertBtns}</div>`
+		}) : '';
 		if (!own.length && !lev.length) wrap.innerHTML = `${emptyState({
 			iconId: 'i-shield',
 			title: ru ? 'Тайны и рычаги влияния' : 'Secrets & Leverage Dossiers',
@@ -200,33 +183,58 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           </td>
         </tr>`).join('');
 			wrap.innerHTML = `
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Личные тайны' : 'Own Vulnerabilities')}</div><div class="${cx(TW.kpiVal, TW.warn)}">${esc(String(m.own_count ?? own.length))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Досье на других' : 'Leverage Dossiers')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(String(m.leverage_count ?? lev.length))}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные операции' : 'Active Ops')}</div><div class="${TW.kpiVal}">${esc(String(m.active_ops_count ?? 0))}</div></div>
-        </div>
+        ${kpiStrip([
+				kpi({
+					label: ru ? 'Личные тайны' : 'Own Vulnerabilities',
+					value: String(m.own_count ?? own.length),
+					tone: 'warn'
+				}),
+				kpi({
+					label: ru ? 'Досье на других' : 'Leverage Dossiers',
+					value: String(m.leverage_count ?? lev.length),
+					tone: TW.accent
+				}),
+				kpi({
+					label: ru ? 'Активные операции' : 'Active Ops',
+					value: String(m.active_ops_count ?? 0)
+				})
+			])}
         ${covertBarHTML}
         <div class="${TW.sectionTitle}">${esc(ru ? 'Личные уязвимости' : 'Own Vulnerabilities')}</div>
-        ${ownRows ? `<div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Тип тайны' : 'Secret Kind')}</th><th class="${TW.num}">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-            <tbody>${ownRows}</tbody>
-          </table>
-        </div>` : emptyState({
-				iconId: 'i-shield',
-				title: ru ? 'Личных тайн нет' : 'No Personal Secrets',
-				description: ru ? 'Компрометирующих уязвимостей не зафиксировано.' : 'No personal compromising secrets recorded.'
+        ${dataTable({
+				columns: [
+					{ label: ru ? 'Тип тайны' : 'Secret Kind' },
+					{
+						label: ru ? 'Тяжесть' : 'Severity',
+						num: true
+					},
+					{ label: ru ? 'Статус' : 'Status' },
+					{ label: ru ? 'Действие' : 'Action' }
+				],
+				rowsHtml: ownRows,
+				emptyHtml: emptyState({
+					iconId: 'i-shield',
+					title: ru ? 'Личных тайн нет' : 'No Personal Secrets',
+					description: ru ? 'Компрометирующих уязвимостей не зафиксировано.' : 'No personal compromising secrets recorded.'
+				})
 			})}
         <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Досье на персонажей' : 'Leverage Dossiers on NPCs')}</div>
-        ${levRows ? `<div class="${TW.dataTableWrap}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Цель' : 'Target')}</th><th>${esc(ru ? 'Тип' : 'Kind')}</th><th class="${TW.num}">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Действия' : 'Operations')}</th></tr></thead>
-            <tbody>${levRows}</tbody>
-          </table>
-        </div>` : emptyState({
-				iconId: 'i-search',
-				title: ru ? 'Досье не собраны' : 'No Leverage Dossiers',
-				description: ru ? 'Компромат на других персонажей пока не собран.' : 'No leverage dossiers acquired yet.'
+        ${dataTable({
+				columns: [
+					{ label: ru ? 'Цель' : 'Target' },
+					{ label: ru ? 'Тип' : 'Kind' },
+					{
+						label: ru ? 'Тяжесть' : 'Severity',
+						num: true
+					},
+					{ label: ru ? 'Действия' : 'Operations' }
+				],
+				rowsHtml: levRows,
+				emptyHtml: emptyState({
+					iconId: 'i-search',
+					title: ru ? 'Досье не собраны' : 'No Leverage Dossiers',
+					description: ru ? 'Компромат на других персонажей пока не собран.' : 'No leverage dossiers acquired yet.'
+				})
 			})}`;
 		}
 	} else if (sub === 'crime') {
@@ -262,16 +270,26 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           <td class="${TW.num}">T${v.tuning_tier || 0}</td>
           <td>${v.can_street_race ? `<button class="${btnClass()}" data-pow-cmd="enter_street_race" data-pow-vid="${esc(v.id)}" type="button">${esc(ru ? 'Уличная гонка' : 'Street Race')}</button>` : `<span class="${TW.muted}">—</span>`}</td>
         </tr>`).join('');
-			streetHTML = `
-        <div class="card" id="street-racing-panel">
+			streetHTML = card({
+				id: 'street-racing-panel',
+				bodyHtml: `
           <div class="${TW.sectionTitle}">${esc(ru ? 'Подпольные уличные гонки' : 'Underground Street Racing')}</div>
-          <div class="${TW.dataTableWrap}">
-            <table class="${TW.dataTable}">
-              <thead><tr><th>${esc(ru ? 'Транспорт' : 'Vehicle')}</th><th class="${TW.num}">${esc(ru ? 'Сост.' : 'Cond')}</th><th class="${TW.num}">${esc(ru ? 'Тюнинг' : 'Tune')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-              <tbody>${svRows}</tbody>
-            </table>
-          </div>
-        </div>`;
+          ${dataTable({
+					columns: [
+						{ label: ru ? 'Транспорт' : 'Vehicle' },
+						{
+							label: ru ? 'Сост.' : 'Cond',
+							num: true
+						},
+						{
+							label: ru ? 'Тюнинг' : 'Tune',
+							num: true
+						},
+						{ label: ru ? 'Действие' : 'Action' }
+					],
+					rowsHtml: svRows
+				})}`
+			});
 		}
 		let gambleHTML = '';
 		const gam = extra.gambling;
@@ -285,23 +303,36 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
 				shortReason: gShort,
 				reason: gLockReason
 			})).join('');
-			gambleHTML = `
-        <div class="card" id="regulated-gambling-panel">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${esc(ru ? 'Регулируемые азартные игры' : 'Regulated Gambling')}</strong>
-            <span class="${pillClass({ tone: gm.compulsion_active ? 'crit' : gm.self_excluded ? 'pos' : '' })}">${gm.self_excluded ? esc(ru ? `Самоисключение · ${formatMonths(gm.self_excluded_months, state.lang)}` : `Self-Excluded · ${formatMonths(gm.self_excluded_months, state.lang)}`) : esc(`${ru ? 'Риск зависимости' : 'Compulsion'} ${Math.round(gm.compulsion_risk || 0)}/100`)}</span>
-          </div>
-          <div class="${TW.kpiStrip}">
-            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Сессий / мес.' : 'Sessions / mo')}</div><div class="${TW.kpiVal}">${esc(String(gm.monthly_sessions ?? 0))}/${esc(String(gm.max_monthly_sessions ?? 6))}</div></div>
-            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Всего ставок' : 'Total Wagered')}</div><div class="${TW.kpiVal}">${esc(formatMoney(gm.total_wagered))}</div></div>
-            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Всего выплат' : 'Total Won')}</div><div class="${TW.kpiVal}">${esc(formatMoney(gm.total_won))}</div></div>
-            <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Возраст' : 'Legal Age')}</div><div class="${gm.jurisdiction_legal ? TW.kpiVal : cx(TW.kpiValText, TW.neg)}">${gm.jurisdiction_legal ? `${esc(String(gm.min_gambling_age ?? 18))}+` : esc(ru ? 'Запрещено' : 'Banned')}</div></div>
-          </div>
+			gambleHTML = card({
+				id: 'regulated-gambling-panel',
+				title: esc(ru ? 'Регулируемые азартные игры' : 'Regulated Gambling'),
+				badgeHtml: `<span class="${pillClass({ tone: gm.compulsion_active ? 'crit' : gm.self_excluded ? 'pos' : '' })}">${gm.self_excluded ? esc(ru ? `Самоисключение · ${formatMonths(gm.self_excluded_months, state.lang)}` : `Self-Excluded · ${formatMonths(gm.self_excluded_months, state.lang)}`) : esc(`${ru ? 'Риск зависимости' : 'Compulsion'} ${Math.round(gm.compulsion_risk || 0)}/100`)}</span>`,
+				bodyHtml: `
+          ${kpiStrip([
+					kpi({
+						label: ru ? 'Сессий / мес.' : 'Sessions / mo',
+						value: `${gm.monthly_sessions ?? 0}/${gm.max_monthly_sessions ?? 6}`
+					}),
+					kpi({
+						label: ru ? 'Всего ставок' : 'Total Wagered',
+						value: formatMoney(gm.total_wagered)
+					}),
+					kpi({
+						label: ru ? 'Всего выплат' : 'Total Won',
+						value: formatMoney(gm.total_won)
+					}),
+					kpi({
+						label: ru ? 'Возраст' : 'Legal Age',
+						value: gm.jurisdiction_legal ? `${gm.min_gambling_age ?? 18}+` : ru ? 'Запрещено' : 'Banned',
+						tone: gm.jurisdiction_legal ? '' : 'neg',
+						isText: !gm.jurisdiction_legal
+					})
+				])}
           <div class="${TW.actionRow}">
             ${profBtns}
             <button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="toggle_gambling_self_exclusion" type="button">${esc(ru ? 'Самоисключение · 12 мес.' : 'Self-Exclude · 12m')}</button>
-          </div>
-        </div>`;
+          </div>`
+			});
 		}
 		const legalClean = String(m.legal_status || '').toLowerCase() === 'clean' || String(m.legal_status || '').toLowerCase() === 'чист';
 		const prisonRoutines = Array.isArray(m.routines) ? m.routines : [];
@@ -385,32 +416,62 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
 				attrs: `data-pow-cmd="expunge_record" data-pow-id="${esc(expungeConvId)}"`
 			})] : []
 		].filter(Boolean).join('');
-		const syndicateHTML = !isClassroom && syndicateBtns ? `
-      <div class="card" id="syndicate-laundering-panel">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('shield', TW.icoXs)} ${esc(ru ? 'Синдикат, отмывание доходов и судимости' : 'Syndicate Operations, Laundering & Record')}</strong>
-          <span class="${pillClass({ tone: inSyndicate ? 'warn' : '' })}">${esc(m.syndicate_rank || (ru ? 'Вне синдиката' : 'Independent'))}</span>
-        </div>
-        <div class="${TW.actionRow}">${syndicateBtns}</div>
-      </div>` : '';
+		const syndicateHTML = !isClassroom && syndicateBtns ? card({
+			id: 'syndicate-laundering-panel',
+			title: `${icon('shield', TW.icoXs)} ${esc(ru ? 'Синдикат, отмывание доходов и судимости' : 'Syndicate Operations, Laundering & Record')}`,
+			badgeHtml: `<span class="${pillClass({ tone: inSyndicate ? 'warn' : '' })}">${esc(m.syndicate_rank || (ru ? 'Вне синдиката' : 'Independent'))}</span>`,
+			bodyHtml: `<div class="${TW.actionRow}">${syndicateBtns}</div>`
+		}) : '';
 		wrap.innerHTML = `
       ${prisonHTML}
-      <div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Правовой статус' : 'Legal Status')}</div><div class="${cx(TW.kpiValText, legalClean ? TW.pos : TW.warn)}">${esc(m.legal_status || (ru ? 'Чист' : 'Clean'))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Розыск' : 'Illicit Heat')}</div><div class="${cx(TW.kpiVal, heat >= 50 ? TW.neg : TW.warn)}">${esc(String(heat))}/100</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Ранг в синдикате' : 'Syndicate Rank')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(m.syndicate_rank || (ru ? 'Нет' : 'None'))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Судимости' : 'Convictions')}</div><div class="${TW.kpiVal}">${esc(String(m.convictions ?? 0))}</div></div>
-        ${Number(m.prison_months_left) > 0 ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Срок заключения' : 'Prison Left')}</div><div class="${cx(TW.kpiVal, TW.neg)}">${esc(formatMonths(m.prison_months_left, state.lang))}</div></div>` : ''}
-      </div>
-      ${rows ? `<div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Операция' : 'Operation')}</th><th>${esc(ru ? 'Уровень' : 'Tier')}</th><th class="${TW.num}">${esc(ru ? 'Успех' : 'Success')}</th><th class="${TW.num}">${esc(ru ? 'Риск ареста' : 'Arrest Risk')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>` : emptyState({
-			iconId: 'i-shield',
-			title: ru ? 'Нет доступных операций' : 'No Illicit Operations Available',
-			description: ru ? 'Операции теневого мира недоступны при текущем статусе персонажа.' : 'No illicit operations available at current age or status.'
+      ${kpiStrip([
+			kpi({
+				label: ru ? 'Правовой статус' : 'Legal Status',
+				value: m.legal_status || (ru ? 'Чист' : 'Clean'),
+				tone: legalClean ? 'pos' : 'warn',
+				isText: true
+			}),
+			kpi({
+				label: ru ? 'Розыск' : 'Illicit Heat',
+				value: `${heat}/100`,
+				tone: heat >= 50 ? 'neg' : 'warn'
+			}),
+			kpi({
+				label: ru ? 'Ранг в синдикате' : 'Syndicate Rank',
+				value: m.syndicate_rank || (ru ? 'Нет' : 'None'),
+				tone: TW.accent,
+				isText: true
+			}),
+			kpi({
+				label: ru ? 'Судимости' : 'Convictions',
+				value: String(m.convictions ?? 0)
+			}),
+			Number(m.prison_months_left) > 0 ? kpi({
+				label: ru ? 'Срок заключения' : 'Prison Left',
+				value: formatMonths(m.prison_months_left, state.lang),
+				tone: 'neg'
+			}) : ''
+		])}
+      ${dataTable({
+			columns: [
+				{ label: ru ? 'Операция' : 'Operation' },
+				{ label: ru ? 'Уровень' : 'Tier' },
+				{
+					label: ru ? 'Успех' : 'Success',
+					num: true
+				},
+				{
+					label: ru ? 'Риск ареста' : 'Arrest Risk',
+					num: true
+				},
+				{ label: ru ? 'Действие' : 'Action' }
+			],
+			rowsHtml: rows,
+			emptyHtml: emptyState({
+				iconId: 'i-shield',
+				title: ru ? 'Нет доступных операций' : 'No Illicit Operations Available',
+				description: ru ? 'Операции теневого мира недоступны при текущем статусе персонажа.' : 'No illicit operations available at current age or status.'
+			})
 		})}
       ${syndicateHTML}
       ${streetHTML}
@@ -455,12 +516,11 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
       </div>` : '';
 		const cl = extra.civil_legal && extra.civil_legal.meta || {};
 		const clCases = Array.isArray(cl.active_cases) ? cl.active_cases : [];
-		const civilCourtHTML = age >= 18 ? `
-      <div class="card" id="civil-court-panel">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('scale', TW.icoXs)} ${esc(ru ? 'Гражданский суд и правовая защита' : 'Civil Court & Legal Standing')}</strong>
-          <span class="${pillClass({ tone: clCases.length ? 'warn' : 'pos' })}">${clCases.length ? esc(ru ? `Дел в суде: ${clCases.length}` : `Active Cases: ${clCases.length}`) : esc(ru ? 'Нет активных исков' : 'No Active Lawsuits')}</span>
-        </div>
+		const civilCourtHTML = age >= 18 ? card({
+			id: 'civil-court-panel',
+			title: `${icon('scale', TW.icoXs)} ${esc(ru ? 'Гражданский суд и правовая защита' : 'Civil Court & Legal Standing')}`,
+			badgeHtml: `<span class="${pillClass({ tone: clCases.length ? 'warn' : 'pos' })}">${clCases.length ? esc(ru ? `Дел в суде: ${clCases.length}` : `Active Cases: ${clCases.length}`) : esc(ru ? 'Нет активных исков' : 'No Active Lawsuits')}</span>`,
+			bodyHtml: `
         ${clCases.length ? `<div class="${TW.formStack}">${clCases.map((cs) => `
           <div class="${TW.kvRow}">
             <span><strong>${esc(cs.kind_label || humanizeEnum(cs.kind))}</strong> · ${esc(cs.stage_label || '')}</span>
@@ -473,8 +533,8 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           <button class="${btnClass()}" data-pow-cmd="file_civil_lawsuit" data-pow-kind="ip_patent_infringement" type="button">${esc(ru ? 'Патент / ИС' : 'IP / Patent Suit')}</button>
           <button class="${btnClass()}" data-pow-cmd="file_civil_lawsuit" data-pow-kind="medical_malpractice" type="button">${esc(ru ? 'Врачебная ошибка' : 'Medical Malpractice')}</button>
           <button class="${btnClass()}" data-pow-cmd="legal_defense" data-pow-tier="1" type="button">${esc(ru ? 'Юридическая защита (ур. 1)' : 'Retain Counsel (Tier 1)')}</button>
-        </div>
-      </div>` : '';
+        </div>`
+		}) : '';
 		const partyRows = parties.map((p) => `
       <tr>
         <td class="${TW.bold}">${esc(resolveText(p.name, p.id))}</td>
@@ -500,12 +560,11 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
         <td>${r.eligible ? `<button class="${btnClass()}" data-pow-cmd="${esc(cmdName)}" data-pow-rung="${esc(String(r.rung))}" data-pow-role="${esc(r.role || '')}" data-pow-port="${esc(r.portfolio || '')}" type="button">${esc(btnLbl)}</button>` : '—'}</td>
       </tr>`;
 		}).join('');
-		const billHTML = `
-      <div class="card" id="civic-parliament-panel">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${esc(ru ? 'Парламент, законопроекты, лоббизм и госбюджет' : 'Parliament, Legislation, Lobbying & National Budget')}</strong>
-          <span class="${pillClass()}">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
-        </div>
+		const billHTML = card({
+			id: 'civic-parliament-panel',
+			title: esc(ru ? 'Парламент, законопроекты, лоббизм и госбюджет' : 'Parliament, Legislation, Lobbying & National Budget'),
+			badgeHtml: `<span class="${pillClass()}">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>`,
+			bodyHtml: `
         ${bill ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(bill.policy_label)} · <strong>${esc(bill.stage_label)}</strong> · ${Number(bill.support_pct || 0).toFixed(1)}%</div>` : ''}
         ${age >= 18 ? `<div class="${TW.actionRow}">
           ${!bill || bill.stage === 'passed' || bill.stage === 'overridden' || bill.stage === 'failed' ? `<button class="${btnClass()}" data-pow-cmd="draft_legislation" data-pow-pol="education_funding" type="button">${esc(ru ? 'Внести законопроект' : 'Draft Bill')}</button>` : ''}
@@ -515,73 +574,126 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           ${bill && bill.can_override ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="veto_legislation" data-pow-act="override_veto" type="button">${esc(ru ? 'Преодолеть вето 2/3' : 'Override Veto 2/3')}</button>` : ''}
           ${budget && budget.can_enact ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="set_national_budget" type="button">${esc(ru ? 'Утвердить бюджет' : 'Enact National Budget')}</button>` : ''}
           <button class="${btnClass()}" data-pow-cmd="lobby_policy" data-pow-target="tax_relief" type="button">${esc(ru ? 'Лоббировать налоговую политику' : 'Lobby Policy')}</button>
-        </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Участие в выборах и политике открывается с 18 лет.' : 'Voting and political office unlock at age 18.')}</div>`}
-      </div>`;
-		const postHTML = postOffice && postOffice.eligible ? `
-      <div class="card" id="civic-post-office-panel">
+        </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Участие в выборах и политике открывается с 18 лет.' : 'Voting and political office unlock at age 18.')}</div>`}`
+		});
+		const postHTML = postOffice && postOffice.eligible ? card({
+			id: 'civic-post-office-panel',
+			bodyHtml: `
         <div class="${TW.sectionTitle}">${esc(ru ? 'Экс-лидер и общественное наследие' : 'Post-Presidency & Elder Statesperson')}</div>
-        <div class="${TW.kpiStrip}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Высший пост' : 'Peak Office')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(postOffice.peak_office_text || '—')}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пенсия' : 'Ex-Leader Pension')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(postOffice.monthly_pension_text || '—')}</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Дипмиссии' : 'Envoy Missions')}</div><div class="${TW.kpiVal}">${esc(String(postOffice.envoy_missions_completed ?? 0))}</div></div>
-        </div>
+        ${kpiStrip([
+				kpi({
+					label: ru ? 'Высший пост' : 'Peak Office',
+					value: postOffice.peak_office_text || '—',
+					tone: TW.accent,
+					isText: true
+				}),
+				kpi({
+					label: ru ? 'Пенсия' : 'Ex-Leader Pension',
+					value: postOffice.monthly_pension_text || '—',
+					tone: 'pos'
+				}),
+				kpi({
+					label: ru ? 'Дипмиссии' : 'Envoy Missions',
+					value: String(postOffice.envoy_missions_completed ?? 0)
+				})
+			])}
         <div class="${TW.actionRow}">
           ${postOffice.can_publish_memoir ? `<button class="${btnClass({ variant: 'primary' })}" data-pow-cmd="publish_political_memoir" type="button">${esc(ru ? 'Опубликовать мемуары' : 'Publish Memoir')}</button>` : ''}
           ${postOffice.can_establish_foundation ? `<button class="${btnClass()}" data-pow-cmd="establish_presidential_foundation" type="button">${esc(ru ? 'Президентский фонд' : 'Presidential Foundation')}</button>` : ''}
           ${postOffice.can_accept_envoy ? `<button class="${btnClass()}" data-pow-cmd="accept_envoy_mission" type="button">${esc(ru ? 'Миссия спецпосланника' : 'Envoy Mission')}</button>` : ''}
-        </div>
-      </div>` : '';
+        </div>`
+		}) : '';
 		wrap.innerHTML = `
-      <div class="card" id="civic-citizen-view">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('scale', TW.icoXs)} ${esc(ru ? 'Гражданский обзор · Политический климат' : 'Citizen View · Political Climate')}</strong>
-          <span class="${pillClass()}">${esc(m.civic_track || '—')}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
-        </div>
-        <div class="${TW.kpiStrip4}">
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Ваш статус' : 'Standing')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(m.title || (ru ? 'Гражданин' : 'Private Citizen'))}</div></div>
-          ${showApproval ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Одобрение' : 'Approval')}</div><div class="${cx(TW.kpiVal, approval >= 50 ? TW.pos : TW.warn)}">${esc(String(Math.round(approval)))}%</div></div>` : `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Следующие выборы' : 'Next Election')}</div><div class="max-w-full min-w-0 kpi-val kpi-val-text">${esc(nextElectionText)}</div></div>`}
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Верховенство права' : 'Rule of Law')}</div><div class="${TW.kpiVal}">${Math.round(Number(m.rule_of_law || 0))}/100</div></div>
-          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Долг / ВВП' : 'Debt / GDP')}</div><div class="${TW.kpiVal}">${Math.round(Number(m.debt_to_gdp || 0) * 100)}%</div></div>
-        </div>
+      ${card({
+			id: 'civic-citizen-view',
+			title: `${icon('scale', TW.icoXs)} ${esc(ru ? 'Гражданский обзор · Политический климат' : 'Citizen View · Political Climate')}`,
+			badgeHtml: `<span class="${pillClass()}">${esc(m.civic_track || '—')}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>`,
+			bodyHtml: `
+        ${kpiStrip([
+				kpi({
+					label: ru ? 'Ваш статус' : 'Standing',
+					value: m.title || (ru ? 'Гражданин' : 'Private Citizen'),
+					tone: TW.accent,
+					isText: true
+				}),
+				showApproval ? kpi({
+					label: ru ? 'Одобрение' : 'Approval',
+					value: `${Math.round(approval)}%`,
+					tone: approval >= 50 ? 'pos' : 'warn'
+				}) : `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Следующие выборы' : 'Next Election')}</div><div class="max-w-full min-w-0 kpi-val kpi-val-text">${esc(nextElectionText)}</div></div>`,
+				kpi({
+					label: ru ? 'Верховенство права' : 'Rule of Law',
+					value: `${Math.round(Number(m.rule_of_law || 0))}/100`
+				}),
+				kpi({
+					label: ru ? 'Долг / ВВП' : 'Debt / GDP',
+					value: `${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`
+				})
+			], { cols: 4 })}
         ${coalitionBarHTML}
         ${age >= 18 ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">
           ${canVoteNow ? `<button id="btn-open-election-ballot" class="${btnClass({ variant: 'primary' })}" data-pow-cmd="cast_election_vote" type="button">${esc(ru ? 'Голосовать на выборах' : 'Cast Citizen Ballot')}</button>` : `<span class="${pillClass()}">${esc(ru ? `Выборы: ${nextElectionText}` : `Next Ballot: ${nextElectionText}`)}</span>`}
           <button id="btn-toggle-politics-career" class="${btnClass()}" type="button"${isDetainedOrIncarcerated && !inOffice ? ` disabled title="${esc(ru ? 'Недоступно под стражей или в заключении' : 'Unavailable while detained or incarcerated')}"` : ''}>${esc(careerOpen ? ru ? 'Скрыть политическую карьеру' : 'Hide Political Career' : ru ? 'Начать политическую карьеру' : 'Enter Political Career')}</button>
-        </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Голосование и политическая карьера доступны с 18 лет.' : 'Voting and public office unlock at age 18.')}</div>`}
-      </div>
+        </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Голосование и политическая карьера доступны с 18 лет.' : 'Voting and public office unlock at age 18.')}</div>`}`
+		})}
       ${civilCourtHTML}
       <div id="politics-career-drawer" class="panel-body-stack${careerOpen ? '' : ' hidden'}">
-        <div class="card">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${esc(ru ? 'Политическая карьера · Партии и должности (уровни 1–5)' : 'Political Career · Parties & Office Ladder R1–R5')}</strong>
+        ${card({
+			title: esc(ru ? 'Политическая карьера · Партии и должности (уровни 1–5)' : 'Political Career · Parties & Office Ladder R1–R5'),
+			actionsHtml: `
             <div class="${TW.actionRow}">
               ${m.can_found_party ? `<button class="${btnClass()}" data-pow-cmd="found_political_party" type="button">${esc(ru ? 'Основать партию' : 'Found Political Party')}</button>` : ''}
               ${m.is_party_leader ? `<button class="${btnClass()}" data-pow-cmd="recruit_party_candidate" type="button">${esc(ru ? 'Привлечь кандидата' : 'Recruit Candidate')}</button>` : ''}
               ${rivals.length > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? `Соперники: ${rivals.length}` : `Rivals: ${rivals.length}`)}</span>` : ''}
-            </div>
-          </div>
-          ${partyRows ? `<div class="${TW.dataTableWrap}">
-            <table class="${TW.dataTable}" id="civic-parties-table">
-              <thead><tr><th>${esc(ru ? 'Партия' : 'Party')}</th><th class="${TW.num}">${esc(ru ? 'Места' : 'Seats')}</th><th class="${TW.num}">${esc(ru ? 'Рейтинг' : 'Approval')}</th><th class="${TW.num}">${esc(ru ? 'Оси' : 'Axes')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-              <tbody>${partyRows}</tbody>
-            </table>
-          </div>` : `<div id="civic-parties-table">${emptyState({
-			iconId: 'i-scale',
-			title: ru ? 'Нет активных партий' : 'No Active Parties',
-			description: ru ? 'В текущей юрисдикции не зарегистрировано парламентских партий.' : 'No active parliamentary parties in this jurisdiction.'
-		})}</div>`}
+            </div>`,
+			bodyHtml: `
+          ${dataTable({
+				id: 'civic-parties-table',
+				columns: [
+					{ label: ru ? 'Партия' : 'Party' },
+					{
+						label: ru ? 'Места' : 'Seats',
+						num: true
+					},
+					{
+						label: ru ? 'Рейтинг' : 'Approval',
+						num: true
+					},
+					{
+						label: ru ? 'Оси' : 'Axes',
+						num: true
+					},
+					{ label: ru ? 'Статус' : 'Status' },
+					{ label: ru ? 'Действие' : 'Action' }
+				],
+				rowsHtml: partyRows,
+				emptyHtml: `<div id="civic-parties-table">${emptyState({
+					iconId: 'i-scale',
+					title: ru ? 'Нет активных партий' : 'No Active Parties',
+					description: ru ? 'В текущей юрисдикции не зарегистрировано парламентских партий.' : 'No active parliamentary parties in this jurisdiction.'
+				})}</div>`
+			})}
           <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(ru ? 'Конституционная лестница должностей · уровни 1–5' : 'Constitutional Office Ladder · R1–R5')}</div>
-          ${rows ? `<div class="${TW.dataTableWrap}">
-            <table class="${TW.dataTable}" id="civic-ladder-table">
-              <thead><tr><th>${esc(ru ? 'Ранг' : 'Role')}</th><th>${esc(ru ? 'Должность' : 'Office')}</th><th class="${TW.num}">${esc(ru ? 'Оклад' : 'Stipend')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>` : `<div id="civic-ladder-table">${emptyState({
-			iconId: 'i-landmark',
-			title: ru ? 'Должности недоступны' : 'Office Ladder Unavailable',
-			description: ru ? 'Лестница должностей недоступна в текущей юрисдикции.' : 'Civic ladder unavailable for current jurisdiction.'
-		})}</div>`}
-        </div>
+          ${dataTable({
+				id: 'civic-ladder-table',
+				columns: [
+					{ label: ru ? 'Ранг' : 'Role' },
+					{ label: ru ? 'Должность' : 'Office' },
+					{
+						label: ru ? 'Оклад' : 'Stipend',
+						num: true
+					},
+					{ label: ru ? 'Статус' : 'Status' },
+					{ label: ru ? 'Действие' : 'Action' }
+				],
+				rowsHtml: rows,
+				emptyHtml: `<div id="civic-ladder-table">${emptyState({
+					iconId: 'i-landmark',
+					title: ru ? 'Должности недоступны' : 'Office Ladder Unavailable',
+					description: ru ? 'Лестница должностей недоступна в текущей юрисдикции.' : 'Civic ladder unavailable for current jurisdiction.'
+				})}</div>`
+			})}`
+		})}
         ${billHTML}
         ${postHTML}
       </div>`;
@@ -626,19 +738,35 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           </td>
         </tr>`;
 			}).join('');
-			garageHTML = `
-        <div class="card" id="garage-motorsport-panel">
-          <div class="${TW.sectionHeaderRow}">
-            <strong class="${TW.cardTitle}">${icon('car', TW.icoXs)} ${esc(ru ? 'Гараж и автоспорт' : 'Garage & Motorsport')}</strong>
-            <span class="${pillClass()}">${esc(resolveCountryLabel(gm.country_iso3))} · ${esc(String(gm.vehicle_count ?? gVehs.length))}/${esc(String(gm.max_vehicles ?? 24))}</span>
-          </div>
-          <div class="${TW.dataTableWrap}">
-            <table class="${TW.dataTable}">
-              <thead><tr><th>${esc(ru ? 'Транспорт' : 'Vehicle')}</th><th>${esc(ru ? 'Класс' : 'Kind')}</th><th class="${TW.num}">${esc(ru ? 'Сост.' : 'Cond')}</th><th class="${TW.num}">${esc(ru ? 'Тюнинг' : 'Tune')}</th><th class="${TW.num}">${esc(ru ? 'Трейд-ин 65%' : 'Trade-In 65%')}</th><th class="${TW.num}">${esc(ru ? 'Поб / Гон' : 'W / R')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead>
-              <tbody>${garRows}</tbody>
-            </table>
-          </div>
-        </div>`;
+			garageHTML = card({
+				id: 'garage-motorsport-panel',
+				title: `${icon('car', TW.icoXs)} ${esc(ru ? 'Гараж и автоспорт' : 'Garage & Motorsport')}`,
+				badgeHtml: `<span class="${pillClass()}">${esc(resolveCountryLabel(gm.country_iso3))} · ${esc(String(gm.vehicle_count ?? gVehs.length))}/${esc(String(gm.max_vehicles ?? 24))}</span>`,
+				bodyHtml: dataTable({
+					columns: [
+						{ label: ru ? 'Транспорт' : 'Vehicle' },
+						{ label: ru ? 'Класс' : 'Kind' },
+						{
+							label: ru ? 'Сост.' : 'Cond',
+							num: true
+						},
+						{
+							label: ru ? 'Тюнинг' : 'Tune',
+							num: true
+						},
+						{
+							label: ru ? 'Трейд-ин 65%' : 'Trade-In 65%',
+							num: true
+						},
+						{
+							label: ru ? 'Поб / Гон' : 'W / R',
+							num: true
+						},
+						{ label: ru ? 'Действия' : 'Actions' }
+					],
+					rowsHtml: garRows
+				})
+			});
 		}
 		const locItemCat = (cat) => {
 			if (!ru) return humanizeEnum(cat);
@@ -714,18 +842,17 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
 		wrap.innerHTML = `
       ${garageHTML}
       ${ownedCardsHTML}
-      <div class="card" id="acquisitions-catalog-card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('gem', TW.icoXs)} ${esc(ru ? 'Каталог приобретений' : 'Acquisitions Catalog')}</strong>
-          ${segmentedControl(catFilters, acqFilter, 'data-acq-filter', { ariaLabel: ru ? 'Категории приобретений' : 'Acquisition Categories' })}
-        </div>
-        ${visibleCatalog.length ? `<div class="${TW.acqCardGrid}">
+      ${card({
+			id: 'acquisitions-catalog-card',
+			title: `${icon('gem', TW.icoXs)} ${esc(ru ? 'Каталог приобретений' : 'Acquisitions Catalog')}`,
+			actionsHtml: segmentedControl(catFilters, acqFilter, 'data-acq-filter', { ariaLabel: ru ? 'Категории приобретений' : 'Acquisition Categories' }),
+			bodyHtml: visibleCatalog.length ? `<div class="${TW.acqCardGrid}">
           ${visibleCatalog.map((r) => {
-			const avail = r.available !== false;
-			const lockTxt = resolveText(r.lock_reason, r.min_age && age < r.min_age ? `${r.min_age}+` : ru ? 'Закрыто' : 'Locked');
-			const shortLock = /недостаточно|средств|cash|funds|afford/i.test(lockTxt) ? ru ? 'Недостаточно средств' : 'Insufficient funds' : r.min_age && age < r.min_age ? `${r.min_age}+` : ru ? 'Недоступно' : 'Unavailable';
-			const upkeepMoney = r.upkeep && typeof r.upkeep === 'object' ? r.upkeep : null;
-			return `
+				const avail = r.available !== false;
+				const lockTxt = resolveText(r.lock_reason, r.min_age && age < r.min_age ? `${r.min_age}+` : ru ? 'Закрыто' : 'Locked');
+				const shortLock = /недостаточно|средств|cash|funds|afford/i.test(lockTxt) ? ru ? 'Недостаточно средств' : 'Insufficient funds' : r.min_age && age < r.min_age ? `${r.min_age}+` : ru ? 'Недоступно' : 'Unavailable';
+				const upkeepMoney = r.upkeep && typeof r.upkeep === 'object' ? r.upkeep : null;
+				return `
             <div class="${cx(TW.subCard, TW.acqCard, Boolean(r.owned) && TW.selectedCard)}">
               <div class="${TW.kvRow}">
                 <strong>${icon(itemCategoryIcon(r.category, r.store_aisle, r.category_id), TW.icoXs)} ${esc(r.name)}</strong>
@@ -737,18 +864,18 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
               </div>
               <div class="${TW.actionRow}">
                 ${r.owned ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)} ${esc(ru ? 'В наличии' : 'Owned')}</span>` : avail ? `<button class="${btnClass()}" data-pow-cmd="buy_item" data-pow-def="${esc(r.def_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>` : lockedAction({
-				shortReason: shortLock,
-				reason: lockTxt
-			})}
+					shortReason: shortLock,
+					reason: lockTxt
+				})}
               </div>
             </div>`;
-		}).join('')}
+			}).join('')}
         </div>` : emptyState({
-			iconId: 'i-gem',
-			title: ru ? 'Нет доступных товаров' : 'No Items Available',
-			description: ru ? 'В этой категории пока нет товаров.' : 'No items in this category.'
-		})}
-      </div>`;
+				iconId: 'i-gem',
+				title: ru ? 'Нет доступных товаров' : 'No Items Available',
+				description: ru ? 'В этой категории пока нет товаров.' : 'No items in this category.'
+			})
+		})}`;
 		wrap.querySelectorAll('[data-acq-filter]').forEach((btn) => btn.addEventListener('click', () => {
 			state.acqFilter = btn.dataset.acqFilter || 'all';
 			renderPowerPanel(wrap, sub, data, onApply, extra);

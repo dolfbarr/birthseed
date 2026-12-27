@@ -1631,24 +1631,29 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
     </div>`;
 }
 
+// Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.
+export function resolveTimelineRoot(
+  tl: TimelineRow | null | undefined,
+  byId: ReadonlyMap<string, TimelineRow>,
+): string {
+  let cur = tl;
+  const seen = new Set<string>();
+  while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    cur = byId.get(cur.parent_id);
+  }
+  return (cur && cur.id) || (tl && tl.id) || '';
+}
+
 // 7. Git-Style Timeline Branching DAG SVG (strictly connects ONLY real parent_id forks — NEVER unrelated lives!)
 export function buildTimelineDAGHTML(timelines: readonly TimelineRow[] | null | undefined, activeId: string): string {
   const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
   if (!list.length) return `<p class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
   const byId = new Map<string, TimelineRow>(list.map((tl) => [tl.id, tl]));
-  const rootOf = (tl: TimelineRow | undefined): string => {
-    let cur = tl;
-    const seen = new Set<string>();
-    while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      cur = byId.get(cur.parent_id);
-    }
-    return (cur && cur.id) || (tl && tl.id) || '';
-  };
   const activeTl = byId.get(activeId) || list[0];
-  const activeRoot = rootOf(activeTl);
-  const treeList = list.filter((tl) => rootOf(tl) === activeRoot);
+  const activeRoot = resolveTimelineRoot(activeTl, byId);
+  const treeList = list.filter((tl) => resolveTimelineRoot(tl, byId) === activeRoot);
   const yById = new Map<string, number>();
   const rowH = 42;
   treeList.forEach((tl, idx) => yById.set(tl.id, 24 + idx * rowH));

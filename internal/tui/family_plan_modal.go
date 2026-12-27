@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const familyPlanModalRowCount = 7
@@ -54,11 +55,11 @@ func (m *Model) OpenFamilyPlanModal() {
 	m.pauseForModal()
 	m.openModal("family_plan")
 	m.FamilyPlanNotice = ""
-	m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
-	m.FamilyPlanPrepIdx = clampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)
-	m.FamilyPlanIVFIdx = clampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)
-	m.FamilyPlanSurrIdx = clampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)
-	m.FamilyPlanAdoptIdx = clampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)
+	m.FamilyPlanModalCursor = kit.ClampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
+	m.FamilyPlanPrepIdx = kit.ClampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)
+	m.FamilyPlanIVFIdx = kit.ClampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)
+	m.FamilyPlanSurrIdx = kit.ClampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)
+	m.FamilyPlanAdoptIdx = kit.ClampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)
 }
 
 func (m *Model) familyPlanActionCommand(ov sim.FamilyPlanOverviewDTO, row int) (kernel.CommandEnvelope, bool) {
@@ -67,26 +68,26 @@ func (m *Model) familyPlanActionCommand(ov sim.FamilyPlanOverviewDTO, row int) (
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{Kind: "toggle_ttc", PartnerID: ov.PartnerID})
 		return kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: raw}, true
 	case 1:
-		opt := familyPlanPrepCycle[clampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)]
+		opt := familyPlanPrepCycle[kit.ClampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)]
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{Kind: "set_prenatal_prep", PrepTier: opt.id})
 		return kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: raw}, true
 	case 2:
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{Kind: "preserve_fertility"})
 		return kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: raw}, true
 	case 3:
-		opt := familyPlanIVFCycle[clampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)]
+		opt := familyPlanIVFCycle[kit.ClampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)]
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{
 			Kind: "start_ivf", PartnerID: ov.PartnerID, UseDonorEgg: opt.donorEgg, UseDonorSperm: opt.donorSperm,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: raw}, true
 	case 4:
-		opt := familyPlanSurrCycle[clampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)]
+		opt := familyPlanSurrCycle[kit.ClampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)]
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{
 			Kind: "start_surrogacy", PartnerID: ov.PartnerID, CrossBorder: opt.crossBorder,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: raw}, true
 	case 5:
-		opt := familyPlanAdoptCycle[clampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)]
+		opt := familyPlanAdoptCycle[kit.ClampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)]
 		raw, _ := sim.MarshalPayload(sim.FamilyPlanPayload{
 			Kind: "start_adoption", PartnerID: ov.PartnerID, AdoptBracket: opt.bracket, International: opt.intl,
 		})
@@ -114,7 +115,7 @@ func (m *Model) cycleFamilyPlanOption(delta int) {
 
 func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
+	m.FamilyPlanModalCursor = kit.ClampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
 
 	switch key {
 	case "esc":
@@ -152,7 +153,7 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 			if prev.ErrorText != "" {
 				m.FamilyPlanNotice = prev.ErrorText
 			} else {
-				m.FamilyPlanNotice = pickLang(ru, "This family planning option is currently unavailable.", "Этот вариант планирования семьи сейчас недоступен.")
+				m.FamilyPlanNotice = kit.PickLang(ru, "This family planning option is currently unavailable.", "Этот вариант планирования семьи сейчас недоступен.")
 			}
 			return m, nil
 		}
@@ -172,43 +173,19 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 		ov = m.client().QueryFamilyPlanOverview(m.Lang)
 	}
 
-	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 96)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 96, 76)
+	innerW := fm.InnerW
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	minBtn := m.tr("ui.dock.minimize_btn")
-	title := m.tr("ui.family_plan.title")
-	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(m.tr("ui.family_plan.title"), true, innerW, &lines, &hits)
 	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(ov.StatusSummaryText, innerW, m.Theme.ASCII)), innerW))
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	prepOpt := familyPlanPrepCycle[clampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)]
-	ivfOpt := familyPlanIVFCycle[clampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)]
-	surrOpt := familyPlanSurrCycle[clampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)]
-	adoptOpt := familyPlanAdoptCycle[clampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)]
+	prepOpt := familyPlanPrepCycle[kit.ClampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)]
+	ivfOpt := familyPlanIVFCycle[kit.ClampInt(m.FamilyPlanIVFIdx, 0, len(familyPlanIVFCycle)-1)]
+	surrOpt := familyPlanSurrCycle[kit.ClampInt(m.FamilyPlanSurrIdx, 0, len(familyPlanSurrCycle)-1)]
+	adoptOpt := familyPlanAdoptCycle[kit.ClampInt(m.FamilyPlanAdoptIdx, 0, len(familyPlanAdoptCycle)-1)]
 
 	ttcLblEN := "Start Trying to Conceive (Natural TTC)"
 	ttcLblRU := "Начать планирование зачатия (Естественно)"
@@ -287,14 +264,14 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 			if strings.TrimSpace(val) == "" {
 				return
 			}
-			bl = append(bl, RenderWrappedKV(pickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
+			bl = append(bl, RenderWrappedKV(kit.PickLang(ru, kEN, kRU), val, w, m.Theme.Label, st)...)
 		}
 
 		if ov.PartnerName != "" {
 			appendKV("Partner", "Партнёр", ov.PartnerName, m.Theme.Value)
 		}
 		appendKV("Contraception", "Контрацепция", ov.ContraceptionText, m.Theme.Muted)
-		durUnit := pickLang(ru, "m", "м")
+		durUnit := kit.PickLang(ru, "m", "м")
 		if ov.IsPregnant {
 			pregVal := fmt.Sprintf("%s · %d%s · %d · %s", ov.GestatorName, ov.PregnancyMonthsLeft, durUnit, ov.PregnancyFetusCount, ov.PrenatalPrepText)
 			appendKV("Pregnancy", "Беременность", pregVal, m.Theme.Positive)
@@ -306,15 +283,15 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 			appendKV("Postpartum", "Восстановление", fmt.Sprintf("%d%s", ov.PostpartumCooldownMo, durUnit), m.Theme.Warning)
 		}
 		if ov.OnParentalLeave {
-			plVal := fmt.Sprintf("%d%s (%d%% %s)", ov.ParentalLeaveMonthsLeft, durUnit, ov.ParentalLeavePayPct, pickLang(ru, "pay", "оплаты"))
+			plVal := fmt.Sprintf("%d%s (%d%% %s)", ov.ParentalLeaveMonthsLeft, durUnit, ov.ParentalLeavePayPct, kit.PickLang(ru, "pay", "оплаты"))
 			appendKV("Parental Leave", "Декрет", plVal, m.Theme.Positive)
 		}
 		if ov.IVFCyclesAttempted > 0 || ov.FertilityPreserved {
-			cryoLbl := pickLang(ru, "No", "Нет")
+			cryoLbl := kit.PickLang(ru, "No", "Нет")
 			if ov.FertilityPreserved {
-				cryoLbl = pickLang(ru, "Yes", "Да")
+				cryoLbl = kit.PickLang(ru, "Yes", "Да")
 			}
-			meta := fmt.Sprintf(pickLang(ru, "Cryo: %s · IVF Attempts: %d", "Крио: %s · Попытки ЭКО: %d"), cryoLbl, ov.IVFCyclesAttempted)
+			meta := fmt.Sprintf(kit.PickLang(ru, "Cryo: %s · IVF Attempts: %d", "Крио: %s · Попытки ЭКО: %d"), cryoLbl, ov.IVFCyclesAttempted)
 			appendKV("History", "История", meta, m.Theme.Muted)
 		}
 		bl = append(bl, m.Theme.RuleLine(w))
@@ -331,15 +308,15 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 				prefix = "> "
 				nameSt = m.Theme.Selected
 			}
-			lbl := pickLang(ru, r.en, r.ru)
-			badge := pickLang(ru, r.badgeEN, r.badgeRU)
-			badgeTxt := TruncateTail(badge, maxInt(minInt(w/3, 20), 8), m.Theme.ASCII)
-			leftW := maxInt(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
+			lbl := kit.PickLang(ru, r.en, r.ru)
+			badge := kit.PickLang(ru, r.badgeEN, r.badgeRU)
+			badgeTxt := TruncateTail(badge, max(min(w/3, 20), 8), m.Theme.ASCII)
+			leftW := max(w-ansi.StringWidth(prefix)-ansi.StringWidth(badgeTxt)-2, 16)
 			lblTxt := TruncateTail(lbl, leftW, m.Theme.ASCII)
 			line := ClampLine(joinLeftRightOpt(nameSt.Render(prefix+lblTxt), m.Theme.Muted.Render(badgeTxt), w, m.Theme.ASCII), w)
 			idxCopy := i
 			ph = append(ph, PaneHit{
-				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+				LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.FamilyPlanModalCursor = idxCopy
 					_, cmd := mod.handleFamilyPlanModalKey("enter")
@@ -351,71 +328,20 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 		return bl, ph, rowLines
 	}
 
-	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-4, 6), 19)
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-
-	reqOff := m.paneOffset("family_plan_body")
-	if m.FamilyPlanModalCursor >= 0 && m.FamilyPlanModalCursor < len(rowLines) {
-		rl := rowLines[m.FamilyPlanModalCursor]
-		reqOff = m.ensureCursorVisible("family_plan_body", m.FamilyPlanModalCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "family_plan_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("family_plan_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	chromeH := len(lines) + 2 + 2*fm.PadV + 2
+	paneH := min(max(height-chromeH-4, 6), 19)
+	pane := m.appendModalScrollBody("family_plan_body", innerW, paneH, m.FamilyPlanModalCursor, buildBody, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if banner := m.renderNoticeBanner(m.FamilyPlanNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := applyBtn + " " + closeBtn
-	footRelY := len(lines)
-	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	rw := ansi.StringWidth(rightBtns)
-	aw := ansi.StringWidth(applyBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-rw, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: aw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Select]", "[Enter: Выбрать]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + aw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("family_plan_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

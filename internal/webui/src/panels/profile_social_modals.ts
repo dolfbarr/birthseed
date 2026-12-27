@@ -8,6 +8,7 @@ import {
   infoPopover,
   confirmDialog,
   lockedAction,
+  modalFooter,
   resolveText,
   submitModalCommand,
   renderPreviewSummaryHTML,
@@ -103,7 +104,7 @@ export function openSocialActionModal(
           <label class="${TW.schemaFieldInline}"><input id="dating-filter-edu" type="checkbox" ${dp.filter_education ? 'checked' : ''}> <span>${esc(ru ? 'Образование' : 'Education Match')}</span></label>
           <label class="${TW.schemaFieldInline}"><input id="dating-filter-family" type="checkbox" ${dp.filter_family_plans ? 'checked' : ''}> <span>${esc(ru ? 'Планы на семью' : 'Family Plans')}</span></label>
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${datingFootHTML}</div>`}
+        ${foot ? '' : modalFooter(datingFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = datingFootHTML;
     footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -156,7 +157,7 @@ export function openSocialActionModal(
           </select>
         </label>
         ${m && m.marital_prop_text ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(m.marital_prop_text, ''))}</div>` : ''}
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${budgetFootHTML}</div>`}
+        ${foot ? '' : modalFooter(budgetFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = budgetFootHTML;
     footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -193,7 +194,7 @@ export function openSocialActionModal(
         </label>
         <label class="${TW.schemaFieldInline}"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
         <div id="wedding-modal-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${wedFootHTML}</div>`}
+        ${foot ? '' : modalFooter(wedFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = wedFootHTML;
     footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -243,7 +244,7 @@ export function openSocialActionModal(
             return `<button class="${btnClass({ variant: dispVariant })}" data-dispute-act="${ak}" type="button">${esc(al)}</button>`;
           }).join('')}
         </div>
-        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dispFootHTML}</div>`}
+        ${foot ? '' : modalFooter(dispFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = dispFootHTML;
     footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
@@ -422,7 +423,7 @@ export function renderPersonDossierModal(
   if (foot) {
     foot.innerHTML = dossierFootHTML;
   } else {
-    body.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${dossierFootHTML}</div>`;
+    body.innerHTML += modalFooter(dossierFootHTML, '');
   }
   const footScope: HTMLElement = foot || body;
 

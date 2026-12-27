@@ -11,6 +11,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // RenderHUD renders the clean 2-line human-readable header + 3-view navigation bar (3 lines total, Y=0..2),
@@ -62,7 +63,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	var speedParts, speedRaws []string
 	var speedIdxs []int
 	if compact {
-		curIdx := clampInt(m.SpeedIdx, 0, len(speedLabels)-1)
+		curIdx := kit.ClampInt(m.SpeedIdx, 0, len(speedLabels)-1)
 		raw := "[" + speedLabels[curIdx] + "]"
 		speedRaws = []string{raw}
 		speedParts = []string{m.Theme.Selected.Render(raw)}
@@ -100,7 +101,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	if compact {
 		graphRaw = "[J]"
 	} else if width < 114 {
-		graphRaw = "[" + pickLang(ru, "Graph", "График") + "]"
+		graphRaw = "[" + kit.PickLang(ru, "Graph", "График") + "]"
 	}
 	graphBtn := m.Theme.Badge.Render(graphRaw)
 	langRaw := "[" + strings.ToUpper(m.Lang) + "]"
@@ -146,7 +147,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	hpLbl := m.tr("hud.hp")
 	stLbl := m.tr("hud.stress")
 	eduLbl := m.tr("ui.hud.education")
-	repLbl := pickLang(ru, "Rep", "Реп.")
+	repLbl := kit.PickLang(ru, "Rep", "Реп.")
 	cashLbl := m.tr("hud.cash")
 	nwLbl := m.tr("ui.hud.net_worth")
 
@@ -286,7 +287,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	procs := m.queryActiveProcesses()
 	if m.IsSandboxMode() {
-		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
+		sbRaw := kit.PickLang(ru, "[Sandbox]", "[Песочница]")
 		if compact && len(procs) > 0 {
 			sbRaw = m.tr("ui.tui.pill_sandbox_short")
 		}
@@ -318,19 +319,19 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	if hud.ChronicBurnout {
 		t := m.tr("ui.status.burnout")
-		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 1, pickLang(ru, "BURN", "ВЫГ."), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(3); return nil })
+		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 1, kit.PickLang(ru, "BURN", "ВЫГ."), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(3); return nil })
 	}
 	if hud.EmergencyHousing {
 		t := m.tr("ui.status.emergency")
-		addPill(t, m.Theme.PillCrit, m.Theme.Critical, 3, pickLang(ru, "EMRG", "ЧП"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(2); return nil })
+		addPill(t, m.Theme.PillCrit, m.Theme.Critical, 3, kit.PickLang(ru, "EMRG", "ЧП"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(2); return nil })
 	}
 	if hud.WelfareActive {
 		t := m.tr("ui.career.welfare")
-		addPill(t, m.Theme.PillOK, m.Theme.Positive, 1, pickLang(ru, "WLFR", "ПОС."), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(0); return nil })
+		addPill(t, m.Theme.PillOK, m.Theme.Positive, 1, kit.PickLang(ru, "WLFR", "ПОС."), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(0); return nil })
 	}
 	if hud.Bankrupt {
 		t := m.tr("ui.status.bankrupt")
-		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 1, pickLang(ru, "BNKR", "БАНКР"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(0); return nil })
+		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 1, kit.PickLang(ru, "BNKR", "БАНКР"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(0); return nil })
 	}
 	openCrime := func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil }
 	switch hud.LegalStatus {
@@ -345,7 +346,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	case sim.LegalStatusFugitive:
 		addPill(m.tr("modern.legal.fugitive"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
 	case sim.LegalStatusParole:
-		t := fmt.Sprintf("%s %d%s", m.tr("modern.legal.parole"), maxInt(hud.ParoleMonthsLeft, 0), pickLang(ru, "m", "м"))
+		t := fmt.Sprintf("%s %d%s", m.tr("modern.legal.parole"), max(hud.ParoleMonthsLeft, 0), kit.PickLang(ru, "m", "м"))
 		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 2, "", false, openCrime)
 	case sim.LegalStatusIndicted:
 		addPill(m.tr("ui.status.indicted"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
@@ -363,14 +364,14 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		})
 	}
 	if hud.IllicitHeat >= 35 {
-		ht := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
+		ht := fmt.Sprintf("%s %.0f%%", kit.PickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
 		addPill(ht, m.Theme.PillWarn, m.Theme.Warning, 1, "", false, openCrime)
 	}
 	if hud.InWitnessProtection {
-		wt := pickLang(ru, "WITSEC", "Защита")
+		wt := kit.PickLang(ru, "WITSEC", "Защита")
 		addPill(wt, m.Theme.PillOK, m.Theme.Positive, 2, "", false, openCrime)
 	} else if hud.WiretapPct >= 50 {
-		wt := fmt.Sprintf("%s %d%%", pickLang(ru, "Wire", "Прослушка"), hud.WiretapPct)
+		wt := fmt.Sprintf("%s %d%%", kit.PickLang(ru, "Wire", "Прослушка"), hud.WiretapPct)
 		addPill(wt, m.Theme.PillCrit, m.Theme.Critical, 2, "", false, openCrime)
 	}
 	openCivic := func(mod *Model) tea.Cmd { mod.OpenCivicModal(); return nil }
@@ -378,12 +379,12 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		cPill := fmt.Sprintf("%s %.0f%%", hud.CivicTitleText, hud.CivicApproval)
 		addPill(cPill, m.Theme.PillOK, m.Theme.Positive, 1, m.trParams("ui.tui.rung_short", map[string]kernel.ParamValue{"Rung": kernel.IntParam(int64(hud.CivicRung))}), true, openCivic)
 	} else if hud.CivicCampaignActive {
-		cPill := pickLang(ru, "Running", "Выборы")
+		cPill := kit.PickLang(ru, "Running", "Выборы")
 		addPill(cPill, m.Theme.PillMuted, m.Theme.Badge, 1, "", false, openCivic)
 	}
 	if hud.OwnSecretsCount > 0 || hud.LeverageCount > 0 || hud.ActiveCovertOps > 0 {
 		openSecrets := func(mod *Model) tea.Cmd { mod.OpenSecretsModal(); return nil }
-		sPill := fmt.Sprintf("%s %d/%d", pickLang(ru, "Intel", "Тайны"), hud.OwnSecretsCount, hud.LeverageCount)
+		sPill := fmt.Sprintf("%s %d/%d", kit.PickLang(ru, "Intel", "Тайны"), hud.OwnSecretsCount, hud.LeverageCount)
 		stPill := m.Theme.PillMuted
 		stTight := m.Theme.Badge
 		switch hud.ExposureRiskBand {
@@ -394,20 +395,20 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			stPill = m.Theme.PillWarn
 			stTight = m.Theme.Warning
 		}
-		addPill(sPill, stPill, stTight, 1, pickLang(ru, "INT", "ТН"), true, openSecrets)
+		addPill(sPill, stPill, stTight, 1, kit.PickLang(ru, "INT", "ТН"), true, openSecrets)
 	}
 	if hud.ActiveDisasterKind != "" && hud.ActiveDisasterMonthsLeft > 0 {
 		dt := m.trParams("ui.hud.disaster_pill", map[string]kernel.ParamValue{
 			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+hud.ActiveDisasterKind, nil)),
 			"Months": kernel.IntParam(int64(hud.ActiveDisasterMonthsLeft)),
 		})
-		addPill(dt, m.Theme.PillCrit, m.Theme.Critical, 2, pickLang(ru, "HAZ", "ЧС"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+		addPill(dt, m.Theme.PillCrit, m.Theme.Critical, 2, kit.PickLang(ru, "HAZ", "ЧС"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
 	}
 	if hud.ClimateTPSMonthsLeft > 0 {
 		tp := m.trParams("ui.hud.tps_pill", map[string]kernel.ParamValue{
 			"Months": kernel.IntParam(int64(hud.ClimateTPSMonthsLeft)),
 		})
-		addPill(tp, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
+		addPill(tp, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf(kit.PickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	if !hud.BirthRegistered {
 		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, m.tr("ui.tui.pill_doc"), true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
@@ -426,7 +427,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		r := strings.Join(pillRendered, " ")
 		av := width
 		if r != "" {
-			av = maxInt(width-ansi.StringWidth(r)-1, 16)
+			av = max(width-ansi.StringWidth(r)-1, 16)
 		}
 		return r, av
 	}
@@ -447,43 +448,41 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		return strings.Join(parts, sepStr)
 	}
 
+	formatVitalSeg := func(icon, lbl string, val float64, suffix string, st lipgloss.Style, withGauge bool, gaugeVal float64, kind string) hudSeg {
+		if withGauge {
+			return hudSeg{
+				text: fmt.Sprintf("%s%s %s %s", icon, m.Theme.Label.Render(lbl), st.Render(RenderGauge4(gaugeVal, m.Theme.ASCII)), m.Theme.Value.Render(fmt.Sprintf("%.0f%s", val, suffix))),
+				kind: kind,
+			}
+		}
+		return hudSeg{
+			text: fmt.Sprintf("%s%s %s", icon, m.Theme.Label.Render(lbl), st.Render(fmt.Sprintf("%.0f%s", val, suffix))),
+			kind: kind,
+		}
+	}
+
 	buildWideLine2 := func(hpS, stS, eduS, repS, cashS, nwS, sepStr string, withAllGauges, withCoreGauges, withBW, withDelta bool) ([]hudSeg, string, string) {
-		var segs []hudSeg
 		hpSuffix := hpTag
 		stSuffix := stTag
 		if withDelta {
 			hpSuffix += hpDelta
 			stSuffix += stDelta
 		}
-		if withCoreGauges {
-			segs = append(segs,
-				hudSeg{text: fmt.Sprintf("%s%s %s %s", m.Icons.Health, m.Theme.Label.Render(hpS), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), m.Theme.Value.Render(fmt.Sprintf("%.0f%s", hud.Health, hpSuffix))), kind: "health"},
-				hudSeg{text: fmt.Sprintf("%s%s %s %s", m.Icons.Stress, m.Theme.Label.Render(stS), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), m.Theme.Value.Render(fmt.Sprintf("%.0f%s", hud.Stress, stSuffix))), kind: "stress"},
-			)
-		} else {
-			segs = append(segs,
-				hudSeg{text: fmt.Sprintf("%s%s %s", m.Icons.Health, m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f%s", hud.Health, hpSuffix))), kind: "health"},
-				hudSeg{text: fmt.Sprintf("%s%s %s", m.Icons.Stress, m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f%s", hud.Stress, stSuffix))), kind: "stress"},
-			)
+		segs := []hudSeg{
+			formatVitalSeg(m.Icons.Health, hpS, hud.Health, hpSuffix, hpStyle, withCoreGauges, hud.Health, "health"),
+			formatVitalSeg(m.Icons.Stress, stS, hud.Stress, stSuffix, stStyle, withCoreGauges, hud.Stress, "stress"),
 		}
 		if withBW && hud.BandwidthCap > 0 {
-			bwS := pickLang(ru, "Load", "Нагр")
+			bwS := kit.PickLang(ru, "Load", "Нагр")
 			segs = append(segs, hudSeg{
 				text: fmt.Sprintf("%s %s", m.Theme.Label.Render(bwS), bwStyle.Render(fmt.Sprintf("%d/%d%s", hud.BandwidthUsed, hud.BandwidthCap, bwTag))),
 				kind: "bw",
 			})
 		}
-		if withAllGauges {
-			segs = append(segs,
-				hudSeg{text: fmt.Sprintf("%s%s %s %s", m.Icons.Education, m.Theme.Label.Render(eduS), eduStyle.Render(RenderGauge4(hud.Education, m.Theme.ASCII)), m.Theme.Value.Render(fmt.Sprintf("%.0f%s", hud.Education, eduTag)))},
-				hudSeg{text: fmt.Sprintf("%s%s %s %s", m.Icons.Reputation, m.Theme.Label.Render(repS), repStyle.Render(RenderGauge4(repPct, m.Theme.ASCII)), m.Theme.Value.Render(fmt.Sprintf("%.0f%s", hud.Reputation, repTag)))},
-			)
-		} else {
-			segs = append(segs,
-				hudSeg{text: fmt.Sprintf("%s%s %s", m.Icons.Education, m.Theme.Label.Render(eduS), eduStyle.Render(fmt.Sprintf("%.0f%s", hud.Education, eduTag)))},
-				hudSeg{text: fmt.Sprintf("%s%s %s", m.Icons.Reputation, m.Theme.Label.Render(repS), repStyle.Render(fmt.Sprintf("%.0f%s", hud.Reputation, repTag)))},
-			)
-		}
+		segs = append(segs,
+			formatVitalSeg(m.Icons.Education, eduS, hud.Education, eduTag, eduStyle, withAllGauges, hud.Education, ""),
+			formatVitalSeg(m.Icons.Reputation, repS, hud.Reputation, repTag, repStyle, withAllGauges, repPct, ""),
+		)
 		cashPrefix := m.Icons.Cash
 		if cashS != "" {
 			cashPrefix += m.Theme.Label.Render(cashS) + " "
@@ -497,19 +496,19 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 
 	buildCompactLine2 := func(hpS, stS, eduS, repS, cashLblTxt, nwLblTxt string, withBW bool) ([]hudSeg, string, string) {
 		segs := []hudSeg{
-			{text: fmt.Sprintf("%s %s", m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f%s", hud.Health, hpTag))), kind: "health"},
-			{text: fmt.Sprintf("%s %s", m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f%s", hud.Stress, stTag))), kind: "stress"},
+			formatVitalSeg("", hpS, hud.Health, hpTag, hpStyle, false, hud.Health, "health"),
+			formatVitalSeg("", stS, hud.Stress, stTag, stStyle, false, hud.Stress, "stress"),
 		}
 		if withBW && hud.BandwidthCap > 0 {
-			bwS := pickLang(ru, "Load", "Нг")
+			bwS := kit.PickLang(ru, "Load", "Нг")
 			segs = append(segs, hudSeg{
 				text: fmt.Sprintf("%s %s", m.Theme.Label.Render(bwS), bwStyle.Render(fmt.Sprintf("%d/%d%s", hud.BandwidthUsed, hud.BandwidthCap, bwTag))),
 				kind: "bw",
 			})
 		}
 		segs = append(segs,
-			hudSeg{text: fmt.Sprintf("%s %s", m.Theme.Label.Render(eduS), eduStyle.Render(fmt.Sprintf("%.0f%s", hud.Education, eduTag)))},
-			hudSeg{text: fmt.Sprintf("%s %s", m.Theme.Label.Render(repS), repStyle.Render(fmt.Sprintf("%.0f%s", hud.Reputation, repTag)))},
+			formatVitalSeg("", eduS, hud.Education, eduTag, eduStyle, false, hud.Education, ""),
+			formatVitalSeg("", repS, hud.Reputation, repTag, repStyle, false, repPct, ""),
 		)
 		cashSeg := m.Theme.Value.Render(moneyStr)
 		if cashLblTxt != "" {
@@ -527,18 +526,18 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 
 	// Compress low-priority secondary pills cleanly before sacrificing Cash/Net Worth headroom.
-	repFull := pickLang(ru, "Reputation", "Репутация")
-	repUltra := pickLang(ru, "Rep", "Реп")
-	eduShort := pickLang(ru, "Edu", "Обр.")
-	eduUltra := pickLang(ru, "Ed", "Об")
-	hpShort := pickLang(ru, hpLbl, "Здор.")
-	hpShort2 := pickLang(ru, "HP", "Зд.")
-	hpUltra := pickLang(ru, "HP", "Зд")
-	stShort := pickLang(ru, stLbl, "Стр.")
-	stShort2 := pickLang(ru, "ST", "Ст.")
-	stUltra := pickLang(ru, "ST", "Ст")
-	cashShort := pickLang(ru, cashLbl, "Нал.")
-	nwShort := pickLang(ru, "NW", "Кап.")
+	repFull := kit.PickLang(ru, "Reputation", "Репутация")
+	repUltra := kit.PickLang(ru, "Rep", "Реп")
+	eduShort := kit.PickLang(ru, "Edu", "Обр.")
+	eduUltra := kit.PickLang(ru, "Ed", "Об")
+	hpShort := kit.PickLang(ru, hpLbl, "Здор.")
+	hpShort2 := kit.PickLang(ru, "HP", "Зд.")
+	hpUltra := kit.PickLang(ru, "HP", "Зд")
+	stShort := kit.PickLang(ru, stLbl, "Стр.")
+	stShort2 := kit.PickLang(ru, "ST", "Ст.")
+	stUltra := kit.PickLang(ru, "ST", "Ст")
+	cashShort := kit.PickLang(ru, cashLbl, "Нал.")
+	nwShort := kit.PickLang(ru, "NW", "Кап.")
 	selectLeft2 := func() ([]hudSeg, string, string) {
 		type line2Cand struct {
 			segs []hudSeg
@@ -547,6 +546,15 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		}
 		addCand := func(cands []line2Cand, segs []hudSeg, sep, str string) []line2Cand {
 			return append(cands, line2Cand{segs: segs, sep: sep, str: str})
+		}
+		pickBestCand := func(cands []line2Cand) ([]hudSeg, string, string) {
+			for _, c := range cands {
+				if ansi.StringWidth(c.str) <= avail2 {
+					return c.segs, c.sep, c.str
+				}
+			}
+			last := cands[len(cands)-1]
+			return last.segs, last.sep, last.str
 		}
 		var cands []line2Cand
 		if compact {
@@ -562,13 +570,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			cands = addCand(cands, segs, sepS, str)
 			segs, sepS, str = buildCompactLine2(hpUltra, stUltra, eduUltra, repUltra, "", nwShort, false)
 			cands = addCand(cands, segs, sepS, str)
-			for _, c := range cands {
-				if ansi.StringWidth(c.str) <= avail2 {
-					return c.segs, c.sep, c.str
-				}
-			}
-			last := cands[len(cands)-1]
-			return last.segs, last.sep, last.str
+			return pickBestCand(cands)
 		}
 		if width >= 114 {
 			deltaModes := []bool{false}
@@ -622,13 +624,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		cands = addCand(cands, segs, sepS, str)
 		segs, sepS, str = buildCompactLine2(hpUltra, stUltra, eduUltra, repUltra, "", nwShort, false)
 		cands = addCand(cands, segs, sepS, str)
-		for _, c := range cands {
-			if ansi.StringWidth(c.str) <= avail2 {
-				return c.segs, c.sep, c.str
-			}
-		}
-		last := cands[len(cands)-1]
-		return last.segs, last.sep, last.str
+		return pickBestCand(cands)
 	}
 
 	leftSegs, leftSep, left2 := selectLeft2()
@@ -672,7 +668,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	for i, seg := range leftSegs {
 		sw := ansi.StringWidth(seg.text)
 		if (seg.kind == "health" || seg.kind == "stress" || seg.kind == "bw") && lx < avail2 && sw > 0 {
-			x2 := minInt(lx+sw-1, maxInt(avail2-1, 0))
+			x2 := min(lx+sw-1, max(avail2-1, 0))
 			if x2 >= lx {
 				targetTab := 1
 				switch seg.kind {
@@ -698,7 +694,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		px := width - r2w
 		for _, p := range pills {
 			if p.onClick != nil && px >= 0 {
-				m.addHit(px, 1, minInt(px+p.rawW-1, width-1), 1, p.onClick)
+				m.addHit(px, 1, min(px+p.rawW-1, width-1), 1, p.onClick)
 			}
 			px += p.rawW + 1
 		}
@@ -775,7 +771,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			mod.OpenActionsHub()
 			return nil
 		})
-		m.addHit(r3x+actW+1, 2, minInt(r3x+actW+setW, width-1), 2, func(mod *Model) tea.Cmd {
+		m.addHit(r3x+actW+1, 2, min(r3x+actW+setW, width-1), 2, func(mod *Model) tea.Cmd {
 			mod.OpenSettingsModal()
 			return nil
 		})
@@ -796,18 +792,4 @@ func (m *Model) trParams(key string, params map[string]kernel.ParamValue) string
 	return m.client().RenderTextRef(m.Lang, kernel.NewTextRef(key, params))
 }
 
-func joinLeftRightOpt(left, right string, width int, ascii bool) string {
-	lw := ansi.StringWidth(left)
-	rw := ansi.StringWidth(right)
-	if rw == 0 {
-		return TruncateTail(left, width, ascii)
-	}
-	if lw+rw+1 >= width {
-		availLeft := width - rw - 1
-		if availLeft < 4 {
-			return TruncateTail(left, width, ascii)
-		}
-		return TruncateTail(left, availLeft, ascii) + " " + right
-	}
-	return left + strings.Repeat(" ", width-lw-rw) + right
-}
+var joinLeftRightOpt = kit.JoinLeftRight

@@ -9,16 +9,11 @@ import { openFamilyPlanningModal, renderPersonDossierModal } from '../render_pro
 import { renderCapitalPanel } from '../render_capital.js';
 import { actionsBus } from './bus.js';
 import { stopAutoPlay, toggleAutoPlay } from './visibility_playback.js';
-import { safeRPC } from './hydration.js';
+import { normalizeCountryList, safeRPC } from './hydration.js';
 import { advanceTicks, applyCommand, refreshEducationOptions, refreshWeeklyChallenge, reopenInterrupt, savePrefs, switchCenterTab } from './commands.js';
 import { openIdentityModal, openVitalsModal } from './modals_business.js';
 // internal/webui/src/actions/intents_routing.ts
 var domainViews = () => state.domainViews;
-function normalizeCountryList(raw, fallback) {
-	if (Array.isArray(raw)) return raw;
-	if (raw && Array.isArray(raw.items)) return raw.items;
-	return Array.isArray(fallback) ? fallback : [];
-}
 export function navigateRouteTab(routeStr) {
 	const raw = String(routeStr || '').trim();
 	if (!raw) return;

@@ -8,6 +8,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenOpportunityModal opens the multi-choice Opportunity decision dialog for oppID,
@@ -82,7 +83,7 @@ func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
 		if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw}); err != nil {
 			m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 		} else {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Opportunity pinned.", "Возможность закреплена.")
+			m.StatusMsg = kit.PickLang(m.Lang == "ru", "Opportunity pinned.", "Возможность закреплена.")
 		}
 	case "l":
 		m.ToggleLang()
@@ -97,10 +98,10 @@ func (m *Model) executeOppChoice(active *sim.OpportunityRow) tea.Cmd {
 		m.ActiveOppID = ""
 		return m.maybeResumeAutoPlay()
 	}
-	idx := clampInt(m.OppChoiceCursor, 0, len(active.Choices)-1)
+	idx := kit.ClampInt(m.OppChoiceCursor, 0, len(active.Choices)-1)
 	choice := active.Choices[idx]
 	if !choice.Affordable {
-		m.StatusMsg = pickLang(m.Lang == "ru", "Not enough cash for this option.", "Недостаточно средств для этого варианта.")
+		m.StatusMsg = kit.PickLang(m.Lang == "ru", "Not enough cash for this option.", "Недостаточно средств для этого варианта.")
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.OpportunityPayload{
@@ -172,21 +173,21 @@ func (m *Model) cycleTabPaneFocus(delta int) {
 	label := paneID
 	switch paneID {
 	case "desk_story":
-		label = pickLang(ru, "Life Story", "История жизни")
+		label = kit.PickLang(ru, "Life Story", "История жизни")
 	case "desk_char":
-		label = pickLang(ru, "About You", "О вас")
+		label = kit.PickLang(ru, "About You", "О вас")
 	case "desk_news":
-		label = pickLang(ru, "World News", "Новости мира")
+		label = kit.PickLang(ru, "World News", "Новости мира")
 	case "cashflow_in":
-		label = pickLang(ru, "Monthly Inflows", "Доходы в месяц")
+		label = kit.PickLang(ru, "Monthly Inflows", "Доходы в месяц")
 	case "cashflow_out":
-		label = pickLang(ru, "Monthly Outflows", "Расходы в месяц")
+		label = kit.PickLang(ru, "Monthly Outflows", "Расходы в месяц")
 	case "world_cities":
-		label = pickLang(ru, "Cities", "Города")
+		label = kit.PickLang(ru, "Cities", "Города")
 	case "world_macro":
-		label = pickLang(ru, "Macro News", "Макроэкономика")
+		label = kit.PickLang(ru, "Macro News", "Макроэкономика")
 	}
-	m.SetToast(pickLang(ru, "Focused: ", "Фокус: ")+label, ToastInfo)
+	m.SetToast(kit.PickLang(ru, "Focused: ", "Фокус: ")+label, ToastInfo)
 }
 
 func (m *Model) scrollActiveTabPane(delta int) {
@@ -199,7 +200,7 @@ func (m *Model) scrollActiveTabPane(delta int) {
 	if len(panes) == 0 {
 		return
 	}
-	id := panes[clampInt(m.FocusedPaneIdx, 0, len(panes)-1)]
+	id := panes[kit.ClampInt(m.FocusedPaneIdx, 0, len(panes)-1)]
 	if id == "desk_story" {
 		next := m.scrollPane(id, delta, m.maxOffsetForPane(id))
 		m.JournalScroll = next
@@ -415,11 +416,11 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 		choiceID = intr.Choices[m.InterruptCursor].ID
 	}
 	if choiceID != "" && !m.client().CanAffordInterruptChoice(intr.StoryletID, choiceID) {
-		m.StatusMsg = pickLang(m.Lang == "ru", "Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
+		m.StatusMsg = kit.PickLang(m.Lang == "ru", "Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
 		return nil
 	}
 	if choiceID != "" && m.client().IsInterruptChoiceBlocked(intr.StoryletID, choiceID) {
-		m.StatusMsg = pickLang(m.Lang == "ru", "Unavailable for character condition.", "Недоступно для текущего состояния.")
+		m.StatusMsg = kit.PickLang(m.Lang == "ru", "Unavailable for character condition.", "Недоступно для текущего состояния.")
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choiceID})

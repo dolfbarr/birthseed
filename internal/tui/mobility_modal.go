@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) mobilityAvailableISOs() []string {
@@ -151,7 +152,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	entries := m.mobilityEntries(ov)
 	rowCount := len(entries)
 	if rowCount > 0 {
-		m.MobilityCursor = clampInt(m.MobilityCursor, 0, rowCount-1)
+		m.MobilityCursor = kit.ClampInt(m.MobilityCursor, 0, rowCount-1)
 	} else {
 		m.MobilityCursor = 0
 	}
@@ -202,7 +203,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 		if rowCount == 0 {
 			return m, nil
 		}
-		sel := entries[clampInt(m.MobilityCursor, 0, rowCount-1)]
+		sel := entries[kit.ClampInt(m.MobilityCursor, 0, rowCount-1)]
 		prev := m.client().Preview(m.Lang, sel.env)
 		if !prev.Valid {
 			switch {
@@ -211,7 +212,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 			case sel.blockedReason != "":
 				m.MobilityNotice = sel.blockedReason
 			default:
-				m.MobilityNotice = pickLang(ru, "This pathway is currently unavailable.", "Этот вариант сейчас недоступен.")
+				m.MobilityNotice = kit.PickLang(ru, "This pathway is currently unavailable.", "Этот вариант сейчас недоступен.")
 			}
 			return m, nil
 		}
@@ -234,20 +235,10 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		}
 	}
 
-	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 98)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 98, 76)
+	innerW := fm.InnerW
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
+	var hits []modalHitSpec
 
 	minBtn := m.tr("ui.dock.minimize_btn")
 	prevBtn := "[<]"
@@ -258,22 +249,21 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		title = fmt.Sprintf("%s — %s (%s)", title, ov.TargetName, ov.TargetISO3)
 	}
 	lines := []string{
-		joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(rightHdr)-2, 16), m.Theme.ASCII)),
+		m.Theme.JoinLeftRight(
+			m.Theme.PanelTitle.Render(TruncateTail(title, max(innerW-ansi.StringWidth(rightHdr)-2, 16), m.Theme.ASCII)),
 			m.Theme.Muted.Render(prevBtn+" "+nextBtn)+" "+m.Theme.Badge.Render(minBtn),
 			innerW,
-			m.Theme.ASCII,
 		),
 	}
 	rw := ansi.StringWidth(rightHdr)
-	rx := maxInt(innerW-rw, 0)
+	rx := max(innerW-rw, 0)
 	pwW := ansi.StringWidth(prevBtn)
 	nxW := ansi.StringWidth(nextBtn)
 	mnW := ansi.StringWidth(minBtn)
 	hits = append(hits,
-		hitSpec{relX: rx, relY: 0, w: pwW, cb: func(mod *Model) tea.Cmd { mod.cycleMobilityTargetCountry(-1); return nil }},
-		hitSpec{relX: rx + pwW + 1, relY: 0, w: nxW, cb: func(mod *Model) tea.Cmd { mod.cycleMobilityTargetCountry(1); return nil }},
-		hitSpec{relX: rx + pwW + 1 + nxW + 1, relY: 0, w: mnW, cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil }},
+		modalHitSpec{relX: rx, relY: 0, w: pwW, cb: func(mod *Model) tea.Cmd { mod.cycleMobilityTargetCountry(-1); return nil }},
+		modalHitSpec{relX: rx + pwW + 1, relY: 0, w: nxW, cb: func(mod *Model) tea.Cmd { mod.cycleMobilityTargetCountry(1); return nil }},
+		modalHitSpec{relX: rx + pwW + 1 + nxW + 1, relY: 0, w: mnW, cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil }},
 	)
 
 	passStr := "—"
@@ -287,18 +277,18 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if ov.TaxRegimeText != "" {
 		taxExtra := ov.TaxRegimeText
 		if ov.ExpatTaxMonthsLeft > 0 {
-			moLbl := pickLang(ru, "m", "м")
+			moLbl := kit.PickLang(ru, "m", "м")
 			taxExtra += fmt.Sprintf(" %.0f%%/%d%s", ov.ExpatFlatTaxRate*100, ov.ExpatTaxMonthsLeft, moLbl)
 		}
 		taxStr += " (" + taxExtra + ")"
 	}
-	dualStr := pickLang(ru, "No", "Нет")
+	dualStr := kit.PickLang(ru, "No", "Нет")
 	if ov.DualAllowed {
-		dualStr = pickLang(ru, "Yes", "Да")
+		dualStr = kit.PickLang(ru, "Yes", "Да")
 	}
-	accessTag := pickLang(ru, "Visa Req.", "Нужна виза")
+	accessTag := kit.PickLang(ru, "Visa Req.", "Нужна виза")
 	if ov.IsSameOrBloc {
-		accessTag = pickLang(ru, "Free Move", "Свободн. въезд")
+		accessTag = kit.PickLang(ru, "Free Move", "Свободн. въезд")
 	}
 	burnoutSeg := ""
 	if ov.NomadBurnoutActive {
@@ -313,12 +303,13 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		})
 	} else {
 		summary1 = fmt.Sprintf(
-			pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
+			kit.PickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
 				"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
-			pickLang(ru, "Passports", "Паспорта"), passStr,
-			pickLang(ru, "Tax", "Налог"), taxStr,
-			pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
-			pickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
+
+			kit.PickLang(ru, "Passports", "Паспорта"), passStr,
+			kit.PickLang(ru, "Tax", "Налог"), taxStr,
+			kit.PickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
+			kit.PickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
 		)
 	}
 	lines = append(lines, WrapStyledLines(summary1, innerW, m.Theme.Muted)...)
@@ -327,21 +318,21 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	for _, av := range ov.ActiveVisas {
 		lbl := fmt.Sprintf("%s:%s", av.CountryISO3, av.KindText)
 		if av.PendingAdjudication {
-			lbl += pickLang(ru, " (Pending)", " (Рассм.)")
+			lbl += kit.PickLang(ru, " (Pending)", " (Рассм.)")
 		} else if av.ExpiresInMonths > 0 {
 			lbl += fmt.Sprintf(" (%s)", sim.FormatHumanDuration(av.ExpiresInMonths, m.Lang))
 		}
 		visaParts = append(visaParts, lbl)
 	}
-	visasLine := pickLang(ru, "None", "Нет")
+	visasLine := kit.PickLang(ru, "None", "Нет")
 	if len(visaParts) > 0 {
 		visasLine = strings.Join(visaParts, ", ")
 	}
 	summary2 := fmt.Sprintf("%s%s · %s: %s · %s: %s",
 		accessTag,
 		burnoutSeg,
-		pickLang(ru, "Dual Cit", "Дв. гражд."), dualStr,
-		pickLang(ru, "Permits", "Визы"), visasLine,
+		kit.PickLang(ru, "Dual Cit", "Дв. гражд."), dualStr,
+		kit.PickLang(ru, "Permits", "Визы"), visasLine,
 	)
 	lines = append(lines, WrapStyledLines(summary2, innerW, m.Theme.Value)...)
 	if ov.ClimateTPSActive && ov.ClimateTPSMonthsLeft > 0 {
@@ -352,35 +343,19 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		lines = append(lines, WrapStyledLines(tpsLine, innerW, m.Theme.Positive)...)
 	}
 
-	tab0Lbl := pickLang(ru, "[1] Visas & Citizenship", "[1] Визы и гражданство")
-	tab1Lbl := pickLang(ru, "[2] Languages & Courses", "[2] Языки и курсы")
-	tab0St, tab1St := m.Theme.Muted, m.Theme.Muted
-	if m.MobilitySection == 0 {
-		tab0St = m.Theme.Badge
-	} else {
-		tab1St = m.Theme.Badge
+	setMobSec := func(sec int) func(*Model) tea.Cmd {
+		return func(mod *Model) tea.Cmd {
+			mod.MobilitySection = sec
+			mod.MobilityCursor = 0
+			mod.MobilityNotice = ""
+			mod.setPaneOffset("mobility_modal_body", 0)
+			return nil
+		}
 	}
-	tabLine := ClampLine(tab0St.Render(tab0Lbl)+"   "+tab1St.Render(tab1Lbl), innerW)
-	tabRelY := len(lines)
-	lines = append(lines, tabLine)
-	t0W := ansi.StringWidth(tab0Lbl)
-	t1W := ansi.StringWidth(tab1Lbl)
-	hits = append(hits,
-		hitSpec{relX: 0, relY: tabRelY, w: t0W, cb: func(mod *Model) tea.Cmd {
-			mod.MobilitySection = 0
-			mod.MobilityCursor = 0
-			mod.MobilityNotice = ""
-			mod.setPaneOffset("mobility_modal_body", 0)
-			return nil
-		}},
-		hitSpec{relX: t0W + 3, relY: tabRelY, w: t1W, cb: func(mod *Model) tea.Cmd {
-			mod.MobilitySection = 1
-			mod.MobilityCursor = 0
-			mod.MobilityNotice = ""
-			mod.setPaneOffset("mobility_modal_body", 0)
-			return nil
-		}},
-	)
+	m.renderModalTabRow([]modalTabSpec{
+		{label: kit.PickLang(ru, "[1] Visas & Citizenship", "[1] Визы и гражданство"), cb: setMobSec(0)},
+		{label: kit.PickLang(ru, "[2] Languages & Courses", "[2] Языки и курсы"), cb: setMobSec(1)},
+	}, m.MobilitySection, " ", innerW, &lines, &hits)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {
@@ -402,7 +377,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				}
 				costInfo := ""
 				if pw.MinCapitalText != "" {
-					costInfo = fmt.Sprintf(" (%s · %s %s)", pw.FeeText, pickLang(ru, "Cap", "Кап."), pw.MinCapitalText)
+					costInfo = fmt.Sprintf(" (%s · %s %s)", pw.FeeText, kit.PickLang(ru, "Cap", "Кап."), pw.MinCapitalText)
 				} else if pw.FeeText != "" && pw.FeeUSD > 0 {
 					costInfo = " (" + pw.FeeText + ")"
 				}
@@ -410,31 +385,31 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				var badgeSt lipgloss.Style
 				switch {
 				case pw.AlreadyHeld:
-					badge = pickLang(ru, "[Held]", "[Оформлено]")
+					badge = kit.PickLang(ru, "[Held]", "[Оформлено]")
 					badgeSt = m.Theme.Positive
 				case pw.IsClosed:
-					badge = pickLang(ru, "[Closed]", "[Закрыта]")
+					badge = kit.PickLang(ru, "[Closed]", "[Закрыта]")
 					badgeSt = m.Theme.Warning
 				case pw.Eligible:
 					if badge == "" {
-						badge = pickLang(ru, "[Ready]", "[Доступно]")
+						badge = kit.PickLang(ru, "[Ready]", "[Доступно]")
 					} else {
 						badge = "[" + badge + "]"
 					}
 					badgeSt = m.Theme.Positive
 				default:
 					if badge == "" {
-						badge = pickLang(ru, "[Locked]", "[Закрыто]")
+						badge = kit.PickLang(ru, "[Locked]", "[Закрыто]")
 					}
 					badgeSt = m.Theme.Warning
 				}
-				badgeW := minInt(ansi.StringWidth(badge), maxInt(w/3, 12))
-				leftW := maxInt(w-badgeW-2, 16)
+				badgeW := min(ansi.StringWidth(badge), max(w/3, 12))
+				leftW := max(w-badgeW-2, 16)
 				leftTxt := TruncateTail(prefix+pw.Name+costInfo, leftW, m.Theme.ASCII)
 				line := ClampLine(joinLeftRightOpt(rowSt.Render(leftTxt), badgeSt.Render(TruncateTail(badge, badgeW, m.Theme.ASCII)), w, m.Theme.ASCII), w)
 				idxCopy := i
 				ph = append(ph, PaneHit{
-					LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+					LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 					Target: func(mod *Model) tea.Cmd {
 						mod.MobilityCursor = idxCopy
 						_, cmd := mod.handleMobilityModalKey("enter")
@@ -462,11 +437,11 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				prefix = "> "
 				st = m.Theme.Selected
 			}
-			lbl := TruncateTail(prefix+pickLang(ru, "Stop Course: ", "Остановить курс: ")+ov.ActiveCourseLangName, maxInt(w-10, 14), m.Theme.ASCII)
-			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render(pickLang(ru, "-6 BW", "-6 нагр.")), w, m.Theme.ASCII), w)
+			lbl := TruncateTail(prefix+kit.PickLang(ru, "Stop Course: ", "Остановить курс: ")+ov.ActiveCourseLangName, max(w-10, 14), m.Theme.ASCII)
+			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render(kit.PickLang(ru, "-6 BW", "-6 нагр.")), w, m.Theme.ASCII), w)
 			idxCopy := rowIdx
 			ph = append(ph, PaneHit{
-				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+				LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.MobilityCursor = idxCopy
 					_, cmd := mod.handleMobilityModalKey("enter")
@@ -492,28 +467,28 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 					hostMark = " *"
 				}
 			}
-			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · %s %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, pickLang(ru, "FSI", "Сложн."), lr.FSIDifficulty, hostMark)
-			badge := fmt.Sprintf("+%.1f%s · %s", lr.MonthlyGain, pickLang(ru, "/m", "/мес"), lr.TuitionText)
+			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · %s %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, kit.PickLang(ru, "FSI", "Сложн."), lr.FSIDifficulty, hostMark)
+			badge := fmt.Sprintf("+%.1f%s · %s", lr.MonthlyGain, kit.PickLang(ru, "/m", "/мес"), lr.TuitionText)
 			var badgeSt lipgloss.Style
 			switch {
 			case lr.IsActiveCourse:
-				badge = pickLang(ru, "[Studying]", "[Изучаю]")
+				badge = kit.PickLang(ru, "[Studying]", "[Изучаю]")
 				badgeSt = m.Theme.Positive
 			case lr.IsNative:
-				badge = pickLang(ru, "[Native]", "[Родной]")
+				badge = kit.PickLang(ru, "[Native]", "[Родной]")
 				badgeSt = m.Theme.Badge
 			case lr.Fluency >= 85.0:
-				badge = pickLang(ru, "[C1+ Max]", "[C1+ Макс.]")
+				badge = kit.PickLang(ru, "[C1+ Max]", "[C1+ Макс.]")
 				badgeSt = m.Theme.Muted
 			default:
 				badgeSt = m.Theme.Positive
 			}
-			badgeW := minInt(ansi.StringWidth(badge), maxInt(w*2/5, 14))
-			leftW := maxInt(w-badgeW-2, 16)
+			badgeW := min(ansi.StringWidth(badge), max(w*2/5, 14))
+			leftW := max(w-badgeW-2, 16)
 			line := ClampLine(joinLeftRightOpt(st.Render(TruncateTail(leftTxt, leftW, m.Theme.ASCII)), badgeSt.Render(TruncateTail(badge, badgeW, m.Theme.ASCII)), w, m.Theme.ASCII), w)
 			idxCopy := rowIdx
 			ph = append(ph, PaneHit{
-				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
+				LineIdx: len(bl), X1: 0, X2: max(w-1, 0),
 				Target: func(mod *Model) tea.Cmd {
 					mod.MobilityCursor = idxCopy
 					_, cmd := mod.handleMobilityModalKey("enter")
@@ -528,71 +503,28 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		return bl, ph, rowLines
 	}
 
-	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-2, 5), 18)
+	chromeH := len(lines) + 2 + 2*fm.PadV + 2
+	paneH := min(max(height-chromeH-2, 5), 18)
 	bodyLines, paneHits, rowLines := buildBody(innerW)
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("mobility_modal_body")
+	selStart, selEnd := -1, -1
 	if m.MobilityCursor >= 0 && m.MobilityCursor < len(rowLines) {
-		rl := rowLines[m.MobilityCursor]
-		reqOff = m.ensureCursorVisible("mobility_modal_body", m.MobilitySection*10000+m.MobilityCursor, rl, rl, paneH)
+		selStart, selEnd = rowLines[m.MobilityCursor], rowLines[m.MobilityCursor]
 	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "mobility_modal_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("mobility_modal_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("mobility_modal_body", innerW, paneH, m.MobilitySection*10000+m.MobilityCursor, selStart, selEnd, bodyLines, paneHits, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if banner := m.renderNoticeBanner(m.MobilityNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := applyBtn + " " + closeBtn
-	footRelY := len(lines)
-	footHint := pickLang(ru, "Up/Down Row · Left/Right Tab · [/] Country · Tab Min", "Вверх/Вниз · Влево/Вправо · [/] Страна · Tab Свернуть")
-	footTxt := TruncateTail(footHint, maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
-	btnW := ansi.StringWidth(rightBtns)
-	aw := ansi.StringWidth(applyBtn)
-	cw := ansi.StringWidth(closeBtn)
-	rightX := maxInt(innerW-btnW, 0)
-	hits = append(hits,
-		hitSpec{
-			relX: rightX, relY: footRelY, w: aw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "Up/Down Row · Left/Right Tab · [/] Country · Tab Min", "Вверх/Вниз · Влево/Вправо · [/] Страна · Tab Свернуть"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Select]", "[Enter: Выбрать]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("esc"); return cmd }},
 		},
-		hitSpec{
-			relX: rightX + aw + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("esc"); return cmd },
-		},
+		innerW, &lines, &hits,
 	)
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("mobility_modal_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

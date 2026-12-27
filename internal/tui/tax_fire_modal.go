@@ -2,10 +2,8 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -27,7 +25,7 @@ func (m *Model) OpenTaxFIRESimModal() {
 }
 
 func (m *Model) activeTaxFIREParams() sim.TaxFIRESimParams {
-	strat := taxFIREStrategies[clampInt(m.TaxFIREStratIdx, 0, len(taxFIREStrategies)-1)]
+	strat := taxFIREStrategies[kit.ClampInt(m.TaxFIREStratIdx, 0, len(taxFIREStrategies)-1)]
 	return sim.TaxFIRESimParams{
 		TargetAnnualSpendUSD: m.TaxFIRESpendUSD,
 		SafeWithdrawalPct:    m.TaxFIRESWRPct,
@@ -109,32 +107,31 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 		stratText = m.tr("ui.planner.tax_fire.strat_balanced")
 	}
 
-	closeBtn := m.tr("ui.tui.close_esc")
-	hdrLine := m.Theme.JoinLeftRight(
-		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.planner.tax_fire.title"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)),
-		m.Theme.Muted.Render(closeBtn),
-		innerW,
-	)
+	var lines []string
+	var hits []modalHitSpec
+	closeModal := func(mod *Model) tea.Cmd { return mod.closeModal("tax_fire_sim") }
+	m.appendModalCloseHeader(m.tr("ui.planner.tax_fire.title"), closeModal, innerW, &lines, &hits)
 	kpi := fmt.Sprintf(
-		pickLang(ru, "FI Number: %s (%d%%) | FIRE Age: %d | Wrapper Alpha: +%s",
+		kit.PickLang(ru, "FI Number: %s (%d%%) | FIRE Age: %d | Wrapper Alpha: +%s",
 			"Цель ФН: %s (%d%%) | Возраст ФН: %d | Выгода льгот: +%s"),
+
 		fmtUSD(view.FINumberUSD), view.FIProgressPct, view.ProjectedFIREAge, fmtUSD(view.WrapperTaxAlphaUSD),
 	)
 	ctrl := fmt.Sprintf(
-		pickLang(ru, "SWR [1/2]: %.1f%% | Real Return [3/4]: %.1f%% | Strategy [W]: %s | Pension [P]: %s | Expat [E]: %s",
+		kit.PickLang(ru, "SWR [1/2]: %.1f%% | Real Return [3/4]: %.1f%% | Strategy [W]: %s | Pension [P]: %s | Expat [E]: %s",
 			"Изъятие [1/2]: %.1f%% | Доходность [3/4]: %.1f%% | Счета [W]: %s | Пенсия [P]: %s | Экспат [E]: %s"),
+
 		view.SafeWithdrawalPct, view.ExpectedRealReturnPct, stratText, yesNo(view.IncludeStatePension), yesNo(view.AssumeExpatRegime),
 	)
 
-	topLines := []string{
-		hdrLine,
+	lines = append(lines,
 		m.Theme.Positive.Render(ClampLine(kpi, innerW)),
 		m.Theme.Muted.Render(ClampLine(ctrl, innerW)),
-	}
+	)
 	if view.IsUSCitizen {
-		topLines = append(topLines, m.Theme.Warning.Render(ClampLine(m.tr("ui.planner.tax_fire.us_cbt_note"), innerW)))
+		lines = append(lines, m.Theme.Warning.Render(ClampLine(m.tr("ui.planner.tax_fire.us_cbt_note"), innerW)))
 	}
-	topLines = append(topLines, m.Theme.RuleLine(innerW))
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	bottomLines := []string{
 		m.Theme.RuleLine(innerW),
@@ -167,7 +164,7 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 				w,
 			)))
 		}
-		maxTraj := minInt(len(view.Trajectory), 6)
+		maxTraj := min(len(view.Trajectory), 6)
 		for i := 0; i < maxTraj; i++ {
 			pt := view.Trajectory[i]
 			mark := " "
@@ -260,37 +257,12 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 		return b
 	}
 
-	maxBodyH := maxInt(fm.MaxBodyH-len(topLines)-len(bottomLines), 4)
-	bodyLines := buildBody(innerW)
-	if len(bodyLines) > maxBodyH && innerW >= 8 {
-		bodyLines = buildBody(innerW - 1)
-	}
-	bodyH := clampInt(len(bodyLines), 1, maxBodyH)
-	paneRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "tax_fire_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Offset:   m.paneOffset("tax_fire_body"),
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("tax_fire_body", actOff)
-
-	lines := make([]string, 0, len(topLines)+bodyH+len(bottomLines))
-	lines = append(lines, topLines...)
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	maxBodyH := max(fm.MaxBodyH-len(lines)-len(bottomLines), 4)
+	pane := m.appendModalPlainScrollBody("tax_fire_body", innerW, maxBodyH, true, buildBody, &lines)
 	lines = append(lines, bottomLines...)
-	footerLineIdx := len(lines) - 1
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		return mod.closeModal("tax_fire_sim")
+	hits = append(hits, modalHitSpec{
+		relX: max(innerW-14, 0), relY: len(lines) - 1, w: 14,
+		cb: closeModal,
 	})
-	m.registerPaneRect("tax_fire_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	m.addHit(startX+maxInt(innerW-14, 0), startY+footerLineIdx, minInt(startX+innerW-1, width-1), startY+footerLineIdx, func(mod *Model) tea.Cmd {
-		return mod.closeModal("tax_fire_sim")
-	})
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

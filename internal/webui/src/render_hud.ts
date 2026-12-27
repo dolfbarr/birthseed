@@ -12,7 +12,7 @@ import {
   esc,
 } from './format.js';
 import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
-import { resolveText, infoPopover } from './ui_kit.js';
+import { resolveText, infoPopover, kpi, kpiStrip, kvRow } from './ui_kit.js';
 import { TW, cx, btnClass, pillClass, barFillClass } from './tw_classes.js';
 import type { BarFillTone } from './tw_classes.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
@@ -552,16 +552,25 @@ export function renderVitals(
       }
     });
   });
-  if (onApply && urgentRems.length) {
-    el.querySelectorAll<HTMLElement>('[data-rem-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const r = urgentRems[Number(btn.dataset.remIdx)];
-        let payload: Record<string, unknown> = {};
-        try { if (r.payload_json) payload = JSON.parse(r.payload_json) as Record<string, unknown>; } catch { payload = {}; }
-        if (r.command_type) onApply(r.command_type, payload);
-      });
+  bindRemediationButtons(el, 'data-rem-idx', 'remIdx', urgentRems, onApply);
+}
+
+function bindRemediationButtons(
+  root: HTMLElement,
+  attr: string,
+  dataKey: string,
+  rems: readonly VitalRemediationLike[],
+  onApply?: ApplyCommandCallback | null,
+): void {
+  if (!onApply || !rems.length) return;
+  root.querySelectorAll<HTMLElement>(`[${attr}]`).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const r = rems[Number(btn.dataset[dataKey])];
+      let payload: Record<string, unknown> = {};
+      try { if (r.payload_json) payload = JSON.parse(r.payload_json) as Record<string, unknown>; } catch { payload = {}; }
+      if (r.command_type) onApply(r.command_type, payload);
     });
-  }
+  });
 }
 
 // 5-Tab Vitals & Wellbeing Inspector Modal (#dlg-vitals) [W] (UP-06 / UP-31 / PT-61 / AUD-UI-04)
@@ -595,7 +604,7 @@ export function renderVitalsModal(
       const lbl = cleanLabel(d.label || d.name || d.title, labelKeyOf(d.label) || d.category || d.id);
       const cls = d.direction === 'positive' ? TW.pos : d.direction === 'negative' ? TW.neg : (val > 0 ? TW.warn : val < 0 ? TW.pos : TW.muted);
       const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${val.toFixed(1)}`;
-      return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span></div>`;
+      return kvRow({ label: lbl, valueHtml: `<span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span>` });
     }).join('');
   };
 
@@ -605,12 +614,12 @@ export function renderVitalsModal(
     const eq = Math.round(Number((vs && vs.stress_equilibrium) || 0));
     const effPct = Math.round(Number((vs && vs.efficiency_mult) ?? 1) * 100);
     body.innerHTML = `
-      <div class="${TW.kpiStrip4}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.health'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Math.round(healthBar.value || 0)}/100</div><div class="${TW.kpiSub}">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.stress'))}</div><div class="${TW.kpiVal}">${Math.round(stressBar.value || 0)}/100</div><div class="${TW.kpiSub}">${esc(ru ? 'Цель стресса' : 'Stress Target')} ${eq}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.bandwidth'))}</div><div class="${cx(TW.kpiVal, TW.accent)}">${bwUsed}/${bwTotal}</div><div class="${TW.kpiSub}">${esc(ru ? 'Эффективность' : 'Efficiency')} ${effPct}%</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Устойчивость' : 'Resilience')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${resScore}/100</div><div class="${TW.kpiSub}">${vs && vs.chronic_burnout ? esc(ru ? 'Хрон. выгорание' : 'Chronic Burnout') : esc(ru ? 'Стабильно' : 'Steady')}</div></div>
-      </div>
+      ${kpiStrip([
+        kpi({ label: t('top.health'), value: `${Math.round(healthBar.value || 0)}/100`, sub: `${ru ? 'Биовозраст' : 'Bio-Age'} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})`, tone: 'pos' }),
+        kpi({ label: t('top.stress'), value: `${Math.round(stressBar.value || 0)}/100`, sub: `${ru ? 'Цель стресса' : 'Stress Target'} ${eq}` }),
+        kpi({ label: t('top.bandwidth'), value: `${bwUsed}/${bwTotal}`, sub: `${ru ? 'Эффективность' : 'Efficiency'} ${effPct}%`, tone: TW.accent }),
+        kpi({ label: ru ? 'Устойчивость' : 'Resilience', value: `${resScore}/100`, sub: vs && vs.chronic_burnout ? (ru ? 'Хрон. выгорание' : 'Chronic Burnout') : (ru ? 'Стабильно' : 'Steady'), tone: TW.accent }),
+      ], { cols: 4 })}
       <div class="${TW.cardGrid2}">
         <div class="${TW.subCard}">
           <div class="${TW.sectionTitle}">${esc(ru ? 'Ключевые факторы здоровья' : 'Top Health Drivers')}</div>
@@ -628,11 +637,11 @@ export function renderVitalsModal(
     const bioAge = Number((vs && vs.bio_age) || (ov && ov.age_years) || 0);
     const bioDelta = Number((vs && (vs.bio_age_delta ?? vs.bio_age_offset)) || 0);
     body.innerHTML = `
-      <div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.health'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Math.round(healthBar.value || 0)}/100</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Биовозраст' : 'Biological Age')}</div><div class="${cx(TW.kpiVal, bioDelta <= 0 ? TW.pos : TW.warn)}">${bioAge.toFixed(1)}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Смещение' : 'Bio-Age Delta')}</div><div class="${cx(TW.kpiVal, bioDelta <= 0 ? TW.pos : TW.neg)}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${esc(ru ? 'лет' : 'yr')}</div></div>
-      </div>
+      ${kpiStrip([
+        kpi({ label: t('top.health'), value: `${Math.round(healthBar.value || 0)}/100`, tone: 'pos' }),
+        kpi({ label: ru ? 'Биовозраст' : 'Biological Age', value: bioAge.toFixed(1), tone: bioDelta <= 0 ? 'pos' : 'warn' }),
+        kpi({ label: ru ? 'Смещение' : 'Bio-Age Delta', value: `${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${ru ? 'лет' : 'yr'}`, tone: bioDelta <= 0 ? 'pos' : 'neg' }),
+      ])}
       <div class="${TW.subCard}">
         <div class="${TW.sectionTitle}">${esc(ru ? 'Месячные факторы здоровья' : 'Monthly Health Contributors')}</div>
         ${renderDriverList(healthBar.contributors, ru ? 'Нет активных сдвигов здоровья.' : 'No active monthly health shifts.')}
@@ -689,26 +698,17 @@ export function renderVitalsModal(
           <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(ru ? 'ед. стресса · /мес.' : 'stress pts · /mo')}</span>
         </div>
         <div class="${TW.vitalsEqLayerHighlight}">
-          <div class="${TW.kvRow}">
-            <strong>(A) ${esc(ru ? 'Текущий эффективный стресс' : 'Current Effective Stress')}</strong>
-            <span class="${cx(TW.num, TW.bold)}">${stressVal}/100</span>
-          </div>
+          ${kvRow({ labelHtml: `<strong>(A) ${esc(ru ? 'Текущий эффективный стресс' : 'Current Effective Stress')}</strong>`, value: `${stressVal}/100`, num: true, bold: true })}
         </div>
         <div class="${TW.vitalsEqLayer}">
-          <div class="${TW.kvRow}">
-            <strong>(B) ${esc(ru ? 'Равновесная цель отдыха' : 'Resting Equilibrium Target')}</strong>
-            <span class="${cx(TW.num, TW.bold, TW.accent)}">${eq}</span>
-          </div>
-          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Фон работа / жизнь' : 'Work-Life Ambient')}</span><span class="${TW.num}">${amb}</span></div>
-          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Базовый пол отдыха' : 'Recovery Floor')}</span><span class="${TW.num}">${floor}</span></div>
-          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity')}</span><span class="${cx(TW.num, TW.pos)}">${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${esc(ru ? 'м' : 'mo')}</span></div>
-          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Режим восстановления' : 'Recovery Mode')}</span><span class="${pillClass({ tone: vs && vs.is_recovery_mode ? 'pos' : '' })}">${esc(vs && vs.is_recovery_mode ? (ru ? 'Активен' : 'Active') : (ru ? 'Обычный' : 'Standard'))}</span></div>
+          ${kvRow({ labelHtml: `<strong>(B) ${esc(ru ? 'Равновесная цель отдыха' : 'Resting Equilibrium Target')}</strong>`, valueHtml: `<span class="${cx(TW.num, TW.bold, TW.accent)}">${eq}</span>` })}
+          ${kvRow({ label: ru ? 'Фон работа / жизнь' : 'Work-Life Ambient', value: String(amb), num: true, className: cx(TW.smallNote, TW.muted) })}
+          ${kvRow({ label: ru ? 'Базовый пол отдыха' : 'Recovery Floor', value: String(floor), num: true, className: cx(TW.smallNote, TW.muted) })}
+          ${kvRow({ label: ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity', value: `${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${ru ? 'м' : 'mo'}`, num: true, tone: 'pos', className: cx(TW.smallNote, TW.muted) })}
+          ${kvRow({ label: ru ? 'Режим восстановления' : 'Recovery Mode', valueHtml: `<span class="${pillClass({ tone: vs && vs.is_recovery_mode ? 'pos' : '' })}">${esc(vs && vs.is_recovery_mode ? (ru ? 'Активен' : 'Active') : (ru ? 'Обычный' : 'Standard'))}</span>`, className: cx(TW.smallNote, TW.muted) })}
         </div>
         <div class="${TW.vitalsEqLayer}">
-          <div class="${TW.kvRow}">
-            <strong>(C) ${esc(ru ? 'Прогноз месячного сдвига' : 'Projected Monthly Drift')}</strong>
-            <span class="${cx(TW.num, TW.bold, netDrift > 0.2 ? TW.warn : netDrift < -0.2 ? TW.pos : TW.muted)}">${netDrift > 0 ? '+' : ''}${netDrift.toFixed(2)}/${esc(ru ? 'м' : 'mo')}</span>
-          </div>
+          ${kvRow({ labelHtml: `<strong>(C) ${esc(ru ? 'Прогноз месячного сдвига' : 'Projected Monthly Drift')}</strong>`, value: `${netDrift > 0 ? '+' : ''}${netDrift.toFixed(2)}/${ru ? 'м' : 'mo'}`, num: true, bold: true, tone: netDrift > 0.2 ? 'warn' : netDrift < -0.2 ? 'pos' : 'muted' })}
           ${renderDriverList(monthlyDrivers, ru ? 'Нет заметных источников стресса.' : 'No major stress drivers.')}
         </div>
       </div>
@@ -732,8 +732,8 @@ export function renderVitalsModal(
           const isBase = dKey === 'bw_cap_base';
           const lbl = cleanLabel(d.label, dKey || d.category);
           const cls = isBase ? '' : (v > 0 ? TW.pos : v < 0 ? TW.neg : TW.muted);
-          return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span></div>`;
-        }).join('') + `<div class="${cx(TW.kvRow, TW.dividerTop)}"><strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong><span class="${cx(TW.num, TW.bold, TW.accent)}">${bwTotal}</span></div>`
+          return kvRow({ label: lbl, valueHtml: `<span class="${cx(TW.num, TW.bold, cls)}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span>` });
+        }).join('') + kvRow({ labelHtml: `<strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong>`, valueHtml: `<span class="${cx(TW.num, TW.bold, TW.accent)}">${bwTotal}</span>`, className: TW.dividerTop })
       : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'База 100 ± бонус силы воли (1.5 за очко от 10) − штрафы здоровья.' : 'Base 100 ± Willpower bonus (1.5 per point from 10) − health penalties.')}</div>`;
     const bwContribs = (bwBar && Array.isArray(bwBar.contributors)) ? bwBar.contributors : [];
     const bwRowsHTML = bwContribs.length
@@ -742,16 +742,16 @@ export function renderVitalsModal(
           const lbl = cleanLabel(d.label || d.name || d.title, labelKeyOf(d.label) || d.category || d.id);
           const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${Math.round(val)}`;
           const cls = val > 0 ? TW.warn : val < 0 ? TW.pos : TW.muted;
-          return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span></div>`;
-        }).join('') + `<div class="${cx(TW.kvRow, TW.dividerTop)}"><strong>${esc(ru ? 'Итого текущая нагрузка' : 'Total Current Load')}</strong><span class="${cx(TW.num, TW.bold, TW.accent)}">${bwUsed}/${bwTotal}</span></div>`
+          return kvRow({ label: lbl, valueHtml: `<span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span>` });
+        }).join('') + kvRow({ labelHtml: `<strong>${esc(ru ? 'Итого текущая нагрузка' : 'Total Current Load')}</strong>`, valueHtml: `<span class="${cx(TW.num, TW.bold, TW.accent)}">${bwUsed}/${bwTotal}</span>`, className: TW.dividerTop })
       : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет активных затрат нагрузки.' : 'No active monthly load commitments.')}</div>`;
     const effDrivers = (vs && Array.isArray(vs.efficiency_drivers)) ? vs.efficiency_drivers : [];
     body.innerHTML = `
-      <div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.bandwidth'))}</div><div class="${cx(TW.kpiVal, TW.accent)}">${bwUsed}/${bwTotal}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Эффективность' : 'Efficiency Multiplier')}</div><div class="${cx(TW.kpiVal, effPct >= 95 ? TW.pos : TW.warn)}">${effPct}%</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Перегрузка' : 'Strain Level')}</div><div class="${cx(TW.kpiVal, strain > 0 ? TW.neg : TW.pos)}">${strain.toFixed(1)}</div></div>
-      </div>
+      ${kpiStrip([
+        kpi({ label: t('top.bandwidth'), value: `${bwUsed}/${bwTotal}`, tone: TW.accent }),
+        kpi({ label: ru ? 'Эффективность' : 'Efficiency Multiplier', value: `${effPct}%`, tone: effPct >= 95 ? 'pos' : 'warn' }),
+        kpi({ label: ru ? 'Перегрузка' : 'Strain Level', value: strain.toFixed(1), tone: strain > 0 ? 'neg' : 'pos' }),
+      ])}
       <div class="${TW.subCard}">
         <div class="${TW.sectionTitle}">${esc(ru ? 'Как рассчитывается максимальная нагрузка' : 'How Maximum Mental Load Is Calculated')}</div>
         ${capRowsHTML}
@@ -794,11 +794,11 @@ export function renderVitalsModal(
   };
 
   body.innerHTML = `
-    <div class="${TW.kpiStrip}">
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Устойчивость' : 'Resilience Score')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${resScore}/100</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные травмы' : 'Active Traumas')}</div><div class="${cx(TW.kpiVal, traumas.length ? TW.warn : TW.pos)}">${traumas.length}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Подъёмы' : 'Active Afterglows')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${afterglows.length}</div></div>
-    </div>
+    ${kpiStrip([
+      kpi({ label: ru ? 'Устойчивость' : 'Resilience Score', value: `${resScore}/100`, tone: TW.accent }),
+      kpi({ label: ru ? 'Активные травмы' : 'Active Traumas', value: String(traumas.length), tone: traumas.length ? 'warn' : 'pos' }),
+      kpi({ label: ru ? 'Подъёмы' : 'Active Afterglows', value: String(afterglows.length), tone: 'pos' }),
+    ])}
     ${coping.length ? `<div class="${TW.subCard}"><div class="${TW.sectionTitle}">${esc(ru ? 'Черты совладания' : 'Coping Traits')}</div><div class="${TW.chipRow}">${coping.map((c) => {
       const lbl = typeof c === 'string'
         ? humanizeEnum(c)
@@ -808,7 +808,7 @@ export function renderVitalsModal(
     }).join('')}</div></div>` : ''}
     ${hab.length ? `<div class="${TW.subCard}"><div class="${TW.sectionTitle}">${esc(ru ? 'Привыкание к источникам отдыха' : 'Relief Habituation')}</div>${hab.map((h) => {
       const lbl = cleanLabel(h && (h.label || h.name || h.title), labelKeyOf(h && h.label) || (h && (h.channel || h.category || h.id)));
-      return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${TW.num}">${esc(formatHabVal(h))}</span></div>`;
+      return kvRow({ label: lbl, value: formatHabVal(h), num: true });
     }).join('')}</div>` : ''}
     <div class="${TW.subCard}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Источники поддержки и буферы' : 'Buffer Sources')}</div>
@@ -823,14 +823,5 @@ export function renderVitalsModal(
       }).join('')}</div>
     </div>` : ''}`;
 
-  if (onApply && rems.length) {
-    body.querySelectorAll<HTMLElement>('[data-vitals-rem]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const r = rems[Number(btn.dataset.vitalsRem)];
-        let payload: Record<string, unknown> = {};
-        try { if (r.payload_json) payload = JSON.parse(r.payload_json) as Record<string, unknown>; } catch { payload = {}; }
-        if (r.command_type) onApply(r.command_type, payload);
-      });
-    });
-  }
+  bindRemediationButtons(body, 'data-vitals-rem', 'vitalsRem', rems, onApply);
 }

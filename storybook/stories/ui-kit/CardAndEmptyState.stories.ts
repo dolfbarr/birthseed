@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { card, emptyState, badge, button, TW } from '../../../internal/webui/src/ui_kit.js';
+import { card, emptyState, badge, button, kvRow } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'UI Kit/Card & Empty State',
@@ -31,9 +31,9 @@ export const EditorialCardWithKVRows: StoryObj = {
       }),
       bodyHtml: `
         <div class="kv-list">
-          <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Подушка безопасности' : 'Emergency Reserve'}</span><strong class="mono">24 ${ru ? 'мес.' : 'months'}</strong></div>
-          <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Целевое распределение' : 'Target Allocation'}</span><strong>50% ETF / 50% Bonds</strong></div>
-          <div class="${TW.kvRow}"><span class="${TW.muted}">${ru ? 'Налоговое резидентство' : 'Tax Residency'}</span><strong>${ru ? 'Великобритания' : 'United Kingdom'}</strong></div>
+          ${kvRow({ label: ru ? 'Подушка безопасности' : 'Emergency Reserve', valueHtml: `<strong class="mono">24 ${ru ? 'мес.' : 'months'}</strong>` })}
+          ${kvRow({ label: ru ? 'Целевое распределение' : 'Target Allocation', valueHtml: '<strong>50% ETF / 50% Bonds</strong>' })}
+          ${kvRow({ label: ru ? 'Налоговое резидентство' : 'Tax Residency', valueHtml: `<strong>${ru ? 'Великобритания' : 'United Kingdom'}</strong>` })}
         </div>`,
     });
   },

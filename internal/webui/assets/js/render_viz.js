@@ -1389,22 +1389,22 @@ export function buildFamilyTreeHTML(treeData) {
       </div>
     </div>`;
 }
+export function resolveTimelineRoot(tl, byId) {
+	let cur = tl;
+	const seen = /* @__PURE__ */ new Set();
+	while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
+		seen.add(cur.id);
+		cur = byId.get(cur.parent_id);
+	}
+	return cur && cur.id || tl && tl.id || '';
+}
 export function buildTimelineDAGHTML(timelines, activeId) {
 	const ru = state.lang === 'ru';
 	const list = Array.isArray(timelines) ? timelines : [];
 	if (!list.length) return `<p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
 	const byId = new Map(list.map((tl) => [tl.id, tl]));
-	const rootOf = (tl) => {
-		let cur = tl;
-		const seen = /* @__PURE__ */ new Set();
-		while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
-			seen.add(cur.id);
-			cur = byId.get(cur.parent_id);
-		}
-		return cur && cur.id || tl && tl.id || '';
-	};
-	const activeRoot = rootOf(byId.get(activeId) || list[0]);
-	const treeList = list.filter((tl) => rootOf(tl) === activeRoot);
+	const activeRoot = resolveTimelineRoot(byId.get(activeId) || list[0], byId);
+	const treeList = list.filter((tl) => resolveTimelineRoot(tl, byId) === activeRoot);
 	const yById = /* @__PURE__ */ new Map();
 	const rowH = 42;
 	treeList.forEach((tl, idx) => yById.set(tl.id, 24 + idx * rowH));

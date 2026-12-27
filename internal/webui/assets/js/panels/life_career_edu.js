@@ -1,7 +1,7 @@
 import { state } from '../state.js';
 import { esc, formatMoney, formatMonths } from '../format.js';
 import { humanizeEnum, icon } from '../i18n_ui.js';
-import { confirmDialog, emptyState, ensureModalDialog, gatedActionButton, lockedAction, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
+import { card, confirmDialog, dataTable, emptyState, ensureModalDialog, gatedActionButton, kpi, kpiStrip, lockedAction, modalFooter, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { buildAvailabilityMap, buildCareerRoadmapTriggerHTML, localizeCareerTrack, resolveCountryName } from './center_shared.js';
 import { openCareerGuideModal, openEducationEnrollModal } from './life_edu_property_modals.js';
@@ -80,15 +80,15 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
           ${sym.can_audition ? `<button class="${btnClass({ card: true })}" data-symphony-audition="violin" type="button">${esc(ru ? 'Слепое прослушивание в оркестр' : 'Blind Symphony Audition')}</button>` : ''}
         </div>
       </div>`;
-		studioHTML = `
-    <div class="card" id="creative-studio-panel">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('film', TW.icoXs)} ${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}</strong>
+		studioHTML = card({
+			id: 'creative-studio-panel',
+			title: `${icon('film', TW.icoXs)} ${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}`,
+			actionsHtml: `
         <div class="${TW.actionRow}">
           <span class="${pillClass({ tone: 'accent' })}">${esc(loadWord)} ${Number(csMeta.active_bandwidth || 0)} · ${esc(formatMoney(csMeta.total_royalties))}</span>
           <button id="btn-open-creator-modal" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Настроить канал' : 'Configure Channel')}</button>
-        </div>
-      </div>
+        </div>`,
+			bodyHtml: `
       <div class="${TW.subCard}">
         <div class="${TW.kvRow}">
           <span>${esc(ru ? 'Медиа-канал' : 'Creator Channel')}: <strong>${esc(curNicheObj && curNicheObj.label || (ru ? 'Не настроен' : 'Not configured'))}</strong>${curPolObj ? ` · ${esc(curPolObj.label)}` : ''}</span>
@@ -96,10 +96,28 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
         </div>
       </div>
       ${projBlock}
-      ${catRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Проект' : 'Work')}</th><th>${esc(ru ? 'Оценка' : 'Reception')}</th><th class="${TW.num}">${esc(ru ? 'Качество' : 'Quality')}</th><th class="${TW.num}">${esc(ru ? 'Роялти / мес.' : 'Royalty / mo')}</th><th class="${TW.num}">${esc(ru ? 'Всего' : 'Lifetime')}</th></tr></thead><tbody>${catRows}</tbody></table></div>` : ''}
+      ${catRows ? dataTable({
+				columns: [
+					{ label: ru ? 'Проект' : 'Work' },
+					{ label: ru ? 'Оценка' : 'Reception' },
+					{
+						label: ru ? 'Качество' : 'Quality',
+						num: true
+					},
+					{
+						label: ru ? 'Роялти / мес.' : 'Royalty / mo',
+						num: true
+					},
+					{
+						label: ru ? 'Всего' : 'Lifetime',
+						num: true
+					}
+				],
+				rowsHtml: catRows
+			}) : ''}
       ${buyoutAmt ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} · ${esc(formatMoney(csMeta.buyout_value))}</button></div>` : ''}
-      ${idolHTML}
-    </div>`;
+      ${idolHTML}`
+		});
 	}
 	const inv = views.inventor_lab;
 	const invMeta = inv && inv.meta || {};
@@ -117,15 +135,33 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
 		})}
       </div>`).join('')}</div>`;
 		const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="${TW.bold}">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="${TW.num}">${esc(pr.months_done)}/${esc(pr.months_total)} ${esc(ru ? 'мес.' : 'm')}</td><td class="${TW.num}">${Math.round(Number(pr.quality_score || 0))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(pr.monthly_royalty))}</td><td>${pr.can_commercialize ? `<button class="${btnClass({ card: true })}" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="${btnClass({ card: true })}" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue))}</td></tr>`).join('');
-		inventorHTML = `
-    <div class="card" id="inventor-lab-panel">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('flask', TW.icoXs)} ${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}</strong>
-        <span class="${pillClass()}">${esc(loadWord)} ${Number(invMeta.active_bandwidth || 0)} · ${Number(invMeta.total_count || 0)}/${Number(invMeta.max_prototypes || 16)} · ${esc(formatMoney(invMeta.monthly_royalty))}/${esc(ru ? 'мес.' : 'm')}</span>
-      </div>
+		inventorHTML = card({
+			id: 'inventor-lab-panel',
+			title: `${icon('flask', TW.icoXs)} ${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}`,
+			badgeHtml: `<span class="${pillClass()}">${esc(loadWord)} ${Number(invMeta.active_bandwidth || 0)} · ${Number(invMeta.total_count || 0)}/${Number(invMeta.max_prototypes || 16)} · ${esc(formatMoney(invMeta.monthly_royalty))}/${esc(ru ? 'мес.' : 'm')}</span>`,
+			bodyHtml: `
       ${protoCards}
-      ${protoRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Прототип' : 'Prototype')}</th><th>${esc(ru ? 'Этап' : 'Stage')}</th><th class="${TW.num}">${esc(ru ? 'Срок' : 'Term')}</th><th class="${TW.num}">${esc(ru ? 'Качество' : 'Quality')}</th><th class="${TW.num}">${esc(ru ? 'Роялти / мес.' : 'Royalty / mo')}</th><th>${esc(ru ? 'Итог / Действие' : 'Action / Total')}</th></tr></thead><tbody>${protoRows}</tbody></table></div>` : ''}
-    </div>`;
+      ${protoRows ? dataTable({
+				columns: [
+					{ label: ru ? 'Прототип' : 'Prototype' },
+					{ label: ru ? 'Этап' : 'Stage' },
+					{
+						label: ru ? 'Срок' : 'Term',
+						num: true
+					},
+					{
+						label: ru ? 'Качество' : 'Quality',
+						num: true
+					},
+					{
+						label: ru ? 'Роялти / мес.' : 'Royalty / mo',
+						num: true
+					},
+					{ label: ru ? 'Итог / Действие' : 'Action / Total' }
+				],
+				rowsHtml: protoRows
+			}) : ''}`
+		});
 	}
 	const sp = views.sports_career;
 	const spMeta = sp && sp.meta || {};
@@ -135,25 +171,40 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
 		const bg = spMeta.board_games || null;
 		const fc = spMeta.favorite_club || null;
 		const medalsTotal = Number(spMeta.olympic_gold || 0) + Number(spMeta.olympic_silver || 0) + Number(spMeta.olympic_bronze || 0);
-		sportsHTML = `
-    <div class="card" id="sports-career-panel">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('trophy', TW.icoXs)} ${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</strong>
+		sportsHTML = card({
+			id: 'sports-career-panel',
+			title: `${icon('trophy', TW.icoXs)} ${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}`,
+			actionsHtml: `
         <div class="${TW.actionRow}">
           <span class="${pillClass()}">${spMeta.active ? `#${Number(spMeta.division_rank || 65)} · ${Number(spMeta.wins || 0)}-${Number(spMeta.losses || 0)}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Любитель' : 'Amateur')}</span>
           <button id="btn-open-sports-modal" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Открыть спортивную карьеру' : 'Open Sports Career')}</button>
-        </div>
-      </div>
-      ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="${TW.kpiStrip}">
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Лига / Пояс' : 'League / Belt')}</div><div class="${TW.kpiValText}">${esc(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—')}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="${TW.kpiVal}">${Math.round(Number(spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(Number(spMeta.peak_wear || 0))}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="${cx(TW.kpiValText, TW.pos)}">${ru ? `${Number(spMeta.olympic_gold || 0)}З ${Number(spMeta.olympic_silver || 0)}С ${Number(spMeta.olympic_bronze || 0)}Б` : `${Number(spMeta.olympic_gold || 0)}G ${Number(spMeta.olympic_silver || 0)}S ${Number(spMeta.olympic_bronze || 0)}B`} · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/${esc(ru ? 'мес.' : 'm')}</div></div>
-        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Гонорары' : 'Career Purse')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(spMeta.lifetime_purse))}</div></div>
-      </div>` : `<div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
+        </div>`,
+			bodyHtml: spMeta.active || spMeta.retired || medalsTotal > 0 ? kpiStrip([
+				kpi({
+					label: ru ? 'Лига / Пояс' : 'League / Belt',
+					value: String(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—'),
+					isText: true
+				}),
+				kpi({
+					label: ru ? 'Пик / Износ' : 'Peak / Wear',
+					value: `${Math.round(Number(spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(Number(spMeta.peak_wear || 0))}`
+				}),
+				kpi({
+					label: ru ? 'Медали / Пенсия' : 'Olympics / Pension',
+					value: `${ru ? `${Number(spMeta.olympic_gold || 0)}З ${Number(spMeta.olympic_silver || 0)}С ${Number(spMeta.olympic_bronze || 0)}Б` : `${Number(spMeta.olympic_gold || 0)}G ${Number(spMeta.olympic_silver || 0)}S ${Number(spMeta.olympic_bronze || 0)}B`} · ${formatMoney(spMeta.olympic_pension_monthly)}/${ru ? 'мес.' : 'm'}`,
+					tone: 'pos',
+					isText: true
+				}),
+				kpi({
+					label: ru ? 'Гонорары' : 'Career Purse',
+					value: formatMoney(spMeta.lifetime_purse),
+					tone: 'pos'
+				})
+			]) : `<div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
         <span>${esc(ru ? 'Шахматы / Го' : 'Chess / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${Number(bg.chess_elo || 0)} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
         <span>${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc(humanizeEnum(fc.club_id || ''))} · ${Number(fc.matches_attended || 0)}` : '—'}</span>
-      </div>`}
-    </div>`;
+      </div>`
+		});
 	}
 	const jsActive = Boolean(meta.job_search_active);
 	const activeHustle = String(meta.side_hustle_id || '');
@@ -174,32 +225,46 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
 	const toggleJobSearchBtnCls = btnClass({ variant: jsActive ? 'secondary' : 'primary' });
 	el.innerHTML = `
     ${conscriptionCard}
-    <div class="${TW.kpiStrip4}">
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Текущая роль' : 'Current Role')}</div><div class="${TW.kpiValText}">${esc(meta.career_name || (ru ? 'Нет' : 'None'))}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Зарплата' : 'Salary')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(meta.salary_text || '—')}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Образование' : 'Education')}</div><div class="${TW.kpiVal}">${Math.round(Number(meta.education || 0))}/100</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Кредитный рейтинг' : 'Credit Score')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${Math.round(Number(meta.credit_score || 0))}</div></div>
-    </div>
-    ${age >= 16 ? `<div class="card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Управление карьерой и поиском работы' : 'Career & Job Search Controls')}</strong>
-        <span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : esc(ru ? 'Поиск выключен' : 'Not Searching')}</span>
-      </div>
+    ${kpiStrip([
+		kpi({
+			label: ru ? 'Текущая роль' : 'Current Role',
+			value: String(meta.career_name || (ru ? 'Нет' : 'None')),
+			isText: true
+		}),
+		kpi({
+			label: ru ? 'Зарплата' : 'Salary',
+			value: String(meta.salary_text || '—'),
+			tone: 'pos'
+		}),
+		kpi({
+			label: ru ? 'Образование' : 'Education',
+			value: `${Math.round(Number(meta.education || 0))}/100`
+		}),
+		kpi({
+			label: ru ? 'Кредитный рейтинг' : 'Credit Score',
+			value: String(Math.round(Number(meta.credit_score || 0))),
+			tone: TW.accent
+		})
+	], { cols: 4 })}
+    ${age >= 16 ? card({
+		title: esc(ru ? 'Управление карьерой и поиском работы' : 'Career & Job Search Controls'),
+		badgeHtml: `<span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : esc(ru ? 'Поиск выключен' : 'Not Searching')}</span>`,
+		bodyHtml: `
       <div class="${TW.actionRow}">
         <button class="${toggleJobSearchBtnCls}" id="btn-toggle-job-search" data-next-active="${jsActive ? '0' : '1'}" type="button">${jsActive ? esc(ru ? 'Остановить поиск работы' : 'Pause Job Search') : esc(ru ? 'Включить поиск работы' : 'Start Active Job Search')}</button>
         ${gatedActionButton({
-		cmd: 'run_campaign',
-		label: ru ? 'Кампания поиска работы' : 'Run Job Hunt Campaign',
-		availabilityMap: availMap,
-		attrs: 'data-career-act="run_job_hunt"'
-	})}
+			cmd: 'run_campaign',
+			label: ru ? 'Кампания поиска работы' : 'Run Job Hunt Campaign',
+			availabilityMap: availMap,
+			attrs: 'data-career-act="run_job_hunt"'
+		})}
         ${meta.employed ? `
           ${gatedActionButton({
-		cmd: 'negotiate_cola_raise',
-		label: ru ? 'Попросить повышение' : 'Negotiate Raise',
-		availabilityMap: availMap,
-		attrs: 'data-career-act="negotiate_cola_raise"'
-	})}
+			cmd: 'negotiate_cola_raise',
+			label: ru ? 'Попросить повышение' : 'Negotiate Raise',
+			availabilityMap: availMap,
+			attrs: 'data-career-act="negotiate_cola_raise"'
+		})}
           <button class="${btnClass()}" data-career-act="manage_union" data-union-member="${meta.in_union || meta.union_member ? '1' : '0'}" type="button">${esc(meta.in_union || meta.union_member ? ru ? 'Выйти из профсоюза' : 'Leave Union' : ru ? 'Вступить в профсоюз' : 'Join Union')}</button>
           <button class="${btnClass({ variant: 'danger' })}" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
         ${canRetire ? `<button class="${btnClass()}" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
@@ -209,26 +274,37 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
         <div class="${TW.actionRow}">
           <button id="btn-open-hustle-modal" class="${btnClass({ card: true })}" type="button">${esc(activeHustle ? ru ? 'Изменить подработку' : 'Manage Hustle' : ru ? 'Начать подработку' : 'Start Side Hustle')}</button>
           ${activeHustle && age >= 18 ? `<button class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" id="btn-incorp-hustle" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
+			variant: 'primary',
+			card: true
+		})}" id="btn-incorp-hustle" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
         </div>
-      </div>
-    </div>` : emptyState({
+      </div>`
+	}) : emptyState({
 		iconId: 'i-briefcase',
 		title: ru ? 'Карьера и рынок труда' : 'Career & Labor Market',
 		description: ru ? 'Официальное трудоустройство и карьера открываются в старшем подростковом возрасте. Пока сосредоточьтесь на учёбе и развитии талантов.' : 'Formal employment unlocks in late adolescence. Focus on schooling and developing innate talents first.',
 		badgeHtml: `<span class="${pillClass()}">16+</span>`
 	})}
-    ${age >= 14 ? `<div class="card">
+    ${age >= 14 ? card({ bodyHtml: `
       <div class="${TW.sectionTitle}">${esc(ru ? 'Доступные вакансии и профессии' : 'Career Openings & Tracks')}</div>
-      ${rows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Профессия' : 'Role')}</th><th>${esc(ru ? 'Сектор' : 'Sector')}</th><th class="${TW.num}">${esc(ru ? 'Оценка дохода' : 'Est. Salary')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
-		iconId: 'i-briefcase',
-		title: ru ? 'Вакансий пока нет' : 'No Open Listings Yet',
-		description: jsActive ? ru ? 'Поиск работы активен — свежие предложения появятся в начале следующего месяца.' : 'Job search is active — fresh openings refresh at the start of next month.' : ru ? 'Включите активный поиск работы, чтобы рынок подобрал подходящие вакансии.' : 'Start an active job search to receive fresh local and sector openings.',
-		actionHtml: !jsActive && age >= 16 ? `<button class="${btnClass({ variant: 'primary' })}" id="btn-empty-start-search" type="button">${esc(ru ? 'Включить поиск работы' : 'Start Job Search')}</button>` : ''
-	})}
-    </div>` : ''}
+      ${dataTable({
+		columns: [
+			{ label: ru ? 'Профессия' : 'Role' },
+			{ label: ru ? 'Сектор' : 'Sector' },
+			{
+				label: ru ? 'Оценка дохода' : 'Est. Salary',
+				num: true
+			},
+			{ label: ru ? 'Действие' : 'Action' }
+		],
+		rowsHtml: rows,
+		emptyHtml: emptyState({
+			iconId: 'i-briefcase',
+			title: ru ? 'Вакансий пока нет' : 'No Open Listings Yet',
+			description: jsActive ? ru ? 'Поиск работы активен — свежие предложения появятся в начале следующего месяца.' : 'Job search is active — fresh openings refresh at the start of next month.' : ru ? 'Включите активный поиск работы, чтобы рынок подобрал подходящие вакансии.' : 'Start an active job search to receive fresh local and sector openings.',
+			actionHtml: !jsActive && age >= 16 ? `<button class="${btnClass({ variant: 'primary' })}" id="btn-empty-start-search" type="button">${esc(ru ? 'Включить поиск работы' : 'Start Job Search')}</button>` : ''
+		})
+	})}` }) : ''}
     ${studioHTML}
     ${inventorHTML}
     ${sportsHTML}`;
@@ -338,15 +414,14 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
 	if (Number(eduMeta.military_service_months || 0) > 0) eduBadges.push(`<span class="${pillClass({ tone: eduMeta.military_pension_vested ? 'pos' : '' })}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(Number(eduMeta.military_service_months), state.lang))}${Number(eduMeta.military_officer_grade || 0) > 0 ? ` · ${ru ? 'Оф.-' : 'O-'}${Number(eduMeta.military_officer_grade)}` : ''}${eduMeta.military_pension_vested ? ru ? ' · Воен. пенсия (20 л.)' : ' · 20y DB' : ''}</span>`);
 	if (eduMeta.military_academy_label) eduBadges.push(`<span class="${pillClass({ tone: 'accent' })}">${esc(eduMeta.military_academy_label)}</span>`);
 	if (age < 14) {
-		el.innerHTML = `
-      <div class="card" id="education-overview-card">
-        <div class="${TW.sectionHeaderRow}">
-          <strong class="${TW.cardTitle}">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Школьное обучение' : 'Primary & Secondary Schooling')}</strong>
-          <span class="${pillClass({ tone: 'accent' })}">${esc(ru ? 'Школьник' : 'In School')}</span>
-        </div>
+		el.innerHTML = card({
+			id: 'education-overview-card',
+			title: `${icon('graduation', TW.icoXs)} ${esc(ru ? 'Школьное обучение' : 'Primary & Secondary Schooling')}`,
+			badgeHtml: `<span class="${pillClass({ tone: 'accent' })}">${esc(ru ? 'Школьник' : 'In School')}</span>`,
+			bodyHtml: `
         ${eduBadges.length ? `<div class="${TW.chipRow}">${eduBadges.join('')}</div>` : ''}
-        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Персонаж учится в школе. Выбор профильного класса, экзамены, университет и профессиональные лицензии откроются в подростковом возрасте (14–16+).' : 'Currently attending school. Secondary tracks, national exams, university enrollment, and licenses unlock in adolescence (14–16+).')}</div>
-      </div>`;
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Персонаж учится в школе. Выбор профильного класса, экзамены, университет и профессиональные лицензии откроются в подростковом возрасте (14–16+).' : 'Currently attending school. Secondary tracks, national exams, university enrollment, and licenses unlock in adolescence (14–16+).')}</div>`
+		});
 		return;
 	}
 	const enrolledDegs = Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : [];
@@ -371,48 +446,56 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
 	const defaultCredTab = eligibleCreds.length > 0 ? 'eligible' : ownedCreds.length > 0 ? 'earned' : 'all';
 	const credTab = state.credTab || defaultCredTab;
 	const shownCreds = credTab === 'earned' ? ownedCreds : credTab === 'eligible' ? eligibleCreds : catalogCreds;
-	const credsCardHTML = showCredsCard ? `
-    <div class="card" id="credentials-3tab-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('award', TW.icoXs)} ${esc(ru ? 'Профессиональные лицензии и сертификаты' : 'Professional Licenses & Certificates')}</strong>
-        ${segmentedControl([
-		{
-			key: 'earned',
-			label: `${ru ? 'Получено' : 'Earned'} (${ownedCreds.length})`
-		},
-		{
-			key: 'eligible',
-			label: `${ru ? 'Доступно сейчас' : 'Eligible Now'} (${eligibleCreds.length})`
-		},
-		{
-			key: 'all',
-			label: `${ru ? 'Все' : 'Browse All'} (${catalogCreds.length})`
-		}
-	], credTab, 'data-cred-tab')}
-      </div>
-      ${shownCreds.length ? `<div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Лицензия' : 'Credential')}</th><th class="${TW.num}">${esc(ru ? 'Сбор' : 'Fee')}</th><th class="${TW.num}">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Статус / Действие' : 'Status / Action')}</th></tr></thead>
-          <tbody>${shownCreds.map((l) => `
+	const credsCardHTML = showCredsCard ? card({
+		id: 'credentials-3tab-card',
+		title: `${icon('award', TW.icoXs)} ${esc(ru ? 'Профессиональные лицензии и сертификаты' : 'Professional Licenses & Certificates')}`,
+		actionsHtml: segmentedControl([
+			{
+				key: 'earned',
+				label: `${ru ? 'Получено' : 'Earned'} (${ownedCreds.length})`
+			},
+			{
+				key: 'eligible',
+				label: `${ru ? 'Доступно сейчас' : 'Eligible Now'} (${eligibleCreds.length})`
+			},
+			{
+				key: 'all',
+				label: `${ru ? 'Все' : 'Browse All'} (${catalogCreds.length})`
+			}
+		], credTab, 'data-cred-tab'),
+		bodyHtml: dataTable({
+			columns: [
+				{ label: ru ? 'Лицензия' : 'Credential' },
+				{
+					label: ru ? 'Сбор' : 'Fee',
+					num: true
+				},
+				{
+					label: ru ? 'Шанс' : 'Odds',
+					num: true
+				},
+				{ label: ru ? 'Статус / Действие' : 'Status / Action' }
+			],
+			rowsHtml: shownCreds.map((l) => `
             <tr>
               <td class="${TW.bold}">${esc(l.name)}</td>
               <td class="${TW.num}">${esc(formatMoney(l.price))}</td>
               <td class="${cx(TW.num, TW.muted)}">${l.exam_odds ? `${Math.round(Number(l.exam_odds) * 100)}%` : '—'}</td>
               <td>${l.owned ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Есть' : 'Held')}</span>` : l.blocked ? lockedAction({
-		shortReason: ru ? 'Недоступно' : 'Locked',
-		reason: String(l.reason || (ru ? 'Не выполнены требования' : 'Requirements not met'))
-	}) : `<button class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" data-buy-cred="${esc(l.def_id)}" type="button">${esc(ru ? 'Сдать экзамен' : 'Take Exam')}</button>`}</td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>` : emptyState({
-		iconId: 'i-award',
-		title: credTab === 'earned' ? ru ? 'Полученных лицензий пока нет' : 'No Licenses Earned Yet' : ru ? 'Нет доступных лицензий' : 'No Eligible Licenses Right Now',
-		description: credTab === 'eligible' && ownedCreds.length > 0 ? ru ? 'Все доступные сейчас лицензии уже получены — переключитесь на вкладку «Получено» или «Все».' : 'Switch to Earned or Browse All to inspect requirements for higher credentials.' : ru ? 'Повышайте образование и навыки, чтобы открыть профессиональные экзамены.' : 'Advance your education and skills to unlock professional board exams.'
-	})}
-    </div>` : '';
+				shortReason: ru ? 'Недоступно' : 'Locked',
+				reason: String(l.reason || (ru ? 'Не выполнены требования' : 'Requirements not met'))
+			}) : `<button class="${btnClass({
+				variant: 'primary',
+				card: true
+			})}" data-buy-cred="${esc(l.def_id)}" type="button">${esc(ru ? 'Сдать экзамен' : 'Take Exam')}</button>`}</td>
+            </tr>`).join(''),
+			emptyHtml: emptyState({
+				iconId: 'i-award',
+				title: credTab === 'earned' ? ru ? 'Полученных лицензий пока нет' : 'No Licenses Earned Yet' : ru ? 'Нет доступных лицензий' : 'No Eligible Licenses Right Now',
+				description: credTab === 'eligible' && ownedCreds.length > 0 ? ru ? 'Все доступные сейчас лицензии уже получены — переключитесь на вкладку «Получено» или «Все».' : 'Switch to Earned or Browse All to inspect requirements for higher credentials.' : ru ? 'Повышайте образование и навыки, чтобы открыть профессиональные экзамены.' : 'Advance your education and skills to unlock professional board exams.'
+			})
+		})
+	}) : '';
 	const extraEduActions = [...age >= 14 && age <= 18 && !isEnrolled && !earnedDegs.length ? [`<button class="${btnClass()}" data-edu-act="secondary_track" type="button">${esc(ru ? 'Выбрать профиль школы' : 'Choose School Track')}</button>`] : [], ...age >= 16 ? [
 		gatedActionButton({
 			cmd: 'enroll_education',
@@ -470,18 +553,19 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
 		})
 	] : []].filter(Boolean).join('');
 	el.innerHTML = `
-    <div class="card" id="education-overview-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Образование, дипломы и поступление' : 'Education Overview & Academic Status')}</strong>
+    ${card({
+		id: 'education-overview-card',
+		title: `${icon('graduation', TW.icoXs)} ${esc(ru ? 'Образование, дипломы и поступление' : 'Education Overview & Academic Status')}`,
+		actionsHtml: `
         <div class="${TW.footerBtnGroup}">
           <span class="${pillClass({ tone: isEnrolled ? 'accent' : '' })}">${esc(isEnrolled ? ru ? `Обучается (${enrolledDegs.length})` : `Enrolled (${enrolledDegs.length})` : ru ? 'Сейчас не учится' : 'Not Enrolled')}</span>
           ${canUni && degrees.length && !isEnrolled ? `<button id="btn-open-edu-enroll" class="${btnClass({
-		variant: 'primary',
-		card: true
-	})}" type="button">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Поступить в университет' : 'Enroll / Apply to University')}</button>` : ''}
+			variant: 'primary',
+			card: true
+		})}" type="button">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Поступить в университет' : 'Enroll / Apply to University')}</button>` : ''}
           ${canUni && degrees.length && isEnrolled ? `<button id="btn-open-edu-enroll" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Программы обучения' : 'Degree Programs')}</button>` : ''}
-        </div>
-      </div>
+        </div>`,
+		bodyHtml: `
       ${eduBadges.length ? `<div class="${TW.chipRow}">${eduBadges.join('')}</div>` : ''}
       ${isEnrolled ? `<div class="form-stack">${enrolledDegs.map((d) => `
         <div class="${TW.kvRow}">
@@ -491,13 +575,13 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
       <div class="${TW.dividerTop}">
         <div class="${TW.kpiLbl}">${esc(ru ? 'Полученные дипломы' : 'Earned Degrees')}</div>
         ${earnedDegs.length ? `<div class="${TW.chipRow}">${earnedDegs.map((d) => `<span class="${pillClass({ tone: 'pos' })}">${esc(d.tier_label || humanizeEnum(d.tier))}${d.major_label ? ` · ${esc(d.major_label)}` : ''}${d.country_iso3 ? ` (${esc(d.country_name || resolveCountryName(d.country_iso3))})` : ''}</span>`).join('')}</div>` : emptyState({
-		iconId: 'i-graduation',
-		title: ru ? 'Полученных дипломов пока нет' : 'No Degrees Earned Yet',
-		description: ru ? 'Завершённые программы высшего и профессионального образования появятся здесь.' : 'Completed higher and professional education programs will appear here.'
-	})}
+			iconId: 'i-graduation',
+			title: ru ? 'Полученных дипломов пока нет' : 'No Degrees Earned Yet',
+			description: ru ? 'Завершённые программы высшего и профессионального образования появятся здесь.' : 'Completed higher and professional education programs will appear here.'
+		})}
       </div>
-      ${extraEduActions ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">${extraEduActions}</div>` : ''}
-    </div>
+      ${extraEduActions ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">${extraEduActions}</div>` : ''}`
+	})}
     ${buildCareerRoadmapTriggerHTML(ru)}
     ${credsCardHTML}`;
 	const openEnrollBtn = el.querySelector('#btn-open-edu-enroll');
@@ -590,7 +674,7 @@ export function renderLifeEducationSection({ el, ru, ov, age, vis, data, items, 
 						if (foot) {
 							foot.classList.remove('hidden');
 							foot.innerHTML = destFootHTML;
-						} else body.innerHTML += `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${destFootHTML}</div>`;
+						} else body.innerHTML += modalFooter(destFootHTML, '');
 						const fScope = foot || body;
 						fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 						const goBtn = fScope.querySelector('#btn-edu-dest-submit');

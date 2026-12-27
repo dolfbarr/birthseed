@@ -14,6 +14,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 // ToggleBookMode switches the Desk Life Story pane between chronological Log and Book chapters.
@@ -181,7 +182,7 @@ func (m *Model) chroniclePageSeqs(category string, offset, limit int) []uint64 {
 	if offset >= len(matched) {
 		return nil
 	}
-	end := minInt(offset+limit, len(matched))
+	end := min(offset+limit, len(matched))
 	return matched[offset:end]
 }
 
@@ -190,7 +191,7 @@ func (m *Model) selectedChronicleSeq() uint64 {
 	if len(seqs) == 0 {
 		return 0
 	}
-	idx := clampInt(m.ChronicleCursor, 0, len(seqs)-1)
+	idx := kit.ClampInt(m.ChronicleCursor, 0, len(seqs)-1)
 	return seqs[idx]
 }
 
@@ -382,14 +383,14 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	boxW := clampInt(width-4, 52, 114)
-	boxH := clampInt(height-2, 18, 42)
+	boxW := kit.ClampInt(width-4, 52, 114)
+	boxH := kit.ClampInt(height-2, 18, 42)
 	compact := width < 96 || height < 28
 	padX, padY := 2, 1
 	if width < 88 || height < 26 {
 		padX, padY = 1, 0
 	}
-	innerW := maxInt(boxW-2-2*padX, 42)
+	innerW := max(boxW-2-2*padX, 42)
 	rule := m.Theme.RuleLine(innerW)
 
 	book := wire.LifeBookDTO{}
@@ -398,19 +399,19 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	}
 
 	saveBtn := m.tr("ui.book.btn_save")
-	voiceLbl := pickLang(ru, "3rd", "3-е л.")
+	voiceLbl := kit.PickLang(ru, "3rd", "3-е л.")
 	switch m.memoirVoice() {
 	case "first_person":
-		voiceLbl = pickLang(ru, "1st", "1-е л.")
+		voiceLbl = kit.PickLang(ru, "1st", "1-е л.")
 	case "second_person":
-		voiceLbl = pickLang(ru, "2nd", "2-е л.")
+		voiceLbl = kit.PickLang(ru, "2nd", "2-е л.")
 	}
-	scopeLbl := pickLang(ru, "This Life", "Эта жизнь")
+	scopeLbl := kit.PickLang(ru, "This Life", "Эта жизнь")
 	if m.memoirScope() == "dynasty_saga" {
-		scopeLbl = pickLang(ru, "Dynasty Saga", "Сага рода")
+		scopeLbl = kit.PickLang(ru, "Dynasty Saga", "Сага рода")
 	}
 	ctrlBadge := fmt.Sprintf("[V:%s] [G:%s] [F:%s] ", voiceLbl, scopeLbl, strings.ToUpper(m.memoirFormat()))
-	hdrLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, maxInt(innerW-28, 18), m.Theme.ASCII))
+	hdrLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, max(innerW-28, 18), m.Theme.ASCII))
 	if book.Title == "" {
 		hdrLeft = m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.book.title"))
 	}
@@ -431,26 +432,26 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	var prevArrowW, nextArrowW int
 	var hasHeaderNav bool
 
-	availH := maxInt(boxH-2-2*padY-6, 6)
+	availH := max(boxH-2-2*padY-6, 6)
 	if totalChap == 0 {
 		emptyLines := WrapStyledLines(m.tr("ui.book.empty"), innerW, m.Theme.Muted)
 		bodyBlock = strings.Join(emptyLines, "\n")
 	} else {
-		m.BookChapterIdx = clampInt(m.BookChapterIdx, 0, totalChap-1)
+		m.BookChapterIdx = kit.ClampInt(m.BookChapterIdx, 0, totalChap-1)
 		sel := book.Chapters[m.BookChapterIdx]
 
 		buildChapterBody := func(w int) []string {
 			var lines []string
-			chapHdr := fmt.Sprintf("%s %d/%d · %s", pickLang(ru, "Chapter", "Глава"), sel.Number, totalChap, sel.Title)
+			chapHdr := fmt.Sprintf("%s %d/%d · %s", kit.PickLang(ru, "Chapter", "Глава"), sel.Number, totalChap, sel.Title)
 			if sel.Generation > 0 {
 				tag := fmt.Sprintf("[G%d]", sel.Generation)
 				if sel.IsPreHistory {
-					tag = fmt.Sprintf("[G%d·%s]", sel.Generation, pickLang(ru, "Pre", "До"))
+					tag = fmt.Sprintf("[G%d·%s]", sel.Generation, kit.PickLang(ru, "Pre", "До"))
 				}
 				chapHdr = tag + " " + chapHdr
 			}
 			lines = append(lines, ClampLine(m.Theme.PanelTitle.Render(TruncateTail(chapHdr, w, m.Theme.ASCII)), w))
-			metaTxt := fmt.Sprintf("%d–%d · %s %d–%d", sel.StartYear, sel.EndYear, pickLang(ru, "Ages", "Возраст"), sel.StartAge, sel.EndAge)
+			metaTxt := fmt.Sprintf("%d–%d · %s %d–%d", sel.StartYear, sel.EndYear, kit.PickLang(ru, "Ages", "Возраст"), sel.StartAge, sel.EndAge)
 			if sel.City != "" {
 				metaTxt += " · " + sel.City
 			}
@@ -487,8 +488,8 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 				lines = append(lines, "")
 			}
 			if m.BookChapterIdx == totalChap-1 && book.Epilogue != "" {
-				lines = append(lines, m.Theme.RuleLine(minInt(w, 32)))
-				epHdr := pickLang(ru, "Epilogue", "Эпилог")
+				lines = append(lines, m.Theme.RuleLine(min(w, 32)))
+				epHdr := kit.PickLang(ru, "Epilogue", "Эпилог")
 				lines = append(lines, ClampLine(m.Theme.SectionHeader.Render(epHdr), w))
 				lines = append(lines, WrapStyledLines(book.Epilogue, w, m.Theme.Muted)...)
 			}
@@ -501,14 +502,14 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			nextArrow := "[>]"
 			prevArrowW = ansi.StringWidth(prevArrow)
 			nextArrowW = ansi.StringWidth(nextArrow)
-			navMid := fmt.Sprintf(" %s %d/%d ", pickLang(ru, "Chapter", "Глава"), m.BookChapterIdx+1, totalChap)
+			navMid := fmt.Sprintf(" %s %d/%d ", kit.PickLang(ru, "Chapter", "Глава"), m.BookChapterIdx+1, totalChap)
 			navLine := joinLeftRightOpt(
 				m.Theme.Badge.Render(prevArrow)+m.Theme.Muted.Render(navMid),
 				m.Theme.Badge.Render(nextArrow),
 				innerW,
 				m.Theme.ASCII,
 			)
-			bodyPaneH = maxInt(availH-2, 4)
+			bodyPaneH = max(availH-2, 4)
 			proseLines := buildChapterBody(innerW - 1)
 			var actOff int
 			bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
@@ -524,14 +525,14 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			bodyMaxOff = maxOff
 			bodyBlock = navLine + "\n" + bodyRendered
 		} else {
-			tocW = minInt(maxInt(innerW*34/100, 26), 38)
-			rightW = maxInt(innerW-tocW-3, 28)
-			tocPaneH = maxInt(availH-1, 6)
+			tocW = min(max(innerW*34/100, 26), 38)
+			rightW = max(innerW-tocW-3, 28)
+			tocPaneH = max(availH-1, 6)
 			bodyPaneH = availH
 
 			var tocLines []string
 			var tocHits []PaneHit
-			tocInnerW := maxInt(tocW-1, 14)
+			tocInnerW := max(tocW-1, 14)
 			for i, ch := range book.Chapters {
 				prefix := "  "
 				style := m.Theme.Value
@@ -546,7 +547,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 				tocHits = append(tocHits, PaneHit{
 					LineIdx: len(tocLines),
 					X1:      0,
-					X2:      maxInt(tocInnerW-1, 0),
+					X2:      max(tocInnerW-1, 0),
 					Target: func(mod *Model) tea.Cmd {
 						mod.BookChapterIdx = idxCopy
 						mod.MemoirScroll = 0
@@ -573,7 +574,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			tocHeader := ClampLine(m.Theme.SectionHeader.Render(m.tr("ui.book.toc")), tocW)
 			leftCol := lipgloss.NewStyle().Width(tocW).Render(tocHeader + "\n" + tocRendered)
 
-			proseLines := buildChapterBody(maxInt(rightW-1, 18))
+			proseLines := buildChapterBody(max(rightW-1, 18))
 			var bodyActOff int
 			var bodyRendered string
 			bodyRendered, _, bodyMaxOff, bodyActOff = RenderScrollablePane(ScrollablePane{
@@ -622,14 +623,14 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 
 	modalW := lipgloss.Width(modal)
 	modalH := lipgloss.Height(modal)
-	startX := maxInt((width-modalW)/2, 0)
-	startY := maxInt((height-modalH)/2, 0)
+	startX := max((width-modalW)/2, 0)
+	startY := max((height-modalH)/2, 0)
 	contentX := startX + 1 + padX
 	hdrY := startY + 1 + padY
 
 	// Save Biography button hit rect in header top-right.
 	saveW := ansi.StringWidth(saveBtn)
-	m.addHit(contentX+maxInt(innerW-saveW, 0), hdrY, contentX+innerW-1, hdrY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+max(innerW-saveW, 0), hdrY, contentX+innerW-1, hdrY, func(mod *Model) tea.Cmd {
 		_, _ = mod.SaveBiographyToDisk()
 		return nil
 	})
@@ -638,7 +639,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	if totalChap > 0 {
 		if compact {
 			if hasHeaderNav {
-				m.addHit(contentX, bodyStartY, contentX+maxInt(prevArrowW-1, 0), bodyStartY, func(mod *Model) tea.Cmd {
+				m.addHit(contentX, bodyStartY, contentX+max(prevArrowW-1, 0), bodyStartY, func(mod *Model) tea.Cmd {
 					if mod.BookChapterIdx > 0 {
 						mod.BookChapterIdx--
 					} else {
@@ -648,20 +649,20 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 					mod.setPaneOffset("memoir_body", 0)
 					return nil
 				})
-				m.addHit(contentX+maxInt(innerW-nextArrowW, 0), bodyStartY, contentX+innerW-1, bodyStartY, func(mod *Model) tea.Cmd {
+				m.addHit(contentX+max(innerW-nextArrowW, 0), bodyStartY, contentX+innerW-1, bodyStartY, func(mod *Model) tea.Cmd {
 					mod.BookChapterIdx = (mod.BookChapterIdx + 1) % totalChap
 					mod.MemoirScroll = 0
 					mod.setPaneOffset("memoir_body", 0)
 					return nil
 				})
 			}
-			m.registerPaneRect("memoir_body", contentX, bodyStartY+1, contentX+innerW-1, bodyStartY+maxInt(bodyPaneH, 1), bodyMaxOff)
+			m.registerPaneRect("memoir_body", contentX, bodyStartY+1, contentX+innerW-1, bodyStartY+max(bodyPaneH, 1), bodyMaxOff)
 		} else {
 			tocY := bodyStartY + 1
 			m.registerPaneHits(contentX, tocY, tocRelHits)
-			m.registerPaneRect("memoir_toc", contentX, tocY, contentX+maxInt(tocW-1, 0), tocY+maxInt(tocPaneH-1, 0), tocMaxOff)
+			m.registerPaneRect("memoir_toc", contentX, tocY, contentX+max(tocW-1, 0), tocY+max(tocPaneH-1, 0), tocMaxOff)
 			rx := contentX + tocW + 3
-			m.registerPaneRect("memoir_body", rx, bodyStartY, rx+maxInt(rightW-1, 0), bodyStartY+maxInt(bodyPaneH-1, 0), bodyMaxOff)
+			m.registerPaneRect("memoir_body", rx, bodyStartY, rx+max(rightW-1, 0), bodyStartY+max(bodyPaneH-1, 0), bodyMaxOff)
 		}
 	}
 

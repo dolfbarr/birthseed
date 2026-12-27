@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -36,7 +35,7 @@ func (m *Model) confirmLifestyleChoice(opts []sim.LifestyleOptionRow, idx int) t
 	}
 	sel := opts[idx]
 	if sel.Current {
-		m.SetToast(pickLang(ru, "Already living at this tier.", "Этот уровень жизни уже активен."), ToastInfo)
+		m.SetToast(kit.PickLang(ru, "Already living at this tier.", "Этот уровень жизни уже активен."), ToastInfo)
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: sel.Tier})
@@ -46,8 +45,8 @@ func (m *Model) confirmLifestyleChoice(opts []sim.LifestyleOptionRow, idx int) t
 
 func (m *Model) handleLifestyleModalKey(key string) (tea.Model, tea.Cmd) {
 	opts := m.client().QueryLifestyleOptions(m.Lang)
-	maxIdx := maxInt(len(opts)-1, 0)
-	m.LifestyleCursor = clampInt(m.LifestyleCursor, 0, maxIdx)
+	maxIdx := max(len(opts)-1, 0)
+	m.LifestyleCursor = kit.ClampInt(m.LifestyleCursor, 0, maxIdx)
 
 	switch key {
 	case "ctrl+c":
@@ -94,29 +93,17 @@ func (m *Model) RenderLifestyleModal(width, height int) string {
 	innerW := fm.InnerW
 
 	opts := m.client().QueryLifestyleOptions(m.Lang)
-	m.LifestyleCursor = clampInt(m.LifestyleCursor, 0, maxInt(len(opts)-1, 0))
+	m.LifestyleCursor = kit.ClampInt(m.LifestyleCursor, 0, max(len(opts)-1, 0))
 
-	minBtn := m.tr("ui.dock.minimize_btn")
-	closeBtn := pickLang(ru, "[Esc: Cancel]", "[Esc: Отмена]")
-	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 16)
-	title := TruncateTail(pickLang(ru, "Select Lifestyle Tier", "Выбор уровня жизни"), titleMax, m.Theme.ASCII)
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeaderRule(kit.PickLang(ru, "Select Lifestyle Tier", "Выбор уровня жизни"), true, innerW, &lines, &hits)
 
-	var hits []crimeHitSpec
-	lines := []string{
-		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.RuleLine(innerW),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-	})
+	perMo := kit.PickLang(ru, "/mo", "/мес.")
+	curTag := kit.PickLang(ru, "[Current]", "[Текущий]")
+	warnTag := kit.PickLang(ru, "[<1m Runway]", "[<1м резерв]")
 
-	perMo := pickLang(ru, "/mo", "/мес.")
-	curTag := pickLang(ru, "[Current]", "[Текущий]")
-	warnTag := pickLang(ru, "[<1m Runway]", "[<1м резерв]")
-
-	paneH := maxInt(fm.MaxBodyH-4, 6)
+	paneH := max(fm.MaxBodyH-4, 6)
 	buildBody := func(w int) ([]string, []PaneHit, []int, []int) {
 		var body []string
 		var pHits []PaneHit
@@ -141,10 +128,10 @@ func (m *Model) RenderLifestyleModal(width, height int) string {
 			if o.Unaffordable {
 				left += " " + warnTag
 			}
-			stressTxt := fmt.Sprintf("%s %+.1f", pickLang(ru, "Stress", "Стресс"), o.StressDelta)
+			stressTxt := fmt.Sprintf("%s %+.1f", kit.PickLang(ru, "Stress", "Стресс"), o.StressDelta)
 			right := fmt.Sprintf("%s%s · %s %d · %s",
 				o.MonthlyCostText, perMo,
-				pickLang(ru, "BW", "Нагр"), o.BWCost,
+				kit.PickLang(ru, "BW", "Нагр"), o.BWCost,
 				stressTxt)
 
 			y1 := len(body)
@@ -158,7 +145,7 @@ func (m *Model) RenderLifestyleModal(width, height int) string {
 				subParts = append(subParts, rc)
 			}
 			if o.Unaffordable {
-				subParts = append(subParts, pickLang(ru, "Warning: cash runway below 1 month", "Внимание: запас наличных меньше 1 месяца"))
+				subParts = append(subParts, kit.PickLang(ru, "Warning: cash runway below 1 month", "Внимание: запас наличных меньше 1 месяца"))
 			}
 			sub := "    " + strings.Join(subParts, " · ")
 			for _, wl := range WrapPlain(sub, w) {
@@ -183,57 +170,20 @@ func (m *Model) RenderLifestyleModal(width, height int) string {
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, pHits, starts, ends = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("lifestyle_body")
+	selStart, selEnd := -1, -1
 	if len(starts) > 0 && m.LifestyleCursor < len(starts) {
-		reqOff = m.ensureCursorVisible("lifestyle_body", m.LifestyleCursor, starts[m.LifestyleCursor], ends[m.LifestyleCursor], paneH)
+		selStart, selEnd = starts[m.LifestyleCursor], ends[m.LifestyleCursor]
 	}
-	paneStr, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "lifestyle_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     pHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("lifestyle_body", actOff)
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneStr, "\n")...)
+	pane := m.renderModalScrollBodyRange("lifestyle_body", innerW, paneH, m.LifestyleCursor, selStart, selEnd, bodyLines, pHits, &lines)
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	footRelY := len(lines)
-	confirmBtn := pickLang(ru, "[Enter: Preview Tier]", "[Enter: Предпросмотр]")
-	cw := ansi.StringWidth(closeBtn)
-	rightTxt := confirmBtn + " " + closeBtn
-	rw := ansi.StringWidth(rightTxt)
-	footLeft := pickLang(ru, "[1-5: Pick Tier] [Tab: Dock]", "[1-5: Выбор] [Tab: В док]")
-	lines = append(lines, joinLeftRightOpt(
-		m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-rw-2, 10), m.Theme.ASCII)),
-		m.Theme.Positive.Render(confirmBtn)+" "+m.Theme.Muted.Render(closeBtn),
-		innerW,
-		m.Theme.ASCII,
-	))
-	rightX := maxInt(innerW-rw, 0)
-	cfW := ansi.StringWidth(confirmBtn)
-	hits = append(hits,
-		crimeHitSpec{
-			relX: rightX, relY: footRelY, w: cfW,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleLifestyleModalKey("enter"); return cmd },
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "[1-5: Pick Tier] [Tab: Dock]", "[1-5: Выбор] [Tab: В док]"),
+		[]modalActionBtn{
+			{label: kit.PickLang(ru, "[Enter: Preview Tier]", "[Enter: Предпросмотр]"), style: m.Theme.Positive, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleLifestyleModalKey("enter"); return cmd }},
+			{label: kit.PickLang(ru, "[Esc: Cancel]", "[Esc: Отмена]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { return mod.closeModal("lifestyle") }},
 		},
-		crimeHitSpec{
-			relX: rightX + cfW + 1, relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { return mod.closeModal("lifestyle") },
-		},
+		innerW, &lines, &hits,
 	)
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("lifestyle_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+paneH-1, height-1), maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return m.Theme.ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

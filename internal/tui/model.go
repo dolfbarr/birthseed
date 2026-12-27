@@ -858,7 +858,7 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 		AutopilotMilestones:     apCfg.AutopilotMilestones,
 		PronounPolicy:           apCfg.PronounPolicy,
 		ProMarketsMode:          opts.ProMarketsMode,
-		AutoInvestMode:          clampInt(opts.AutoInvestMode, 0, 4),
+		AutoInvestMode:          kit.ClampInt(opts.AutoInvestMode, 0, 4),
 		AutoInvestBasis:         apCfg.AutoInvestBasis,
 		AutoInvestPct:           apCfg.AutoInvestPct,
 		AutoInvestReserveMonths: apCfg.AutoInvestReserveMonths,

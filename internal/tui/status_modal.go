@@ -20,7 +20,7 @@ const statusModalTabCount = 5
 func (m *Model) OpenStatusModal(tab int) {
 	m.pauseForModal()
 	m.openModal("status_inspector")
-	m.StatusModalTab = clampInt(tab, 0, statusModalTabCount-1)
+	m.StatusModalTab = kit.ClampInt(tab, 0, statusModalTabCount-1)
 	m.StatusModalCursor = 0
 	m.setPaneOffset("status_inspector_body", 0)
 	m.clearHits()
@@ -31,7 +31,7 @@ func (m *Model) executeStatusRemediation(rem sim.VitalRemediationAction) tea.Cmd
 	if !rem.Available {
 		msg := rem.Reason
 		if msg == "" {
-			msg = pickLang(ru, "Action unavailable right now.", "Действие сейчас недоступно.")
+			msg = kit.PickLang(ru, "Action unavailable right now.", "Действие сейчас недоступно.")
 		}
 		m.SetToast(msg, ToastWarning)
 		return nil
@@ -114,7 +114,7 @@ func (m *Model) handleStatusModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		if len(vs.Remediations) > 0 {
-			idx := clampInt(m.StatusModalCursor, 0, len(vs.Remediations)-1)
+			idx := kit.ClampInt(m.StatusModalCursor, 0, len(vs.Remediations)-1)
 			return m, m.executeStatusRemediation(vs.Remediations[idx])
 		}
 		return m, nil
@@ -131,31 +131,31 @@ func (m *Model) RenderStatusModal(width, height int) string {
 
 	vs := m.client().QueryVitalStatus(m.Lang)
 	hud := m.cachedHUD()
-	m.StatusModalTab = clampInt(m.StatusModalTab, 0, statusModalTabCount-1)
+	m.StatusModalTab = kit.ClampInt(m.StatusModalTab, 0, statusModalTabCount-1)
 	if len(vs.Remediations) > 0 {
-		m.StatusModalCursor = clampInt(m.StatusModalCursor, 0, len(vs.Remediations)-1)
+		m.StatusModalCursor = kit.ClampInt(m.StatusModalCursor, 0, len(vs.Remediations)-1)
 	} else {
 		m.StatusModalCursor = 0
 	}
 
 	minBtn := m.tr("ui.dock.minimize_btn")
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	titleTxt := pickLang(ru, "Vital & Status Causality Inspector", "Инспектор состояния и причинности")
-	focusPill := fmt.Sprintf("[%s: %s]", pickLang(ru, "Focus", "Фокус"), vs.FocusText)
+	closeBtn := kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	titleTxt := kit.PickLang(ru, "Vital & Status Causality Inspector", "Инспектор состояния и причинности")
+	focusPill := fmt.Sprintf("[%s: %s]", kit.PickLang(ru, "Focus", "Фокус"), vs.FocusText)
 	if innerW < 78 {
 		focusPill = fmt.Sprintf("[%s]", vs.FocusText)
 	}
 	rightTop := m.Theme.Badge.Render(focusPill) + " " + m.Theme.Badge.Render(minBtn)
-	titleMax := maxInt(innerW-ansi.StringWidth(focusPill)-ansi.StringWidth(minBtn)-3, 14)
+	titleMax := max(innerW-ansi.StringWidth(focusPill)-ansi.StringWidth(minBtn)-3, 14)
 
-	var hits []crimeHitSpec
+	var hits []modalHitSpec
 	lines := []string{
 		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(titleTxt, titleMax, m.Theme.ASCII)), rightTop, innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
+	hits = append(hits, modalHitSpec{
+		relX: max(innerW-minW, 0), relY: 0, w: minW,
 		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
 	})
 
@@ -180,7 +180,7 @@ func (m *Model) RenderStatusModal(width, height int) string {
 	if ru {
 		hpLine2 = fmt.Sprintf("%.0f/100 (%+.1f/мес)%s", vs.HealthEffective, vs.HealthNetMonthly, deltaFmt(m.LastDelta.HealthDiff))
 	}
-	hpSub := fmt.Sprintf("%s %.1f (%s %d)", pickLang(ru, "Bio", "Био"), vs.EffectiveBioAge, pickLang(ru, "Age", "Возр."), vs.AgeYears)
+	hpSub := fmt.Sprintf("%s %.1f (%s %d)", kit.PickLang(ru, "Bio", "Био"), vs.EffectiveBioAge, kit.PickLang(ru, "Age", "Возр."), vs.AgeYears)
 	hpSt := m.Theme.Positive
 	if vs.HealthEffective < 40 {
 		hpSt = m.Theme.Negative
@@ -190,8 +190,8 @@ func (m *Model) RenderStatusModal(width, height int) string {
 
 	stLine2 := fmt.Sprintf("%.0f -> %.0f%s", vs.StressEffective, vs.StressEquilibrium, deltaFmt(m.LastDelta.StressDiff))
 	stSub := fmt.Sprintf("%s %.0f · %s -%.0f%%",
-		pickLang(ru, "Next", "Порог"), vs.NextStressThreshold,
-		pickLang(ru, "Buf", "Буф."), vs.PassiveAttenPct)
+		kit.PickLang(ru, "Next", "Порог"), vs.NextStressThreshold,
+		kit.PickLang(ru, "Buf", "Буф."), vs.PassiveAttenPct)
 	stSt := m.Theme.Positive
 	if vs.StressEffective >= 78 {
 		stSt = m.Theme.Negative
@@ -199,24 +199,24 @@ func (m *Model) RenderStatusModal(width, height int) string {
 		stSt = m.Theme.Warning
 	}
 
-	bwTag := pickLang(ru, "OK", "Норма")
+	bwTag := kit.PickLang(ru, "OK", "Норма")
 	bwSt := m.Theme.Positive
 	if vs.ChronicBurnout {
-		bwTag = pickLang(ru, "Burnout!", "Выгор.!")
+		bwTag = kit.PickLang(ru, "Burnout!", "Выгор.!")
 		bwSt = m.Theme.Negative
 	} else if vs.BandwidthHeadroom < 0 {
 		bwTag = fmt.Sprintf("+%.1f/m", vs.OverloadStressMonthly)
 		bwSt = m.Theme.Negative
 	} else if vs.BandwidthCap > 0 && vs.BandwidthUsed*100 >= vs.BandwidthCap*85 {
-		bwTag = pickLang(ru, "Near cap", "На пределе")
+		bwTag = kit.PickLang(ru, "Near cap", "На пределе")
 		bwSt = m.Theme.Warning
 	}
-	bwLine2 := fmt.Sprintf("%d/%d (%s %d)", vs.BandwidthUsed, vs.BandwidthCap, pickLang(ru, "Str", "Стр"), vs.StrainLevel)
+	bwLine2 := fmt.Sprintf("%d/%d (%s %d)", vs.BandwidthUsed, vs.BandwidthCap, kit.PickLang(ru, "Str", "Стр"), vs.StrainLevel)
 
 	effLine2 := fmt.Sprintf("%.2fx (%.0f%%)", vs.EfficiencyMult, vs.EfficiencyMult*100)
-	effSub := pickLang(ru, "Work & Focus", "Труд и фокус")
+	effSub := kit.PickLang(ru, "Work & Focus", "Труд и фокус")
 	if vs.Employed {
-		effSub = fmt.Sprintf("%s %.0f%%", pickLang(ru, "Promo", "Повыш."), vs.PromotionOdds*100)
+		effSub = fmt.Sprintf("%s %.0f%%", kit.PickLang(ru, "Promo", "Повыш."), vs.PromotionOdds*100)
 	}
 	effSt := m.Theme.Positive
 	if vs.EfficiencyMult < 0.70 {
@@ -233,10 +233,10 @@ func (m *Model) RenderStatusModal(width, height int) string {
 		st  lipgloss.Style
 	}
 	cards := [4]summaryCard{
-		{tab: 1, hdr: pickLang(ru, "Health & Bio", "Здоровье и Био"), v1: hpLine2, v2: hpSub, st: hpSt},
-		{tab: 2, hdr: pickLang(ru, "Stress -> Eq.", "Стресс -> Равн."), v1: stLine2, v2: stSub, st: stSt},
-		{tab: 3, hdr: pickLang(ru, "Bandwidth", "Нагрузка"), v1: bwLine2, v2: bwTag, st: bwSt},
-		{tab: 4, hdr: pickLang(ru, "Efficiency", "Эффективность"), v1: effLine2, v2: effSub, st: effSt},
+		{tab: 1, hdr: kit.PickLang(ru, "Health & Bio", "Здоровье и Био"), v1: hpLine2, v2: hpSub, st: hpSt},
+		{tab: 2, hdr: kit.PickLang(ru, "Stress -> Eq.", "Стресс -> Равн."), v1: stLine2, v2: stSub, st: stSt},
+		{tab: 3, hdr: kit.PickLang(ru, "Bandwidth", "Нагрузка"), v1: bwLine2, v2: bwTag, st: bwSt},
+		{tab: 4, hdr: kit.PickLang(ru, "Efficiency", "Эффективность"), v1: effLine2, v2: effSub, st: effSt},
 	}
 	renderCardLines := func(c summaryCard, w int) []string {
 		return []string{
@@ -269,7 +269,7 @@ func (m *Model) RenderStatusModal(width, height int) string {
 		for ci := 0; ci < 4; ci++ {
 			tIdx := cards[ci].tab
 			for ry := 0; ry < 3; ry++ {
-				hits = append(hits, crimeHitSpec{
+				hits = append(hits, modalHitSpec{
 					relX: x, relY: stripY + ry, w: widths[ci],
 					cb: func(mod *Model) tea.Cmd {
 						mod.StatusModalTab = tIdx
@@ -299,12 +299,12 @@ func (m *Model) RenderStatusModal(width, height int) string {
 			ta, tb := a.tab, b.tab
 			for ry := 0; ry < rowCount; ry++ {
 				hits = append(hits,
-					crimeHitSpec{relX: 0, relY: pY + ry, w: colW, cb: func(mod *Model) tea.Cmd {
+					modalHitSpec{relX: 0, relY: pY + ry, w: colW, cb: func(mod *Model) tea.Cmd {
 						mod.StatusModalTab = ta
 						mod.setPaneOffset("status_inspector_body", 0)
 						return nil
 					}},
-					crimeHitSpec{relX: colW + 3, relY: pY + ry, w: colWR, cb: func(mod *Model) tea.Cmd {
+					modalHitSpec{relX: colW + 3, relY: pY + ry, w: colWR, cb: func(mod *Model) tea.Cmd {
 						mod.StatusModalTab = tb
 						mod.setPaneOffset("status_inspector_body", 0)
 						return nil
@@ -317,19 +317,19 @@ func (m *Model) RenderStatusModal(width, height int) string {
 
 	// Tab selector strip.
 	tabLabels := []string{
-		pickLang(ru, "[1] All Pillars", "[1] Все столпы"),
-		pickLang(ru, "[2] Health & Bio", "[2] Здоровье"),
-		pickLang(ru, "[3] Stress & Eq.", "[3] Стресс"),
-		pickLang(ru, "[4] Bandwidth", "[4] Нагрузка"),
-		pickLang(ru, "[5] Eff. & Care", "[5] Эфф. и уход"),
+		kit.PickLang(ru, "[1] All Pillars", "[1] Все столпы"),
+		kit.PickLang(ru, "[2] Health & Bio", "[2] Здоровье"),
+		kit.PickLang(ru, "[3] Stress & Eq.", "[3] Стресс"),
+		kit.PickLang(ru, "[4] Bandwidth", "[4] Нагрузка"),
+		kit.PickLang(ru, "[5] Eff. & Care", "[5] Эфф. и уход"),
 	}
 	if innerW < 76 {
 		tabLabels = []string{
-			pickLang(ru, "[1] All", "[1] Все"),
-			pickLang(ru, "[2] HP", "[2] Зд."),
-			pickLang(ru, "[3] Stress", "[3] Стр."),
-			pickLang(ru, "[4] BW", "[4] Наг."),
-			pickLang(ru, "[5] Care", "[5] Уход"),
+			kit.PickLang(ru, "[1] All", "[1] Все"),
+			kit.PickLang(ru, "[2] HP", "[2] Зд."),
+			kit.PickLang(ru, "[3] Stress", "[3] Стр."),
+			kit.PickLang(ru, "[4] BW", "[4] Наг."),
+			kit.PickLang(ru, "[5] Care", "[5] Уход"),
 		}
 	}
 	tabY := len(lines)
@@ -344,7 +344,7 @@ func (m *Model) RenderStatusModal(width, height int) string {
 		tw := ansi.StringWidth(tl)
 		idxCopy := i
 		if tx < innerW {
-			hits = append(hits, crimeHitSpec{
+			hits = append(hits, modalHitSpec{
 				relX: tx, relY: tabY, w: tw,
 				cb: func(mod *Model) tea.Cmd {
 					mod.StatusModalTab = idxCopy
@@ -360,7 +360,7 @@ func (m *Model) RenderStatusModal(width, height int) string {
 
 	// Body viewport.
 	overhead := len(lines) + 2 // rule + footer inside box
-	paneH := maxInt(fm.MaxBodyH-overhead, 6)
+	paneH := max(fm.MaxBodyH-overhead, 6)
 	buildBody := func(w int) ([]string, []PaneHit) {
 		var b []string
 		var pHits []PaneHit
@@ -382,51 +382,22 @@ func (m *Model) RenderStatusModal(width, height int) string {
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, pHits = buildBody(innerW - 1)
 	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "status_inspector_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     pHits,
-		Offset:   m.paneOffset("status_inspector_body"),
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("status_inspector_body", actOff)
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBody("status_inspector_body", innerW, paneH, -1, nil, bodyLines, pHits, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	footRelY := len(lines)
-	footLeft := pickLang(ru, "[1-5 / <-/->: Tabs] [Up/Down: Scroll] [Tab: Dock]", "[1-5 / <-/->: Вкладки] [Вверх/Вниз] [Tab: В док]")
-	cw := ansi.StringWidth(closeBtn)
-	lines = append(lines, joinLeftRightOpt(
-		m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-cw-2, 10), m.Theme.ASCII)),
-		m.Theme.Muted.Render(closeBtn),
-		innerW,
-		m.Theme.ASCII,
-	))
-	hits = append(hits, crimeHitSpec{
-		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-		cb: func(mod *Model) tea.Cmd { return mod.closeModal("status_inspector") },
-	})
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("status_inspector_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+paneH-1, height-1), maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return m.Theme.ClampFrame(placed, width, height)
+	m.appendModalFooterActions(
+		kit.PickLang(ru, "[1-5 / <-/->: Tabs] [Up/Down: Scroll] [Tab: Dock]", "[1-5 / <-/->: Вкладки] [Вверх/Вниз] [Tab: В док]"),
+		[]modalActionBtn{{label: closeBtn, style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { return mod.closeModal("status_inspector") }}},
+		innerW, &lines, &hits,
+	)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }
 
 func (m *Model) renderVitalDriversSection(w int, title string, drivers []sim.VitalDriverView, limit int, suffix string) []string {
 	ru := m.Lang == "ru"
 	out := []string{m.Theme.SectionHeader.Render(TruncateTail(title, w, m.Theme.ASCII))}
 	if len(drivers) == 0 {
-		out = append(out, "  "+m.Theme.Muted.Render(pickLang(ru, "No active ongoing drivers.", "Активных факторов нет.")))
+		out = append(out, "  "+m.Theme.Muted.Render(kit.PickLang(ru, "No active ongoing drivers.", "Активных факторов нет.")))
 		return out
 	}
 	n := len(drivers)
@@ -447,7 +418,7 @@ func (m *Model) renderVitalDriversSection(w int, title string, drivers []sim.Vit
 		var deltaTxt string
 		switch d.Unit {
 		case "bw":
-			deltaTxt = fmt.Sprintf("%+.0f %s", d.Delta, pickLang(ru, "BW", "нагр"))
+			deltaTxt = fmt.Sprintf("%+.0f %s", d.Delta, kit.PickLang(ru, "BW", "нагр"))
 		case "mult":
 			if d.DriverKey == "hp_wear_mult" || d.DriverKey == "eff_base" {
 				deltaTxt = fmt.Sprintf("%.2fx", d.Delta)
@@ -487,9 +458,9 @@ func (m *Model) renderVitalModifiersSection(w int, title string, mods []sim.Vita
 
 func (m *Model) renderVitalRemediationsSection(w int, pHits *[]PaneHit, rems []sim.VitalRemediationAction, interactiveCursor bool) []string {
 	ru := m.Lang == "ru"
-	out := []string{"", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "1-Click Remediations (Enter / Click)", "Быстрые меры (Enter / Клик)"), w, m.Theme.ASCII))}
+	out := []string{"", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "1-Click Remediations (Enter / Click)", "Быстрые меры (Enter / Клик)"), w, m.Theme.ASCII))}
 	if len(rems) == 0 {
-		out = append(out, "  "+m.Theme.Muted.Render(pickLang(ru, "No corrective actions currently needed.", "Сейчас экстренные меры не требуются.")))
+		out = append(out, "  "+m.Theme.Muted.Render(kit.PickLang(ru, "No corrective actions currently needed.", "Сейчас экстренные меры не требуются.")))
 		return out
 	}
 	for i, rem := range rems {
@@ -501,9 +472,9 @@ func (m *Model) renderVitalRemediationsSection(w int, pHits *[]PaneHit, rems []s
 		} else if !rem.Available {
 			st = m.Theme.Locked
 		}
-		right := pickLang(ru, "[Preview]", "[Предпросм.]")
+		right := kit.PickLang(ru, "[Preview]", "[Предпросм.]")
 		if !rem.Available && rem.Reason != "" {
-			right = TruncateTail("["+rem.Reason+"]", maxInt(w/3, 14), m.Theme.ASCII)
+			right = TruncateTail("["+rem.Reason+"]", max(w/3, 14), m.Theme.ASCII)
 		}
 		yIdx := len(out)
 		hotLbl := fmt.Sprintf("%d", i+1)
@@ -534,16 +505,16 @@ func (m *Model) renderVitalRemediationsSection(w int, pHits *[]PaneHit, rems []s
 
 func (m *Model) renderWorkPromoSection(w int, vs sim.VitalStatusBreakdownView) []string {
 	ru := m.Lang == "ru"
-	out := []string{m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Work & Promotion Odds", "Работа и шанс повышения"), w, m.Theme.ASCII))}
+	out := []string{m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Work & Promotion Odds", "Работа и шанс повышения"), w, m.Theme.ASCII))}
 	if !vs.Employed {
-		out = append(out, "  "+m.Theme.Muted.Render(pickLang(ru, "Not currently employed in a salaried role.", "Сейчас нет постоянной работы по найму.")))
+		out = append(out, "  "+m.Theme.Muted.Render(kit.PickLang(ru, "Not currently employed in a salaried role.", "Сейчас нет постоянной работы по найму.")))
 		return out
 	}
 	roleVal := vs.CareerRoleText
 	if vs.NextCareerText != "" {
 		roleVal += " -> " + vs.NextCareerText
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Role:", "Должность:"), roleVal, w, m.Theme.Label, m.Theme.Value)...)
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Role:", "Должность:"), roleVal, w, m.Theme.Label, m.Theme.Value)...)
 	promoSt := m.Theme.Value
 	if vs.PromotionEligible && vs.PromotionOdds >= 0.40 {
 		promoSt = m.Theme.Positive
@@ -552,8 +523,8 @@ func (m *Model) renderWorkPromoSection(w int, vs sim.VitalStatusBreakdownView) [
 	}
 	promoTxt := fmt.Sprintf("%.0f%% (%s) · %s %.0f%% · %s %s",
 		vs.PromotionOdds*100, vs.PromotionStatusText,
-		pickLang(ru, "Perf", "Продуктивн."), vs.CareerPerformance,
-		pickLang(ru, "Tenure", "Стаж"), sim.FormatHumanDuration(vs.CareerTenureMonths, m.Lang))
+		kit.PickLang(ru, "Perf", "Продуктивн."), vs.CareerPerformance,
+		kit.PickLang(ru, "Tenure", "Стаж"), sim.FormatHumanDuration(vs.CareerTenureMonths, m.Lang))
 	out = append(out, WrapStyledLines("  "+promoTxt, w, promoSt)...)
 	return out
 }
@@ -563,14 +534,14 @@ func (m *Model) renderAllPillarsOverview(w int, pHits *[]PaneHit, vs sim.VitalSt
 	var out []string
 	out = append(out, m.renderWorkPromoSection(w, vs)...)
 	out = append(out, "")
-	perMo := pickLang(ru, "/mo", "/мес.")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Health Drivers", "Главные факторы здоровья"), vs.HealthDrivers, 4, perMo)...)
+	perMo := kit.PickLang(ru, "/mo", "/мес.")
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Top Health Drivers", "Главные факторы здоровья"), vs.HealthDrivers, 4, perMo)...)
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Stress Drivers", "Главные факторы стресса"), vs.StressDrivers, 4, "")...)
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Top Stress Drivers", "Главные факторы стресса"), vs.StressDrivers, 4, "")...)
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Top Bandwidth Load", "Основные нагрузки"), vs.BWDrivers, 4, "")...)
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Top Bandwidth Load", "Основные нагрузки"), vs.BWDrivers, 4, "")...)
 	if len(vs.Conditions) > 0 || len(vs.RecentShocks) > 0 {
-		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Conditions & Recent Shocks", "Состояния и недавние шоки"), w, m.Theme.ASCII)))
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Active Conditions & Recent Shocks", "Состояния и недавние шоки"), w, m.Theme.ASCII)))
 		for _, c := range vs.Conditions {
 			st := m.Theme.Warning
 			if c.Managed {
@@ -578,7 +549,7 @@ func (m *Model) renderAllPillarsOverview(w int, pHits *[]PaneHit, vs sim.VitalSt
 			}
 			out = append(out, WrapStyledLines("  • "+c.Label+" — "+c.Detail, w, st)...)
 		}
-		maxS := minInt(len(vs.RecentShocks), 3)
+		maxS := min(len(vs.RecentShocks), 3)
 		for i := 0; i < maxS; i++ {
 			sh := vs.RecentShocks[i]
 			out = append(out, WrapStyledLines(fmt.Sprintf("  • %s: %s", sh.Date, sh.Text), w, m.Theme.Muted)...)
@@ -590,12 +561,12 @@ func (m *Model) renderAllPillarsOverview(w int, pHits *[]PaneHit, vs sim.VitalSt
 
 func (m *Model) renderHealthPillar(w int, vs sim.VitalStatusBreakdownView) []string {
 	ru := m.Lang == "ru"
-	perMo := pickLang(ru, "/mo", "/мес.")
+	perMo := kit.PickLang(ru, "/mo", "/мес.")
 	out := []string{
-		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Health & Effective Biological Age", "Здоровье и биологический возраст"), w, m.Theme.ASCII)),
+		m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Health & Effective Biological Age", "Здоровье и биологический возраст"), w, m.Theme.ASCII)),
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Health:", "Здоровье:"),
-		fmt.Sprintf("%.1f (%s %.1f) · %+.2f%s", vs.HealthEffective, pickLang(ru, "base", "база"), vs.HealthBase, vs.HealthNetMonthly, perMo),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Health:", "Здоровье:"),
+		fmt.Sprintf("%.1f (%s %.1f) · %+.2f%s", vs.HealthEffective, kit.PickLang(ru, "base", "база"), vs.HealthBase, vs.HealthNetMonthly, perMo),
 		w, m.Theme.Label, m.Theme.Value)...)
 	bioExpr := fmt.Sprintf("%.1f = %d - %.1f (bio) + %+.1f (habits) + %+.1f (chronics)",
 		vs.EffectiveBioAge, vs.AgeYears, vs.BioAgeOffsetYears, vs.HabitBioAgeYears, vs.ChronicBioAgeYears)
@@ -603,28 +574,30 @@ func (m *Model) renderHealthPillar(w int, vs sim.VitalStatusBreakdownView) []str
 		bioExpr = fmt.Sprintf("%.1f = %d - %.1f (био) + %+.1f (прив.) + %+.1f (хрон.)",
 			vs.EffectiveBioAge, vs.AgeYears, vs.BioAgeOffsetYears, vs.HabitBioAgeYears, vs.ChronicBioAgeYears)
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Bio-Age:", "Биовозраст:"), bioExpr, w, m.Theme.Label, m.Theme.Badge)...)
-	out = append(out, RenderWrappedKV(pickLang(ru, "Healthcare:", "Медицина:"),
-		fmt.Sprintf("%s · %s x%.2f", vs.HealthRegimeText, pickLang(ru, "Physique wear", "Износ тела"), vs.PhysiqueWearMult),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Bio-Age:", "Биовозраст:"), bioExpr, w, m.Theme.Label, m.Theme.Badge)...)
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Healthcare:", "Медицина:"),
+		fmt.Sprintf("%s · %s x%.2f", vs.HealthRegimeText, kit.PickLang(ru, "Physique wear", "Износ тела"), vs.PhysiqueWearMult),
 		w, m.Theme.Label, m.Theme.Value)...)
 	if vs.HasHomeMedicalMonitor {
-		out = append(out, WrapStyledLines("  "+pickLang(ru,
+		out = append(out, WrapStyledLines("  "+kit.PickLang(ru,
 			"Home Medical Monitor active: acute illness mitigation & screening fidelity improved.",
-			"Домашний меднабор активен: снижает тяжесть острых болезней и повышает точность скрининга."), w, m.Theme.Positive)...)
+			"Домашний меднабор активен: снижает тяжесть острых болезней и повышает точность скрининга."),
+
+			w, m.Theme.Positive)...)
 	}
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Ongoing Monthly Health Drivers", "Помесячные факторы здоровья"), vs.HealthDrivers, 0, perMo)...)
-	out = append(out, m.renderVitalModifiersSection(w, pickLang(ru, "Active Health Modifiers", "Активные модификаторы здоровья"), vs.HealthModifiers)...)
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Ongoing Monthly Health Drivers", "Помесячные факторы здоровья"), vs.HealthDrivers, 0, perMo)...)
+	out = append(out, m.renderVitalModifiersSection(w, kit.PickLang(ru, "Active Health Modifiers", "Активные модификаторы здоровья"), vs.HealthModifiers)...)
 	return out
 }
 
 func (m *Model) renderStressPillar(w int, vs sim.VitalStatusBreakdownView) []string {
 	ru := m.Lang == "ru"
 	out := []string{
-		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Stress Equilibrium & Resilience", "Равновесие стресса и устойчивость"), w, m.Theme.ASCII)),
+		m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Stress Equilibrium & Resilience", "Равновесие стресса и устойчивость"), w, m.Theme.ASCII)),
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Stress -> Equil.:", "Стресс -> Равн.:"),
-		fmt.Sprintf("%.1f (%s %.1f) -> %.1f", vs.StressEffective, pickLang(ru, "base", "база"), vs.StressBase, vs.StressEquilibrium),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Stress -> Equil.:", "Стресс -> Равн.:"),
+		fmt.Sprintf("%.1f (%s %.1f) -> %.1f", vs.StressEffective, kit.PickLang(ru, "base", "база"), vs.StressBase, vs.StressEquilibrium),
 		w, m.Theme.Label, m.Theme.Value)...)
 	zeroClean := func(v float64) float64 {
 		if v > -0.05 && v < 0.05 {
@@ -632,31 +605,31 @@ func (m *Model) renderStressPillar(w int, vs sim.VitalStatusBreakdownView) []str
 		}
 		return v
 	}
-	perMoUnit := pickLang(ru, "/m", "/мес.")
-	out = append(out, RenderWrappedKV(pickLang(ru, "Decomp:", "Состав:"),
+	perMoUnit := kit.PickLang(ru, "/m", "/мес.")
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Decomp:", "Состав:"),
 		fmt.Sprintf("%s %.1f + %s %.1f · %s %.1f (-%.0f%%) · %s %.1f%s",
-			pickLang(ru, "Ambient", "Фон"), vs.WorkLifeAmbient,
-			pickLang(ru, "Floor", "Порог"), vs.NonSuppressibleFloor,
-			pickLang(ru, "Social", "Соц."), zeroClean(vs.SocialBuffer), vs.PassiveAttenPct,
-			pickLang(ru, "Items", "Вещи"), zeroClean(vs.ItemStressOffset), perMoUnit),
+			kit.PickLang(ru, "Ambient", "Фон"), vs.WorkLifeAmbient,
+			kit.PickLang(ru, "Floor", "Порог"), vs.NonSuppressibleFloor,
+			kit.PickLang(ru, "Social", "Соц."), zeroClean(vs.SocialBuffer), vs.PassiveAttenPct,
+			kit.PickLang(ru, "Items", "Вещи"), zeroClean(vs.ItemStressOffset), perMoUnit),
 		w, m.Theme.Label, m.Theme.Muted)...)
-	out = append(out, RenderWrappedKV(pickLang(ru, "Willpower:", "Сила воли:"),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Willpower:", "Сила воли:"),
 		fmt.Sprintf("%s x%.2f · %s x%.2f · %s %.0f%%",
-			pickLang(ru, "Gain", "Набор"), vs.StressGainMult,
-			pickLang(ru, "Recovery", "Восст."), vs.StressRecoverMult,
-			pickLang(ru, "Crisis Adapt", "Адапт."), vs.CrisisAdaptation*100),
+			kit.PickLang(ru, "Gain", "Набор"), vs.StressGainMult,
+			kit.PickLang(ru, "Recovery", "Восст."), vs.StressRecoverMult,
+			kit.PickLang(ru, "Crisis Adapt", "Адапт."), vs.CrisisAdaptation*100),
 		w, m.Theme.Label, m.Theme.Badge)...)
 	if len(vs.CopingTraitsText) > 0 {
-		out = append(out, RenderWrappedKV(pickLang(ru, "Coping:", "Копинг:"), strings.Join(vs.CopingTraitsText, ", "), w, m.Theme.Label, m.Theme.Value)...)
+		out = append(out, RenderWrappedKV(kit.PickLang(ru, "Coping:", "Копинг:"), strings.Join(vs.CopingTraitsText, ", "), w, m.Theme.Label, m.Theme.Value)...)
 	}
 
-	out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Stress Break Thresholds (55 / 78 / 95)", "Пороги срыва стресса (55 / 78 / 95)"), w, m.Theme.ASCII)))
+	out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Stress Break Thresholds (55 / 78 / 95)", "Пороги срыва стресса (55 / 78 / 95)"), w, m.Theme.ASCII)))
 	tiers := vs.StressBreakTiers
 	if len(tiers) == 0 {
 		tiers = []sim.VitalStressBreakTier{
-			{Tier: 1, Threshold: 55, Title: pickLang(ru, "Mild Break", "Лёгкий срыв")},
-			{Tier: 2, Threshold: 78, Title: pickLang(ru, "Moderate Break", "Средний срыв")},
-			{Tier: 3, Threshold: 95, Title: pickLang(ru, "Severe Break", "Тяжёлый срыв")},
+			{Tier: 1, Threshold: 55, Title: kit.PickLang(ru, "Mild Break", "Лёгкий срыв")},
+			{Tier: 2, Threshold: 78, Title: kit.PickLang(ru, "Moderate Break", "Средний срыв")},
+			{Tier: 3, Threshold: 95, Title: kit.PickLang(ru, "Severe Break", "Тяжёлый срыв")},
 		}
 	}
 	for _, tb := range tiers {
@@ -667,37 +640,37 @@ func (m *Model) renderStressPillar(w int, vs sim.VitalStatusBreakdownView) []str
 		if vs.StressEffective >= tb.Threshold {
 			st = m.Theme.Negative
 		}
-		cdTxt := pickLang(ru, "Below threshold", "Ниже порога")
+		cdTxt := kit.PickLang(ru, "Below threshold", "Ниже порога")
 		switch {
 		case tb.CooldownMonths > 0:
-			cdTxt = fmt.Sprintf("%s %d%s", pickLang(ru, "Cooldown", "Кулдаун"), tb.CooldownMonths, pickLang(ru, "m", "м"))
+			cdTxt = fmt.Sprintf("%s %d%s", kit.PickLang(ru, "Cooldown", "Кулдаун"), tb.CooldownMonths, kit.PickLang(ru, "m", "м"))
 		case vs.StressEffective >= tb.Threshold:
-			cdTxt = pickLang(ru, "TRIGGERED", "СРАБОТАЛ")
+			cdTxt = kit.PickLang(ru, "TRIGGERED", "СРАБОТАЛ")
 		case tb.ActiveOrNear:
-			cdTxt = pickLang(ru, "Armed (Near)", "Рядом (готов)")
+			cdTxt = kit.PickLang(ru, "Armed (Near)", "Рядом (готов)")
 		}
 		out = append(out, st.Render(FitWidth(joinLeftRightOpt(fmt.Sprintf("  T%d (>= %.0f) · %s", tb.Tier, tb.Threshold, tb.Title), cdTxt, w, m.Theme.ASCII), w)))
 	}
 
 	if len(vs.ActiveTraumas) > 0 {
-		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Decaying Psychological Traumas", "Затухающие травмы"), w, m.Theme.ASCII)))
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Decaying Psychological Traumas", "Затухающие травмы"), w, m.Theme.ASCII)))
 		for _, tr := range vs.ActiveTraumas {
-			out = append(out, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("  • %s: +%.1f (%d%s · %s %d)", tr.Label, tr.RemainingLoad, tr.RemainingMonths, pickLang(ru, "m", "м"), pickLang(ru, "BW", "Нагр"), tr.BWPenalty), w)))
+			out = append(out, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("  • %s: +%.1f (%d%s · %s %d)", tr.Label, tr.RemainingLoad, tr.RemainingMonths, kit.PickLang(ru, "m", "м"), kit.PickLang(ru, "BW", "Нагр"), tr.BWPenalty), w)))
 		}
 	}
 	if len(vs.ActiveAfterglows) > 0 {
-		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Positive Afterglows", "Позитивное послевкусие"), w, m.Theme.ASCII)))
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Positive Afterglows", "Позитивное послевкусие"), w, m.Theme.ASCII)))
 		for _, ag := range vs.ActiveAfterglows {
-			out = append(out, m.Theme.Positive.Render(FitWidth(fmt.Sprintf("  • %s: %+.1f (%d%s)", ag.Label, ag.Delta, ag.RemainingMonths, pickLang(ru, "m", "м")), w)))
+			out = append(out, m.Theme.Positive.Render(FitWidth(fmt.Sprintf("  • %s: %+.1f (%d%s)", ag.Label, ag.Delta, ag.RemainingMonths, kit.PickLang(ru, "m", "м")), w)))
 		}
 	}
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Active Stressors & Relief", "Источники стресса и защита"), vs.StressDrivers, 0, "")...)
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Active Stressors & Relief", "Источники стресса и защита"), vs.StressDrivers, 0, "")...)
 	if len(vs.FloorDrivers) > 0 {
 		out = append(out, "")
-		out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Non-Suppressible Floor Contributors", "Неподавляемый базовый порог"), vs.FloorDrivers, 0, "")...)
+		out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Non-Suppressible Floor Contributors", "Неподавляемый базовый порог"), vs.FloorDrivers, 0, "")...)
 	}
-	out = append(out, m.renderVitalModifiersSection(w, pickLang(ru, "Active Stress Modifiers", "Модификаторы стресса"), vs.StressModifiers)...)
+	out = append(out, m.renderVitalModifiersSection(w, kit.PickLang(ru, "Active Stress Modifiers", "Модификаторы стресса"), vs.StressModifiers)...)
 	return out
 }
 
@@ -705,55 +678,59 @@ func (m *Model) renderBandwidthPillar(w int, vs sim.VitalStatusBreakdownView) []
 	ru := m.Lang == "ru"
 	headroomTxt := fmt.Sprintf("%+d", vs.BandwidthHeadroom)
 	if vs.BandwidthHeadroom < 0 {
-		headroomTxt = fmt.Sprintf("%d %s", -vs.BandwidthHeadroom, pickLang(ru, "OVERLOAD", "ПЕРЕГРУЗ"))
+		headroomTxt = fmt.Sprintf("%d %s", -vs.BandwidthHeadroom, kit.PickLang(ru, "OVERLOAD", "ПЕРЕГРУЗ"))
 	}
 	out := []string{
-		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Cognitive Bandwidth & Burnout Strain", "Когнитивный ресурс и выгорание"), w, m.Theme.ASCII)),
+		m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Cognitive Bandwidth & Burnout Strain", "Когнитивный ресурс и выгорание"), w, m.Theme.ASCII)),
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Utilization:", "Использование:"),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Utilization:", "Использование:"),
 		fmt.Sprintf("%d / %d (%s)", vs.BandwidthUsed, vs.BandwidthCap, headroomTxt),
 		w, m.Theme.Label, m.Theme.Value)...)
-	out = append(out, RenderWrappedKV(pickLang(ru, "Burnout Strain:", "Накопл. штамм:"),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Burnout Strain:", "Накопл. штамм:"),
 		fmt.Sprintf("%s %d · %s %.1f/m",
-			pickLang(ru, "Strain Level", "Уровень штамма"), vs.StrainLevel,
-			pickLang(ru, "Overload Stress", "Стресс перегруза"), vs.OverloadStressMonthly),
+			kit.PickLang(ru, "Strain Level", "Уровень штамма"), vs.StrainLevel,
+			kit.PickLang(ru, "Overload Stress", "Стресс перегруза"), vs.OverloadStressMonthly),
 		w, m.Theme.Label, m.Theme.Warning)...)
 	if vs.ChronicBurnout {
-		out = append(out, WrapStyledLines("  "+pickLang(ru,
+		out = append(out, WrapStyledLines("  "+kit.PickLang(ru,
 			"CHRONIC BURNOUT ACTIVE: -1.2 HP/mo and severe cognitive efficiency drag until Strain clears.",
-			"ХРОНИЧЕСКОЕ ВЫГОРАНИЕ: -1.2 Зд/мес. и падение эффективности до снятия нагрузки."), w, m.Theme.Negative)...)
+			"ХРОНИЧЕСКОЕ ВЫГОРАНИЕ: -1.2 Зд/мес. и падение эффективности до снятия нагрузки."),
+
+			w, m.Theme.Negative)...)
 	}
 	if vs.ErgonomicReliefApplied {
-		out = append(out, WrapStyledLines("  "+pickLang(ru,
+		out = append(out, WrapStyledLines("  "+kit.PickLang(ru,
 			"Ergonomic workspace gear active: -10% overload strain penalty.",
-			"Эргономика рабочего места: снижает штраф перегрузки на 10%."), w, m.Theme.Positive)...)
+			"Эргономика рабочего места: снижает штраф перегрузки на 10%."),
+
+			w, m.Theme.Positive)...)
 	}
 	out = append(out, "")
-	out = append(out, m.renderVitalDriversSection(w, pickLang(ru, "Itemized Bandwidth Consumers", "Потребители когнитивного ресурса"), vs.BWDrivers, 0, "")...)
+	out = append(out, m.renderVitalDriversSection(w, kit.PickLang(ru, "Itemized Bandwidth Consumers", "Потребители когнитивного ресурса"), vs.BWDrivers, 0, "")...)
 	return out
 }
 
 func (m *Model) renderEfficiencyPillar(w int, pHits *[]PaneHit, vs sim.VitalStatusBreakdownView) []string {
 	ru := m.Lang == "ru"
 	out := []string{
-		m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Cognitive Efficiency & Career Impact", "Эффективность и влияние на карьеру"), w, m.Theme.ASCII)),
+		m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Cognitive Efficiency & Career Impact", "Эффективность и влияние на карьеру"), w, m.Theme.ASCII)),
 	}
-	out = append(out, RenderWrappedKV(pickLang(ru, "Multiplier:", "Множитель:"),
+	out = append(out, RenderWrappedKV(kit.PickLang(ru, "Multiplier:", "Множитель:"),
 		fmt.Sprintf("%.2fx (%.0f%%)", vs.EfficiencyMult, vs.EfficiencyMult*100),
 		w, m.Theme.Label, m.Theme.Badge)...)
-	out = append(out, m.renderVitalModifiersSection(w, pickLang(ru, "Active Efficiency Debuffs", "Активные штрафы эффективности"), vs.EfficiencyModifiers)...)
+	out = append(out, m.renderVitalModifiersSection(w, kit.PickLang(ru, "Active Efficiency Debuffs", "Активные штрафы эффективности"), vs.EfficiencyModifiers)...)
 	out = append(out, "")
 	out = append(out, m.renderWorkPromoSection(w, vs)...)
 	if vs.SocialIsolationMonths > 0 || vs.IsolationWarningText != "" {
-		isoMsg := fmt.Sprintf("%d %s", vs.SocialIsolationMonths, pickLang(ru, "months isolated", "мес. изоляции"))
+		isoMsg := fmt.Sprintf("%d %s", vs.SocialIsolationMonths, kit.PickLang(ru, "months isolated", "мес. изоляции"))
 		if vs.IsolationWarningText != "" {
 			isoMsg += " — " + vs.IsolationWarningText
 		}
 		out = append(out, "")
-		out = append(out, RenderWrappedKV(pickLang(ru, "Isolation:", "Изоляция:"), isoMsg, w, m.Theme.Label, m.Theme.Warning)...)
+		out = append(out, RenderWrappedKV(kit.PickLang(ru, "Isolation:", "Изоляция:"), isoMsg, w, m.Theme.Label, m.Theme.Warning)...)
 	}
 	if len(vs.Conditions) > 0 {
-		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Clinical & Somatic Conditions", "Состояния здоровья"), w, m.Theme.ASCII)))
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Clinical & Somatic Conditions", "Состояния здоровья"), w, m.Theme.ASCII)))
 		for _, c := range vs.Conditions {
 			out = append(out, WrapStyledLines("  • "+c.Label+" — "+c.Detail, w, m.Theme.Warning)...)
 		}
@@ -762,7 +739,7 @@ func (m *Model) renderEfficiencyPillar(w int, pHits *[]PaneHit, vs sim.VitalStat
 		out = append(out, WrapStyledLines("  • "+h, w, m.Theme.Muted)...)
 	}
 	if len(vs.RecentShocks) > 0 {
-		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Recent Health / Stress Chronicle Shocks", "Недавние потрясения здоровья/стресса"), w, m.Theme.ASCII)))
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(kit.PickLang(ru, "Recent Health / Stress Chronicle Shocks", "Недавние потрясения здоровья/стресса"), w, m.Theme.ASCII)))
 		for _, sh := range vs.RecentShocks {
 			out = append(out, WrapStyledLines(fmt.Sprintf("  • %s — %s", sh.Date, sh.Text), w, m.Theme.Muted)...)
 		}

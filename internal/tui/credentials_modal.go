@@ -2,14 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenCredentialsModal opens the dedicated Surface 2 modal for Statutory Licenses,
@@ -26,7 +25,7 @@ func (m *Model) OpenCredentialsModal() {
 	}
 	if m.client() != nil {
 		rows := m.credentialBucketRows(m.client().QueryCredentials(m.Lang, true))
-		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
+		m.CredCursor = kit.ClampInt(m.CredCursor, 0, max(len(rows)-1, 0))
 	}
 }
 
@@ -120,11 +119,11 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "pgup":
-		m.CredCursor = maxInt(m.CredCursor-5, 0)
+		m.CredCursor = max(m.CredCursor-5, 0)
 		m.CredModalNotice = ""
 		return m, nil
 	case "pgdown":
-		m.CredCursor = minInt(m.CredCursor+5, maxInt(len(rows)-1, 0))
+		m.CredCursor = min(m.CredCursor+5, max(len(rows)-1, 0))
 		m.CredModalNotice = ""
 		return m, nil
 	case "home":
@@ -132,7 +131,7 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		m.CredModalNotice = ""
 		return m, nil
 	case "end":
-		m.CredCursor = maxInt(len(rows)-1, 0)
+		m.CredCursor = max(len(rows)-1, 0)
 		m.CredModalNotice = ""
 		return m, nil
 	case "a":
@@ -143,27 +142,27 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 			m.CredTab = 1
 		}
 		nextRows := m.credentialBucketRows(m.client().QueryCredentials(m.Lang, true))
-		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(nextRows)-1, 0))
+		m.CredCursor = kit.ClampInt(m.CredCursor, 0, max(len(nextRows)-1, 0))
 		m.CredModalNotice = ""
 		return m, nil
 	case "enter":
 		if len(rows) == 0 {
 			return m, nil
 		}
-		sel := rows[clampInt(m.CredCursor, 0, len(rows)-1)]
+		sel := rows[kit.ClampInt(m.CredCursor, 0, len(rows)-1)]
 		if sel.AlreadyOwned && !sel.NeedsRecert {
-			m.CredModalNotice = pickLang(ru, "Credential already held.", "Лицензия или сертификат уже получены.")
+			m.CredModalNotice = kit.PickLang(ru, "Credential already held.", "Лицензия или сертификат уже получены.")
 			return m, nil
 		}
 		if sel.CooldownMonths > 0 {
-			m.CredModalNotice = fmt.Sprintf(pickLang(ru, "Retake available in %d months.", "Пересдача доступна через %d мес."), sel.CooldownMonths)
+			m.CredModalNotice = fmt.Sprintf(kit.PickLang(ru, "Retake available in %d months.", "Пересдача доступна через %d мес."), sel.CooldownMonths)
 			return m, nil
 		}
 		if sel.EligibilityBlocked {
 			if sel.EligibilityReason != "" {
 				m.CredModalNotice = sel.EligibilityReason
 			} else {
-				m.CredModalNotice = pickLang(ru, "Prerequisites not yet satisfied.", "Требования пока не выполнены.")
+				m.CredModalNotice = kit.PickLang(ru, "Prerequisites not yet satisfied.", "Требования пока не выполнены.")
 			}
 			return m, nil
 		}
@@ -206,39 +205,19 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		m.CredTab = 2
 	}
 	rows := m.credentialBucketRows(cv)
-	m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
+	m.CredCursor = kit.ClampInt(m.CredCursor, 0, max(len(rows)-1, 0))
 
-	boxW := minInt(width-4, 94)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 38)
+	fm := kit.ComputeModalFrame(width, height, 94, 78)
+	innerW := fm.InnerW
 
-	minBtn := m.tr("ui.dock.minimize_btn")
 	title := m.tr("ui.credentials_modal.title")
 	if cv.CountryISO3 != "" {
 		title = fmt.Sprintf("%s (%s)", title, cv.CountryISO3)
 	}
 
-	type hitSpec struct {
-		relX, relY, w int
-		cb            func(*Model) tea.Cmd
-	}
-	var hits []hitSpec
-
-	lines := []string{
-		joinLeftRightOpt(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)), m.Theme.Badge.Render(minBtn), innerW, m.Theme.ASCII),
-	}
-	minW := ansi.StringWidth(minBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-		cb: func(mod *Model) tea.Cmd {
-			mod.MinimizeActiveModal()
-			return nil
-		},
-	})
+	var hits []modalHitSpec
+	var lines []string
+	m.appendModalHeader(title, true, innerW, &lines, &hits)
 
 	// Toolbar row: 3-bucket tabs ([1] Earned | [2] Eligible Now | [3] Browse All) + Cash (UP-14).
 	bucketTabs := []string{
@@ -253,36 +232,23 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 			m.trParams("ui.tui.cred.tab_all_c", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(len(allRows)))}),
 		}
 	}
-	var tabParts []string
-	toolRelY := len(lines)
-	tx := 0
+	tabSpecs := make([]modalTabSpec, len(bucketTabs))
 	for ti, lbl := range bucketTabs {
-		st := m.Theme.Muted
-		if ti == m.CredTab {
-			st = m.Theme.Selected
-		}
-		tabParts = append(tabParts, st.Render(lbl))
-		tw := ansi.StringWidth(lbl)
 		tCopy := ti
-		if tx < innerW {
-			hits = append(hits, hitSpec{
-				relX: tx, relY: toolRelY, w: minInt(tw, innerW-tx),
-				cb: func(mod *Model) tea.Cmd {
-					mod.CredTab = tCopy
-					mod.CredShowAll = tCopy == 2
-					mod.CredCursor = 0
-					mod.CredModalNotice = ""
-					return nil
-				},
-			})
+		tabSpecs[ti] = modalTabSpec{
+			label: lbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.CredTab = tCopy
+				mod.CredShowAll = tCopy == 2
+				mod.CredCursor = 0
+				mod.CredModalNotice = ""
+				return nil
+			},
 		}
-		tx += tw + 2
 	}
 	cashTxt := fmt.Sprintf("%s: %s", m.tr("ui.tui.cred.cash"), m.formatMoney(cv.CashLocal, cv.CashCurrency))
-	lines = append(lines,
-		joinLeftRightOpt(strings.Join(tabParts, "  "), m.Theme.Muted.Render(cashTxt), innerW, m.Theme.ASCII),
-		m.Theme.RuleLine(innerW),
-	)
+	m.renderModalTabRowWithRight(tabSpecs, m.CredTab, " ", m.Theme.Muted.Render(cashTxt), innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {
 		var b []string
@@ -309,27 +275,27 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 				switch {
 				case c.AlreadyOwned && !c.NeedsRecert:
 					if c.ValidInCurrentISO {
-						statusMark = pickLang(ru, " [Active]", " [Активна]")
+						statusMark = kit.PickLang(ru, " [Active]", " [Активна]")
 					} else {
-						statusMark = pickLang(ru, " [Held]", " [Есть]")
+						statusMark = kit.PickLang(ru, " [Held]", " [Есть]")
 					}
 				case c.CooldownMonths > 0:
-					statusMark = fmt.Sprintf(pickLang(ru, " [Cooldown %dm]", " [Пауза %dм]"), c.CooldownMonths)
+					statusMark = fmt.Sprintf(kit.PickLang(ru, " [Cooldown %dm]", " [Пауза %dм]"), c.CooldownMonths)
 				case c.NeedsRecert:
 					pct := c.RecertFeePct
 					if pct <= 0 {
 						pct = 35
 					}
-					statusMark = fmt.Sprintf(pickLang(ru, " [Recert %d%%]", " [Переатт. %d%%]"), pct)
+					statusMark = fmt.Sprintf(kit.PickLang(ru, " [Recert %d%%]", " [Переатт. %d%%]"), pct)
 				case c.EligibilityBlocked:
 					statusMark = " " + m.tr("ui.badge.locked")
 				case cv.CashLocal < c.PriceLocal:
-					statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
+					statusMark = kit.PickLang(ru, " [Need cash]", " [Нет средств]")
 				case c.ExamOdds > 0:
-					statusMark = fmt.Sprintf(pickLang(ru, " [Exam %.0f%%]", " [Экзамен %.0f%%]"), c.ExamOdds*100)
+					statusMark = fmt.Sprintf(kit.PickLang(ru, " [Exam %.0f%%]", " [Экзамен %.0f%%]"), c.ExamOdds*100)
 				}
 				right := c.PriceText + statusMark
-				leftCap := maxInt(w-ansi.StringWidth(right)-2, 16)
+				leftCap := max(w-ansi.StringWidth(right)-2, 16)
 				left := TruncateTail(prefix+c.Name, leftCap, m.Theme.ASCII)
 				line := ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)
 				st := m.Theme.Value
@@ -397,7 +363,7 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		var meta []string
 		feeLine := fmt.Sprintf("%s · %s", sel.CategoryText, sel.PriceText)
 		if sel.ExamOdds > 0 {
-			feeLine += fmt.Sprintf(pickLang(ru, " · Exam %.0f%%", " · Экзамен %.0f%%"), sel.ExamOdds*100)
+			feeLine += fmt.Sprintf(kit.PickLang(ru, " · Exam %.0f%%", " · Экзамен %.0f%%"), sel.ExamOdds*100)
 		}
 		meta = append(meta, feeLine)
 		if sel.EligibilityBlocked && sel.EligibilityReason != "" {
@@ -417,37 +383,20 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 		}
 	}
 
-	chromeH := 5 + 2*padV + len(detailCard)
+	chromeH := 5 + 2*fm.PadV + len(detailCard)
 	if len(detailCard) > 0 {
 		chromeH++
 	}
-	paneH := maxInt(height-chromeH-4, 5)
-	if paneH > 16 {
-		paneH = 16
-	}
-
+	paneH := min(max(height-chromeH-4, 5), 16)
 	bodyLines, paneHits, rowLines := buildBody(innerW)
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("credentials_body")
+	selStart, selEnd := -1, -1
 	if len(rowLines) > 0 && m.CredCursor >= 0 && m.CredCursor < len(rowLines) {
-		rl := rowLines[m.CredCursor]
-		reqOff = m.ensureCursorVisible("credentials_body", m.CredCursor, rl, rl+1, paneH)
+		selStart, selEnd = rowLines[m.CredCursor], rowLines[m.CredCursor]+1
 	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "credentials_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("credentials_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("credentials_body", innerW, paneH, m.CredCursor, selStart, selEnd, bodyLines, paneHits, &lines)
 	if len(detailCard) > 0 {
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		lines = append(lines, detailCard...)
@@ -456,34 +405,8 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 	if banner := m.renderNoticeBanner(m.CredModalNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	footRelY := len(lines)
-	footTxt := TruncateTail(m.tr("ui.credentials_modal.footer"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 16), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Muted.Render(closeBtn), innerW))
-	cw := ansi.StringWidth(closeBtn)
-	hits = append(hits, hitSpec{
-		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-		cb: func(mod *Model) tea.Cmd {
-			_, cmd := mod.handleCredentialsModalKey("esc")
-			return cmd
-		},
-	})
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("credentials_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	m.appendModalFooterActions(m.tr("ui.credentials_modal.footer"), []modalActionBtn{
+		{label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"), style: m.Theme.Muted, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCredentialsModalKey("esc"); return cmd }},
+	}, innerW, &lines, &hits)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

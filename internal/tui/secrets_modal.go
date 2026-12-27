@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -152,41 +151,42 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 	innerW := fm.InnerW
 	rule := m.Theme.RuleLine(innerW)
 
-	title := pickLang(ru, "Secrets, Fog-of-War & Espionage", "Тайны, разведка и компромат")
-	hdr := joinLeftRightOpt(
+	var outLines []string
+	var hits []modalHitSpec
+	title := kit.PickLang(ru, "Secrets, Fog-of-War & Espionage", "Тайны, разведка и компромат")
+	hdr := m.Theme.JoinLeftRight(
 		m.Theme.PanelTitle.Render(title),
-		m.Theme.Muted.Render(pickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
+		m.Theme.Muted.Render(kit.PickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
 		innerW,
-		m.Theme.ASCII,
 	)
-
-	tabLabels := []string{
-		pickLang(ru, "[1] Exposure & My Secrets", "[1] Мои тайны и риски"),
-		pickLang(ru, "[2] Leverage & Intel", "[2] Компромат и инсайд"),
-		pickLang(ru, "[3] Covert Ops", "[3] Операции"),
-	}
-	var tabParts []string
-	for i, lbl := range tabLabels {
-		if i == m.SecretsTab {
-			tabParts = append(tabParts, m.Theme.Selected.Render(" "+lbl+" "))
-		} else {
-			tabParts = append(tabParts, m.Theme.Muted.Render(" "+lbl+" "))
+	outLines = append(outLines, hdr)
+	setSecTab := func(tab int) func(*Model) tea.Cmd {
+		return func(mod *Model) tea.Cmd {
+			mod.SecretsTab = tab
+			mod.SecretsCursor = 0
+			mod.setPaneOffset("secrets_body", 0)
+			return nil
 		}
 	}
-	tabsBar := TruncateTail(strings.Join(tabParts, " "), innerW, m.Theme.ASCII)
+	m.renderModalTabRow([]modalTabSpec{
+		{label: kit.PickLang(ru, "[1] Exposure & My Secrets", "[1] Мои тайны и риски"), cb: setSecTab(0)},
+		{label: kit.PickLang(ru, "[2] Leverage & Intel", "[2] Компромат и инсайд"), cb: setSecTab(1)},
+		{label: kit.PickLang(ru, "[3] Covert Ops", "[3] Операции"), cb: setSecTab(2)},
+	}, m.SecretsTab, " ", innerW, &outLines, &hits)
+	outLines = append(outLines, rule)
 
 	sv := m.client().QuerySecrets(m.Lang)
 	var lines []string
 
 	// Top summary ribbon
-	ciTxt := pickLang(ru, "Inactive", "Неактивен")
+	ciTxt := kit.PickLang(ru, "Inactive", "Неактивен")
 	if sv.CounterIntelMonthsLeft > 0 {
-		ciTxt = fmt.Sprintf("%d%s", sv.CounterIntelMonthsLeft, pickLang(ru, "m shield", " мес. щит"))
+		ciTxt = fmt.Sprintf("%d%s", sv.CounterIntelMonthsLeft, kit.PickLang(ru, "m shield", " мес. щит"))
 	}
 	lines = append(lines,
 		RenderWrappedKV(
-			pickLang(ru, "Exposure Risk", "Риск утечки"),
-			fmt.Sprintf("%s · %s: %s · %s +%d", sv.ExposureRiskText, pickLang(ru, "Counter-Intel", "Контрразведка"), ciTxt, m.tr("ui.tui.bw_unit"), sv.BandwidthUsed),
+			kit.PickLang(ru, "Exposure Risk", "Риск утечки"),
+			fmt.Sprintf("%s · %s: %s · %s +%d", sv.ExposureRiskText, kit.PickLang(ru, "Counter-Intel", "Контрразведка"), ciTxt, m.tr("ui.tui.bw_unit"), sv.BandwidthUsed),
 			innerW-2, m.Theme.Label, m.Theme.Warning,
 		)...,
 	)
@@ -195,7 +195,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 	switch m.SecretsTab {
 	case 0:
 		if len(sv.OwnSecrets) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+			lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 				"No concealed personal, financial, or civic vulnerabilities recorded.",
 				"Скрытых личных, финансовых или политических уязвимостей нет.")))
 		} else {
@@ -209,16 +209,16 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 					prefix = "> "
 					st = m.Theme.Selected
 				}
-				status := pickLang(ru, "Concealed", "Скрыто")
+				status := kit.PickLang(ru, "Concealed", "Скрыто")
 				if s.Exposed {
-					status = pickLang(ru, "Exposed", "Раскрыто")
+					status = kit.PickLang(ru, "Exposed", "Раскрыто")
 				} else if s.HasActiveNDA {
-					status = fmt.Sprintf("%s (%d%s)", pickLang(ru, "NDA", "Неразгл."), s.NDAMonthsLeft, pickLang(ru, "m", "м"))
+					status = fmt.Sprintf("%s (%d%s)", kit.PickLang(ru, "NDA", "Неразгл."), s.NDAMonthsLeft, kit.PickLang(ru, "m", "м"))
 				}
 				row := fmt.Sprintf("%s%s · %s: %s · %s: %s · %s",
 					prefix, s.KindLabel,
-					pickLang(ru, "Sev", "Тяж"), s.SeverityBand,
-					pickLang(ru, "Proof", "Улики"), s.EvidenceBand,
+					kit.PickLang(ru, "Sev", "Тяж"), s.SeverityBand,
+					kit.PickLang(ru, "Proof", "Улики"), s.EvidenceBand,
 					status,
 				)
 				lines = append(lines, st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
@@ -226,7 +226,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 		}
 	case 1:
 		if len(sv.LeverageSecrets) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+			lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 				"No confirmed dossiers or suspected leads yet. Press [P] to hire a Private Investigator.",
 				"Подтверждённых досье и наводок пока нет. Нажмите [P], чтобы нанять детектива.")))
 		} else {
@@ -240,25 +240,25 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 					prefix = "> "
 					st = m.Theme.Selected
 				}
-				tierLbl := pickLang(ru, "Confirmed", "Подтв.")
+				tierLbl := kit.PickLang(ru, "Confirmed", "Подтв.")
 				if s.IntelTier < 2 {
-					tierLbl = pickLang(ru, "Suspected", "Подозр.")
+					tierLbl = kit.PickLang(ru, "Suspected", "Подозр.")
 				}
 				row := fmt.Sprintf("%s%s — %s [%s · %s]", prefix, s.SubjectName, s.KindLabel, tierLbl, s.SeverityBand)
 				lines = append(lines, st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 			}
 		}
 		if len(sv.InsiderTips) > 0 {
-			lines = append(lines, "", m.Theme.SectionHeader.Render(pickLang(ru, "Active Insider Tips", "Активные инсайды")))
+			lines = append(lines, "", m.Theme.SectionHeader.Render(kit.PickLang(ru, "Active Insider Tips", "Активные инсайды")))
 			for _, tip := range sv.InsiderTips {
 				row := fmt.Sprintf("  %s · %s (%+d %s · %d%s)",
-					tip.MarketName, tip.DirectionText, tip.MagnitudeBps*int64(tip.Direction), m.tr("ui.tui.bps_unit"), tip.MonthsLeft, pickLang(ru, "m", "м"))
+					tip.MarketName, tip.DirectionText, tip.MagnitudeBps*int64(tip.Direction), m.tr("ui.tui.bps_unit"), tip.MonthsLeft, kit.PickLang(ru, "m", "м"))
 				lines = append(lines, m.Theme.Positive.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 			}
 		}
 	default:
 		if len(sv.ActiveOps) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+			lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 				"No active covert operations. Press [P] PI Probe, [E] Corporate Espionage, or [S] Counter-Intel Sweep.",
 				"Активных операций нет. Нажмите [P] Детектив, [E] Корп. разведка или [S] Контрразведка.")))
 		} else {
@@ -273,7 +273,7 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 					st = m.Theme.Selected
 				}
 				row := fmt.Sprintf("%s%s -> %s (%d%s · %d%% / %d%% · +%d %s)",
-					prefix, op.OpKindLabel, op.TargetName, op.MonthsLeft, pickLang(ru, "m", "м"),
+					prefix, op.OpKindLabel, op.TargetName, op.MonthsLeft, kit.PickLang(ru, "m", "м"),
 					op.SuccessPct, op.DetectPct, op.Bandwidth, m.tr("ui.tui.bw_unit"))
 				lines = append(lines, st.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 			}
@@ -281,45 +281,34 @@ func (m *Model) RenderSecretsModal(w, h int) string {
 		if sv.IsSandbox {
 			lines = append(lines, "")
 			if m.SecretsShowSandbox {
-				lines = append(lines, m.Theme.SectionHeader.Render(pickLang(ru, "[Sandbox Omniscience — Hidden in Play]", "[Песочница — скрыто в обычной игре]")))
+				lines = append(lines, m.Theme.SectionHeader.Render(kit.PickLang(ru, "[Sandbox Omniscience — Hidden in Play]", "[Песочница — скрыто в обычной игре]")))
 				if len(sv.SandboxHidden) == 0 {
-					lines = append(lines, m.Theme.Muted.Render(pickLang(ru, "No hidden NPC secrets in world store.", "Скрытых тайн персонажей нет.")))
+					lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru, "No hidden NPC secrets in world store.", "Скрытых тайн персонажей нет.")))
 				}
 				for _, hs := range sv.SandboxHidden {
 					row := fmt.Sprintf("  [Hidden in Play] %s — %s (Sev %.0f / Proof %.0f)", hs.SubjectName, hs.KindLabel, hs.Severity, hs.EvidenceStrength)
 					lines = append(lines, m.Theme.Muted.Render(TruncateTail(row, innerW-2, m.Theme.ASCII)))
 				}
 			} else {
-				lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
+				lines = append(lines, m.Theme.Muted.Render(kit.PickLang(ru,
 					"Sandbox mode: press [O] to inspect hidden world secrets.",
 					"Песочница: нажмите [O], чтобы показать скрытые тайны мира.")))
 			}
 		}
 	}
 
-	bodyH := maxInt(fm.MaxBodyH-6, 6)
-	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "secrets_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    lines,
-		Offset:   m.PaneScroll["secrets_body"],
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("secrets_body", actOff)
+	bodyH := max(fm.MaxBodyH-6, 6)
+	pane := m.renderModalScrollBody("secrets_body", innerW, bodyH, -1, nil, lines, nil, &outLines)
 
 	var footerTxt string
 	switch m.SecretsTab {
 	case 0:
-		footerTxt = pickLang(ru, "[N] NDA · [D] Shred · [C] Confess · [S] Sweep · [1-3] Tabs", "[N] Неразгл. · [D] Зачистка · [C] Признаться · [S] Щит · [1-3] Вкладки")
+		footerTxt = kit.PickLang(ru, "[N] NDA · [D] Shred · [C] Confess · [S] Sweep · [1-3] Tabs", "[N] Неразгл. · [D] Зачистка · [C] Признаться · [S] Щит · [1-3] Вкладки")
 	case 1:
-		footerTxt = pickLang(ru, "[B] Blackmail · [K] Leak · [P] Hire PI · [1-3] Tabs", "[B] Шантаж · [K] Слив · [P] Детектив · [1-3] Вкладки")
+		footerTxt = kit.PickLang(ru, "[B] Blackmail · [K] Leak · [P] Hire PI · [1-3] Tabs", "[B] Шантаж · [K] Слив · [P] Детектив · [1-3] Вкладки")
 	default:
-		footerTxt = pickLang(ru, "[P] Hire PI · [E] Corp Espionage · [S] Sweep · [X] Cancel · [1-3] Tabs", "[P] Детектив · [E] Разведка · [S] Щит · [X] Отмена · [1-3] Вкладки")
+		footerTxt = kit.PickLang(ru, "[P] Hire PI · [E] Corp Espionage · [S] Sweep · [X] Cancel · [1-3] Tabs", "[P] Детектив · [E] Разведка · [S] Щит · [X] Отмена · [1-3] Вкладки")
 	}
-	footer := m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII))
-	content := strings.Join([]string{hdr, tabsBar, rule, bodyRendered, rule, footer}, "\n")
-	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
-	m.registerPaneRect("secrets_body", startX, startY+3, minInt(startX+innerW-1, w-1), minInt(startY+3+bodyH-1, h-1), maxOff)
-	return m.Theme.ClampFrame(placed, w, h)
+	outLines = append(outLines, rule, m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII)))
+	return m.placeModalFrame(outLines, fm, w, h, false, hits, pane)
 }

@@ -38,11 +38,11 @@ var customGoalDeadlinePresets = []int{0, 12, 36, 60, 120}
 func (m *Model) OpenAgencyRhythmModal(tab int) {
 	m.pauseForModal()
 	m.openModal("agency_rhythm")
-	m.AgencyTab = clampInt(tab, 0, 3)
+	m.AgencyTab = kit.ClampInt(tab, 0, 3)
 	m.AgencyCursor = 0
 	m.AgencyNotice = ""
 	m.AgencyGoalBuilder = false
-	m.AgencyGoalMetricIdx = clampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)
+	m.AgencyGoalMetricIdx = kit.ClampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)
 	if m.AgencyGoalTarget <= 0 {
 		m.AgencyGoalTarget = canonicalCustomGoalMetrics[m.AgencyGoalMetricIdx].defaultVal
 	}
@@ -138,7 +138,7 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 	switch m.AgencyTab {
 	case 0: // Wishes, Fears & Custom Goals
 		if m.AgencyGoalBuilder {
-			spec := canonicalCustomGoalMetrics[clampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)]
+			spec := canonicalCustomGoalMetrics[kit.ClampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)]
 			switch key {
 			case "up", "k":
 				m.AgencyGoalMetricIdx = (m.AgencyGoalMetricIdx + len(canonicalCustomGoalMetrics) - 1) % len(canonicalCustomGoalMetrics)
@@ -156,7 +156,7 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 				m.AgencyGoalDeadlineIdx = (m.AgencyGoalDeadlineIdx + 1) % len(customGoalDeadlinePresets)
 			case "enter":
 				title := m.tr("ui.tui.goal_default." + spec.id)
-				dl := customGoalDeadlinePresets[clampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
+				dl := customGoalDeadlinePresets[kit.ClampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
 				raw, _ := sim.MarshalPayload(sim.AddCustomGoalPayload{
 					Title:          title,
 					MetricKind:     spec.id,
@@ -171,8 +171,8 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		maxIdx := maxInt(len(ar.Whims)-1, 0)
-		m.AgencyCursor = clampInt(m.AgencyCursor, 0, maxIdx)
+		maxIdx := max(len(ar.Whims)-1, 0)
+		m.AgencyCursor = kit.ClampInt(m.AgencyCursor, 0, maxIdx)
 		switch key {
 		case "up", "k":
 			if m.AgencyCursor > 0 {
@@ -184,7 +184,7 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		case "a":
 			m.AgencyGoalBuilder = true
-			m.AgencyGoalMetricIdx = clampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)
+			m.AgencyGoalMetricIdx = kit.ClampInt(m.AgencyGoalMetricIdx, 0, len(canonicalCustomGoalMetrics)-1)
 			m.AgencyGoalTarget = canonicalCustomGoalMetrics[m.AgencyGoalMetricIdx].defaultVal
 			m.AgencyNotice = ""
 		case "d":
@@ -212,8 +212,8 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 
 	case 1: // Life Vows
-		maxIdx := maxInt(len(ar.LifeVows)-1, 0)
-		m.AgencyCursor = clampInt(m.AgencyCursor, 0, maxIdx)
+		maxIdx := max(len(ar.LifeVows)-1, 0)
+		m.AgencyCursor = kit.ClampInt(m.AgencyCursor, 0, maxIdx)
 		switch key {
 		case "up", "k":
 			if m.AgencyCursor > 0 {
@@ -244,7 +244,7 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 
 	case 2: // 40-Block Life Rhythm
-		m.AgencyCursor = clampInt(m.AgencyCursor, 0, 5)
+		m.AgencyCursor = kit.ClampInt(m.AgencyCursor, 0, 5)
 		sumBlocks := func(b [6]uint8) int {
 			t := 0
 			for _, v := range b {
@@ -304,8 +304,8 @@ func (m *Model) handleAgencyRhythmModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 
 	case 3: // Daily Rituals
-		maxIdx := maxInt(len(ar.Rituals)-1, 0)
-		m.AgencyCursor = clampInt(m.AgencyCursor, 0, maxIdx)
+		maxIdx := max(len(ar.Rituals)-1, 0)
+		m.AgencyCursor = kit.ClampInt(m.AgencyCursor, 0, maxIdx)
 		switch key {
 		case "up", "k":
 			if m.AgencyCursor > 0 {
@@ -333,9 +333,9 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 96, 76)
 	innerW := fm.InnerW
 
-	closeBtn := m.tr("ui.tui.close_esc")
-	title := m.tr("ui.tui.agency.title")
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(m.tr("ui.tui.agency.title"), func(mod *Model) tea.Cmd { _, cmd := mod.handleAgencyRhythmModalKey("esc"); return cmd }, innerW, &lines, &hits)
 
 	tabs := []string{
 		m.tr("ui.tui.agency.tab_goals"),
@@ -351,15 +351,22 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 			m.tr("ui.tui.agency.tab_rituals_c"),
 		}
 	}
-	var tabParts []string
+	tabSpecs := make([]modalTabSpec, len(tabs))
 	for i, lbl := range tabs {
-		if i == m.AgencyTab {
-			tabParts = append(tabParts, m.Theme.Selected.Render(lbl))
-		} else {
-			tabParts = append(tabParts, m.Theme.Muted.Render(lbl))
+		idxCopy := i
+		tabSpecs[i] = modalTabSpec{
+			label: lbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.AgencyTab = idxCopy
+				mod.AgencyCursor = 0
+				mod.AgencyGoalBuilder = false
+				mod.AgencyNotice = ""
+				return nil
+			},
 		}
 	}
-	tabLine := ClampLine(strings.Join(tabParts, "  "), innerW)
+	m.renderModalTabRow(tabSpecs, m.AgencyTab, " ", innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, int, int) {
 		var b []string
@@ -387,7 +394,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 						selEnd = len(b) - 1
 					}
 				}
-				dl := customGoalDeadlinePresets[clampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
+				dl := customGoalDeadlinePresets[kit.ClampInt(m.AgencyGoalDeadlineIdx, 0, len(customGoalDeadlinePresets)-1)]
 				dlTxt := m.tr("ui.tui.agency.no_deadline")
 				if dl > 0 {
 					dlTxt = sim.FormatHumanDuration(dl, m.Lang)
@@ -421,7 +428,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 					st = m.Theme.Selected
 				}
 				right := fmt.Sprintf("%d%s %s", wh.MonthsLeft, m.tr("ui.tui.month_short"), actHint)
-				left := TruncateTail(fmt.Sprintf("%s%s %s", prefix, kindTag, wh.Label), maxInt(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
+				left := TruncateTail(fmt.Sprintf("%s%s %s", prefix, kindTag, wh.Label), max(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 				if sel {
 					selEnd = len(b) - 1
@@ -442,7 +449,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				if g.DeadlineLeft > 0 && !g.Completed {
 					right += fmt.Sprintf(" (%d%s)", g.DeadlineLeft, m.tr("ui.tui.month_short"))
 				}
-				left := TruncateTail(fmt.Sprintf("  %s %s", mark, g.Title), maxInt(w-ansi.StringWidth(right)-2, 12), m.Theme.ASCII)
+				left := TruncateTail(fmt.Sprintf("  %s %s", mark, g.Title), max(w-ansi.StringWidth(right)-2, 12), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 			}
 
@@ -471,7 +478,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				if sel {
 					st = m.Theme.Selected
 				}
-				left := TruncateTail(prefix+v.Name, maxInt(w-ansi.StringWidth(badge)-2, 14), m.Theme.ASCII)
+				left := TruncateTail(prefix+v.Name, max(w-ansi.StringWidth(badge)-2, 14), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, badge, w, m.Theme.ASCII), w)))
 				if sel && v.Desc != "" {
 					b = append(b, WrapStyledLines("    "+v.Desc, w, m.Theme.Muted)...)
@@ -497,9 +504,9 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 					selStart = len(b)
 				}
 				val := int(m.AgencyDraftBlocks[i])
-				meter := RenderMeter(float64(val)/28.0, clampInt(w/4, 8, 16), m.Theme, "positive")
+				meter := RenderMeter(float64(val)/28.0, kit.ClampInt(w/4, 8, 16), m.Theme, "positive")
 				right := fmt.Sprintf("%s %2d/40", meter, val)
-				left := TruncateTail(prefix+ar.RhythmSlotLabels[i], maxInt(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
+				left := TruncateTail(prefix+ar.RhythmSlotLabels[i], max(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 				if sel {
 					selEnd = len(b) - 1
@@ -528,9 +535,9 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 				}
 				right := fmt.Sprintf("%d %s · %s", r.Bandwidth, m.tr("ui.tui.bw_unit"), r.CostText)
 				if !r.Available && r.LockReason != "" {
-					right = TruncateTail(r.LockReason, maxInt(w/3, 14), m.Theme.ASCII)
+					right = TruncateTail(r.LockReason, max(w/3, 14), m.Theme.ASCII)
 				}
-				left := TruncateTail(fmt.Sprintf("%s%s %s", prefix, mark, r.Name), maxInt(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
+				left := TruncateTail(fmt.Sprintf("%s%s %s", prefix, mark, r.Name), max(w-ansi.StringWidth(right)-2, 14), m.Theme.ASCII)
 				b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, right, w, m.Theme.ASCII), w)))
 				if sel && r.Desc != "" {
 					b = append(b, WrapStyledLines("    "+r.Desc, w, m.Theme.Muted)...)
@@ -547,7 +554,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 	if m.AgencyNotice != "" {
 		noticeLines = 1
 	}
-	bodyH := clampInt(fm.MaxBodyH-6-noticeLines, 4, 18)
+	bodyH := kit.ClampInt(fm.MaxBodyH-6-noticeLines, 4, 18)
 	bodyLines, selStart, selEnd := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
 		bodyLines, selStart, selEnd = buildBody(innerW - 1)
@@ -556,23 +563,7 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 	if m.AgencyTab == 0 && m.AgencyGoalBuilder {
 		curKey = 90000 + m.AgencyGoalMetricIdx
 	}
-	reqOff := m.paneOffset("agency_rhythm_body")
-	if selStart >= 0 && selEnd >= selStart {
-		reqOff = m.ensureCursorVisible("agency_rhythm_body", curKey, selStart, selEnd, bodyH)
-	}
-	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "agency_rhythm_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("agency_rhythm_body", actOff)
-
-	lines := []string{hdrLine, tabLine, m.Theme.RuleLine(innerW)}
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(rendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("agency_rhythm_body", innerW, bodyH, curKey, selStart, selEnd, bodyLines, nil, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.AgencyNotice != "" {
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(TruncateTail(m.AgencyNotice, innerW, m.Theme.ASCII), innerW)))
@@ -589,13 +580,5 @@ func (m *Model) RenderAgencyRhythmModal(width, height int) string {
 		foot = m.tr("ui.tui.agency.foot_rituals")
 	}
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleAgencyRhythmModalKey("esc")
-		return cmd
-	})
-	m.registerPaneRect("agency_rhythm_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

@@ -111,7 +111,7 @@ func (m *Model) isModalBlockingClock() bool {
 func (m *Model) scheduleAutoTick() tea.Cmd {
 	m.AutoTickSeq++
 	seq := m.AutoTickSeq
-	idx := clampInt(m.SpeedIdx, 0, len(speedIntervals)-1)
+	idx := kit.ClampInt(m.SpeedIdx, 0, len(speedIntervals)-1)
 	return tea.Tick(speedIntervals[idx], func(_ time.Time) tea.Msg {
 		return autoTickMsg{seq: seq}
 	})
@@ -183,13 +183,13 @@ func (m *Model) ToggleAutopilot() tea.Cmd {
 	m.applyAutopilotToActor(&next, m.AutopilotPreset, m.AutopilotMilestones, next)
 	ru := m.Lang == "ru"
 	if next {
-		m.StatusMsg = pickLang(ru, "Autopilot enabled", "Автопилот включён")
+		m.StatusMsg = kit.PickLang(ru, "Autopilot enabled", "Автопилот включён")
 		if !m.isActorDeceased() && !m.isModalBlockingClock() {
 			m.Playing = true
 			return m.scheduleAutoTick()
 		}
 	} else {
-		m.StatusMsg = pickLang(ru, "Autopilot disabled", "Автопилот выключен")
+		m.StatusMsg = kit.PickLang(ru, "Autopilot disabled", "Автопилот выключен")
 	}
 	return nil
 }
@@ -245,7 +245,7 @@ func (m *Model) TogglePlay() tea.Cmd {
 
 // SetSpeed changes playback speed (0=1x, 1=2x, 2=4x) and reschedules timer if playing.
 func (m *Model) SetSpeed(idx int) tea.Cmd {
-	m.SpeedIdx = clampInt(idx, 0, len(speedIntervals)-1)
+	m.SpeedIdx = kit.ClampInt(idx, 0, len(speedIntervals)-1)
 	if m.Playing {
 		return m.scheduleAutoTick()
 	}
@@ -543,11 +543,11 @@ func (m *Model) CycleIconMode() {
 func colorPolarityLabel(pol ColorPolarity, ru bool) string {
 	switch pol {
 	case PolarityDark:
-		return pickLang(ru, "Dark", "Тёмн.")
+		return kit.PickLang(ru, "Dark", "Тёмн.")
 	case PolarityLight:
-		return pickLang(ru, "Light", "Светл.")
+		return kit.PickLang(ru, "Light", "Светл.")
 	default:
-		return pickLang(ru, "Auto", "Авто")
+		return kit.PickLang(ru, "Auto", "Авто")
 	}
 }
 

@@ -2,14 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenBucketListModal opens the v0.21.3 Lifetime Bucket List & Aspirations modal.
@@ -25,8 +24,8 @@ func (m *Model) OpenBucketListModal(returnToEnd bool) {
 
 func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 	bl := m.client().QueryBucketList(m.Lang)
-	maxIdx := maxInt(len(bl.Goals)-1, 0)
-	m.BucketListCursor = clampInt(m.BucketListCursor, 0, maxIdx)
+	maxIdx := max(len(bl.Goals)-1, 0)
+	m.BucketListCursor = kit.ClampInt(m.BucketListCursor, 0, maxIdx)
 
 	switch key {
 	case "esc", "g":
@@ -57,10 +56,10 @@ func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "pgup":
-		m.BucketListCursor = clampInt(m.BucketListCursor-4, 0, maxIdx)
+		m.BucketListCursor = kit.ClampInt(m.BucketListCursor-4, 0, maxIdx)
 		return m, nil
 	case "pgdown":
-		m.BucketListCursor = clampInt(m.BucketListCursor+4, 0, maxIdx)
+		m.BucketListCursor = kit.ClampInt(m.BucketListCursor+4, 0, maxIdx)
 		return m, nil
 	case "y":
 		if !m.HasModal("end_screen") && !m.BucketListReturnToEnd {
@@ -88,50 +87,27 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 	ru := m.Lang == "ru"
 	bl := m.client().QueryBucketList(m.Lang)
 
-	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 96)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 96, 76)
+	compact := fm.Compact
+	innerW := fm.InnerW
 
-	type hitSpec = crimeHitSpec
-	var hits []hitSpec
-
-	title := m.tr("ui.bucket.title")
-	canMinimize := !m.BucketListReturnToEnd && !m.HasModal("end_screen")
+	var hits []modalHitSpec
 	var lines []string
-	if canMinimize {
-		minBtn := m.tr("ui.dock.minimize_btn")
-		lines = append(lines, joinLeftRightOpt(
-			m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(minBtn)-2, 16), m.Theme.ASCII)),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-			m.Theme.ASCII,
-		))
-		minW := ansi.StringWidth(minBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
-			cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
-		})
-	} else {
-		lines = append(lines, m.Theme.PanelTitle.Render(TruncateTail(title, innerW, m.Theme.ASCII)))
-	}
+	canMinimize := !m.BucketListReturnToEnd && !m.HasModal("end_screen")
+	m.appendModalHeader(m.tr("ui.bucket.title"), canMinimize, innerW, &lines, &hits)
 
 	pct := 0.0
 	if bl.SelectedCount > 0 {
 		pct = float64(bl.CompletedCount) / float64(bl.SelectedCount)
 	}
-	bar := RenderMeter(pct, clampInt(innerW/5, 8, 18), m.Theme, "positive")
+	bar := RenderMeter(pct, kit.ClampInt(innerW/5, 8, 18), m.Theme, "positive")
 	progLine := m.trParams("ui.bucket.progress", map[string]kernel.ParamValue{
 		"Done":   kernel.IntParam(int64(bl.CompletedCount)),
 		"Total":  kernel.IntParam(int64(bl.SelectedCount)),
 		"Rating": kernel.StrParam(bl.FulfillmentText),
 	})
 	selCountTxt := fmt.Sprintf("%d/%d", bl.SelectedCount, bl.MaxSelection)
-	lines = append(lines, ClampLine(m.Theme.Value.Render(TruncateTail(progLine, maxInt(innerW-ansi.StringWidth(bar)-ansi.StringWidth(selCountTxt)-4, 16), m.Theme.ASCII))+"  "+bar+"  "+m.Theme.Badge.Render(selCountTxt), innerW))
+	lines = append(lines, ClampLine(m.Theme.Value.Render(TruncateTail(progLine, max(innerW-ansi.StringWidth(bar)-ansi.StringWidth(selCountTxt)-4, 16), m.Theme.ASCII))+"  "+bar+"  "+m.Theme.Badge.Render(selCountTxt), innerW))
 	if !compact {
 		lines = append(lines, m.Theme.Muted.Render(TruncateTail(m.tr("ui.bucket.subtitle"), innerW, m.Theme.ASCII)))
 	}
@@ -141,7 +117,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 		var blLines []string
 		var ph []PaneHit
 		rowLines := make([]int, len(bl.Goals))
-		cur := clampInt(m.BucketListCursor, 0, maxInt(len(bl.Goals)-1, 0))
+		cur := kit.ClampInt(m.BucketListCursor, 0, max(len(bl.Goals)-1, 0))
 		prevCat := ""
 
 		for i, g := range bl.Goals {
@@ -169,8 +145,8 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 				rowSt = m.Theme.Selected
 			}
 
-			progW := minInt(maxInt(ansi.StringWidth(g.ProgressText), 6), 24)
-			titleMax := maxInt(w-ansi.StringWidth(prefix)-ansi.StringWidth(mark)-progW-4, 14)
+			progW := min(max(ansi.StringWidth(g.ProgressText), 6), 24)
+			titleMax := max(w-ansi.StringWidth(prefix)-ansi.StringWidth(mark)-progW-4, 14)
 			leftTxt := fmt.Sprintf("%s%s %s", prefix, mark, TruncateTail(g.Title, titleMax, m.Theme.ASCII))
 			startY := len(blLines)
 			blLines = append(blLines, joinLeftRightOpt(rowSt.Render(leftTxt), m.Theme.Badge.Render(g.ProgressText), w, m.Theme.ASCII))
@@ -185,7 +161,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 			idxCopy := i
 			for ly := startY; ly <= endY; ly++ {
 				ph = append(ph, PaneHit{
-					LineIdx: ly, X1: 0, X2: maxInt(w-1, 0),
+					LineIdx: ly, X1: 0, X2: max(w-1, 0),
 					Target: func(mod *Model) tea.Cmd {
 						mod.BucketListCursor = idxCopy
 						if !mod.HasModal("end_screen") && !mod.BucketListReturnToEnd {
@@ -200,89 +176,27 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 		return blLines, ph, rowLines
 	}
 
-	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-1, 5), 20)
+	chromeH := len(lines) + 2 + 2*fm.PadV + 2
+	paneH := min(max(height-chromeH-1, 5), 20)
 	if compact {
-		paneH = minInt(maxInt(height-chromeH-1, 4), 13)
+		paneH = min(max(height-chromeH-1, 4), 13)
 	}
-	bodyLines, paneHits, rowLines := buildBody(innerW)
-	if len(bodyLines) > paneH && innerW >= 8 {
-		bodyLines, paneHits, rowLines = buildBody(innerW - 1)
-	}
-
-	reqOff := m.paneOffset("bucket_list_body")
-	if m.BucketListCursor >= 0 && m.BucketListCursor < len(rowLines) {
-		rl := rowLines[m.BucketListCursor]
-		reqOff = m.ensureCursorVisible("bucket_list_body", m.BucketListCursor, rl, rl, paneH)
-	}
-	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "bucket_list_body",
-		Width:    innerW,
-		Height:   paneH,
-		Lines:    bodyLines,
-		Hits:     paneHits,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("bucket_list_body", actOff)
-
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	pane := m.appendModalScrollBody("bucket_list_body", innerW, paneH, m.BucketListCursor, buildBody, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
-	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	footRelY := len(lines)
+	var footBtns []modalActionBtn
 	if !m.HasModal("end_screen") && !m.BucketListReturnToEnd {
-		toggleBtn := pickLang(ru, "[Enter: Toggle Goal]", "[Enter: Выбрать/Снять]")
-		rightBtns := toggleBtn + " " + closeBtn
-		footLeft := m.tr("ui.bucket.hint")
-		lines = append(lines, joinLeftRightOpt(
-			m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-ansi.StringWidth(rightBtns)-2, 10), m.Theme.ASCII)),
-			m.Theme.Positive.Render(toggleBtn)+" "+m.Theme.Muted.Render(closeBtn),
-			innerW, m.Theme.ASCII,
-		))
-		rw := ansi.StringWidth(rightBtns)
-		tw := ansi.StringWidth(toggleBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: tw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleBucketListModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + tw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleBucketListModalKey("esc"); return cmd },
-			},
-		)
-	} else {
-		footLeft := m.tr("ui.bucket.hint")
-		lines = append(lines, joinLeftRightOpt(
-			m.Theme.Footer.Render(TruncateTail(footLeft, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 10), m.Theme.ASCII)),
-			m.Theme.Muted.Render(closeBtn),
-			innerW, m.Theme.ASCII,
-		))
-		cw := ansi.StringWidth(closeBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleBucketListModalKey("esc"); return cmd },
+		footBtns = append(footBtns, modalActionBtn{
+			label: kit.PickLang(ru, "[Enter: Toggle Goal]", "[Enter: Выбрать/Снять]"),
+			style: m.Theme.Positive,
+			cb:    func(mod *Model) tea.Cmd { _, cmd := mod.handleBucketListModalKey("enter"); return cmd },
 		})
 	}
-
-	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
-	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
-	m.registerPaneRect("bucket_list_body", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
-	for _, h := range hits {
-		y := startY + h.relY
-		x1 := startX + h.relX
-		x2 := minInt(x1+h.w-1, width-1)
-		m.addHit(x1, y, x2, y, h.cb)
-	}
-	return ClampFrame(placed, width, height)
+	footBtns = append(footBtns, modalActionBtn{
+		label: kit.PickLang(ru, "[Esc: Close]", "[Esc: Закрыть]"),
+		style: m.Theme.Muted,
+		cb:    func(mod *Model) tea.Cmd { _, cmd := mod.handleBucketListModalKey("esc"); return cmd },
+	})
+	m.appendModalFooterActions(m.tr("ui.bucket.hint"), footBtns, innerW, &lines, &hits)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

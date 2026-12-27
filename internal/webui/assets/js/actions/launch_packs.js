@@ -1,5 +1,5 @@
-import { $, markTabsDirty, resetTimelineCaches, showToast, state } from '../state.js';
-import { formatRPCError, setButtonLoading } from '../format.js';
+import { $, markTabsDirty, showToast, state } from '../state.js';
+import { checkboxChecked, formatRPCError, inputVal, setButtonLoading } from '../format.js';
 import { rpc } from '../rpc.js';
 import { humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
 import { renderLaunchModal, renderPackManagerCard, renderStudioAttributeSummary, renderStudioPresetsSelect, renderStudioPreview } from '../render_launch.js';
@@ -7,17 +7,9 @@ import { renderLicensesModalText, renderReplayVerifyReport } from '../render_too
 import { actionsBus, closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
 import { hydrateActiveTab } from './hydration.js';
-import { loadTimeline } from './commands.js';
+import { applyTimelineReset, loadTimeline } from './commands.js';
 // internal/webui/src/actions/launch_packs.ts
 var extState = () => state;
-function inputVal(id) {
-	const el = $(id);
-	return el && el.value || '';
-}
-function checkboxChecked(id) {
-	const el = $(id);
-	return Boolean(el && el.checked);
-}
 function isDesktopSaveConfirmed(res) {
 	if (!res) return false;
 	if (typeof res === 'string') return res.trim().length > 0;
@@ -340,16 +332,7 @@ export async function submitLaunchNewWorld() {
 			seed,
 			launch
 		});
-		resetTimelineCaches();
-		state.headSeq = res.head_seq || 0;
-		state.timelineId = res.timeline_id || state.timelineId;
-		state.bundle = res.workstation ?? null;
-		markTabsDirty();
-		const dlg = $('dlg-launch');
-		if (dlg && dlg.open) dlg.close();
-		closeMainMenu();
-		await hydrateActiveTab();
-		actionsBus.renderAll({ forceCenter: true });
+		await applyTimelineReset(res, 'dlg-launch');
 	} catch (e) {
 		showToast(formatRPCError(e, state.lang), true);
 	} finally {

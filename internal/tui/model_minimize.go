@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"birthseed/internal/kernel"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) removeMinimized(kind MinimizedModalKind, refID string) {
@@ -597,9 +598,11 @@ func (m *Model) MinimizeActiveModal() {
 	}
 	m.resetModalPaneScrolls()
 	m.clearHits()
-	m.SetToast(pickLang(ru,
+	m.SetToast(kit.PickLang(ru,
 		"Decision paused — inspect any tab, then resume from [1] Life Dock or HUD.",
-		"Решение свернуто — можно осмотреть вкладки, затем вернуться из [1] Жизнь или HUD."), ToastInfo)
+		"Решение свернуто — можно осмотреть вкладки, затем вернуться из [1] Жизнь или HUD."),
+
+		ToastInfo)
 }
 
 // ReopenMinimizedModal restores the minimized decision modal at index idx with exact prior step/cursor.
@@ -607,7 +610,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	if len(m.MinimizedModals) == 0 {
 		return
 	}
-	idx = clampInt(idx, 0, len(m.MinimizedModals)-1)
+	idx = kit.ClampInt(idx, 0, len(m.MinimizedModals)-1)
 	mm := m.MinimizedModals[idx]
 	m.MinimizedModals = append(m.MinimizedModals[:idx], m.MinimizedModals[idx+1:]...)
 	if modID := minimizedModalID(mm.Kind); modID != "" {
@@ -622,7 +625,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	case MinimizedInterrupt:
 		st := m.stateSummary()
 		if len(st.PendingInterrupts) > 0 {
-			m.InterruptCursor = clampInt(mm.InterruptCursor, 0, maxInt(len(st.PendingInterrupts[0].Choices)-1, 0))
+			m.InterruptCursor = kit.ClampInt(mm.InterruptCursor, 0, max(len(st.PendingInterrupts[0].Choices)-1, 0))
 			m.openModal("interrupt")
 		}
 	case MinimizedOpportunity:

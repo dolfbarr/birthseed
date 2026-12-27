@@ -43,7 +43,7 @@ func mapStr(m map[string]any, key string) string {
 func (m *Model) OpenSanctuaryModal(tab int) {
 	m.pauseForModal()
 	m.openModal("sanctuary")
-	m.SanctuaryTab = clampInt(tab, 0, 2)
+	m.SanctuaryTab = kit.ClampInt(tab, 0, 2)
 	m.SanctuaryCursor = 0
 	m.SanctuaryNotice = ""
 	m.setPaneOffset("sanctuary_body", 0)
@@ -133,7 +133,7 @@ func (m *Model) buildSanctuaryRows(sanc sim.SanctuaryView) []sanctuaryActionRow 
 			})
 		}
 		if len(sanc.Properties) > 0 {
-			m.SanctuaryPropIdx = clampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)
+			m.SanctuaryPropIdx = kit.ClampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)
 			pr := sanc.Properties[m.SanctuaryPropIdx]
 			pid := parseEntityIDStr(pr.PropertyID)
 			for _, opt := range sanc.RoomOptions {
@@ -192,7 +192,7 @@ func (m *Model) handleSanctuaryModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 	sanc := m.client().QuerySanctuary(m.Lang)
 	rows := m.buildSanctuaryRows(sanc)
-	m.SanctuaryCursor = clampInt(m.SanctuaryCursor, 0, maxInt(len(rows)-1, 0))
+	m.SanctuaryCursor = kit.ClampInt(m.SanctuaryCursor, 0, max(len(rows)-1, 0))
 
 	switch key {
 	case "esc":
@@ -262,14 +262,14 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 	m.clearHits()
 	sanc := m.client().QuerySanctuary(m.Lang)
 	rows := m.buildSanctuaryRows(sanc)
-	m.SanctuaryCursor = clampInt(m.SanctuaryCursor, 0, maxInt(len(rows)-1, 0))
+	m.SanctuaryCursor = kit.ClampInt(m.SanctuaryCursor, 0, max(len(rows)-1, 0))
 
 	fm := kit.ComputeModalFrame(width, height, 96, 76)
 	innerW := fm.InnerW
 
-	closeBtn := m.tr("ui.tui.close_esc")
-	title := m.tr("ui.tui.sanctuary.title")
-	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(TruncateTail(title, maxInt(innerW-ansi.StringWidth(closeBtn)-2, 12), m.Theme.ASCII)), m.Theme.Muted.Render(closeBtn), innerW)
+	var lines []string
+	var hits []modalHitSpec
+	m.appendModalCloseHeader(m.tr("ui.tui.sanctuary.title"), func(mod *Model) tea.Cmd { _, cmd := mod.handleSanctuaryModalKey("esc"); return cmd }, innerW, &lines, &hits)
 
 	tabs := []string{
 		m.tr("ui.tui.sanctuary.tab_passion"),
@@ -283,21 +283,27 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 			m.tr("ui.tui.sanctuary.tab_home_c"),
 		}
 	}
-	var tabParts []string
+	tabSpecs := make([]modalTabSpec, len(tabs))
 	for i, lbl := range tabs {
-		if i == m.SanctuaryTab {
-			tabParts = append(tabParts, m.Theme.Selected.Render(lbl))
-		} else {
-			tabParts = append(tabParts, m.Theme.Muted.Render(lbl))
+		idxCopy := i
+		tabSpecs[i] = modalTabSpec{
+			label: lbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.SanctuaryTab = idxCopy
+				mod.SanctuaryCursor = 0
+				mod.SanctuaryNotice = ""
+				return nil
+			},
 		}
 	}
-	tabLine := ClampLine(strings.Join(tabParts, "  "), innerW)
+	m.renderModalTabRow(tabSpecs, m.SanctuaryTab, " ", innerW, &lines, &hits)
+	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	buildBody := func(w int) ([]string, int, int) {
 		var b []string
 		selStart, selEnd := -1, -1
 		if m.SanctuaryTab == 2 && len(sanc.Properties) > 0 {
-			pr := sanc.Properties[clampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)]
+			pr := sanc.Properties[kit.ClampInt(m.SanctuaryPropIdx, 0, len(sanc.Properties)-1)]
 			propInfo := fmt.Sprintf("%s: %s · %s %d/%d",
 				m.tr("ui.tui.sanctuary.property"), pr.Name,
 				m.tr("ui.tui.sanctuary.rooms"), len(pr.Rooms), pr.MaxRooms)
@@ -326,7 +332,7 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 				st = m.Theme.Selected
 				selStart = len(b)
 			}
-			left := TruncateTail(prefix+r.label, maxInt(w-ansi.StringWidth(r.badge)-2, 14), m.Theme.ASCII)
+			left := TruncateTail(prefix+r.label, max(w-ansi.StringWidth(r.badge)-2, 14), m.Theme.ASCII)
 			b = append(b, st.Render(ClampLine(joinLeftRightOpt(left, r.badge, w, m.Theme.ASCII), w)))
 			if sel && r.detail != "" && !fm.Compact {
 				b = append(b, WrapStyledLines("    "+r.detail, w, m.Theme.Muted)...)
@@ -342,41 +348,17 @@ func (m *Model) RenderSanctuaryModal(width, height int) string {
 	if m.SanctuaryNotice != "" {
 		noticeLines = 1
 	}
-	bodyH := clampInt(fm.MaxBodyH-6-noticeLines, 4, 18)
+	bodyH := kit.ClampInt(fm.MaxBodyH-6-noticeLines, 4, 18)
 	bodyLines, selStart, selEnd := buildBody(innerW)
 	if len(bodyLines) > bodyH && innerW >= 8 {
 		bodyLines, selStart, selEnd = buildBody(innerW - 1)
 	}
-	reqOff := m.paneOffset("sanctuary_body")
-	if selStart >= 0 && selEnd >= selStart {
-		reqOff = m.ensureCursorVisible("sanctuary_body", m.SanctuaryTab*10000+m.SanctuaryCursor, selStart, selEnd, bodyH)
-	}
-	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "sanctuary_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    bodyLines,
-		Offset:   reqOff,
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("sanctuary_body", actOff)
-
-	lines := []string{hdrLine, tabLine, m.Theme.RuleLine(innerW)}
-	paneRelY := len(lines)
-	lines = append(lines, strings.Split(rendered, "\n")...)
+	pane := m.renderModalScrollBodyRange("sanctuary_body", innerW, bodyH, m.SanctuaryTab*10000+m.SanctuaryCursor, selStart, selEnd, bodyLines, nil, &lines)
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.SanctuaryNotice != "" {
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(TruncateTail(m.SanctuaryNotice, innerW, m.Theme.ASCII), innerW)))
 	}
 	foot := m.tr("ui.tui.sanctuary.footer")
 	lines = append(lines, m.Theme.Footer.Render(FitWidth(TruncateTail(foot, innerW, m.Theme.ASCII), innerW)))
-
-	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
-	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleSanctuaryModalKey("esc")
-		return cmd
-	})
-	m.registerPaneRect("sanctuary_body", startX, startY+paneRelY, minInt(startX+innerW-1, width-1), minInt(startY+paneRelY+bodyH-1, height-1), maxOff)
-	return ClampFrame(placed, width, height)
+	return m.placeModalFrame(lines, fm, width, height, false, hits, pane)
 }

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/html-vite';
 import {
   buildFamilyTreeHTML,
   buildTimelineDAGHTML,
+  resolveTimelineRoot,
 } from '../../../internal/webui/src/render_viz.js';
 import { hydrateMockState, createMockFamilyTree, storyLocale } from '../_fixtures/mock_data.js';
 
@@ -39,6 +40,8 @@ export const CounterfactualTimelineDAG: StoryObj = {
       { id: 'tl-startup', parent_id: 'tl-root', name: ru ? 'Стартап — Цюрих' : 'Startup — Zurich', head_tick: 396, is_ironman: true },
       { id: 'tl-heir', parent_id: 'tl-career', name: ru ? 'Поколение 2 — Лео Ли' : 'Gen 2 — Leo Li', head_tick: 720, is_ironman: false },
     ];
-    return `<div class="sb-demo-box">${buildTimelineDAGHTML(timelines, 'tl-career')}</div>`;
+    const byId = new Map(timelines.map((tl) => [tl.id, tl]));
+    const rootId = resolveTimelineRoot(timelines[3], byId);
+    return `<div class="sb-demo-box" data-root-id="${rootId}">${buildTimelineDAGHTML(timelines, 'tl-career')}</div>`;
   },
 };

@@ -4,8 +4,13 @@ import { state } from '../state.js';
 import { esc, formatAge, formatMonths, renderSkeleton } from '../format.js';
 import { icon, humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
 import {
+  card,
   confirmDialog,
+  dataTable,
   gatedActionButton,
+  kpi,
+  kpiStrip,
+  modalFooter,
   segmentedControl,
   emptyState,
   resolveText,
@@ -58,11 +63,11 @@ export function openFamilyPlanningModal(
 
   body.innerHTML = `
     <div id="fp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
-    <div class="${TW.kpiStrip}">
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Статус планирования' : 'Conception Stance')}</div><div class="${cx(TW.kpiValText, ttcActive && TW.pos)}">${esc(ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'))}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Контрацепция' : 'Contraception')}</div><div class="${TW.kpiValText}">${esc(resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none))}</div></div>
-      ${onParentalLeave ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Декретный отпуск' : 'Parental Leave')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${esc(formatMonths(leaveMonths, lang))}</div></div>` : ''}
-    </div>
+    ${kpiStrip([
+      kpi({ label: ru ? 'Статус планирования' : 'Conception Stance', value: ttcActive ? (ru ? 'Планируем ребёнка' : 'Trying to Conceive') : (ru ? 'Не активно' : 'Not Actively Trying'), tone: ttcActive ? 'pos' : '', isText: true }),
+      kpi({ label: ru ? 'Контрацепция' : 'Contraception', value: resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none), isText: true }),
+      onParentalLeave ? kpi({ label: ru ? 'Декретный отпуск' : 'Parental Leave', value: formatMonths(leaveMonths, lang), tone: TW.accent }) : '',
+    ])}
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
       <div class="${TW.actionRow}">
@@ -85,10 +90,10 @@ export function openFamilyPlanningModal(
         </select>
       </label>
     </div>
-    <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
-      <button class="${btnClass()}" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      <button id="btn-fp-contra-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
-    </div>`;
+    ${modalFooter(
+      `<button class="${btnClass()}" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`,
+      `<button id="btn-fp-contra-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>`,
+    )}`;
 
   body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   const errEl = body.querySelector<HTMLElement>('#fp-modal-error');
@@ -214,8 +219,16 @@ export function renderKinshipFamilyView(
     return hit ? hit[1] : humanizeEnum(val);
   };
 
-  const dynastyHTML = ancestors.length
-    ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Пок.' : 'Gen')}</th><th>${esc(ru ? 'Имя' : 'Ancestor')}</th><th>${esc(ru ? 'Годы' : 'Lifespan')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Карьера' : 'Career')}</th><th class="${TW.num}">${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</th></tr></thead><tbody>${ancestors.map((a) => `
+  const dynastyHTML = dataTable({
+    columns: [
+      { label: ru ? 'Пок.' : 'Gen' },
+      { label: ru ? 'Имя' : 'Ancestor' },
+      { label: ru ? 'Годы' : 'Lifespan' },
+      { label: ru ? 'Страна' : 'Country' },
+      { label: ru ? 'Карьера' : 'Career' },
+      { label: ru ? 'Итоговый капитал' : 'Final Net Worth', num: true },
+    ],
+    rowsHtml: ancestors.map((a) => `
       <tr class="${TW.uPointer}" data-person-id="${esc(String(a.entity_id || ''))}">
         <td class="${cx(TW.num, TW.bold)}">G${Number(a.generation || 1)}</td>
         <td class="${TW.bold}">${esc(resolveText(a.name, ''))}</td>
@@ -223,12 +236,13 @@ export function renderKinshipFamilyView(
         <td>${esc(resolveText(a.country, '—'))}</td>
         <td>${esc(resolveText(a.career, '—'))}</td>
         <td class="${cx(TW.num, TW.pos)}">${esc(resolveText(a.final_nw, '—'))}</td>
-      </tr>`).join('')}</tbody></table></div>`
-    : emptyState({
+      </tr>`).join(''),
+    emptyHtml: emptyState({
       iconId: 'i-tree',
       title: ru ? 'История династии пуста' : 'No prior dynasty generations yet',
       description: ru ? 'Записи о прошлых поколениях появятся после передачи наследия наследнику.' : 'Prior generations appear here after passing your legacy to an heir.',
-    });
+    }),
+  });
 
   const treeSegHTML = segmentedControl(
     [
@@ -241,12 +255,12 @@ export function renderKinshipFamilyView(
   );
 
   wrap.innerHTML = `
-    <div class="${TW.kpiStrip4}">
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Поколение' : 'Dynasty Gen')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(ru ? `Пок. ${Number(ftm.dynasty_gen || 1)}` : `Gen ${Number(ftm.dynasty_gen || 1)}`)}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Живых родных' : 'Living Kin')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Number(ftm.living_count || 0)}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Ушедших' : 'Deceased')}</div><div class="${cx(TW.kpiVal, TW.muted)}">${Number(ftm.deceased_count || 0)}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Реликвии' : 'Heirlooms')}</div><div class="${TW.kpiVal}">${Number(ftm.heirloom_count || 0)}</div></div>
-    </div>
+    ${kpiStrip([
+      kpi({ label: ru ? 'Поколение' : 'Dynasty Gen', value: ru ? `Пок. ${Number(ftm.dynasty_gen || 1)}` : `Gen ${Number(ftm.dynasty_gen || 1)}`, tone: TW.accent, isText: true }),
+      kpi({ label: ru ? 'Живых родных' : 'Living Kin', value: String(Number(ftm.living_count || 0)), tone: 'pos' }),
+      kpi({ label: ru ? 'Ушедших' : 'Deceased', value: String(Number(ftm.deceased_count || 0)), tone: 'muted' }),
+      kpi({ label: ru ? 'Реликвии' : 'Heirlooms', value: String(Number(ftm.heirloom_count || 0)) }),
+    ], { cols: 4 })}
 
     <div class="card" id="family-tree-card">
       <div class="${TW.sectionHeaderRow}">
@@ -550,21 +564,26 @@ export function renderMobilityAndTravelView(
   const globalCityResults = (Array.isArray(extra.globalCityResults) ? extra.globalCityResults : []) as PanelRecord[];
 
   wrap.innerHTML = `
-    <div class="${TW.kpiStrip4}">
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(passports.map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—')}</div></div>
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Налоговое резидентство' : 'Tax Residency')}</div><div class="${TW.kpiValText}">${esc(mm.tax_residency_iso3 ? localizeCountryISO(String(mm.tax_residency_iso3), '', state.lang) : '—')}</div></div>
-      ${isCitizen
-        ? `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="${cx(TW.kpiValText, TW.pos)}">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
-        : `<div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="${TW.kpiVal}">${Number(mm.stay_months || 0)}/${Number(mm.pr_req_months || 60)} ${esc(ru ? 'мес.' : 'm')}</div></div>`}
-      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные визы' : 'Active Visas')}</div><div class="${TW.kpiVal}">${visas.length}</div></div>
-    </div>
-    ${isAdult ? `
-    <div class="card">
+    ${kpiStrip([
+      kpi({ label: ru ? 'Паспорта' : 'Passports', value: passports.map((p) => localizeCountryISO(p, String(p), state.lang)).join(', ') || '—', tone: TW.accent, isText: true }),
+      kpi({ label: ru ? 'Налоговое резидентство' : 'Tax Residency', value: mm.tax_residency_iso3 ? localizeCountryISO(String(mm.tax_residency_iso3), '', state.lang) : '—', isText: true }),
+      isCitizen
+        ? kpi({ label: ru ? 'Статус в стране' : 'Country Status', value: ru ? 'Гражданин' : 'Citizen', tone: 'pos', isText: true })
+        : kpi({ label: ru ? 'Путь к ПМЖ' : 'PR Progress', value: `${Number(mm.stay_months || 0)}/${Number(mm.pr_req_months || 60)} ${ru ? 'мес.' : 'm'}` }),
+      kpi({ label: ru ? 'Активные визы' : 'Active Visas', value: String(visas.length) }),
+    ], { cols: 4 })}
+    ${isAdult ? card({
+      bodyHtml: `
       <div class="${TW.sectionTitle}">${esc(ru ? 'Визы и пути переезда' : 'Visa & Residency Pathways')}${targetLbl ? ` · ${esc(targetLbl)}` : ''}</div>
-      ${visiblePathways.length ? `<div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="${TW.num}">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
-          <tbody>${visiblePathways.map((p) => `
+      ${dataTable({
+        columns: [
+          { label: ru ? 'Программа' : 'Pathway' },
+          { label: ru ? 'Сбор' : 'Fee' },
+          { label: ru ? 'Капитал' : 'Capital Req.' },
+          { label: ru ? 'Шанс' : 'Odds', num: true },
+          { label: ru ? 'Действие / Статус' : 'Action / Status' },
+        ],
+        rowsHtml: visiblePathways.map((p) => `
             <tr>
               <td class="${TW.bold}">${esc(resolveText(p.name, ''))}</td>
               <td>${esc(resolveText(p.fee_text, '—'))}</td>
@@ -575,25 +594,31 @@ export function renderMobilityAndTravelView(
                 : p.eligible && p.command_type
                   ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
                   : `<span class="${pillClass()}">${esc(stripBrackets(resolveText(p.blocked, ru ? 'Недоступна' : 'Locked')))}</span>`}</td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>` : emptyState({
-        iconId: 'i-globe',
-        title: isCitizen
-          ? (ru ? 'Гражданство уже оформлено' : 'Citizenship Already Held')
-          : (ru ? 'Выберите страну на карте мира' : 'Select a Country on the World Atlas'),
-        description: isCitizen
-          ? (ru ? 'Визы и ПМЖ в этой стране не требуются.' : 'No visa or residency pathway is required here.')
-          : (ru ? 'Откройте Атлас мира, чтобы изучить визовые программы и переезд.' : 'Pick a destination in World Atlas to inspect visa pathways.'),
-      })}
-    </div>` : ''}
-    ${isAdult && filteredCities.length ? `
-    <div class="card" id="relocate-cities-card">
+            </tr>`).join(''),
+        emptyHtml: emptyState({
+          iconId: 'i-globe',
+          title: isCitizen
+            ? (ru ? 'Гражданство уже оформлено' : 'Citizenship Already Held')
+            : (ru ? 'Выберите страну на карте мира' : 'Select a Country on the World Atlas'),
+          description: isCitizen
+            ? (ru ? 'Визы и ПМЖ в этой стране не требуются.' : 'No visa or residency pathway is required here.')
+            : (ru ? 'Откройте Атлас мира, чтобы изучить визовые программы и переезд.' : 'Pick a destination in World Atlas to inspect visa pathways.'),
+        }),
+      })}`,
+    }) : ''}
+    ${isAdult && filteredCities.length ? card({
+      id: 'relocate-cities-card',
+      bodyHtml: `
       <div class="${TW.sectionTitle}">${esc(ru ? 'Переезд в другой город' : 'Relocate to Another City')}</div>
-      <div class="${TW.dataTableWrap}">
-        <table class="${TW.dataTable}">
-          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${filteredCities.map((c) => `
+      ${dataTable({
+        columns: [
+          { label: ru ? 'Город' : 'City' },
+          { label: ru ? 'Страна' : 'Country' },
+          { label: ru ? 'Переезд' : 'Move Cost', num: true },
+          { label: ru ? 'Виза' : 'Visa Status' },
+          { label: ru ? 'Действие' : 'Action' },
+        ],
+        rowsHtml: filteredCities.map((c) => `
             <tr>
               <td class="${TW.bold}">${esc(resolveText(c.name, ''))}</td>
               <td>${esc(resolveText(c.country_name, '') || localizeCountryISO(String(c.country_iso3 || ''), '', state.lang))}</td>
@@ -604,10 +629,9 @@ export function renderMobilityAndTravelView(
                 : c.eligible_now
                   ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-relocate-city-id="${esc(c.city_id)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>`
                   : `<span class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(c.block_reason, ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>
-    </div>` : ''}
+            </tr>`).join(''),
+      })}`,
+    }) : ''}
     ${langs.length ? `
     <div class="card" id="language-courses-card">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Языковые курсы и уровень CEFR' : 'Language Courses & CEFR Proficiency')}</div>
@@ -625,28 +649,30 @@ export function renderMobilityAndTravelView(
       </div>
     </div>` : ''}
     ${isAdult ? `
-    <div class="card" id="global-city-search-card">
-      <div class="${TW.sectionHeaderRow}">
-        <strong class="${TW.cardTitle}">${esc(ru ? 'Поиск по 1 116 городам мира' : 'Global 1,116-City Search & Relocation')}</strong>
-        <span class="${pillClass()}">186 ${esc(ru ? 'стран' : 'countries')}</span>
-      </div>
+    ${card({
+      id: 'global-city-search-card',
+      title: esc(ru ? 'Поиск по 1 116 городам мира' : 'Global 1,116-City Search & Relocation'),
+      badgeHtml: `<span class="${pillClass()}">186 ${esc(ru ? 'стран' : 'countries')}</span>`,
+      bodyHtml: `
       <div class="${TW.formRow}">
         <input id="global-city-search-input" class="${TW.textInput}" data-filter-control="true" type="search" value="${esc(extra.globalCityQuery || '')}" placeholder="${esc(ru ? 'Город или страна (например, Токио, Германия)…' : 'Search city or country (e.g. Tokyo, Germany)…')}">
         <button id="btn-global-city-search" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Найти' : 'Search')}</button>
       </div>
-      ${globalCityResults.length ? `
-        <div class="${cx(TW.dataTableWrap, TW.dividerTop)}">
-          <table class="${TW.dataTable}">
-            <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-            <tbody>${globalCityResults.slice(0, 20).map((gc) => `
+      ${globalCityResults.length ? dataTable({
+        wrapClass: TW.dividerTop,
+        columns: [
+          { label: ru ? 'Город' : 'City' },
+          { label: ru ? 'Страна' : 'Country' },
+          { label: ru ? 'Действие' : 'Action' },
+        ],
+        rowsHtml: globalCityResults.slice(0, 20).map((gc) => `
               <tr>
                 <td class="${TW.bold}">${esc(resolveText(gc.name || gc.city_name || gc.id, ''))}</td>
                 <td>${esc(resolveText(gc.country_name || gc.country, '') || localizeCountryISO(String(gc.country_iso3 || gc.iso3 || ''), '', state.lang))}</td>
                 <td><button class="${btnClass({ card: true })}" data-promote-city="${esc(gc.id || gc.global_city_id || '')}" type="button">${esc(ru ? 'Переехать' : 'Promote & Relocate')}</button></td>
-              </tr>`).join('')}</tbody>
-          </table>
-        </div>` : ''}
-    </div>
+              </tr>`).join(''),
+      }) : ''}`,
+    })}
     <div class="card">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Путешествия и штампы в паспорте' : 'Destination Travel & Passport Stamps')}</div>
       <div class="${TW.cardGrid3}">

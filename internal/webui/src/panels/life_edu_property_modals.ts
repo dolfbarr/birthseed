@@ -4,6 +4,7 @@ import { state, $ } from '../state.js';
 import { formatMonths, esc } from '../format.js';
 import { icon } from '../i18n_ui.js';
 import {
+  modalFooter,
   segmentedControl,
   lockedAction,
   resolveText,
@@ -310,7 +311,7 @@ export function openPropertyBuyModal(
             : ''}
         ${pqMeta.est_monthly_rent_text ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
       </div>` : ''}
-      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
     </div>`;
   if (foot) {
     foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-property-buy" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;

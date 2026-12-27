@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -75,7 +74,7 @@ func (m *Model) RenderFamilyOfficeModal(w, h int) string {
 	footerTxt := m.client().RenderCatalogKey(m.Lang, "modern.tui.fo.footer", nil)
 	hdr := joinLeftRightOpt(
 		m.Theme.PanelTitle.Render(title),
-		m.Theme.Muted.Render(pickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
+		m.Theme.Muted.Render(kit.PickLang(ru, "[Tab] Minimize · [Esc] Close", "[Tab] Свернуть · [Esc] Закрыть")),
 		innerW,
 		m.Theme.ASCII,
 	)
@@ -84,56 +83,45 @@ func (m *Model) RenderFamilyOfficeModal(w, h int) string {
 	var lines []string
 	if !fo.Established {
 		lines = append(lines, m.Theme.Muted.Render(m.client().RenderCatalogKey(m.Lang, "modern.tui.fo.empty", nil)))
-		status := pickLang(ru, "Eligibility: Not yet met", "Статус: требования пока не выполнены")
+		status := kit.PickLang(ru, "Eligibility: Not yet met", "Статус: требования пока не выполнены")
 		if fo.EligibleForSFO {
-			status = pickLang(ru, "Eligibility: Ready to establish SFO ([E])", "Статус: можно учредить семейный офис ([E])")
+			status = kit.PickLang(ru, "Eligibility: Ready to establish SFO ([E])", "Статус: можно учредить семейный офис ([E])")
 		}
 		lines = append(lines, "", m.Theme.Value.Render(status))
 	} else {
-		tierLabel := pickLang(ru, "Single-Family Office", "Частный семейный офис")
+		tierLabel := kit.PickLang(ru, "Single-Family Office", "Частный семейный офис")
 		if fo.Tier == "mfo" {
-			tierLabel = pickLang(ru, "Multi-Family Office (2/20)", "Мультисемейный фонд (2/20)")
+			tierLabel = kit.PickLang(ru, "Multi-Family Office (2/20)", "Мультисемейный фонд (2/20)")
 		}
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Structure", "Структура"), tierLabel, innerW-2, m.Theme.Label, m.Theme.Selected)...,
+			RenderWrappedKV(kit.PickLang(ru, "Structure", "Структура"), tierLabel, innerW-2, m.Theme.Label, m.Theme.Selected)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Total AUM / NAV", "Активы под управлением"), m.client().FormatDisplayMoney(fo.TotalNAV, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Positive)...,
+			RenderWrappedKV(kit.PickLang(ru, "Total AUM / NAV", "Активы под управлением"), m.client().FormatDisplayMoney(fo.TotalNAV, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Positive)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Liquid Treasury", "Ликвидный остаток"), m.client().FormatDisplayMoney(fo.LiquidCash, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Value)...,
+			RenderWrappedKV(kit.PickLang(ru, "Liquid Treasury", "Ликвидный остаток"), m.client().FormatDisplayMoney(fo.LiquidCash, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Value)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Owner Capital / Equity", "Собственный капитал"), fmt.Sprintf("%s / %s", m.client().FormatDisplayMoney(fo.GPCapital, fo.Currency), m.client().FormatDisplayMoney(fo.GPEquity, fo.Currency)), innerW-2, m.Theme.Label, m.Theme.Value)...,
+			RenderWrappedKV(kit.PickLang(ru, "Owner Capital / Equity", "Собственный капитал"), fmt.Sprintf("%s / %s", m.client().FormatDisplayMoney(fo.GPCapital, fo.Currency), m.client().FormatDisplayMoney(fo.GPEquity, fo.Currency)), innerW-2, m.Theme.Label, m.Theme.Value)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "External Investors NAV", "Капитал внешних пайщиков"), m.client().FormatDisplayMoney(fo.ExternalLPNAV, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Value)...,
+			RenderWrappedKV(kit.PickLang(ru, "External Investors NAV", "Капитал внешних пайщиков"), m.client().FormatDisplayMoney(fo.ExternalLPNAV, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Value)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "High-Water Mark", "Порог максимума"), m.client().FormatDisplayMoney(fo.HighWaterMark, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Muted)...,
+			RenderWrappedKV(kit.PickLang(ru, "High-Water Mark", "Порог максимума"), m.client().FormatDisplayMoney(fo.HighWaterMark, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Muted)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Accrued Carry", "Накопленная премия"), m.client().FormatDisplayMoney(fo.AccruedCarry, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Positive)...,
+			RenderWrappedKV(kit.PickLang(ru, "Accrued Carry", "Накопленная премия"), m.client().FormatDisplayMoney(fo.AccruedCarry, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Positive)...,
 		)
 		lines = append(lines,
-			RenderWrappedKV(pickLang(ru, "Monthly Overhead", "Ежемесячные расходы"), m.client().FormatDisplayMoney(fo.MonthlyOpEx, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Warning)...,
+			RenderWrappedKV(kit.PickLang(ru, "Monthly Overhead", "Ежемесячные расходы"), m.client().FormatDisplayMoney(fo.MonthlyOpEx, fo.Currency), innerW-2, m.Theme.Label, m.Theme.Warning)...,
 		)
 	}
 
-	bodyH := maxInt(fm.MaxBodyH-4, 6)
-	bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
-		ID:       "fo_body",
-		Width:    innerW,
-		Height:   bodyH,
-		Lines:    lines,
-		Offset:   m.PaneScroll["fo_body"],
-		ShowRail: true,
-	}, m.Theme)
-	m.setPaneOffset("fo_body", actOff)
-
-	footer := m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII))
-	content := strings.Join([]string{hdr, rule, bodyRendered, rule, footer}, "\n")
-	placed, startX, startY, _, _ := kit.RenderModalBox(content, fm, w, h, false, m.Theme)
-	m.registerPaneRect("fo_body", startX, startY+2, minInt(startX+innerW-1, w-1), minInt(startY+2+bodyH-1, h-1), maxOff)
-	return m.Theme.ClampFrame(placed, w, h)
+	bodyH := max(fm.MaxBodyH-4, 6)
+	outLines := []string{hdr, rule}
+	pane := m.renderModalScrollBody("fo_body", innerW, bodyH, -1, nil, lines, nil, &outLines)
+	outLines = append(outLines, rule, m.Theme.Muted.Render(TruncateTail(footerTxt, innerW, m.Theme.ASCII)))
+	return m.placeModalFrame(outLines, fm, w, h, false, nil, pane)
 }
