@@ -10,3 +10,9 @@ strings:
     text: "Challenge code references an unknown scenario."
   modern.err.server.challenge_pack_hash_mismatch:
     text: "Challenge code was created with a different pack set and cannot be loaded here."
+  modern.err.server.pack_hash_mismatch:
+    text: "Save or challenge pack version does not match the active simulation packs."
+  modern.err.server.interrupt_pending:
+    text: "Resolve the pending decision before continuing."
+  modern.err.server.not_authenticated:
+    text: "Session authentication is required to access the local simulation server."

@@ -1,0 +1,17 @@
+id: go-no-time-now-in-sim
+language: go
+severity: error
+message: "Determinism violation: time.Now() is forbidden inside simulation, kernel, domain, systems, and statsdb packages."
+note: "Use deterministic tick counters (state.Tick / world clock) or kernel.RNG instead of wall-clock time."
+files:
+  - "internal/kernel/**/*.go"
+  - "internal/domain/**/*.go"
+  - "internal/systems/**/*.go"
+  - "internal/sim/**/*.go"
+  - "internal/statsdb/**/*.go"
+ignores:
+  - "**/*_test.go"
+  - "internal/sim/runlog.go"
+  - "internal/sim/timeline_session.go"
+rule:
+  pattern: time.Now()

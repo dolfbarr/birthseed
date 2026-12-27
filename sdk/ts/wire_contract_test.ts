@@ -12,6 +12,7 @@ import type {
   NamePoolRequestDTO,
   OverviewDTO,
   PlannedActionDTO,
+  RPCError,
   SeedStr,
   SessionPrefsDTO,
   VitalStatusDTO,
@@ -20,6 +21,15 @@ import type {
   WorkstationBundleDTO,
   WorldCountryRowDTO,
 } from './birthseed-wire.js';
+import {
+  ALL_DOMAIN_ERROR_CODES,
+  ALL_RPC_ERROR_CODES,
+  isDomainErrorCode,
+  isRPCErrorCode,
+  RPC_ERROR_CODES,
+  type DomainErrorCode,
+  type RPCErrorCode,
+} from './birthseed-errors.js';
 
 type AssertEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : never;
@@ -148,5 +158,27 @@ export function assertBundleFields(bundle: WorkstationBundleDTO): {
     vitals: bundle.vital_status,
     countries: bundle.countries,
     planned: bundle.planned_actions,
+  };
+}
+
+// 4. Exhaustive Go -> TS Error Catalog contract checks (ADR-0005 / v4.3.0).
+export type _CheckRPCErrorKeyOptional = AssertTrue<AssertEqual<RPCError['error_key'], string | undefined>>;
+export type _CheckPackHashCode = AssertTrue<AssertEqual<typeof RPC_ERROR_CODES.CodePackHashMismatch, -32004>>;
+
+export const sampleRPCError: RPCError = {
+  code: RPC_ERROR_CODES.CodePackHashMismatch,
+  message: 'Pack mismatch',
+  error_key: 'modern.err.server.pack_hash_mismatch',
+};
+
+export function checkGeneratedErrorGuards(code: number, key: string): {
+  rpc: RPCErrorCode | null;
+  domain: DomainErrorCode | null;
+  counts: [number, number];
+} {
+  return {
+    rpc: isRPCErrorCode(code) ? code : null,
+    domain: isDomainErrorCode(key) ? key : null,
+    counts: [ALL_RPC_ERROR_CODES.length, ALL_DOMAIN_ERROR_CODES.length],
   };
 }

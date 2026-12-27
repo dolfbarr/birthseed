@@ -11,5 +11,5 @@
     "exactOptionalPropertyTypes": false,
     "lib": ["ES2022"]
   },
-  "include": ["birthseed-wire.d.ts", "wire_contract_test.ts"]
+  "include": ["birthseed-wire.d.ts", "birthseed-errors.ts", "wire_contract_test.ts"]
 }

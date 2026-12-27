@@ -1,0 +1,38 @@
+id: js-no-bare-literal-confirm-dialog
+snapshots:
+  "confirmDialog({ title: 'Delete item?', message: ru ? 'Да' : 'Yes' });":
+    labels:
+    - source: "title: 'Delete item?'"
+      style: primary
+      start: 16
+      end: 37
+    - source: "'Delete item?'"
+      style: secondary
+      start: 23
+      end: 37
+    - source: "confirmDialog({ title: 'Delete item?', message: ru ? 'Да' : 'Yes' })"
+      style: secondary
+      start: 0
+      end: 70
+    - source: title
+      style: secondary
+      start: 16
+      end: 21
+  "confirmDialog({ title: ru ? \"Да\" : \"Yes\", message: \"Are you sure?\" });":
+    labels:
+    - source: "message: \"Are you sure?\""
+      style: primary
+      start: 44
+      end: 68
+    - source: "\"Are you sure?\""
+      style: secondary
+      start: 53
+      end: 68
+    - source: "confirmDialog({ title: ru ? \"Да\" : \"Yes\", message: \"Are you sure?\" })"
+      style: secondary
+      start: 0
+      end: 71
+    - source: message
+      style: secondary
+      start: 44
+      end: 51

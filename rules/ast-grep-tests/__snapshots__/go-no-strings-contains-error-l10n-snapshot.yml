@@ -1,0 +1,12 @@
+id: go-no-strings-contains-error-l10n
+snapshots:
+  "func lookup(msg string) bool {\n  return strings.Contains(msg, \"insufficient funds\")\n}\n":
+    labels:
+    - source: strings.Contains(msg, "insufficient funds")
+      style: primary
+      start: 40
+      end: 83
+    - source: strings.Contains
+      style: secondary
+      start: 40
+      end: 56

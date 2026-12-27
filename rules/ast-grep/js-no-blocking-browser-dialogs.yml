@@ -1,0 +1,16 @@
+id: js-no-blocking-browser-dialogs
+language: javascript
+severity: error
+message: "Blocking browser dialogs (alert, confirm, prompt) are forbidden; use ui_kit.js confirmDialog() or showToast()."
+note: "Native browser popups block Electron/Chromium event loops and bypass WCAG theming and bilingual localization."
+files:
+  - "internal/webui/assets/js/**/*.js"
+  - "site/**/*.js"
+rule:
+  any:
+    - pattern: alert($$$)
+    - pattern: confirm($$$)
+    - pattern: prompt($$$)
+    - pattern: window.alert($$$)
+    - pattern: window.confirm($$$)
+    - pattern: window.prompt($$$)

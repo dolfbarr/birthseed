@@ -1,0 +1,14 @@
+id: js-no-eval-or-document-write
+language: javascript
+severity: error
+message: "Dynamic code execution (eval, new Function) and document.write/writeln are strictly forbidden."
+note: "Violates Content Security Policy (CSP) and creates XSS injection vectors."
+files:
+  - "internal/webui/assets/js/**/*.js"
+  - "site/**/*.js"
+rule:
+  any:
+    - pattern: eval($$$)
+    - pattern: new Function($$$)
+    - pattern: document.write($$$)
+    - pattern: document.writeln($$$)

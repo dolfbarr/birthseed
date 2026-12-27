@@ -33,7 +33,7 @@ func (s *Server) rpcErrorKey(code int, key string, params map[string]kernel.Para
 func (s *Server) rpcErrorKeyLang(code int, key, lang string, params map[string]kernel.ParamValue) *wire.RPCError {
 	if s != nil && s.engine != nil && key != "" {
 		if rendered := s.engine.RenderTextRef(lang, kernel.NewTextRef(key, params)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
-			return &wire.RPCError{Code: code, Message: rendered}
+			return &wire.RPCError{Code: code, Message: rendered, ErrorKey: key}
 		}
 	}
 	return s.rpcErrorLang(code, nil, lang)
@@ -46,9 +46,14 @@ func (s *Server) rpcErrorLang(code int, err error, lang string) *wire.RPCError {
 	ru := strings.EqualFold(strings.TrimSpace(lang), "ru")
 	if s != nil && s.engine != nil && err != nil {
 		var blk *sim.ActionBlockedError
-		if errors.As(err, &blk) || errors.Is(err, sim.ErrInvalidCommand) {
+		isBlocked := errors.As(err, &blk)
+		if isBlocked || errors.Is(err, sim.ErrInvalidCommand) {
 			if msg := s.engine.FormatCommandError(lang, err); msg != "" && !strings.HasPrefix(msg, "[missing:") {
-				return &wire.RPCError{Code: code, Message: msg}
+				errKey := ""
+				if isBlocked && blk != nil && blk.Code != "" {
+					errKey = string(blk.Code)
+				}
+				return &wire.RPCError{Code: code, Message: msg, ErrorKey: errKey}
 			}
 		}
 	}
@@ -89,6 +94,18 @@ func (s *Server) rpcErrorLang(code int, err error, lang string) *wire.RPCError {
 		key = "modern.err.server.ironman_fork_forbidden"
 		fallbackEN = "Ironman timelines cannot be forked."
 		fallbackRU = "Линию времени в режиме «Железная воля» нельзя разветвить."
+	case wire.CodePackHashMismatch:
+		key = "modern.err.server.pack_hash_mismatch"
+		fallbackEN = "Save or challenge pack version does not match the active simulation packs."
+		fallbackRU = "Версия пакетов данных сохранения или испытания не совпадает с активной."
+	case wire.CodeInterruptPending:
+		key = "modern.err.server.interrupt_pending"
+		fallbackEN = "Resolve the pending decision before continuing."
+		fallbackRU = "Сначала примите текущее решение, прежде чем продолжать."
+	case wire.CodeNotAuthenticated:
+		key = "modern.err.server.not_authenticated"
+		fallbackEN = "Session authentication is required to access the local simulation server."
+		fallbackRU = "Для доступа к локальному серверу симуляции требуется аутентификация сессии."
 	case wire.CodeSimBlocked, wire.CodeConflict:
 		key = "modern.err.unavailable"
 		fallbackEN = "Action currently unavailable."
@@ -97,11 +114,11 @@ func (s *Server) rpcErrorLang(code int, err error, lang string) *wire.RPCError {
 
 	if s != nil && s.engine != nil {
 		if rendered := s.engine.RenderTextRef(lang, kernel.NewTextRef(key, nil)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
-			return &wire.RPCError{Code: code, Message: rendered}
+			return &wire.RPCError{Code: code, Message: rendered, ErrorKey: key}
 		}
 	}
 	if ru {
-		return &wire.RPCError{Code: code, Message: fallbackRU}
+		return &wire.RPCError{Code: code, Message: fallbackRU, ErrorKey: key}
 	}
-	return &wire.RPCError{Code: code, Message: fallbackEN}
+	return &wire.RPCError{Code: code, Message: fallbackEN, ErrorKey: key}
 }

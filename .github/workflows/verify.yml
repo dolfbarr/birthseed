@@ -62,6 +62,8 @@ jobs:
         run: bash scripts/check_wiregen_sync.sh
       - name: Check zero-magic-values CSS & inline styles
         run: node scripts/check_css_magic_values.mjs
+      - name: Verify cross-stack i18n parity & zero orphan keys
+        run: node scripts/check_i18n_parity.mjs
       - name: Verify stateless js/wasm browser demo compiles
         run: GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /tmp/birthseed-ci.wasm ./cmd/birthseed-wasm && rm -f /tmp/birthseed-ci.wasm
       - name: Run golangci-lint (includes depguard DAG rules)
@@ -394,6 +396,8 @@ jobs:
           mkdir -p bin /tmp/pw-data
           CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
           npm --prefix webui-tests install --no-audit --no-fund
+          npx --prefix webui-tests ast-grep test --config sgconfig.yml
+          npx --prefix webui-tests ast-grep scan --config sgconfig.yml
           npm --prefix webui-tests run test:property
           npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
           npm --prefix design install --no-audit --no-fund

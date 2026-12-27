@@ -1,0 +1,12 @@
+id: js-no-console-log-prod
+language: javascript
+severity: error
+message: "Do not leave console.log() or console.debug() calls in production WebUI or promo site code."
+note: "Keep browser and Electron renderer consoles clean; surface player-facing notices via showToast()."
+files:
+  - "internal/webui/assets/js/**/*.js"
+  - "site/**/*.js"
+rule:
+  any:
+    - pattern: console.log($$$)
+    - pattern: console.debug($$$)

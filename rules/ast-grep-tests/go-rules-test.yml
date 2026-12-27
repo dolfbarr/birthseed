@@ -1,0 +1,84 @@
+id: go-no-time-now-in-sim
+valid:
+  - |
+    func step(tick int64) int64 {
+      return tick + 1
+    }
+invalid:
+  - |
+    func step() time.Time {
+      return time.Now()
+    }
+---
+id: go-no-panic-or-os-exit
+valid:
+  - |
+    func load() error {
+      return fmt.Errorf("failed")
+    }
+invalid:
+  - |
+    func load() {
+      panic("boom")
+    }
+  - |
+    func load() {
+      os.Exit(1)
+    }
+---
+id: go-no-fmt-print-stdout
+valid:
+  - |
+    func logErr(err error) {
+      _, _ = fmt.Fprintf(os.Stderr, "%v\n", err)
+    }
+invalid:
+  - |
+    func logErr(err error) {
+      fmt.Println(err)
+    }
+  - |
+    func logErr(err error) {
+      fmt.Printf("%v\n", err)
+    }
+---
+id: go-no-http-default-client
+valid:
+  - |
+    func fetch(url string) (*http.Response, error) {
+      c := &http.Client{Timeout: 5 * time.Second}
+      return c.Get(url)
+    }
+invalid:
+  - |
+    func fetch(url string) (*http.Response, error) {
+      return http.Get(url)
+    }
+  - |
+    func fetch() *http.Client {
+      return http.DefaultClient
+    }
+---
+id: go-no-direct-rpc-error
+valid:
+  - |
+    func handle(s *Server) *wire.RPCError {
+      return s.rpcErrorKey(wire.CodeInvalidInput, "modern.err.server.code_required", nil)
+    }
+invalid:
+  - |
+    func handle() *wire.RPCError {
+      return &wire.RPCError{Code: -32602, Message: "bad input"}
+    }
+---
+id: go-no-strings-contains-error-l10n
+valid:
+  - |
+    func lookup(m map[string]string, key string) string {
+      return m[key]
+    }
+invalid:
+  - |
+    func lookup(msg string) bool {
+      return strings.Contains(msg, "insufficient funds")
+    }

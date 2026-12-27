@@ -1,6 +1,6 @@
 {
   "name": "birthseed-webui-tests",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "mutate:diff": "node ../scripts/run_js_mutation.mjs --diff HEAD~1"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
     "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.51.1",
     "@stryker-mutator/core": "^10.2.0",

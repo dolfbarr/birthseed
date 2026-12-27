@@ -1,0 +1,15 @@
+id: go-no-fmt-print-stdout
+language: go
+severity: error
+message: "Do not write directly to stdout via fmt.Print/Println/Printf inside internal/** or packs/**."
+note: "Stdout is reserved for JSON-RPC 2.0 stdio framing and TUI rendering; log diagnostics strictly to os.Stderr."
+files:
+  - "internal/**/*.go"
+  - "packs/**/*.go"
+ignores:
+  - "**/*_test.go"
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^fmt\\.(Print|Println|Printf)$"

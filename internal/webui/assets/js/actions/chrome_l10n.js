@@ -146,7 +146,7 @@ export function applyLocalizedChromeLabels() {
   setText('lbl-trajectory', copy.trajectory);
   setText('lbl-markets', copy.markets);
   setText('lbl-vitals', copy.vitals);
-  setText('lbl-kinship', copy.kinship);
+  setText('lbl-kinship', t('pane.kinship'));
   setText('lbl-opps', copy.opps);
 
   setText('lbl-cf-nw', t('top.networth'));

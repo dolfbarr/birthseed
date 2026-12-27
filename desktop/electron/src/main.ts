@@ -21,6 +21,7 @@ import {
   saveLangPref,
   SupportedLang,
 } from './i18n';
+import { formatCatalogError, ResolvedErrorMessage } from './error_catalog';
 import {
   assertTrustedSender,
   clampFilenameUtf8,
@@ -31,6 +32,10 @@ import {
   MAX_PDF_HTML_BYTES,
   validatePdfHtmlPayload,
 } from './security';
+import {
+  ELECTRON_MENU_ACCELERATORS,
+  matchElectronZoomInput,
+} from './shortcuts';
 import {
   ReadyEnvelope,
   resolveSidecarBinaryPath,
@@ -201,9 +206,9 @@ export function buildMacMenuTemplate(
     {
       label: s.menuView,
       submenu: [
-        { label: s.menuViewZoomIn, accelerator: 'CmdOrCtrl+=', click: handlers.zoomIn },
-        { label: s.menuViewZoomOut, accelerator: 'CmdOrCtrl+-', click: handlers.zoomOut },
-        { label: s.menuViewResetZoom, accelerator: 'CmdOrCtrl+0', click: handlers.resetZoom },
+        { label: s.menuViewZoomIn, accelerator: ELECTRON_MENU_ACCELERATORS.zoom_in, click: handlers.zoomIn },
+        { label: s.menuViewZoomOut, accelerator: ELECTRON_MENU_ACCELERATORS.zoom_out, click: handlers.zoomOut },
+        { label: s.menuViewResetZoom, accelerator: ELECTRON_MENU_ACCELERATORS.zoom_reset, click: handlers.resetZoom },
         { type: 'separator' },
         { role: 'togglefullscreen', label: s.menuViewToggleFullscreen },
       ],
@@ -564,6 +569,13 @@ export function registerIPC(): void {
     applyApplicationMenu();
     return currentLang;
   });
+
+  handleVerified(
+    'birthseed:resolve-error',
+    (_event, payload: { code?: number; errorKey?: string } | null | undefined): ResolvedErrorMessage | null => {
+      return formatCatalogError(payload, currentLang);
+    },
+  );
 }
 
 function attachWindowErgonomics(win: BrowserWindow): void {
@@ -590,19 +602,16 @@ function attachWindowErgonomics(win: BrowserWindow): void {
     }
   });
 
-  // Zoom accelerators (Ctrl+=, Ctrl+-, Ctrl+0; Cmd on macOS) even when Linux/Win menu is null
+  // Zoom accelerators (Ctrl+=, Ctrl+-, Ctrl+0; Cmd on macOS) via canonical shortcut registry (ADR-0005)
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown') return;
-    const mod = process.platform === 'darwin' ? input.meta : input.control;
-    if (!mod || input.alt) return;
-    if (input.key === '=' || input.key === '+') {
-      event.preventDefault();
+    const zoomAction = matchElectronZoomInput(input, process.platform);
+    if (!zoomAction) return;
+    event.preventDefault();
+    if (zoomAction === 'zoom_in') {
       applyZoomDelta(ZOOM_STEP);
-    } else if (input.key === '-') {
-      event.preventDefault();
+    } else if (zoomAction === 'zoom_out') {
       applyZoomDelta(-ZOOM_STEP);
-    } else if (input.key === '0') {
-      event.preventDefault();
+    } else if (zoomAction === 'zoom_reset') {
       applyZoomDelta('reset');
     }
   });

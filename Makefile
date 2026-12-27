@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -165,6 +165,13 @@ check-wiregen:
 
 check-ts-sdk:
 	npx --prefix desktop/electron tsc -p sdk/ts/tsconfig.json --noEmit
+
+check-i18n:
+	node scripts/check_i18n_parity.mjs
+
+check-ast-grep:
+	npx --prefix webui-tests ast-grep test --config sgconfig.yml
+	npx --prefix webui-tests ast-grep scan --config sgconfig.yml
 
 check: lint determinism cover
 

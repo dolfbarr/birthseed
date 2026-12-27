@@ -1,0 +1,8 @@
+id: go-no-time-now-in-sim
+snapshots:
+  "func step() time.Time {\n  return time.Now()\n}\n":
+    labels:
+    - source: time.Now()
+      style: primary
+      start: 33
+      end: 43

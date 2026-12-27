@@ -38,9 +38,10 @@ type RPCRequest struct {
 
 // RPCError is a JSON-RPC 2.0 structured error payload.
 type RPCError struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data,omitempty"`
+	Code     int             `json:"code"`
+	Message  string          `json:"message"`
+	ErrorKey string          `json:"error_key,omitempty"`
+	Data     json.RawMessage `json:"data,omitempty"`
 }
 
 // RPCResponse is a JSON-RPC 2.0 response frame.
