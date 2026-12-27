@@ -9,6 +9,7 @@ import {
   resolveText,
   submitModalCommand,
 } from '../ui_kit.js';
+import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import { CANONICAL_SIDE_HUSTLES } from './center_shared.js';
 import type { MoneyLike } from '../types/app.js';
 import type { PanelApplyFn, PanelRecord } from '../types/panels.js';
@@ -65,26 +66,26 @@ export function openCareerToolsModal(
       : ((firstEligible && firstEligible.id) || 'gig_delivery');
     const loadWord = ru ? 'Нагрузка' : 'Load';
     const hustleFootHTML = `
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          ${activeHustle ? `<button id="btn-modal-stop-hustle" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
-          ${activeHustle && age >= 18 ? `<button id="btn-modal-incorp-hustle" class="cmd-btn" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
-          <button id="btn-modal-save-hustle" class="cmd-btn cmd-primary" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>`;
+          <button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          ${activeHustle ? `<button id="btn-modal-stop-hustle" class="${btnClass({ variant: 'danger' })}" type="button">${esc(ru ? 'Остановить подработку' : 'Stop Hustle')}</button>` : ''}
+          ${activeHustle && age >= 18 ? `<button id="btn-modal-incorp-hustle" class="${btnClass()}" type="button">${esc(ru ? 'Оформить в бизнес' : 'Incorporate Hustle')}</button>` : ''}
+          <button id="btn-modal-save-hustle" class="${btnClass({ variant: 'primary' })}" type="button">${esc(activeHustle ? (ru ? 'Сменить подработку' : 'Switch Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>`;
     body.innerHTML = `
       <div class="form-stack">
-        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <div class="muted small-note">${esc(ru ? 'Выберите направление подработки:' : 'Select a side hustle direction:')}</div>
-        <div class="card-grid-2">
+        <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите направление подработки:' : 'Select a side hustle direction:')}</div>
+        <div class="${TW.cardGrid2}">
           ${opts.map((o) => `
-            <button type="button" class="launch-region-card ${chosenHustle === o.id ? 'selected' : ''}" data-pick-hustle="${esc(o.id)}" aria-pressed="${chosenHustle === o.id ? 'true' : 'false'}"${!o.eligible ? ' disabled' : ''}${o.error_text ? ` title="${esc(o.error_text)}"` : ''}>
-              <div class="kv-row">
+            <button type="button" class="${cx(TW.launchRegionCard, chosenHustle === o.id && 'selected')}" data-pick-hustle="${esc(o.id)}" aria-pressed="${chosenHustle === o.id ? 'true' : 'false'}"${!o.eligible ? ' disabled' : ''}${o.error_text ? ` title="${esc(o.error_text)}"` : ''}>
+              <div class="${TW.kvRow}">
                 <strong>${esc(o.lbl)}</strong>
-                ${o.bw_cost > 0 ? `<span class="pill">${esc(loadWord)} +${Math.round(o.bw_cost)}</span>` : ''}
+                ${o.bw_cost > 0 ? `<span class="${pillClass()}">${esc(loadWord)} +${Math.round(o.bw_cost)}</span>` : ''}
               </div>
-              <div class="muted small-note">${esc(o.desc)}</div>
-              ${!o.eligible && o.error_text ? `<div class="neg small-note">${esc(o.error_text)}</div>` : ''}
+              <div class="${cx(TW.muted, TW.smallNote)}">${esc(o.desc)}</div>
+              ${!o.eligible && o.error_text ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(o.error_text)}</div>` : ''}
             </button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${hustleFootHTML}</div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${hustleFootHTML}</div>`}
       </div>`;
     if (foot) foot.innerHTML = hustleFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
@@ -135,20 +136,20 @@ export function openCareerToolsModal(
     ];
     let chosenTrack = tracks.some(([id]) => id === curTrack) ? curTrack : 'stem';
     const trackFootHTML = `
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-modal-save-track" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>`;
+          <button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-modal-save-track" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Выбрать профиль' : 'Confirm Track')}</button>`;
     body.innerHTML = `
       <div class="form-stack">
-        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <div class="muted small-note">${esc(ru ? 'Профиль школы влияет на шансы поступления в профильные факультеты вузов и старт карьеры:' : 'Your secondary track boosts admission odds into matching university faculties and career paths:')}</div>
-        <div class="card-grid-2">
+        <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Профиль школы влияет на шансы поступления в профильные факультеты вузов и старт карьеры:' : 'Your secondary track boosts admission odds into matching university faculties and career paths:')}</div>
+        <div class="${TW.cardGrid2}">
           ${tracks.map(([id, lbl, desc]) => `
-            <button type="button" class="launch-region-card ${chosenTrack === id ? 'selected' : ''}" data-pick-track="${esc(id)}" aria-pressed="${chosenTrack === id ? 'true' : 'false'}">
+            <button type="button" class="${cx(TW.launchRegionCard, chosenTrack === id && 'selected')}" data-pick-track="${esc(id)}" aria-pressed="${chosenTrack === id ? 'true' : 'false'}">
               <strong>${esc(lbl)}</strong>
-              <div class="muted small-note">${esc(desc)}</div>
+              <div class="${cx(TW.muted, TW.smallNote)}">${esc(desc)}</div>
             </button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${trackFootHTML}</div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${trackFootHTML}</div>`}
       </div>`;
     if (foot) foot.innerHTML = trackFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
@@ -175,19 +176,19 @@ export function openCareerToolsModal(
     if (titleEl) titleEl.textContent = ru ? 'Настройки медиа-канала' : 'Creator Channel Settings';
     body.innerHTML = `
       <div class="form-stack">
-        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <label class="field-label" for="creator-niche-select"><span>${esc(ru ? 'Ниша канала' : 'Channel Niche')}</span>
-          <select id="creator-niche-select" class="select-input">
+        <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <label class="${TW.fieldLabel}" for="creator-niche-select"><span>${esc(ru ? 'Ниша канала' : 'Channel Niche')}</span>
+          <select id="creator-niche-select" class="${TW.selectInput}">
             ${niches.map((n) => `<option value="${esc(n.niche)}"${ch && ch.niche === n.niche ? ' selected' : ''}>${esc(n.label)}</option>`).join('')}
           </select>
         </label>
-        <div class="section-title">${esc(ru ? 'Политика публикаций и монетизации' : 'Publishing & Monetization Policy')}</div>
-        <div class="action-row">
-          ${policies.map((pol) => `<button class="cmd-btn${pol.current ? ' active-toggle' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('')}
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Политика публикаций и монетизации' : 'Publishing & Monetization Policy')}</div>
+        <div class="${TW.actionRow}">
+          ${policies.map((pol) => `<button class="${btnClass({ activeToggle: Boolean(pol.current) })}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('')}
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
       </div>`;
-    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
     const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
@@ -209,56 +210,56 @@ export function openCareerToolsModal(
 
     body.innerHTML = `
       <div class="form-stack">
-        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
+        <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
         ${!spMeta.retired ? `
-        <div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Индивидуальные дисциплины и Олимпиада' : 'Individual Disciplines & Olympics')}</div>
-          <label class="field-label" for="sports-discipline-select"><span>${esc(ru ? 'Дисциплина' : 'Discipline')}</span>
-            <select id="sports-discipline-select" class="select-input">${discSel}</select>
+        <div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Индивидуальные дисциплины и Олимпиада' : 'Individual Disciplines & Olympics')}</div>
+          <label class="${TW.fieldLabel}" for="sports-discipline-select"><span>${esc(ru ? 'Дисциплина' : 'Discipline')}</span>
+            <select id="sports-discipline-select" class="${TW.selectInput}">${discSel}</select>
           </label>
-          ${spMeta.suspended ? `<span class="pill neg">${esc(ru ? 'Отстранён' : 'Suspended')} · ${esc(formatMonths(Number(spMeta.suspension_months_left || 0), state.lang))}</span>` : cooldownLeft > 0 ? `<span class="muted small-note">${esc(ru ? 'Восстановление' : 'Recovery')}: ${esc(formatMonths(cooldownLeft, state.lang))}</span>` : ''}
-          <div class="action-row">
+          ${spMeta.suspended ? `<span class="${pillClass({ tone: 'neg' })}">${esc(ru ? 'Отстранён' : 'Suspended')} · ${esc(formatMonths(Number(spMeta.suspension_months_left || 0), state.lang))}</span>` : cooldownLeft > 0 ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Восстановление' : 'Recovery')}: ${esc(formatMonths(cooldownLeft, state.lang))}</span>` : ''}
+          <div class="${TW.actionRow}">
             ${spMeta.can_compete
-              ? `<button class="cmd-btn cmd-primary" data-sports-bout="0" type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>`
+              ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-sports-bout="0" type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>`
               : lockedAction({
                   shortReason: spMeta.suspended ? (ru ? 'Отстранение' : 'Suspended') : (ru ? 'На восстановлении' : 'Recovering'),
                   reason: spMeta.suspended
                     ? (ru ? 'Дождитесь окончания дисквалификации.' : 'Wait until suspension ends.')
                     : (ru ? 'Дождитесь окончания восстановления перед новым стартом.' : 'Complete recovery before scheduling the next bout or season.'),
                 })}
-            ${spMeta.can_title_bout ? `<button class="cmd-btn" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
-            ${spMeta.can_compete_olympics ? `<button class="cmd-btn" data-sports-olympics="1" type="button">${esc(ru ? 'Олимпиада / Паралимпиада' : 'Olympic / Paralympic Games')}</button>` : ''}
-            ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} · ${esc(formatMoney(spMeta.next_endorsement_monthly as MoneyLike | null | undefined))}/${esc(ru ? 'мес.' : 'm')}</button>` : ''}
-            ${spMeta.active ? `<button class="cmd-btn" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
-            <button class="cmd-btn" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
+            ${spMeta.can_title_bout ? `<button class="${btnClass({ card: true })}" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
+            ${spMeta.can_compete_olympics ? `<button class="${btnClass({ card: true })}" data-sports-olympics="1" type="button">${esc(ru ? 'Олимпиада / Паралимпиада' : 'Olympic / Paralympic Games')}</button>` : ''}
+            ${spMeta.can_sign_endorsement ? `<button class="${btnClass({ card: true })}" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} · ${esc(formatMoney(spMeta.next_endorsement_monthly as MoneyLike | null | undefined))}/${esc(ru ? 'мес.' : 'm')}</button>` : ''}
+            ${spMeta.active ? `<button class="${btnClass({ card: true })}" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
+            <button class="${btnClass({ card: true })}" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
           </div>
         </div>
-        ${leagueSel ? `<div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Командные профессиональные лиги' : 'Pro Team Leagues')}</div>
-          <label class="field-label" for="pro-league-select"><span>${esc(ru ? 'Командная лига' : 'Pro Team League')}</span>
-            <select id="pro-league-select" class="select-input">${leagueSel}</select>
+        ${leagueSel ? `<div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Командные профессиональные лиги' : 'Pro Team Leagues')}</div>
+          <label class="${TW.fieldLabel}" for="pro-league-select"><span>${esc(ru ? 'Командная лига' : 'Pro Team League')}</span>
+            <select id="pro-league-select" class="${TW.selectInput}">${leagueSel}</select>
           </label>
-          <div class="action-row">
-            <button class="cmd-btn" data-pro-draft="1" type="button">${esc(ru ? 'Драфт лиги' : 'Enter Pro Draft')}</button>
-            ${spMeta.pro_team_league_id ? `<button class="cmd-btn" data-pro-contract="renew" type="button">${esc(ru ? 'Контракт / Трансфер' : 'Negotiate Contract')}</button>` : ''}
+          <div class="${TW.actionRow}">
+            <button class="${btnClass({ card: true })}" data-pro-draft="1" type="button">${esc(ru ? 'Драфт лиги' : 'Enter Pro Draft')}</button>
+            ${spMeta.pro_team_league_id ? `<button class="${btnClass({ card: true })}" data-pro-contract="renew" type="button">${esc(ru ? 'Контракт / Трансфер' : 'Negotiate Contract')}</button>` : ''}
           </div>
         </div>` : ''}` : ''}
-        <div class="sub-card form-stack">
-          <div class="section-title">${esc(ru ? 'Шахматы, Го и поддержка клуба' : 'Chess, Go & Club Fandom')}</div>
-          <div class="kv-row">
-            <span class="small-note muted">${esc(ru ? 'Шахматы / Го' : 'Chess / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${Number(bg.chess_elo || 0)} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
-            <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc(humanizeEnum(fc.club_id || ''))} · ${Number(fc.matches_attended || 0)}` : '—'}</span>
+        <div class="${cx(TW.subCard, TW.formStack)}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Шахматы, Го и поддержка клуба' : 'Chess, Go & Club Fandom')}</div>
+          <div class="${TW.kvRow}">
+            <span class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Шахматы / Го' : 'Chess / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${Number(bg.chess_elo || 0)} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
+            <span class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc(humanizeEnum(fc.club_id || ''))} · ${Number(fc.matches_attended || 0)}` : '—'}</span>
           </div>
-          <div class="action-row">
-            <button class="cmd-btn" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
-            <button class="cmd-btn" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го' : 'Go Dan Tournament')}</button>
-            <button class="cmd-btn" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
-            ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
+          <div class="${TW.actionRow}">
+            <button class="${btnClass({ card: true })}" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
+            <button class="${btnClass({ card: true })}" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го' : 'Go Dan Tournament')}</button>
+            <button class="${btnClass({ card: true })}" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
+            ${fc ? `<button class="${btnClass({ card: true })}" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
           </div>
         </div>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
       </div>`;
-    if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');
     const closeBtn = footScope.querySelector('[data-close="dlg-career-modal"]');
@@ -288,20 +289,20 @@ export function openCareerToolsModal(
     const curMode = String((ctx && ctx.commuteMode) || 'transit');
     if (titleEl) titleEl.textContent = ru ? 'Способ дороги на работу' : 'Commute Mode';
     const commuteFootHTML = `
-          <button class="cmd-btn" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-          <button id="btn-set-commute" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить' : 'Apply Commute')}</button>`;
+          <button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+          <button id="btn-set-commute" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply Commute')}</button>`;
     body.innerHTML = `
       <div class="form-stack">
-        <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
-        <label class="field-label" for="commute-mode-select"><span>${esc(ru ? 'Транспорт и зона' : 'Commute Option')}</span>
-          <select id="commute-mode-select" class="select-input">
+        <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <label class="${TW.fieldLabel}" for="commute-mode-select"><span>${esc(ru ? 'Транспорт и зона' : 'Commute Option')}</span>
+          <select id="commute-mode-select" class="${TW.selectInput}">
             <option value="walk" ${curMode === 'walk' ? 'selected' : ''}>${esc(ru ? 'Пешком' : 'Walk')}</option>
             <option value="transit" ${curMode === 'transit' ? 'selected' : ''}>${esc(ru ? 'Общественный транспорт' : 'Public Transit')}</option>
             <option value="car" ${curMode === 'car' ? 'selected' : ''}>${esc(ru ? 'Автомобиль' : 'Personal Car')}</option>
             <option value="remote" ${curMode === 'remote' ? 'selected' : ''}>${esc(ru ? 'Удалённо' : 'Remote')}</option>
           </select>
         </label>
-        ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${commuteFootHTML}</div>`}
+        ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">${commuteFootHTML}</div>`}
       </div>`;
     if (foot) foot.innerHTML = commuteFootHTML;
     const errEl = body.querySelector<HTMLElement>('#career-modal-error');

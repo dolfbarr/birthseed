@@ -6,6 +6,9 @@ import {
   ensureModalErrorBanner,
   submitModalCommand,
   button,
+  TW,
+  cx,
+  btnClass,
 } from '../../../internal/webui/src/ui_kit.js';
 import { state } from '../../../internal/webui/src/state.js';
 
@@ -32,19 +35,19 @@ export const StaticModalShellPreview: StoryObj = {
         ${modalShell({
           id: 'sb-static-modal-preview',
           title: ru ? 'Настройка автоинвестирования (DCA)' : 'Configure Auto-Investing (DCA)',
-          sizeClass: 'modal-narrow',
+          sizeClass: 'modal-narrow w-(--modal-w-narrow)',
           bodyHtml: `
             <div class="form-stack">
-              <div class="modal-inline-error" role="alert">
+              <div class="${TW.modalInlineError}" role="alert">
                 ${ru ? 'Пример встроенной ошибки: резерв должен быть не меньше 1 мес.' : 'Inline error example: emergency reserve must be at least 1 month.'}
               </div>
-              <label class="field-label">
+              <label class="${TW.fieldLabel}">
                 <span>${ru ? 'Стратегия распределения' : 'Allocation Strategy'}</span>
-                <select class="text-input"><option>Balanced 50/50</option><option>Growth 80/20</option></select>
+                <select class="${TW.textInput}"><option>Balanced 50/50</option><option>Growth 80/20</option></select>
               </label>
-              <label class="field-label">
+              <label class="${TW.fieldLabel}">
                 <span>${ru ? 'Доля свободного остатка (%)' : 'Share of Free Cashflow (%)'}</span>
-                <input class="text-input num" type="number" value="15" min="0" max="80">
+                <input class="${cx(TW.textInput, TW.num)}" type="number" value="15" min="0" max="80">
               </label>
             </div>`,
           footerHtml: `
@@ -62,26 +65,26 @@ export const InteractiveSubmitController: StoryObj = {
     root.className = 'sb-stack';
     root.innerHTML = `
       <div class="sb-row">
-        <button id="sb-open-ok-modal" class="cmd-btn cmd-primary" type="button">
+        <button id="sb-open-ok-modal" class="${btnClass({ variant: 'primary' })}" type="button">
           ${ru ? 'Открыть модал (успех)' : 'Open Modal (Success Flow)'}
         </button>
-        <button id="sb-open-err-modal" class="cmd-btn" type="button">
+        <button id="sb-open-err-modal" class="${btnClass()}" type="button">
           ${ru ? 'Открыть модал (ошибка валидации)' : 'Open Modal (Inline Error Flow)'}
         </button>
       </div>
-      <div id="sb-modal-log" class="muted small-note">
+      <div id="sb-modal-log" class="${cx(TW.muted, TW.smallNote)}">
         ${ru ? 'Нажмите кнопку, чтобы проверить жизненный цикл ensureModalDialog + submitModalCommand.' : 'Click a button to test ensureModalDialog + submitModalCommand lifecycle.'}
       </div>`;
 
     const launch = (shouldSucceed: boolean): void => {
       const dlg = ensureModalDialog('sb-demo-dynamic-modal', ru ? 'Демонстрационный модал' : 'Dynamic Controller Demo', {
-        sizeClass: 'modal-narrow',
+        sizeClass: 'modal-narrow w-(--modal-w-narrow)',
       });
       if (!dlg) return;
       const body = document.getElementById('sb-demo-dynamic-modal-body');
       const foot = document.getElementById('sb-demo-dynamic-modal-foot');
       if (!body || !foot) return;
-      body.innerHTML = `<div class="small-note">${
+      body.innerHTML = `<div class="${TW.smallNote}">${
         shouldSucceed
           ? (ru ? 'Отправка завершится успехом и закроет модал через 350 мс.' : 'Submitting succeeds after 350ms and closes the modal.')
           : (ru ? 'Отправка вернёт ошибку, оставит модал открытым и покажет .modal-inline-error.' : 'Submitting fails after 350ms, keeps modal open, and displays .modal-inline-error.')
@@ -90,8 +93,8 @@ export const InteractiveSubmitController: StoryObj = {
       setModalError(banner, '');
       foot.classList.remove('hidden');
       foot.innerHTML = `
-        <button id="sb-dyn-cancel" class="cmd-btn" type="button">${ru ? 'Отмена' : 'Cancel'}</button>
-        <button id="sb-dyn-submit" class="cmd-btn cmd-primary" type="button">${ru ? 'Выполнить' : 'Submit'}</button>`;
+        <button id="sb-dyn-cancel" class="${btnClass()}" type="button">${ru ? 'Отмена' : 'Cancel'}</button>
+        <button id="sb-dyn-submit" class="${btnClass({ variant: 'primary' })}" type="button">${ru ? 'Выполнить' : 'Submit'}</button>`;
 
       foot.querySelector('#sb-dyn-cancel')?.addEventListener('click', () => dlg.close());
       const submitBtn = foot.querySelector<HTMLButtonElement>('#sb-dyn-submit');

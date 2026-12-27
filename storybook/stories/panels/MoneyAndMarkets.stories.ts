@@ -26,6 +26,7 @@ import {
   money,
   storyLocale,
 } from '../_fixtures/mock_data.js';
+import { TW, cx, btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface MoneyWorkspaceArgs {
   moneySub: string;
@@ -183,17 +184,17 @@ export const MoneyWorkspaceAndPlanners: StoryObj<MoneyWorkspaceArgs> = {
     const html = `
       <div class="sb-stack">
         <div class="sb-demo-box sb-row">
-          <button id="sb-open-fire" class="cmd-btn cmd-primary" type="button">${ru ? 'FIRE-калькулятор' : 'FIRE Calculator'}</button>
-          <button id="sb-open-credit" class="cmd-btn" type="button">${ru ? 'Кредит / Займ' : 'Borrow Credit'}</button>
-          <button id="sb-open-bond" class="cmd-btn" type="button">${ru ? 'Купить облигацию' : 'Buy Bond'}</button>
-          <button id="sb-open-dca" class="cmd-btn" type="button">${ru ? 'Автоинвестирование' : 'Auto-Invest DCA'}</button>
-          <button id="sb-open-hosp" class="cmd-btn" type="button">${ru ? 'Управление рестораном' : 'Hospitality Ops'}</button>
-          <button id="sb-open-will" class="cmd-btn" type="button">${ru ? 'Завещание' : 'Formal Will'}</button>
-          <button id="sb-open-trade" class="cmd-btn" type="button">${ru ? 'Тикет сделки' : 'Trade Ticket'}</button>
+          <button id="sb-open-fire" class="${btnClass({ variant: 'primary' })}" type="button">${ru ? 'FIRE-калькулятор' : 'FIRE Calculator'}</button>
+          <button id="sb-open-credit" class="${btnClass()}" type="button">${ru ? 'Кредит / Займ' : 'Borrow Credit'}</button>
+          <button id="sb-open-bond" class="${btnClass()}" type="button">${ru ? 'Купить облигацию' : 'Buy Bond'}</button>
+          <button id="sb-open-dca" class="${btnClass()}" type="button">${ru ? 'Автоинвестирование' : 'Auto-Invest DCA'}</button>
+          <button id="sb-open-hosp" class="${btnClass()}" type="button">${ru ? 'Управление рестораном' : 'Hospitality Ops'}</button>
+          <button id="sb-open-will" class="${btnClass()}" type="button">${ru ? 'Завещание' : 'Formal Will'}</button>
+          <button id="sb-open-trade" class="${btnClass()}" type="button">${ru ? 'Тикет сделки' : 'Trade Ticket'}</button>
         </div>
 
-        <div class="sub-nav">
-          ${['cashflow', 'balance', 'markets', 'businesses'].map((s) => `<button class="sub-pill${s === moneySub ? ' active' : ''}" data-money-sub="${s}" type="button">${s}</button>`).join('')}
+        <div class="${TW.subNav}">
+          ${['cashflow', 'balance', 'markets', 'businesses'].map((s) => `<button class="${cx(TW.subPill, s === moneySub && 'active')}" data-money-sub="${s}" type="button">${s}</button>`).join('')}
         </div>
 
         <div id="money-planners-sub" class="hidden"></div>

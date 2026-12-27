@@ -2,6 +2,7 @@
 
 import { state, UI_COPY, $ } from '../state.js';
 import { esc } from '../format.js';
+import { TW, btnClass, cx } from '../tw_classes.js';
 import { t, humanizeEnum } from '../i18n_ui.js';
 import { updateDesktopChromeLang } from '../desktop_chrome.js';
 import { updatePlayButtonUI, updateBoundaryButtonUI } from './visibility_playback.js';
@@ -551,7 +552,7 @@ export function renderPlannedQueue(
   }
   if (!listEl) return;
   if (!list.length) {
-    listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'Очередь запланированных действий пуста.' : 'No planned actions queued.')}</div>`;
+    listEl.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Очередь запланированных действий пуста.' : 'No planned actions queued.')}</div>`;
     return;
   }
   listEl.innerHTML = list.map((pa) => {
@@ -559,13 +560,13 @@ export function renderPlannedQueue(
       ? `${ru ? 'Исполнение' : 'Executes'}: ${pa.eta_date}`
       : (ru ? 'Выполнится в след. месяце' : 'Executes next month');
     return `
-      <div class="planned-queue-item">
-        <div class="planned-queue-copy">
-          <strong class="small-note">${esc(pa.title || humanizeEnum(pa.command_type))}</strong>
-          ${pa.subtitle ? `<span class="muted small-note">${esc(pa.subtitle)}</span>` : ''}
-          <span class="muted small-note num">${esc(etaTxt)}</span>
+      <div class="${TW.plannedQueueItem}">
+        <div class="${TW.plannedQueueCopy}">
+          <strong class="${TW.smallNote}">${esc(pa.title || humanizeEnum(pa.command_type))}</strong>
+          ${pa.subtitle ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(pa.subtitle)}</span>` : ''}
+          <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(etaTxt)}</span>
         </div>
-        ${pa.cancellable !== false ? `<button class="cmd-btn" data-cancel-queued="${esc(pa.id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
+        ${pa.cancellable !== false ? `<button class="${btnClass()}" data-cancel-queued="${esc(pa.id)}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
       </div>`;
   }).join('');
 

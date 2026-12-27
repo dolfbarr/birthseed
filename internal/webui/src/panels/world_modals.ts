@@ -16,6 +16,7 @@ import {
   stripTUIBrackets,
   canonicalLanguagesForCountry,
 } from './center_shared.js';
+import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
 import type { ActionPreviewLike, MoneyLike } from '../types/app.js';
 import type { PanelApplyFn, PanelRecord, PanelViewData, WorldCountryRowDTO } from '../types/panels.js';
 
@@ -38,21 +39,21 @@ export function openHospitalityModal(
     .join('');
 
   body.innerHTML = `
-    <div class="form-stack">
-      <div id="hosp-modal-error" class="modal-inline-error hidden" role="alert"></div>
-      <label class="field-label" for="hosp-cuisine-modal"><span>${esc(ru ? 'Направление кухни' : 'Origin Cuisine')}</span>
-        <select id="hosp-cuisine-modal" class="select-input">${originOpts}</select>
+    <div class="${TW.formStack}">
+      <div id="hosp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <label class="${TW.fieldLabel}" for="hosp-cuisine-modal"><span>${esc(ru ? 'Направление кухни' : 'Origin Cuisine')}</span>
+        <select id="hosp-cuisine-modal" class="${TW.selectInput}">${originOpts}</select>
       </label>
-      <div class="section-title">${esc(ru ? 'Уровень меню' : 'Menu Tier')}</div>
-      <div class="action-row">
-        ${([['casual', ru ? 'Демократичное' : 'Casual'], ['bistro', ru ? 'Бистро' : 'Bistro'], ['fine_dining', ru ? 'Высокая кухня' : 'Fine Dining']] as const).map(([tier, lbl]) => `<button class="cmd-btn${biz.menu_tier === tier ? ' active-toggle' : ''}" data-hosp-menu="${tier}" type="button">${esc(lbl)}</button>`).join('')}
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Уровень меню' : 'Menu Tier')}</div>
+      <div class="${TW.actionRow}">
+        ${([['casual', ru ? 'Демократичное' : 'Casual'], ['bistro', ru ? 'Бистро' : 'Bistro'], ['fine_dining', ru ? 'Высокая кухня' : 'Fine Dining']] as const).map(([tier, lbl]) => `<button class="${btnClass({ activeToggle: biz.menu_tier === tier })}" data-hosp-menu="${tier}" type="button">${esc(lbl)}</button>`).join('')}
       </div>
-      <div class="section-title">${esc(ru ? 'Бюджет на гигиену и кухню' : 'Hygiene Standards')}</div>
-      <div class="action-row">
-        ${([['minimal', ru ? 'Минимум' : 'Minimal'], ['standard', ru ? 'Стандарт' : 'Standard'], ['strict', ru ? 'Строгий' : 'Strict']] as const).map(([hyg, lbl]) => `<button class="cmd-btn${biz.hygiene_budget_tier === hyg ? ' active-toggle' : ''}" data-hosp-hyg="${hyg}" type="button">${esc(lbl)}</button>`).join('')}
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Бюджет на гигиену и кухню' : 'Hygiene Standards')}</div>
+      <div class="${TW.actionRow}">
+        ${([['minimal', ru ? 'Минимум' : 'Minimal'], ['standard', ru ? 'Стандарт' : 'Standard'], ['strict', ru ? 'Строгий' : 'Strict']] as const).map(([hyg, lbl]) => `<button class="${btnClass({ activeToggle: biz.hygiene_budget_tier === hyg })}" data-hosp-hyg="${hyg}" type="button">${esc(lbl)}</button>`).join('')}
       </div>
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-hospitality-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+        <button class="${btnClass()}" data-close="dlg-hospitality-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
         <span></span>
       </div>
     </div>`;
@@ -157,46 +158,46 @@ export function openRelocateCountryModal(
     const cleanOdds = stripTUIBrackets(p.odds_text || '');
     const cleanBlocked = stripTUIBrackets(p.blocked || '');
     const statusOrBtn = p.already_held
-      ? `<span class="pill pos">${icon('check', 'ico-xs')} ${esc(ru ? 'Оформлена' : 'Held')}</span>`
+      ? `<span class="${pillClass({ tone: 'pos' })}">${icon('check', TW.icoXs)} ${esc(ru ? 'Оформлена' : 'Held')}</span>`
       : p.eligible && !p.is_closed
-        ? `<button class="cmd-btn cmd-primary" data-rel-visa-cmd="${esc(p.command_type || 'apply_visa')}" data-rel-visa-kind="${esc(p.kind || '')}" type="button">${esc(ru ? 'Подать на визу' : 'Apply')}</button>`
+        ? `<button class="${btnClass({ variant: 'primary' })}" data-rel-visa-cmd="${esc(p.command_type || 'apply_visa')}" data-rel-visa-kind="${esc(p.kind || '')}" type="button">${esc(ru ? 'Подать на визу' : 'Apply')}</button>`
         : lockedAction({ shortReason: ru ? 'Недоступно' : 'Locked', reason: cleanBlocked || (ru ? 'Не выполнены требования программы' : 'Requirements not met') });
     return `
       <tr>
-        <td class="bold">${esc(p.name || humanizeEnum(p.kind))}</td>
-        <td class="num">${esc(p.fee_text || '—')}</td>
-        <td class="num">${esc(cleanOdds || '—')}</td>
+        <td class="${TW.bold}">${esc(p.name || humanizeEnum(p.kind))}</td>
+        <td class="${TW.num}">${esc(p.fee_text || '—')}</td>
+        <td class="${TW.num}">${esc(cleanOdds || '—')}</td>
         <td>${statusOrBtn}</td>
       </tr>`;
   };
 
   body.innerHTML = `
-    <div class="section-header-row">
+    <div class="${TW.sectionHeaderRow}">
       <div>
         <strong>${esc(cName)}</strong>
-        <div class="muted small-note">${esc(ru ? 'Режим въезда' : 'Entry Status')}: ${esc(stripTUIBrackets(visaStatusStr) || (ru ? 'Требуется виза' : 'Visa Required'))}</div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Режим въезда' : 'Entry Status')}: ${esc(stripTUIBrackets(visaStatusStr) || (ru ? 'Требуется виза' : 'Visa Required'))}</div>
       </div>
-      ${activeVisas.length ? `<span class="pill pos">${esc(activeVisas.join(', '))}</span>` : ''}
+      ${activeVisas.length ? `<span class="${pillClass({ tone: 'pos' })}">${esc(activeVisas.join(', '))}</span>` : ''}
     </div>
-    <div id="relocate-modal-error" class="modal-inline-error hidden" role="alert"></div>
+    <div id="relocate-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
 
-    <div class="sub-card form-stack">
-      <div class="section-title">${esc(ru ? 'Города назначения' : 'Destination Cities')}</div>
-      ${mergedCities.length ? `<div class="relocate-city-grid">
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Города назначения' : 'Destination Cities')}</div>
+      ${mergedCities.length ? `<div class="${TW.relocateCityGrid}">
         ${mergedCities.slice(0, 8).map((ct) => `
-          <div class="sub-card relocate-city-card">
-            <div class="kv-row">
+          <div class="${cx(TW.subCard, TW.relocateCityCard)}">
+            <div class="${TW.kvRow}">
               <strong>${esc(ct.name)}</strong>
-              <span class="pill">${esc(ru ? `Переезд ~${ct.move_months} мес.` : `Move ~${ct.move_months}m`)}</span>
+              <span class="${pillClass()}">${esc(ru ? `Переезд ~${ct.move_months} мес.` : `Move ~${ct.move_months}m`)}</span>
             </div>
-            <div class="muted small-note">
+            <div class="${cx(TW.muted, TW.smallNote)}">
               ${ct.col_index ? `${esc(ru ? 'Индекс жизни' : 'CoL')}: ${Math.round(ct.col_index)}` : ''}
               ${ct.median_wage_text ? ` · ${esc(ru ? 'Медиан. зарплата' : 'Median Wage')}: ${esc(ct.median_wage_text)}` : ''}
               ${ct.move_cost_text ? ` · ${esc(ru ? 'Переезд' : 'Cost')}: ${esc(ct.move_cost_text)}` : ''}
             </div>
-            <div class="action-row">
+            <div class="${TW.actionRow}">
               ${ct.eligible_now
-                ? `<button class="cmd-btn cmd-primary" data-rel-city-id="${esc(String(ct.city_id || ''))}" data-rel-city-def="${esc(ct.def_id || '')}" type="button">${esc(ru ? 'Запланировать переезд' : 'Plan Relocation')}</button>`
+                ? `<button class="${btnClass({ variant: 'primary' })}" data-rel-city-id="${esc(String(ct.city_id || ''))}" data-rel-city-def="${esc(ct.def_id || '')}" type="button">${esc(ru ? 'Запланировать переезд' : 'Plan Relocation')}</button>`
                 : lockedAction({ shortReason: ru ? 'Нужна виза' : 'Visa needed', reason: ct.block_reason || (ru ? 'Сначала оформите визу ниже' : 'Apply for an eligible visa below first') })}
             </div>
           </div>`).join('')}
@@ -207,26 +208,26 @@ export function openRelocateCountryModal(
       })}
     </div>
 
-    <div class="sub-card form-stack">
-      <div class="section-title">${esc(ru ? 'Доступные и действующие визовые программы' : 'Eligible & Held Visa Pathways')}</div>
-      ${eligiblePathways.length ? `<div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Программа' : 'Program')}</th><th class="num">${esc(ru ? 'Сбор' : 'Fee')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Доступные и действующие визовые программы' : 'Eligible & Held Visa Pathways')}</div>
+      ${eligiblePathways.length ? `<div class="${TW.dataTableWrap}">
+        <table class="${TW.dataTable}">
+          <thead><tr><th>${esc(ru ? 'Программа' : 'Program')}</th><th class="${TW.num}">${esc(ru ? 'Сбор' : 'Fee')}</th><th class="${TW.num}">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${eligiblePathways.map(renderPathwayRow).join('')}</tbody>
         </table>
-      </div>` : `<div class="muted small-note">${esc(hasVisaAccess
+      </div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(hasVisaAccess
         ? (ru ? 'Дополнительная виза не требуется — можно планировать переезд напрямую.' : 'No additional visa needed — you can plan relocation directly.')
         : (ru ? 'Сейчас нет сразу доступных визовых программ. Раскройте список ниже, чтобы увидеть требования.' : 'No visa programs currently eligible. Expand the list below to inspect requirements.'))}</div>`}
       ${lockedPathways.length ? `
-      <details class="studio-adv-details">
-        <summary class="studio-adv-summary">${esc(ru ? `Недоступные программы (${lockedPathways.length})` : `Ineligible Programs (${lockedPathways.length})`)}</summary>
-        <div class="form-stack">
-          ${lockedPathways.map((p) => `<div class="kv-row"><span class="muted">${esc(p.name || humanizeEnum(p.kind))}</span><span class="small-note warn">${esc(stripTUIBrackets(p.blocked || '') || (ru ? 'Требования не выполнены' : 'Requirements not met'))}</span></div>`).join('')}
+      <details class="${TW.studioAdvDetails}">
+        <summary class="${TW.studioAdvSummary}">${esc(ru ? `Недоступные программы (${lockedPathways.length})` : `Ineligible Programs (${lockedPathways.length})`)}</summary>
+        <div class="${TW.formStack}">
+          ${lockedPathways.map((p) => `<div class="${TW.kvRow}"><span class="${TW.muted}">${esc(p.name || humanizeEnum(p.kind))}</span><span class="${cx(TW.smallNote, TW.warn)}">${esc(stripTUIBrackets(p.blocked || '') || (ru ? 'Требования не выполнены' : 'Requirements not met'))}</span></div>`).join('')}
         </div>
       </details>` : ''}
     </div>
-    ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}`;
-  if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+    ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}`;
+  if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
   const footScope: HTMLElement = foot || body;
 
   const relCloseBtn = footScope.querySelector('[data-close="dlg-relocate-country"]');
@@ -304,34 +305,34 @@ export function openCityCompareModal(
   const targetTax = rawTgtTax > 0 ? rawTgtTax : fallbackCountryTax;
 
   body.innerHTML = `
-    <div class="city-compare-grid">
-      <div class="sub-card form-stack">
-        <div class="kv-row"><strong>${esc(curCityName)}</strong><span class="pill">${esc(ru ? 'Текущий город' : 'Current')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="num bold">${esc(curRow ? formatMoney(curRow.gross_income as MoneyLike | null | undefined) : '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Расходы / мес.' : 'Cost of Living / mo')}</span><span class="num">${esc(curRow ? formatMoney(curRow.living_cost as MoneyLike | null | undefined) : '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="num pos bold">${esc(curRow ? formatMoney(curRow.net_surplus as MoneyLike | null | undefined) : '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num">${curTax > 0 ? `${curTax.toFixed(1)}%` : '—'}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(ru ? 'Текущая резиденция' : 'Current Residence')}</span></div>
+    <div class="${TW.cityCompareGrid}">
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.kvRow}"><strong>${esc(curCityName)}</strong><span class="${pillClass()}">${esc(ru ? 'Текущий город' : 'Current')}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="${cx(TW.num, TW.bold)}">${esc(curRow ? formatMoney(curRow.gross_income as MoneyLike | null | undefined) : '—')}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Расходы / мес.' : 'Cost of Living / mo')}</span><span class="${TW.num}">${esc(curRow ? formatMoney(curRow.living_cost as MoneyLike | null | undefined) : '—')}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="${cx(TW.num, TW.pos, TW.bold)}">${esc(curRow ? formatMoney(curRow.net_surplus as MoneyLike | null | undefined) : '—')}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${TW.num}">${curTax > 0 ? `${curTax.toFixed(1)}%` : '—'}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(ru ? 'Текущая резиденция' : 'Current Residence')}</span></div>
       </div>
-      <div class="sub-card form-stack selected-card">
-        <div class="kv-row"><strong>${esc((tgtRow && tgtRow.city_name) || (tgtCity && tgtCity.name) || targetName)}</strong><span class="pill pill-accent">${esc(targetName)}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="num bold">${esc(tgtRow ? formatMoney(tgtRow.gross_income as MoneyLike | null | undefined) : ((tgtCity && tgtCity.median_wage_text) || '—'))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Расходы / мес. · Индекс' : 'CoL / mo · Index')}</span><span class="num">${esc(tgtRow ? formatMoney(tgtRow.living_cost as MoneyLike | null | undefined) : (targetCol ? `${targetCol}` : '—'))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="num pos bold">${esc(tgtRow ? formatMoney(tgtRow.net_surplus as MoneyLike | null | undefined) : '—')}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num">${targetTax.toFixed(1)}%</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(stripTUIBrackets((tgtRow && tgtRow.visa_status) || c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></div>
-        <div class="kv-row"><span class="muted">${esc(ru ? 'Срок переезда' : 'Move Lead-Time')}</span><span class="num">${esc(ru ? `~${Number((tgtCity && tgtCity.move_months) || 2)} мес.` : `~${Number((tgtCity && tgtCity.move_months) || 2)}m`)}</span></div>
+      <div class="${cx(TW.subCard, TW.formStack, TW.selectedCard)}">
+        <div class="${TW.kvRow}"><strong>${esc((tgtRow && tgtRow.city_name) || (tgtCity && tgtCity.name) || targetName)}</strong><span class="${pillClass({ tone: 'accent' })}">${esc(targetName)}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Доход / мес.' : 'Est. Income / mo')}</span><span class="${cx(TW.num, TW.bold)}">${esc(tgtRow ? formatMoney(tgtRow.gross_income as MoneyLike | null | undefined) : ((tgtCity && tgtCity.median_wage_text) || '—'))}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Расходы / мес. · Индекс' : 'CoL / mo · Index')}</span><span class="${TW.num}">${esc(tgtRow ? formatMoney(tgtRow.living_cost as MoneyLike | null | undefined) : (targetCol ? `${targetCol}` : '—'))}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Остаток / мес.' : 'Monthly Surplus')}</span><span class="${cx(TW.num, TW.pos, TW.bold)}">${esc(tgtRow ? formatMoney(tgtRow.net_surplus as MoneyLike | null | undefined) : '—')}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${TW.num}">${targetTax.toFixed(1)}%</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Визовый статус' : 'Visa Status')}</span><span>${esc(stripTUIBrackets((tgtRow && tgtRow.visa_status) || c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></div>
+        <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Срок переезда' : 'Move Lead-Time')}</span><span class="${TW.num}">${esc(ru ? `~${Number((tgtCity && tgtCity.move_months) || 2)} мес.` : `~${Number((tgtCity && tgtCity.move_months) || 2)}m`)}</span></div>
       </div>
     </div>
     ${(() => {
       const cmpFootHTML = `
-      <button class="cmd-btn" data-close="dlg-city-compare" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
-      ${onOpenRelocate ? `<button id="btn-cmp-open-relocate" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Перейти к переезду и визам' : 'Open Relocation & Visas')}</button>` : ''}`;
+      <button class="${btnClass()}" data-close="dlg-city-compare" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
+      ${onOpenRelocate ? `<button id="btn-cmp-open-relocate" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Перейти к переезду и визам' : 'Open Relocation & Visas')}</button>` : ''}`;
       if (foot) {
         foot.innerHTML = cmpFootHTML;
         return '';
       }
-      return `<div class="modal-btn-row modal-btn-end divider-top">${cmpFootHTML}</div>`;
+      return `<div class="${cx(TW.modalBtnRow, TW.modalBtnEnd, TW.dividerTop)}">${cmpFootHTML}</div>`;
     })()}`;
   const footScope: HTMLElement = foot || body;
 
@@ -371,39 +372,39 @@ export function openTripModal(
   const isActiveTarget = Boolean(c.active || travelHit);
 
   body.innerHTML = `
-    <div class="form-stack">
-      <div id="trip-modal-error" class="modal-inline-error hidden" role="alert"></div>
-      <div class="sub-card">
-        <div class="kv-row">
+    <div class="${TW.formStack}">
+      <div id="trip-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <div class="${TW.subCard}">
+        <div class="${TW.kvRow}">
           <strong>${esc(cName)}</strong>
-          <span class="pill ${travelHit && travelHit.visa_required ? 'warn' : 'pos'}">${esc(isOwnCountry ? (ru ? 'Внутренняя поездка' : 'Domestic Trip') : (travelHit && travelHit.visa_required ? (ru ? 'Нужна турвиза' : 'Tourist Visa Fee') : (ru ? 'Туристическая поездка' : 'Abroad Trip')))}</span>
+          <span class="${pillClass({ tone: travelHit && travelHit.visa_required ? 'warn' : 'pos' })}">${esc(isOwnCountry ? (ru ? 'Внутренняя поездка' : 'Domestic Trip') : (travelHit && travelHit.visa_required ? (ru ? 'Нужна турвиза' : 'Tourist Visa Fee') : (ru ? 'Туристическая поездка' : 'Abroad Trip')))}</span>
         </div>
-        ${travelHit && travelHit.cost_text ? `<div class="muted small-note">${esc(ru ? 'Базовая оценка' : 'Base Estimate')}: ${esc(travelHit.cost_text)}</div>` : `<div class="muted small-note">${esc(ru ? 'Снижает стресс, восстанавливает здоровье и оставляет штамп в загранпаспорте.' : 'Relieves stress, restores wellbeing, and adds a passport travel memory.')}</div>`}
+        ${travelHit && travelHit.cost_text ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Базовая оценка' : 'Base Estimate')}: ${esc(travelHit.cost_text)}</div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Снижает стресс, восстанавливает здоровье и оставляет штамп в загранпаспорте.' : 'Relieves stress, restores wellbeing, and adds a passport travel memory.')}</div>`}
       </div>
-      <label class="field-label" for="trip-style-select"><span>${esc(ru ? 'Формат поездки' : 'Trip Style')}</span>
-        <select id="trip-style-select" class="select-input">
+      <label class="${TW.fieldLabel}" for="trip-style-select"><span>${esc(ru ? 'Формат поездки' : 'Trip Style')}</span>
+        <select id="trip-style-select" class="${TW.selectInput}">
           <option value="budget">${esc(ru ? 'Бюджетный отдых' : 'Budget Getaway')}</option>
           <option value="standard" selected>${esc(ru ? 'Стандартный отпуск' : 'Standard Vacation')}</option>
           <option value="luxury">${esc(ru ? 'Премиум / Люкс' : 'Luxury Retreat')}</option>
         </select>
       </label>
-      <label class="field-label" for="trip-companions-select"><span>${esc(ru ? 'С кем поехать' : 'Companions')}</span>
-        <select id="trip-companions-select" class="select-input">
+      <label class="${TW.fieldLabel}" for="trip-companions-select"><span>${esc(ru ? 'С кем поехать' : 'Companions')}</span>
+        <select id="trip-companions-select" class="${TW.selectInput}">
           <option value="solo" selected>${esc(ru ? 'В одиночку' : 'Solo')}</option>
           <option value="partner">${esc(ru ? 'С партнёром' : 'With Partner')}</option>
           <option value="family">${esc(ru ? 'С семьёй' : 'With Family')}</option>
         </select>
       </label>
-      <div id="trip-preview-box" class="preview-box muted small-note">${esc(ru ? 'Расчёт стоимости и эффекта поездки…' : 'Calculating trip cost & effects…')}</div>
-      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-submit-trip" class="cmd-btn cmd-primary" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>
+      <div id="trip-preview-box" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости и эффекта поездки…' : 'Calculating trip cost & effects…')}</div>
+      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+        <button class="${btnClass()}" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-submit-trip" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plane', TW.icoXs)} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>
       </div>`}
     </div>`;
   if (foot) {
     foot.innerHTML = `
-      <button class="cmd-btn" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="btn-submit-trip" class="cmd-btn cmd-primary" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>`;
+      <button class="${btnClass()}" data-close="dlg-trip" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="btn-submit-trip" class="${btnClass({ variant: 'primary' })}" type="button">${icon('plane', TW.icoXs)} ${esc(ru ? 'Отправиться в поездку' : 'Book Trip')}</button>`;
   }
   const footScope: HTMLElement = foot || body;
 
@@ -429,7 +430,7 @@ export function openTripModal(
       const res = await rpc<ActionPreviewLike>('sim.preview', { lang: state.lang, type: 'take_vacation', payload: buildTripPayload() });
       tripPrevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
     } catch {
-      tripPrevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+      tripPrevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
     }
   };
   if (styleSel) styleSel.addEventListener('change', () => void refreshTripPreview());
@@ -479,33 +480,33 @@ export function openLanguageCourseModal(
   const firstActionableLangIdx = candidates.findIndex((lang) => fluencyFor(lang.id) < 85);
 
   body.innerHTML = `
-    <div class="form-stack">
-      <div id="lang-course-error" class="modal-inline-error hidden" role="alert"></div>
-      <div class="muted small-note">${esc(ru
+    <div class="${TW.formStack}">
+      <div id="lang-course-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru
         ? 'Уровень B2 и выше открывает учёбу за рубежом, рабочие визы и карьерные надбавки. Выберите язык этой страны:'
         : 'Reaching B2+ unlocks study abroad, skilled work visas, and local salary premiums. Select a language spoken in this country:')}</div>
-      <div class="form-stack">
+      <div class="${TW.formStack}">
         ${candidates.map((lang, idx) => {
           const flu = fluencyFor(lang.id);
           const isFluent = flu >= 85;
           const cefr = flu >= 85 ? 'C2' : flu >= 70 ? 'C1' : flu >= 55 ? 'B2' : flu >= 35 ? 'B1' : flu >= 15 ? 'A2' : flu > 0 ? 'A1' : 'A0';
           return `
-            <div class="sub-card">
-              <div class="kv-row">
+            <div class="${TW.subCard}">
+              <div class="${TW.kvRow}">
                 <strong>${esc(lang.label)}</strong>
-                <span class="pill ${isFluent ? 'pos' : ''}">${esc(cefr)} · ${Math.round(flu)}%</span>
+                <span class="${pillClass({ tone: isFluent ? 'pos' : '' })}">${esc(cefr)} · ${Math.round(flu)}%</span>
               </div>
-              <div class="action-row">
+              <div class="${TW.actionRow}">
                 ${isFluent
                   ? lockedAction({ shortReason: ru ? 'Свободное владение (C2)' : 'Fluent / Native (C2)', reason: ru ? 'Вы уже свободно владеете этим языком' : 'You are already fluent in this language', iconId: 'i-check' })
-                  : `<button class="cmd-btn${idx === firstActionableLangIdx ? ' cmd-primary' : ''}" data-pick-lang-id="${esc(lang.id)}" type="button">${esc(ru ? 'Записаться на курс' : 'Start Language Course')}</button>`}
+                  : `<button class="${btnClass({ variant: idx === firstActionableLangIdx ? 'primary' : 'secondary' })}" data-pick-lang-id="${esc(lang.id)}" type="button">${esc(ru ? 'Записаться на курс' : 'Start Language Course')}</button>`}
               </div>
             </div>`;
         }).join('')}
       </div>
-      ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top"><button class="cmd-btn" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
+      ${foot ? '' : `<div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}"><button class="${btnClass()}" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button></div>`}
     </div>`;
-  if (foot) foot.innerHTML = `<button class="cmd-btn" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+  if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-lang-course" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
   const footScope: HTMLElement = foot || body;
 
   const errEl = body.querySelector<HTMLElement>('#lang-course-error');
@@ -538,25 +539,25 @@ export function openWillModal(
   if (titleEl) titleEl.textContent = ru ? 'Настройка завещания' : 'Configure Will & Estate';
 
   body.innerHTML = `
-    <div class="form-stack">
-      <div id="will-modal-error" class="modal-inline-error hidden" role="alert"></div>
-      <label class="field-label" for="est-will-preset"><span>${esc(ru ? 'Схема распределения наследства' : 'Estate Distribution Preset')}</span>
-        <select id="est-will-preset" class="select-input">
+    <div class="${TW.formStack}">
+      <div id="will-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+      <label class="${TW.fieldLabel}" for="est-will-preset"><span>${esc(ru ? 'Схема распределения наследства' : 'Estate Distribution Preset')}</span>
+        <select id="est-will-preset" class="${TW.selectInput}">
           <option value="equal_family" ${curWill === 'equal_family' ? 'selected' : ''}>${esc(ru ? 'Поровну семье' : 'Equal Family Split')}</option>
           <option value="primary_heir" ${curWill === 'primary_heir' ? 'selected' : ''}>${esc(ru ? 'Главному наследнику' : 'Primary Heir')}</option>
           <option value="charity_legacy" ${curWill === 'charity_legacy' ? 'selected' : ''}>${esc(ru ? 'Благотворительное наследие' : 'Charity Legacy')}</option>
           <option value="intestate" ${curWill === 'intestate' ? 'selected' : ''}>${esc(ru ? 'По закону (без завещания)' : 'Statutory / Intestate')}</option>
         </select>
       </label>
-      ${heirs.length ? `<label class="field-label" for="est-primary-heir"><span>${esc(ru ? 'Главный наследник (опционально)' : 'Primary Heir (optional)')}</span>
-        <select id="est-primary-heir" class="select-input">
+      ${heirs.length ? `<label class="${TW.fieldLabel}" for="est-primary-heir"><span>${esc(ru ? 'Главный наследник (опционально)' : 'Primary Heir (optional)')}</span>
+        <select id="est-primary-heir" class="${TW.selectInput}">
           <option value="0">${esc(ru ? 'Автоматически' : 'Automatic')}</option>
           ${heirs.map((h) => `<option value="${esc(String(h.entity_id || h.person_id || 0))}">${esc(h.name)} · ${esc(h.relation)}</option>`).join('')}
         </select>
       </label>` : ''}
-      <div class="modal-btn-row modal-footer-inline divider-top">
-        <button class="cmd-btn" data-close="dlg-will-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-        <button id="btn-save-will-modal" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
+      <div class="${cx(TW.modalBtnRow, TW.modalFooterInline, TW.dividerTop)}">
+        <button class="${btnClass()}" data-close="dlg-will-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-save-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
       </div>
     </div>`;
 

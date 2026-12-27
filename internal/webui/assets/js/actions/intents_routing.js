@@ -1,5 +1,6 @@
 import { $, markAllNotificationsRead, setTheme, state } from '../state.js';
 import { esc } from '../format.js';
+import { btnClass } from '../tw_classes.js';
 import { t } from '../i18n_ui.js';
 import { openCityCompareModal, openEducationEnrollModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal } from '../render_center.js';
 import { openFIRECalculatorModal } from '../render_money.js';
@@ -122,7 +123,7 @@ export async function openAuditLedgerModal() {
 	domainViews().ledger = data;
 	renderCapitalPanel(body, 'ledger', data, applyCommand);
 	if (foot) {
-		foot.innerHTML = `<button class="cmd-btn" data-close="dlg-audit-ledger" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+		foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-audit-ledger" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 		const closeBtn = foot.querySelector('[data-close="dlg-audit-ledger"]');
 		if (closeBtn) closeBtn.addEventListener('click', () => {
 			if (dlg.open) dlg.close();

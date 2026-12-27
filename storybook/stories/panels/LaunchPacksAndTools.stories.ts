@@ -11,6 +11,7 @@ import {
   renderLicensesModalText,
 } from '../../../internal/webui/src/render_tools.js';
 import { hydrateMockState, mountDOMStory, money, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, cx, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'Domain Panels/Launch Studio, Packs & Offline Tools',
@@ -78,7 +79,7 @@ export const LaunchStudioAndPackManager: StoryObj = {
         <div class="sb-grid-2">
           <div class="sb-demo-box sb-stack">
             <div class="sb-section-label">Launch Modal Regions, Cities & Studio Preview</div>
-            <div class="sub-nav" role="tablist" aria-label="Launch Modes">
+            <div class="${TW.subNav}" role="tablist" aria-label="Launch Modes">
               <button class="sub-btn active" data-launch-tab="random_birth" role="tab" aria-selected="true" type="button">Random Birth</button>
               <button class="sub-btn" data-launch-tab="custom_birth" role="tab" aria-selected="false" type="button">Custom Studio</button>
               <button class="sub-btn" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">Scenarios</button>
@@ -92,20 +93,20 @@ export const LaunchStudioAndPackManager: StoryObj = {
                 <div id="studio-portrait-preview"></div>
                 <div class="sb-stack" style="gap: 4px">
                   <strong id="studio-name-preview-en"></strong>
-                  <span id="studio-name-preview-ru" class="muted small-note"></span>
-                  <span id="studio-pool-badge" class="pill pill-subtle"></span>
+                  <span id="studio-name-preview-ru" class="${cx(TW.muted, TW.smallNote)}"></span>
+                  <span id="studio-pool-badge" class="${pillClass({ tone: 'subtle' })}"></span>
                 </div>
               </div>
               <div class="sb-row" style="margin-top: 8px">
-                <select id="studio-preset-select" class="text-input" aria-label="Studio Preset"></select>
-                <select id="launch-studio-mode" class="text-input" aria-label="Studio Mode"><option value="point_buy" selected>Point Buy</option><option value="sandbox">Sandbox</option></select>
-                <span id="studio-pointbuy-pill" class="pill pill-accent"></span>
+                <select id="studio-preset-select" class="${TW.textInput}" aria-label="Studio Preset"></select>
+                <select id="launch-studio-mode" class="${TW.textInput}" aria-label="Studio Mode"><option value="point_buy" selected>Point Buy</option><option value="sandbox">Sandbox</option></select>
+                <span id="studio-pointbuy-pill" class="${pillClass({ tone: 'accent' })}"></span>
               </div>
               <div class="sb-row" style="margin-top: 8px">
-                ${['int', 'phy', 'cha', 'wil', 'luk'].map((a) => `<label class="small-note">${a.toUpperCase()} <input id="launch-attr-${a}" type="range" min="4" max="20" value="12"><span id="val-attr-${a}" class="mono">12</span></label>`).join('')}
+                ${['int', 'phy', 'cha', 'wil', 'luk'].map((a) => `<label class="${TW.smallNote}">${a.toUpperCase()} <input id="launch-attr-${a}" type="range" min="4" max="20" value="12"><span id="val-attr-${a}" class="mono">12</span></label>`).join('')}
               </div>
-              <div id="launch-city-count" class="small-note muted"></div>
-              <table class="data-table"><tbody id="launch-cities-body"></tbody></table>
+              <div id="launch-city-count" class="${cx(TW.smallNote, TW.muted)}"></div>
+              <table class="${TW.dataTable}"><tbody id="launch-cities-body"></tbody></table>
               <datalist id="dl-studio-given"></datalist>
               <datalist id="dl-studio-surname"></datalist>
               <select id="launch-ethnicity" class="hidden"></select>
@@ -118,7 +119,7 @@ export const LaunchStudioAndPackManager: StoryObj = {
 
           <div class="sb-demo-box sb-stack">
             <div class="sb-section-label">Pack Manager Card (renderPackManagerCard)</div>
-            <div id="launch-packs-meta" class="small-note muted"></div>
+            <div id="launch-packs-meta" class="${cx(TW.smallNote, TW.muted)}"></div>
             <div id="launch-packs-list" class="sb-stack" style="gap: 6px"></div>
           </div>
         </div>
@@ -151,7 +152,7 @@ export const ReplayVerificationAndLicenses: StoryObj = {
         </div>
         <div class="sb-demo-box sb-stack">
           <div class="sb-section-label">${ru ? 'Лицензии и открытые данные (renderLicensesModalText)' : 'Third-Party & Open-Data Licenses'}</div>
-          <pre id="tools-licenses-out" class="small-note mono" style="white-space: pre-wrap; margin: 0"></pre>
+          <pre id="tools-licenses-out" class="${cx(TW.smallNote, 'mono')}" style="white-space: pre-wrap; margin: 0"></pre>
         </div>
       </div>`;
 

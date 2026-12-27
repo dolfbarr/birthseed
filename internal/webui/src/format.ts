@@ -1,5 +1,6 @@
 /* Pure DOM-free formatting, currency glyph fallback, RPC error formatting, dedup & input-guard utilities */
 
+import { TW, cx } from './tw_classes.js';
 import type {
   ChronicleEntryWireDTO,
   MoneyLike,
@@ -591,39 +592,41 @@ export function shouldIgnoreGlobalShortcut(
 // Content-shaped animated Skeleton Loaders (reduced-motion safe via CSS)
 export function renderSkeleton(variant = 'kpi-table', lang = 'en'): string {
   const lbl = lang === 'ru' ? 'Загрузка' : 'Loading';
+  const line = (wCls: string, twW: string, lg = false): string =>
+    `<div class="${cx(lg ? TW.skeletonLineLg : TW.skeletonLine, wCls, twW)}"></div>`;
   if (variant === 'profile') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
-        <div class="card-grid-2">
-          <div class="skeleton-card"><div class="skeleton-line sk-w-45 sk-h-lg"></div><div class="skeleton-line sk-w-80"></div><div class="skeleton-line sk-w-65"></div><div class="skeleton-line sk-w-90"></div></div>
-          <div class="skeleton-card"><div class="skeleton-line sk-w-45 sk-h-lg"></div><div class="skeleton-line sk-w-90"></div><div class="skeleton-line sk-w-75"></div><div class="skeleton-line sk-w-85"></div></div>
+      <div class="${TW.skeletonStack}" aria-busy="true" aria-label="${lbl}">
+        <div class="${TW.cardGrid2}">
+          <div class="${TW.skeletonCard}">${line('sk-w-45', 'w-9/20', true)}${line('sk-w-80', 'w-4/5')}${line('sk-w-65', 'w-13/20')}${line('sk-w-90', 'w-9/10')}</div>
+          <div class="${TW.skeletonCard}">${line('sk-w-45', 'w-9/20', true)}${line('sk-w-90', 'w-9/10')}${line('sk-w-75', 'w-3/4')}${line('sk-w-85', 'w-17/20')}</div>
         </div>
       </div>`;
   }
   if (variant === 'map') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
-        <div class="skeleton-card skeleton-map-box"></div>
-        <div class="skeleton-kpi-grid"><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div></div>
+      <div class="${TW.skeletonStack}" aria-busy="true" aria-label="${lbl}">
+        <div class="${cx(TW.skeletonCard, TW.skeletonMapBox)}"></div>
+        <div class="${TW.skeletonKpiGrid}"><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div></div>
       </div>`;
   }
   if (variant === 'cards') {
     return `
-      <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
-        <div class="card-grid-2">
-          <div class="skeleton-card"><div class="skeleton-line sk-w-60 sk-h-lg"></div><div class="skeleton-line sk-w-90"></div><div class="skeleton-line sk-w-70"></div></div>
-          <div class="skeleton-card"><div class="skeleton-line sk-w-50 sk-h-lg"></div><div class="skeleton-line sk-w-85"></div><div class="skeleton-line sk-w-65"></div></div>
+      <div class="${TW.skeletonStack}" aria-busy="true" aria-label="${lbl}">
+        <div class="${TW.cardGrid2}">
+          <div class="${TW.skeletonCard}">${line('sk-w-60', 'w-3/5', true)}${line('sk-w-90', 'w-9/10')}${line('sk-w-70', 'w-7/10')}</div>
+          <div class="${TW.skeletonCard}">${line('sk-w-50', 'w-1/2', true)}${line('sk-w-85', 'w-17/20')}${line('sk-w-65', 'w-13/20')}</div>
         </div>
       </div>`;
   }
   return `
-    <div class="skeleton-stack" aria-busy="true" aria-label="${lbl}">
-      <div class="skeleton-kpi-grid"><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div><div class="skeleton-kpi"></div></div>
-      <div class="skeleton-card">
-        <div class="skeleton-line sk-w-35 sk-h-lg"></div>
-        <div class="skeleton-line sk-w-100"></div>
-        <div class="skeleton-line sk-w-95"></div>
-        <div class="skeleton-line sk-w-85"></div>
+    <div class="${TW.skeletonStack}" aria-busy="true" aria-label="${lbl}">
+      <div class="${TW.skeletonKpiGrid}"><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div><div class="${TW.skeletonKpi}"></div></div>
+      <div class="${TW.skeletonCard}">
+        ${line('sk-w-35', 'w-7/20', true)}
+        ${line('sk-w-100', 'w-full')}
+        ${line('sk-w-95', 'w-19/20')}
+        ${line('sk-w-85', 'w-17/20')}
       </div>
     </div>`;
 }

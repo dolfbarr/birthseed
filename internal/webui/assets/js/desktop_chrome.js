@@ -1,4 +1,5 @@
 import { setTheme, showToast, state } from './state.js';
+import { TW, cx } from './tw_classes.js';
 // internal/webui/src/desktop_chrome.ts
 var boundDesktopApi = null;
 function syncMaximizedButton(maximized) {
@@ -11,7 +12,7 @@ function syncMaximizedButton(maximized) {
 	const iconId = isMax ? 'i-win-restore' : 'i-win-max';
 	const useEl = btn.querySelector && btn.querySelector('use');
 	if (useEl) useEl.setAttribute('href', `icons.svg#${iconId}`);
-	else btn.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
+	else btn.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
 	updateDesktopChromeLang(state.lang);
 }
 function handleSidecarStatus(status) {
@@ -56,8 +57,8 @@ export function mountDesktopChrome() {
 			const folderBtn = document.createElement('button');
 			folderBtn.id = 'desktop-folder-btn';
 			folderBtn.type = 'button';
-			folderBtn.className = 'desktop-win-btn';
-			folderBtn.innerHTML = '<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>';
+			folderBtn.className = cx(TW.desktopWinBtn, 'hidden');
+			folderBtn.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>`;
 			folderBtn.addEventListener('click', () => {
 				openSaveFolder();
 			});
@@ -68,8 +69,8 @@ export function mountDesktopChrome() {
 				const b = document.createElement('button');
 				b.id = id;
 				b.type = 'button';
-				b.className = `desktop-win-btn ${cls}`.trim();
-				b.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
+				b.className = cx(TW.desktopWinBtn, cls);
+				b.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
 				b.addEventListener('click', fn);
 				return b;
 			};
@@ -81,7 +82,7 @@ export function mountDesktopChrome() {
 			}));
 			host.appendChild(mkBtn('desktop-win-close', 'x', () => {
 				if (api.windowClose) api.windowClose();
-			}, 'desktop-win-close'));
+			}, TW.desktopWinClose));
 		}
 		updateDesktopChromeLang(state.lang);
 	}

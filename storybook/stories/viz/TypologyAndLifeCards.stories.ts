@@ -10,6 +10,7 @@ import {
   buildPrintableLifeAlbumHTML,
 } from '../../../internal/webui/src/render_viz.js';
 import { hydrateMockState, money, storyLocale, storyTheme } from '../_fixtures/mock_data.js';
+import { pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface TypologyArgs {
   horizon: number;
@@ -64,9 +65,9 @@ export const TypologyEmblemAndMyGrain: StoryObj<TypologyArgs> = {
       <div class="sb-grid-2">
         <div class="sb-demo-box sb-stack">
           <div class="sb-row">
-            <span class="pill pill-accent mono">${code}</span>
-            <span class="pill mono">Dark: ${pal.dark_primary}</span>
-            <span class="pill mono">Light: ${pal.light_primary}</span>
+            <span class="${pillClass({ tone: 'accent', extra: 'mono' })}">${code}</span>
+            <span class="${pillClass({ extra: 'mono' })}">Dark: ${pal.dark_primary}</span>
+            <span class="${pillClass({ extra: 'mono' })}">Light: ${pal.light_primary}</span>
           </div>
           <div style="max-width: 240px">${buildTypologyEmblemSVG(axes, aspired, dark)}</div>
         </div>

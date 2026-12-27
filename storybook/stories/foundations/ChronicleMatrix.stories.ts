@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
+import { TW, cx, chronRowClass, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'Foundations/Chronicle Matrix',
@@ -80,9 +81,9 @@ export const TwelveCellMatrix: StoryObj = {
             <div class="sb-stack" style="gap: 6px">
               ${IMPORTANCES.map(
                 (imp) => `
-                <div class="chron-row chron-sent-${sent} chron-imp-${imp}">
-                  <span class="chron-date mono">2048-09</span>
-                  <span class="pill pill-subtle">${imp}</span>
+                <div class="${chronRowClass(sent, imp)}">
+                  <span class="${cx(TW.chronDate, 'mono')}">2048-09</span>
+                  <span class="${pillClass({ tone: 'subtle' })}">${imp}</span>
                   <span class="chron-text">${SAMPLE_COPY[lang][sent][imp]}</span>
                 </div>`,
               ).join('')}

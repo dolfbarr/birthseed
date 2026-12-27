@@ -1,0 +1,20 @@
+id: ts-no-tailwind-arbitrary-values
+snapshots:
+  "const cls = 'bg-[#ff00aa] p-4';":
+    labels:
+    - source: bg-[#ff00aa] p-4
+      style: primary
+      start: 13
+      end: 29
+  "const cls = 'p-[13px] text-[15px]';":
+    labels:
+    - source: p-[13px] text-[15px]
+      style: primary
+      start: 13
+      end: 33
+  "const html = `<div class=\"w-[272px] grid-cols-[1fr_2fr]\"></div>`;":
+    labels:
+    - source: <div class="w-[272px] grid-cols-[1fr_2fr]"></div>
+      style: primary
+      start: 14
+      end: 63

@@ -1,6 +1,7 @@
 /* Thin Electron Desktop Chrome Bridge — integrates into single unified 48px .topbar (UP-03/UP-10, QA-58) */
 
 import { state, setTheme, showToast } from './state.js';
+import { TW, cx } from './tw_classes.js';
 import type { BirthseedDesktopBridge, SidecarStatusEvent } from './types/globals.d.ts';
 
 let boundDesktopApi: BirthseedDesktopBridge | null = null;
@@ -17,7 +18,7 @@ function syncMaximizedButton(maximized: unknown): void {
   if (useEl) {
     useEl.setAttribute('href', `icons.svg#${iconId}`);
   } else {
-    btn.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
+    btn.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
   }
   updateDesktopChromeLang(state.lang);
 }
@@ -92,8 +93,8 @@ export function mountDesktopChrome(): void {
       const folderBtn = document.createElement('button');
       folderBtn.id = 'desktop-folder-btn';
       folderBtn.type = 'button';
-      folderBtn.className = 'desktop-win-btn';
-      folderBtn.innerHTML = '<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>';
+      folderBtn.className = cx(TW.desktopWinBtn, 'hidden');
+      folderBtn.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg>`;
       folderBtn.addEventListener('click', () => { void openSaveFolder(); });
       host.appendChild(folderBtn);
     }
@@ -103,14 +104,14 @@ export function mountDesktopChrome(): void {
         const b = document.createElement('button');
         b.id = id;
         b.type = 'button';
-        b.className = `desktop-win-btn ${cls}`.trim();
-        b.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
+        b.className = cx(TW.desktopWinBtn, cls);
+        b.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#i-${iconId}"></use></svg>`;
         b.addEventListener('click', fn);
         return b;
       };
       host.appendChild(mkBtn('desktop-win-min', 'win-min', () => { if (api.windowMinimize) void api.windowMinimize(); }));
       host.appendChild(mkBtn('desktop-win-max', 'win-max', () => { if (api.windowToggleMaximize) void api.windowToggleMaximize(); }));
-      host.appendChild(mkBtn('desktop-win-close', 'x', () => { if (api.windowClose) void api.windowClose(); }, 'desktop-win-close'));
+      host.appendChild(mkBtn('desktop-win-close', 'x', () => { if (api.windowClose) void api.windowClose(); }, TW.desktopWinClose));
     }
     updateDesktopChromeLang(state.lang);
   }

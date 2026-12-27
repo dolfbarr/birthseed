@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { openAmountPickerModal, confirmDialog } from '../../../internal/webui/src/ui_kit.js';
+import { openAmountPickerModal, confirmDialog, TW, cx, btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'UI Kit/Amount Picker & Confirm Dialog',
@@ -24,17 +24,17 @@ export const InteractiveModals: StoryObj = {
     root.className = 'sb-stack';
     root.innerHTML = `
       <div class="sb-row">
-        <button id="sb-open-amount" class="cmd-btn cmd-primary" type="button">
+        <button id="sb-open-amount" class="${btnClass({ variant: 'primary' })}" type="button">
           ${ru ? 'Открыть выбор суммы (EUR)' : 'Open Amount Picker (EUR)'}
         </button>
-        <button id="sb-open-confirm-danger" class="cmd-btn cmd-danger" type="button">
+        <button id="sb-open-confirm-danger" class="${btnClass({ variant: 'danger' })}" type="button">
           ${ru ? 'Подтвердить удаление (Danger)' : 'Open Danger Confirmation'}
         </button>
-        <button id="sb-open-confirm-safe" class="cmd-btn" type="button">
+        <button id="sb-open-confirm-safe" class="${btnClass()}" type="button">
           ${ru ? 'Подтвердить действие (Primary)' : 'Open Standard Confirmation'}
         </button>
       </div>
-      <div id="sb-modal-result" class="muted small-note">
+      <div id="sb-modal-result" class="${cx(TW.muted, TW.smallNote)}">
         ${ru ? 'Выберите диалог выше для проверки взаимодействия.' : 'Launch either dialog above to verify live behavior.'}
       </div>`;
 

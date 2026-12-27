@@ -6,6 +6,7 @@
     "internal/webui/src/desktop_chrome.ts",
     "internal/webui/src/render_center.ts",
     "internal/webui/src/render_profile.ts",
+    "internal/webui/src/tw_classes.ts",
     "internal/webui/src/actions.ts",
     "internal/webui/vite.config.ts",
     "internal/webui/build_webui.mjs",

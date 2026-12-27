@@ -9,6 +9,7 @@ import { openFIRECalculatorModal } from '../render_money.js';
 import { emptyState, gatedActionButton, infoPopover, openAmountPickerModal, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { buildAvailabilityMap, buildProgressRingSVG, resolveCountryName } from './center_shared.js';
 import { openWillModal } from './world_modals.js';
+import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/people_group.ts
 export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers = {}) {
 	const el = $('people-content');
@@ -62,23 +63,23 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			const splitParts = curWill === 'charity_legacy' ? [{
 				lbl: ru ? 'Благотворительность' : 'Charity',
 				pct: 80,
-				cls: 'seg-chart-1'
+				cls: 'seg-chart-1 bg-chart-1'
 			}, {
 				lbl: ru ? 'Наследники' : 'Family',
 				pct: 20,
-				cls: 'seg-chart-2'
+				cls: 'seg-chart-2 bg-chart-2'
 			}] : curWill === 'primary_heir' ? [{
 				lbl: String(m.primary_heir_name || (ru ? 'Главный наследник' : 'Primary Heir')),
 				pct: 85,
-				cls: 'seg-chart-1'
+				cls: 'seg-chart-1 bg-chart-1'
 			}, {
 				lbl: ru ? 'Прочие' : 'Statutory',
 				pct: 15,
-				cls: 'seg-chart-3'
+				cls: 'seg-chart-3 bg-chart-3'
 			}] : [{
 				lbl: ru ? 'Семья поровну' : 'Equal Family Split',
 				pct: 100,
-				cls: 'seg-chart-1'
+				cls: 'seg-chart-1 bg-chart-1'
 			}];
 			const availMap = buildAvailabilityMap();
 			const childHeirs = heirs.filter((h) => h && (h.is_child === true || String(h.relation_kind || '').toLowerCase() === 'child'));
@@ -126,32 +127,32 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				attrs: `data-est-cmd="create_foundation" data-foundation-min="${esc(String(foundationMinMinor))}"`
 			});
 			el.innerHTML = `
-        <div class="kpi-strip kpi-strip-4">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="kpi-val-text accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="kpi-val warn">${Number(m.probate_pct || 0)}%</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
+        <div class="${TW.kpiStrip4}">
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val-text">${esc(m.heirship_label || '—')}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="${cx(TW.kpiValText, TW.accent)}">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="${cx(TW.kpiVal, TW.warn)}">${Number(m.probate_pct || 0)}%</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="${cx(TW.kpiVal, TW.neg)}">${esc(formatMoney(m.est_estate_tax))}</div></div>
         </div>
         <div class="card">
-          <div class="section-header-row">
-            <strong class="card-title">${esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage')}</strong>
-            <span class="pill">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${esc(ru ? 'Распределение наследства и завещание' : 'Heir Split, Will & Term Life Coverage')}</strong>
+            <span class="${pillClass()}">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span>
           </div>
-          <div class="heir-split-bar" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
-            ${splitParts.map((sp) => `<div class="heir-split-seg ${sp.cls}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
+          <div class="${TW.heirSplitBar}" role="img" aria-label="${esc(ru ? 'Доли наследства' : 'Inheritance distribution')}">
+            ${splitParts.map((sp) => `<div class="${cx(TW.heirSplitSeg, sp.cls)}" style="width:${sp.pct}%"><span>${esc(sp.lbl)} ${sp.pct}%</span></div>`).join('')}
           </div>
-          <div class="kv-row"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? 'pos bold' : 'muted'}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
-          ${age >= 18 ? `<div class="action-row divider-top">
-            <button id="btn-open-will-modal" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Изменить завещание' : 'Edit Will & Distribution')}</button>
-            ${m.can_enroll_term_life ? `<button class="cmd-btn" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
-            ${m.term_life_active ? `<button class="cmd-btn" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
+          <div class="${TW.kvRow}"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? cx(TW.pos, TW.bold) : TW.muted}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
+          ${age >= 18 ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">
+            <button id="btn-open-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Изменить завещание' : 'Edit Will & Distribution')}</button>
+            ${m.can_enroll_term_life ? `<button class="${btnClass()}" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
+            ${m.term_life_active ? `<button class="${btnClass()}" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
           </div>
-          <div class="action-row divider-top" id="estate-philanthropy-trusts">
+          <div class="${cx(TW.actionRow, TW.dividerTop)}" id="estate-philanthropy-trusts">
             ${childTrustBtn}
             ${donateBtn}
             ${foundationBtn}
-          </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
-          ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)}<span class="meta-inline">${esc(h.relation)}</span></span><span class="muted">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
+          </div>` : `<div class="${cx(TW.muted, TW.smallNote, TW.dividerTop)}">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
+          ${heirs.length ? `<div class="${TW.dividerTop}"><div class="${TW.kpiLbl}">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="${TW.kvRow}"><span>${esc(h.name)}<span class="${TW.metaInline}">${esc(h.relation)}</span></span><span class="${TW.muted}">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
         </div>`;
 			const openWillBtn = el.querySelector('#btn-open-will-modal');
 			if (openWillBtn) openWillBtn.addEventListener('click', () => openWillModal(est, onApply));
@@ -181,12 +182,12 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 								1e5
 							],
 							extraFieldsHtml: `
-                <div class="card-grid-2">
-                  <label class="field-label" for="trust-child-sel"><span>${esc(ru ? 'Ребёнок' : 'Beneficiary')}</span>
-                    <select id="trust-child-sel" class="select-input">${childOpts}</select>
+                <div class="${TW.cardGrid2}">
+                  <label class="${TW.fieldLabel}" for="trust-child-sel"><span>${esc(ru ? 'Ребёнок' : 'Beneficiary')}</span>
+                    <select id="trust-child-sel" class="${TW.selectInput}">${childOpts}</select>
                   </label>
-                  <label class="field-label" for="trust-unlock-age"><span>${esc(ru ? 'Возраст разблокировки' : 'Unlock Age')}</span>
-                    <select id="trust-unlock-age" class="select-input">
+                  <label class="${TW.fieldLabel}" for="trust-unlock-age"><span>${esc(ru ? 'Возраст разблокировки' : 'Unlock Age')}</span>
+                    <select id="trust-unlock-age" class="${TW.selectInput}">
                       <option value="18">18</option>
                       <option value="21" selected>21</option>
                       <option value="25">25</option>
@@ -234,8 +235,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 								1e5
 							],
 							extraFieldsHtml: `
-                <label class="field-label" for="charity-cause-sel"><span>${esc(ru ? 'Направление' : 'Cause')}</span>
-                  <select id="charity-cause-sel" class="select-input">
+                <label class="${TW.fieldLabel}" for="charity-cause-sel"><span>${esc(ru ? 'Направление' : 'Cause')}</span>
+                  <select id="charity-cause-sel" class="${TW.selectInput}">
                     <option value="education">${esc(ru ? 'Образование' : 'Education')}</option>
                     <option value="healthcare">${esc(ru ? 'Здравоохранение' : 'Healthcare')}</option>
                     <option value="climate">${esc(ru ? 'Климат и экология' : 'Climate & Environment')}</option>
@@ -280,8 +281,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 								minMajor * 4
 							],
 							extraFieldsHtml: `
-                <label class="field-label" for="foundation-focus-sel"><span>${esc(ru ? 'Миссия фонда' : 'Foundation Focus')}</span>
-                  <select id="foundation-focus-sel" class="select-input">
+                <label class="${TW.fieldLabel}" for="foundation-focus-sel"><span>${esc(ru ? 'Миссия фонда' : 'Foundation Focus')}</span>
+                  <select id="foundation-focus-sel" class="${TW.selectInput}">
                     <option value="education">${esc(ru ? 'Образование и наука' : 'Education & Science')}</option>
                     <option value="healthcare">${esc(ru ? 'Медицина' : 'Healthcare')}</option>
                     <option value="arts">${esc(ru ? 'Культура и искусство' : 'Arts & Culture')}</option>
@@ -334,11 +335,11 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				return true;
 			});
 			const rows = hofRows.map((r) => `
-        <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(resolveCountryName(r.birth_country_iso3))}→${esc(resolveCountryName(r.final_country_iso3))}</td><td class="num">${esc(formatAge(r.age_years, state.lang))}</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${Number(r.children_count || 0)}</td><td class="num">${Number(r.countries_lived || 0)}</td></tr>`).join('');
+        <tr><td class="${TW.bold}">${esc(r.full_name || r.full_name_en)}</td><td>${esc(resolveCountryName(r.birth_country_iso3))}→${esc(resolveCountryName(r.final_country_iso3))}</td><td class="${TW.num}">${esc(formatAge(r.age_years, state.lang))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(r.peak_net_worth))}</td><td class="${TW.num}">${Number(r.children_count || 0)}</td><td class="${TW.num}">${Number(r.countries_lived || 0)}</td></tr>`).join('');
 			const trophyHTML = twItems.length ? `
         <div class="card">
-          <div class="section-header-row">
-            <strong class="card-title">${icon('trophy', 'ico-xs')} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}</strong>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${icon('trophy', TW.icoXs)} ${esc(ru ? 'Зал достижений всех жизней' : 'Hall of Achievements & Trophy Wall')}</strong>
             ${segmentedControl([
 				{
 					key: 'all',
@@ -354,17 +355,17 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				}
 			], achFilter, 'data-ach-filter')}
           </div>
-          <div class="trophy-grid">${filteredTrophies.map((tr) => {
+          <div class="${TW.trophyGrid}">${filteredTrophies.map((tr) => {
 				const curN = Number(tr.current || 0);
 				const tgtN = Number(tr.target || 0);
 				const computedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
 				const pct = tr.unlocked ? 100 : Number(tr.progress_pct) > 0 ? Number(tr.progress_pct) : computedPct;
-				return `<div class="trophy-card ach-ring-card ${tr.unlocked ? 'unlocked' : ''}">
+				return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(tr.unlocked) && 'unlocked')}">
               ${buildProgressRingSVG(pct, tr.unlocked)}
-              <div class="ach-ring-copy">
-                <div class="bold">${esc(tr.title)}</div>
-                <div class="muted small-note">${esc(tr.description)}</div>
-                <div class="ach-ring-foot"><span class="small-note accent">${esc(tr.progress || '')}</span></div>
+              <div class="${TW.achRingCopy}">
+                <div class="${TW.bold}">${esc(tr.title)}</div>
+                <div class="${cx(TW.muted, TW.smallNote)}">${esc(tr.description)}</div>
+                <div class="${TW.achRingFoot}"><span class="${cx(TW.smallNote, TW.accent)}">${esc(tr.progress || '')}</span></div>
               </div>
             </div>`;
 			}).join('')}</div>
@@ -374,29 +375,29 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			const cmp = cmpView && cmpView.meta && cmpView.meta.found ? cmpView.meta : null;
 			const cmpHTML = hofRows.length >= 2 ? `
         <div class="card">
-          <div class="section-title">${esc(ru ? 'Сравнить две жизни' : 'Compare Two Lives')}</div>
-          <div class="form-row">
-            <select id="hof-cmp-a" class="text-input" data-filter-control="true">${opts}</select>
-            <select id="hof-cmp-b" class="text-input" data-filter-control="true">${opts}</select>
-            <button id="btn-hof-compare" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сравнить' : 'Compare')}</button>
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Сравнить две жизни' : 'Compare Two Lives')}</div>
+          <div class="${TW.formRow}">
+            <select id="hof-cmp-a" class="${TW.textInput}" data-filter-control="true">${opts}</select>
+            <select id="hof-cmp-b" class="${TW.textInput}" data-filter-control="true">${opts}</select>
+            <button id="btn-hof-compare" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сравнить' : 'Compare')}</button>
           </div>
-          ${cmp ? `<div class="kv-row"><span>${esc(ru ? 'Разница возраста' : 'Age Δ')}</span><span class="num bold">${Number(cmp.age_delta || 0) >= 0 ? '+' : ''}${Number(cmp.age_delta || 0)}${ru ? ' лет' : 'y'}</span></div><div class="kv-row"><span>${esc(ru ? 'Пик капитала Δ' : 'Peak NW Δ')}</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>${esc(ru ? 'Дети Δ' : 'Children Δ')}</span><span class="num">${Number(cmp.children_delta || 0) >= 0 ? '+' : ''}${Number(cmp.children_delta || 0)}</span></div>` : ''}
+          ${cmp ? `<div class="${TW.kvRow}"><span>${esc(ru ? 'Разница возраста' : 'Age Δ')}</span><span class="${cx(TW.num, TW.bold)}">${Number(cmp.age_delta || 0) >= 0 ? '+' : ''}${Number(cmp.age_delta || 0)}${ru ? ' лет' : 'y'}</span></div><div class="${TW.kvRow}"><span>${esc(ru ? 'Пик капитала Δ' : 'Peak NW Δ')}</span><span class="${cx(TW.num, TW.bold)}">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="${TW.kvRow}"><span>${esc(ru ? 'Дети Δ' : 'Children Δ')}</span><span class="${TW.num}">${Number(cmp.children_delta || 0) >= 0 ? '+' : ''}${Number(cmp.children_delta || 0)}</span></div>` : ''}
         </div>` : '';
 			const grain = views.my_grain || null;
 			const grainHTML = grain && Number(grain.total_lives || 0) > 0 ? `
         <div class="card" id="my-grain-card">
-          <div class="section-header-row">
-            <strong class="card-title">${esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature')}</strong>
-            <span class="pill pill-accent">${esc(grain.consistency_band || '')} · ${esc(ru ? 'Разброс' : 'Spread')} ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature')}</strong>
+            <span class="${pillClass({ tone: 'accent' })}">${esc(grain.consistency_band || '')} · ${esc(ru ? 'Разброс' : 'Spread')} ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>
           </div>
-          <div class="typology-layout">
-            <div class="emblem-box">
+          <div class="${TW.typologyLayout}">
+            <div class="${TW.emblemBox}">
               ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
-              <div class="small-note bold typo-code-badge u-center" title="${esc(explainTypologyCode(String(grain.centroid_archetype || ''), state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+              <div class="${cx(TW.smallNote, TW.bold, TW.typoCodeBadge, TW.uCenter)}" title="${esc(explainTypologyCode(String(grain.centroid_archetype || ''), state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
             </div>
-            <div class="typology-axes-col">
-              <div class="small-note">${esc(grain.centroid_desc || '')}</div>
-              <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
+            <div class="${TW.typologyAxesCol}">
+              <div class="${TW.smallNote}">${esc(grain.centroid_desc || '')}</div>
+              <div class="${TW.kvRow}"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="${pillClass({ tone: 'pos' })}">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
               ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
             </div>
           </div>
@@ -413,23 +414,23 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				darkMode,
 				lang: state.lang
 			})}
-          <div class="action-row divider-top">
-            <button id="btn-village-prev" class="cmd-btn" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${icon('chevron-left', 'ico-xs')} ${esc(ru ? 'Пред. квартал' : 'Prev District')}</button>
-            <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', 'ico-xs')}</button>
+          <div class="${cx(TW.actionRow, TW.dividerTop)}">
+            <button id="btn-village-prev" class="${btnClass()}" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${icon('chevron-left', TW.icoXs)} ${esc(ru ? 'Пред. квартал' : 'Prev District')}</button>
+            <button id="btn-village-next" class="${btnClass()}" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', TW.icoXs)}</button>
           </div>
-          <div id="village-plot-inspector" class="sub-card divider-top hidden"></div>
+          <div id="village-plot-inspector" class="${cx(TW.subCard, TW.dividerTop, 'hidden')}"></div>
         </div>` : '';
 			el.innerHTML = `
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="kpi-val">${Number(hofMeta.total_lives || hofRows.length)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Средний возраст' : 'Avg Age')}</div><div class="kpi-val">${esc(formatAge(hofMeta.average_age || 0, state.lang))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="kpi-val accent">${Number(hofMeta.max_dynasty_gen || 1)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="kpi-val">${Number(hofMeta.unique_birth_countries || 0)}</div></div>
+        <div class="${TW.kpiStrip}">
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="${TW.kpiVal}">${Number(hofMeta.total_lives || hofRows.length)}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Средний возраст' : 'Avg Age')}</div><div class="${TW.kpiVal}">${esc(formatAge(hofMeta.average_age || 0, state.lang))}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${Number(hofMeta.max_dynasty_gen || 1)}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="${TW.kpiVal}">${Number(hofMeta.unique_birth_countries || 0)}</div></div>
         </div>
         ${trophyHTML}
         ${grainHTML}
         ${villageHTML}
-        ${rows ? `<div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="num">${esc(ru ? 'Возраст' : 'Age')}</th><th class="num">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="num">${esc(ru ? 'Дети' : 'Kids')}</th><th class="num">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
+        ${rows ? `<div class="${cx(TW.dataTableWrap, TW.dividerTop)}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="${TW.num}">${esc(ru ? 'Возраст' : 'Age')}</th><th class="${TW.num}">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="${TW.num}">${esc(ru ? 'Дети' : 'Kids')}</th><th class="${TW.num}">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
 				iconId: 'i-trophy',
 				title: ru ? 'Зал славы пока пуст' : 'Hall of Fame Empty',
 				description: ru ? 'Завершённые жизни вашей династии появятся здесь.' : 'Completed lives in your dynasty will be archived here.'
@@ -453,12 +454,15 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 					];
 					const hl = Array.isArray(p.highlights) ? p.highlights : [];
 					vInsp.innerHTML = `
-            <div class="typology-layout">
-              <div class="emblem-box u-mw-96">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
-              <div class="typology-axes-col">
-                <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent typo-code-badge" title="${esc(explainTypologyCode(String(p.archetype_code || p.archetype_id || ''), state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
-                <div class="muted small-note">${esc(resolveCountryName(p.birth_country_iso3))} → ${esc(resolveCountryName(p.final_country_iso3))} · ${esc(p.birth_year || '')}–${esc(p.end_year || '')} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>
-                ${hl.length ? `<div class="small-note divider-top">${hl.slice(0, 3).map((s) => `<div>• ${esc(s)}</div>`).join('')}</div>` : ''}
+            <div class="${TW.typologyLayout}">
+              <div class="${cx(TW.emblemBox, TW.uMw96)}">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
+              <div class="${TW.typologyAxesCol}">
+                <div class="${TW.kvRow}"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="${pillClass({
+						tone: 'accent',
+						extra: TW.typoCodeBadge
+					})}" title="${esc(explainTypologyCode(String(p.archetype_code || p.archetype_id || ''), state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
+                <div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveCountryName(p.birth_country_iso3))} → ${esc(resolveCountryName(p.final_country_iso3))} · ${esc(p.birth_year || '')}–${esc(p.end_year || '')} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>
+                ${hl.length ? `<div class="${cx(TW.smallNote, TW.dividerTop)}">${hl.slice(0, 3).map((s) => `<div>• ${esc(s)}</div>`).join('')}</div>` : ''}
               </div>
             </div>`;
 				};
@@ -491,23 +495,23 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			};
 			el.innerHTML = `
         <div class="card">
-          <div class="section-header-row">
-            <strong class="card-title">${icon('target', 'ico-xs')} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}</strong>
-            <span class="pill pos">${gItems.filter((g) => Boolean(g.completed)).length} / ${gItems.length}</span>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${icon('target', TW.icoXs)} ${esc(ru ? 'Список жизненных целей' : 'Bucket List & Life Goals')}</strong>
+            <span class="${pillClass({ tone: 'pos' })}">${gItems.filter((g) => Boolean(g.completed)).length} / ${gItems.length}</span>
           </div>
-          <div class="trophy-grid">${gItems.map((g) => {
+          <div class="${TW.trophyGrid}">${gItems.map((g) => {
 				const curN = Number(g.current || 0);
 				const tgtN = Number(g.target || 0);
 				const derivedPct = tgtN > 0 ? Math.min(100, Math.round(curN * 100 / tgtN)) : 0;
 				const pct = g.completed ? 100 : typeof g.progress_pct === 'number' ? Math.max(0, Math.min(100, g.progress_pct)) : derivedPct;
 				const catLbl = String(g.category_label || (ru ? catRu[String(g.category || '').toLowerCase()] || humanizeEnum(g.category) : humanizeEnum(g.category)));
-				return `<div class="trophy-card ach-ring-card ${g.completed ? 'unlocked' : ''}">
+				return `<div class="${cx(TW.trophyCard, TW.achRingCard, Boolean(g.completed) && 'unlocked')}">
               ${buildProgressRingSVG(pct, g.completed)}
-              <div class="ach-ring-copy">
-                <div class="bold">${esc(g.title)}</div>
-                <div class="muted small-note">${esc(catLbl)}${g.progress ? ` · ${esc(g.progress)}` : ''}</div>
-                <div class="ach-ring-foot">
-                  ${!g.completed ? `<button class="cmd-btn ${g.selected ? 'active-toggle' : ''}" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Отслеживается' : 'Tracking') : esc(ru ? 'Взять цель' : 'Track Goal')}</button>` : `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>`}
+              <div class="${TW.achRingCopy}">
+                <div class="${TW.bold}">${esc(g.title)}</div>
+                <div class="${cx(TW.muted, TW.smallNote)}">${esc(catLbl)}${g.progress ? ` · ${esc(g.progress)}` : ''}</div>
+                <div class="${TW.achRingFoot}">
+                  ${!g.completed ? `<button class="${btnClass({ activeToggle: Boolean(g.selected) })}" data-toggle-bucket="${esc(g.id)}" type="button">${g.selected ? esc(ru ? 'Отслеживается' : 'Tracking') : esc(ru ? 'Взять цель' : 'Track Goal')}</button>` : `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Выполнено' : 'Done')}</span>`}
                 </div>
               </div>
             </div>`;
@@ -518,13 +522,13 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			const retData = data;
 			const meta = retData.meta || {};
 			const isPayoutPhase = age >= 55 || Boolean(meta.retired);
-			const rows = (retData.items || []).map((a) => `<tr><td class="bold">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="num pos">${esc(formatMoney(a.balance))}</td><td class="num">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<button class="cmd-btn" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button>` : '—'}</td></tr>`).join('');
+			const rows = (retData.items || []).map((a) => `<tr><td class="${TW.bold}">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(a.balance))}</td><td class="${TW.num}">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<button class="${btnClass()}" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button>` : '—'}</td></tr>`).join('');
 			const multiView = views.multi_country_pensions;
-			const multiRows = (multiView && multiView.items || []).map((mp) => `<tr><td class="bold">${esc(resolveCountryName(mp.iso3))}</td><td class="num">${esc(mp.months)}/${esc(mp.vest_months)} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="pill pos">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="pill pos">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="muted">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
+			const multiRows = (multiView && multiView.items || []).map((mp) => `<tr><td class="${TW.bold}">${esc(resolveCountryName(mp.iso3))}</td><td class="${TW.num}">${esc(mp.months)}/${esc(mp.vest_months)} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="${TW.muted}">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="${TW.num}">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
 			el.innerHTML = `<div class="card">
-        <div class="section-header-row">
-          <div class="kv-lbl-with-tip">
-            <strong class="card-title">${esc(isPayoutPhase ? ru ? 'Выход на пенсию и выплаты' : 'Retirement Transition & Payout Phase' : ru ? 'Накопление пенсионного капитала' : 'Pension Accumulation Phase')}</strong>
+        <div class="${TW.sectionHeaderRow}">
+          <div class="${TW.kvLblWithTip}">
+            <strong class="${TW.cardTitle}">${esc(isPayoutPhase ? ru ? 'Выход на пенсию и выплаты' : 'Retirement Transition & Payout Phase' : ru ? 'Накопление пенсионного капитала' : 'Pension Accumulation Phase')}</strong>
             ${infoPopover({
 				label: ru ? 'Пенсионная система' : 'State & Private Pensions',
 				what: ru ? 'Объединяет государственный стаж по странам (с учётом договоров) и личные налоговые пенсионные счета.' : 'Combines sovereign pension credits (including bilateral totalization treaties) with private tax-advantaged wrappers.',
@@ -532,30 +536,30 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				improve: ru ? 'Регулярные взносы в фазе накопления повышают коэффициент замещения дохода на пенсии.' : 'Consistent contributions during accumulation raise your projected retirement income replacement rate.'
 			})}
           </div>
-          <div class="action-row">
-            <button id="btn-open-fire-calc" class="cmd-btn" type="button">${icon('trending-up', 'ico-xs')} ${esc(ru ? 'Калькулятор FIRE' : 'FIRE Calculator')}</button>
-            <span class="pill ${isPayoutPhase ? 'pos' : 'pill-accent'}">${esc(isPayoutPhase ? ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+' : ru ? 'Фаза накопления' : 'Accumulation Phase')}</span>
+          <div class="${TW.actionRow}">
+            <button id="btn-open-fire-calc" class="${btnClass()}" type="button">${icon('trending-up', TW.icoXs)} ${esc(ru ? 'Калькулятор FIRE' : 'FIRE Calculator')}</button>
+            <span class="${pillClass({ tone: isPayoutPhase ? 'pos' : 'accent' })}">${esc(isPayoutPhase ? ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+' : ru ? 'Фаза накопления' : 'Accumulation Phase')}</span>
           </div>
         </div>
-        <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пенсионный возраст' : 'Statutory Retire Age')}</div><div class="kpi-val">${Number(meta.stat_retire_age || 65)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Накопленный стаж' : 'Credited Tenure')}</div><div class="kpi-val">${esc(formatMonths(Number(meta.contrib_months || 0), state.lang))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогноз госпенсии' : 'Projected State Pension')}</div><div class="kpi-val pos">${esc(formatMoney(meta.projected_pension))}</div></div>
+        <div class="${TW.kpiStrip}">
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Пенсионный возраст' : 'Statutory Retire Age')}</div><div class="${TW.kpiVal}">${Number(meta.stat_retire_age || 65)}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Накопленный стаж' : 'Credited Tenure')}</div><div class="${TW.kpiVal}">${esc(formatMonths(Number(meta.contrib_months || 0), state.lang))}</div></div>
+          <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Прогноз госпенсии' : 'Projected State Pension')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${esc(formatMoney(meta.projected_pension))}</div></div>
         </div>
-        ${meta.has_wrapper && age >= 18 ? `<div class="action-row">
-          ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="cmd-btn cmd-primary" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}
-          ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="cmd-btn" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
-          <span class="muted small-note">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
+        ${meta.has_wrapper && age >= 18 ? `<div class="${TW.actionRow}">
+          ${Number(meta.quick_10_amount || 0) > 0 ? `<button class="${btnClass({ variant: 'primary' })}" data-ret-contrib="${esc(String(meta.quick_10_amount))}" type="button">${esc(ru ? 'Внести' : 'Contribute')} ${esc(meta.quick_10_text || '')}</button>` : ''}
+          ${Number(meta.quick_max_amount || 0) > 0 ? `<button class="${btnClass()}" data-ret-contrib="${esc(String(meta.quick_max_amount))}" type="button">${esc(ru ? 'Макс. взнос' : 'Contribute Max')} ${esc(meta.quick_max_text || '')}</button>` : ''}
+          <span class="${cx(TW.muted, TW.smallNote)}">${esc(meta.wrapper_name || '')}${meta.remaining_cap_text ? ` · ${esc(ru ? 'Лимит' : 'Cap left')}: ${esc(meta.remaining_cap_text)}` : ''}</span>
         </div>` : ''}
-        ${rows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="num">${esc(ru ? 'С начала года' : 'YTD')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
+        ${rows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="${TW.num}">${esc(ru ? 'С начала года' : 'YTD')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
 				iconId: 'i-wallet',
 				title: ru ? 'Пенсионных счетов пока нет' : 'No Active Retirement Wrappers',
 				description: ru ? 'Личные налоговые пенсионные счета открываются после начала официальной карьеры.' : 'Tax-advantaged retirement accounts become available once you earn formal income.'
 			})}
       </div>
       <div class="card">
-        <div class="section-title">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>
-        ${multiRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Месяцы' : 'Months')}</th><th>${esc(ru ? 'Договор' : 'Treaty')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th class="num">${esc(ru ? 'Оценка / мес.' : 'Est. / mo')}</th></tr></thead><tbody>${multiRows}</tbody></table></div>` : emptyState({
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>
+        ${multiRows ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="${TW.num}">${esc(ru ? 'Месяцы' : 'Months')}</th><th>${esc(ru ? 'Договор' : 'Treaty')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th class="${TW.num}">${esc(ru ? 'Оценка / мес.' : 'Est. / mo')}</th></tr></thead><tbody>${multiRows}</tbody></table></div>` : emptyState({
 				iconId: 'i-globe',
 				title: ru ? 'Пенсионный стаж ещё не накоплен' : 'No Sovereign Pension Credits Yet',
 				description: ru ? 'Стаж начисляется автоматически за месяцы официальной занятости.' : 'Sovereign pension credits accrue automatically during formal employment.'

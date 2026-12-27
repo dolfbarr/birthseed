@@ -1,0 +1,11 @@
+id: ts-no-tailwind-arbitrary-values
+language: typescript
+severity: error
+message: "Tailwind arbitrary bracket utilities (e.g. bg-[#...], p-[13px], w-[272px], grid-cols-[...]) are forbidden; register a semantic token in design/tailwind.theme.css and use registered utilities or (--token) shorthand."
+note: "Enforces zero-magic-value utility-first Tailwind CSS v4 composition across WebUI and Storybook TypeScript sources (ADR-0007 §2.5)."
+files:
+  - "internal/webui/src/**/*.ts"
+  - "storybook/**/*.ts"
+rule:
+  kind: string_fragment
+  regex: "(?:^|[\\s\"'`:!])(?:-?(?:[a-z][a-z0-9]*-)+)\\[[^\\]]+\\]"

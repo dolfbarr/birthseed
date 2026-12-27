@@ -6,6 +6,7 @@ import {
   renderDynamicSettingsOptions,
 } from '../../../internal/webui/src/render_panels.js';
 import { hydrateMockState, mountDOMStory, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, btnClass } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta = {
   title: 'Shell & Patterns/Main Menu, Save Manager & Settings',
@@ -61,11 +62,11 @@ export const SaveLoadAndDynamicSettings: StoryObj = {
     const html = `
       <div class="sb-grid-2">
         <div class="sb-demo-box sb-stack">
-          <div class="section-header-row">
-            <strong class="card-title">${ru ? 'Менеджер сохранений (F9)' : 'Save / Load Manager (F9)'}</strong>
-            <button id="btn-sl-open-folder" class="cmd-btn hidden" type="button"></button>
+          <div class="${TW.sectionHeaderRow}">
+            <strong class="${TW.cardTitle}">${ru ? 'Менеджер сохранений (F9)' : 'Save / Load Manager (F9)'}</strong>
+            <button id="btn-sl-open-folder" class="${btnClass({ extra: 'hidden' })}" type="button"></button>
           </div>
-          <div class="sub-nav">
+          <div class="${TW.subNav}">
             <button class="sub-btn active" data-sl-filter="all" type="button">${ru ? 'Все' : 'All'}</button>
             <button class="sub-btn" data-sl-filter="manual" type="button">${ru ? 'Ручные' : 'Manual'}</button>
           </div>
@@ -73,12 +74,12 @@ export const SaveLoadAndDynamicSettings: StoryObj = {
         </div>
 
         <div class="sb-demo-box sb-stack">
-          <strong class="card-title">${ru ? 'Динамические опции настроек и сценариев' : 'Dynamic Settings & Scenarios'}</strong>
-          <label class="field-label"><span>${ru ? 'Сценарий' : 'Scenario'}</span><select id="new-scenario-select" class="text-input"></select></label>
-          <label class="field-label"><span>${ru ? 'Тема' : 'Theme'}</span><select id="set-theme" class="text-input"></select></label>
-          <label class="field-label"><span>${ru ? 'Язык' : 'Language'}</span><select id="set-lang" class="text-input"></select></label>
-          <label class="field-label"><span>${ru ? 'Валюта' : 'Display Currency'}</span><select id="set-currency" class="text-input"></select></label>
-          <label class="field-label"><span>${ru ? 'Темп событий' : 'Storyteller Pacing'}</span><select id="set-storyteller-preset" class="text-input"></select></label>
+          <strong class="${TW.cardTitle}">${ru ? 'Динамические опции настроек и сценариев' : 'Dynamic Settings & Scenarios'}</strong>
+          <label class="${TW.fieldLabel}"><span>${ru ? 'Сценарий' : 'Scenario'}</span><select id="new-scenario-select" class="${TW.textInput}"></select></label>
+          <label class="${TW.fieldLabel}"><span>${ru ? 'Тема' : 'Theme'}</span><select id="set-theme" class="${TW.textInput}"></select></label>
+          <label class="${TW.fieldLabel}"><span>${ru ? 'Язык' : 'Language'}</span><select id="set-lang" class="${TW.textInput}"></select></label>
+          <label class="${TW.fieldLabel}"><span>${ru ? 'Валюта' : 'Display Currency'}</span><select id="set-currency" class="${TW.textInput}"></select></label>
+          <label class="${TW.fieldLabel}"><span>${ru ? 'Темп событий' : 'Storyteller Pacing'}</span><select id="set-storyteller-preset" class="${TW.textInput}"></select></label>
         </div>
       </div>`;
 

@@ -15,8 +15,8 @@ import (
 
 func TestV311VersionIs311(t *testing.T) {
 	t.Parallel()
-	if sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" && sim.SimVersion != "3.2.2" && sim.SimVersion != "4.0.0" && sim.SimVersion != "4.1.0" && sim.SimVersion != "4.2.0" && sim.SimVersion != "4.3.0" && sim.SimVersion != "4.4.0" && sim.SimVersion != "4.5.0" {
-		t.Fatalf("SimVersion = %q, want 3.1.1..4.5.0", sim.SimVersion)
+	if sim.SimVersion != "3.1.1" && sim.SimVersion != "3.2.0" && sim.SimVersion != "3.2.2" && sim.SimVersion != "4.0.0" && sim.SimVersion != "4.1.0" && sim.SimVersion != "4.2.0" && sim.SimVersion != "4.3.0" && sim.SimVersion != "4.4.0" && sim.SimVersion != "4.5.0" && sim.SimVersion != "4.6.0" {
+		t.Fatalf("SimVersion = %q, want 3.1.1..4.6.0", sim.SimVersion)
 	}
 }
 

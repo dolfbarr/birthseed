@@ -9,6 +9,7 @@ import {
 import { state } from '../../../internal/webui/src/state.js';
 import type { LifeBookDTO } from '../../../internal/webui/src/types/app.js';
 import { hydrateMockState, mountDOMStory, money, storyLocale } from '../_fixtures/mock_data.js';
+import { TW, cx, btnClass, pillClass } from '../../../internal/webui/src/ui_kit.js';
 
 interface StoryArgs {
   storySub: string;
@@ -69,21 +70,21 @@ export const LifeBookAndChronicle: StoryObj<StoryArgs> = {
     const html = `
       <div class="sb-demo-box sb-stack">
         <div class="sb-row" style="justify-content: space-between">
-          <div class="sub-nav">
+          <div class="${TW.subNav}">
             <button class="sub-btn" data-story-sub="book" type="button">${ru ? 'Книга жизни' : 'Life Book'}</button>
             <button class="sub-btn" data-story-sub="chronicle" type="button">${ru ? 'Хроника' : 'Chronicle'}</button>
             <button class="sub-btn" data-story-sub="news" type="button">${ru ? 'Новости мира' : 'World News'}</button>
           </div>
-          <span id="center-badge" class="pill pill-subtle"></span>
+          <span id="center-badge" class="${pillClass({ tone: 'subtle' })}"></span>
         </div>
         <div id="story-sub-book">
-          <article id="book-article" class="book-article"></article>
-          <div id="book-footer-left" class="small-note muted"></div>
+          <article id="book-article" class="${TW.bookArticle}"></article>
+          <div id="book-footer-left" class="${cx(TW.smallNote, TW.muted)}"></div>
         </div>
         <div id="story-sub-chronicle" class="hidden">
           <div id="on-this-day-strip"></div>
           <div class="sb-row">
-            <button id="btn-chron-milestones" class="cmd-btn" type="button">${ru ? 'Вехи' : 'Milestones'}</button>
+            <button id="btn-chron-milestones" class="${btnClass()}" type="button">${ru ? 'Вехи' : 'Milestones'}</button>
             <button class="sub-btn active" data-chron-cat="all" type="button">${ru ? 'Все' : 'All'}</button>
             <button class="sub-btn" data-chron-cat="career" type="button">${ru ? 'Карьера' : 'Career'}</button>
           </div>
@@ -120,15 +121,15 @@ export const DecisionInterruptAndDeathEpilogue: StoryObj<StoryArgs> = {
         </div>
         <div class="sb-demo-box sb-stack">
           <div class="sb-row" style="justify-content: space-between">
-            <strong id="dlg-interrupt-title" class="card-title"></strong>
-            <span id="intr-date-badge" class="pill mono"></span>
+            <strong id="dlg-interrupt-title" class="${TW.cardTitle}"></strong>
+            <span id="intr-date-badge" class="${pillClass({ extra: 'mono' })}"></span>
           </div>
-          <div id="intr-autoresume-pill" class="small-note muted"></div>
-          <div id="intr-autopilot-reason" class="small-note warn"></div>
+          <div id="intr-autoresume-pill" class="${cx(TW.smallNote, TW.muted)}"></div>
+          <div id="intr-autopilot-reason" class="${cx(TW.smallNote, TW.warn)}"></div>
           <div id="intr-body"></div>
           <div id="intr-choices" class="sb-stack" style="gap: 8px"></div>
           <div class="sb-row" style="justify-content: space-between">
-            <span id="intr-hotkey-hint" class="small-note muted"></span>
+            <span id="intr-hotkey-hint" class="${cx(TW.smallNote, TW.muted)}"></span>
             <div id="intr-secondary-actions" class="sb-row"></div>
           </div>
         </div>
@@ -136,7 +137,7 @@ export const DecisionInterruptAndDeathEpilogue: StoryObj<StoryArgs> = {
         <div class="sb-demo-box sb-stack">
           <div class="sb-section-label">${ru ? 'Финал жизни и наследие (renderDeathModal)' : 'Death Epilogue & Succession (renderDeathModal)'}</div>
           <div id="death-summary-body"></div>
-          <div id="death-modal-foot" class="modal-foot modal-footer-split"></div>
+          <div id="death-modal-foot" class="${cx(TW.modalFoot, TW.modalFooterSplit)}"></div>
         </div>
       </div>`;
 

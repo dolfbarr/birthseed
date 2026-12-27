@@ -1,6 +1,7 @@
 import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
 import { humanizeEnum, localizeTimelineLabel } from './i18n_ui.js';
+import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 import './render_viz.js';
 // internal/webui/src/render_launch.ts
 export function renderStudioPreview(poolInfo) {
@@ -114,13 +115,13 @@ export function renderStudioAttributeSummary() {
 	if (pill) {
 		if (!mode) {
 			pill.textContent = ru ? 'Авто-бросок' : 'Auto Sampled';
-			pill.className = 'pill';
+			pill.className = pillClass();
 		} else if (isCustom) {
 			pill.textContent = ru ? `${sum} / 55 очков` : `${sum} / 55 pts`;
-			pill.className = `pill ${sum <= 55 ? 'pos' : 'neg'}`;
+			pill.className = pillClass({ tone: sum <= 55 ? 'pos' : 'neg' });
 		} else {
 			pill.textContent = ru ? `Песочница · ${sum} / 100` : `Sandbox · ${sum} / 100`;
-			pill.className = 'pill pill-accent';
+			pill.className = pillClass({ tone: 'accent' });
 		}
 	}
 }
@@ -166,9 +167,9 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
 			if (/core\s*6|базовые\s*6/i.test(lbl)) return false;
 			return true;
 		}).map((r) => `
-      <button type="button" class="launch-region-card ${state.launchRegion === r.key ? 'selected' : ''}" data-region-key="${esc(r.key)}">
-        <div class="bold">${esc(r.label)}</div>
-        <div class="muted small-note">${esc(String(r.country_count))} ${esc(ru ? 'стран' : 'countries')} · ${esc(String(r.city_count))} ${esc(ru ? 'городов' : 'cities')}</div>
+      <button type="button" class="${cx(TW.launchRegionCard, state.launchRegion === r.key && 'selected')}" data-region-key="${esc(r.key)}">
+        <div class="${TW.bold}">${esc(r.label)}</div>
+        <div class="${cx(TW.muted, TW.smallNote)}">${esc(String(r.country_count))} ${esc(ru ? 'стран' : 'countries')} · ${esc(String(r.city_count))} ${esc(ru ? 'городов' : 'cities')}</div>
       </button>`).join('');
 		regWrap.querySelectorAll('[data-region-key]').forEach((btn) => {
 			btn.addEventListener('click', () => {
@@ -183,14 +184,18 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
 	if (cityBody && catalog && Array.isArray(catalog.cities)) {
 		cityBody.innerHTML = catalog.cities.map((c) => {
 			const sel = state.launchCityId === c.city_id;
+			const pickBtnCls = btnClass({
+				variant: sel ? 'primary' : 'secondary',
+				card: true
+			});
 			return `
-        <tr class="${sel ? 'selected-row' : ''}">
-          <td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_name)}</span></td>
-          <td class="num">${esc(formatMoney(c.median_formal_wage))}</td>
-          <td class="num">${Number(c.col_mult || 1).toFixed(2)}x</td>
-          <td><button type="button" class="cmd-btn ${sel ? 'cmd-primary' : ''}" data-pick-city="${esc(c.city_id)}" data-pick-iso="${esc(c.country_iso3)}">${esc(sel ? ru ? 'Выбран' : 'Selected' : ru ? 'Выбрать' : 'Select')}</button></td>
+        <tr class="${sel ? 'selected-row bg-selected-bg text-selected-fg' : ''}">
+          <td><span class="${TW.bold}">${esc(c.city_name)}</span><span class="${TW.metaInline}">${esc(c.country_name)}</span></td>
+          <td class="${TW.num}">${esc(formatMoney(c.median_formal_wage))}</td>
+          <td class="${TW.num}">${Number(c.col_mult || 1).toFixed(2)}x</td>
+          <td><button type="button" class="${pickBtnCls}" data-pick-city="${esc(c.city_id)}" data-pick-iso="${esc(c.country_iso3)}">${esc(sel ? ru ? 'Выбран' : 'Selected' : ru ? 'Выбрать' : 'Select')}</button></td>
         </tr>`;
-		}).join('') || `<tr><td colspan="4" class="muted">${esc(ru ? 'Подходящие города не найдены.' : 'No matching cities found.')}</td></tr>`;
+		}).join('') || `<tr><td colspan="4" class="${TW.muted}">${esc(ru ? 'Подходящие города не найдены.' : 'No matching cities found.')}</td></tr>`;
 		cityBody.querySelectorAll('[data-pick-city]').forEach((btn) => {
 			btn.addEventListener('click', () => {
 				state.launchCityId = btn.dataset.pickCity || '';
@@ -248,12 +253,12 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
 			const dKey = String(s.difficulty || 'standard').toLowerCase();
 			const dLbl = diffLabels[dKey] || humanizeEnum(dKey);
 			return `
-        <button type="button" class="launch-scenario-card ${sel ? 'selected' : ''}" data-pick-scen="${esc(s.id)}">
-          <div class="section-header-row">
+        <button type="button" class="${cx(TW.launchScenarioCard, sel && 'selected')}" data-pick-scen="${esc(s.id)}">
+          <div class="${TW.sectionHeaderRow}">
             <strong>${esc(s.title)}</strong>
-            <span class="pill ${sel ? 'pos' : ''}">${esc(dLbl)}</span>
+            <span class="${pillClass({ tone: sel ? 'pos' : '' })}">${esc(dLbl)}</span>
           </div>
-          <div class="muted small-note">${esc(s.summary || '')}</div>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(s.summary || '')}</div>
         </button>`;
 		}).join('');
 		scenWrap.querySelectorAll('[data-pick-scen]').forEach((btn) => {
@@ -276,13 +281,13 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
 	const tlWrap = $('launch-saved-list');
 	if (tlWrap) {
 		tlWrap.innerHTML = (Array.isArray(timelines) ? timelines : []).slice(0, 6).map((tl) => `
-      <div class="kv-row">
+      <div class="${TW.kvRow}">
         <div>
-          <div class="bold">${esc(locTlName(tl.name || tl.id))}</div>
-          <div class="muted small-note">${esc(formatMonths(tl.head_tick || 0, state.lang))} · ${ru ? 'сид' : 'seed'} ${esc(String(tl.seed || ''))}${tl.is_ironman ? ru ? ' · Железная воля' : ' · Ironman' : ''}</div>
+          <div class="${TW.bold}">${esc(locTlName(tl.name || tl.id))}</div>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(formatMonths(tl.head_tick || 0, state.lang))} · ${ru ? 'сид' : 'seed'} ${esc(String(tl.seed || ''))}${tl.is_ironman ? ru ? ' · Железная воля' : ' · Ironman' : ''}</div>
         </div>
-        <button type="button" class="cmd-btn" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
-      </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Сохранённых жизней пока нет.' : 'No saved lives yet.')}</p>`;
+        <button type="button" class="${btnClass({ card: true })}" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
+      </div>`).join('') || `<p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Сохранённых жизней пока нет.' : 'No saved lives yet.')}</p>`;
 		tlWrap.querySelectorAll('[data-resume-tl]').forEach((btn) => {
 			btn.addEventListener('click', () => handlers && handlers.onResume && handlers.onResume(btn.dataset.resumeTl || ''));
 		});
@@ -316,17 +321,17 @@ export function renderPackManagerCard(packsInfo, handlers) {
 		const isActive = activeSet.has(p.id);
 		const isCore = Boolean(p.built_in ?? p.builtin);
 		return `
-      <div class="kv-row pack-row">
+      <div class="${cx('kv-row', TW.packRow)}">
         <div>
-          <span class="bold">${esc(p.id)}</span>
-          <span class="meta-inline">${esc(locKind(p.kind))} v${esc(p.version || '1.0')}</span>
+          <span class="${TW.bold}">${esc(p.id)}</span>
+          <span class="${TW.metaInline}">${esc(locKind(p.kind))} v${esc(p.version || '1.0')}</span>
         </div>
-        <div class="footer-btn-group">
-          <span class="pill ${isActive ? 'pos' : ''}">${esc(isCore ? ru ? 'Базовый' : 'Core' : isActive ? ru ? 'Вкл.' : 'Enabled' : ru ? 'Выкл.' : 'Disabled')}</span>
-          ${!isCore && !packsInfo.stateless ? `<button type="button" class="cmd-btn" data-toggle-pack="${esc(p.id)}">${esc(isActive ? ru ? 'Откл.' : 'Disable' : ru ? 'Вкл.' : 'Enable')}</button>` : ''}
+        <div class="${TW.footerBtnGroup}">
+          <span class="${pillClass({ tone: isActive ? 'pos' : '' })}">${esc(isCore ? ru ? 'Базовый' : 'Core' : isActive ? ru ? 'Вкл.' : 'Enabled' : ru ? 'Выкл.' : 'Disabled')}</span>
+          ${!isCore && !packsInfo.stateless ? `<button type="button" class="${btnClass({ card: true })}" data-toggle-pack="${esc(p.id)}">${esc(isActive ? ru ? 'Откл.' : 'Disable' : ru ? 'Вкл.' : 'Enable')}</button>` : ''}
         </div>
       </div>`;
-	}).join('') || `<p class="muted small-note">${esc(ru ? 'Активны встроенные пакеты.' : 'Embedded core packs active.')}</p>`;
+	}).join('') || `<p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Активны встроенные пакеты.' : 'Embedded core packs active.')}</p>`;
 	wrap.querySelectorAll('[data-toggle-pack]').forEach((btn) => {
 		btn.addEventListener('click', () => handlers && handlers.onTogglePack && handlers.onTogglePack(btn.dataset.togglePack || ''));
 	});

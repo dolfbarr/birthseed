@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-27
+
+### Changed
+- **Pure Utility-First Tailwind CSS v4 Migration & Authored CSS Retirement (`ADR-0007`, `design/tailwind.input.css`, `design/tailwind.theme.css`, `internal/webui/src/tw_classes.ts`):**
+  - Retired **92.3%** of hand-authored non-token component CSS in `design/tailwind.input.css` (**`2,925 -> 226 LOC`**, strictly under the `<= 250 LOC` ceiling), limiting it to Tailwind v4 directives, zero-bracket `@custom-variant` / `@utility` primitives, minimal `@layer base` browser/SVG/table/contract rules, pure `@apply` exact-HTML `@layer components` shims, and unlayered `.hidden` + responsive `@media`/`@container`/`@media print` overrides.
+  - Added zero-dependency leaf TypeScript composition module `internal/webui/src/tw_classes.ts` (`cx`, `TW`, `btnClass`, `pillClass`, `chronRowClass`, `barFillClass`, `toastChipClass`, `notifItemClass`, `calloutClass`, `modalSizeClass`, `100.0%` V8 line coverage) and migrated `internal/webui/assets/index.html`, all WebUI renderers/panels/actions, and all 34 Storybook story suites to token-backed Tailwind CSS v4 utility composition with **0 arbitrary bracket values** and **383 registered `@theme` tokens** across all 8 WCAG AA/AAA themes.
+  - Verified **54/54 Storybook visual regression snapshots against untouched `v3.2.2` golden baselines** (`0` pixel regressions) and **58×2 `@axe-core/playwright` WCAG 2.1 AA** tests (`light` + `obsidian`, `0` critical/serious violations), while lifting WebUI V8 line coverage to **94.94%** (unit-only **95.13%**) and keeping Electron V8 line coverage at **96.58%** (**95.09%** combined).
+
+### Added
+- **Permanent Tailwind Utility Linter & `ast-grep` Lock (`scripts/check_css_magic_values.mjs`, `rules/ast-grep/ts-no-tailwind-arbitrary-values.yml`, `webui-tests/unit/v460_tailwind_guards.test.mjs`):**
+  - Extended `scripts/check_css_magic_values.mjs` with `authored-css-loc-ceiling` (`<= 250 LOC`), `tailwind-arbitrary-value` (banning arbitrary bracket utilities across HTML/TS/Stories/CSS), and `tailwind-unregistered-var` (verifying 100% of `(--token)` shorthands resolve in `design/tailwind.theme.css`).
+  - Added structural `ast-grep` rule `ts-no-tailwind-arbitrary-values` with snapshot-verified positive/negative tests (`16/16` `ast-grep test` PASS, `0` scan violations) and zero-dependency `webui-tests/unit/v460_tailwind_guards.test.mjs`.
+
 ## [4.5.0] - 2026-12-27
 
 ### Added

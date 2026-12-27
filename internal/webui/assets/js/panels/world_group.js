@@ -6,6 +6,7 @@ import { renderCapitalPanel } from '../render_capital.js';
 import { emptyState, segmentedControl } from '../ui_kit.js';
 import { normalizeImportance, normalizeSentiment, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 import { openCityCompareModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal } from './world_modals.js';
+import { TW, btnClass, chronRowClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/world_group.ts
 export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions) {
 	const el = $('world-content');
@@ -109,24 +110,24 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 		const selRegionTxt = localizeWorldRegion(sel && sel.region);
 		const cityResults = Array.isArray(state.globalCityResults) ? state.globalCityResults : [];
 		const passportStripHTML = `
-      <div class="world-passport-strip" id="world-passport-strip">
-        <span class="world-passport-strip-title">${icon('globe', 'ico-xs')} ${esc(ru ? 'Ваши паспорта, визы и резиденция:' : 'Your Passports, Visas & Residency:')}</span>
-        <span class="world-passport-item">
+      <div class="${TW.worldPassportStrip}" id="world-passport-strip">
+        <span class="${TW.worldPassportStripTitle}">${icon('globe', TW.icoXs)} ${esc(ru ? 'Ваши паспорта, визы и резиденция:' : 'Your Passports, Visas & Residency:')}</span>
+        <span class="${TW.worldPassportItem}">
           <span>${esc(ru ? 'Гражданство' : 'Citizenship')}:</span>
           <strong>${esc(passportNames)}${visaFreeCount > 0 ? ` · ${visaFreeCount} ${esc(ru ? 'без виз' : 'Visa-Free')}` : ''}</strong>
         </span>
-        <span class="world-passport-item">
+        <span class="${TW.worldPassportItem}">
           <span>${esc(ru ? 'Налоговая резиденция' : 'Tax Residency')}:</span>
           <strong>${esc(taxResName || '—')}${mobMeta.tax_regime_text ? ` · ${esc(mobMeta.tax_regime_text)}` : ''}</strong>
         </span>
         ${heldVisaCountries.length ? `
-          <span class="world-passport-item">
+          <span class="${TW.worldPassportItem}">
             <span>${esc(ru ? 'Активные визы' : 'Active Visas')}:</span>
-            ${heldVisaCountries.slice(0, 3).map((hc) => `<button class="cmd-btn" data-open-relocate-iso="${esc(hc.iso3)}" type="button">${esc(hc.country_name || hc.name)} · ${esc(ru ? 'Переехать' : 'Relocate')}</button>`).join('')}
+            ${heldVisaCountries.slice(0, 3).map((hc) => `<button class="${btnClass()}" data-open-relocate-iso="${esc(hc.iso3)}" type="button">${esc(hc.country_name || hc.name)} · ${esc(ru ? 'Переехать' : 'Relocate')}</button>`).join('')}
           </span>` : ''}
-        <span class="world-passport-item">
+        <span class="${TW.worldPassportItem}">
           <span>${esc(ru ? 'Санкции / риски' : 'Sanctions / Alerts')}:</span>
-          <strong class="${hasFrozen ? 'warn' : 'pos'}">${hasFrozen ? esc(formatMoney(geoMeta.escrow_total)) : esc(activeAlertsCount > 0 ? ru ? `${activeAlertsCount} кор. · активы не затронуты` : `${activeAlertsCount} corridors · 0 assets affected` : ru ? '0 затрагивают ваши активы' : '0 affecting your assets')}</strong>
+          <strong class="${hasFrozen ? TW.warn : TW.pos}">${hasFrozen ? esc(formatMoney(geoMeta.escrow_total)) : esc(activeAlertsCount > 0 ? ru ? `${activeAlertsCount} кор. · активы не затронуты` : `${activeAlertsCount} corridors · 0 assets affected` : ru ? '0 затрагивают ваши активы' : '0 affecting your assets')}</strong>
         </span>
       </div>`;
 		const fmtGDPPerCap = (c) => {
@@ -141,9 +142,9 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			if (/closed|ban|restrict|закр|огран/.test(s)) return 'neg';
 			return 'warn';
 		};
-		const mainAtlasLeft = atlasView === 'table' ? `<div class="card world-atlas-map-card">
-          <div class="world-table-filters">
-            <strong class="small-note">${esc(ru ? `Страны мира (${filteredList.length})` : `Global Countries (${filteredList.length})`)}</strong>
+		const mainAtlasLeft = atlasView === 'table' ? `<div class="${cx(TW.card, TW.worldAtlasMapCard)}">
+          <div class="${TW.worldTableFilters}">
+            <strong class="${TW.smallNote}">${esc(ru ? `Страны мира (${filteredList.length})` : `Global Countries (${filteredList.length})`)}</strong>
             ${segmentedControl([
 			{
 				key: 'all',
@@ -163,35 +164,35 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			}
 		], visaFilter, 'data-atlas-visa-filter')}
           </div>
-          ${filteredList.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Визовый режим' : 'Visa Access')}</th><th class="num">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</th><th class="num">${esc(ru ? 'Индекс жизни' : 'CoL')}</th><th class="num">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th class="num">${esc(ru ? 'Безопасность' : 'Safety')}</th></tr></thead><tbody>${filteredList.slice(0, 100).map((c) => {
+          ${filteredList.length ? `<div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Визовый режим' : 'Visa Access')}</th><th class="${TW.num}">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</th><th class="${TW.num}">${esc(ru ? 'Индекс жизни' : 'CoL')}</th><th class="${TW.num}">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th class="${TW.num}">${esc(ru ? 'Безопасность' : 'Safety')}</th></tr></thead><tbody>${filteredList.slice(0, 100).map((c) => {
 			const effTax = c.effective_tax_pct !== void 0 && c.effective_tax_pct > 0 ? Number(c.effective_tax_pct) : Number(c.income_tax || 0) * 100;
 			const safetyVal = Number(c.safety_score || Math.round(c.stability || 0));
 			return `
-            <tr data-pick-country="${esc(c.iso3)}" class="u-pointer ${sel && sel.iso3 === c.iso3 ? 'selected-row' : ''}">
-              <td class="bold">${esc(c.country_name || c.name)}</td>
-              <td><span class="pill ${visaToneClass(c.visa_status)}">${esc(stripTUIBrackets$1(c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></td>
-              <td class="num">${esc(fmtGDPPerCap(c))}</td>
-              <td class="num">${c.col_index ? Math.round(c.col_index) : '—'}</td>
-              <td class="num">${effTax > 0 ? `${effTax.toFixed(1)}%` : '—'}</td>
-              <td class="num">${safetyVal}/100</td>
+            <tr data-pick-country="${esc(c.iso3)}" class="${cx(TW.uPointer, sel && sel.iso3 === c.iso3 && 'selected-row bg-selected-bg text-selected-fg')}">
+              <td class="${TW.bold}">${esc(c.country_name || c.name)}</td>
+              <td><span class="${pillClass({ tone: visaToneClass(c.visa_status) })}">${esc(stripTUIBrackets$1(c.visa_status || (ru ? 'Требуется виза' : 'Visa Required')))}</span></td>
+              <td class="${TW.num}">${esc(fmtGDPPerCap(c))}</td>
+              <td class="${TW.num}">${c.col_index ? Math.round(c.col_index) : '—'}</td>
+              <td class="${TW.num}">${effTax > 0 ? `${effTax.toFixed(1)}%` : '—'}</td>
+              <td class="${TW.num}">${safetyVal}/100</td>
             </tr>`;
 		}).join('')}</tbody></table></div>` : emptyState({
 			iconId: 'i-globe',
 			title: ru ? 'Страны не найдены' : 'No Matching Countries',
 			description: ru ? 'Попробуйте изменить поисковый запрос или визовый фильтр.' : 'Try adjusting your search query or visa access filter.'
 		})}
-        </div>` : `<div class="card world-atlas-map-card">
+        </div>` : `<div class="${cx(TW.card, TW.worldAtlasMapCard)}">
           ${buildWorldMapSVG(list, ov === 'geo' ? 'stability' : ov, sel ? sel.iso3 : '', views.migration_arcs)}
         </div>`;
 		const cityHitsHTML = q && cityResults.length ? `
       <div class="card">
-        <div class="section-title">${esc(ru ? 'Найденные города (1 116 городов)' : 'Matching Global Cities (1,116-City Directory)')}</div>
-        <div class="card-grid-3">${cityResults.slice(0, 6).map((ct) => `
-          <div class="sub-card">
-            <div class="kv-row"><strong>${esc(ct.city_name || ct.name)}</strong><span class="pill">${esc(resolveCountryName(ct.country_iso3))}</span></div>
-            <div class="action-row">
-              <button class="cmd-btn" data-pick-country="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Инспектор' : 'Inspect')}</button>
-              ${age >= 18 ? `<button class="cmd-btn cmd-primary" data-atlas-relocate-city="${esc(ct.city_def_id || ct.id || '')}" data-atlas-iso="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>` : ''}
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Найденные города (1 116 городов)' : 'Matching Global Cities (1,116-City Directory)')}</div>
+        <div class="${TW.cardGrid3}">${cityResults.slice(0, 6).map((ct) => `
+          <div class="${TW.subCard}">
+            <div class="${TW.kvRow}"><strong>${esc(ct.city_name || ct.name)}</strong><span class="${pillClass()}">${esc(resolveCountryName(ct.country_iso3))}</span></div>
+            <div class="${TW.actionRow}">
+              <button class="${btnClass()}" data-pick-country="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Инспектор' : 'Inspect')}</button>
+              ${age >= 18 ? `<button class="${btnClass({ variant: 'primary' })}" data-atlas-relocate-city="${esc(ct.city_def_id || ct.id || '')}" data-atlas-iso="${esc(ct.country_iso3)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>` : ''}
             </div>
           </div>`).join('')}</div>
       </div>` : '';
@@ -200,9 +201,9 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 		const selSafety = sel ? Number(sel.safety_score || Math.round(sel.stability || 0)) : 0;
 		const selVisaTxt = sel ? isOwnCountry ? ru ? 'Гражданство · Дом' : 'Citizenship · Home' : stripTUIBrackets$1(sel.visa_status || (ru ? 'Требуется виза' : 'Visa Required')) : '';
 		el.innerHTML = `
-      <div class="sub-nav-inline u-flex-between">
-        <div class="form-row">
-          <input id="atlas-unified-search" class="text-input u-mw-340" data-filter-control="true" type="search" value="${esc(state.atlasSearch || '')}" placeholder="${esc(ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Search 186 countries & 1,116 cities…')}" />
+      <div class="${cx(TW.subNavInline, TW.uFlexBetween)}">
+        <div class="${TW.formRow}">
+          <input id="atlas-unified-search" class="${cx(TW.textInput, TW.uMw340)}" data-filter-control="true" type="search" value="${esc(state.atlasSearch || '')}" placeholder="${esc(ru ? 'Поиск по 186 странам и 1 116 городам…' : 'Search 186 countries & 1,116 cities…')}" />
           ${segmentedControl([{
 			key: 'map',
 			label: ru ? 'Карта' : 'Map View'
@@ -211,45 +212,45 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			label: ru ? 'Таблица 186 стран' : '186-Country Table'
 		}], atlasView, 'data-atlas-view')}
         </div>
-        <div class="form-row">
-          <button class="filter-pill ${ov === 'gdp' ? 'active' : ''}" data-map-ov="gdp" type="button">${esc(t('map.ov_gdp'))}</button>
-          <button class="filter-pill ${ov === 'col' ? 'active' : ''}" data-map-ov="col" type="button">${esc(ru ? 'Стоимость жизни' : 'Cost of Living')}</button>
-          <button class="filter-pill ${ov === 'visa' ? 'active' : ''}" data-map-ov="visa" type="button">${esc(ru ? 'Визовый доступ' : 'Visa Access')}</button>
-          <button class="filter-pill ${ov === 'inflation' ? 'active' : ''}" data-map-ov="inflation" type="button">${esc(t('map.ov_inflation'))}</button>
-          <button class="filter-pill ${ov === 'stability' ? 'active' : ''}" data-map-ov="stability" type="button">${esc(t('map.ov_stability'))}</button>
-          <button class="filter-pill ${ov === 'geo' ? 'active' : ''}" data-map-ov="geo" type="button">${esc(ru ? 'Конфликты и санкции' : 'Conflicts & Sanctions')}</button>
+        <div class="${TW.formRow}">
+          <button class="${cx(TW.filterPill, ov === 'gdp' && 'active')}" data-map-ov="gdp" type="button">${esc(t('map.ov_gdp'))}</button>
+          <button class="${cx(TW.filterPill, ov === 'col' && 'active')}" data-map-ov="col" type="button">${esc(ru ? 'Стоимость жизни' : 'Cost of Living')}</button>
+          <button class="${cx(TW.filterPill, ov === 'visa' && 'active')}" data-map-ov="visa" type="button">${esc(ru ? 'Визовый доступ' : 'Visa Access')}</button>
+          <button class="${cx(TW.filterPill, ov === 'inflation' && 'active')}" data-map-ov="inflation" type="button">${esc(t('map.ov_inflation'))}</button>
+          <button class="${cx(TW.filterPill, ov === 'stability' && 'active')}" data-map-ov="stability" type="button">${esc(t('map.ov_stability'))}</button>
+          <button class="${cx(TW.filterPill, ov === 'geo' && 'active')}" data-map-ov="geo" type="button">${esc(ru ? 'Конфликты и санкции' : 'Conflicts & Sanctions')}</button>
         </div>
       </div>
-      ${impactTxt ? `<div class="map-impact-banner">${esc(impactTxt)}</div>` : ''}
+      ${impactTxt ? `<div class="${TW.mapImpactBanner}">${esc(impactTxt)}</div>` : ''}
       ${cityHitsHTML}
-      <div class="world-atlas-grid${atlasView === 'table' ? ' world-atlas-grid-table' : ''}">
-        <div class="form-stack">
+      <div class="${atlasView === 'table' ? TW.worldAtlasGridTable : TW.worldAtlasGrid}">
+        <div class="${TW.formStack}">
           ${mainAtlasLeft}
           ${passportStripHTML}
         </div>
         ${sel ? `
-          <div class="card world-atlas-inspector" id="world-country-inspector">
-            <div class="section-header-row">
+          <div class="${cx(TW.card, TW.worldAtlasInspector)}" id="world-country-inspector">
+            <div class="${TW.sectionHeaderRow}">
               <div>
-                <strong class="card-title">${esc(sel.country_name || sel.name)}</strong>
-                <div class="muted small-note">${esc(selRegionTxt)}${sel.cities_count ? ` · ${esc(ru ? `${sel.cities_count} ${formatRuPlural(sel.cities_count, 'город', 'города', 'городов')}` : `${sel.cities_count} ${Number(sel.cities_count) === 1 ? 'city' : 'cities'}`)}` : ''}</div>
+                <strong class="${TW.cardTitle}">${esc(sel.country_name || sel.name)}</strong>
+                <div class="${cx(TW.muted, TW.smallNote)}">${esc(selRegionTxt)}${sel.cities_count ? ` · ${esc(ru ? `${sel.cities_count} ${formatRuPlural(sel.cities_count, 'город', 'города', 'городов')}` : `${sel.cities_count} ${Number(sel.cities_count) === 1 ? 'city' : 'cities'}`)}` : ''}</div>
               </div>
-              <span class="pill ${visaToneClass(selVisaTxt)}">${esc(selVisaTxt)}</span>
+              <span class="${pillClass({ tone: visaToneClass(selVisaTxt) })}">${esc(selVisaTxt)}</span>
             </div>
-            <div class="inspector-metrics">
-              <div class="kv-row"><span class="muted">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</span><span class="num bold">${esc(fmtGDPPerCap(sel))}</span></div>
-              <div class="kv-row"><span class="muted">${esc(ru ? 'Индекс стоимости жизни' : 'CoL Index')}</span><span class="num bold">${sel.col_index ? Math.round(sel.col_index) : '—'}</span></div>
-              <div class="kv-row"><span class="muted">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="num bold">${selEffTax > 0 ? `${selEffTax.toFixed(1)}%` : '—'}</span></div>
-              <div class="kv-row"><span class="muted">${esc(ru ? 'Медицина' : 'Healthcare')}</span><span class="num bold ${selHealth >= 75 ? 'pos' : ''}">${selHealth > 0 ? `${selHealth}/100` : '—'}</span></div>
-              <div class="kv-row"><span class="muted">${esc(ru ? 'Безопасность' : 'Safety')}</span><span class="num bold ${selSafety >= 75 ? 'pos' : ''}">${selSafety}/100</span></div>
+            <div class="${TW.inspectorMetrics}">
+              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'ВВП / душу' : 'GDP / cap')}</span><span class="${cx(TW.num, TW.bold)}">${esc(fmtGDPPerCap(sel))}</span></div>
+              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Индекс стоимости жизни' : 'CoL Index')}</span><span class="${cx(TW.num, TW.bold)}">${sel.col_index ? Math.round(sel.col_index) : '—'}</span></div>
+              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Эффективный налог' : 'Effective Tax')}</span><span class="${cx(TW.num, TW.bold)}">${selEffTax > 0 ? `${selEffTax.toFixed(1)}%` : '—'}</span></div>
+              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Медицина' : 'Healthcare')}</span><span class="${cx(TW.num, TW.bold, selHealth >= 75 && TW.pos)}">${selHealth > 0 ? `${selHealth}/100` : '—'}</span></div>
+              <div class="${TW.kvRow}"><span class="${TW.muted}">${esc(ru ? 'Безопасность' : 'Safety')}</span><span class="${cx(TW.num, TW.bold, selSafety >= 75 && TW.pos)}">${selSafety}/100</span></div>
             </div>
-            <div class="form-stack divider-top">
-              ${age >= 12 ? `<button class="cmd-btn cmd-primary" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>` : ''}
-              ${age >= 16 && !isOwnCountry ? `<button class="cmd-btn" data-atlas-study-abroad="${esc(sel.iso3)}" type="button">${icon('graduation', 'ico-xs')} ${esc(ru ? 'Поступить в вуз страны' : 'Study Abroad Here')}</button>` : ''}
-              ${age >= 18 ? `<button class="cmd-btn" data-atlas-trip="${esc(sel.iso3)}" type="button">${icon('plane', 'ico-xs')} ${esc(ru ? 'Поездка / Отпуск' : 'Book Trip / Vacation')}</button>` : ''}
+            <div class="${cx(TW.formStack, TW.dividerTop)}">
+              ${age >= 12 ? `<button class="${btnClass({ variant: 'primary' })}" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>` : ''}
+              ${age >= 16 && !isOwnCountry ? `<button class="${btnClass()}" data-atlas-study-abroad="${esc(sel.iso3)}" type="button">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Поступить в вуз страны' : 'Study Abroad Here')}</button>` : ''}
+              ${age >= 18 ? `<button class="${btnClass()}" data-atlas-trip="${esc(sel.iso3)}" type="button">${icon('plane', TW.icoXs)} ${esc(ru ? 'Поездка / Отпуск' : 'Book Trip / Vacation')}</button>` : ''}
               ${age >= 18 && !isOwnCountry ? `
-                <button class="cmd-btn" data-atlas-compare="${esc(sel.iso3)}" type="button">${icon('scale', 'ico-xs')} ${esc(ru ? 'Сравнить с текущим городом' : 'Compare With Current City')}</button>
-                <button class="cmd-btn" data-atlas-relocate-modal="${esc(sel.iso3)}" type="button">${icon('globe', 'ico-xs')} ${esc(ru ? 'Переезд и визы' : 'Relocation & Visas')}</button>` : age < 18 ? `<div class="muted small-note">${esc(ru ? 'Самостоятельные поездки, визы и переезд доступны с 18 лет.' : 'Independent travel, visas, and relocation unlock at age 18.')}</div>` : `<div class="muted small-note">${esc(ru ? 'Вы уже являетесь гражданином этой страны.' : 'You already hold citizenship in this country.')}</div>`}
+                <button class="${btnClass()}" data-atlas-compare="${esc(sel.iso3)}" type="button">${icon('scale', TW.icoXs)} ${esc(ru ? 'Сравнить с текущим городом' : 'Compare With Current City')}</button>
+                <button class="${btnClass()}" data-atlas-relocate-modal="${esc(sel.iso3)}" type="button">${icon('globe', TW.icoXs)} ${esc(ru ? 'Переезд и визы' : 'Relocation & Visas')}</button>` : age < 18 ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Самостоятельные поездки, визы и переезд доступны с 18 лет.' : 'Independent travel, visas, and relocation unlock at age 18.')}</div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Вы уже являетесь гражданином этой страны.' : 'You already hold citizenship in this country.')}</div>`}
             </div>
           </div>` : ''}
       </div>`;
@@ -361,25 +362,25 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			const imp = normalizeImportance(n.importance || 'notable');
 			const domKey = String(n.domain || n.category || 'world');
 			return `
-      <article class="chron-row chron-sent-${sent} chron-imp-${imp}">
-        <div class="chron-card-body">
-          <div class="chron-meta-line">
-            <span class="chron-date">${esc(cleanDate)}</span>
-            <span class="chron-sep">·</span>
-            <span class="chron-cat-lbl">${esc(t(`story.filter_${domKey}`, ru ? ruNewsDomains[domKey.toLowerCase()] || humanizeEnum(domKey) : humanizeEnum(domKey)))}</span>
-            ${n.affects_actor ? `<span class="pill pill-accent">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
+      <article class="${chronRowClass(sent, imp, { extra: `chron-sent-${sent} chron-imp-${imp}` })}">
+        <div class="${TW.chronCardBody}">
+          <div class="${TW.chronMetaLine}">
+            <span class="${TW.chronDate}">${esc(cleanDate)}</span>
+            <span class="${TW.chronSep}">·</span>
+            <span class="${TW.chronCatLbl}">${esc(t(`story.filter_${domKey}`, ru ? ruNewsDomains[domKey.toLowerCase()] || humanizeEnum(domKey) : humanizeEnum(domKey)))}</span>
+            ${n.affects_actor ? `<span class="${pillClass({ tone: 'accent' })}">${esc(ru ? 'Затрагивает вас' : 'Affects You')}</span>` : ''}
           </div>
-          <div class="chron-headline">${esc(n.text)}</div>
+          <div class="${imp === 'milestone' ? TW.chronHeadlineMilestone : TW.chronHeadline}">${esc(n.text)}</div>
         </div>
       </article>`;
 		}).join('');
 		el.innerHTML = `
       <div class="card">
-        <div class="section-header-row">
-          <strong class="card-title">${icon('globe', 'ico-xs')} ${esc(ru ? 'Мировые новости и макрособытия' : 'World Macro News & Personal Exposure')}</strong>
-          <span class="pill">${items.length}</span>
+        <div class="${TW.sectionHeaderRow}">
+          <strong class="${TW.cardTitle}">${icon('globe', TW.icoXs)} ${esc(ru ? 'Мировые новости и макрособытия' : 'World Macro News & Personal Exposure')}</strong>
+          <span class="${pillClass()}">${items.length}</span>
         </div>
-        ${newsHTML ? `<div class="chronicle-list">${newsHTML}</div>` : emptyState({
+        ${newsHTML ? `<div class="${TW.chronicleList}">${newsHTML}</div>` : emptyState({
 			iconId: 'i-globe',
 			title: ru ? 'Мировых новостей пока нет' : 'No World Headlines Yet',
 			description: ru ? 'Крупные макроэкономические и геополитические события появятся здесь по ходу симуляции.' : 'Major macroeconomic and geopolitical events will appear here as time advances.'

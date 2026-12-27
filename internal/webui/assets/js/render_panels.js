@@ -2,6 +2,7 @@ import { $, THEMES, getThemeLabel, isLightTheme, showToast, state, updateNotific
 import { esc, formatMonths } from './format.js';
 import { humanizeEnum, icon, localizeCountryISO, localizeTimelineLabel, t } from './i18n_ui.js';
 import { emptyState, resolveText } from './ui_kit.js';
+import { TW, barFillClass, btnClass, cx, notifItemClass, pillClass } from './tw_classes.js';
 import { getShortcutsHelpRows } from './shortcuts_registry.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 // internal/webui/src/render_panels.ts
@@ -16,7 +17,7 @@ export function renderKinship(contacts, copy, onOpenPersonDossier) {
 	if (!el) return;
 	const ru = state.lang === 'ru';
 	if (!contacts || !contacts.length) {
-		el.innerHTML = `<div class="muted small-note">${esc(copy.noContacts)}</div>`;
+		el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(copy.noContacts)}</div>`;
 		return;
 	}
 	const darkMode = !isLightTheme(state.theme);
@@ -25,20 +26,20 @@ export function renderKinship(contacts, copy, onOpenPersonDossier) {
 		const rel = c.relation_label || humanizeEnum(c.relation);
 		const agePart = c.age_years !== void 0 && c.age_years !== null ? ` · ${c.age_years}` : '';
 		const aff = Math.round(c.affinity ?? c.strength ?? 0);
-		const emb = Number(c.typology_fog_tier || 0) >= 2 && Array.isArray(c.typology_axes) && c.typology_axes.length === 4 ? `<span class="emblem-24" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, darkMode)}</span>` : '';
+		const emb = Number(c.typology_fog_tier || 0) >= 2 && Array.isArray(c.typology_axes) && c.typology_axes.length === 4 ? `<span class="${TW.emblem24}" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, darkMode)}</span>` : '';
 		const statusTxt = c.alive ? `${aff}%` : ru ? 'Память' : 'Passed';
-		const scoreCls = !c.alive ? 'muted small-note' : aff >= 75 ? 'pos bold' : 'muted bold';
+		const scoreCls = !c.alive ? cx(TW.muted, TW.smallNote) : aff >= 75 ? cx(TW.pos, TW.bold) : cx(TW.muted, TW.bold);
 		const pid = c.entity_id || c.person_id || '';
 		return `
-    <div class="bond-row ${pid ? 'u-pointer' : ''}" ${pid ? `data-open-dossier="${esc(String(pid))}" role="button" tabindex="0"` : ''}>
-      <div class="bond-left">
+    <div class="${cx(TW.bondRow, Boolean(pid) && TW.uPointer)}" ${pid ? `data-open-dossier="${esc(String(pid))}" role="button" tabindex="0"` : ''}>
+      <div class="${TW.bondLeft}">
         ${emb}
-        <div class="bond-copy">
-          <div class="bond-name">${esc(nm)}</div>
-          <div class="bond-sub">${esc(rel)}${esc(agePart)}</div>
+        <div class="${TW.bondCopy}">
+          <div class="${TW.bondName}">${esc(nm)}</div>
+          <div class="${TW.bondSub}">${esc(rel)}${esc(agePart)}</div>
         </div>
       </div>
-      <span class="num bond-score ${scoreCls}">${esc(statusTxt)}</span>
+      <span class="${cx(TW.num, TW.bondScore, scoreCls)}">${esc(statusTxt)}</span>
     </div>`;
 	}).join('');
 	if (onOpenPersonDossier) el.querySelectorAll('[data-open-dossier]').forEach((row) => {
@@ -80,20 +81,20 @@ export function renderTimelines(timelines, onLoad) {
 		const parentName = parentObj ? parentObj.name || parentObj.id : '';
 		const ageSub = `${formatMonths(tl.head_tick || 0, state.lang)}${parentName ? ` · ${t('tl.from')} ${parentName}` : ''}`;
 		return `
-      <div class="branch-row ${active ? 'active' : ''}">
+      <div class="${cx(TW.branchRow, active && 'active')}">
         <div>
-          <div class="bold">${esc(tl.name || tl.id)} ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}</div>
-          <div class="muted small-note">${esc(ageSub)}</div>
+          <div class="${TW.bold}">${esc(tl.name || tl.id)} ${tl.is_ironman ? `<span class="${pillClass({ tone: 'crit' })}">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}</div>
+          <div class="${cx(TW.muted, TW.smallNote)}">${esc(ageSub)}</div>
         </div>
-        ${active ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<button class="cmd-btn" data-load-tl="${esc(tl.id)}" type="button">${esc(t('tl.switch'))}</button>`}
+        ${active ? `<span class="${pillClass({ tone: 'accent' })}">${esc(t('tl.active'))}</span>` : `<button class="${btnClass()}" data-load-tl="${esc(tl.id)}" type="button">${esc(t('tl.switch'))}</button>`}
       </div>`;
 	}).join('');
 	if (full) full.innerHTML = `
-      <div class="section-title">${esc(t('tl.current_branches'))}</div>
-      <div class="compact-list">${renderRows(currentBranches) || '<div class="muted small-note">—</div>'}</div>
+      <div class="${TW.sectionTitle}">${esc(t('tl.current_branches'))}</div>
+      <div class="${TW.compactList}">${renderRows(currentBranches) || `<div class="${cx(TW.muted, TW.smallNote)}">—</div>`}</div>
       ${otherLives.length ? `
-        <div class="section-title divider-top">${esc(t('tl.other_lives'))}</div>
-        <div class="compact-list">${renderRows(otherLives)}</div>` : ''}`;
+        <div class="${cx(TW.sectionTitle, TW.dividerTop)}">${esc(t('tl.other_lives'))}</div>
+        <div class="${TW.compactList}">${renderRows(otherLives)}</div>` : ''}`;
 	if (selA && selB) {
 		const opts = list.map((tl) => `<option value="${esc(tl.id)}">${esc(tl.name || tl.id)}</option>`).join('');
 		const prevA = selA.value;
@@ -113,7 +114,7 @@ export function renderTimelineDiff(diff) {
 	if (!el) return;
 	const ru = state.lang === 'ru';
 	if (!diff || !diff.metrics || !diff.metrics.length) {
-		el.innerHTML = `<div class="muted small-note">${esc(t('tl.compare_empty'))}</div>`;
+		el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(t('tl.compare_empty'))}</div>`;
 		return;
 	}
 	const tls = state.bundle && state.bundle.timelines || [];
@@ -121,16 +122,16 @@ export function renderTimelineDiff(diff) {
 	const lcaName = diff.lca_branch && byId.get(diff.lca_branch) || diff.lca_branch || '—';
 	const rows = diff.metrics.map((m) => {
 		const delta = Number(m.delta_ba ?? m.delta ?? 0);
-		const cls = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'muted';
+		const cls = delta > 0 ? TW.pos : delta < 0 ? TW.neg : TW.muted;
 		return `<tr>
       <td>${esc(humanizeEnum(m.metric))}</td>
-      <td class="num">${Number(m.value_a || 0).toFixed(2)}</td>
-      <td class="num">${Number(m.value_b || 0).toFixed(2)}</td>
-      <td class="num ${cls}">${delta >= 0 ? '+' : ''}${delta.toFixed(2)}</td>
+      <td class="${TW.num}">${Number(m.value_a || 0).toFixed(2)}</td>
+      <td class="${TW.num}">${Number(m.value_b || 0).toFixed(2)}</td>
+      <td class="${cx(TW.num, cls)}">${delta >= 0 ? '+' : ''}${delta.toFixed(2)}</td>
     </tr>`;
 	}).join('');
-	el.innerHTML = `<div class="muted small-note">${esc(ru ? 'Общий предок' : 'Common ancestor')}: ${esc(lcaName)} · ${esc(formatMonths(diff.lca_tick || 0, state.lang))}</div>
-    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="num">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="num">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+	el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Общий предок' : 'Common ancestor')}: ${esc(lcaName)} · ${esc(formatMonths(diff.lca_tick || 0, state.lang))}</div>
+    <div class="${TW.dataTableWrap}"><table class="${TW.dataTable}"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="${TW.num}">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="${TW.num}">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="${TW.num}">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 var _oppActionHandler = null;
 var _reopenDecisionHandler = null;
@@ -292,7 +293,7 @@ export function renderDynamicSettingsOptions() {
 export function renderShortcutsHelpModal() {
 	const body = $('shortcuts-body');
 	if (!body) return;
-	body.innerHTML = getShortcutsHelpRows(state.lang).map(([k, desc]) => `<div class="kv-row"><kbd class="keycap">${esc(k)}</kbd><span class="small-note">${esc(desc)}</span></div>`).join('');
+	body.innerHTML = getShortcutsHelpRows(state.lang).map(([k, desc]) => `<div class="${TW.kvRow}"><kbd class="${TW.keycap}">${esc(k)}</kbd><span class="${TW.smallNote}">${esc(desc)}</span></div>`).join('');
 }
 var INTERNAL_WIRE_FIELD_RE = /^(?:seq|tick|idempotency_key)$/i;
 function normalizeSchemaFieldType(f) {
@@ -466,11 +467,11 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 	rState.selectedCmdPayload = hasPreset && presetPayload ? { ...presetPayload } : {};
 	rState.selectedCmdValid = true;
 	if (hubItem && !hubItem.cmdType && hubItem.intentId) {
-		wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Откроет соответствующий раздел управления.' : 'Opens the matching workspace panel or dialog.')}</div>`;
+		wrap.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Откроет соответствующий раздел управления.' : 'Opens the matching workspace panel or dialog.')}</div>`;
 		return;
 	}
 	if (hasPreset) {
-		wrap.innerHTML = hubItem && hubItem.costText ? `<div class="chip-row"><span class="pill num">${esc(hubItem.costText)}</span></div>` : '';
+		wrap.innerHTML = hubItem && hubItem.costText ? `<div class="${TW.chipRow}"><span class="${pillClass({ extra: TW.num })}">${esc(hubItem.costText)}</span></div>` : '';
 		return;
 	}
 	const fields = (cmdObj && cmdObj.fields || []).filter((f) => {
@@ -492,7 +493,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 		const maxAttr = f.max !== void 0 && f.max !== null && f.max !== '' ? ` data-sf-max="${esc(String(f.max))}"` : '';
 		if (typ === 'boolean') {
 			const defBool = f.default === true || f.default === 'true';
-			return `<label class="schema-field-inline" for="${fid}">
+			return `<label class="${TW.schemaFieldInline}" for="${fid}">
         <input id="${fid}" type="checkbox" data-sf-name="${esc(f.name)}" data-sf-type="boolean" data-sf-label="${esc(label)}" ${defBool ? 'checked' : ''}>
         <span>${esc(label)}${req}</span>
       </label>`;
@@ -503,9 +504,9 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 				const sv = String(v);
 				return `<option value="${esc(sv)}" ${sv === defVal ? 'selected' : ''}>${esc(localizeActionProse(humanizeEnum(sv), ru))}</option>`;
 			}).join('');
-			return `<div class="schema-field">
-        <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-        <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
+			return `<div class="${TW.schemaField}">
+        <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+        <select id="${fid}" class="${TW.textInput}" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
       </div>`;
 		}
 		if (typ === 'entity_id' || /_id$/i.test(String(f.name || ''))) {
@@ -513,16 +514,16 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 			if (entityOpts.length) {
 				const defVal = f.default !== void 0 && f.default !== null && f.default !== '' ? String(f.default) : f.required ? entityOpts[0].value : '';
 				const opts = (f.required ? '' : `<option value="">${esc(ru ? '— Не выбрано —' : '— Select —')}</option>`) + entityOpts.map((o) => `<option value="${esc(o.value)}" ${o.value === defVal ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
-				return `<div class="schema-field">
-          <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-          <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
+				return `<div class="${TW.schemaField}">
+          <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+          <select id="${fid}" class="${TW.textInput}" data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}>${opts}</select>
         </div>`;
 			}
 			if (typ === 'entity_id') {
 				const defVal = f.default !== void 0 && f.default !== null ? String(f.default) : '';
-				return `<div class="schema-field">
-          <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-          <input id="${fid}" class="text-input" type="number" step="1" min="1" data-sf-name="${esc(f.name)}" data-sf-type="entity_id" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="1"'}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || (ru ? 'ID объекта' : 'Entity ID'))}">
+				return `<div class="${TW.schemaField}">
+          <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+          <input id="${fid}" class="${TW.textInput}" type="number" step="1" min="1" data-sf-name="${esc(f.name)}" data-sf-type="entity_id" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="1"'}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || (ru ? 'ID объекта' : 'Entity ID'))}">
         </div>`;
 			}
 		}
@@ -531,9 +532,9 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 			const defMajor = Number.isFinite(defMinor) ? String(defMinor / 100) : '';
 			const minMajor = f.min !== void 0 && f.min !== null && f.min !== '' ? Number(f.min) / 100 : 0;
 			const maxMajorAttr = f.max !== void 0 && f.max !== null && f.max !== '' ? ` max="${esc(String(Number(f.max) / 100))}"` : '';
-			return `<div class="schema-field">
-        <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-        <input id="${fid}" class="text-input" type="number" step="0.01" min="${esc(String(minMajor))}"${maxMajorAttr} data-sf-name="${esc(f.name)}" data-sf-type="money_minor" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="0"'}${maxAttr} value="${esc(defMajor)}" placeholder="${esc(f.placeholder || f.description || '0.00')}">
+			return `<div class="${TW.schemaField}">
+        <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+        <input id="${fid}" class="${TW.textInput}" type="number" step="0.01" min="${esc(String(minMajor))}"${maxMajorAttr} data-sf-name="${esc(f.name)}" data-sf-type="money_minor" data-sf-label="${esc(label)}"${reqAttr}${minAttr || ' data-sf-min="0"'}${maxAttr} value="${esc(defMajor)}" placeholder="${esc(f.placeholder || f.description || '0.00')}">
       </div>`;
 		}
 		if (typ === 'int' || typ === 'float') {
@@ -541,17 +542,17 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
 			const defVal = f.default !== void 0 && f.default !== null ? String(f.default) : '';
 			const htmlMin = f.min !== void 0 && f.min !== null && f.min !== '' ? ` min="${esc(String(f.min))}"` : '';
 			const htmlMax = f.max !== void 0 && f.max !== null && f.max !== '' ? ` max="${esc(String(f.max))}"` : '';
-			return `<div class="schema-field">
-        <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-        <input id="${fid}" class="text-input" type="number" step="${step}"${htmlMin}${htmlMax} data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}${minAttr}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+			return `<div class="${TW.schemaField}">
+        <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+        <input id="${fid}" class="${TW.textInput}" type="number" step="${step}"${htmlMin}${htmlMax} data-sf-name="${esc(f.name)}" data-sf-type="${esc(typ)}" data-sf-label="${esc(label)}"${reqAttr}${minAttr}${maxAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
       </div>`;
 		}
 		const defVal = f.default !== void 0 && f.default !== null ? String(f.default) : '';
-		return `<div class="schema-field">
-      <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-      <input id="${fid}" class="text-input" type="text" data-sf-name="${esc(f.name)}" data-sf-type="string" data-sf-label="${esc(label)}"${reqAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+		return `<div class="${TW.schemaField}">
+      <label class="${TW.fieldLabel}" for="${fid}">${esc(label)}${req}</label>
+      <input id="${fid}" class="${TW.textInput}" type="text" data-sf-name="${esc(f.name)}" data-sf-type="string" data-sf-label="${esc(label)}"${reqAttr} value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
     </div>`;
-	}).join('')}<div id="cmd-schema-validation" class="neg small-note hidden"></div>`;
+	}).join('')}<div id="cmd-schema-validation" class="${cx(TW.neg, TW.smallNote, 'hidden')}"></div>`;
 	const syncFromForm = (notify = true) => {
 		const obj = {};
 		const errors = [];
@@ -614,7 +615,7 @@ export function renderStructuredPreview(prev) {
 	const ru = state.lang === 'ru';
 	if (!prev) {
 		if (applyBtn) applyBtn.disabled = true;
-		box.innerHTML = `<div class="muted small-note">${esc(t('act.select_prompt'))}</div>`;
+		box.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(t('act.select_prompt'))}</div>`;
 		return;
 	}
 	const ok = prev.valid === true && rState.selectedCmdValid !== false;
@@ -636,18 +637,22 @@ export function renderStructuredPreview(prev) {
 		const lblKey = lblObj && typeof lblObj === 'object' && 'key' in lblObj && typeof lblObj.key === 'string' ? lblObj.key : void 0;
 		const lbl = localizeActionProse(resolveText(rec.label, humanizeEnum(lblKey)), ru);
 		const rawDelta = String(rec.delta || rec.after || '').trim();
-		return `<span class="pill ${rawDelta.startsWith('-') ? 'warn' : 'pos'}">${esc(lbl)}: <strong>${esc(rawDelta || '—')}</strong></span>`;
+		const isNeg = rawDelta.startsWith('-');
+		return `<span class="${pillClass({ tone: isNeg ? 'warn' : 'pos' })}">${esc(lbl)}: <strong>${esc(rawDelta || '—')}</strong></span>`;
 	}).join('');
 	box.innerHTML = `
-    <div class="preview-card ${ok ? 'preview-ok' : 'preview-blocked'}">
+    <div class="${cx(TW.previewCard, ok ? TW.previewOk : TW.previewBlocked)}">
       ${!ok || showOdds ? `
-      <div class="section-header-row">
-        ${!ok ? `<span class="pill pill-crit">${esc(t('act.blocked'))}</span>` : '<span></span>'}
-        ${showOdds ? `<span class="pill pill-accent num">${esc(t('act.odds'))}: ${rawOdds}% · ${esc(oddsTier)}</span>` : ''}
+      <div class="${TW.sectionHeaderRow}">
+        ${!ok ? `<span class="${pillClass({ tone: 'crit' })}">${esc(t('act.blocked'))}</span>` : '<span></span>'}
+        ${showOdds ? `<span class="${pillClass({
+		tone: 'accent',
+		extra: TW.num
+	})}">${esc(t('act.odds'))}: ${rawOdds}% · ${esc(oddsTier)}</span>` : ''}
       </div>` : ''}
-      ${errMsg ? `<div class="neg small-note">${esc(errMsg)}</div>` : ''}
-      ${summaryTxt ? `<div class="small-note">${esc(summaryTxt)}</div>` : ''}
-      ${effectChips ? `<div class="chip-row">${effectChips}</div>` : !errMsg && !summaryTxt ? `<div class="muted small-note">${ok ? esc(ru ? 'Готово к выполнению.' : 'Ready to execute.') : ''}</div>` : ''}
+      ${errMsg ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(errMsg)}</div>` : ''}
+      ${summaryTxt ? `<div class="${TW.smallNote}">${esc(summaryTxt)}</div>` : ''}
+      ${effectChips ? `<div class="${TW.chipRow}">${effectChips}</div>` : !errMsg && !summaryTxt ? `<div class="${cx(TW.muted, TW.smallNote)}">${ok ? esc(ru ? 'Готово к выполнению.' : 'Ready to execute.') : ''}</div>` : ''}
     </div>`;
 }
 export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
@@ -695,14 +700,14 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 	const lockedCount = allItems.filter((i) => !i.available).length;
 	if (toggleBtn) {
 		toggleBtn.classList.toggle('active-toggle', Boolean(state.actionsHubShowLocked));
-		toggleBtn.innerHTML = `${icon('lock', 'ico-xs')} ${esc(t('act.show_locked'))} (${lockedCount})`;
+		toggleBtn.innerHTML = `${icon('lock', TW.icoXs)} ${esc(t('act.show_locked'))} (${lockedCount})`;
 	}
 	if (catTabsEl) {
 		const activeCat = state.actionsHubCategory || 'all';
-		catTabsEl.innerHTML = [`<button class="filter-pill ${activeCat === 'all' ? 'active' : ''}" data-hub-cat="all" type="button">${esc(t('act.available_now'))} (${availCount})</button>`, ...cats.map((c) => {
+		catTabsEl.innerHTML = [`<button class="${cx(TW.filterPill, activeCat === 'all' && 'active')}" data-hub-cat="all" type="button">${esc(t('act.available_now'))} (${availCount})</button>`, ...cats.map((c) => {
 			const cnt = state.actionsHubShowLocked ? c.ready_count + c.locked_count : c.ready_count;
 			if (cnt <= 0 && !state.actionsHubShowLocked) return '';
-			return `<button class="filter-pill ${activeCat === c.id ? 'active' : ''}" data-hub-cat="${esc(c.id)}" type="button">${esc(c.title)} (${cnt})</button>`;
+			return `<button class="${cx(TW.filterPill, activeCat === c.id && 'active')}" data-hub-cat="${esc(c.id)}" type="button">${esc(c.title)} (${cnt})</button>`;
 		})].join('');
 		catTabsEl.querySelectorAll('[data-hub-cat]').forEach((btn) => {
 			btn.addEventListener('click', () => {
@@ -742,14 +747,15 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 	if (footerMeta) footerMeta.textContent = ru ? `${filtered.length} из ${allItems.length}` : `${filtered.length} of ${allItems.length}`;
 	const selHub = state.selectedHubItem;
 	el.innerHTML = filtered.map((c) => {
+		const selected = selHub ? selHub.key === c.key : Boolean(c.cmdType && c.cmdType === state.selectedCmd);
 		return `
-      <div class="cmd-item ${(selHub ? selHub.key === c.key : Boolean(c.cmdType && c.cmdType === state.selectedCmd)) ? 'selected' : ''} ${c.available ? '' : 'is-locked'}" data-cmd-key="${esc(c.key)}" data-cmd="${esc(c.cmdType)}" role="button" tabindex="0">
-        <div class="cmd-item-row">
-          <div class="cmd-item-copy">
-            <span class="cmd-item-title bold" title="${esc(c.title)}">${esc(c.title)}</span>
-            <div class="muted small-note cmd-item-meta">${esc(c.catTitle)}${c.costText ? ` · ${esc(c.costText)}` : ''}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
+      <div class="${cx(TW.cmdItem, selected && 'selected', !c.available && 'is-locked')}" data-cmd-key="${esc(c.key)}" data-cmd="${esc(c.cmdType)}" role="button" tabindex="0">
+        <div class="${TW.cmdItemRow}">
+          <div class="${TW.cmdItemCopy}">
+            <span class="${cx(TW.cmdItemTitle, TW.bold)}" title="${esc(c.title)}">${esc(c.title)}</span>
+            <div class="${cx(TW.muted, TW.smallNote, TW.cmdItemMeta)}">${esc(c.catTitle)}${c.costText ? ` · ${esc(c.costText)}` : ''}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
           </div>
-          ${c.available ? '' : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
+          ${c.available ? '' : `<span class="${pillClass()}">${icon('lock', TW.icoXs)}</span>`}
         </div>
       </div>`;
 	}).join('') || emptyState({
@@ -795,7 +801,7 @@ export function renderCommandCatalog(filter, onSelect, onQuickRun = null) {
 			if (badge) {
 				if (!picked.available) {
 					badge.classList.remove('hidden');
-					badge.className = 'pill pill-crit';
+					badge.className = pillClass({ tone: 'crit' });
 					badge.textContent = picked.lockReason || t('act.blocked');
 				} else {
 					badge.classList.add('hidden');
@@ -855,13 +861,16 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
 	const genNum = Number(latest && latest.generation || ov.generation || 1);
 	const agePart = ov.age_years !== void 0 ? `${ru ? 'Возраст' : 'Age'} ${Math.floor(Number(ov.age_years))}` : '';
 	if (prev) prev.innerHTML = `
-      <div class="main-menu-resume-meta">
-        <div class="kv-row">
-          <span class="section-title">${esc(t('menu.continue'))}</span>
-          <span class="pill pos num">${esc(ru ? `Пок. ${genNum}` : `Gen ${genNum}`)}</span>
+      <div class="${TW.mainMenuResumeMeta}">
+        <div class="${TW.kvRow}">
+          <span class="${TW.sectionTitle}">${esc(t('menu.continue'))}</span>
+          <span class="${pillClass({
+		tone: 'pos',
+		extra: TW.num
+	})}">${esc(ru ? `Пок. ${genNum}` : `Gen ${genNum}`)}</span>
         </div>
-        <div class="main-menu-resume-name">${esc(name)}</div>
-        <div class="muted small-note num">${esc([
+        <div class="${TW.mainMenuResumeName}">${esc(name)}</div>
+        <div class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc([
 		agePart,
 		dateStr,
 		loc,
@@ -875,15 +884,18 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
 		const wkTitle = wk && wk.title || (ru ? 'Испытание недели' : 'Weekly Shared-Seed Challenge');
 		const wkCode = wk && wk.code || '';
 		wkEl.innerHTML = `
-      <div class="section-header-row">
-        <span class="section-title">${esc(t('menu.weekly'))}</span>
-        <span class="pill warn num">${esc(wkId)}</span>
+      <div class="${TW.sectionHeaderRow}">
+        <span class="${TW.sectionTitle}">${esc(t('menu.weekly'))}</span>
+        <span class="${pillClass({
+			tone: 'warn',
+			extra: TW.num
+		})}">${esc(wkId)}</span>
       </div>
-      <div class="main-menu-serif-title">${esc(wkTitle)}</div>
-      <div class="muted small-note">${esc(ru ? 'Единый детерминированный сид для сравнения стратегий.' : 'Shared deterministic seed for comparing strategies.')}</div>
-      <div class="kv-row divider-top">
-        <span class="muted small-note num">${esc(wkCode ? wkCode.slice(0, 18) : ru ? 'Общий сид' : 'Shared Seed')}</span>
-        <button class="cmd-btn cmd-compact" data-menu-start-weekly type="button">${esc(ru ? 'Начать' : 'Start')}</button>
+      <div class="${TW.mainMenuSerifTitle}">${esc(wkTitle)}</div>
+      <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Единый детерминированный сид для сравнения стратегий.' : 'Shared deterministic seed for comparing strategies.')}</div>
+      <div class="${cx(TW.kvRow, TW.dividerTop)}">
+        <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(wkCode ? wkCode.slice(0, 18) : ru ? 'Общий сид' : 'Shared Seed')}</span>
+        <button class="${btnClass({ compact: true })}" data-menu-start-weekly type="button">${esc(ru ? 'Начать' : 'Start')}</button>
       </div>`;
 		const wkBtn = wkEl.querySelector('[data-menu-start-weekly]');
 		if (wkBtn && opts.onStartWeekly) wkBtn.addEventListener('click', () => opts.onStartWeekly && opts.onStartWeekly());
@@ -892,23 +904,23 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
 	if (legEl) {
 		const hofItems = Array.isArray(opts.hof) ? opts.hof.slice(0, 3) : [];
 		const rowsHtml = hofItems.length ? hofItems.map((h) => `
-          <div class="kv-row main-menu-legacy-row">
+          <div class="${cx(TW.kvRow, TW.mainMenuLegacyRow)}">
             <div>
-              <div class="bold small-note">${esc(h.full_name || h.name || '—')}</div>
-              <div class="muted small-note num">${esc(h.lifespan || (h.age_years ? `${h.age_years}${ru ? 'л' : 'y'}` : ''))}</div>
+              <div class="${cx(TW.bold, TW.smallNote)}">${esc(h.full_name || h.name || '—')}</div>
+              <div class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(h.lifespan || (h.age_years ? `${h.age_years}${ru ? 'л' : 'y'}` : ''))}</div>
             </div>
-            <span class="num pos small-note bold">${esc(h.net_worth_display || h.final_nw || '')}</span>
-          </div>`).join('') : `<div class="muted small-note">${esc(ru ? 'Завершённые жизни и династии появятся в Зале славы.' : 'Completed lives and dynasties are recorded in the Hall of Fame.')}</div>`;
+            <span class="${cx(TW.num, TW.pos, TW.smallNote, TW.bold)}">${esc(h.net_worth_display || h.final_nw || '')}</span>
+          </div>`).join('') : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Завершённые жизни и династии появятся в Зале славы.' : 'Completed lives and dynasties are recorded in the Hall of Fame.')}</div>`;
 		legEl.innerHTML = `
-      <div class="section-header-row">
-        <span class="section-title">${esc(t('menu.legacy'))}</span>
-        <span class="muted small-note num">${hofItems.length ? `${hofItems.length} ${esc(ru ? 'недавн.' : 'recent')}` : esc(ru ? 'Летопись' : 'Ledger')}</span>
+      <div class="${TW.sectionHeaderRow}">
+        <span class="${TW.sectionTitle}">${esc(t('menu.legacy'))}</span>
+        <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${hofItems.length ? `${hofItems.length} ${esc(ru ? 'недавн.' : 'recent')}` : esc(ru ? 'Летопись' : 'Ledger')}</span>
       </div>
-      <div class="form-stack">${rowsHtml}</div>`;
+      <div class="${TW.formStack}">${rowsHtml}</div>`;
 	}
 	const savesEl = $('main-menu-saves-list');
 	if (savesEl) {
-		if (!list.length) savesEl.innerHTML = `<div class="muted small-note">${esc(t('save_load.empty'))}</div>`;
+		if (!list.length) savesEl.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(t('save_load.empty'))}</div>`;
 		else {
 			savesEl.innerHTML = list.slice(0, 4).map((tl) => {
 				const isActive = tl.id === state.timelineId;
@@ -920,17 +932,20 @@ export function renderMainMenu(timelines, bundle, opts = {}) {
 				const tlLoc = [tl.city, tl.country].filter(Boolean).join(', ');
 				const dateBit = tl.year ? `${tl.year}-${String(tl.month || 1).padStart(2, '0')}` : formatMonths(tl.head_tick || 0, state.lang);
 				return `
-          <div class="save-card ${isActive ? 'is-active' : ''}">
-            <div class="kv-row">
-              <div class="main-menu-save-copy">
-                <strong class="pill-trunc" title="${esc(cardTitle)}"><span class="pill-trunc-text">${esc(cardTitle)}</span></strong>
-                <div class="muted small-note num">${esc([
+          <div class="${cx(TW.saveCard, isActive && 'is-active')}">
+            <div class="${TW.kvRow}">
+              <div class="${TW.mainMenuSaveCopy}">
+                <strong class="pill-trunc max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title="${esc(cardTitle)}"><span class="${TW.pillTruncText}">${esc(cardTitle)}</span></strong>
+                <div class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc([
 					tlLoc,
 					dateBit,
 					tl.net_worth_display
 				].filter(Boolean).join(' · '))}</div>
               </div>
-              ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<button class="cmd-btn cmd-primary cmd-compact" data-menu-load-tl="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load')}</button>`}
+              ${isActive ? `<span class="${pillClass({ tone: 'accent' })}">${esc(t('tl.active'))}</span>` : `<button class="${btnClass({
+					variant: 'primary',
+					compact: true
+				})}" data-menu-load-tl="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load')}</button>`}
             </div>
           </div>`;
 			}).join('');
@@ -979,7 +994,7 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
 		});
 		return;
 	}
-	body.innerHTML = `<div class="save-card-grid">${filtered.map((tl) => {
+	body.innerHTML = `<div class="${TW.saveCardGrid}">${filtered.map((tl) => {
 		const isActive = tl.id === activeId;
 		const rawName = String(tl.name || '').trim();
 		const isGenericTlName = !rawName || /^(main|root|primary|new life|random life|custom birth|timeline|life|fork|br\d+\b)/i.test(rawName) || rawName === tl.id;
@@ -1007,23 +1022,29 @@ export function renderSaveLoadModal(timelines, activeId, handlers = {}) {
 			ironman: 'Железная воля'
 		}[String(tl.save_kind).toLowerCase()] || humanizeEnum(tl.save_kind) : humanizeEnum(tl.save_kind) : ru ? 'Сохранение' : 'Save';
 		return `
-      <div class="save-card ${isActive ? 'is-active' : ''}">
-        <div class="section-header-row">
-          <div class="footer-btn-group">
-            <strong class="pill-trunc" title="${esc(cardTitle)}"><span class="pill-trunc-text">${esc(cardTitle)}</span></strong>
-            ${isActive ? `<span class="pill pill-accent">${esc(t('tl.active'))}</span>` : `<span class="pill">${esc(kindLbl)}</span>`}
-            ${tl.is_ironman ? `<span class="pill pill-crit">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
+      <div class="${cx(TW.saveCard, isActive && 'is-active')}">
+        <div class="${TW.sectionHeaderRow}">
+          <div class="${TW.footerBtnGroup}">
+            <strong class="pill-trunc max-w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" title="${esc(cardTitle)}"><span class="${TW.pillTruncText}">${esc(cardTitle)}</span></strong>
+            ${isActive ? `<span class="${pillClass({ tone: 'accent' })}">${esc(t('tl.active'))}</span>` : `<span class="${pillClass()}">${esc(kindLbl)}</span>`}
+            ${tl.is_ironman ? `<span class="${pillClass({ tone: 'crit' })}">${esc(ru ? 'Железная воля' : 'Ironman')}</span>` : ''}
           </div>
-          <span class="num pos bold">${esc(tl.net_worth_display || '')}</span>
+          <span class="${cx(TW.num, TW.pos, TW.bold)}">${esc(tl.net_worth_display || '')}</span>
         </div>
-        <div class="kv-row small-note muted">
+        <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
           <span>${esc(subLine)}</span>
-          <span class="num">${esc(dateBit)}</span>
+          <span class="${TW.num}">${esc(dateBit)}</span>
         </div>
-        <div class="action-row divider-top">
-          ${isActive ? `<button class="cmd-btn cmd-compact" data-sl-fork="${esc(tl.id)}" type="button">${esc(ru ? 'Создать ветку' : 'Fork Branch')}</button>` : `<button class="cmd-btn cmd-primary cmd-compact" data-sl-load="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load Life')}</button>`}
-          ${handlers.onRename ? `<button class="cmd-btn cmd-compact" data-sl-rename="${esc(tl.id)}" type="button">${icon('pencil', 'ico-xs')} ${esc(ru ? 'Переименовать' : 'Rename')}</button>` : ''}
-          ${!isActive && handlers.onDelete ? `<button class="cmd-btn cmd-danger cmd-compact icon-only" data-sl-delete="${esc(tl.id)}" type="button" title="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}" aria-label="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}">${icon('trash', 'ico-xs')}</button>` : ''}
+        <div class="${cx(TW.actionRow, TW.dividerTop)}">
+          ${isActive ? `<button class="${btnClass({ compact: true })}" data-sl-fork="${esc(tl.id)}" type="button">${esc(ru ? 'Создать ветку' : 'Fork Branch')}</button>` : `<button class="${btnClass({
+			variant: 'primary',
+			compact: true
+		})}" data-sl-load="${esc(tl.id)}" type="button">${esc(ru ? 'Загрузить' : 'Load Life')}</button>`}
+          ${handlers.onRename ? `<button class="${btnClass({ compact: true })}" data-sl-rename="${esc(tl.id)}" type="button">${icon('pencil', TW.icoXs)} ${esc(ru ? 'Переименовать' : 'Rename')}</button>` : ''}
+          ${!isActive && handlers.onDelete ? `<button class="${btnClass({
+			variant: 'icon',
+			extra: 'cmd-danger cmd-compact min-h-(--size-btn-compact-h) text-sm-tight font-semibold'
+		})}" data-sl-delete="${esc(tl.id)}" type="button" title="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}" aria-label="${esc(ru ? 'Удалить сохранение' : 'Delete Save')}">${icon('trash', TW.icoXs)}</button>` : ''}
         </div>
       </div>`;
 	}).join('')}</div>`;
@@ -1052,7 +1073,7 @@ export function renderActiveProcesses(processes, handlers = {}) {
 	if (!items.length && pop) pop.classList.add('hidden');
 	if (!listEl) return;
 	if (!items.length) {
-		listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'Нет активных длительных процессов.' : 'No active multi-month processes.')}</div>`;
+		listEl.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет активных длительных процессов.' : 'No active multi-month processes.')}</div>`;
 		return;
 	}
 	listEl.innerHTML = items.map((p, idx) => {
@@ -1061,16 +1082,16 @@ export function renderActiveProcesses(processes, handlers = {}) {
 		const pct = Math.round(elap / tot * 100);
 		const remTxt = p.months_remaining > 0 ? formatMonths(p.months_remaining, state.lang) : ru ? 'Скоро' : 'Soon';
 		return `
-      <div class="proc-row">
-        <div class="kv-row">
-          <strong class="small-note">${esc(resolveText(p.title, humanizeEnum(p.kind)))}</strong>
-          <span class="num muted small-note">${esc(remTxt)}${p.eta_date ? ` · ${esc(p.eta_date)}` : ''}</span>
+      <div class="${TW.procRow}">
+        <div class="${TW.kvRow}">
+          <strong class="${TW.smallNote}">${esc(resolveText(p.title, humanizeEnum(p.kind)))}</strong>
+          <span class="${cx(TW.num, TW.muted, TW.smallNote)}">${esc(remTxt)}${p.eta_date ? ` · ${esc(p.eta_date)}` : ''}</span>
         </div>
-        ${p.subtitle ? `<div class="muted small-note">${esc(resolveText(p.subtitle, ''))}</div>` : ''}
-        <div class="bar-track"><div class="bar-fill accent" style="width:${pct}%"></div></div>
-        <div class="action-row">
-          ${p.route_tab ? `<button class="link-btn" data-proc-jump="${esc(p.route_tab)}" type="button">${esc(ru ? 'Перейти' : 'Open')}</button>` : ''}
-          ${p.cancellable && p.cancel_cmd ? `<button class="link-btn neg" data-proc-cancel="${idx}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
+        ${p.subtitle ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(resolveText(p.subtitle, ''))}</div>` : ''}
+        <div class="${TW.barTrack}"><div class="${barFillClass('accent')}" style="width:${pct}%"></div></div>
+        <div class="${TW.actionRow}">
+          ${p.route_tab ? `<button class="${TW.linkBtn}" data-proc-jump="${esc(p.route_tab)}" type="button">${esc(ru ? 'Перейти' : 'Open')}</button>` : ''}
+          ${p.cancellable && p.cancel_cmd ? `<button class="${cx('link-btn inline-flex items-center gap-1 min-h-(--size-btn-link-h) py-px px-1-5 bg-transparent border border-transparent rounded-2sm text-sm font-medium cursor-pointer whitespace-nowrap hover:bg-selected-bg', TW.neg)}" data-proc-cancel="${idx}" type="button">${esc(ru ? 'Отменить' : 'Cancel')}</button>` : ''}
         </div>
       </div>`;
 	}).join('');
@@ -1106,13 +1127,19 @@ export function renderNotificationsDrawer(notifications, filter = 'all', opts = 
 	if (minIntr && (filter === 'all' || filter === 'error')) {
 		const decTitle = resolveText(minIntr.title, humanizeEnum(minIntr.id));
 		blocks.push(`
-      <div class="notif-item sev-warning unread" data-notif-kind="decision">
-        <div class="kv-row">
-          <span class="pill pill-accent">${esc(t('notif.decision_badge'))}</span>
+      <div class="${notifItemClass({
+			severity: 'warning',
+			unread: true
+		})}" data-notif-kind="decision">
+        <div class="${TW.kvRow}">
+          <span class="${pillClass({ tone: 'accent' })}">${esc(t('notif.decision_badge'))}</span>
         </div>
-        <div class="small-note bold">${esc(decTitle)}</div>
-        <div class="notif-opp-actions">
-          <button class="cmd-btn cmd-primary cmd-compact" data-notif-reopen-decision="1" type="button">${esc(t('intr.reopen'))}</button>
+        <div class="${cx(TW.smallNote, TW.bold)}">${esc(decTitle)}</div>
+        <div class="${TW.notifOppActions}">
+          <button class="${btnClass({
+			variant: 'primary',
+			compact: true
+		})}" data-notif-reopen-decision="1" type="button">${esc(t('intr.reopen'))}</button>
         </div>
       </div>`);
 	}
@@ -1125,40 +1152,51 @@ export function renderNotificationsDrawer(notifications, filter = 'all', opts = 
 			const pinLbl = o.pinned ? t('opp.unpin') : t('opp.pin');
 			const disLbl = t('opp.dismiss');
 			blocks.push(`
-        <div class="notif-item sev-opportunity unread" data-notif-kind="opportunity" data-opp-row="${esc(o.id)}">
-          <div class="kv-row">
-            <span class="pill pill-accent">${esc(t('notif.opp_badge'))}</span>
-            ${rem > 0 ? `<span class="muted small-note num">${esc(formatMonths(rem, state.lang))}</span>` : ''}
+        <div class="${notifItemClass({
+				severity: 'opportunity',
+				unread: true
+			})}" data-notif-kind="opportunity" data-opp-row="${esc(o.id)}">
+          <div class="${TW.kvRow}">
+            <span class="${pillClass({ tone: 'accent' })}">${esc(t('notif.opp_badge'))}</span>
+            ${rem > 0 ? `<span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(formatMonths(rem, state.lang))}</span>` : ''}
           </div>
-          <div class="small-note bold">${esc(titleTxt)}</div>
-          ${sumTxt ? `<div class="muted small-note">${esc(sumTxt)}</div>` : ''}
-          <div class="notif-opp-actions">
-            <button class="cmd-btn cmd-primary cmd-compact" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
-            <button class="cmd-btn cmd-compact ${o.pinned ? 'active-toggle' : ''}" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button" aria-pressed="${o.pinned ? 'true' : 'false'}">${esc(pinLbl)}</button>
-            <button class="cmd-btn cmd-compact" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button">${esc(disLbl)}</button>
+          <div class="${cx(TW.smallNote, TW.bold)}">${esc(titleTxt)}</div>
+          ${sumTxt ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(sumTxt)}</div>` : ''}
+          <div class="${TW.notifOppActions}">
+            <button class="${btnClass({
+				variant: 'primary',
+				compact: true
+			})}" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
+            <button class="${btnClass({
+				compact: true,
+				activeToggle: Boolean(o.pinned)
+			})}" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button" aria-pressed="${o.pinned ? 'true' : 'false'}">${esc(pinLbl)}</button>
+            <button class="${btnClass({ compact: true })}" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button">${esc(disLbl)}</button>
           </div>
         </div>`);
 		});
 	}
 	(filter === 'opportunity' ? [] : allNotifs.filter((n) => filter === 'all' ? true : n.severity === filter)).forEach((n) => {
-		const sev = n.severity || 'info';
-		const sevCls = sev === 'error' ? 'sev-error' : sev === 'warning' ? 'sev-warning' : sev === 'milestone' ? 'sev-milestone' : '';
-		const pillCls = sev === 'error' ? 'pill-crit' : sev === 'milestone' ? 'pos' : sev === 'warning' ? 'warn' : '';
+		const sev = n.severity === 'error' ? 'error' : n.severity === 'warning' ? 'warning' : n.severity === 'milestone' ? 'milestone' : 'info';
+		const pillTone = sev === 'error' ? 'crit' : sev === 'milestone' ? 'pos' : sev === 'warning' ? 'warn' : '';
 		const sevLbl = sev === 'error' ? ru ? 'Важно' : 'Alert' : sev === 'milestone' ? ru ? 'Веха' : 'Milestone' : ru ? 'Инфо' : 'Info';
 		const bodyTxt = resolveText(n.message || n.text || n.title, '');
 		const dateTxt = n.date || n.simDate || '';
 		blocks.push(`
-      <div class="notif-item ${sevCls} ${n.read ? '' : 'unread'}">
-        <div class="kv-row">
-          <span class="pill ${pillCls}">${esc(sevLbl)}</span>
-          <span class="muted small-note num">${esc(dateTxt)}</span>
+      <div class="${notifItemClass({
+			severity: sev,
+			unread: !n.read
+		})}">
+        <div class="${TW.kvRow}">
+          <span class="${pillClass({ tone: pillTone })}">${esc(sevLbl)}</span>
+          <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(dateTxt)}</span>
         </div>
-        <div class="small-note">${esc(bodyTxt)}</div>
+        <div class="${TW.smallNote}">${esc(bodyTxt)}</div>
       </div>`);
 	});
 	if (!blocks.length) {
 		const emptyMsg = filter === 'opportunity' ? t('opp.none') : ru ? 'История уведомлений пока пуста.' : 'No notifications recorded yet.';
-		listEl.innerHTML = `<div class="muted small-note">${esc(emptyMsg)}</div>`;
+		listEl.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(emptyMsg)}</div>`;
 		return;
 	}
 	listEl.innerHTML = blocks.join('');

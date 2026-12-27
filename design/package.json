@@ -1,6 +1,6 @@
 {
   "name": "birthseed-design",
-  "version": "4.5.0",
+  "version": "4.6.0",
   "private": true,
   "description": "Birthseed Editorial-Analytics Design System (Tailwind CSS v4 + Strict CSS Linter)",
   "scripts": {

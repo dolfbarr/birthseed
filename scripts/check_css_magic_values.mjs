@@ -24,7 +24,12 @@ const INPUT_CSS_PATH = path.join(repoRoot, 'design/tailwind.input.css');
 const COMPILED_CSS_PATH = path.join(repoRoot, 'internal/webui/assets/styles.css');
 const INDEX_HTML_PATH = path.join(repoRoot, 'internal/webui/assets/index.html');
 const SRC_DIR = path.join(repoRoot, 'internal/webui/src');
+const STORIES_DIR = path.join(repoRoot, 'storybook/stories');
 const TAILWIND_BIN = path.join(repoRoot, 'design/node_modules/.bin/tailwindcss');
+const AUTHORED_CSS_LOC_CEILING = 250;
+
+const TW_ARBITRARY_VALUE_RE = /(?:^|[\s"'`:!])(-?(?:[a-z][a-z0-9]*-)+)\[([^\]]+)\]/g;
+const TW_VAR_SHORTHAND_RE = /(?<!var|theme)\((?:[a-z-]+:)?(--[a-zA-Z0-9_-]+)\)/g;
 
 const ALLOWED_LENGTHS = new Set(['0', '0px', '1px', '100vh', '100vw']);
 const DURATION_PROPS = new Set([
@@ -294,6 +299,86 @@ function checkThemeParity(tokensPath, themeCssPath) {
   return { violations, tokenCount: themeVars.size };
 }
 
+function collectDeclaredThemeVars(themeCssPath) {
+  const vars = new Set();
+  if (!fs.existsSync(themeCssPath)) return vars;
+  const css = stripCommentsPreserveLines(fs.readFileSync(themeCssPath, 'utf8'));
+  for (const m of css.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+    vars.add(m[1]);
+  }
+  return vars;
+}
+
+/**
+ * Enforces ADR-0007 §2.3 & §2.5:
+ *   1. Authored CSS (`design/tailwind.input.css`) strictly <= 250 LOC.
+ *   2. Zero Tailwind arbitrary bracket values (`bg-[#...]`, `p-[13px]`, `w-[272px]`, `grid-cols-[...]`, etc.).
+ *   3. Every `(--token)` CSS variable shorthand referenced in HTML/TS/Stories/CSS is declared in `design/tailwind.theme.css`.
+ */
+function checkTailwindUtilityInvariants(inputCssPath, themeCssPath, indexPath, srcDir, storiesDir) {
+  const locViolations = [];
+  const arbitraryViolations = [];
+  const varViolations = [];
+
+  let inputLoc = 0;
+  if (fs.existsSync(inputCssPath)) {
+    const raw = fs.readFileSync(inputCssPath, 'utf8');
+    inputLoc = raw.length === 0 ? 0 : raw.split('\n').length - (raw.endsWith('\n') ? 1 : 0);
+    if (inputLoc > AUTHORED_CSS_LOC_CEILING) {
+      locViolations.push({
+        file: 'design/tailwind.input.css',
+        line: inputLoc,
+        rule: 'authored-css-loc-ceiling',
+        message: `design/tailwind.input.css is ${inputLoc} LOC (ceiling: <= ${AUTHORED_CSS_LOC_CEILING} LOC per ADR-0007 §2.3)`,
+      });
+    }
+  }
+
+  const declaredVars = collectDeclaredThemeVars(themeCssPath);
+  const scanFiles = [];
+  if (fs.existsSync(inputCssPath)) scanFiles.push(inputCssPath);
+  if (fs.existsSync(indexPath)) scanFiles.push(indexPath);
+  collectSourceFiles(srcDir, scanFiles);
+  collectSourceFiles(storiesDir, scanFiles);
+
+  for (const absPath of scanFiles) {
+    const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+    const raw = fs.readFileSync(absPath, 'utf8');
+    const lines = raw.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith('<!--')) {
+        continue;
+      }
+
+      for (const m of line.matchAll(TW_ARBITRARY_VALUE_RE)) {
+        arbitraryViolations.push({
+          file: rel,
+          line: lineNo,
+          rule: 'tailwind-arbitrary-value',
+          message: `Tailwind arbitrary bracket utility "${m[1]}[${m[2]}]" is forbidden (ADR-0007 §2.5) — register a token in design/tailwind.theme.css`,
+        });
+      }
+
+      for (const vm of line.matchAll(TW_VAR_SHORTHAND_RE)) {
+        const token = vm[1];
+        if (!declaredVars.has(token)) {
+          varViolations.push({
+            file: rel,
+            line: lineNo,
+            rule: 'tailwind-unregistered-var',
+            message: `Unregistered Tailwind CSS variable shorthand "(${token})" — declare "${token}" in design/tailwind.theme.css`,
+          });
+        }
+      }
+    }
+  }
+
+  return { inputLoc, locViolations, arbitraryViolations, varViolations };
+}
+
 function collectSourceFiles(dir, out) {
   if (!fs.existsSync(dir)) return;
   for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -465,6 +550,12 @@ function main() {
   const themeCssViolations = scanAuthoredCss(THEME_CSS_PATH, true);
   const { violations: parityViolations, tokenCount } = checkThemeParity(TOKENS_PATH, THEME_CSS_PATH);
   const inlineViolations = scanHtmlAndJsInlineStyles(INDEX_HTML_PATH, SRC_DIR);
+  const {
+    inputLoc,
+    locViolations,
+    arbitraryViolations,
+    varViolations,
+  } = checkTailwindUtilityInvariants(INPUT_CSS_PATH, THEME_CSS_PATH, INDEX_HTML_PATH, SRC_DIR, STORIES_DIR);
   const { violations: driftViolations, driftChecked } = checkCompiledDrift();
 
   const all = [
@@ -472,15 +563,21 @@ function main() {
     ...themeCssViolations,
     ...parityViolations,
     ...inlineViolations,
+    ...locViolations,
+    ...arbitraryViolations,
+    ...varViolations,
     ...driftViolations,
   ];
 
   console.log('=== Birthseed Zero-Magic-Values CSS & Tailwind v4 Drift Gate ===');
   console.log(`   - @theme tokens registered (design/tailwind.theme.css): ${tokenCount}`);
+  console.log(`   - Authored CSS LOC (ceiling <= ${AUTHORED_CSS_LOC_CEILING}):                    ${inputLoc}`);
   console.log(`   - Authored CSS magic values (tailwind.input.css):       ${inputViolations.length}`);
   console.log(`   - Theme CSS rule violations (tailwind.theme.css):       ${themeCssViolations.length}`);
   console.log(`   - Theme parity drift vs tokens.json (8 themes):         ${parityViolations.length}`);
   console.log(`   - HTML/TS magic inline styles:                          ${inlineViolations.length}`);
+  console.log(`   - Tailwind arbitrary bracket utilities (ADR-0007):      ${arbitraryViolations.length}`);
+  console.log(`   - Tailwind unregistered (--token) shorthands:           ${varViolations.length}`);
   console.log(`   - Compiled styles.css drift (${driftChecked ? 'verified via CLI' : 'CLI unavailable'}):       ${driftViolations.length}`);
   console.log('');
 

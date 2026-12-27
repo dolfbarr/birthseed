@@ -1,3 +1,4 @@
+import { TW, cx, toastChipClass } from './tw_classes.js';
 // internal/webui/src/state.ts
 var THEMES = [
 	'auto',
@@ -342,7 +343,7 @@ export function showToast(msg, isError = false, kind = '') {
 		let host = topDialog.querySelector('.modal-toast-host');
 		if (!host) {
 			host = document.createElement('div');
-			host.className = 'modal-toast-host toast-stack';
+			host.className = cx(TW.modalToastHost, 'toast-stack');
 			host.setAttribute('aria-live', 'polite');
 			topDialog.appendChild(host);
 		}
@@ -357,15 +358,15 @@ export function showToast(msg, isError = false, kind = '') {
 		})) return;
 	}
 	const chip = document.createElement('div');
-	chip.className = `toast-chip ${isError ? 'toast-err' : kind === 'milestone' ? 'toast-milestone' : 'toast-ok'}`;
+	chip.className = toastChipClass(isError ? 'error' : kind === 'milestone' ? 'milestone' : 'info', !isError && kind !== 'milestone' ? 'toast-ok' : void 0);
 	chip.setAttribute('role', isError ? 'alert' : 'status');
 	const txt = document.createElement('span');
 	txt.textContent = textVal;
 	const closeBtn = document.createElement('button');
 	closeBtn.type = 'button';
-	closeBtn.className = 'toast-close';
+	closeBtn.className = TW.toastClose;
 	closeBtn.setAttribute('aria-label', state.lang === 'ru' ? 'Закрыть уведомление' : 'Dismiss notification');
-	closeBtn.innerHTML = '<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>';
+	closeBtn.innerHTML = `<svg class="${TW.icoXs}" aria-hidden="true"><use href="icons.svg#i-x"></use></svg>`;
 	closeBtn.addEventListener('click', () => chip.remove());
 	chip.appendChild(txt);
 	chip.appendChild(closeBtn);

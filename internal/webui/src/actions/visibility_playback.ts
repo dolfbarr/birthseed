@@ -16,6 +16,7 @@ import {
   safeBigInt,
 } from '../format.js';
 import { audioEngine } from '../audio_engine.js';
+import { TW } from '../tw_classes.js';
 import { rpc } from '../rpc.js';
 import { t, humanizeEnum } from '../i18n_ui.js';
 import { renderInterrupts } from '../render_center.js';
@@ -76,7 +77,7 @@ function setUnlockDot(el: Element | null, show: boolean): void {
   if (show) {
     if (!dot) {
       dot = document.createElement('span');
-      dot.className = 'unlock-dot';
+      dot.className = TW.unlockDot;
       dot.setAttribute('aria-hidden', 'true');
       el.appendChild(dot);
     }
@@ -194,7 +195,7 @@ export function applyUIVisibility(vis: UIVisibilityDTO | null | undefined): void
     if (sc > 0) {
       if (!badge) {
         badge = document.createElement('span');
-        badge.className = 'secrets-count-badge';
+        badge.className = TW.secretsCountBadge;
         secBtn.appendChild(badge);
       }
       badge.textContent = String(sc);
@@ -520,8 +521,10 @@ export async function refreshAutopilotStatus(): Promise<void> {
     }
     const btn = $('btn-autopilot');
     const lbl = $('lbl-autopilot');
+    const dot = $('autopilot-dot');
     // UP-10: Keep label text constant ('Autopilot' / 'Автопилот') so toggling causes 0px topbar shift!
     if (lbl) lbl.textContent = t('top.auto_off');
+    if (dot) dot.className = state.autopilotEnabled ? TW.statusDotPulse : TW.statusDot;
     if (btn) {
       btn.classList.remove('cmd-primary');
       btn.classList.toggle('is-autopilot-active', state.autopilotEnabled);

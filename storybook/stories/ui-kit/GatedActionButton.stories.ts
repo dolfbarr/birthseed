@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
-import { gatedActionButton, type GatedActionButtonOptions } from '../../../internal/webui/src/ui_kit.js';
+import { gatedActionButton, TW, cx, pillClass, type GatedActionButtonOptions } from '../../../internal/webui/src/ui_kit.js';
 
 const meta: Meta<GatedActionButtonOptions> = {
   title: 'UI Kit/Gated Action Button',
@@ -41,7 +41,7 @@ export const Playground: StoryObj<GatedActionButtonOptions> = {
   render: (args) => {
     const html = gatedActionButton(args);
     if (!html) {
-      return '<span class="pill pill-subtle">T1 Hidden (returns empty string "")</span>';
+      return `<span class="${pillClass({ tone: 'subtle' })}">T1 Hidden (returns empty string "")</span>`;
     }
     return html;
   },
@@ -85,7 +85,7 @@ export const T1AndT2Matrix: StoryObj<GatedActionButtonOptions> = {
             availabilityMap,
           })}
         </div>
-        <div class="small-note muted">
+        <div class="${cx(TW.smallNote, TW.muted)}">
           T1 hidden output for <code>age_locked</code>: <code>${JSON.stringify(hiddenOut)}</code>
         </div>
       </div>`;

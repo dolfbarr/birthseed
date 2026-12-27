@@ -1,5 +1,6 @@
 import { esc, setButtonLoading } from './format.js';
 import { state } from './state.js';
+import { TW, TW as TW$1, barFillClass, btnClass, btnClass as btnClass$1, calloutClass, chronRowClass, cx, cx as cx$1, modalSizeClass, notifItemClass, pillClass, pillClass as pillClass$1, toastChipClass } from './tw_classes.js';
 // internal/webui/src/ui_kit.ts
 function isRussianDoc() {
 	return typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru';
@@ -97,7 +98,7 @@ export function lockedAction({ label = '', reason = '', shortReason = '', iconId
 		iconId,
 		disabled: true,
 		title: resolveText(reason || sr || lbl, visible),
-		className: ['cmd-locked', className].filter(Boolean).join(' '),
+		className: cx$1('cmd-locked', className),
 		attrs
 	});
 }
@@ -179,7 +180,7 @@ export function segmentedControl(items = [], activeKey = '', dataAttr = 'data-se
 		const active = key === String(activeKey ?? '');
 		const titleAttr = it.title && it.title !== lbl ? ` title="${esc(resolveText(it.title, ''))}"` : '';
 		const extra = it.attrs ? ` ${it.attrs}` : '';
-		return `<button type="button" class="seg-btn${active ? ' seg-active' : ''}" ${esc(dataAttr)}="${esc(key)}" aria-pressed="${active ? 'true' : 'false'}"${titleAttr}${extra}>${esc(lbl)}</button>`;
+		return `<button type="button" class="${active ? TW$1.segBtn.replace(/^seg-btn\b/, 'seg-btn seg-active') : TW$1.segBtn}" ${esc(dataAttr)}="${esc(key)}" aria-pressed="${active ? 'true' : 'false'}"${titleAttr}${extra}>${esc(lbl)}</button>`;
 	}).join('')}</div>`;
 }
 /**
@@ -253,10 +254,10 @@ export function emptyState({ iconId = 'i-info', title = '', description = '', ac
 	const resolvedTitle = resolveText(title, '');
 	const resolvedDesc = resolveText(description, '');
 	return `
-    <div class="discover-card">
-      <div class="discover-card-copy">
-        <strong class="card-title">${svgIcon(iconId, 'ico')} ${esc(resolvedTitle)}</strong>
-        ${resolvedDesc ? `<div class="muted small-note">${esc(resolvedDesc)}</div>` : ''}
+    <div class="${TW$1.discoverCard}">
+      <div class="${TW$1.discoverCardCopy}">
+        <strong class="${TW$1.cardTitle}">${svgIcon(iconId, 'ico')} ${esc(resolvedTitle)}</strong>
+        ${resolvedDesc ? `<div class="${cx$1(TW$1.muted, TW$1.smallNote)}">${esc(resolvedDesc)}</div>` : ''}
       </div>
       ${badgeHtml}${actionHtml}
     </div>`;
@@ -267,12 +268,12 @@ export function modalShell({ id = '', title = '', titleId = '', bodyHtml = '', f
 	const closeLbl = isRussianDoc() ? 'Закрыть' : 'Close';
 	return `
     <dialog id="${esc(id)}" class="${dlgCls}" aria-labelledby="${esc(tid)}">
-      <div class="modal-frame">
-        <div class="modal-head">
-          <strong id="${esc(tid)}" class="modal-title-text">${esc(resolveText(title, ''))}</strong>
-          <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(closeLbl)}">${svgIcon('i-x', 'ico')}</button>
+      <div class="${TW$1.modalFrame}">
+        <div class="${TW$1.modalHead}">
+          <strong id="${esc(tid)}" class="${TW$1.modalTitleText}">${esc(resolveText(title, ''))}</strong>
+          <button class="${btnClass$1({ variant: 'icon' })}" data-close="${esc(id)}" type="button" aria-label="${esc(closeLbl)}">${svgIcon('i-x', 'ico')}</button>
         </div>
-        <div class="modal-body">${bodyHtml}</div>
+        <div class="${TW$1.modalBody}">${bodyHtml}</div>
         ${footerHtml ? `<div class="modal-foot">${footerHtml}</div>` : ''}
       </div>
     </dialog>`;
@@ -297,13 +298,13 @@ export function ensureModalDialog(id, title = '', { sizeClass = '', onClose = nu
 		dlg.className = ['modal-dialog', sizeClass].filter(Boolean).join(' ');
 		dlg.setAttribute('aria-labelledby', `${id}-title`);
 		dlg.innerHTML = `
-      <div class="modal-frame">
-        <div class="modal-head">
-          <strong id="${esc(id)}-title" class="modal-title-text">${esc(resolveText(title, ''))}</strong>
-          <button class="cmd-btn icon-only" data-close="${esc(id)}" type="button" aria-label="${esc(ru ? 'Закрыть' : 'Close')}">${svgIcon('i-x', 'ico')}</button>
+      <div class="${TW$1.modalFrame}">
+        <div class="${TW$1.modalHead}">
+          <strong id="${esc(id)}-title" class="${TW$1.modalTitleText}">${esc(resolveText(title, ''))}</strong>
+          <button class="${btnClass$1({ variant: 'icon' })}" data-close="${esc(id)}" type="button" aria-label="${esc(ru ? 'Закрыть' : 'Close')}">${svgIcon('i-x', 'ico')}</button>
         </div>
-        <div id="${esc(id)}-body" class="modal-body form-stack"></div>
-        <div id="${esc(id)}-foot" class="modal-foot modal-footer-inline hidden"></div>
+        <div id="${esc(id)}-body" class="${cx$1(TW$1.modalBody, 'form-stack min-w-0')}"></div>
+        <div id="${esc(id)}-foot" class="${cx$1(TW$1.modalFoot, 'modal-footer-inline flex-wrap hidden')}"></div>
       </div>`;
 		if (document.body) document.body.appendChild(dlg);
 	}
@@ -349,7 +350,7 @@ export function ensureModalErrorBanner(dlg, explicitErrorEl = null) {
 	if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
 	const body = dlg.querySelector('.modal-body') || dlg;
 	errEl = document.createElement('div');
-	errEl.className = 'modal-inline-error hidden';
+	errEl.className = cx$1(TW$1.modalInlineError, 'hidden');
 	errEl.setAttribute('role', 'alert');
 	if (typeof body.prepend === 'function') body.prepend(errEl);
 	else if (typeof body.insertBefore === 'function' && body.firstChild) body.insertBefore(errEl, body.firstChild);
@@ -424,12 +425,12 @@ export function renderPreviewSummaryHTML(res, lang = 'en') {
 	const oddsObj = res.odds || null;
 	const oddsPct = oddsObj && (oddsObj.final_odds !== void 0 || oddsObj.deterministic) ? oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100) : typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null;
 	const oddsText = oddsPct !== null ? `${oddsPct}%` : resolveText(res.odds_text || oddsObj && (oddsObj.label || oddsObj.text), '');
-	if (oddsText) parts.push(`<span class="pill pill-accent">${esc(ru ? 'Шанс' : 'Odds')}: ${esc(oddsText)}</span>`);
-	if (res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '') parts.push(`<span class="pill">${esc(ru ? 'Ставка' : 'Rate')}: ${esc(String(res.projected_rate))}</span>`);
+	if (oddsText) parts.push(`<span class="${pillClass$1({ tone: 'accent' })}">${esc(ru ? 'Шанс' : 'Odds')}: ${esc(oddsText)}</span>`);
+	if (res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '') parts.push(`<span class="${pillClass$1()}">${esc(ru ? 'Ставка' : 'Rate')}: ${esc(String(res.projected_rate))}</span>`);
 	const warnings = Array.isArray(res.warnings) ? res.warnings : [];
 	if (warnings.length) parts.push(warnings.map((w) => `<div class="warn small-note">${esc(resolveText(w, ''))}</div>`).join(''));
 	if (!parts.length) return `<span class="pos">${esc(ru ? 'Действие готово к выполнению.' : 'Action ready to execute.')}</span>`;
-	return `<div class="action-row">${parts.join(' ')}</div>`;
+	return `<div class="${TW$1.actionRow}">${parts.join(' ')}</div>`;
 }
 /**
 * Reusable Amount Picker Modal with local currency clarity, quick presets, live `sim.preview`,
@@ -450,22 +451,22 @@ export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', su
 	const body = document.getElementById(`${id}-body`);
 	const foot = document.getElementById(`${id}-foot`);
 	if (!body) return dlg;
-	const presetBtns = (Array.isArray(presets) ? presets : []).map((v) => `<button class="cmd-btn" type="button" data-amt-preset="${esc(String(v))}">${esc(Number(v).toLocaleString('en-US'))} ${esc(ccy)}</button>`).join('');
+	const presetBtns = (Array.isArray(presets) ? presets : []).map((v) => `<button class="${btnClass$1()}" type="button" data-amt-preset="${esc(String(v))}">${esc(Number(v).toLocaleString('en-US'))} ${esc(ccy)}</button>`).join('');
 	body.innerHTML = `
-    <div id="${esc(id)}-error" class="modal-inline-error hidden" role="alert"></div>
-    ${subtitle ? `<div class="muted small-note">${esc(subtitle)}</div>` : ''}
+    <div id="${esc(id)}-error" class="${cx$1(TW$1.modalInlineError, 'hidden')}" role="alert"></div>
+    ${subtitle ? `<div class="${cx$1(TW$1.muted, TW$1.smallNote)}">${esc(subtitle)}</div>` : ''}
     ${extraFieldsHtml}
-    <label class="field-label" for="${esc(id)}-input">
+    <label class="${TW$1.fieldLabel}" for="${esc(id)}-input">
       <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)}</span>
-      <input id="${esc(id)}-input" class="text-input num" type="number" min="${esc(String(minMajor))}" step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
+      <input id="${esc(id)}-input" class="${cx$1(TW$1.textInput, TW$1.num)}" type="number" min="${esc(String(minMajor))}" step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
     </label>
-    ${presetBtns ? `<div class="action-row">${presetBtns}</div>` : ''}
-    ${onPreview ? `<div id="${esc(id)}-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>` : ''}`;
+    ${presetBtns ? `<div class="${TW$1.actionRow}">${presetBtns}</div>` : ''}
+    ${onPreview ? `<div id="${esc(id)}-preview" class="${cx$1(TW$1.previewBox, TW$1.muted, TW$1.smallNote)}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>` : ''}`;
 	if (foot) {
 		foot.classList.remove('hidden');
 		foot.innerHTML = `
-      <button class="cmd-btn" type="button" data-amt-cancel="1">${esc(ru ? 'Отмена' : 'Cancel')}</button>
-      <button id="${esc(id)}-submit" class="cmd-btn cmd-primary" type="button">${esc(confirmLabel || (ru ? 'Подтвердить' : 'Confirm'))}</button>`;
+      <button class="${btnClass$1()}" type="button" data-amt-cancel="1">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+      <button id="${esc(id)}-submit" class="${btnClass$1({ variant: 'primary' })}" type="button">${esc(confirmLabel || (ru ? 'Подтвердить' : 'Confirm'))}</button>`;
 	}
 	const inp = body.querySelector(`#${id}-input`);
 	const errEl = body.querySelector(`#${id}-error`);
@@ -480,12 +481,12 @@ export function openAmountPickerModal({ id = 'dlg-amount-picker', title = '', su
 	};
 	const refreshPreview = async () => {
 		if (!onPreview || !prevEl) return;
-		prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
+		prevEl.innerHTML = `<span class="${TW$1.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
 		try {
 			const res = await onPreview(getPayload());
 			prevEl.innerHTML = renderPreviewSummaryHTML(res, lang);
 		} catch {
-			prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
+			prevEl.innerHTML = `<span class="${TW$1.muted}">${esc(ru ? 'Предпросмотр временно недоступен.' : 'Preview currently unavailable.')}</span>`;
 		}
 	};
 	body.querySelectorAll('[data-amt-preset]').forEach((b) => {
@@ -531,7 +532,7 @@ export function confirmDialog({ title = 'Confirm Action', message = '', body = '
 	if (msgEl) msgEl.textContent = resolveText(message || body, '');
 	if (okBtn) {
 		okBtn.textContent = resolveText(confirmLabel, 'Confirm');
-		okBtn.className = danger ? 'cmd-btn cmd-danger' : 'cmd-btn cmd-primary';
+		okBtn.className = danger ? btnClass$1({ variant: 'danger' }) : btnClass$1({ variant: 'primary' });
 	}
 	if (cancelBtn) cancelBtn.textContent = resolveText(cancelLabel, 'Cancel');
 	return new Promise((resolve) => {
@@ -600,13 +601,13 @@ export function bindInfoPopovers(langProvider = () => 'en') {
 		const improve = btn.dataset.tipImprove || '';
 		if (!what && !formula && !improve) return;
 		const pop = document.createElement('div');
-		pop.className = 'info-popover';
+		pop.className = TW$1.infoPopover;
 		pop.setAttribute('role', 'tooltip');
 		pop.innerHTML = `
-      ${title ? `<div class="info-popover-title">${esc(title)}</div>` : ''}
-      ${what ? `<div class="info-popover-sec"><span class="info-popover-lbl">${esc(ru ? 'Что это' : 'What it is')}</span><div>${esc(what)}</div></div>` : ''}
-      ${formula ? `<div class="info-popover-sec"><span class="info-popover-lbl">${esc(ru ? 'Как считается' : 'How it is calculated')}</span><div>${esc(formula)}</div></div>` : ''}
-      ${improve ? `<div class="info-popover-sec"><span class="info-popover-lbl">${esc(ru ? 'Как улучшить' : 'How to improve')}</span><div>${esc(improve)}</div></div>` : ''}`;
+      ${title ? `<div class="${TW$1.infoPopoverTitle}">${esc(title)}</div>` : ''}
+      ${what ? `<div class="${TW$1.infoPopoverSec}"><span class="${TW$1.infoPopoverLbl}">${esc(ru ? 'Что это' : 'What it is')}</span><div>${esc(what)}</div></div>` : ''}
+      ${formula ? `<div class="${TW$1.infoPopoverSec}"><span class="${TW$1.infoPopoverLbl}">${esc(ru ? 'Как считается' : 'How it is calculated')}</span><div>${esc(formula)}</div></div>` : ''}
+      ${improve ? `<div class="${TW$1.infoPopoverSec}"><span class="${TW$1.infoPopoverLbl}">${esc(ru ? 'Как улучшить' : 'How to improve')}</span><div>${esc(improve)}</div></div>` : ''}`;
 		(btn.closest('dialog[open]') || document.body).appendChild(pop);
 		const rect = btn.getBoundingClientRect();
 		const popRect = pop.getBoundingClientRect();
@@ -629,3 +630,4 @@ export function bindInfoPopovers(langProvider = () => 'en') {
 		}
 	}, true);
 }
+export { TW, barFillClass, btnClass, calloutClass, chronRowClass, cx, modalSizeClass, notifItemClass, pillClass, toastChipClass };

@@ -3,6 +3,7 @@
 import { esc, formatMoney, formatAge } from './format.js';
 import { t, formatCompactMoney, localizeCountryISO } from './i18n_ui.js';
 import { state, isLightTheme } from './state.js';
+import { TW, cx as twCx, btnClass, pillClass } from './tw_classes.js';
 import {
   WORLD_MAP_WIDTH,
   WORLD_MAP_HEIGHT,
@@ -110,7 +111,7 @@ function activeDisplayCurrencySymbol(moneyOrMeta: RendererMoneyLike | Trajectory
 // 1. Compact Left-Rail Sparkline (40px single-series emerald area curve matching Stitch 1:1)
 export function buildCompactSparklineSVG(pts: readonly SparklinePoint[] | null | undefined, opts: SparklineOptions = {}): string {
   if (!pts || !pts.length) {
-    return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
+    return `<div class="${twCx(TW.muted, TW.smallNote)}">${esc(t('story.no_chapters'))}</div>`;
   }
   const hideWealth = Boolean(opts.hideWealth);
   const w = 236;
@@ -131,7 +132,7 @@ export function buildCompactSparklineSVG(pts: readonly SparklinePoint[] | null |
   const endLbl = opts.endDate || (pts[pts.length - 1] && pts[pts.length - 1].date) || '';
 
   return `
-    <svg viewBox="0 0 ${w} ${h}" class="spark-svg" role="img" aria-label="${esc(t('pane.trajectory'))}">
+    <svg viewBox="0 0 ${w} ${h}" class="${TW.sparkSvg}" role="img" aria-label="${esc(t('pane.trajectory'))}">
       <defs>
         <linearGradient id="bs-spark-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.24" />
@@ -142,7 +143,7 @@ export function buildCompactSparklineSVG(pts: readonly SparklinePoint[] | null |
       <polyline fill="none" stroke="${strokeCol}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />
       <circle cx="${lastX}" cy="${lastY}" r="2.6" fill="${strokeCol}" />
     </svg>
-    ${(startLbl || endLbl) ? `<div class="spark-axis-row"><span class="num">${esc(startLbl)}</span><span class="num">${esc(endLbl)}</span></div>` : ''}`;
+    ${(startLbl || endLbl) ? `<div class="${TW.sparkAxisRow}"><span class="${TW.num}">${esc(startLbl)}</span><span class="${TW.num}">${esc(endLbl)}</span></div>` : ''}`;
 }
 
 // 2. Full Interactive Multi-Series Trajectory Chart (UP-23: Tick-filtered standardized horizons 1Y/2Y/5Y/Birth/Inheritance)
@@ -175,7 +176,7 @@ export function buildFullTrajectorySVG(
     sliced = filtered.length >= 2 ? filtered : allPts;
   }
   if (sliced.length < 2) {
-    return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
+    return `<div class="${twCx(TW.muted, TW.smallNote)}">${esc(t('story.no_chapters'))}</div>`;
   }
   const w = 780;
   const h = 215;
@@ -229,8 +230,8 @@ export function buildFullTrajectorySVG(
   const stPts = sliced.map((p, i) => `${xs(i).toFixed(1)},${yPct(p.st).toFixed(1)}`).join(' ');
 
   return `
-    <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(t('money.traj_title'))}">
+    <div class="${TW.vizBox}">
+      <svg viewBox="0 0 ${w} ${h}" class="${TW.vizSvgFull}" role="img" aria-label="${esc(t('money.traj_title'))}">
         ${gridLines}
         ${xLabels}
         <polygon points="${areaPts}" fill="var(--positive)" opacity="0.12" />
@@ -240,11 +241,11 @@ export function buildFullTrajectorySVG(
         <polyline fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linejoin="round" points="${hpPts}" />
         <polyline fill="none" stroke="var(--warning)" stroke-width="1.3" stroke-dasharray="3,3" points="${stPts}" />
       </svg>
-      <div class="svg-legend-row">
-        <span class="leg-item"><i class="leg-dot leg-dot-pos"></i>${esc(t('top.networth'))}</span>
-        ${hasFlow ? `<span class="leg-item"><i class="leg-dot leg-dot-chart2"></i>${esc(state.lang === 'ru' ? 'Годовой доход' : 'Annual Income')}</span><span class="leg-item"><i class="leg-dot leg-dot-neg"></i>${esc(state.lang === 'ru' ? 'Годовые расходы' : 'Annual Expenses')}</span>` : ''}
-        <span class="leg-item"><i class="leg-dot leg-dot-accent"></i>${esc(t('top.health'))} · 0–100</span>
-        <span class="leg-item"><i class="leg-dot leg-dot-warn"></i>${esc(t('top.stress'))} · 0–100</span>
+      <div class="${TW.svgLegendRow}">
+        <span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-pos bg-positive')}"></i>${esc(t('top.networth'))}</span>
+        ${hasFlow ? `<span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-chart2 bg-chart-2')}"></i>${esc(state.lang === 'ru' ? 'Годовой доход' : 'Annual Income')}</span><span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-neg bg-negative')}"></i>${esc(state.lang === 'ru' ? 'Годовые расходы' : 'Annual Expenses')}</span>` : ''}
+        <span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-accent bg-accent')}"></i>${esc(t('top.health'))} · 0–100</span>
+        <span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-warn bg-warning')}"></i>${esc(t('top.stress'))} · 0–100</span>
       </div>
     </div>`;
 }
@@ -280,12 +281,12 @@ export function buildCashflowWaterfallSVG(
   ];
 
   return `
-    <div class="waterfall-list" role="img" aria-label="${esc(t('money.waterfall'))}">
+    <div class="${TW.waterfallList}" role="img" aria-label="${esc(t('money.waterfall'))}">
       ${rows.map((r) => `
-          <div class="wf-row">
-            <span class="wf-lbl">${esc(r.label)}</span>
-            <div class="wf-track"><div class="wf-bar" style="width:${r.w.toFixed(1)}%;margin-left:${r.off.toFixed(1)}%;background:${r.color}"></div></div>
-            <span class="wf-val">${esc(r.disp)}</span>
+          <div class="${TW.wfRow}">
+            <span class="${TW.wfLbl}">${esc(r.label)}</span>
+            <div class="${TW.wfTrack}"><div class="${TW.wfBar}" style="width:${r.w.toFixed(1)}%;margin-left:${r.off.toFixed(1)}%;background:${r.color}"></div></div>
+            <span class="${TW.wfVal}">${esc(r.disp)}</span>
           </div>`).join('')}
     </div>`;
 }
@@ -358,7 +359,7 @@ export function buildCashflowSankeySVG(
   );
 
   if (totalIn <= 0 && totalOut <= 0) {
-    return `<div class="muted small-note">${esc(ru ? 'Нет денежных потоков за выбранный период.' : 'No cashflow recorded for this horizon.')}</div>`;
+    return `<div class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет денежных потоков за выбранный период.' : 'No cashflow recorded for this horizon.')}</div>`;
   }
 
   // Left income sources (top up to 4 non-zero streams, or grouped Active + Passive)
@@ -453,8 +454,8 @@ export function buildCashflowSankeySVG(
     const midY = n.y + n.h / 2;
     return `
       <rect x="${xL}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
-      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600" class="sankey-node-lbl">${esc(n.label)}</text>
-      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="sankey-node-val">${esc(fmtVal(n.value))}</text>`;
+      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600" class="${TW.sankeyNodeLbl}">${esc(n.label)}</text>
+      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="${TW.sankeyNodeVal}">${esc(fmtVal(n.value))}</text>`;
   }).join('');
 
   const rightRects = rightNodes.map((n) => {
@@ -463,8 +464,8 @@ export function buildCashflowSankeySVG(
     const txtFill = n.isSavings ? 'var(--positive)' : 'var(--text)';
     return `
       <rect x="${xR}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
-      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600" class="sankey-node-lbl">${esc(n.label)}</text>
-      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="sankey-node-val">${esc(fmtVal(n.value))} (${pct}%)</text>`;
+      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600" class="${TW.sankeyNodeLbl}">${esc(n.label)}</text>
+      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="${TW.sankeyNodeVal}">${esc(fmtVal(n.value))} (${pct}%)</text>`;
   }).join('');
 
   const hubTitle = deficit > 0
@@ -478,14 +479,14 @@ export function buildCashflowSankeySVG(
   const hubTitleY = hubSub ? Math.max(13, hubY - 20) : Math.max(14, hubY - 8);
 
   return `
-    <div class="sankey-wrap">
-      <svg viewBox="0 0 ${W} ${finalH}" class="sankey-svg" role="img" aria-label="${esc(t('money.sankey_title'))}">
+    <div class="${TW.sankeyWrap}">
+      <svg viewBox="0 0 ${W} ${finalH}" class="${TW.sankeySvg}" role="img" aria-label="${esc(t('money.sankey_title'))}">
         ${leftRibbons}
         ${rightRibbons}
         ${leftRects}
         <rect x="${xC}" y="${hubY.toFixed(1)}" width="${hubW}" height="${hubH.toFixed(1)}" rx="3" fill="var(--text)" />
-        <text x="${xC + hubW / 2}" y="${hubTitleY.toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="sankey-node-val">${esc(hubTitle)}</text>
-        ${hubSub ? `<text x="${xC + hubW / 2}" y="${(hubTitleY + 13).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="9.5" class="sankey-node-val">${esc(hubSub)}</text>` : ''}
+        <text x="${xC + hubW / 2}" y="${hubTitleY.toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="${TW.sankeyNodeVal}">${esc(hubTitle)}</text>
+        ${hubSub ? `<text x="${xC + hubW / 2}" y="${(hubTitleY + 13).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="9.5" class="${TW.sankeyNodeVal}">${esc(hubSub)}</text>` : ''}
         ${rightRects}
       </svg>
     </div>`;
@@ -553,29 +554,29 @@ export function buildBalanceSheetDonutSVG(
   };
 
   const legend = (nonZero.length ? nonZero : indexed).map(({ b, col }) => `
-    <div class="donut-leg-row">
-      <span class="leg-item"><i class="leg-dot" style="background:${col}"></i><span class="donut-leg-lbl">${esc(bucketFallback(b))}</span></span>
-      <span class="num muted">${Number(b.pct || 0).toFixed(1)}%</span>
-      <span class="num bold">${esc(formatCompactMoney(b.amount))}</span>
+    <div class="${TW.donutLegRow}">
+      <span class="${twCx(TW.legItem, 'min-w-0 overflow-hidden')}"><i class="${TW.legDot}" style="background:${col}"></i><span class="overflow-hidden text-ellipsis whitespace-nowrap min-w-0 donut-leg-lbl">${esc(bucketFallback(b))}</span></span>
+      <span class="${twCx(TW.num, TW.muted)}">${Number(b.pct || 0).toFixed(1)}%</span>
+      <span class="${twCx(TW.num, TW.bold)}">${esc(formatCompactMoney(b.amount))}</span>
     </div>`).join('');
 
   const centerText = formatCompactMoney(totalAssetsMoney);
   const centerSize = centerText.length > 9 ? '11.5' : centerText.length > 7 ? '13' : '14.5';
   const zeroFootnote = zeroBuckets.length && nonZero.length
-    ? `<div class="donut-zero-footnote">${esc(ru ? 'Нулевые классы (0%): ' : '0% buckets: ')}${esc(zeroBuckets.map(({ b }) => b.label).join(', '))}</div>`
+    ? `<div class="${TW.donutZeroFootnote}">${esc(ru ? 'Нулевые классы (0%): ' : '0% buckets: ')}${esc(zeroBuckets.map(({ b }) => b.label).join(', '))}</div>`
     : '';
 
   return `
-    <div class="donut-layout">
-      <div class="donut-svg-box">
-        <svg viewBox="0 0 160 160" class="donut-svg" role="img" aria-label="${esc(t('money.balance_title'))}">
+    <div class="${TW.donutLayout}">
+      <div class="${TW.donutSvgBox}">
+        <svg viewBox="0 0 160 160" class="${TW.donutSvg}" role="img" aria-label="${esc(t('money.balance_title'))}">
           <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="18" />
           ${segs}
           <text x="80" y="73" text-anchor="middle" fill="var(--muted)" font-size="9.5">${esc(t('money.total_assets'))}</text>
-          <text x="80" y="92" text-anchor="middle" fill="var(--text)" font-size="${centerSize}" font-weight="700" class="sankey-num">${esc(centerText)}</text>
+          <text x="80" y="92" text-anchor="middle" fill="var(--text)" font-size="${centerSize}" font-weight="700" class="sankey-num text-2xs font-mono tabular-nums fill-muted">${esc(centerText)}</text>
         </svg>
       </div>
-      <div class="donut-legend">${legend}</div>
+      <div class="${TW.donutLegend}">${legend}</div>
     </div>
     ${zeroFootnote}`;
 }
@@ -763,7 +764,7 @@ export function buildWorldMapSVG(
       ? `${c.name} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
       : localizeCountryISO(iso, '', ru ? 'ru' : 'en');
     const interactiveAttrs = c
-      ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}"`
+      ? `class="${twCx(TW.mapCountry, isSel && 'is-selected', isLived && 'is-lived', isVisited && 'is-visited')}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}"`
       : `class="map-country is-empty"`;
     return `<path ${interactiveAttrs} d="${d}" fill="${fill}" fill-opacity="${fillOp}" stroke="${stroke}" stroke-width="${strokeW}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></path>`;
   }).join('');
@@ -777,7 +778,7 @@ export function buildWorldMapSVG(
     const fill = choroplethColorFor(c, overlay);
     const r = isSel ? 5.2 : isLived ? 4.2 : 3.1;
     const title = `${c.name} · ${formatMapMetricLabel(c, overlay, ru)}`;
-    return `<circle class="map-micro${isSel ? ' is-selected' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}" cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${fill}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? '1.8' : '0.9'}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></circle>`;
+    return `<circle class="${twCx(TW.mapMicro, isSel && 'is-selected')}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)}" cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${fill}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? '1.8' : '0.9'}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></circle>`;
   }).join('');
 
   // Geopolitical alert markers (Stitch world_atlas_planners_light.html · PT-64)
@@ -792,7 +793,7 @@ export function buildWorldMapSVG(
     if (!pt) return '';
     const c = byISO.get(iso);
     const lbl = c ? `${c.name} · ${ru ? 'Геополитический риск' : 'Geopolitical Alert'}` : (ru ? 'Геополитический риск' : 'Geopolitical Alert');
-    return `<circle class="map-alert-marker" data-map-iso="${esc(iso)}" cx="${pt[0]}" cy="${pt[1]}" r="4.2" fill="var(--secondary)" stroke="var(--surface)" stroke-width="1.2" vector-effect="non-scaling-stroke"><title>${esc(lbl)}</title></circle>`;
+    return `<circle class="${TW.mapAlertMarker}" data-map-iso="${esc(iso)}" cx="${pt[0]}" cy="${pt[1]}" r="4.2" fill="var(--secondary)" stroke="var(--surface)" stroke-width="1.2" vector-effect="non-scaling-stroke"><title>${esc(lbl)}</title></circle>`;
   }).join('');
 
   const arcsSVG = migArcs.map((arc) => {
@@ -837,19 +838,22 @@ export function buildWorldMapSVG(
     : (ru ? 'Наведите на любую из 186 стран или нажмите для выбора' : 'Hover or click any of 186 countries to inspect');
 
   return `
-    <div class="viz-box map-atlas-box">
-      <div class="map-toolbar">
-        <div class="map-region-pills">
-          ${regions.map(([id, lbl]) => `<button class="cmd-btn map-reg-btn ${activeRegion === id ? 'cmd-primary' : ''}" data-map-region="${id}" type="button">${esc(lbl)}</button>`).join('')}
+    <div class="${twCx('viz-box flex flex-col w-full min-w-0', TW.mapAtlasBox)}">
+      <div class="${TW.mapToolbar}">
+        <div class="${TW.mapRegionPills}">
+          ${regions.map(([id, lbl]) => {
+            const regCls = btnClass({ variant: activeRegion === id ? 'primary' : 'secondary', extra: TW.mapRegBtn });
+            return `<button class="${regCls}" data-map-region="${id}" type="button">${esc(lbl)}</button>`;
+          }).join('')}
         </div>
-        <div class="map-zoom-controls">
-          <button class="cmd-btn map-zoom-btn" data-map-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить карту' : 'Zoom out')}">−</button>
-          <button class="cmd-btn map-zoom-btn" data-map-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить карту' : 'Zoom in')}">+</button>
-          <button class="cmd-btn map-zoom-btn" data-map-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
+        <div class="${TW.mapZoomControls}">
+          <button class="${btnClass({ extra: TW.mapZoomBtn })}" data-map-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить карту' : 'Zoom out')}">−</button>
+          <button class="${btnClass({ extra: TW.mapZoomBtn })}" data-map-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить карту' : 'Zoom in')}">+</button>
+          <button class="${btnClass({ extra: TW.mapZoomBtn })}" data-map-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
         </div>
       </div>
-      <div class="map-stage">
-        <div class="map-hover-pill" id="world-map-hover-pill">${esc(initialHint)}</div>
+      <div class="${TW.mapStage}">
+        <div class="${TW.mapHoverPill}" id="world-map-hover-pill">${esc(initialHint)}</div>
         <svg viewBox="${vb.join(' ')}" class="viz-svg-map" id="world-map-svg" role="group" aria-label="${esc(t('sub.map'))}">
           <path d="${WORLD_GLOBE_OUTLINE}" class="map-ocean" />
           ${graticuleSVG}
@@ -859,9 +863,9 @@ export function buildWorldMapSVG(
           <g class="map-arcs-layer">${arcsSVG}</g>
           ${pinMarkers.join('')}
         </svg>
-        <div class="map-docked-legend">
-          ${stops.map(([col, lbl]) => `<span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
-          ${alertISOs.length ? `<span class="leg-item"><i class="leg-dot leg-dot-alert"></i>${esc(ru ? 'Риск' : 'Alert')}</span>` : ''}
+        <div class="${TW.mapDockedLegend}">
+          ${stops.map(([col, lbl]) => `<span class="${TW.legItem}"><i class="${TW.legDot}" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
+          ${alertISOs.length ? `<span class="${TW.legItem}"><i class="${twCx(TW.legDot, 'leg-dot-alert bg-secondary')}"></i>${esc(ru ? 'Риск' : 'Alert')}</span>` : ''}
         </div>
       </div>
     </div>`;
@@ -907,7 +911,7 @@ export function bindWorldMapInteractions(
       vb = [...(MAP_REGION_VIEWS[reg] || MAP_REGION_VIEWS.world)];
       applyVB();
       container.querySelectorAll<HTMLElement>('[data-map-region]').forEach((b) => {
-        b.classList.toggle('cmd-primary', b.dataset.mapRegion === reg);
+        b.className = btnClass({ variant: b.dataset.mapRegion === reg ? 'primary' : 'secondary', extra: TW.mapRegBtn });
       });
     });
   });
@@ -922,7 +926,7 @@ export function bindWorldMapInteractions(
         vb = [...MAP_REGION_VIEWS.world];
         applyVB();
         container.querySelectorAll<HTMLElement>('[data-map-region]').forEach((b) => {
-          b.classList.toggle('cmd-primary', b.dataset.mapRegion === 'world');
+          b.className = btnClass({ variant: b.dataset.mapRegion === 'world' ? 'primary' : 'secondary', extra: TW.mapRegBtn });
         });
       }
     });
@@ -1029,7 +1033,7 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
   const meta = (treeData && treeData.meta) || {};
   const edges = Array.isArray(meta.edges) ? meta.edges : [];
   if (!rawNodes.length) {
-    return `<p class="muted small-note">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
+    return `<p class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
   }
 
   const nodeIdOf = (n: FamilyTreeNode, fallback = ''): string => String(n.entity_id || n.person_id || fallback);
@@ -1471,10 +1475,10 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
         const accessibleLabel = [n.name || '', subTxt, occOrTrait].filter(Boolean).join(' · ');
 
         nodesSVG.push(`
-          <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(accessibleLabel)}">
+          <g class="${twCx(TW.ftreeSvgNode, isSelf && 'is-self', isDeceased && 'is-deceased')}"${pidAttr} data-family-unit="${esc(u.unitId)}" data-tier="${esc(String(tKey))}" role="button" tabindex="0" aria-label="${esc(accessibleLabel)}">
             <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
             <text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 24))}</text>
-            <text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-node-val">${esc(subTxt)}</text>
+            <text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="${TW.sankeyNodeVal}">${esc(subTxt)}</text>
             ${occOrTrait ? `<text aria-hidden="true" x="${(x + 10).toFixed(1)}" y="${(y + 53).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 30))}</text>` : ''}
           </g>`);
         x += nodeW;
@@ -1598,27 +1602,27 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
     if (Math.abs(left.y - right.y) < 10) {
       const arcY = left.y - 6;
       edgesSVG.push(
-        `<path class="ftree-ex-line" d="M ${left.cx.toFixed(1)} ${left.y.toFixed(1)} Q ${((left.cx + right.cx) / 2).toFixed(1)} ${arcY.toFixed(1)} ${right.cx.toFixed(1)} ${right.y.toFixed(1)}" fill="none" stroke="var(--secondary)" stroke-width="1.4" stroke-dasharray="4 3" />`,
+        `<path class="${TW.ftreeExLine}" d="M ${left.cx.toFixed(1)} ${left.y.toFixed(1)} Q ${((left.cx + right.cx) / 2).toFixed(1)} ${arcY.toFixed(1)} ${right.cx.toFixed(1)} ${right.y.toFixed(1)}" fill="none" stroke="var(--secondary)" stroke-width="1.4" stroke-dasharray="4 3" />`,
       );
     } else {
       edgesSVG.push(
-        `<line class="ftree-ex-line" x1="${left.cx.toFixed(1)}" y1="${left.cy.toFixed(1)}" x2="${right.cx.toFixed(1)}" y2="${right.cy.toFixed(1)}" stroke="var(--secondary)" stroke-width="1.3" stroke-dasharray="4 3" />`,
+        `<line class="${TW.ftreeExLine}" x1="${left.cx.toFixed(1)}" y1="${left.cy.toFixed(1)}" x2="${right.cx.toFixed(1)}" y2="${right.cy.toFixed(1)}" stroke="var(--secondary)" stroke-width="1.3" stroke-dasharray="4 3" />`,
       );
     }
   });
 
   return `
-    <div class="ftree-wrap" data-ftree-canvas="1">
-      <div class="ftree-toolbar">
-        <span class="muted small-note">${esc(ru ? 'Нажмите на любого родственника, чтобы открыть подробное досье.' : 'Click any family member to open their full Person Dossier.')}</span>
-        <div class="btn-seg">
-          <button class="seg-btn" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
-          <button class="seg-btn" data-ftree-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить' : 'Zoom Out')}">−</button>
-          <button class="seg-btn" data-ftree-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
+    <div class="${TW.ftreeWrap}" data-ftree-canvas="1">
+      <div class="${TW.ftreeToolbar}">
+        <span class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нажмите на любого родственника, чтобы открыть подробное досье.' : 'Click any family member to open their full Person Dossier.')}</span>
+        <div class="${TW.btnSeg}">
+          <button class="${TW.segBtn}" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
+          <button class="${TW.segBtn}" data-ftree-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить' : 'Zoom Out')}">−</button>
+          <button class="${TW.segBtn}" data-ftree-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
         </div>
       </div>
-      <div class="ftree-viewport">
-        <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="group" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
+      <div class="${TW.ftreeViewport}">
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="${TW.ftreeSvg}" id="family-tree-svg" role="group" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
           <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
           <g class="ftree-edges">${edgesSVG.join('')}</g>
           <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
@@ -1631,7 +1635,7 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
 export function buildTimelineDAGHTML(timelines: readonly TimelineRow[] | null | undefined, activeId: string): string {
   const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
-  if (!list.length) return `<p class="muted small-note">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
+  if (!list.length) return `<p class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
   const byId = new Map<string, TimelineRow>(list.map((tl) => [tl.id, tl]));
   const rootOf = (tl: TimelineRow | undefined): string => {
     let cur = tl;
@@ -1664,8 +1668,8 @@ export function buildTimelineDAGHTML(timelines: readonly TimelineRow[] | null | 
   }).join('');
 
   return `
-    <div class="viz-box">
-      <svg viewBox="0 0 560 ${h}" class="viz-svg-dag" role="img" aria-label="${esc(t('pane.branches'))}">
+    <div class="${TW.vizBox}">
+      <svg viewBox="0 0 560 ${h}" class="${TW.vizSvgDag}" role="img" aria-label="${esc(t('pane.branches'))}">
         ${svgNodes}
       </svg>
     </div>`;
@@ -1700,8 +1704,8 @@ export function buildFIRECurveSVG(
     ? `${sym}${(n / 1e6).toFixed(1)}${ru ? ' млн' : 'M'}`
     : `${sym}${Math.round(n / 1e3)}${ru ? ' тыс.' : 'k'}`);
   return `
-    <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая прогноза финансовой независимости' : 'FIRE Projection Curve')}">
+    <div class="${TW.vizBox}">
+      <svg viewBox="0 0 ${w} ${h}" class="${TW.vizSvgFull}" role="img" aria-label="${esc(ru ? 'Кривая прогноза финансовой независимости' : 'FIRE Projection Curve')}">
         <line x1="${leftG}" y1="${fiY.toFixed(1)}" x2="${w - rightG}" y2="${fiY.toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5,3" />
         <text x="${leftG - 8}" y="${(fiY + 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="11">${esc(ru ? 'Цель' : 'FI')} ${esc(fmtAxis(fiDisp))}</text>
         <text x="${leftG - 8}" y="${topG + 10}" text-anchor="end" fill="var(--muted)" font-size="11">${esc(fmtAxis(maxV))}</text>
@@ -1771,7 +1775,7 @@ export function buildAgingPortraitSVG(ov: AgingPortraitOverview | null | undefin
         : `<line x1="29" y1="${headY + 5.5}" x2="35" y2="${headY + 5.5}" stroke="var(--text)" stroke-width="1.1" stroke-linecap="round"/>`;
 
   return `
-    <svg viewBox="0 0 64 64" class="portrait-svg" role="img" aria-label="${esc(label)}">
+    <svg viewBox="0 0 64 64" class="${TW.portraitSvg}" role="img" aria-label="${esc(label)}">
       <circle cx="32" cy="32" r="30" fill="var(--surface-2)" />
       <circle cx="32" cy="32" r="28" fill="none" stroke="var(--border)" stroke-width="2.5" />
       <circle cx="32" cy="32" r="28" fill="none" stroke="${ringColor}" stroke-width="2.5" stroke-dasharray="${ringDash.toFixed(1)} ${ringCirc.toFixed(1)}" transform="rotate(-90 32 32)" />
@@ -1853,7 +1857,7 @@ export function buildShareableLifeCardSVG(
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.5.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.6.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
@@ -1892,12 +1896,12 @@ export function buildGompertzSurvivalSVG(survivalView: GompertzSurvivalView | nu
   const le = Number(meta.life_expectancy || 73).toFixed(1);
   const pctBetter = Number(meta.longevity_pct_better || 0).toFixed(1);
   return `
-    <div class="viz-box">
-      <div class="kv-row">
+    <div class="${TW.vizBox}">
+      <div class="${TW.kvRow}">
         <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || (meta.country_iso3 ? localizeCountryISO(meta.country_iso3, '', lang) : ''))}</strong>
-        <span class="pill pill-accent">${esc(ru ? `Продолжительность жизни ${le} лет` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
+        <span class="${pillClass({ tone: 'accent' })}">${esc(ru ? `Продолжительность жизни ${le} лет` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
       </div>
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')}">
+      <svg viewBox="0 0 ${w} ${h}" class="${TW.vizSvgFull}" role="img" aria-label="${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')}">
         <line x1="${leftG}" y1="${ys(0.5).toFixed(1)}" x2="${w - rightG}" y2="${ys(0.5).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />
         <text x="${leftG - 6}" y="${topG + 8}" text-anchor="end" fill="var(--muted)" font-size="10">100%</text>
         <text x="${leftG - 6}" y="${(ys(0.5) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10">50%</text>
@@ -2099,13 +2103,13 @@ export function buildMyGrainSparklineSVG(sparkline: readonly MyGrainSparklinePoi
     return `<polyline fill="none" stroke="${colors[ax]}" stroke-width="1.8" stroke-linejoin="round" points="${poly}" />`;
   }).join('');
   return `
-    <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="${esc(lang === 'ru' ? 'Эволюция архетипов' : 'My Grain Evolution')}">
+    <div class="${TW.vizBox}">
+      <svg viewBox="0 0 ${w} ${h}" class="${TW.vizSvgFull}" role="img" aria-label="${esc(lang === 'ru' ? 'Эволюция архетипов' : 'My Grain Evolution')}">
         <line x1="${padX}" y1="${(h / 2).toFixed(1)}" x2="${w - padX}" y2="${(h / 2).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />
         ${lines}
       </svg>
-      <div class="svg-legend-row">
-        ${labels.map((lbl, i) => `<span class="leg-item"><i class="leg-dot" style="background:${colors[i]}"></i>${esc(lbl)}</span>`).join('')}
+      <div class="${TW.svgLegendRow}">
+        ${labels.map((lbl, i) => `<span class="${TW.legItem}"><i class="${TW.legDot}" style="background:${colors[i]}"></i>${esc(lbl)}</span>`).join('')}
       </div>
     </div>`;
 }
@@ -2125,7 +2129,7 @@ export function buildVillageDioramaSVG(
   const ru = opts.lang === 'ru';
 
   if (!slice.length) {
-    return `<div class="muted small-note">${esc(ru ? 'Архивных жизней пока нет — завершите жизнь, чтобы построить первый дом в деревне.' : 'No archived past lives yet — complete a life to raise the first dwelling in your village.')}</div>`;
+    return `<div class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Архивных жизней пока нет — завершите жизнь, чтобы построить первый дом в деревне.' : 'No archived past lives yet — complete a life to raise the first dwelling in your village.')}</div>`;
   }
 
   const cols = 6;
@@ -2179,7 +2183,7 @@ export function buildVillageDioramaSVG(
     const shortName = String(p.full_name || 'Life').slice(0, 16);
     const label = `${p.archetype_code || archetypeCodeForAxes(axes)} · ${p.birth_country_iso3 || ''} ${formatAge(p.age_years || 0, opts.lang || 'en')}`;
     return `
-      <g class="village-plot" data-village-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.full_name || p.id)} · ${esc(label)}">
+      <g class="${TW.villagePlot}" data-village-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.full_name || p.id)} · ${esc(label)}">
         <rect x="${x}" y="${y}" width="${cellW - 8}" height="${cellH - 10}" rx="8" fill="${eraSky(p.era_band)}" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.2"/>
         ${dwellingGlyph(p.dwelling_style, x, y, strokeCol)}
         ${flower}
@@ -2189,12 +2193,12 @@ export function buildVillageDioramaSVG(
   }).join('');
 
   return `
-    <div class="village-diorama-wrap">
-      <div class="section-header-row">
-        <strong class="card-title">${esc(ru ? 'Деревня прошлых жизней' : 'Village of Past Lives')}</strong>
-        <span class="pill pill-accent">${esc(ru ? `Квартал ${page + 1}/${totalPages} · Всего ${totalCount}` : `District ${page + 1}/${totalPages} · ${totalCount} lives`)}</span>
+    <div class="${TW.villageDioramaWrap}">
+      <div class="${TW.sectionHeaderRow}">
+        <strong class="${TW.cardTitle}">${esc(ru ? 'Деревня прошлых жизней' : 'Village of Past Lives')}</strong>
+        <span class="${pillClass({ tone: 'accent' })}">${esc(ru ? `Квартал ${page + 1}/${totalPages} · Всего ${totalCount}` : `District ${page + 1}/${totalPages} · ${totalCount} lives`)}</span>
       </div>
-      <svg viewBox="0 0 ${w} ${h}" class="village-svg" role="group" aria-label="${esc(ru ? 'Диорама деревни прошлых жизней' : 'Village of Past Lives Diorama')}">
+      <svg viewBox="0 0 ${w} ${h}" class="${TW.villageSvg}" role="group" aria-label="${esc(ru ? 'Диорама деревни прошлых жизней' : 'Village of Past Lives Diorama')}">
         <rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="var(--canvas)" />
         ${plotsSVG}
       </svg>
