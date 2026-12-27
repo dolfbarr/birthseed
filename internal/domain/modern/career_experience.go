@@ -734,7 +734,9 @@ type InterviewOddsInput struct {
 	CriminalLogDelta      float64 // log-odds shift from EvaluateCriminalCareerImpact
 	LanguageLogDelta      float64 // log-odds penalty (< 0) from ForeignJobLanguageLogDelta
 	UnionBonus            float64 // additive bonus (> 0) from UnionInterviewBonus
-	CrossBorderNoWorkAuth bool    // true when applying cross-border remote without employer-country work authorization
+	CrossBorderNoWorkAuth bool // true when applying cross-border remote without employer-country work authorization
+	UnemployedMonths      int  // months unemployed for duration-dependence callback scarring (Kroft et al. QJE)
+	AgeYears              int  // applicant age for 50+ ageism spline (Neumark et al. JPE)
 }
 
 // RemoteGeoLocalizationMult computes realistic Employer-of-Record / geographic pay localization
@@ -831,7 +833,19 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.recent_grad", Delta: in.ExpMatch.RecentGradDelta})
 	}
 
-	// UP-79: Competitive rung ceiling & diminishing log-odds for prep/pitch so matched jobs don't trivially saturate at 95%.
+	// Tier 1 Probability Repair: Kroft-Lange-Notowidigdo unemployment duration scarring (months 3-10 decay, plateauing after).
+	if in.UnemployedMonths >= 3 {
+		scarMo := float64(min(in.UnemployedMonths, 12))
+		scarDelta := -clampApt(0.015*(scarMo-2.0), 0, 0.11)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.unemp_duration", Delta: scarDelta})
+	}
+	// Tier 1 Probability Repair: Neumark et al. age 50+ hiring callback ageism spline.
+	if in.AgeYears >= 50 {
+		agePen := -clampApt(float64(in.AgeYears-49)*0.005, 0, 0.08)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.age_bias", Delta: agePen})
+	}
+
+	// Pure log-odds composition (retiring the legacy linear + logit hybrid).
 	maxCeiling := 0.88
 	switch {
 	case in.Career.Rung >= 5:
@@ -841,47 +855,40 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 	case in.Career.Rung == 3:
 		maxCeiling = 0.85
 	}
-	preCap := maxCeiling - 0.03
-	sum := baseRate
+	logFactors := make([]LogOddsFactor, 0, len(factors)+5)
 	for _, f := range factors {
 		if !math.IsNaN(f.Delta) && !math.IsInf(f.Delta, 0) {
-			sum += f.Delta
+			logFactors = append(logFactors, LogOddsFactor{LabelKey: f.LabelKey, LogOddsDelta: f.Delta * 4.0})
 		}
 	}
-	p := clampApt(sum, 0.05, preCap)
 	if in.PrepBonus != 0 {
-		eta := math.Log(p/(1.0-p)) + in.PrepBonus*3.2
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.04, maxCeiling)
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.exam_prep", Delta: pNew - p})
-		p = pNew
+		logFactors = append(logFactors, LogOddsFactor{LabelKey: "modern.odds.exam_prep", LogOddsDelta: in.PrepBonus * 3.2})
 	}
 	if in.PitchDelta != 0 {
-		eta := math.Log(p/(1.0-p)) + in.PitchDelta*3.0
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.04, maxCeiling)
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.pitch_style", Delta: pNew - p})
-		p = pNew
+		logFactors = append(logFactors, LogOddsFactor{LabelKey: "modern.odds.pitch_style", LogOddsDelta: in.PitchDelta * 3.0})
 	}
 	if in.CriminalLogDelta != 0 {
-		eta := math.Log(p/(1.0-p)) + in.CriminalLogDelta
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, maxCeiling)
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.criminal_record", Delta: pNew - p})
-		p = pNew
+		logFactors = append(logFactors, LogOddsFactor{LabelKey: "modern.odds.criminal_record", LogOddsDelta: in.CriminalLogDelta})
 	}
 	if in.LanguageLogDelta < 0 {
-		eta := math.Log(p/(1.0-p)) + in.LanguageLogDelta
-		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, maxCeiling)
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.lang_barrier", Delta: pNew - p})
-		p = pNew
+		logFactors = append(logFactors, LogOddsFactor{LabelKey: "modern.odds.lang_barrier", LogOddsDelta: in.LanguageLogDelta})
 	}
 	if in.UnionBonus > 0 {
-		pNew := clampApt(p+in.UnionBonus, 0.03, maxCeiling)
-		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.union_member", Delta: pNew - p})
-		p = pNew
+		logFactors = append(logFactors, LogOddsFactor{LabelKey: "modern.odds.union_member", LogOddsDelta: in.UnionBonus * 4.0})
+	}
+	effCap := maxCeiling
+	if in.PrepBonus == 0 && in.PitchDelta == 0 {
+		effCap = maxCeiling - 0.03
+	}
+	logRes := ComputeLogOdds(baseRate, logFactors, 0.03, effCap)
+	outFactors := make([]InterviewOddsFactor, len(logRes.Factors))
+	for i, c := range logRes.Factors {
+		outFactors[i] = InterviewOddsFactor(c)
 	}
 	return InterviewOddsResult{
 		BaseRate:  baseRate,
-		Factors:   factors,
-		FinalOdds: p,
+		Factors:   outFactors,
+		FinalOdds: logRes.FinalOdds,
 	}
 }
 

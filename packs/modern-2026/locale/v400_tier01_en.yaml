@@ -1,0 +1,95 @@
+# Birthseed v4.0.0 Wave 4.0-C — Tier 0 Legal/Safety Red Lines & Tier 1 Probability/Wiring Repairs (EN)
+strings:
+  # Tier 0.1 & 0.2: Compliance & Content-Safety Error Codes
+  modern.err.v400_interactive_gambling_disabled:
+    text: "Interactive casino wagering is disabled to maintain age-rating compliance."
+  modern.err.v400_classroom_blocked:
+    text: "This action is disabled in Classroom mode."
+
+  # Tier 1: Sleep & Diet Routine Trade-Off Preview Labels
+  modern.delta.v400_sleep_routine_bw:
+    text: "Sleep Routine & Waking Load"
+  modern.delta.v400_diet_routine_cost:
+    text: "Diet Quality & Monthly Food Cost"
+
+  # Tier 1: Clinical Onset, Gig Platform & Mortgage Underwriting Chronicles
+  modern.chron.v400_oncology_organic_onset:
+    text: "Routine evaluation detected an active oncology condition requiring structured treatment."
+  modern.chron.v400_organ_failure_onset:
+    text: "Chronic organ deterioration progressed to end-stage failure, requiring specialist care and transplant listing."
+  modern.chron.v400_gig_deactivated:
+    text: "Your account on {{Hustle}} was algorithmically deactivated after automated platform review."
+  modern.chron.v400_mortgage_underwriting_denied:
+    text: "Mortgage underwriting declined the loan application based on current credit, DTI, and market risk."
+
+  # Tier 1: Pure Log-Odds Factor Labels
+  modern.odds.unemp_duration:
+    text: "Unemployment Duration"
+  modern.odds.age_bias:
+    text: "Senior Career Age Friction"
+  modern.odds.jurisdiction_screening:
+    text: "Jurisdiction Prosecution Regime"
+  modern.odds.asylum_dest_tier:
+    text: "Destination Asylum Recognition Regime"
+  modern.odds.compliance_risk:
+    text: "Compliance Risk"
+  modern.odds.indigent_defense:
+    text: "Indigent Defense Burden"
+  modern.odds.rule_of_law:
+    text: "Rule of Law"
+  modern.odds.retainer:
+    text: "Legal Counsel Retainer"
+  modern.odds.tenure:
+    text: "Time Served"
+  modern.odds.family_ties:
+    text: "Citizen Family Ties"
+  modern.odds.broker:
+    text: "Transit Broker Support"
+  modern.odds.credit_score:
+    text: "Credit Score"
+  modern.odds.dti_ratio:
+    text: "Debt-to-Income Ratio"
+  modern.odds.ltv_ratio:
+    text: "Loan-to-Value Ratio"
+  modern.odds.credit_shock:
+    text: "Credit Market Tightening"
+  modern.odds.housing_bust:
+    text: "Housing Market Downturn"
+  modern.odds.labor_protection:
+    text: "Platform Worker Protection"
+  modern.odds.security:
+    text: "Security Measures"
+  modern.odds.policing:
+    text: "Local Policing"
+  modern.odds.neighborhood:
+    text: "Neighborhood Tier"
+  modern.odds.shelter:
+    text: "Housing Insecurity"
+  modern.odds.metro:
+    text: "Metro Density"
+  modern.odds.youth_exposure:
+    text: "Young-Adult Exposure"
+  modern.odds.older_exposure:
+    text: "Lower Age Exposure"
+  modern.odds.activity:
+    text: "Extracurricular Alignment"
+  modern.odds.health:
+    text: "Physical Health"
+  modern.odds.physique:
+    text: "Physique"
+  modern.factor.smoking:
+    text: "Heavy Smoking"
+  modern.factor.allostatic:
+    text: "Allostatic Load"
+  modern.factor.ncd_profile:
+    text: "National NCD Profile"
+  modern.factor.age:
+    text: "Age Factor"
+  modern.factor.early_exposure:
+    text: "Early Exposure Peak"
+  modern.factor.late_exposure:
+    text: "Long-Term Tolerance"
+  modern.factor.youth_initiation:
+    text: "Youth Initiation Risk"
+  modern.factor.willpower:
+    text: "Willpower Adherence"

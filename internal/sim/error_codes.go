@@ -17,8 +17,10 @@ const (
 	ErrCodeInsufficientBW       ErrorCode = "modern.err.cmd.insufficient_bandwidth"
 	ErrCodeActorNotAlive        ErrorCode = "modern.err.cmd.actor_not_alive"
 	ErrCodeResolveInterrupt     ErrorCode = "modern.err.cmd.resolve_interrupt_first"
-	ErrCodeSandboxOnly          ErrorCode = "modern.err.cmd.sandbox_only"
-	ErrCodeSanctionsAssetFrozen ErrorCode = "modern.err.cmd.sanctions_asset_frozen"
+	ErrCodeSandboxOnly                 ErrorCode = "modern.err.cmd.sandbox_only"
+	ErrCodeSanctionsAssetFrozen        ErrorCode = "modern.err.cmd.sanctions_asset_frozen"
+	ErrCodeInteractiveGamblingDisabled ErrorCode = "modern.err.v400_interactive_gambling_disabled"
+	ErrCodeClassroomBlocked            ErrorCode = "modern.err.v400_classroom_blocked"
 )
 
 type prefixErrorRule struct {
@@ -77,7 +79,10 @@ var exactErrorCodes = map[string]ErrorCode{
 
 	// v2.10–v2.23 UP-71 human-readable error contract mappings.
 	"civic_party_not_found_or_banned":                          "modern.err.cmd.civic_party_not_found_or_banned",
-	"civic_party_founding_banned_in_regime":                    "modern.err.cmd.civic_party_founding_banned",
+	"civic_party_founding_banned_in_regime":                                         "modern.err.cmd.civic_party_founding_banned",
+	"interactive casino wagering is disabled under acb/pegi age-rating compliance posture": "modern.err.v400_interactive_gambling_disabled",
+	"criminal actions are disabled in classroom mode":                                      "modern.err.v400_classroom_blocked",
+	"syndicate actions are disabled in classroom mode":                                     "modern.err.v400_classroom_blocked",
 	"civic_party_limit_reached":                                "modern.err.cmd.civic_party_limit_reached",
 	"civic_already_voted_cycle":                                "modern.err.cmd.civic_already_voted_cycle",
 	"civic_no_public_ballot_in_regime":                         "modern.err.cmd.civic_no_public_ballot",

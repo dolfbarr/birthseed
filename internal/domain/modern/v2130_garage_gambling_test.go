@@ -182,6 +182,9 @@ func TestV2130GamblingMonteCarloStrictlyNegativeEV(t *testing.T) {
 	const sessions = 10_000
 	const stake kernel.Amount = 10_000 // $100 per session
 
+	if InteractiveCasinoWageringEnabled {
+		t.Fatal("InteractiveCasinoWageringEnabled must be false under ACB/PEGI compliance posture")
+	}
 	for _, profileID := range []string{
 		GambleProfileTableLowEdge,
 		GambleProfileSlotsStandard,
@@ -191,13 +194,16 @@ func TestV2130GamblingMonteCarloStrictlyNegativeEV(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing gambling profile %q", profileID)
 		}
-		if spec.ExpectedROI >= 0 {
-			t.Fatalf("profile %q ExpectedROI = %v, must be strictly < 0", profileID, spec.ExpectedROI)
+		if spec.ExpectedROI >= 0 || !spec.NonInteractiveRiskOnly || spec.WinOdds != 0 {
+			t.Fatalf("profile %q must be non-interactive negative-EV compliant: %+v", profileID, spec)
 		}
 		rng := kernel.SplitRNG(20262130, "mc_gamble_"+profileID, 1, 0)
 		var totalWagered, totalReturned int64
 		for i := 0; i < sessions; i++ {
 			gross, won := ResolveGamblingPayout(profileID, stake, rng.Float64())
+			if won {
+				t.Fatalf("profile %q must not emit chance-based casino wins under ACB/PEGI compliance", profileID)
+			}
 			totalWagered += int64(stake)
 			totalReturned += int64(gross)
 			_, stressDelta := ComputeGamblingCompulsionDelta(spec, stake, 1_000_000, 1, won)
@@ -206,16 +212,8 @@ func TestV2130GamblingMonteCarloStrictlyNegativeEV(t *testing.T) {
 			}
 		}
 		meanROI := float64(totalReturned-totalWagered) / float64(totalWagered)
-		if meanROI >= 0 {
-			t.Fatalf("profile %q 10,000-session Monte Carlo mean ROI = %.4f (must be strictly < 0; theoretical %.4f)", profileID, meanROI, spec.ExpectedROI)
-		}
-		// Allow reasonable statistical variance around theoretical EV (slots has higher variance due to 133x tail).
-		tol := 0.045
-		if profileID == GambleProfileSlotsStandard {
-			tol = 0.075
-		}
-		if math.Abs(meanROI-spec.ExpectedROI) > tol {
-			t.Fatalf("profile %q mean ROI %.4f drifted far from theoretical %.4f (tol %.3f)", profileID, meanROI, spec.ExpectedROI, tol)
+		if math.Abs(meanROI-spec.ExpectedROI) > 0.001 {
+			t.Fatalf("profile %q deterministic ROI %.4f drifted from theoretical %.4f", profileID, meanROI, spec.ExpectedROI)
 		}
 	}
 

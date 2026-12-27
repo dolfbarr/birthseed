@@ -332,7 +332,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		if ws.RNG.Float64() >= weight*0.12 {
+		pAmbient := 1.0
+		if weight*0.12 < 1.0 {
+			pAmbient = modern.AnnualToTickHazard(kernel.Clamp(weight*1.44, 0.01, 0.99), 12)
+		}
+		if ws.RNG.Float64() >= pAmbient {
 			continue
 		}
 		cooldown := st.CooldownTicks
@@ -369,15 +373,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		pool = narrativeCandidates
 	}
 	if len(pool) > 0 {
-		maxW := 0.0
+		// Tier 1 Probability Repair: Competing-risks union pFire = 1 - prod(1 - p_i) using tick-converted hazards
+		// so firing scales smoothly with candidate pool size without saturating to ~100%/mo on large pools.
+		surv := 1.0
 		totalW := 0.0
 		for _, c := range pool {
-			if c.weight > maxW {
-				maxW = c.weight
+			pTick := 1.0
+			if c.weight < 1.0 {
+				pTick = modern.AnnualToTickHazard(kernel.Clamp(c.weight*2.0, 0.02, 0.98), 12)
 			}
+			surv *= (1.0 - pTick)
 			totalW += c.weight
 		}
-		pFire := math.Min(1.0, maxW)
+		pFire := kernel.Clamp(1.0-surv, 0, 1.0)
 		if totalW > 0 && ws.RNG.Float64() < pFire {
 			target := ws.RNG.Float64() * totalW
 			winner := pool[len(pool)-1]
@@ -766,6 +774,12 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	}
 	if pc.Disability != nil && pc.Disability.HasAnyNeurodivergence() && !pc.Disability.AccommodationsGranted && !pc.Disability.IEPActive {
 		evalTags["has_undiagnosed_neuro"] = true
+	}
+	// Tier 1: Gate v217_teen_learners_permit by country minimum driving-license age & household vehicle access.
+	minCarAge := modern.MinCarLicenseAge(iso3)
+	if pc.AgeYears >= minCarAge-1 && pc.AgeYears <= minCarAge &&
+		(ccPtr == nil || ccPtr.GDPPerCapitaUSD >= 8_000 || pc.FamilyWealthClass != modern.FamilyClassExtremePoverty) {
+		evalTags["eligible_learners_permit"] = true
 	}
 	if cs, okCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](actor, ctx.Components, modern.CompCreative); okCS {
 		if cs.Channel != nil && cs.Channel.Active {

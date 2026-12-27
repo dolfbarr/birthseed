@@ -9,7 +9,7 @@ import (
 	"birthseed/internal/kernel"
 )
 
-// Constitutional country civic regime archetypes (IPU Parline / CIA World Factbook / World Bank WGI).
+// Constitutional country civic regime archetypes (Wikidata Constitutional Open Data CC0 / CIA World Factbook PD / World Bank WGI CC BY 4.0).
 const (
 	CivicTrackCPARM = "competitive_parliamentary"
 	CivicTrackCPRES = "competitive_presidential"

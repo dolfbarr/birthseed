@@ -28,6 +28,40 @@ func AnnualAuditHazardForNetWorth(nwUSD kernel.Amount) float64 {
 	}
 }
 
+// AnnualAuditHazardForTaxProfile returns the full IRS TY2021/2022 U-shaped annual tax-audit hazard
+// spanning <$1M filers (EITC low-income ~0.75%, W-2 middle ~0.22%, Schedule C self-employed/business +1.1%)
+// as well as $1M+ wealth brackets (0.9% / 3.9% / 6.6%), scaled by country tax-administration capacity.
+func AnnualAuditHazardForTaxProfile(nwUSD, annualIncomeUSD kernel.Amount, selfEmployed bool, ruleOfLaw float64) float64 {
+	base := AnnualAuditHazardForNetWorth(nwUSD)
+	if base <= 0 {
+		switch {
+		case annualIncomeUSD > 0 && annualIncomeUSD < 2_500_000: // <$25k EITC tier
+			base = 0.0075
+		case annualIncomeUSD >= 2_500_000 && annualIncomeUSD < 50_000_000: // $25k-$500k W-2 middle
+			base = 0.0022
+		case annualIncomeUSD >= 50_000_000: // $500k-$1M upper income
+			base = 0.0055
+		}
+		if selfEmployed {
+			base += 0.011
+		}
+	} else if selfEmployed {
+		base += 0.006
+	}
+	if base <= 0 {
+		return 0
+	}
+	// Country tax-administration capacity factor (~0.35 in low-RoL informal states -> ~1.00 in OECD; unset RoL defaults to 75).
+	if ruleOfLaw <= 0 {
+		ruleOfLaw = 75.0
+	}
+	capMult := kernel.Clamp(0.45+(ruleOfLaw/100.0)*0.73, 0.45, 1.15)
+	if nwUSD >= tier1WealthMinUSD && capMult < 1.0 {
+		capMult = 1.0
+	}
+	return kernel.Clamp(base*capMult, 0, 0.12)
+}
+
 // MonthlyAuditHazardForNetWorth converts the annual tiered audit hazard into an exact monthly probability.
 func MonthlyAuditHazardForNetWorth(nwUSD kernel.Amount) float64 {
 	annual := AnnualAuditHazardForNetWorth(nwUSD)
@@ -62,7 +96,22 @@ func CheckCapitalVisibilityV0102(ctx *kernel.TickContext, ent *kernel.Entity, pc
 	}
 
 	totalUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
-	prob := MonthlyAuditHazardForNetWorth(totalUSD)
+	var annualIncUSD kernel.Amount
+	if car, okCar, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.MonthlySalary > 0 {
+		salUSD := modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, ws.ReserveCurrency())
+		annualIncUSD = salUSD * 12
+	}
+	selfEmp := pc.ActiveSideHustle != ""
+	if !selfEmp {
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelOwns) {
+			if bEnt := ws.Entities.Get(edge.To); bEnt != nil && bEnt.Alive && (bEnt.Kind == kernel.KindBusiness || bEnt.Kind == kernel.KindFirm) {
+				selfEmp = true
+				break
+			}
+		}
+	}
+	annProb := AnnualAuditHazardForTaxProfile(totalUSD, annualIncUSD, selfEmp, cc.RuleOfLaw)
+	prob := modern.AnnualToTickHazard(annProb, 12)
 	if prob <= 0 {
 		return
 	}
@@ -92,7 +141,16 @@ func CheckCapitalVisibilityV0102(ctx *kernel.TickContext, ent *kernel.Entity, pc
 			"Fee": kernel.MoneyValParam(feeLocal, cc.Currency),
 		}), nil)
 	} else {
-		feeUSD, err := kernel.MulDiv(totalUSD, 25, 10_000)
+		feeBps := int64(25)
+		compBump := 8.0
+		baseShock := 8.0
+		if totalUSD < tier1WealthMinUSD {
+			// Automated correspondence audit (<$1M EITC/W-2/Sched-C) carries lighter fee & stress than HNW field exams.
+			feeBps = 10
+			compBump = 3.0
+			baseShock = 4.0
+		}
+		feeUSD, err := kernel.MulDiv(totalUSD, feeBps, 10_000)
 		if err != nil || feeUSD <= 0 {
 			return
 		}
@@ -103,11 +161,11 @@ func CheckCapitalVisibilityV0102(ctx *kernel.TickContext, ent *kernel.Entity, pc
 				paidFee = feeLocal
 			} else {
 				// Asset-rich cash-poor actor cannot pay in cash: escalate compliance risk instead of skipping audit.
-				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+8.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+compBump, 0, 100)
 			}
 		}
 		feeLocal = paidFee
-		shock := modern.StressEventShockWithEarned(8.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
+		shock := modern.StressEventShockWithEarned(baseShock, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
 		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 		cause := kernel.NewTextRef("modern.cause.wealth_visibility", nil)
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.tax_audit", map[string]kernel.ParamValue{

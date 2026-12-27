@@ -720,7 +720,7 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: 0.02 * math.Min(float64(totalMo)/12.0, 5.0)})
 			}
 		}
-		oddsRes := statsdb.ComputeOdds(baseRate, factors)
+		oddsRes := computeLogOddsAdapter(baseRate, factors, 0.05, 0.95)
 
 		tierBadge := uniTierShortTag(opt.Tier, ru)
 		seatBadge := e.RenderTextRef(lang, kernel.NewTextRef("modern.seat_track."+string(opt.Seat), nil))

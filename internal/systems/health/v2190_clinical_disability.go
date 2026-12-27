@@ -167,14 +167,15 @@ func (s *System) tickClinicalAndDisabilityV2190(
 			hcChanged = true
 		}
 	}
-	if isActive && pc.AgeYears >= 40 && len(ws.PendingInterrupts) == 0 {
+	if isActive && pc.AgeYears >= 40 && len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletClinicalAcuteMI] <= ws.Clock.Tick {
 		if cvd, okCVD := modern.HasChronic(hc, "cardiovascular"); okCVD {
-			miProb := 0.0022
+			miAnn := 0.026
 			if cvd.Stage != "managed" {
-				miProb = 0.0065
+				miAnn = 0.075
 			}
-			miProb *= modern.CardiacRecurrenceMult(hc.CardiacRehab)
-			if rng.Float64() < miProb {
+			miAnn = kernel.Clamp(miAnn*modern.CardiacRecurrenceMult(hc.CardiacRehab), 0.008, 0.22)
+			if rng.Float64() < modern.AnnualToTickHazard(miAnn, 12) {
+				ws.StoryletCooldowns[modern.StoryletClinicalAcuteMI] = ws.Clock.Tick + 12
 				ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
 					ID:         "v2190_mi_" + strconv.FormatUint(uint64(pid), 10) + "_" + strconv.FormatInt(int64(ws.Clock.Tick), 10),
 					StoryletID: modern.StoryletClinicalAcuteMI,
@@ -190,13 +191,59 @@ func (s *System) tickClinicalAndDisabilityV2190(
 		}
 	}
 
-	// 5. Oncology treatment, remission & 5-year surveillance relapse.
+	// 5. Organic oncology onset (Tier 1) + treatment, remission & 5-year surveillance relapse.
+	ncdMult := 1.0
+	if hasGeo && cc != nil {
+		ncdMult = modern.HealthProfileFor(*cc).NCDHazardMult
+	}
+	if hc.Oncology == nil && pc.AgeYears >= 30 {
+		heavySmoker := false
+		if smk, okS := modern.GetHabit(hc, modern.HabitSmoking); okS && smk.Stage == modern.HabitStageDependent {
+			heavySmoker = true
+		}
+		if pOnc := modern.OrganicOncologyMonthlyHazard(pc.AgeYears, heavySmoker, hc.AllostaticLoad, ncdMult); pOnc > 0 && rng.Float64() < pOnc {
+			stage := modern.OncologyStage2
+			site := modern.ScreenColonoscopy
+			if heavySmoker {
+				site = modern.ScreenLDCT
+			} else if pc.BiologicalSex == modern.BioSexFemale && pc.AgeYears >= 40 {
+				site = modern.ScreenMammography
+			} else if pc.BiologicalSex == modern.BioSexMale && pc.AgeYears >= 50 {
+				site = modern.ScreenPSA
+			}
+			if rng.Float64() < 0.30 {
+				stage = modern.OncologyStage3
+			}
+			hc.Oncology = &modern.OncologyState{
+				Active:        true,
+				Site:          site,
+				Stage:         stage,
+				DiagnosedTick: ws.Clock.Tick,
+				RelapseRisk:   0.006,
+			}
+			if isActive && !hasActiveSymptom(hc, modern.SymptomUnexplainedWeightLoss) {
+				hc.ActiveSymptoms = append(hc.ActiveSymptoms, modern.SymptomCue{
+					Kind: modern.SymptomUnexplainedWeightLoss, OnsetTick: ws.Clock.Tick, Severity: 50, UnderlyingKind: "oncology",
+				})
+			}
+			if isActive {
+				ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.v400_oncology_organic_onset", nil), nil)
+			}
+			hcChanged = true
+		}
+	}
 	if hc.Oncology != nil {
 		onc := hc.Oncology
 		if onc.Active && !onc.InRemission {
 			onc.MonthsInTreatment++
-			if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
-				cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.OncologyTxMonthlyUSD, oopFrac)
+			if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+				dnrMult := modern.AdvanceDirectiveDNRICUCostMult(hc.Palliative)
+				rawOncUSD := kernel.Amount(float64(modern.OncologyTxMonthlyUSD) * dnrMult)
+				cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, rawOncUSD, oopFrac)
+				if !employed && cost > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) < cost*3 {
+					// Indigent / Medicaid hospital charity-care catastrophic OOP relief (75% reduction, preserves collections arrears).
+					cost = max(cost/4, 1)
+				}
 				settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:oncology_tx")
 			}
 			regime := modern.HealthRegimeMEP
@@ -228,11 +275,29 @@ func (s *System) tickClinicalAndDisabilityV2190(
 		}
 	}
 
-	// 6. Organ failure, dialysis, transplant waitlist & immunosuppression upkeep.
+	// 6. Organic organ failure onset (Tier 1) + dialysis, transplant waitlist & immunosuppression upkeep.
+	if hc.OrganFailure == nil && pc.AgeYears >= 35 {
+		if orgKind, pOrg := modern.OrganicOrganFailureMonthlyHazard(pc.AgeYears, hc, ncdMult); orgKind != "" && pOrg > 0 && rng.Float64() < pOrg {
+			hc.OrganFailure = &modern.OrganFailureState{
+				Organ:      orgKind,
+				OnDialysis: orgKind == modern.OrganKindKidney,
+				OnWaitlist: true,
+			}
+			if isActive {
+				ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.v400_organ_failure_onset", nil), nil)
+			}
+			hcChanged = true
+		}
+	}
 	if hc.OrganFailure != nil {
 		of := hc.OrganFailure
-		if of.OnDialysis && !of.Transplanted && hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
-			cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.DialysisMonthlyUSD, oopFrac)
+		if of.OnDialysis && !of.Transplanted && hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+			dnrMult := modern.AdvanceDirectiveDNRICUCostMult(hc.Palliative)
+			rawDialUSD := kernel.Amount(float64(modern.DialysisMonthlyUSD) * dnrMult)
+			cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, rawDialUSD, oopFrac)
+			if !employed && cost > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) < cost*3 {
+				cost = max(cost/4, 1)
+			}
 			settleClinicalBillOrAccrueDebt(ctx, ent, *cc, cost, "health:dialysis")
 		}
 		if of.OnWaitlist && !of.Transplanted {
@@ -272,20 +337,26 @@ func (s *System) tickClinicalAndDisabilityV2190(
 			hcChanged = true
 		}
 	}
-	if hc.Palliative != nil && hc.Palliative.ElectedHospice {
-		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-4.0, 0, 100)
-		if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
-			cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.HospiceMonthlyUSD, oopFrac)
-			if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:hospice", false)
+	if hc.Palliative != nil {
+		if dnrRelief := modern.AdvanceDirectiveDNRStressRelief(hc.Palliative); dnrRelief < 0 {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+dnrRelief, 0, 100)
+		}
+		if hc.Palliative.ElectedHospice {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-4.0, 0, 100)
+			if hasGeo && cc != nil && cc.Currency != "" && cc.HouseholdPoolID != 0 {
+				cost := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, modern.HospiceMonthlyUSD, oopFrac)
+				if cost > 0 && ws.Ledger.Balance(pid, cc.Currency) >= cost {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, cost, "health:hospice", false)
+				}
 			}
 		}
 	}
 
-	// 8. Symptom-first diagnostic triage cue for undiagnosed chronic conditions.
-	if isActive && len(ws.PendingInterrupts) == 0 && pc.AgeYears >= 20 {
+	// 8. Symptom-first diagnostic triage cue for undiagnosed chronic conditions (AnnualToTickHazard + 6m refractory).
+	if isActive && len(ws.PendingInterrupts) == 0 && pc.AgeYears >= 20 && ws.StoryletCooldowns[modern.StoryletClinicalSymptomTriage] <= ws.Clock.Tick {
 		for _, c := range hc.Chronics {
-			if c.Stage == "undiagnosed" && !modern.IsMentalHealthKind(c.Kind) && rng.Float64() < 0.08 {
+			if c.Stage == "undiagnosed" && !modern.IsMentalHealthKind(c.Kind) && rng.Float64() < modern.AnnualToTickHazard(0.55, 12) {
+				ws.StoryletCooldowns[modern.StoryletClinicalSymptomTriage] = ws.Clock.Tick + 6
 				symKind := symptomKindForChronic(c.Kind)
 				if !hasActiveSymptom(hc, symKind) {
 					hc.ActiveSymptoms = append(hc.ActiveSymptoms, modern.SymptomCue{
@@ -343,19 +414,25 @@ func (s *System) tickClinicalAndDisabilityV2190(
 			}
 		}
 	}
-	if isActive && !employed && pc.AgeYears >= 18 && pc.AgeYears <= 55 && hc.SocialIsolationMonths >= 6 {
+	// Tier 1: FutokoActive -> adult HikikomoriActive bridge (unrecovered adolescent school refusal transitioning at age 18+).
+	if isActive && !employed && pc.AgeYears >= 18 && pc.AgeYears <= 55 && (hc.SocialIsolationMonths >= 6 || pc.FutokoActive) {
 		if pc.Disability == nil || !pc.Disability.HikikomoriActive {
 			iso := ""
 			if cc != nil {
 				iso = cc.ISO3
 			}
-			haz := modern.HikikomoriOnsetHazard(iso, pc.AgeYears, hc.SocialIsolationMonths, stress, true, modern.HasAnyMentalHealthCondition(hc))
+			haz := modern.HikikomoriOnsetHazard(iso, pc.AgeYears, max(hc.SocialIsolationMonths, 6), stress, true, modern.HasAnyMentalHealthCondition(hc))
+			if pc.FutokoActive {
+				// Unresolved futoko at adulthood carries sharp empirical risk of transitioning to adult hikikomori (~35%/yr).
+				haz = max(haz, modern.AnnualToTickHazard(0.35, 12))
+			}
 			if rng.Float64() < haz {
 				if pc.Disability == nil {
 					pc.Disability = &modern.DisabilityProfile{}
 				}
 				pc.Disability.HikikomoriActive = true
 				pc.Disability.HikikomoriMonths = 1
+				pc.FutokoActive = false
 				pcChanged = true
 				ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.v2190_hikikomori_onset", nil), nil)
 			}

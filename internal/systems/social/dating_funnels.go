@@ -147,30 +147,38 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 4. Generate up to MaxDatingQueue (3) active Online Dating matches when enabled.
+	// 4. Generate up to MaxDatingQueue (3) active Online Dating matches when enabled (pure log-odds + OECD age curve).
 	if soc.DatingProfile.Active && !isExcl && pc.RomanticOrientation != modern.OrientAro && activeMatches < modern.MaxDatingQueue {
-		spawnOdds := 0.24
+		var matchFactors []modern.LogOddsFactor
 		switch soc.DatingProfile.PlatformStyle {
 		case modern.DatingPlatformCasual:
-			spawnOdds *= 1.25
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "platform", LogOddsDelta: 0.30})
 		case modern.DatingPlatformMatchmaker:
-			spawnOdds *= 1.10
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "platform", LogOddsDelta: 0.14})
 		default:
-			spawnOdds *= 0.85
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "platform", LogOddsDelta: -0.20})
 		}
 		switch soc.DatingProfile.BioPresentation {
 		case modern.DatingBioPolished:
-			spawnOdds *= 1.18
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "bio", LogOddsDelta: 0.22})
 		case modern.DatingBioExaggerated:
-			spawnOdds *= 1.35
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "bio", LogOddsDelta: 0.42})
 		}
 		if soc.DatingProfile.BoostActive {
-			spawnOdds *= 1.45
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "boost", LogOddsDelta: 0.50})
 		}
 		if ws.Focus == kernel.FocusNetwork {
-			spawnOdds *= 1.15
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "focus", LogOddsDelta: 0.20})
 		}
-		spawnOdds *= whvSocialMult(ctx, pc)
+		if wm := whvSocialMult(ctx, pc); wm > 0 && wm != 1.0 {
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "whv", LogOddsDelta: math.Log(wm)})
+		}
+		// OECD age-dependent partner arrival intensity: peak 24-33, tapering after 45+.
+		if pc.AgeYears >= 24 && pc.AgeYears <= 33 {
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "age_peak", LogOddsDelta: 0.22})
+		} else if pc.AgeYears >= 45 {
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "age_decline", LogOddsDelta: -kernel.Clamp(float64(pc.AgeYears-44)*0.045, 0, 1.05)})
+		}
 		var cityPtr *modern.CityComponent
 		var ccPtr *modern.CountryComponent
 		var carPtr *modern.CareerComponent
@@ -189,12 +197,12 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 		}
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, cityPtr, ccPtr, &pc, carPtr)
 		if agg.HasConnectedMobile {
-			spawnOdds *= 1.12
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "mobile", LogOddsDelta: 0.16})
 		}
 		if agg.HasStatus {
-			spawnOdds *= 1.10
+			matchFactors = append(matchFactors, modern.LogOddsFactor{LabelKey: "status", LogOddsDelta: 0.14})
 		}
-		spawnOdds = kernel.Clamp(spawnOdds, 0.08, 0.70)
+		spawnOdds := modern.ComputeLogOddsProb(0.24, matchFactors, 0.06, 0.70)
 		dRNG := kernel.SplitRNG(ws.Seed, "dating_match", actor.ID, ws.Clock.Tick)
 		if dRNG.Float64() < spawnOdds {
 			s.spawnDatingAppMatch(ctx, actor, pc, soc.DatingProfile, dRNG)
@@ -237,25 +245,26 @@ func maybeEnqueueCatfishInterrupt(
 	if ws.StoryletCooldowns[modern.StoryletRomanceDatingCatfish] > ws.Clock.Tick {
 		return false
 	}
-	risk := 0.05
+	var catFactors []modern.LogOddsFactor
 	switch cfg.PlatformStyle {
 	case modern.DatingPlatformCasual:
-		risk *= 1.25
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "platform", LogOddsDelta: 0.25})
 	case modern.DatingPlatformMatchmaker:
-		risk *= 0.15
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "platform", LogOddsDelta: -1.95})
 	}
 	if cfg.SearchRadius == modern.DatingRadiusCrossBorder {
-		risk *= 1.30
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "cross_border", LogOddsDelta: 0.30})
 	}
 	if modern.HasRelationTag(rel, "values_checked") {
-		risk *= 0.40
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "values_checked", LogOddsDelta: -0.95})
 	}
 	if modern.HasRelationTag(rel, "verified_video") {
-		risk *= 0.20
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "verified_video", LogOddsDelta: -1.65})
 	}
 	if cfg.BoostActive {
-		risk *= 0.50
+		catFactors = append(catFactors, modern.LogOddsFactor{LabelKey: "boost", LogOddsDelta: -0.70})
 	}
+	risk := modern.ComputeLogOddsProb(0.05, catFactors, 0.002, 0.25)
 	modern.SetRelationTag(rel, "catfish_checked")
 	cRNG := kernel.SplitRNG(ws.Seed, "dating_catfish", other.ID, ws.Clock.Tick)
 	if cRNG.Float64() >= risk {

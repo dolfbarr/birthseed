@@ -258,7 +258,7 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: 0.12 * modern.CoauthorTaper(priorCo)})
 	}
-	odds := statsdb.ComputeOdds(0.52, factors)
+	odds := computeLogOddsAdapter(0.52, factors, 0.05, 0.95)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -543,7 +543,7 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		}
 		factors = append(factors, statsdb.OddsFactor{LabelKey: key, Delta: bonus})
 	}
-	odds := statsdb.ComputeOdds(0.48, factors)
+	odds := computeLogOddsAdapter(0.48, factors, 0.05, 0.95)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -854,8 +854,7 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", chosen.SectorID, cityID); bizNet > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
 	}
-	odds := statsdb.ComputeOdds(baseRate, factors)
-	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.30, 0.95)
+	odds := computeLogOddsAdapter(baseRate, factors, 0.30, 0.95)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{

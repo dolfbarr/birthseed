@@ -17,7 +17,7 @@ func tickHabitsAndYouth(
 	hc *modern.HealthComponent,
 	city *modern.CityComponent,
 	cc *modern.CountryComponent,
-	hasGeo, isActive bool,
+	hasGeo, isActive, classroom, leaveOutFrightening bool,
 ) (pcChanged, hcChanged, diedByOverdose bool) {
 	ws := ctx.State
 	pid := ent.ID
@@ -75,6 +75,10 @@ func tickHabitsAndYouth(
 			if pc.AgeYears < c.minAge {
 				continue
 			}
+			// Tier 0.2 (G2): Classroom mode disables HabitSubstance completely and disables <18 tobacco/alcohol initiation.
+			if classroom && (c.kind == modern.HabitSubstance || pc.AgeYears < 18) {
+				continue
+			}
 			cur, exists := modern.GetHabit(hc, c.kind)
 			if exists && cur.Stage != modern.HabitStageNone {
 				continue
@@ -115,9 +119,36 @@ func tickHabitsAndYouth(
 			hcChanged = true
 
 			if h.Stage == modern.HabitStageCasual {
+				if classroom && h.Kind == modern.HabitSubstance {
+					// Classroom safety: transition any pre-existing save substance habit to remission cleanly.
+					h.Stage = modern.HabitStageRemission
+					h.WithdrawalLeft = 0
+					hcChanged = true
+					continue
+				}
 				escRNG := kernel.SplitRNG(ws.Seed, "habit_esc_"+h.Kind, pid, ws.Clock.Tick)
-				var fBuf [4]modern.LogOddsFactor
+				var fBuf [6]modern.LogOddsFactor
 				factors := fBuf[:0]
+				// Tier 1: Substance-specific base transition hazard + Weibull early-exposure peak (Years 1-3) + <18 initiation risk.
+				baseEscAnn := 0.075
+				switch h.Kind {
+				case modern.HabitSmoking:
+					baseEscAnn = 0.14 // Nicotine highest first-use-to-dependence transition (~32% cumulative)
+				case modern.HabitSubstance:
+					baseEscAnn = 0.11 // Illicit substance elevated dependence risk (~20-23%)
+				case modern.HabitAlcohol:
+					baseEscAnn = 0.065 // Alcohol (~15-20% cumulative)
+				}
+				if h.ExposureMonths <= 36 {
+					// Weibull early-exposure peak (Years 1-3 highest transition hazard, decaying after).
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.early_exposure", LogOddsDelta: 0.35})
+				} else if h.ExposureMonths > 72 {
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.late_exposure", LogOddsDelta: -0.45})
+				}
+				initAge := pc.AgeYears - h.ExposureMonths/12
+				if initAge < 18 {
+					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.youth_initiation", LogOddsDelta: 0.65})
+				}
 				if ent.BaseStats[statStress] >= 60 {
 					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.stress", LogOddsDelta: 0.70})
 				}
@@ -130,7 +161,7 @@ func tickHabitsAndYouth(
 				if hc.YouthConduct.BadCompanyLevel >= 1 {
 					factors = append(factors, modern.LogOddsFactor{LabelKey: "modern.factor.bad_company", LogOddsDelta: 0.50})
 				}
-				pEscAnn := modern.ComputeLogOddsProb(0.08, factors, 0.02, 0.55)
+				pEscAnn := modern.ComputeLogOddsProb(baseEscAnn, factors, 0.015, 0.55)
 				if escRNG.Float64() < modern.AnnualToTickHazard(pEscAnn, 12) {
 					h.Stage = modern.HabitStageDependent
 					if isActive {
@@ -171,14 +202,25 @@ func tickHabitsAndYouth(
 			hc.HabitBioAgeYears = kernel.Clamp(hc.HabitBioAgeYears+modern.HabitBioAgeMonthlyDelta(*h, pc.AgeYears), 0, 16.0)
 
 			// Substance dependence overdose hazard (~2.5%/yr baseline, +stress risk).
-			if h.Kind == modern.HabitSubstance && h.Stage == modern.HabitStageDependent {
+			// Tier 0.2 (G2): Disabled in classroom mode; replaced with non-lethal protective care under leaveOutFrightening.
+			if h.Kind == modern.HabitSubstance && h.Stage == modern.HabitStageDependent && !classroom {
 				odRNG := kernel.SplitRNG(ws.Seed, "habit_overdose", pid, ws.Clock.Tick)
 				odAnn := 0.025
 				if ent.BaseStats[statStress] >= 75 {
 					odAnn = 0.040
 				}
 				if odRNG.Float64() < modern.AnnualToTickHazard(odAnn, 12) {
-					if isActive && !hasPendingInterrupt(ws, modern.StoryletHabitOverdoseCrisis) {
+					if leaveOutFrightening {
+						if isActive {
+							hc.MedicalLeaveUntilTick = ws.Clock.Tick + 3
+							hc.RehabUntilTick = ws.Clock.Tick + 3
+							h.Stage = modern.HabitStageRemission
+							h.WithdrawalLeft = 0
+							ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-20.0, 0, 100)
+							hcChanged = true
+							ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.mh_classroom_medical_leave", nil), nil)
+						}
+					} else if isActive && !hasPendingInterrupt(ws, modern.StoryletHabitOverdoseCrisis) {
 						enqueueOverdoseCrisisInterrupt(ws)
 					} else if !isActive && odRNG.Float64() < 0.25 {
 						pc.DeathCauseKey = modern.DeathCauseSubstanceOverdose

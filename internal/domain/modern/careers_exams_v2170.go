@@ -102,37 +102,37 @@ func CivilServiceExamForISO(iso3 string) CivilServiceExamDef {
 	case "CHN":
 		return CivilServiceExamDef{
 			ID: "guokao", LocaleKey: "modern.civil_exam.guokao", CountryISO3: c,
-			MinEducation: 52, FeeUSD: 5_000, BaseOdds: 0.24, RepBonus: 8, MinAge: 18, MaxAge: 40,
+			MinEducation: 52, FeeUSD: 5_000, BaseOdds: 0.035, RepBonus: 8, MinAge: 18, MaxAge: 40,
 		}
 	case "IND":
 		return CivilServiceExamDef{
 			ID: "upsc", LocaleKey: "modern.civil_exam.upsc", CountryISO3: c,
-			MinEducation: 55, FeeUSD: 3_000, BaseOdds: 0.20, RepBonus: 10, MinAge: 21, MaxAge: 37,
+			MinEducation: 55, FeeUSD: 3_000, BaseOdds: 0.015, RepBonus: 10, MinAge: 21, MaxAge: 37,
 		}
 	case "KOR":
 		return CivilServiceExamDef{
 			ID: "kr_grade5", LocaleKey: "modern.civil_exam.kr_grade5", CountryISO3: c,
-			MinEducation: 54, FeeUSD: 6_000, BaseOdds: 0.24, RepBonus: 8, MinAge: 20, MaxAge: 45,
+			MinEducation: 54, FeeUSD: 6_000, BaseOdds: 0.045, RepBonus: 8, MinAge: 20, MaxAge: 45,
 		}
 	case "FRA":
 		return CivilServiceExamDef{
 			ID: "insp", LocaleKey: "modern.civil_exam.insp", CountryISO3: c,
-			MinEducation: 58, FeeUSD: 12_000, BaseOdds: 0.26, RepBonus: 9, MinAge: 21, MaxAge: 45,
+			MinEducation: 58, FeeUSD: 12_000, BaseOdds: 0.08, RepBonus: 9, MinAge: 21, MaxAge: 45,
 		}
 	case "USA":
 		return CivilServiceExamDef{
 			ID: "us_fso", LocaleKey: "modern.civil_exam.us_fso", CountryISO3: c,
-			MinEducation: 52, FeeUSD: 15_000, BaseOdds: 0.30, RepBonus: 7, MinAge: 20, MaxAge: 59,
+			MinEducation: 52, FeeUSD: 15_000, BaseOdds: 0.14, RepBonus: 7, MinAge: 20, MaxAge: 59,
 		}
 	case "JPN":
 		return CivilServiceExamDef{
 			ID: "kokka_komuin", LocaleKey: "modern.civil_exam.kokka_komuin", CountryISO3: c,
-			MinEducation: 54, FeeUSD: 8_000, BaseOdds: 0.28, RepBonus: 8, MinAge: 21, MaxAge: 40,
+			MinEducation: 54, FeeUSD: 8_000, BaseOdds: 0.12, RepBonus: 8, MinAge: 21, MaxAge: 40,
 		}
 	default:
 		return CivilServiceExamDef{
 			ID: "national_civil_service", LocaleKey: "modern.civil_exam.generic", CountryISO3: c,
-			MinEducation: 48, FeeUSD: 8_000, BaseOdds: 0.34, RepBonus: 6, MinAge: 20, MaxAge: 50,
+			MinEducation: 48, FeeUSD: 8_000, BaseOdds: 0.18, RepBonus: 6, MinAge: 20, MaxAge: 50,
 		}
 	}
 }

@@ -64,7 +64,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 31 | Birth | Hidden RPG Attributes & Congenital | Birth | `N(10, 2.8)`, `h^2 = 0.75` inheritance | RPG design distribution (explicitly non-epidemiological) | `PARTIAL` |
 | 32 | Macro | GDP / CPI / Unemp / FX Shocks | Monthly | Synchronized cyclical + fat-tailed crisis regimes (`v0.16.0`) | World Bank WDI / FRED / OECD SDMX empirical crisis tail calibration | `CALIBRATED` |
 | 33 | Markets | Equity Return Noise & Sector Vol (`sectors.yaml`) | Monthly | Honors YAML `SectorDef.Volatility` & `MarketComponent.Volatility` | Developed equity vol `~14%–18%/yr` (`0.022–0.045/mo`) | `CALIBRATED` |
-| 34 | Politics | Election Noise & Lobbying Odds | 48m/Act | Constitutional 5-track `ComputeCivicElectionOdds` & `ComputeLogOdds` | IPU Parline / CIA Factbook / World Bank WGI regime abstraction | `CALIBRATED` |
+| 34 | Politics | Election Noise & Lobbying Odds | 48m/Act | Constitutional 5-track `ComputeCivicElectionOdds` & `ComputeLogOdds` | Wikidata Constitutional Open Data (CC0) / CIA Factbook (PD) / World Bank WGI (CC BY 4.0) regime abstraction | `CALIBRATED` |
 | 35 | Tech | Tech Wave Maturity Jitter | Monthly | `0.0085 + U(0, 0.0035)` (~8–10y) | Gameplay pacing | `GAMEPLAY` |
 | 36 | Events | QBN Storylet Pacing (`events/system.go`) | Monthly | `AnnualToTickHazard` on system hazards + `StorytellerPreset` wave pacing on montage beats | Gameplay pacing deviation (documented §1) | `GAMEPLAY` |
 | 37 | Social | Peer Trait & City Bootstrap (`bootstrap.go`) | Launch | `AliasTable` & UN WPP / CIA Factbook weights | UN WPP / CIA World Factbook / census | `CALIBRATED` |

@@ -467,11 +467,206 @@ func SleepDietNCDRiskMult(rh *RoutineHealthHabits) float64 {
 	return clampApt(1.0+delta, 0.76, 1.38)
 }
 
+// SleepRoutineBandwidthTradeoff models the real waking-hours trade-off of sleep hygiene (v4.0.0 Tier 1):
+// neutral baseline (60..75) = 0 BW; optimal sleep (e.g. 95/100) reserves dedicated sleep/wind-down hours
+// (+8 BW at 95/100), reducing effective waking load headroom; sleep deprivation (<60) frees 2..4 waking BW
+// at the cost of higher allostatic load and NCD wear.
+func SleepRoutineBandwidthTradeoff(rh *RoutineHealthHabits) int {
+	if rh == nil || rh.SleepQuality <= 0 {
+		return 0
+	}
+	sleep := rh.EffectiveSleepQuality()
+	if sleep > 75.0 {
+		return int(clampApt(math.Round((sleep-75.0)*0.40), 1, 10))
+	}
+	if sleep < 60.0 {
+		return -int(clampApt(math.Round((60.0-sleep)*0.12), 1, 4))
+	}
+	return 0
+}
+
+// SleepRoutineStrictRhythmStress returns circadian rhythm conflict stress when maintaining optimal sleep (>=88)
+// while simultaneously running high-intensity career grind or extreme work schedules.
+func SleepRoutineStrictRhythmStress(rh *RoutineHealthHabits, focus kernel.FocusMode, routineAlloc *[6]uint8) float64 {
+	if rh == nil || rh.SleepQuality <= 0 {
+		return 0
+	}
+	sleep := rh.EffectiveSleepQuality()
+	if sleep < 88.0 {
+		return 0
+	}
+	if routineAlloc != nil && ValidateRoutineAlloc(*routineAlloc) {
+		if routineAlloc[0] >= 18 && routineAlloc[4] < 8 {
+			return 3.5
+		}
+		return 0
+	}
+	if focus == kernel.FocusGrindCareer {
+		return 3.5
+	}
+	return 0
+}
+
+// DietRoutinePrepBandwidth models meal-planning/whole-food cooking time trade-off (v4.0.0 Tier 1):
+// neutral baseline (50..72) = 0 BW; strict healthy diet (>72) requires prep bandwidth (+6 BW at 95/100);
+// fast/convenience diet (<50) saves 1..2 BW at the cost of elevated NCD risk.
+func DietRoutinePrepBandwidth(rh *RoutineHealthHabits) int {
+	if rh == nil || rh.DietQuality <= 0 {
+		return 0
+	}
+	diet := rh.EffectiveDietQuality()
+	if diet > 72.0 {
+		return int(clampApt(math.Round((diet-72.0)*0.25), 1, 7))
+	}
+	if diet < 50.0 {
+		return -int(clampApt(math.Round((50.0-diet)*0.08), 1, 2))
+	}
+	return 0
+}
+
+// DietRoutineMonthlyCostMult returns the food-basket cost multiplier for routine diet quality:
+// neutral 1.00 at 68; strict whole-food diet up to 1.32x (+27% at 95/100); cheap/basic diet down to 0.78x.
+func DietRoutineMonthlyCostMult(rh *RoutineHealthHabits) float64 {
+	if rh == nil || rh.DietQuality <= 0 {
+		return 1.0
+	}
+	diet := rh.EffectiveDietQuality()
+	if diet > 68.0 {
+		return clampApt(1.0+(diet-68.0)*0.010, 1.0, 1.32)
+	}
+	if diet < 68.0 {
+		return clampApt(1.0-(68.0-diet)*0.0045, 0.78, 1.0)
+	}
+	return 1.0
+}
+
+// DietRoutineLivingDeltaLocal computes the signed monthly living-cost delta (applied to the ~45% food share
+// of base living expenses) arising from strict healthy vs fast/basic diet choices.
+func DietRoutineLivingDeltaLocal(livingLocal kernel.Amount, rh *RoutineHealthHabits) kernel.Amount {
+	if livingLocal <= 50 || rh == nil || rh.DietQuality <= 0 {
+		return 0
+	}
+	mult := DietRoutineMonthlyCostMult(rh)
+	if math.Abs(mult-1.0) < 0.001 {
+		return 0
+	}
+	deltaBps := int64(math.Round((mult - 1.0) * 4_500.0)) // 45% food share of living basket
+	if deltaBps == 0 {
+		return 0
+	}
+	if deltaBps > 0 {
+		add, err := kernel.MulDiv(livingLocal, deltaBps, 10_000)
+		if err != nil {
+			return 0
+		}
+		return add
+	}
+	save, err := kernel.MulDiv(livingLocal, -deltaBps, 10_000)
+	if err != nil {
+		return 0
+	}
+	if livingLocal-save < 50 {
+		save = livingLocal - 50
+	}
+	return -save
+}
+
+// OrganicOncologyMonthlyHazard returns age/smoking/allostatic/NCD-calibrated organic cancer onset probability
+// via pure log-odds + AnnualToTickHazard (SEER/WHO invasive cancer age-incidence: rare <45, median diagnosis ~66).
+func OrganicOncologyMonthlyHazard(ageYears int, heavySmoker bool, allostaticLoad, ncdHazardMult float64) float64 {
+	if ageYears < 30 {
+		return 0
+	}
+	var baseAnn float64
+	switch {
+	case ageYears < 45:
+		baseAnn = 0.0004
+	case ageYears < 60:
+		baseAnn = 0.0018
+	case ageYears < 75:
+		baseAnn = 0.0055
+	default:
+		baseAnn = 0.0090
+	}
+	var factors []LogOddsFactor
+	if heavySmoker {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.smoking", LogOddsDelta: 0.75})
+	}
+	if allostaticLoad >= 45 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.allostatic", LogOddsDelta: clampApt((allostaticLoad-45)*0.010, 0, 0.45)})
+	}
+	if ncdHazardMult > 0 && math.Abs(ncdHazardMult-1.0) > 0.01 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.ncd_profile", LogOddsDelta: clampApt(math.Log(ncdHazardMult), -0.45, 0.50)})
+	}
+	pAnn := ComputeLogOddsProb(baseAnn, factors, 0.0002, 0.025)
+	return AnnualToTickHazard(pAnn, 12)
+}
+
+// OrganicOrganFailureMonthlyHazard evaluates end-stage kidney/liver/heart organ failure onset
+// conditional on severe unmanaged chronic NCDs or long-duration dependent alcohol exposure (USRDS/ESRD calibrated).
+func OrganicOrganFailureMonthlyHazard(ageYears int, hc *HealthComponent, ncdHazardMult float64) (string, float64) {
+	if hc == nil || ageYears < 45 || hc.OrganFailure != nil {
+		return "", 0
+	}
+	var organ string
+	baseAnn := 0.0
+	if c, ok := HasChronic(hc, "diabetes"); ok && c.Stage != "managed" {
+		organ = OrganKindKidney
+		baseAnn = 0.0035
+	} else if c, ok := HasChronic(hc, "hypertension"); ok && c.Stage != "managed" && ageYears >= 55 {
+		organ = OrganKindKidney
+		baseAnn = 0.0025
+	}
+	if h, ok := GetHabit(hc, HabitAlcohol); ok && h.Stage == HabitStageDependent && h.ExposureMonths >= 72 {
+		if baseAnn < 0.0045 {
+			organ = OrganKindLiver
+			baseAnn = 0.0045
+		}
+	}
+	if c, ok := HasChronic(hc, "cardiovascular"); ok && c.Stage != "managed" && ageYears >= 60 {
+		if baseAnn < 0.0035 {
+			organ = OrganKindHeart
+			baseAnn = 0.0035
+		}
+	}
+	if organ == "" || baseAnn <= 0 {
+		return "", 0
+	}
+	var factors []LogOddsFactor
+	if ageYears >= 65 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.age", LogOddsDelta: 0.40})
+	}
+	if ncdHazardMult > 0 && math.Abs(ncdHazardMult-1.0) > 0.01 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.factor.ncd_profile", LogOddsDelta: clampApt(math.Log(ncdHazardMult), -0.40, 0.40)})
+	}
+	pAnn := ComputeLogOddsProb(baseAnn, factors, 0.0005, 0.020)
+	return organ, AnnualToTickHazard(pAnn, 12)
+}
+
+// AdvanceDirectiveDNRICUCostMult returns the hospital/ICU acute billing multiplier when a valid
+// Advance Directive / DNR is on file (avoids invasive ICU resuscitation costs -> 0.25x).
+func AdvanceDirectiveDNRICUCostMult(p *PalliativeCareState) float64 {
+	if p != nil && p.AdvanceDirectiveDNR {
+		return 0.25
+	}
+	return 1.0
+}
+
+// AdvanceDirectiveDNRStressRelief returns monthly comfort stress mitigation when DNR is elected
+// alongside terminal prognosis or hospice care.
+func AdvanceDirectiveDNRStressRelief(p *PalliativeCareState) float64 {
+	if p != nil && p.AdvanceDirectiveDNR && (p.TerminalPrognosis || p.ElectedHospice) {
+		return -2.0
+	}
+	return 0
+}
+
 // DentalEmergencyMonthlyProb returns monthly surprise acute dental emergency hazard based on neglect months.
 func DentalEmergencyMonthlyProb(rh *RoutineHealthHabits) float64 {
 	if rh == nil || rh.DentalNeglectMonths < 18 {
-		return 0.002
+		return AnnualToTickHazard(0.024, 12)
 	}
 	over := float64(rh.DentalNeglectMonths - 18)
-	return clampApt(0.004+0.0009*over, 0.002, 0.045)
+	pAnn := clampApt(0.048+0.010*over, 0.024, 0.40)
+	return AnnualToTickHazard(pAnn, 12)
 }

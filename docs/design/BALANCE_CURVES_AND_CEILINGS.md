@@ -3,7 +3,7 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `c5fa856bed0f0cb3`
+- **Pack SimHash**: `9f24e0e0d5c35f80`
 - **Scope**: 6 countries, 8 cities, 241 careers, 8 sectors, 19 faculties, 85 durable items, 441 storylets
 
 ## 1. Career Income Ceilings by City (USD)
@@ -590,49 +590,49 @@ Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOS
 
 ## 9. Monte Carlo 8-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `8` archetypes (`320` total full lives) in `37.34s` (`workers=8`)
+- **Sample Size**: `40` seeds × `8` archetypes (`320` total full lives) in `57.592s` (`workers=4`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 32.2 / 47.7 / 64.2 | $6,102 / $16.0K / $94.7K | $8,496 | 97.5% | 2.5% | 3.0 |
-| `balanced` | 60.9 / 83.2 / 89.7 | $8,378 / $33.2K / $650.6K | $16.7K | 12.5% | 0.0% | 3.0 |
-| `hedonist` | 23.8 / 79.2 / 90.1 | $2,052 / $25.8K / $73.7K | $2,866 | 17.5% | 42.5% | 2.0 |
-| `risk_founder` | 32.7 / 57.2 / 77.6 | $2,559 / $34.0K / $382.3K | $13.4K | 95.0% | 5.0% | 2.0 |
-| `frugal_investor` | 50.8 / 69.4 / 83.1 | $10.7K / $35.6K / $5.75M | $12.4K | 57.5% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 43.2 / 60.3 / 72.2 | $13.2K / $23.0K / $36.5K | $5,210 | 15.0% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 55.8 / 74.7 / 92.8 | $4,315 / $15.3K / $5.60M | $1,851 | 27.5% | 0.0% | 2.0 |
-| `optimizer_bot` | 35.2 / 60.7 / 84.8 | $6,321 / $124.7K / $3.28M | $110.4K | 77.5% | 0.0% | 2.0 |
+| `grinder` | 33.3 / 47.7 / 63.9 | $6,252 / $14.6K / $119.6K | $6,862 | 97.5% | 0.0% | 3.0 |
+| `balanced` | 60.9 / 82.4 / 91.2 | $8,732 / $34.8K / $1.04M | $15.1K | 10.0% | 2.5% | 3.0 |
+| `hedonist` | 23.8 / 79.5 / 90.1 | $1,507 / $18.4K / $92.3K | $3,674 | 15.0% | 50.0% | 2.0 |
+| `risk_founder` | 31.8 / 57.0 / 76.1 | $2,370 / $31.1K / $325.3K | $15.3K | 95.0% | 0.0% | 2.0 |
+| `frugal_investor` | 50.8 / 69.4 / 79.7 | $7,903 / $29.6K / $4.67M | $14.1K | 60.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 42.0 / 60.2 / 74.8 | $13.2K / $20.5K / $37.0K | $4,571 | 7.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 49.3 / 76.2 / 92.8 | $1,392 / $14.7K / $4.50M | $210 | 25.0% | 2.5% | 2.0 |
+| `optimizer_bot` | 34.6 / 58.7 / 84.8 | $3,542 / $82.8K / $4.71M | $56.8K | 75.0% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 4.5 / 27.5 / 34.8 | $98 / $461 / $4,034 |
-| Age 30 | 7.5 / 22.9 / 38.8 | $4,737 / $18.3K / $255.5K |
-| Age 45 | 14.8 / 41.6 / 45.4 | $3,716 / $20.0K / $422.8K |
-| Age 65 | 34.3 / 41.0 / 46.1 | $5,733 / $24.4K / $340.5K |
+| Age 18 | 4.6 / 29.7 / 34.2 | $96 / $394 / $3,588 |
+| Age 30 | 5.9 / 26.6 / 41.7 | $6,127 / $15.1K / $227.0K |
+| Age 45 | 7.1 / 39.2 / 44.9 | $3,768 / $19.7K / $690.4K |
+| Age 65 | 30.8 / 39.9 / 44.8 | $3,633 / $18.1K / $490.3K |
 
 
 ## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `2m10.99s` (`workers=8`)
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `2m6.45s` (`workers=4`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 37.4 / 65.3 / 87.0 | $850 / $72.3K / $46.69M | 37.5% | 12.5% | 6.0 | 60.0% | 5.0% |
-| `cautious` | 39.9 / 67.3 / 84.1 | $635 / $23.2K / $13.92M | 20.0% | 0.0% | 5.0 | 60.0% | 0.0% |
-| `ambitious` | 49.4 / 68.6 / 87.5 | $1,637 / $308.8K / $188.00M | 72.5% | 22.5% | 6.0 | 70.0% | 37.5% |
-| `balanced` | 52.8 / 68.8 / 93.8 | $3,404 / $887.9K / $164.78M | 55.0% | 25.0% | 6.0 | 72.5% | 15.0% |
-| `underworld` | 45.2 / 69.7 / 84.0 | $1,527 / $141.7K / $14.83M | 65.0% | 20.0% | 5.0 | 80.0% | 30.0% |
+| `personality_driven` | 36.0 / 65.8 / 86.4 | $593 / $649.0K / $22.60M | 27.5% | 27.5% | 4.0 | 60.0% | 10.0% |
+| `cautious` | 39.9 / 71.5 / 88.7 | $5,441 / $89.8K / $11.29M | 27.5% | 12.5% | 3.0 | 70.0% | 0.0% |
+| `ambitious` | 48.8 / 74.4 / 90.0 | $9,055 / $995.9K / $55.90M | 62.5% | 10.0% | 6.0 | 70.0% | 30.0% |
+| `balanced` | 55.3 / 72.9 / 88.9 | $3,159 / $125.0K / $55.34M | 47.5% | 17.5% | 4.0 | 72.5% | 25.0% |
+| `underworld` | 39.2 / 72.9 / 90.3 | $2,146 / $82.1K / $8.30M | 70.0% | 30.0% | 5.0 | 80.0% | 40.0% |
 
 
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `4.1s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `7.414s` (`workers=4`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -646,40 +646,40 @@ Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOS
 | `oecd_low_wealth_primary` | OECD / Eurostat / NCES | 98.62% | [95.00, 100.00]% | PASS | USA/DEU/JPN/SGP extreme-poverty public 98.62% |
 | `nga_primary_wealth_gradient` | World Bank WDI / DHS | 63.91pp | [40.00, 90.00]pp | PASS | NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%) |
 | `core6_wpp_lifespan` | UN WPP 2024 | 1.41y | [0.00, 2.00]y | PASS | USA=77.7(79.1y) DEU=81.3(81.4y) JPN=83.7(84.8y) SGP=83.2(84.1y) TUR=76.9(78.2y) NGA=55.6(55.4y) |
-| `us_rental_vacancy_rate` | US Census HVS | 6.59% | [5.50, 8.50]% | PASS | 10y steady-state rental vacancy 6.59% |
+| `us_rental_vacancy_rate` | US Census HVS | 6.63% | [5.50, 8.50]% | PASS | 10y steady-state rental vacancy 6.63% |
 | `irs_tiered_audit_rates` | IRS TY2021 | 6.21% | [5.50, 7.80]% | PASS | $1M=1.07% [0.5-1.5], $5M=4.03% [3.0-5.0], $10M=6.21% [5.5-7.8] |
-| `us_job_finding_cyclicality` | BLS CPS / Shimer | 23.02pp | [15.00, 35.00]pp | PASS | exp(4%)=44.02% [40-46], rec(10.5%)=21.00% [10-25], gap=23.02pp |
+| `us_job_finding_cyclicality` | BLS CPS / Shimer | 20.23pp | [15.00, 35.00]pp | PASS | exp(4%)=43.95% [40-46], rec(10.5%)=23.72% [10-25], gap=20.23pp |
 | `equity_over_bond_erp` | DMS / Shiller ERP | 4.50pp | [1.50, 7.50]pp | PASS | US500 30y geom=9.45%/yr vs US10Y=4.95%/yr (ERP=+4.50pp) |
 | `urban_entry_frugal_solvency` | OECD Taxing Wages / CoL | 555.15$/mo | [20.00, 2000.00]$/mo | PASS | NYC=+555, FRA=+1088, SG=+709, Berlin=+1118 |
 
 
 ## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
 
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` lives), 7 macro-regions, and 7 `BaseFX > 10,000` nations in `28.13s` (`workers=8`)
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` lives), 7 macro-regions, and 7 `BaseFX > 10,000` nations in `41.011s` (`workers=4`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `low` | 18 | 48.6 / 68.6 / 85.1 | $3,282 / $18.9K / $37.8K | 25.0% | 0.0% |
-| `lower_middle` | 20 | 53.7 / 73.5 / 86.9 | $12.7K / $26.7K / $40.0K | 15.0% | 0.0% |
-| `upper_middle` | 20 | 53.8 / 76.1 / 88.1 | $19.5K / $62.5K / $146.1K | 15.0% | 0.0% |
-| `high` | 20 | 65.1 / 84.8 / 100.2 | $231.2K / $10.77M / $59.18M | 5.0% | 0.0% |
+| `low` | 18 | 48.6 / 68.6 / 85.1 | $7,178 / $12.2K / $45.4K | 25.0% | 0.0% |
+| `lower_middle` | 20 | 55.8 / 76.8 / 86.9 | $9,369 / $19.0K / $35.7K | 15.0% | 0.0% |
+| `upper_middle` | 20 | 53.8 / 76.1 / 88.1 | $17.9K / $54.4K / $139.7K | 15.0% | 0.0% |
+| `high` | 20 | 65.1 / 84.8 / 96.4 | $221.2K / $10.29M / $57.37M | 10.0% | 0.0% |
 
 ### 12.1 7-Macro-Region Non-Core-6 Stratification
 
 | Macro-Region | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `north_america` | 3 | 45.1 / 85.8 / 91.5 | $311.4K / $8.76M / $56.97M | 8.3% | 0.0% |
-| `europe` | 12 | 60.9 / 86.0 / 92.8 | $37.7K / $7.08M / $26.25M | 16.7% | 0.0% |
-| `east_asia` | 12 | 64.2 / 83.0 / 97.0 | $21.3K / $102.9K / $10.56M | 41.7% | 0.0% |
-| `south_southeast_asia` | 12 | 56.8 / 82.0 / 91.2 | $22.2K / $69.3K / $1.65M | 16.7% | 0.0% |
-| `mena` | 12 | 42.7 / 73.9 / 87.0 | $14.3K / $33.9K / $29.07M | 8.3% | 0.0% |
-| `sub_saharan_africa` | 12 | 31.2 / 64.4 / 84.2 | $8,519 / $18.7K / $38.4K | 0.0% | 0.0% |
-| `latin_america_oceania` | 12 | 60.8 / 84.9 / 93.6 | $27.6K / $237.4K / $2.75M | 0.0% | 0.0% |
+| `north_america` | 3 | 45.1 / 85.8 / 91.5 | $491.7K / $8.67M / $42.57M | 8.3% | 0.0% |
+| `europe` | 12 | 60.9 / 86.0 / 92.8 | $39.0K / $8.89M / $29.77M | 16.7% | 0.0% |
+| `east_asia` | 12 | 64.2 / 82.3 / 97.0 | $11.7K / $68.3K / $8.99M | 41.7% | 0.0% |
+| `south_southeast_asia` | 12 | 56.8 / 82.0 / 91.2 | $15.5K / $43.1K / $1.60M | 16.7% | 0.0% |
+| `mena` | 12 | 42.7 / 73.9 / 81.8 | $16.2K / $50.5K / $21.19M | 8.3% | 0.0% |
+| `sub_saharan_africa` | 12 | 31.2 / 64.4 / 84.2 | $11.4K / $16.8K / $28.7K | 0.0% | 0.0% |
+| `latin_america_oceania` | 12 | 60.8 / 84.9 / 93.6 | $29.0K / $236.8K / $3.66M | 0.0% | 0.0% |
 
 ### 12.2 `BaseFX > 10,000` Sovereign Currency Stress Cohort
 
 | Cohort | Countries | Seeds | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `BaseFX > 10,000` (`IDN/VNM/UZB/LBN/IRN/SYR/LAO`) | 7 | 14 | 48.9 / 68.8 / 85.6 | $7,718 / $53.8K / $639.4K | 21.4% | 0.0% |
+| `BaseFX > 10,000` (`IDN/VNM/UZB/LBN/IRN/SYR/LAO`) | 7 | 14 | 48.9 / 68.8 / 85.6 | $8,603 / $55.3K / $459.8K | 21.4% | 0.0% |
 

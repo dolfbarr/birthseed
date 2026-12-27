@@ -298,8 +298,7 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", sectorID, cityID); bizNet > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
 	}
-	odds := statsdb.ComputeOdds(baseRate, factors)
-	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
+	odds := computeLogOddsAdapter(baseRate, factors, 0.25, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{

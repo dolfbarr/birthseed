@@ -10,6 +10,7 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/systems/household"
 )
 
 // v2.19.0 Wave J command identifiers.
@@ -484,7 +485,7 @@ func (h *updateRoutineHabitsHandler) Plan(state *kernel.WorldState, payload json
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -502,9 +503,48 @@ func (h *updateRoutineHabitsHandler) Plan(state *kernel.WorldState, payload json
 	if p.DietQuality == 0 {
 		dq = 80
 	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	prevSleep := hc.RoutineHabits.EffectiveSleepQuality()
+	prevDiet := hc.RoutineHabits.EffectiveDietQuality()
+	nextRH := &modern.RoutineHealthHabits{SleepQuality: sq, DietQuality: dq}
+	prevBW := modern.SleepRoutineBandwidthTradeoff(hc.RoutineHabits) + modern.DietRoutinePrepBandwidth(hc.RoutineHabits)
+	nextBW := modern.SleepRoutineBandwidthTradeoff(nextRH) + modern.DietRoutinePrepBandwidth(nextRH)
+	deltas := []PlanDelta{
+		{
+			Label:  kernel.NewTextRef("modern.delta.v400_sleep_routine_bw", nil),
+			Before: fmt.Sprintf("%.0f/100", prevSleep),
+			After:  fmt.Sprintf("%.0f/100 (%+d BW)", sq, modern.SleepRoutineBandwidthTradeoff(nextRH)),
+			Delta:  fmt.Sprintf("%+d BW", nextBW-prevBW),
+		},
+		{
+			Label:  kernel.NewTextRef("modern.delta.v400_diet_routine_cost", nil),
+			Before: fmt.Sprintf("%.0f/100 (%.2fx)", prevDiet, modern.DietRoutineMonthlyCostMult(hc.RoutineHabits)),
+			After:  fmt.Sprintf("%.0f/100 (%.2fx, %+d BW)", dq, modern.DietRoutineMonthlyCostMult(nextRH), modern.DietRoutinePrepBandwidth(nextRH)),
+			Delta:  fmt.Sprintf("%+.0f%% food", (modern.DietRoutineMonthlyCostMult(nextRH)-modern.DietRoutineMonthlyCostMult(hc.RoutineHabits))*100),
+		},
+	}
+	if pc.AgeYears >= 18 && cc.Currency != "" {
+		ownsPrimary := h.eng.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+		sharedHousing := modern.HasSharedHousingPartner(state, h.eng.Components, actor.ID, pc.ResidenceCityID)
+		agg := h.eng.itemAggregateEffects(state, actor.ID)
+		_, livingEst, _ := household.EstimateMonthlyLivingCostWithHousehold(state, city, cc, pc, ownsPrimary, sharedHousing, agg)
+		prevFoodDelta := modern.DietRoutineLivingDeltaLocal(livingEst, hc.RoutineHabits)
+		nextFoodDelta := modern.DietRoutineLivingDeltaLocal(livingEst, nextRH)
+		if diff := nextFoodDelta - prevFoodDelta; diff != 0 {
+			sign := "+"
+			absDiff := diff
+			if diff < 0 {
+				sign = "-"
+				absDiff = -diff
+			}
+			deltas[1].Delta = sign + h.eng.FormatDisplayMoney(absDiff, cc.Currency) + "/mo"
+		}
+	}
 	return ActionPlan{
-		CommandType:  CmdUpdateRoutineHabits,
-		InternalData: updateRoutineHabitsPlan{ActorID: actor.ID, SleepQuality: sq, DietQuality: dq},
+		CommandType:      CmdUpdateRoutineHabits,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
+		InternalData:     updateRoutineHabitsPlan{ActorID: actor.ID, SleepQuality: sq, DietQuality: dq},
 	}, nil
 }
 
@@ -1314,7 +1354,9 @@ func (e *Engine) resolveV2190ProgrammaticInterrupt(ctx *kernel.TickContext, intr
 	case modern.StoryletClinicalAcuteMI:
 		emergencyPCI := choiceID == "emergency_pci_rehab"
 		if emergencyPCI {
-			cost, _ := e.actorHealthServiceCost(ws, actor, &city, &cc, modern.PCIStentProcedureUSD, true)
+			dnrMult := modern.AdvanceDirectiveDNRICUCostMult(hc.Palliative)
+			rawPCIUSD := kernel.Amount(float64(modern.PCIStentProcedureUSD) * dnrMult)
+			cost, _ := e.actorHealthServiceCost(ws, actor, &city, &cc, rawPCIUSD, true)
 			if cost > 0 && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(actor.ID, cc.Currency) >= cost {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cost, "health:pci_stent", false)
 			}

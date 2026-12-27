@@ -752,7 +752,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			travelLocal = 0
 		}
 		asylumClimateTPS = finalTPS
-		oddsRes = modern.ComputeAsylumRecognitionOddsWithTPS(finalStab, finalSanc, finalSog, finalTPS, finalBoost)
+		oddsRes = modern.ComputeAsylumRecognitionOddsForDest(iso, finalStab, finalSanc, finalSog, finalTPS, finalBoost)
 
 	case modern.VisaDigitalNomad:
 		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), iso); hasBloc || (av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaPermanentRes)) {
@@ -1664,7 +1664,7 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 		}
 	}
 
-	oddsRes := modern.ComputeNaturalizationOdds(stay, reqMo, langScore, pc.LegalStatus)
+	oddsRes := modern.ComputeNaturalizationOddsForISO(iso, stay, reqMo, langScore, pc.LegalStatus)
 	deltas := []PlanDelta{
 		{
 			Label:  kernel.NewTextRef("modern.delta.citizenship", nil),
