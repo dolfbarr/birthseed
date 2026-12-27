@@ -1,4 +1,4 @@
-export type ShortcutContext =
+type ShortcutContext =
   | 'electron_menu'
   | 'global'
   | 'workstation'
@@ -6,11 +6,11 @@ export type ShortcutContext =
   | 'interrupt'
   | 'tutorial';
 
-export type ShortcutModifier = 'none' | 'primary' | 'shift';
+type ShortcutModifier = 'none' | 'primary' | 'shift';
 
 export type ElectronZoomAction = 'zoom_in' | 'zoom_out' | 'zoom_reset';
 
-export interface ShortcutDefinition {
+interface ShortcutDefinition {
   readonly id: string;
   readonly context: ShortcutContext;
   readonly scope: string;
@@ -36,7 +36,7 @@ export interface ElectronInputLike {
   shift?: boolean;
 }
 
-export const OVERLAPPING_CONTEXT_PAIRS: readonly (readonly [ShortcutContext, ShortcutContext])[] = [
+const OVERLAPPING_CONTEXT_PAIRS: readonly (readonly [ShortcutContext, ShortcutContext])[] = [
   ['electron_menu', 'global'],
   ['electron_menu', 'workstation'],
   ['global', 'workstation'],
@@ -45,6 +45,7 @@ export const OVERLAPPING_CONTEXT_PAIRS: readonly (readonly [ShortcutContext, Sho
 /**
  * Canonical typed shortcut registry synchronized 1:1 with `design/shortcuts.json`
  * and `internal/webui/assets/js/shortcuts_registry.js` (ADR-0005 / v4.3.0).
+ * @testExport
  */
 export const SHORTCUT_REGISTRY: readonly ShortcutDefinition[] = [
   {
@@ -660,6 +661,7 @@ export function matchElectronZoomInput(
 /**
  * Verifies zero intra-context collisions and zero overlapping-context collisions
  * (`electron_menu ∩ global ∩ workstation`).
+ * @testExport
  */
 export function detectShortcutCollisions(
   defs: readonly ShortcutDefinition[] = SHORTCUT_REGISTRY,

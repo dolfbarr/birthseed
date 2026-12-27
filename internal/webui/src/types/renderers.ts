@@ -58,7 +58,7 @@ export interface GenericDomainView<
 
 /* --- render_tools.ts --- */
 
-export interface ReplaySnapshot {
+interface ReplaySnapshot {
   state_sha256?: string;
   net_worth?: RendererMoneyLike | null;
   net_worth_usd?: number | string;
@@ -115,7 +115,7 @@ export interface CashflowLineItem extends Record<string, unknown> {
   amount?: RendererMoneyLike | null;
 }
 
-export interface CashflowHorizonBucket extends Record<string, unknown> {
+interface CashflowHorizonBucket extends Record<string, unknown> {
   months?: number;
   total_income?: RendererMoneyLike | null;
   total_expenses?: RendererMoneyLike | null;
@@ -186,7 +186,7 @@ export interface WorldMapCountry extends Partial<WorldCountryRowDTO> {
   name: string;
 }
 
-export interface MigrationArc {
+interface MigrationArc {
   from_lon?: number;
   from_lat?: number;
   to_lon?: number;
@@ -285,7 +285,7 @@ export interface ShareableLifeSummary {
   };
 }
 
-export interface GompertzSurvivalPoint {
+interface GompertzSurvivalPoint {
   age?: number;
   survival?: number;
 }
@@ -339,7 +339,7 @@ export interface VillageDioramaOptions {
   lang?: string;
 }
 
-export interface LifeAlbumAxisRow {
+interface LifeAlbumAxisRow {
   name?: string;
   neg_label?: string;
   pos_label?: string;
@@ -347,7 +347,7 @@ export interface LifeAlbumAxisRow {
   pole_code?: string;
 }
 
-export interface LifeAlbumChapter {
+interface LifeAlbumChapter {
   number?: number | string;
   title?: string;
   years?: string;
@@ -355,12 +355,12 @@ export interface LifeAlbumChapter {
   paragraphs?: string[];
 }
 
-export interface LifeAlbumCurvePoint {
+interface LifeAlbumCurvePoint {
   net_worth_usd?: number;
   survival_prob?: number;
 }
 
-export interface LifeAlbumFamilyNode {
+interface LifeAlbumFamilyNode {
   Name?: string;
   name?: string;
   RelationText?: string;
@@ -402,7 +402,7 @@ export interface LifeAlbumData {
 
 /* --- render_hud.ts --- */
 
-export interface MoodletChipLike {
+interface MoodletChipLike {
   id?: string;
   kind?: string;
   label?: LocalizedValue;
@@ -500,14 +500,14 @@ export interface RegimeBundleInput {
 
 /* --- render_launch.ts --- */
 
-export interface LaunchRegionItem {
+interface LaunchRegionItem {
   key?: string;
   label?: string;
   country_count?: number;
   city_count?: number;
 }
 
-export interface LaunchCityItem {
+interface LaunchCityItem {
   city_id?: string;
   city_name?: string;
   country_name?: string;
@@ -552,7 +552,7 @@ export interface WeeklyChallengeInfo {
   ironman?: boolean;
 }
 
-export interface PackEntry {
+interface PackEntry {
   id: string;
   kind?: string;
   version?: string;
@@ -738,7 +738,7 @@ export interface ExtendedMarketItem extends Record<string, unknown> {
   lockup_mo?: number;
 }
 
-export interface FIREJurisdictionRow {
+interface FIREJurisdictionRow {
   CountryName?: LocalizedValue;
   country_name?: LocalizedValue;
   ISO3?: string;
@@ -772,7 +772,7 @@ export interface PartyRow {
   in_coalition?: boolean;
 }
 
-export interface ActiveBill {
+interface ActiveBill {
   policy_label?: string;
   stage?: string;
   stage_label?: string;
@@ -783,11 +783,11 @@ export interface ActiveBill {
   can_override?: boolean;
 }
 
-export interface NationalBudget {
+interface NationalBudget {
   can_enact?: boolean;
 }
 
-export interface PostOfficeInfo {
+interface PostOfficeInfo {
   eligible?: boolean;
   peak_office_text?: string;
   monthly_pension_text?: string;
@@ -797,7 +797,7 @@ export interface PostOfficeInfo {
   can_accept_envoy?: boolean;
 }
 
-export interface CivilCaseRow {
+interface CivilCaseRow {
   id?: string;
   case_id?: string;
   kind?: string;
@@ -805,14 +805,14 @@ export interface CivilCaseRow {
   stage_label?: string;
 }
 
-export interface PrisonRoutineItem {
+interface PrisonRoutineItem {
   id: string;
   title?: string;
   desc?: string;
   active?: boolean;
 }
 
-export interface CriminalRecordRow {
+interface CriminalRecordRow {
   id?: string;
   conviction_id?: string;
   wrongful?: boolean;
@@ -903,7 +903,7 @@ export interface PowerItem extends Record<string, unknown> {
   def_id?: string;
 }
 
-export interface GarageVehicleItem extends Record<string, unknown> {
+interface GarageVehicleItem extends Record<string, unknown> {
   id?: string;
   item_id?: string;
   name?: string;
@@ -920,7 +920,7 @@ export interface GarageVehicleItem extends Record<string, unknown> {
   can_circuit_race?: boolean;
 }
 
-export interface GamblingProfileItem extends Record<string, unknown> {
+interface GamblingProfileItem extends Record<string, unknown> {
   id?: string;
   label?: LocalizedValue;
   min_stake_usd?: number;
@@ -966,7 +966,7 @@ export interface KinshipContactLike {
   typology_archetype?: string;
 }
 
-export interface TimelineMetricDiffLike {
+interface TimelineMetricDiffLike {
   metric?: string;
   value_a?: number;
   value_b?: number;
@@ -1006,7 +1006,7 @@ export interface NotificationsDrawerOptions {
   onReopenDecision?: (() => void) | null;
 }
 
-export interface CommandSchemaFieldOption {
+interface CommandSchemaFieldOption {
   value?: string | number;
   id?: string | number;
   label?: string;
@@ -1081,7 +1081,3 @@ export interface ActiveProcessesHandlers {
   onJump?: (routeTab: string) => void;
   onCancel?: (proc: ActiveProcessDTO) => void;
 }
-
-export type MarketRowInput = MarketRowDTO;
-export type MoneyDTOInput = MoneyDTO;
-export type TrajectoryPointInput = TrajectoryHistoryPoint;

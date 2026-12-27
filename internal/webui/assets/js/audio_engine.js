@@ -87,9 +87,11 @@ var REGION_ISO_MAP = {
 	ETH: 'africa',
 	GHA: 'africa'
 };
+/** @testExport */
 export function scaleForCountry(iso3) {
 	return REGIONAL_SCALES[REGION_ISO_MAP[String(iso3 || '').toUpperCase()] || 'europe'] || REGIONAL_SCALES.default;
 }
+/** @testExport */
 export function lifeStageBaseFreq(ageYears, alive = true) {
 	if (!alive) return 146.83;
 	const age = Number(ageYears || 0);

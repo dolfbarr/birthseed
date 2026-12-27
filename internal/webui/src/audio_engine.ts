@@ -45,11 +45,13 @@ const REGION_ISO_MAP: Record<string, ScaleRegion> = {
   NGA: 'africa', ZAF: 'africa', KEN: 'africa', ETH: 'africa', GHA: 'africa',
 };
 
+/** @testExport */
 export function scaleForCountry(iso3: string | null | undefined): readonly number[] {
   const region: ScaleRegion = REGION_ISO_MAP[String(iso3 || '').toUpperCase()] || 'europe';
   return REGIONAL_SCALES[region] || REGIONAL_SCALES.default;
 }
 
+/** @testExport */
 export function lifeStageBaseFreq(ageYears: number | string | null | undefined, alive = true): number {
   if (!alive) return 146.83; // D3 solemn cadence
   const age = Number(ageYears || 0);

@@ -1,4 +1,5 @@
 // internal/webui/src/shortcuts_registry.ts
+/** @testExport */
 var SHORTCUT_CONTEXTS = Object.freeze([
 	'electron_menu',
 	'global',
@@ -7,11 +8,13 @@ var SHORTCUT_CONTEXTS = Object.freeze([
 	'interrupt',
 	'tutorial'
 ]);
+/** @testExport */
 var OVERLAPPING_CONTEXT_PAIRS = Object.freeze([
 	['electron_menu', 'global'],
 	['electron_menu', 'workstation'],
 	['global', 'workstation']
 ]);
+/** @testExport */
 var SHORTCUT_REGISTRY = Object.freeze([
 	{
 		id: 'zoom_in',
@@ -578,7 +581,7 @@ var SHORTCUT_REGISTRY = Object.freeze([
 	}
 ]);
 var SHORTCUT_BY_ID = new Map(SHORTCUT_REGISTRY.map((s) => [s.id, s]));
-export function isMacPlatform() {
+function isMacPlatform() {
 	if (typeof window !== 'undefined' && window.birthseedDesktop && window.birthseedDesktop.platform) return window.birthseedDesktop.platform === 'darwin';
 	if (typeof navigator !== 'undefined') {
 		const plat = String(navigator.platform || navigator.userAgent || '');
@@ -586,6 +589,7 @@ export function isMacPlatform() {
 	}
 	return false;
 }
+/** @testExport */
 export function formatKeycap(template, mac = isMacPlatform()) {
 	const modLabel = mac ? '⌘' : 'Ctrl';
 	return String(template || '').replace(/\{mod\}/g, modLabel);
@@ -643,6 +647,7 @@ export function matchShortcutEvent(id, e) {
 	if (typeof e.key === 'string' && def.keys.includes(e.key)) return true;
 	return false;
 }
+/** @testExport */
 export function detectShortcutCollisions(defs = SHORTCUT_REGISTRY) {
 	const collisions = [];
 	const ids = /* @__PURE__ */ new Set();

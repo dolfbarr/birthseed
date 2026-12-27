@@ -13,6 +13,7 @@ var THEMES = [
 function isThemeId(value) {
 	return typeof value === 'string' && THEMES.includes(value);
 }
+/** @testExport */
 var THEME_LABELS = {
 	en: {
 		auto: 'Auto · System',
@@ -322,6 +323,7 @@ export function markAllNotificationsRead() {
 	state.unreadNotifications = 0;
 	updateNotificationBadge();
 }
+/** @testExport */
 export function clearToasts() {
 	if (typeof document === 'undefined') return;
 	const bar = $('toast-bar');
@@ -387,7 +389,7 @@ export function applyFontScale(pct) {
 		document.documentElement.style.setProperty('--font-scale', String(valid / 100));
 	}
 }
-export function resolveEffectiveTheme(pref = state.theme) {
+function resolveEffectiveTheme(pref = state.theme) {
 	if (isThemeId(pref) && pref !== 'auto') return pref;
 	if (state.electronNativeTheme === 'dark') return 'obsidian';
 	if (state.electronNativeTheme === 'light') return 'light';

@@ -16,7 +16,9 @@ export interface WindowBoundsState {
   isMaximized: boolean;
 }
 
+/** @testExport */
 export const DEFAULT_WINDOW_WIDTH = 1440;
+/** @testExport */
 export const DEFAULT_WINDOW_HEIGHT = 900;
 export const MIN_WINDOW_WIDTH = 1024;
 export const MIN_WINDOW_HEIGHT = 680;
@@ -50,6 +52,7 @@ function defaultBounds(): WindowBoundsState {
 /**
  * Clamps persisted window geometry onto visible display workAreas so disconnected monitors
  * or DPI changes never leave the window unreachable off-screen.
+ * @testExport
  */
 export function clampBoundsToDisplays(
   bounds: Partial<WindowBoundsState> | null | undefined,

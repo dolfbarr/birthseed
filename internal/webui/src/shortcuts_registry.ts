@@ -16,6 +16,7 @@ export interface EditableTargetLike {
   isContentEditable?: boolean;
 }
 
+/** @testExport */
 export const SHORTCUT_CONTEXTS: readonly ShortcutContext[] = Object.freeze([
   'electron_menu',
   'global',
@@ -25,12 +26,14 @@ export const SHORTCUT_CONTEXTS: readonly ShortcutContext[] = Object.freeze([
   'tutorial',
 ] as const);
 
+/** @testExport */
 export const OVERLAPPING_CONTEXT_PAIRS: readonly (readonly [ShortcutContext, ShortcutContext])[] = Object.freeze([
   ['electron_menu', 'global'],
   ['electron_menu', 'workstation'],
   ['global', 'workstation'],
 ] as const);
 
+/** @testExport */
 export const SHORTCUT_REGISTRY: readonly ShortcutDef[] = Object.freeze([
   {
     id: 'zoom_in',
@@ -599,7 +602,7 @@ export const SHORTCUT_REGISTRY: readonly ShortcutDef[] = Object.freeze([
 
 const SHORTCUT_BY_ID: Map<string, ShortcutDef> = new Map(SHORTCUT_REGISTRY.map((s) => [s.id, s]));
 
-export function isMacPlatform(): boolean {
+function isMacPlatform(): boolean {
   if (typeof window !== 'undefined' && window.birthseedDesktop && window.birthseedDesktop.platform) {
     return window.birthseedDesktop.platform === 'darwin';
   }
@@ -610,6 +613,7 @@ export function isMacPlatform(): boolean {
   return false;
 }
 
+/** @testExport */
 export function formatKeycap(template: string | null | undefined, mac: boolean = isMacPlatform()): string {
   const modLabel = mac ? '⌘' : 'Ctrl';
   return String(template || '').replace(/\{mod\}/g, modLabel);
@@ -675,6 +679,7 @@ export function matchShortcutEvent(id: string, e: KeyboardEventLike | null | und
   return false;
 }
 
+/** @testExport */
 export function detectShortcutCollisions(defs: readonly ShortcutDef[] = SHORTCUT_REGISTRY): string[] {
   const collisions: string[] = [];
   const ids = new Set<string>();

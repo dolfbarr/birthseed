@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-27
+
+### Added
+- **Full Strict TypeScript Migration & Raw `.js` Source Ban (`ADR-0006`, `internal/webui/src/**/*.ts`, `storybook/**/*.ts`, `scripts/check_no_js_sources.mjs`):**
+  - Migrated all 52 authored WebUI modules (`internal/webui/src/**/*.ts`) and all 34 Storybook story files + `.storybook/{main,manager,preview}.ts` + fixtures (`storybook/`) to strict TypeScript (`strict: true`, `allowJs: false`, zero explicit `any`) consuming Go-generated `sdk/ts/birthseed-wire.d.ts` and `sdk/ts/birthseed-errors.ts`.
+  - Added `scripts/check_no_js_sources.mjs` (`make check-no-js`) permanently banning `.js`/`.mjs`/`.cjs` files inside all 5 authored source roots (`internal/webui/src`, `desktop/electron/src`, `sdk/ts`, `storybook/stories`, `storybook/.storybook`), verifying 1:1 WebUI TS→JS parity, zero sourcemaps in `internal/webui/assets/js/`, and `strict: true` + `allowJs: false` across all 4 `tsconfig.json` files.
+- **Unified Vite 8 Build Pipeline for WebUI & Electron (`internal/webui/vite.config.ts`, `internal/webui/build_webui.mjs`, `desktop/electron/vite.config.ts`, `scripts/check_webui_build_sync.mjs`):**
+  - Built dual-pass Vite 8 WebUI compilation (`preserveModules: true` ESM library + classic IIFE `boot_prepaint.js`) preserving zero-Node `go build` (`//go:embed all:assets`) and read-only unit/E2E test contracts, verified byte-for-byte by `scripts/check_webui_build_sync.mjs` (`make build-webui`, `make check-webui-sync`).
+  - Migrated `desktop/electron` from raw `tsc` to Vite 8 multi-entry CJS (`preserveModules: true`, source maps enabled, `electron`/`steamworks.js`/`node:*` externalized) while keeping `tsc -p tsconfig.json --noEmit` and `32/32` Electron unit/runtime tests green.
+- **Automated Cross-Stack Dead-Code Detection (`scripts/check_go_deadcode.sh`, `knip.json`, `make check-deadcode`):**
+  - Pinned `golang.org/x/tools/cmd/deadcode` in `tools.mod`, enabled `unused` in `.golangci.yml`, and enforced zero unreachable Go functions across both native (`./...`) and `GOOS=js GOARCH=wasm` (`./cmd/birthseed-wasm`) builds.
+  - Added root `knip.json` across `internal/webui/src`, `desktop/electron/src`, `sdk/ts`, and `storybook`, pruning dead TypeScript exports and unused internal type aliases to reach 0 issues.
+- **Automated Code Duplication Control (`.golangci.yml` `dupl`, `.jscpd.json`, `make check-duplication`):**
+  - Enabled `dupl` in `.golangci.yml` for Go production packages and refactored duplicate Go helpers.
+  - Added root `.jscpd.json` (`minLines: 15`, `minTokens: 100`, `threshold: 1.0`) over authored TypeScript sources and deduplicated `ensureDialogHost` between `render_money.ts` and `panels/profile_shared.ts`, lowering TypeScript duplication from `0.07%` (`1` clone) to `0.00%` (`0` clones).
+
+### Changed
+- **CI & Tooling Alignment (`Makefile`, `.github/workflows/verify.yml`, `.dependency-cruiser.cjs`, `sgconfig.yml`, `scripts/check_*`):**
+  - Updated `dependency-cruiser`, `ast-grep`, `check_css_magic_values.mjs`, `check_design_system.mjs`, `check_i18n_parity.mjs`, and `check_storybook_coverage.mjs` to inspect authoritative TypeScript sources directly while maintaining `120/120` Storybook coverage, `54/54` visual snapshots, and `58×2` WCAG 2.1 AA axe-core checks.
+  - Wired `build-webui`, `check-webui-sync`, `check-no-js`, `check-deadcode`, and `check-duplication` into `Makefile` and `.github/workflows/verify.yml`.
+
 ## [4.3.0] - 2026-12-27
 
 ### Added

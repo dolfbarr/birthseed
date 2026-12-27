@@ -5,7 +5,7 @@ import type { BirthseedDesktopBridge, SidecarStatusEvent } from './types/globals
 
 let boundDesktopApi: BirthseedDesktopBridge | null = null;
 
-export function syncMaximizedButton(maximized: unknown): void {
+function syncMaximizedButton(maximized: unknown): void {
   const isMax = Boolean(maximized);
   state.windowMaximized = isMax;
   const btn = document.getElementById('desktop-win-max');
@@ -22,7 +22,7 @@ export function syncMaximizedButton(maximized: unknown): void {
   updateDesktopChromeLang(state.lang);
 }
 
-export function handleSidecarStatus(status: SidecarStatusEvent | null | undefined): void {
+function handleSidecarStatus(status: SidecarStatusEvent | null | undefined): void {
   if (!status || typeof status !== 'object') return;
   const ru = state.lang === 'ru';
   const st = String(status.state || '').toLowerCase();

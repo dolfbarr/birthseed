@@ -13,6 +13,7 @@ export interface CoachingBundleLike {
   portfolio?: Partial<PortfolioDTO> | null;
 }
 
+/** @testExport */
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'topbar_time',

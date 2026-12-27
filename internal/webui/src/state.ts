@@ -29,6 +29,7 @@ function isThemeId(value: string | null | undefined): value is ThemeId {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value);
 }
 
+/** @testExport */
 export const THEME_LABELS: Record<string, Record<ThemeId, string>> = {
   en: {
     auto: 'Auto · System',
@@ -361,6 +362,7 @@ export function markAllNotificationsRead(): void {
   updateNotificationBadge();
 }
 
+/** @testExport */
 export function clearToasts(): void {
   if (typeof document === 'undefined') return;
   const bar = $('toast-bar');
@@ -437,7 +439,7 @@ export function applyFontScale(pct: number | string): void {
   }
 }
 
-export function resolveEffectiveTheme(pref: string = state.theme): EffectiveThemeId {
+function resolveEffectiveTheme(pref: string = state.theme): EffectiveThemeId {
   if (isThemeId(pref) && pref !== 'auto') return pref;
   if (state.electronNativeTheme === 'dark') return 'obsidian';
   if (state.electronNativeTheme === 'light') return 'light';

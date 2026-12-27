@@ -12,11 +12,11 @@ import {
   emptyState,
   gatedActionButton,
   resolveText,
-  ensureModalDialog,
   submitModalCommand,
   renderPreviewSummaryHTML,
   openAmountPickerModal,
 } from './ui_kit.js';
+import { ensureDialogHost } from './panels/profile_shared.js';
 import {
   buildCashflowSankeySVG,
   buildBalanceSheetDonutSVG,
@@ -82,27 +82,6 @@ function canMountInteractiveDialog(id: string): boolean {
   if (typeof document === 'undefined') return false;
   if (document.getElementById(id)) return true;
   return typeof globalThis.HTMLDialogElement !== 'undefined';
-}
-
-interface DialogHost {
-  dlg: HTMLDialogElement;
-  body: HTMLElement;
-  foot: HTMLElement | null;
-}
-
-function ensureDialogHost(id: string, title: string, sizeClass = 'modal-narrow'): DialogHost | null {
-  const dlg = ensureModalDialog(id, title, { sizeClass });
-  if (!dlg || typeof dlg.showModal !== 'function') return null;
-  const stem = id.replace(/^dlg-/, '');
-  const body = (dlg.querySelector && (dlg.querySelector<HTMLElement>(`#${id}-body`) || dlg.querySelector<HTMLElement>(`#${stem}-modal-body`) || dlg.querySelector<HTMLElement>('.modal-body')))
-    || document.getElementById(`${id}-body`)
-    || document.getElementById(`${stem}-modal-body`)
-    || dlg;
-  const foot = (dlg.querySelector && (dlg.querySelector<HTMLElement>(`#${id}-foot`) || dlg.querySelector<HTMLElement>(`#${stem}-modal-foot`) || dlg.querySelector<HTMLElement>('.modal-foot')))
-    || document.getElementById(`${id}-foot`)
-    || document.getElementById(`${stem}-modal-foot`)
-    || null;
-  return { dlg, body, foot };
 }
 
 // Display-First Tax & FIRE Calculator Modal (PT-64 / V32-UI-07: single canonical implementation)

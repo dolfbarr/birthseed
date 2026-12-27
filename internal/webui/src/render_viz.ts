@@ -72,7 +72,7 @@ const DISPLAY_CCY_SYMBOLS: Record<string, string> = {
   nok: 'kr',
 };
 
-export function activeDisplayCurrencySymbol(moneyOrMeta: RendererMoneyLike | TrajectoryMeta | null | undefined = null): string {
+function activeDisplayCurrencySymbol(moneyOrMeta: RendererMoneyLike | TrajectoryMeta | null | undefined = null): string {
   const pickSym = (obj: RendererMoneyLike | TrajectoryMeta | null | undefined): string => {
     if (!obj || typeof obj !== 'object') return '';
     if (obj.display && typeof obj.display.symbol === 'string' && obj.display.symbol.trim()) {
@@ -649,6 +649,7 @@ function choroplethColorFor(c: WorldMapCountry | undefined, overlay: string): st
   return 'var(--map-ramp-5)';
 }
 
+/** @testExport */
 export function formatMapMetricLabel(c: WorldMapCountry | null | undefined, overlay: string, ru: boolean): string {
   if (!c) return '';
   if (overlay === 'visa') {
@@ -1852,7 +1853,7 @@ export function buildShareableLifeCardSVG(
   </defs>
   <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
   <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">${esc(ru ? 'BIRTHSEED · ПАМЯТЬ О ЖИЗНИ' : 'BIRTHSEED · IN MEMORIAM')}</text>
-  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.3.0</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v4.4.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
   <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
@@ -1952,7 +1953,7 @@ function inSRGBGamut(r: number, g: number, b: number): boolean {
   return r >= 0 && r <= 1 && g >= 0 && g <= 1 && b >= 0 && b <= 1;
 }
 
-export function oklchToSRGBHex(L: number, C: number, Hdeg: number): string {
+function oklchToSRGBHex(L: number, C: number, Hdeg: number): string {
   const cl = clampEmblem01(Number(L || 0));
   const cc = Math.max(0, Number(C || 0));
   const rad = (Number(Hdeg || 0) * Math.PI) / 180;
@@ -1974,7 +1975,7 @@ export function oklchToSRGBHex(L: number, C: number, Hdeg: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-export function relativeLuminanceHex(hexStr: string): number {
+function relativeLuminanceHex(hexStr: string): number {
   const s = String(hexStr || '').trim().replace(/^#/, '');
   if (s.length !== 6) return 0;
   const r = srgbChannelToLinear(parseInt(s.slice(0, 2), 16) / 255);
@@ -1983,6 +1984,7 @@ export function relativeLuminanceHex(hexStr: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** @testExport */
 export function wcagContrastRatio(hexA: string, hexB: string): number {
   let l1 = relativeLuminanceHex(hexA);
   let l2 = relativeLuminanceHex(hexB);

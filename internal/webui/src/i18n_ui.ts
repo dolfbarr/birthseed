@@ -4,8 +4,7 @@ import { state } from './state.js';
 import { sanitizeCurrencyDisplay, ISO3_FALLBACK_NAMES } from './format.js';
 import type { MoneyLike, WorldCountryRowDTO } from './types/app.js';
 
-export { ISO3_FALLBACK_NAMES };
-
+/** @testExport */
 export const UI_DICT: Record<string, Record<string, string>> = {
   en: {
     // Primary 5-group workspace navigation
@@ -737,6 +736,7 @@ export const UI_DICT: Record<string, Record<string, string>> = {
   },
 };
 
+/** @testExport */
 export const ENUM_FALLBACKS: Record<string, Record<string, string>> = {
   en: {
     autosave: 'Autosave',

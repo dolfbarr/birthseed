@@ -304,7 +304,7 @@ export function getAvailabilityMap(extra = {}) {
 	if (extBundle && extBundle.actions) return extBundle.actions;
 	return null;
 }
-export function lookupHubEntry(cmd, availMap) {
+function lookupHubEntry(cmd, availMap) {
 	if (!cmd || !availMap) return null;
 	if (availMap instanceof Map) return availMap.get(cmd) || null;
 	if (Array.isArray(availMap)) return availMap.find((it) => it && (it.cmd_type === cmd || it.id === cmd || it.key === cmd)) || null;

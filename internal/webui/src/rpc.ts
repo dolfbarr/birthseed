@@ -33,10 +33,12 @@ export function setReconnectHandler(fn: ReconnectHandler | null): void {
   reconnectHandler = fn;
 }
 
+/** @testExport */
 export function isWasmMode(): boolean {
   return typeof globalThis !== 'undefined' && typeof globalThis.birthseedWasmRPC === 'function';
 }
 
+/** @testExport */
 export function makeRPCError(errObj: RPCErrorLike | null | undefined): StructuredRPCError {
   const rawMsg = (errObj && errObj.message) || 'RPC error';
   const err = new Error(rawMsg) as StructuredRPCError;
@@ -46,6 +48,7 @@ export function makeRPCError(errObj: RPCErrorLike | null | undefined): Structure
   return err;
 }
 
+/** @testExport */
 export function rejectPendingRPCs(
   reason: string,
   pendingMap: Map<number, PendingRPCEntry> = state.pending,

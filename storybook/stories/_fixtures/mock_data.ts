@@ -75,7 +75,7 @@ export interface StoryCountry extends WorldMapCountry, WorldCountryRowDTO {
   visa_free_count?: number;
 }
 
-export interface StoryTimeline extends TimelineMetaDTO, TimelineRow {
+interface StoryTimeline extends TimelineMetaDTO, TimelineRow {
   id: string;
   name: string;
   parent_id?: string;
@@ -92,15 +92,15 @@ export interface StoryTimeline extends TimelineMetaDTO, TimelineRow {
   is_ironman: boolean;
 }
 
-export type StoryChronicleEntry = ChronicleEntryWireDTO & PanelRecord;
+type StoryChronicleEntry = ChronicleEntryWireDTO & PanelRecord;
 
-export interface StoryContact extends SocialContactDTO {
+interface StoryContact extends SocialContactDTO {
   typology_fog_tier?: number;
   typology_axes?: number[];
   typology_archetype_name?: string;
 }
 
-export interface StoryFamilyTreeNode extends FamilyTreeNode, PanelRecord {}
+interface StoryFamilyTreeNode extends FamilyTreeNode, PanelRecord {}
 
 export interface StoryFamilyTreeData extends FamilyTreeData, PanelViewData {
   meta: PanelRecord & {
@@ -215,7 +215,7 @@ export function ensureStoryDialogShell(
   return dlg;
 }
 
-export function createMockBundle(locale = 'en') {
+function createMockBundle(locale = 'en') {
   const ru = locale === 'ru';
   const overview: OverviewDTO & HUDOverviewInput & {
     full_name: string;

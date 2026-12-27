@@ -1,8 +1,8 @@
 /* Global ambient declarations for Electron Desktop IPC bridge, js/wasm RPC bridge, and browser APIs */
 
-export type DesktopLang = 'en' | 'ru';
+type DesktopLang = 'en' | 'ru';
 
-export type SidecarLifecycleState =
+type SidecarLifecycleState =
   | 'restarting'
   | 'recovered'
   | 'failed'
@@ -15,14 +15,14 @@ export interface SidecarStatusEvent {
   maxRestarts?: number;
 }
 
-export interface ResolvedDesktopError {
+interface ResolvedDesktopError {
   message: string;
   messageKey: string;
   recovery: string;
   severity: 'info' | 'warning' | 'error';
 }
 
-export interface DesktopFileResult {
+interface DesktopFileResult {
   saved: boolean;
   path?: string;
   error?: string;

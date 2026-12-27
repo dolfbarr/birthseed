@@ -87,7 +87,7 @@ export function renderKinship(
 }
 
 // Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.
-export function resolveTimelineRoot(
+function resolveTimelineRoot(
   tl: TimelineRow | null | undefined,
   byId: Map<string, TimelineRow>,
 ): string {

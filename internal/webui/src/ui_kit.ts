@@ -138,7 +138,7 @@ export type ApplyCommandFn = (
   opts?: { silentToast?: boolean },
 ) => unknown;
 
-export interface AmountPickerSubmitContext {
+interface AmountPickerSubmitContext {
   dlg: HTMLDialogElement;
   errorEl: HTMLElement | null;
   submitBtn: HTMLButtonElement | null;

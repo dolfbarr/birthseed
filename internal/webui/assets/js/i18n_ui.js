@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { ISO3_FALLBACK_NAMES, sanitizeCurrencyDisplay } from './format.js';
 // internal/webui/src/i18n_ui.ts
+/** @testExport */
 var UI_DICT = {
 	en: {
 		'nav.story': 'Story',
@@ -685,6 +686,7 @@ var UI_DICT = {
 		'tip.sfc': 'Двойная запись баланса: каждый перевод строго сбалансирован с точностью до 0.00 по всей мировой экономике.'
 	}
 };
+/** @testExport */
 var ENUM_FALLBACKS = {
 	en: {
 		autosave: 'Autosave',
@@ -1044,4 +1046,4 @@ export function localizeTimelineLabel(rawLabel, lang = state.lang || 'en', scena
 		return `${prefix} · ${cleanTail}`;
 	});
 }
-export { ENUM_FALLBACKS, ISO3_FALLBACK_NAMES, UI_DICT };
+export { ENUM_FALLBACKS, UI_DICT };

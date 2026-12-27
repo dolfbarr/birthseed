@@ -53,7 +53,7 @@ export function renderKinship(contacts, copy, onOpenPersonDossier) {
 		});
 	});
 }
-export function resolveTimelineRoot(tl, byId) {
+function resolveTimelineRoot(tl, byId) {
 	let cur = tl;
 	const seen = /* @__PURE__ */ new Set();
 	while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {

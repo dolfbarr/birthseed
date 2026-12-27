@@ -2,7 +2,8 @@ import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
 import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, t } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { confirmDialog, emptyState, ensureModalDialog, gatedActionButton, horizonBar, infoPopover, kpi, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
+import { confirmDialog, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
+import { ensureDialogHost } from './panels/profile_shared.js';
 import { buildBalanceSheetDonutSVG, buildCashflowSankeySVG, buildFIRECurveSVG, buildFullTrajectorySVG } from './render_viz.js';
 // internal/webui/src/render_money.ts
 var rState = state;
@@ -39,16 +40,6 @@ function canMountInteractiveDialog(id) {
 	if (typeof document === 'undefined') return false;
 	if (document.getElementById(id)) return true;
 	return typeof globalThis.HTMLDialogElement !== 'undefined';
-}
-function ensureDialogHost(id, title, sizeClass = 'modal-narrow') {
-	const dlg = ensureModalDialog(id, title, { sizeClass });
-	if (!dlg || typeof dlg.showModal !== 'function') return null;
-	const stem = id.replace(/^dlg-/, '');
-	return {
-		dlg,
-		body: dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector(`#${stem}-modal-body`) || dlg.querySelector('.modal-body')) || document.getElementById(`${id}-body`) || document.getElementById(`${stem}-modal-body`) || dlg,
-		foot: dlg.querySelector && (dlg.querySelector(`#${id}-foot`) || dlg.querySelector(`#${stem}-modal-foot`) || dlg.querySelector('.modal-foot')) || document.getElementById(`${id}-foot`) || document.getElementById(`${stem}-modal-foot`) || null
-	};
 }
 export async function openFIRECalculatorModal(fireData = null) {
 	const ru = state.lang === 'ru';

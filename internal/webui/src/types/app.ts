@@ -1,7 +1,6 @@
 /* Shared WebUI state, view, transport, and component contract types consuming Go-generated SDK contracts */
 
 import type {
-  ActionPreviewDTO,
   ActiveProcessDTO,
   AutopilotMilestonesDTO,
   CharacterPresetDTO,
@@ -17,36 +16,28 @@ import type {
   OddsBreakdownDTO,
   OverviewDTO,
   PortfolioDTO,
-  RPCError,
   ScenarioRowDTO,
   TickDeltaDTO,
   WorkstationBundle,
   WorldCountryRowDTO,
 } from '../../../../sdk/ts/birthseed-wire.d.ts';
 import type {
-  DomainErrorCode,
   RPCErrorCode,
 } from '../../../../sdk/ts/birthseed-errors.ts';
 
 export type {
-  ActionPreviewDTO,
   ActiveProcessDTO,
   AutopilotMilestonesDTO,
   CharacterPresetDTO,
   ChronicleEntryWireDTO,
   CommandSchemaDTO,
-  DeltaLineDTO,
-  DomainErrorCode,
   GenericViewDTO,
   LifeBookDTO,
-  LocalizedText,
   MarketRowDTO,
   MoneyDTO,
   NamePoolResponseDTO,
-  OddsBreakdownDTO,
   OverviewDTO,
   PortfolioDTO,
-  RPCError,
   RPCErrorCode,
   ScenarioRowDTO,
   TickDeltaDTO,
@@ -54,7 +45,7 @@ export type {
   WorldCountryRowDTO,
 };
 
-export type LangCode = 'en' | 'ru';
+type LangCode = 'en' | 'ru';
 
 export type ThemeId =
   | 'auto'
@@ -69,7 +60,7 @@ export type ThemeId =
 
 export type EffectiveThemeId = Exclude<ThemeId, 'auto'>;
 
-export type NativeThemePolarity = 'dark' | 'light';
+type NativeThemePolarity = 'dark' | 'light';
 
 export interface NotificationEntry {
   id: string;
@@ -168,7 +159,7 @@ export interface PropQuoteDraft {
   distressed: boolean;
 }
 
-export interface DirtyTabsState {
+interface DirtyTabsState {
   book: boolean;
   markets: boolean;
   world: boolean;
@@ -452,7 +443,7 @@ export type ShortcutContext =
   | 'interrupt'
   | 'tutorial';
 
-export type ShortcutMod = 'none' | 'primary' | 'shift';
+type ShortcutMod = 'none' | 'primary' | 'shift';
 
 export interface ShortcutDef {
   readonly id: string;

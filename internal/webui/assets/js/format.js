@@ -36,6 +36,7 @@ export function safeBigInt(money) {
 		return 0n;
 	}
 }
+/** @testExport */
 export function safeDisplayBigInt(money) {
 	if (!money) return 0n;
 	const raw = money.display && typeof money.display.minor_units === 'string' && money.display.minor_units ? money.display.minor_units : money.minor_units;
@@ -101,6 +102,7 @@ export function formatNominalMoney(money) {
 	if (!money) return '--';
 	return sanitizeCurrencyDisplay(money.formatted || '--');
 }
+/** @testExport */
 export function deflateAmountToReal2026(minor, deflator) {
 	const n = Number(minor || 0);
 	const d = Number(deflator || 1);
@@ -116,6 +118,7 @@ export function playSpeedDelayMs(speed) {
 		default: return 650;
 	}
 }
+/** @testExport */
 export function meter4(val) {
 	const filled = Math.max(0, Math.min(4, Math.round(Number(val || 0) / 25)));
 	let segs = '';
@@ -155,6 +158,7 @@ export function formatBlocks(count, lang = 'en') {
 	if (lang === 'ru') return `${n} ${formatRuPlural(n, 'блок', 'блока', 'блоков')}`;
 	return `${n} ${n === 1 ? 'block' : 'blocks'}`;
 }
+/** @testExport */
 export function formatYearsLabel(years, lang = 'en', decimals = 1) {
 	const num = Number(years || 0);
 	if (!Number.isFinite(num)) return lang === 'ru' ? '0 лет' : '0y';

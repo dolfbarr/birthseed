@@ -10,9 +10,11 @@ export function setPushHandler(fn) {
 export function setReconnectHandler(fn) {
 	reconnectHandler = fn;
 }
+/** @testExport */
 export function isWasmMode() {
 	return typeof globalThis !== 'undefined' && typeof globalThis.birthseedWasmRPC === 'function';
 }
+/** @testExport */
 export function makeRPCError(errObj) {
 	const rawMsg = errObj && errObj.message || 'RPC error';
 	const err = new Error(rawMsg);
@@ -21,6 +23,7 @@ export function makeRPCError(errObj) {
 	err.data = errObj ? errObj.data : void 0;
 	return err;
 }
+/** @testExport */
 export function rejectPendingRPCs(reason, pendingMap = state.pending) {
 	for (const [id, entry] of pendingMap.entries()) {
 		clearTimeout(entry.timer);

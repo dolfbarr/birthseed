@@ -1,0 +1,44 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "internal/webui/src/main.ts",
+    "internal/webui/src/boot_prepaint.ts",
+    "internal/webui/src/desktop_chrome.ts",
+    "internal/webui/src/render_center.ts",
+    "internal/webui/src/render_profile.ts",
+    "internal/webui/src/actions.ts",
+    "internal/webui/vite.config.ts",
+    "internal/webui/build_webui.mjs",
+    "desktop/electron/src/main.ts",
+    "desktop/electron/src/preload.ts",
+    "desktop/electron/src/birthseed_errors_gen.ts",
+    "desktop/electron/vite.config.ts",
+    "sdk/ts/birthseed-wire.d.ts",
+    "sdk/ts/birthseed-errors.ts",
+    "sdk/ts/wire_contract_test.ts",
+    "storybook/.storybook/*.ts",
+    "storybook/stories/**/*.stories.ts"
+  ],
+  "project": [
+    "internal/webui/src/**/*.ts",
+    "desktop/electron/src/**/*.ts",
+    "sdk/ts/**/*.ts",
+    "storybook/.storybook/**/*.ts",
+    "storybook/stories/**/*.ts"
+  ],
+  "tags": [
+    "-testExport"
+  ],
+  "ignoreDependencies": [
+    "dependency-cruiser",
+    "electron",
+    "steamworks.js",
+    "vite",
+    "@storybook/html-vite",
+    "storybook"
+  ],
+  "ignoreBinaries": [
+    "go",
+    "depcruise"
+  ]
+}

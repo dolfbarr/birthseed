@@ -113,7 +113,7 @@ export function getAvailabilityMap(extra: ProfileExtraOptions = {}): Availabilit
   return null;
 }
 
-export function lookupHubEntry(cmd: string, availMap: AvailabilityMap): AvailabilityEntry {
+function lookupHubEntry(cmd: string, availMap: AvailabilityMap): AvailabilityEntry {
   if (!cmd || !availMap) return null;
   if (availMap instanceof Map) return availMap.get(cmd) || null;
   if (Array.isArray(availMap)) {

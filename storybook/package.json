@@ -1,6 +1,6 @@
 {
   "name": "birthseed-storybook",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "Birthseed WebUI & Desktop Component Catalog (Storybook 11 html-vite) covering 100% of ui_kit, render_viz, design tokens, icons, shell patterns, and domain panels.",
   "private": true,
   "type": "module",

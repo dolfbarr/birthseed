@@ -32,8 +32,6 @@ import type { PacksInfoView } from './renderers.js';
 export type {
   LaunchOptionsDTO,
   PlannedActionDTO,
-  SocialContactDTO,
-  TimelineMetaDTO,
 };
 
 export interface ActionsStateExt extends WebUIState {
@@ -54,7 +52,7 @@ export interface BirthseedWindow extends Window {
   __birthseedDismissedTips?: Set<string>;
 }
 
-export type MoneyWithCurrency = MoneyDTO & {
+type MoneyWithCurrency = MoneyDTO & {
   currency?: string;
 };
 
@@ -113,7 +111,7 @@ export interface HubSelectedItem {
   [key: string]: unknown;
 }
 
-export interface ActionsHubItem {
+interface ActionsHubItem {
   cmd_type?: string;
   available?: boolean;
   [key: string]: unknown;
@@ -136,12 +134,12 @@ export interface WeeklySummaryData {
   [key: string]: unknown;
 }
 
-export interface LaunchRegionEntry {
+interface LaunchRegionEntry {
   key?: string;
   label?: string;
 }
 
-export interface LaunchCityEntryExt extends LaunchCityCatalogEntry {
+interface LaunchCityEntryExt extends LaunchCityCatalogEntry {
   city_id?: string;
 }
 
@@ -207,7 +205,7 @@ export interface BiographyExportResponse {
   markdown?: string;
 }
 
-export interface JournalTrajectoryPoint {
+interface JournalTrajectoryPoint {
   tick?: number | string;
   date?: string;
   net_worth_usd?: number | string;
@@ -267,7 +265,7 @@ export interface WildcardRollResponse {
   launch?: LaunchOptionsDTO;
 }
 
-export interface DesktopSaveResultObj {
+interface DesktopSaveResultObj {
   saved?: boolean;
   path?: string;
   error?: string;

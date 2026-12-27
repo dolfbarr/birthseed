@@ -1,4 +1,5 @@
 // internal/webui/src/tutorial.ts
+/** @testExport */
 var TUTORIAL_STEPS = [
 	{
 		id: 'topbar_time',

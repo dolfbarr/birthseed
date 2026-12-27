@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-css check-css check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm build-webui check-webui-sync check-no-js check-deadcode check-duplication build-css check-css check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check verify clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -151,6 +151,22 @@ test-visual-update:
 test-a11y-storybook:
 	npm --prefix webui-tests run test:a11y:storybook
 
+build-webui:
+	node internal/webui/build_webui.mjs
+
+check-webui-sync:
+	node scripts/check_webui_build_sync.mjs
+
+check-no-js:
+	node scripts/check_no_js_sources.mjs
+
+check-deadcode:
+	bash scripts/check_go_deadcode.sh
+	./webui-tests/node_modules/.bin/knip --config knip.json --no-progress
+
+check-duplication:
+	./webui-tests/node_modules/.bin/jscpd --config .jscpd.json --exit-code 1
+
 build-css:
 	npm --prefix design run build:css
 
@@ -158,13 +174,16 @@ check-css:
 	npm --prefix design run check:css
 
 check-deps:
-	npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
+	cd webui-tests && ./node_modules/.bin/depcruise --config ../.dependency-cruiser.cjs ../internal/webui/src ../desktop/electron/src
 
 check-wiregen:
 	bash scripts/check_wiregen_sync.sh
 
 check-ts-sdk:
-	npx --prefix desktop/electron tsc -p sdk/ts/tsconfig.json --noEmit
+	./webui-tests/node_modules/.bin/tsc -p internal/webui/tsconfig.json --noEmit
+	./webui-tests/node_modules/.bin/tsc -p desktop/electron/tsconfig.json --noEmit
+	./webui-tests/node_modules/.bin/tsc -p sdk/ts/tsconfig.json --noEmit
+	./webui-tests/node_modules/.bin/tsc -p storybook/tsconfig.json --noEmit
 
 check-i18n:
 	node scripts/check_i18n_parity.mjs
@@ -174,6 +193,8 @@ check-ast-grep:
 	npx --prefix webui-tests ast-grep scan --config sgconfig.yml
 
 check: lint determinism cover
+
+verify: check check-no-js check-webui-sync check-deadcode check-duplication check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep check-css check-storybook
 
 clean:
 	rm -rf $(BIN_DIR) $(DIST_DIR) $(COVERAGE_FILE) coverage.html

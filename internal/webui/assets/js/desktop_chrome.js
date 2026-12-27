@@ -1,7 +1,7 @@
 import { setTheme, showToast, state } from './state.js';
 // internal/webui/src/desktop_chrome.ts
 var boundDesktopApi = null;
-export function syncMaximizedButton(maximized) {
+function syncMaximizedButton(maximized) {
 	const isMax = Boolean(maximized);
 	state.windowMaximized = isMax;
 	const btn = document.getElementById('desktop-win-max');
@@ -14,7 +14,7 @@ export function syncMaximizedButton(maximized) {
 	else btn.innerHTML = `<svg class="ico-xs" aria-hidden="true"><use href="icons.svg#${iconId}"></use></svg>`;
 	updateDesktopChromeLang(state.lang);
 }
-export function handleSidecarStatus(status) {
+function handleSidecarStatus(status) {
 	if (!status || typeof status !== 'object') return;
 	const ru = state.lang === 'ru';
 	const st = String(status.state || '').toLowerCase();

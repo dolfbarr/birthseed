@@ -1,0 +1,24 @@
+{
+  "threshold": 1.0,
+  "minLines": 15,
+  "minTokens": 100,
+  "reporters": ["console"],
+  "path": [
+    "internal/webui/src",
+    "desktop/electron/src",
+    "sdk/ts",
+    "storybook/stories"
+  ],
+  "ignore": [
+    "**/node_modules/**",
+    "**/assets/js/**",
+    "**/dist/**",
+    "**/storybook-static/**",
+    "**/*.d.ts",
+    "**/world_geo_data.ts",
+    "**/shortcuts_registry.ts",
+    "**/shortcuts.ts",
+    "**/birthseed_errors_gen.ts",
+    "**/birthseed-errors.ts"
+  ]
+}
