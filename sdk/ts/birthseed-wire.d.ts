@@ -8,7 +8,7 @@ export type SeedStr = string;
 export type ResourceID = string;
 export type Tick = number;
 
-export const WIRE_VERSION = 1 as const;
+export const WIRE_VERSION = 1;
 
 export interface ActionPreviewDTO {
   command_type: string;
@@ -49,6 +49,17 @@ export interface AdvanceRequestDTO {
   expected_seq?: number | null;
   ticks?: number;
   cadence?: string;
+}
+
+export interface AutopilotMilestonesDTO {
+  marriage_or_proposal: boolean;
+  child_birth_or_adoption: boolean;
+  university_graduation: boolean;
+  layoff_or_termination: boolean;
+  arrest_indictment_audit: boolean;
+  international_relocation: boolean;
+  chronic_illness_or_crisis: boolean;
+  death_or_heir_selection: boolean;
 }
 
 export interface CharacterBenchmarkRowDTO {
@@ -604,6 +615,21 @@ export interface OverviewDTO {
   routine_alloc?: string | null;
 }
 
+export interface PlannedActionDTO {
+  id: string;
+  command_type: string;
+  title: string;
+  subtitle?: string;
+  queued_at_tick: Tick;
+  execute_at_tick: Tick;
+  lead_months: number;
+  months_elapsed: number;
+  months_remaining: number;
+  eta_date?: string;
+  route_tab?: string;
+  cancellable: boolean;
+}
+
 export interface PortfolioDTO {
   total_equity_value: MoneyDTO;
   total_cash_reserve: MoneyDTO;
@@ -914,6 +940,12 @@ export interface UIVisibilityDTO {
   secrets_count: number;
 }
 
+export interface VitalAfterglowDTO {
+  label: string;
+  delta: number;
+  remaining_months: number;
+}
+
 export interface VitalBarDTO {
   id: string;
   label: LocalizedText;
@@ -934,6 +966,33 @@ export interface VitalContributorDTO {
   delta: number;
   direction: string;
   mitigation?: string;
+}
+
+export interface VitalModDTO {
+  source_text: string;
+  op: string;
+  value: number;
+  expires_text?: string;
+}
+
+export interface VitalRemediationDTO {
+  action_id: string;
+  label: string;
+  subtitle?: string;
+  command_type: string;
+  payload_json?: string;
+  available: boolean;
+  urgent?: boolean;
+  reason?: string;
+}
+
+export interface VitalShockDTO {
+  tick: Tick;
+  date: string;
+  category: string;
+  tone: string;
+  text: string;
+  cause?: string;
 }
 
 export interface VitalStatusDTO {
@@ -986,6 +1045,13 @@ export interface VitalStatusDTO {
   remediations?: VitalRemediationDTO[];
 }
 
+export interface VitalTraumaDTO {
+  label: string;
+  remaining_load: number;
+  remaining_months: number;
+  bw_penalty?: number;
+}
+
 export interface WildcardRollRequestDTO {
   lang?: string;
   seed?: SeedStr;
@@ -1018,6 +1084,15 @@ export interface WorkstationBundle {
   planned_actions?: PlannedActionDTO[];
 }
 
+export interface WorldCitySummaryDTO {
+  entity_id?: EntityIDStr;
+  def_id: string;
+  name: string;
+  col_index?: number;
+  median_wage_text?: string;
+  move_months?: number;
+}
+
 export interface WorldCountryRowDTO {
   entity_id?: EntityIDStr;
   iso3: string;
@@ -1045,3 +1120,4 @@ export interface WorldCountryRowDTO {
   cities?: WorldCitySummaryDTO[];
 }
 
+export type WorkstationBundleDTO = WorkstationBundle;

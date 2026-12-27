@@ -58,6 +58,10 @@ jobs:
         run: python3 scripts/check_tracked_file_sizes.py
       - name: Check formatting & vet
         run: make fmt-check vet
+      - name: Verify Go->TS wiregen zero-drift sync
+        run: bash scripts/check_wiregen_sync.sh
+      - name: Check zero-magic-values CSS & inline styles
+        run: node scripts/check_css_magic_values.mjs
       - name: Verify stateless js/wasm browser demo compiles
         run: GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /tmp/birthseed-ci.wasm ./cmd/birthseed-wasm && rm -f /tmp/birthseed-ci.wasm
       - name: Run golangci-lint (includes depguard DAG rules)
@@ -389,6 +393,10 @@ jobs:
           mkdir -p bin /tmp/pw-data
           CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
           npm --prefix webui-tests install --no-audit --no-fund
+          npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
+          npm --prefix design install --no-audit --no-fund
+          npm --prefix design run check:css
+          npx --prefix webui-tests tsc -p sdk/ts/tsconfig.json --noEmit
           npx --prefix webui-tests playwright install --with-deps chromium
           ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &
           SRV_PID=$!
@@ -423,6 +431,7 @@ jobs:
           npm --prefix desktop/electron install --no-audit --no-fund
           npm --prefix desktop/electron run build
           npm --prefix desktop/electron run typecheck
+          npx --prefix desktop/electron tsc -p sdk/ts/tsconfig.json --noEmit
           NODE_V8_COVERAGE=/tmp/elec-cov-unit BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" node --test desktop/electron/test/*.test.mjs
           NODE_V8_COVERAGE=/tmp/js-cov-unit node --test webui-tests/unit/*.test.mjs
       - name: Run 12-test real-Electron Playwright E2E suite (headless xvfb)

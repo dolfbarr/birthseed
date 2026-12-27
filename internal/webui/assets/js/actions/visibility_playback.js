@@ -20,9 +20,7 @@ import { evaluateCoachingTip } from '../tutorial.js';
 import { rpc } from '../rpc.js';
 import { t, humanizeEnum } from '../i18n_ui.js';
 import { renderInterrupts } from '../render_center.js';
-import { renderAll, openDeathDialog } from './hub_render.js';
-import { refreshBundle, resync, hydrateActiveTab } from './hydration.js';
-import { advanceTicks, applyCommand, reopenInterrupt, resolveInterrupt, forkActive, savePrefs, switchCenterTab } from './commands.js';
+import { actionsBus } from './bus.js';
 
 const VISIBILITY_SUBTAB_MAP = [
   { key: 'life.career', tab: 'life', sub: 'career', sel: '[data-life-sub="career"]' },
@@ -287,7 +285,7 @@ export function stopAutoPlay(preserveResume = false) {
   }
   updatePlayButtonUI();
   if (wasPlaying && state.bundle) {
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   }
 }
 
@@ -308,10 +306,10 @@ export function startAutoPlay() {
     if (!state.autopilotEnabled && state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0) {
       state.resumePlayAfterInterrupt = true;
       stopAutoPlay(true);
-      renderInterrupts(state.bundle.interrupts, resolveInterrupt, (name) => forkActive(name));
+      renderInterrupts(state.bundle.interrupts, actionsBus.resolveInterrupt, (name) => actionsBus.forkActive(name));
       return;
     }
-    const ok = await advanceTicks(1);
+    const ok = await actionsBus.advanceTicks(1);
     if (!ok) return;
     if (state.playing) {
       state.playTimer = setTimeout(stepLoop, playSpeedDelayMs(state.playSpeed));
@@ -339,7 +337,7 @@ export function setPlaySpeed(speed) {
   audioEngine.setConfig({ playSpeed: state.playSpeed });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed}x`;
   if ($('set-play-speed')) $('set-play-speed').value = String(state.playSpeed);
-  savePrefs({ default_play_speed: state.playSpeed });
+  actionsBus.savePrefs({ default_play_speed: state.playSpeed });
 }
 
 export function cyclePlaySpeed() {
@@ -368,7 +366,7 @@ export async function stepUntilBoundary() {
 
   if (state.bundle && state.bundle.overview && state.bundle.overview.alive === false) return;
   if (!state.autopilotEnabled && state.bundle && Array.isArray(state.bundle.interrupts) && state.bundle.interrupts.length > 0) {
-    reopenInterrupt();
+    actionsBus.reopenInterrupt();
     return;
   }
 
@@ -377,7 +375,7 @@ export async function stepUntilBoundary() {
 
   try {
     if (state.autopilotEnabled && state.autopilotPaused && !state.autopilotPausedByInterrupt) {
-      await applyCommand('toggle_autopilot', { resume_after_pause: true }, { silentToast: true });
+      await actionsBus.applyCommand('toggle_autopilot', { resume_after_pause: true }, { silentToast: true });
       state.autopilotPaused = false;
     }
 
@@ -401,7 +399,7 @@ export async function stepUntilBoundary() {
           delta = await sendOne();
         } catch (e) {
           if (isSeqError(e)) {
-            await resync();
+            await actionsBus.resync();
             delta = await sendOne();
           } else {
             throw e;
@@ -419,7 +417,7 @@ export async function stepUntilBoundary() {
       }
       ticksRun += 1;
       markTabsDirty();
-      await refreshBundle();
+      await actionsBus.refreshBundle();
 
       const curOv = (state.bundle && state.bundle.overview) || {};
       const curAge = Math.floor(Number(curOv.age_years || 0));
@@ -463,8 +461,8 @@ export async function stepUntilBoundary() {
     }
   } catch (e) {
     if (e && (e.code === -32005 || /interrupt pending/i.test(String(e.message || '')))) {
-      await refreshBundle();
-      reopenInterrupt();
+      await actionsBus.refreshBundle();
+      actionsBus.reopenInterrupt();
       return;
     }
     showToast(formatRPCError(e, state.lang), true);
@@ -500,7 +498,7 @@ export async function toggleAutopilot() {
   const nextEnabled = !state.autopilotEnabled;
   state.autopilotPaused = false;
   state.autopilotPausedByInterrupt = false;
-  const ok = await applyCommand('toggle_autopilot', {
+  const ok = await actionsBus.applyCommand('toggle_autopilot', {
     enabled: nextEnabled,
     preset: state.autopilotPreset || 'balanced',
     milestones: state.autopilotMilestones,

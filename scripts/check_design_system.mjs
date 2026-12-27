@@ -398,8 +398,14 @@ function scanStylesCss(stylesPath) {
 
     if (!trimmed) continue;
 
-    // Track entering theme block (:root or [data-theme="..."])
-    if (braceDepth === 0 && (trimmed.startsWith(':root') || trimmed.includes('[data-theme='))) {
+    // Track entering theme block (:root, [data-theme="..."], or Tailwind v4 @layer theme / @layer properties / @property --tw-*)
+    if (
+      braceDepth === 0 &&
+      (trimmed.startsWith(':root') ||
+        trimmed.includes('[data-theme=') ||
+        /^@layer\s+(?:theme|properties)\s*\{/.test(trimmed) ||
+        /^@property\s+--tw-/.test(trimmed))
+    ) {
       inThemeBlock = true;
     }
 

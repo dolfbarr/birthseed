@@ -18,7 +18,7 @@ import { audioEngine } from '../audio_engine.js';
 import { evaluateCoachingTip } from '../tutorial.js';
 import { t } from '../i18n_ui.js';
 import { submitModalCommand } from '../ui_kit.js';
-import { hydratePeopleSub } from './hydration.js';
+import { registerActions } from './bus.js';
 import {
   renderHUDAndDossier,
   renderTrajectorySVG,
@@ -55,6 +55,7 @@ import {
   safeRPC,
   hydrateActiveTab,
   hydrateLifeSub,
+  hydratePeopleSub,
   hydrateWorldSub,
   refreshBundle,
   resync,
@@ -531,3 +532,11 @@ export async function handleOpportunityAction(act, oppId) {
   else if (act === 'pin') await applyCommand('pin_opportunity', { opportunity_id: oppId }, { immediate: true });
   else if (act === 'dismiss') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' }, { immediate: true });
 }
+
+registerActions({
+  renderAll,
+  refreshActionsHub,
+  refreshActionsHubIfStale,
+  refreshLocaleCatalog,
+  handleOpportunityAction,
+});

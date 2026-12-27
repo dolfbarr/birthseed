@@ -14,11 +14,13 @@ import { renderMainMenu, renderSaveLoadModal } from '../render_panels.js';
 import { renderPackManagerCard } from '../render_launch.js';
 import { renderProfileIdentityView } from '../render_profile.js';
 import { ensureModalDialog, submitModalCommand, setModalError, renderPreviewSummaryHTML, confirmDialog } from '../ui_kit.js';
+import { closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
-import { renderAll, openActionInHub } from './hub_render.js';
 import { safeRPC, refreshBundle, hydrateMoneySub, saveAspirationProfile, exportPrintableLifeAlbum } from './hydration.js';
 import { applyCommand, loadTimeline, forkActive, switchCenterTab, startChallenge } from './commands.js';
 import { togglePackID, exportActiveReplay, launchModalHandlers } from './launch_packs.js';
+
+export { closeMainMenu };
 
 // Editorial Main Menu Overlay (UP-05 / PT-01 / SA-50 zero-flicker reveal)
 export async function openMainMenu() {
@@ -60,16 +62,6 @@ export async function openMainMenu() {
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.removeAttribute('data-boot-menu');
     }
-  }
-}
-
-export function closeMainMenu() {
-  const el = $('main-menu-overlay');
-  state.mainMenuOpen = false;
-  state.mainMenuDismissed = true;
-  if (el) el.classList.add('hidden');
-  if (typeof document !== 'undefined' && document.documentElement) {
-    document.documentElement.removeAttribute('data-boot-menu');
   }
 }
 

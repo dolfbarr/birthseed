@@ -19,11 +19,10 @@ import {
   renderStudioPresetsSelect,
 } from '../render_launch.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from '../render_tools.js';
+import { actionsBus, closeMainMenu } from './bus.js';
 import { stopAutoPlay } from './visibility_playback.js';
-import { renderAll, refreshActionsHub, refreshLocaleCatalog } from './hub_render.js';
 import { resync, hydrateActiveTab } from './hydration.js';
 import { loadTimeline, startDemoPreset, switchCenterTab } from './commands.js';
-import { closeMainMenu } from './modals_business.js';
 
 function isDesktopSaveConfirmed(res) {
   if (!res) return false;
@@ -351,7 +350,7 @@ export async function submitLaunchNewWorld() {
     if (dlg && dlg.open) dlg.close();
     closeMainMenu();
     await hydrateActiveTab();
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   } finally {
@@ -374,7 +373,7 @@ export async function togglePackID(packId) {
     markTabsDirty();
     showToast(`${state.lang === 'ru' ? 'Конфигурация пакетов обновлена' : 'Updated pack configuration'} · ${packId}`);
     await hydrateActiveTab();
-    renderAll();
+    actionsBus.renderAll();
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }

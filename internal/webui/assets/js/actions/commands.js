@@ -45,14 +45,7 @@ import {
   stopAutoPlay,
   startAutoPlay,
 } from './visibility_playback.js';
-import {
-  renderAll,
-  openDeathDialog,
-  refreshActionsHub,
-  refreshActionsHubIfStale,
-  refreshLocaleCatalog,
-  handleOpportunityAction,
-} from './hub_render.js';
+import { actionsBus, closeMainMenu, registerActions } from './bus.js';
 import {
   safeRPC,
   refreshBundle,
@@ -60,7 +53,6 @@ import {
   hydrateActiveTab,
   hydrateLifeSub,
 } from './hydration.js';
-import { rerenderSaveLoadModal, closeMainMenu } from './modals_business.js';
 
 export async function previewSelectedCommand() {
   if (!state.selectedCmd) return;
@@ -161,7 +153,7 @@ export async function applyCommand(type, payload, opts = {}) {
   state.lastCommandError = '';
   if (type === '__save_prefs__') {
     await savePrefs(payload || {});
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
     return true;
   }
   const isImmediate = Boolean(
@@ -230,7 +222,7 @@ export async function refreshEducationOptions(nextDraft = {}) {
   };
   const edu = await safeRPC('query.education', eduParams);
   if (edu) state.domainViews.education = edu;
-  renderAll();
+  actionsBus.renderAll();
 }
 
 export async function refreshPropertyQuote(nextDraft = {}) {
@@ -249,7 +241,7 @@ export async function refreshPropertyQuote(nextDraft = {}) {
     distressed: Boolean(pq.distressed),
   });
   state.propQuoteData = quote;
-  renderAll();
+  actionsBus.renderAll();
 }
 
 export function minimizeInterrupt() {
@@ -262,7 +254,7 @@ export function minimizeInterrupt() {
   updateNotificationBadge();
   if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
     renderNotificationsDrawer(state.notifications, state.notifFilter, {
-      onOppAction: handleOpportunityAction,
+      onOppAction: actionsBus.handleOpportunityAction,
       onReopenDecision: reopenInterrupt,
     });
   }
@@ -275,7 +267,7 @@ export function reopenInterrupt() {
   updateNotificationBadge();
   if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
     renderNotificationsDrawer(state.notifications, state.notifFilter, {
-      onOppAction: handleOpportunityAction,
+      onOppAction: actionsBus.handleOpportunityAction,
       onReopenDecision: reopenInterrupt,
     });
   }
@@ -408,7 +400,7 @@ export async function loadTimeline(id) {
     if (slDlg && slDlg.open) slDlg.close();
     closeMainMenu();
     await hydrateActiveTab();
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -459,7 +451,7 @@ export async function createTimeline() {
     if (dlg && dlg.open) dlg.close();
     closeMainMenu();
     await hydrateActiveTab();
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -486,7 +478,7 @@ export async function startDemoPreset(presetSlug) {
     markTabsDirty();
     closeMainMenu();
     await hydrateActiveTab();
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -513,7 +505,7 @@ export async function startChallenge(code = '') {
     if (dlg && dlg.open) dlg.close();
     closeMainMenu();
     await hydrateActiveTab();
-    renderAll({ forceCenter: true });
+    actionsBus.renderAll({ forceCenter: true });
     return true;
   } catch (e) {
     const msg = formatRPCError(e, state.lang);
@@ -583,8 +575,8 @@ export async function savePrefs(next) {
     applyContentFilterUI();
     setTheme(prefs.theme || state.theme);
     if (state.lang !== prevLang) {
-      await refreshLocaleCatalog();
-      await refreshActionsHub();
+      await actionsBus.refreshLocaleCatalog();
+      await actionsBus.refreshActionsHub();
       renderCommandCatalog(($('cmd-search') && $('cmd-search').value) || '', previewSelectedCommand);
     }
     await resync();
@@ -655,5 +647,14 @@ export function switchCenterTab(tab, subOverride = '') {
       navWrap.classList.toggle('has-overflow-right', sw > cw + 2 && left + cw < sw - 2);
     }
   }
-  hydrateActiveTab().then(() => renderAll());
+  hydrateActiveTab().then(() => actionsBus.renderAll());
 }
+
+registerActions({
+  advanceTicks,
+  applyCommand,
+  reopenInterrupt,
+  resolveInterrupt,
+  forkActive,
+  savePrefs,
+});

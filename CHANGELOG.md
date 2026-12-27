@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-27
+
+### Added
+- **Tailwind CSS v4 `@theme` Token Pipeline & Zero-Magic-Values CSS Linter (`design/`, `scripts/check_css_magic_values.mjs`):**
+  - Compiled `internal/webui/assets/styles.css` from `design/tailwind.input.css` + `design/tailwind.theme.css` (323 `@theme` tokens synced 1:1 with `design/tokens.json` across all 8 WCAG themes) with zero visual drift.
+  - Enforced `design/stylelint.config.mjs` (`birthseed/no-magic-values`) and recursive `scripts/check_css_magic_values.mjs` banning raw colors, magic lengths/durations, magic `z-index`, and un-tokenized inline styles across authored CSS, HTML, and all split `internal/webui/assets/js/**/*.js` modules.
+- **Acyclic Layered JS/TS Architecture Gate (`.dependency-cruiser.cjs`):**
+  - Added `dependency-cruiser` enforcing `no-circular`, `webui-primitives-no-upward-imports`, `webui-panels-no-actions`, `electron-security-leaf`, `no-deprecated-core`, and `not-to-unresolvable` across `internal/webui/assets/js` and `desktop/electron/src`.
+  - Eliminated all 25 circular dependencies in `internal/webui/assets/js/actions/*.js` via a strictly layered Level 0 `actions/bus.js` runtime handler registry while preserving barrel exports, `< 800 LOC` module ceilings, `100.0%` Storybook coverage (`120 / 120`), and `142 / 142` WebUI unit tests.
+- **Go→TS Strict Type Contract (`tools/wiregen`, `sdk/ts/`, `scripts/check_wiregen_sync.sh`):**
+  - Upgraded `tools/wiregen` to recursively emit all transitive nested wire DTO structs (`AutopilotMilestonesDTO`, `PlannedActionDTO`, `Vital*DTO`, `WorldCitySummaryDTO`), fixed ambient `.d.ts` `WIRE_VERSION` declaration syntax, and exported `WorkstationBundleDTO`.
+  - Added `sdk/ts/tsconfig.json` (`strict: true`, `skipLibCheck: false`), `sdk/ts/wire_contract_test.ts`, and `scripts/check_wiregen_sync.sh`, plus `Makefile` targets (`build-css`, `check-css`, `check-deps`, `check-wiregen`, `check-ts-sdk`) wired into `.github/workflows/verify.yml`.
+
 ## [4.0.0] - 2026-12-27
 
 ### Changed
