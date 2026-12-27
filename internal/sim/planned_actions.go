@@ -369,7 +369,7 @@ func (e *Engine) ApplyLoggedCommand(env kernel.CommandEnvelope) error {
 	case LogCmdQueueAction:
 		var p QueueActionLogPayload
 		if err := json.Unmarshal(env.Payload, &p); err != nil {
-			return fmt.Errorf("%w: decode queued action: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: decode queued action: %w", ErrInvalidCommand, err)
 		}
 		lang := strings.TrimSpace(p.Lang)
 		if lang == "" {
@@ -386,7 +386,7 @@ func (e *Engine) ApplyLoggedCommand(env kernel.CommandEnvelope) error {
 	case LogCmdCancelQueuedAction:
 		var p CancelQueuedActionLogPayload
 		if err := json.Unmarshal(env.Payload, &p); err != nil {
-			return fmt.Errorf("%w: decode cancel queued action: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: decode cancel queued action: %w", ErrInvalidCommand, err)
 		}
 		lang := strings.TrimSpace(p.Lang)
 		if lang == "" {

@@ -14,7 +14,6 @@ import (
 	"testing"
 	"unicode"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim"
@@ -34,7 +33,7 @@ func TestV322QA31QueueAndCancelPersistedByteIdenticalAcrossReloadAndReplay(t *te
 	ctx := context.Background()
 	dataDir := t.TempDir()
 	launch := sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomBirth,
+		Mode:            "custom_birth",
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingAge:     26,
@@ -73,7 +72,7 @@ func TestV322QA31QueueAndCancelPersistedByteIdenticalAcrossReloadAndReplay(t *te
 	rawLic, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "drivers_license"})
 	qResp := dispatch(srv, "sim.queue_action", map[string]any{
 		"type":    sim.CmdBuyItem,
-		"payload": json.RawMessage(rawLic),
+		"payload": rawLic,
 		"lang":    "ru",
 	})
 	if qResp.Error != nil {
@@ -112,10 +111,10 @@ func TestV322QA31QueueAndCancelPersistedByteIdenticalAcrossReloadAndReplay(t *te
 	}
 
 	// 2. Queue + cancel a housing action, then advance 2 more ticks so drivers_license executes (tick 3 < 12).
-	rawHouse, _ := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: modern.HousingRent, Tier: modern.Tier1BR})
+	rawHouse, _ := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: "rent", Tier: "apartment_1br"})
 	qhResp := dispatch(srv, "sim.queue_action", map[string]any{
 		"type":    sim.CmdChangeHousing,
-		"payload": json.RawMessage(rawHouse),
+		"payload": rawHouse,
 		"lang":    "ru",
 	})
 	if qhResp.Error != nil {

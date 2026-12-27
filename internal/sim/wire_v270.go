@@ -1619,9 +1619,3 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 	}
 	return out, nil
 }
-
-func parseMoneyMinor(s string) (kernel.Amount, error) {
-	var v int64
-	_, err := fmt.Sscanf(strings.TrimSpace(s), "%d", &v)
-	return kernel.Amount(v), err
-}
