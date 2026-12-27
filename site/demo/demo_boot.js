@@ -1,4 +1,4 @@
-/* Birthseed v2.23.1 js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
+/* Birthseed v4.7.0 js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
 
 const statusEl = document.getElementById('wasm-status-text');
 const overlayEl = document.getElementById('wasm-loading');
@@ -6,7 +6,8 @@ const overlayEl = document.getElementById('wasm-loading');
 function setStatus(msg, isError = false) {
   if (!statusEl) return;
   statusEl.textContent = msg;
-  statusEl.classList.toggle('wasm-error', isError);
+  statusEl.classList.toggle('text-negative', isError);
+  statusEl.classList.toggle('text-positive', !isError);
 }
 
 function wirePresetSelect(currentLang) {
@@ -16,7 +17,11 @@ function wirePresetSelect(currentLang) {
     const next = new URL(location.href);
     next.searchParams.set('preset', presetSel.value);
     if (currentLang === 'ru') next.searchParams.set('lang', 'ru');
-    location.href = next.toString();
+    else next.searchParams.delete('lang');
+    globalThis.birthseedWasmPreset = presetSel.value;
+    if (typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+      history.replaceState(null, '', next.toString());
+    }
   });
 }
 
@@ -46,7 +51,7 @@ async function bootWasmDemo() {
   }
 
   const go = new Go();
-  setStatus('Fetching and compiling birthseed.wasm v2.23.1…');
+  setStatus('Fetching and compiling birthseed.wasm v4.7.0…');
   try {
     let inst;
     if (typeof WebAssembly.instantiateStreaming === 'function') {
@@ -84,7 +89,7 @@ async function bootWasmDemo() {
       throw new Error('WASM runtime timed out before exposing birthseedWasmRPC');
     }
 
-    setStatus('Launching Birthseed v2.23.1 Workstation…');
+    setStatus('Launching Birthseed v4.7.0 Workstation…');
     await import('./js/main.js');
     if (overlayEl) overlayEl.classList.add('hidden');
   } catch (err) {

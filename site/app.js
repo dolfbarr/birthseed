@@ -5,7 +5,7 @@
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
 
-  // Paired Light Editorial & Obsidian Dark v3.2.0 screenshots.
+  // Paired Editorial Paper Light & Obsidian Dark workstation captures.
   // Swaps cleanly on BOTH OS prefers-color-scheme changes and manual theme toggle clicks.
   var SHOTS = {
     story: {
@@ -13,8 +13,8 @@
       dark: './assets/shots/desktop_story_dark.png',
       w: 1280,
       h: 800,
-      altEn: 'Birthseed v3.2.0 Desktop Workstation Life Book and Monthly Focus view',
-      altRu: 'Рабочая станция Birthseed v3.2.0 — Книга жизни и ежемесячный фокус',
+      altEn: 'Birthseed v4.7.0 Desktop Workstation Life Book and Monthly Focus view',
+      altRu: 'Рабочая станция Birthseed v4.7.0 — Книга жизни и ежемесячный фокус',
       captionEn: 'Workstation Story & Monthly Focus · Editorial Life Book, 24-month trend delta, and five-pillar vital causality.',
       captionRu: 'Книга жизни и фокус месяца · Редакционная хроника, 24-месячный тренд и диагностика здоровья и стресса.'
     },
@@ -23,30 +23,30 @@
       dark: './assets/shots/desktop_world_dark.png',
       w: 1280,
       h: 800,
-      altEn: 'Birthseed Natural Earth 110m 186-Country Vector World Map',
-      altRu: 'Векторная карта мира Natural Earth 110m на 186 стран в Birthseed',
-      captionEn: 'Natural Earth 110m Vector Map · 186 countries, macro GDP, CPI inflation, stability overlays, and visa checks.',
-      captionRu: 'Векторная карта Natural Earth 110m · 186 стран, ВВП, инфляция, стабильность и проверка виз.'
+      altEn: 'Birthseed Natural Earth 110m 186-Country Vector World Atlas',
+      altRu: 'Векторный атлас мира Natural Earth 110m на 186 стран в Birthseed',
+      captionEn: 'Natural Earth 110m Vector Atlas · 186 countries, macro GDP, CPI inflation, stability overlays, and visa checks.',
+      captionRu: 'Векторный атлас Natural Earth 110m · 186 стран, ВВП, инфляция, стабильность и проверка виз.'
     },
     money: {
       light: './assets/shots/desktop_money_light.png',
       dark: './assets/shots/desktop_money_dark.png',
       w: 1280,
       h: 800,
-      altEn: 'Birthseed Cashflow Waterfall and Progressive Income Tax analytics',
-      altRu: 'Аналитика денежного потока и прогрессивных налогов Birthseed',
-      captionEn: 'Cashflow & Progressive Taxes · Monthly income waterfall, savings rate, FIRE horizon, and 128-bit SFC ledger.',
-      captionRu: 'Денежный поток и налоги · Структура доходов и расходов, норма сбережений, горизонт FIRE и учёт SFC.'
+      altEn: 'Birthseed Cashflow Sankey, Waterfall, and Progressive Income Tax analytics',
+      altRu: 'Аналитика денежного потока, Sankey и прогрессивных налогов Birthseed',
+      captionEn: 'Cashflow Sankey & Progressive Taxes · Monthly income waterfall, savings rate, FIRE horizon, and 128-bit SFC ledger.',
+      captionRu: 'Денежный поток и налоги · Структура доходов, Sankey, норма сбережений, горизонт FIRE и учёт SFC.'
     },
     life: {
       light: './assets/shots/desktop_life_light.png',
       dark: './assets/shots/desktop_life_dark.png',
       w: 1280,
       h: 800,
-      altEn: 'Birthseed Character Profile, Identity, and Languages panel',
-      altRu: 'Профиль персонажа, идентичность и языки Birthseed',
-      captionEn: 'Profile & Identity · Acquired CEFR languages, innate attributes, living standard, and life rhythm.',
-      captionRu: 'Профиль и идентичность · Освоенные языки CEFR, врождённые задатки, уровень жизни и недельный ритм.'
+      altEn: 'Birthseed Character Profile, Behavioral Typology, Botanical Emblem, and Life Rhythm panel',
+      altRu: 'Профиль персонажа, типология поведения, ботаническая эмблема и ритм жизни Birthseed',
+      captionEn: 'Profile, Typology & Life Rhythm · 4-axis Behavioral Typology, Botanical Emblem, 40-block rhythm, and Sanctuary.',
+      captionRu: 'Профиль, типология и ритм жизни · 4-осевая типология, ботаническая эмблема, 40-блочный ритм и дом.'
     },
     ru: {
       light: './assets/shots/desktop_ru_light.png',
@@ -79,6 +79,13 @@
     { key: 'windows-arm64', os: 'windows', arch: 'arm64', ext: '.zip' }
   ];
 
+  // Built Desktop installer architectures matching .github/workflows/release.yml
+  var DESKTOP_BUILT_ARCH = {
+    linux: 'x64',
+    darwin: 'arm64',
+    windows: 'x64'
+  };
+
   var I18N = {
     en: {
       'nav.skip': 'Skip to main content',
@@ -86,54 +93,55 @@
       'nav.showcase': 'Showcase',
       'nav.demo': 'Live Demo',
       'nav.downloads': 'Downloads',
+      'nav.roadmap': 'Roadmap',
       'nav.privacy': 'Privacy',
       'nav.menu': 'Menu',
       'nav.back': 'Back to Portal',
       'hero.eyebrow': 'OFFLINE · DETERMINISTIC · PURE-GO ENGINE',
       'hero.title': 'Live any life on Earth — grounded in real world data',
-      'hero.lead': 'Simulate an entire human lifespan and multi-generation dynasty inside the offline Birthseed Desktop App. Powered by a deterministic pure-Go engine with double-entry Stock-Flow-Consistent monthly accounting, progressive taxes, 175+ careers, and branching SQLite timelines.',
+      'hero.lead': 'Simulate an entire human lifespan and multi-generation dynasty inside the Editorial-Analytics Birthseed Desktop Workstation. Powered by a deterministic pure-Go engine with 128-bit double-entry SFC accounting, Cashflow Sankey, Natural Earth 110m atlas, 8 WCAG themes, and branching SQLite timelines.',
       'cta.playDemo': 'Try Live Browser Demo',
       'hero.allInstallers': 'All platforms & SHA-256',
-      'hero.previewTitle': 'Birthseed Desktop Workstation · v3.2.0',
+      'hero.previewTitle': 'Birthseed Desktop Workstation · v4.7.0',
       'hero.autoAdapt': 'Auto-adapts to Light & Dark',
       'm1.kicker': 'WORLD COVERAGE',
       'm1.val': '186 Countries',
       'm1.sub': '1,116 cities · UN WPP 2024 weights',
       'm2.kicker': 'GEOGRAPHY',
       'm2.val': 'Natural Earth',
-      'm2.sub': '110m vector choropleth · 31 microstates',
-      'm3.kicker': 'RUNTIME',
+      'm2.sub': '110m vector atlas · 31 microstates',
+      'm3.kicker': 'WORKSTATION',
       'm3.val': '100% Offline',
-      'm3.sub': 'Deterministic pure-Go · zero telemetry',
+      'm3.sub': '8 WCAG themes · zero telemetry',
       'm4.kicker': 'ECONOMY',
       'm4.val': '128-Bit SFC',
-      'm4.sub': 'Stock-flow double-entry verified every tick',
+      'm4.sub': 'Double-entry ledger & Cashflow Sankey',
       'feat.kicker': 'CORE SIMULATION PILLARS',
       'feat.title': 'Built like an analytical instrument, played like a novel',
       'feat.sub': 'Every life event, monthly balance sheet, and cross-border relocation resolves through transparent, reproducible rules calibrated to open international datasets.',
-      'f1.title': 'Monthly Focus & Life Rhythm',
-      'f1.body': 'Steer each month across Career, Study, Social Connections, Side Projects, and Rest. Balance weekly load, living standards, and five-pillar vital causality without micromanaging spreadsheets.',
-      'f1.t1': '175+ Careers',
-      'f1.t2': 'Age-Adapted Agency',
-      'f1.t3': 'Vital Causality',
-      'f2.title': 'Global Mobility & Natural Earth Map',
-      'f2.body': 'Explore an interactive Natural Earth 110m vector world map spanning 186 sovereign economies. Compare GDP growth, CPI inflation, stability, visa treaties, and purchasing-power living costs before relocating.',
-      'f2.t1': '174 Country Polygons',
-      'f2.t2': 'Visa & City Planners',
-      'f2.t3': 'PPP 2026 Constant Prices',
-      'f3.title': 'Decision Dilemmas & What-If Branches',
-      'f3.body': 'Confront consequential life crossroads inside a focused decision modal with clear impact previews. Fork any moment into an alternate SQLite WAL timeline branch and diff outcomes side by side.',
-      'f3.t1': 'SQLite WAL Branches',
-      'f3.t2': 'Deterministic Replays',
-      'f3.t3': 'Ironman & Scenarios',
-      'f4.title': 'Literary Life Book & PDF Album',
-      'f4.body': 'Watch every milestone weave into a bilingual EN / RU narrative chronicle with personal memoir notes and bookmarked moments. Export complete biographies as print-ready PDF albums, Markdown, or structured JSON.',
-      'f4.t1': 'Print-Ready PDF',
-      'f4.t2': 'Markdown & JSON',
-      'f4.t3': 'Full EN / RU Parity',
+      'f1.title': 'Life Rhythm, Action Queue & Sanctuary',
+      'f1.body': 'Steer each month with Monthly Focus, a Planned Action Queue, and a 40-block weekly Life Rhythm across Career, Study, Social, Ventures, and Rest. Pursue Whims, lifelong Vows, and Homestead Sanctuary upgrades across 8 WCAG AA/AAA themes.',
+      'f1.t1': '40-Block Life Rhythm',
+      'f1.t2': 'Planned Action Queue',
+      'f1.t3': 'Whims, Vows & Sanctuary',
+      'f2.title': 'Natural Earth Atlas & 128-Bit SFC Economy',
+      'f2.body': 'Explore an interactive Natural Earth 110m vector atlas across 186 sovereign economies and 1,116 cities. Inspect GDP growth, CPI inflation, visa treaties, progressive taxes, Cashflow Sankey diagrams, and 175+ careers on a conserved 128-bit ledger.',
+      'f2.t1': '174 Polygons + 31 Microstates',
+      'f2.t2': 'Cashflow Sankey & FIRE',
+      'f2.t3': '175+ Careers · PPP 2026',
+      'f3.title': 'Family Tree, Behavioral Typology & Branches',
+      'f3.body': 'Trace multi-generation dynasties on an SVG Nuclear Family Tree and watch your 4-axis Behavioral Typology shape a procedural Botanical Emblem. Fork any consequential dilemma into an alternate SQLite WAL timeline branch and compare outcomes.',
+      'f3.t1': 'Nuclear Family Tree',
+      'f3.t2': '4-Axis Typology & Emblem',
+      'f3.t3': 'SQLite WAL Branches',
+      'f4.title': 'PDF Life Album, Mod SDK & Supply-Chain Proof',
+      'f4.body': 'Weave every milestone into a bilingual EN / RU Literary Life Book and export print-ready PDF Life Albums, Markdown, or JSON. Author sandboxed YAML Mod, Locale & Era packs inside an os.OpenRoot jail with keyless Cosign and CycloneDX SBOM releases.',
+      'f4.t1': 'Print-Ready PDF Album',
+      'f4.t2': 'Sandboxed Mod Pack SDK',
+      'f4.t3': 'Keyless Cosign & SBOM',
       's1.kicker': 'LIVE ENGINE CAPTURES',
       's1.title': 'Desktop Workstation & Terminal TUI',
-      's1.sub': 'Captured directly from Birthseed v3.2.0. Toggle Light or Dark mode in the navigation bar to preview paired Editorial Light and Obsidian Dark themes.',
+      's1.sub': 'Captured directly from Birthseed v4.7.0. Toggle Light or Dark mode in the navigation bar to preview paired Editorial Paper Light and Obsidian Dark themes.',
       'tab.story': 'Chronicle & Focus',
       'tab.world': 'Natural Earth Map',
       'tab.money': 'Cashflow & Taxes',
@@ -142,15 +150,18 @@
       'tab.tui': 'Terminal TUI',
       'dl.kicker': 'RELEASES & VERIFICATION',
       'dl.title': 'Download Birthseed',
-      'dl.sub': 'Install the native Desktop App for the full visual workstation, or grab the single-file pure-Go binary for Terminal TUI, headless JSON-RPC, and Mod SDK tooling.',
+      'dl.sub': 'Install the native Desktop App for the full visual workstation, or grab the single-file pure-Go binary for Terminal TUI, embedded --web mode, headless JSON-RPC, and Mod SDK tooling.',
       'dl.desktopHeading': 'Desktop App',
       'dl.recommended': 'Recommended',
       'dl.desktopMeta': 'Electron + Bundled Go Engine',
       'dl.yourOs': 'Your OS',
+      'dl.macArch': 'Apple Silicon (arm64)',
       'dl.linuxDesc': 'Portable AppImage plus native Debian, Ubuntu, Fedora, and openSUSE packages. Runs offline on X11, Wayland, and SteamOS.',
-      'dl.macDesc': 'Native disk image and portable zip bundle with automatic macOS Light and Dark appearance sync.',
+      'dl.macDesc': 'Native Apple Silicon disk image and portable zip bundle with automatic macOS Light and Dark appearance sync.',
       'dl.winDesc': 'Per-user NSIS Setup installer and zero-install portable zip archive for Windows 10 and Windows 11.',
-      'dl.cliHeading': 'Terminal CLI & Mod SDK',
+      'dl.otherArchNote': 'On Linux ARM64, Intel Mac (x64), or Windows ARM64? Use Tier 2 below — the pure-Go binary ships all 6 OS × architecture builds and launches the full workstation via --web.',
+      'dl.jumpCli': 'View all 6 CLI & --web builds',
+      'dl.cliHeading': 'Terminal CLI, --web Workstation & Mod SDK',
       'dl.sdkNote': 'Sandboxed YAML Mod, Locale & Era SDK',
       'dl.verifyTitle': 'SHA-256 Verification Checksums, Cosign & CycloneDX SBOM',
       'dl.copySha': 'Copy Command',
@@ -167,6 +178,22 @@
       'cli.tokenEnv': 'Read loopback bearer token from environment variable without argv exposure',
       'cli.pack': 'Validate or mount sandboxed external mod, locale, and multi-era packs',
       'cli.scenario': 'Start an adult preset or curated medal scenario directly from CLI',
+      'rm.kicker': 'UPCOMING MILESTONES',
+      'rm.title': 'Roadmap · v5.0+ Horizon',
+      'rm.sub': 'Shipping v4.7.0 completes the pure Tailwind CSS v4 workstation, 100% TypeScript frontend, and automated site/demo parity. Next horizons expand distribution, historical eras, and community packs.',
+      'rm.badge': 'v5.0+ Planning',
+      'rm.c1.tag': 'v5.0',
+      'rm.c1.title': 'Steam & Cloud Sync',
+      'rm.c1.body': 'Steamworks achievements, Steam Deck verified controls, and opt-in SQLite timeline cloud sync excluding local logs.',
+      'rm.c2.tag': 'v5.1',
+      'rm.c2.title': 'Historical Era Packs',
+      'rm.c2.body': 'Deep 1960, 1980, and 2000 macro-economic eras with historical inflation curves, careers, and geopolitical maps.',
+      'rm.c3.tag': 'v5.2',
+      'rm.c3.title': 'Signed Installers',
+      'rm.c3.body': 'Apple notarized universal macOS DMG, Authenticode-signed Windows NSIS setup, and Flathub / Winget / Homebrew feeds.',
+      'rm.c4.tag': 'v5.3+',
+      'rm.c4.title': 'Community Mod Hub',
+      'rm.c4.body': 'Curated open-data locale packs, custom career trees, and reproducible weekly challenge leaderboards.',
       'footer.copy': '© 2026 Birthseed · Dolf Barr · EULA / Source-Available · Open data from Natural Earth, World Bank & UN WPP',
       'footer.demo': 'Live Demo',
       'footer.privacy': 'Privacy',
@@ -178,9 +205,9 @@
       'notfound.body': 'The requested path does not exist in this static Birthseed release portal. Return to the main download portal or open the offline Privacy Policy.',
       'notfound.portal': 'Return to Portal',
       'notfound.privacy': 'Privacy Policy',
-      'priv.badge': 'v3.2.0 Clean-Room · Zero Outbound Telemetry',
+      'priv.badge': 'v4.7.0 Clean-Room · Zero Outbound Telemetry',
       'priv.title': 'Privacy Policy — Birthseed Offline Desktop & Terminal App',
-      'priv.meta': 'Effective 2026-12-25 · Pure-Go Deterministic Binary · Outbound Network: None',
+      'priv.meta': 'Effective 2026-12-27 · Pure-Go Deterministic Binary · Outbound Network: None',
       'priv.s1.title': '01. Strict Offline Execution, Opt-In Loopback & Zero Telemetry',
       'priv.s1.body': 'Birthseed is engineered as a local-first, deterministic simulation binary. Once downloaded and verified, both the Electron Desktop App and the Terminal TUI operate strictly locally without an internet connection or user account.',
       'priv.s1.calloutTitle': 'Zero Outbound Telemetry Guarantee',
@@ -210,7 +237,7 @@
       'priv.s4.body': 'Statistical baseline tables are compiled from clean-room, commercial-safe open datasets under Public Domain, CC0, CC BY 3.0 IGO, and CC BY 4.0 licenses with zero scraped personal data. Print the full bundled manifest anytime:',
       'priv.s5.title': '05. Website Hosting & Contact',
       'priv.s5.body': 'This release portal is a static site hosted on GitHub Pages. It sets zero cookies, loads zero external CDN fonts or stylesheets, and runs zero analytics scripts.',
-      'priv.s5.item1': 'Optional UI Preferences: The portal may store birthseed_lang and birthseed_theme in browser localStorage strictly to keep your language and theme choice across visits.',
+      'priv.s5.item1': 'Optional UI Preferences: The portal and browser demo may store birthseed_lang, birthseed_theme, and birthseed_webui_theme in browser localStorage strictly to keep your language and theme choice across visits.',
       'priv.s5.item2': 'Download Portal API: index.html performs one read-only GET request to the GitHub Releases API to resolve live archive URLs and byte sizes.',
       'priv.contact.title': 'Repository & Issue Tracker',
       'priv.contact.desc': 'Questions or privacy inquiries may be filed directly via the public GitHub issue tracker or repository PRIVACY.md.',
@@ -222,54 +249,55 @@
       'nav.showcase': 'Скриншоты',
       'nav.demo': 'Живое демо',
       'nav.downloads': 'Скачать',
+      'nav.roadmap': 'Дорожная карта',
       'nav.privacy': 'Приватность',
       'nav.menu': 'Меню',
       'nav.back': 'Назад на портал',
       'hero.eyebrow': 'ОФЛАЙН · ДЕТЕРМИНИЗМ · ДВИЖОК НА GO',
       'hero.title': 'Проживите любую жизнь на Земле — на реальных мировых данных',
-      'hero.lead': 'Пройдите полную человеческую жизнь и династию в офлайн-приложении Birthseed Desktop. Внутри — детерминированный чистый Go-движок со строгой двойной записью SFC, прогрессивными налогами, 175+ карьерами и ветвящимися таймлайнами SQLite.',
+      'hero.lead': 'Пройдите полную человеческую жизнь и династию в аналитической станции Birthseed Desktop. Внутри — детерминированный чистый Go-движок со 128-битной двойной записью SFC, диаграммой Sankey, векторным атласом Natural Earth 110m, 8 темами WCAG и ветвящимися таймлайнами SQLite.',
       'cta.playDemo': 'Открыть демо в браузере',
       'hero.allInstallers': 'Все платформы и SHA-256',
-      'hero.previewTitle': 'Рабочая станция Birthseed · v3.2.0',
+      'hero.previewTitle': 'Рабочая станция Birthseed · v4.7.0',
       'hero.autoAdapt': 'Автоадаптация светлой и тёмной темы',
       'm1.kicker': 'ОХВАТ МИРА',
       'm1.val': '186 стран',
       'm1.sub': '1 116 городов · веса ООН WPP 2024',
       'm2.kicker': 'ГЕОГРАФИЯ',
       'm2.val': 'Natural Earth',
-      'm2.sub': 'Векторная карта 110m · 31 микрогосударство',
-      'm3.kicker': 'РАБОТА ОФЛАЙН',
+      'm2.sub': 'Векторный атлас 110m · 31 микрогосударство',
+      'm3.kicker': 'СТАНЦИЯ',
       'm3.val': '100% Офлайн',
-      'm3.sub': 'Детерминированный Go · без телеметрии',
+      'm3.sub': '8 тем WCAG · без телеметрии',
       'm4.kicker': 'ЭКОНОМИКА',
       'm4.val': '128-бит SFC',
-      'm4.sub': 'Двойная запись проверяется на каждом шаге',
+      'm4.sub': 'Двойная запись и Cashflow Sankey',
       'feat.kicker': 'КЛЮЧЕВЫЕ СИСТЕМЫ',
       'feat.title': 'Точность аналитической станции и глубина живой биографии',
       'feat.sub': 'Каждое жизненное событие, месячный бюджет и переезд за границу рассчитываются по прозрачным воспроизводимым правилам на базе открытых мировых датасетов.',
-      'f1.title': 'Фокус месяца и ритм жизни',
-      'f1.body': 'Направляйте каждый месяц на карьеру, учёбу, связи, сторонние проекты или восстановление. Балансируйте недельную нагрузку, уровень жизни и пять факторов самочувствия без рутины таблиц.',
-      'f1.t1': '175+ карьер',
-      'f1.t2': 'Возрастная автономия',
-      'f1.t3': 'Причины состояния',
-      'f2.title': 'Глобальная мобильность и карта Natural Earth',
-      'f2.body': 'Исследуйте интерактивную векторную карту мира Natural Earth 110m по 186 странам. Сравнивайте рост ВВП, инфляцию, стабильность, визовые правила и стоимость жизни по ППС перед переездом.',
-      'f2.t1': '174 полигона стран',
-      'f2.t2': 'Планировщики виз и городов',
-      'f2.t3': 'Постоянные цены 2026 ППС',
-      'f3.title': 'Дилеммы решений и ветвление сценариев',
-      'f3.body': 'Принимайте ключевые жизненные решения в сфокусированном окне с прозрачным предпросмотром последствий. Создавайте альтернативные ветки в SQLite WAL и сравнивайте исходы.',
-      'f3.t1': 'Ветки SQLite WAL',
-      'f3.t2': 'Воспроизводимые реплеи',
-      'f3.t3': 'Ironman и сценарии',
-      'f4.title': 'Литературная Книга жизни и PDF-альбом',
-      'f4.body': 'Наблюдайте, как вехи складываются в двуязычную хронику EN / RU с личными заметками и закладками. Экспортируйте готовые биографии в печатный PDF-альбом, Markdown или JSON.',
+      'f1.title': 'Ритм жизни, очередь действий и дом',
+      'f1.body': 'Управляйте каждым месяцем через фокус месяца, плановую очередь действий и 40-блочный недельный ритм жизни. Выполняйте желания, жизненные обеты и развивайте дом-убежище в любой из 8 тем WCAG AA/AAA.',
+      'f1.t1': '40-блочный ритм жизни',
+      'f1.t2': 'Очередь действий',
+      'f1.t3': 'Желания, обеты и дом',
+      'f2.title': 'Атлас Natural Earth и 128-битная экономика SFC',
+      'f2.body': 'Исследуйте интерактивный векторный атлас Natural Earth 110m по 186 странам и 1 116 городам. Сравнивайте рост ВВП, инфляцию, визовые правила, прогрессивные налоги, Cashflow Sankey и 175+ карьер на строгом 128-битном балансе.',
+      'f2.t1': '174 полигона + 31 микрогосударство',
+      'f2.t2': 'Cashflow Sankey и FIRE',
+      'f2.t3': '175+ карьер · ППС 2026',
+      'f3.title': 'Семейное древо, типология и ветвление',
+      'f3.body': 'Отслеживайте поколения на векторном семейном древе и наблюдайте, как 4-осевая типология поведения формирует процедурную ботаническую эмблему. Разветвляйте ключевые решения в SQLite WAL и сравнивайте исходы.',
+      'f3.t1': 'Семейное древо',
+      'f3.t2': 'Типология и эмблема',
+      'f3.t3': 'Ветки SQLite WAL',
+      'f4.title': 'PDF-альбом, Mod SDK и подпись Cosign',
+      'f4.body': 'Собирайте вехи в двуязычную литературную Книгу жизни EN / RU и экспортируйте печатный PDF-альбом, Markdown или JSON. Создавайте изолированные YAML-моды и эпохи внутри os.OpenRoot с проверкой Cosign и CycloneDX SBOM.',
       'f4.t1': 'Печатный PDF-альбом',
-      'f4.t2': 'Markdown и JSON',
-      'f4.t3': 'Полный паритет EN / RU',
+      'f4.t2': 'Изолированный Mod SDK',
+      'f4.t3': 'Cosign и CycloneDX SBOM',
       's1.kicker': 'СНИМКИ РАБОЧЕГО ДВИЖКА',
       's1.title': 'Десктопная станция и терминальный TUI',
-      's1.sub': 'Реальные снимки Birthseed v3.2.0. Переключайте светлую и тёмную тему в шапке, чтобы увидеть парные палитры Light Editorial и Obsidian Dark.',
+      's1.sub': 'Реальные снимки Birthseed v4.7.0. Переключайте светлую и тёмную тему в шапке, чтобы увидеть парные палитры Editorial Paper Light и Obsidian Dark.',
       'tab.story': 'Хроника и фокус',
       'tab.world': 'Карта Natural Earth',
       'tab.money': 'Финансы и налоги',
@@ -278,15 +306,18 @@
       'tab.tui': 'Терминал TUI',
       'dl.kicker': 'РЕЛИЗЫ И ПРОВЕРКА',
       'dl.title': 'Скачать Birthseed',
-      'dl.sub': 'Установите нативное десктопное приложение для полной графической станции или скачайте автономный Go-бинарник для терминала, JSON-RPC и Mod SDK.',
+      'dl.sub': 'Установите нативное десктопное приложение для полной графической станции или скачайте автономный Go-бинарник для терминала, встроенного режима --web, JSON-RPC и Mod SDK.',
       'dl.desktopHeading': 'Десктопное приложение',
       'dl.recommended': 'Рекомендуется',
       'dl.desktopMeta': 'Electron + встроенный Go-движок',
       'dl.yourOs': 'Ваша ОС',
+      'dl.macArch': 'Apple Silicon (arm64)',
       'dl.linuxDesc': 'Портативный AppImage и нативные пакеты для Debian, Ubuntu, Fedora и openSUSE. Работает офлайн на X11, Wayland и SteamOS.',
-      'dl.macDesc': 'Образ диска .dmg и портативный архив .zip с автоматической синхронизацией светлой и тёмной темы macOS.',
+      'dl.macDesc': 'Нативный образ диска .dmg для Apple Silicon и портативный архив .zip с автоматической синхронизацией светлой и тёмной темы macOS.',
       'dl.winDesc': 'Пользовательский установщик NSIS и портативный архив .zip без установки для Windows 10 и Windows 11.',
-      'dl.cliHeading': 'Терминальный CLI и Mod SDK',
+      'dl.otherArchNote': 'Используете Linux ARM64, Intel Mac (x64) или Windows ARM64? Скачайте чистый Go-бинарник уровня 2 ниже — доступны все 6 сборок ОС × архитектуры с полным интерфейсом через --web.',
+      'dl.jumpCli': 'Все 6 сборок CLI и --web',
+      'dl.cliHeading': 'Терминальный CLI, --web и Mod SDK',
       'dl.sdkNote': 'Изолированный YAML SDK модов, локалей и эпох',
       'dl.verifyTitle': 'Контрольные суммы SHA-256, Cosign и CycloneDX SBOM',
       'dl.copySha': 'Скопировать команду',
@@ -303,6 +334,22 @@
       'cli.tokenEnv': 'Чтение Bearer-токена из переменной окружения без утечки в argv',
       'cli.pack': 'Проверка и подключение изолированных модов, локализаций и исторических эпох',
       'cli.scenario': 'Запуск взрослого пресета или кураторского сценария напрямую из CLI',
+      'rm.kicker': 'СЛЕДУЮЩИЕ ВЕХИ',
+      'rm.title': 'Дорожная карта · Горизонт v5.0+',
+      'rm.sub': 'Релиз v4.7.0 завершает чистый Tailwind CSS v4, 100% TypeScript-фронтенд и автоматический паритет сайта и демо. Далее — дистрибуция, исторические эпохи и каталог модов.',
+      'rm.badge': 'План v5.0+',
+      'rm.c1.tag': 'v5.0',
+      'rm.c1.title': 'Steam и облачная синхронизация',
+      'rm.c1.body': 'Достижения Steamworks, управление для Steam Deck и добровольная синхронизация SQLite без локальных логов.',
+      'rm.c2.tag': 'v5.1',
+      'rm.c2.title': 'Исторические эпохи',
+      'rm.c2.body': 'Проработанные макроэпохи 1960, 1980 и 2000 годов с исторической инфляцией, профессиями и картами.',
+      'rm.c3.tag': 'v5.2',
+      'rm.c3.title': 'Подписанные установщики',
+      'rm.c3.body': 'Нотаризированный универсальный DMG для macOS, подпись Authenticode для Windows и пакеты Flathub / Winget / Homebrew.',
+      'rm.c4.tag': 'v5.3+',
+      'rm.c4.title': 'Каталог модов сообщества',
+      'rm.c4.body': 'Проверенные локализации, пользовательские ветки карьер и воспроизводимые таблицы еженедельных испытаний.',
       'footer.copy': '© 2026 Birthseed · Dolf Barr · EULA / Исходно-доступная лицензия · Открытые данные Natural Earth, World Bank и UN WPP',
       'footer.demo': 'Живое демо',
       'footer.privacy': 'Приватность',
@@ -314,9 +361,9 @@
       'notfound.body': 'Запрошенный путь отсутствует на портале релизов Birthseed. Вернитесь на главную страницу загрузок или откройте политику приватности.',
       'notfound.portal': 'На главную',
       'notfound.privacy': 'Политика приватности',
-      'priv.badge': 'v3.2.0 Чистые данные · Ноль исходящей телеметрии',
+      'priv.badge': 'v4.7.0 Чистые данные · Ноль исходящей телеметрии',
       'priv.title': 'Политика приватности — Офлайн-приложение Birthseed',
-      'priv.meta': 'Действует с 2026-12-25 · Чистый Go-бинарник · Исходящая сеть: отсутствует',
+      'priv.meta': 'Действует с 2026-12-27 · Чистый Go-бинарник · Исходящая сеть: отсутствует',
       'priv.s1.title': '01. Строго локальный запуск, локальный loopback и ноль телеметрии',
       'priv.s1.body': 'Birthseed спроектирован как локальный детерминированный симулятор. После загрузки и проверки и десктопное приложение Electron, и терминальный TUI работают полностью офлайн без аккаунтов и доступа в интернет.',
       'priv.s1.calloutTitle': 'Гарантия нулевой исходящей телеметрии',
@@ -346,7 +393,7 @@
       'priv.s4.body': 'Статистические таблицы собраны из проверенных открытых датасетов под лицензиями Public Domain, CC0, CC BY 3.0 IGO и CC BY 4.0 без сбора персональных данных. Полный список лицензий доступен офлайн:',
       'priv.s5.title': '05. Хостинг сайта и обратная связь',
       'priv.s5.body': 'Этот портал релизов размещён статически на GitHub Pages. Он не использует cookies, не подгружает внешние шрифты CDN и не запускает скрипты аналитики.',
-      'priv.s5.item1': 'Необязательные настройки интерфейса: сайт может сохранять birthseed_lang и birthseed_theme в localStorage браузера только для запоминания выбранного языка и темы.',
+      'priv.s5.item1': 'Необязательные настройки интерфейса: сайт и браузерное демо могут сохранять birthseed_lang, birthseed_theme и birthseed_webui_theme в localStorage браузера только для запоминания выбранного языка и темы.',
       'priv.s5.item2': 'API портала загрузок: index.html выполняет один GET-запрос только на чтение к GitHub Releases API для подстановки актуальных ссылок и размеров архивов.',
       'priv.contact.title': 'Репозиторий и трекер задач',
       'priv.contact.desc': 'Вопросы и обращения по приватности можно направить через публичный GitHub Issue Tracker или файл PRIVACY.md в репозитории.',
@@ -391,14 +438,10 @@
       return (saved === 'dark' || saved === 'light') ? saved : 'auto';
     })(),
     detectedTarget: { os: detected.os, arch: detected.arch },
-    desktopArch: {
-      linux: detected.os === 'linux' ? detected.arch : 'x64',
-      darwin: detected.os === 'darwin' ? detected.arch : 'arm64',
-      windows: detected.os === 'windows' ? detected.arch : 'x64'
-    },
     cliOs: detected.os,
     shotKey: 'story',
-    assets: {}
+    assets: {},
+    hasLiveAssets: false
   };
 
   function effectiveTheme() {
@@ -420,20 +463,18 @@
     return RELEASES_PAGE + '/download/' + state.tag + '/' + filename;
   }
 
-  function desktopArtifacts(os, arch) {
+  function desktopArtifacts(os) {
     var t = state.tag;
     if (os === 'linux') {
-      var appImgArch = arch === 'x64' ? 'x86_64' : arch;
-      var debArch = arch === 'x64' ? 'amd64' : arch;
-      var rpmArch = arch === 'x64' ? 'x86_64' : (arch === 'arm64' ? 'aarch64' : arch);
       return {
-        primaryFile: 'birthseed_' + t + '_linux_' + appImgArch + '.AppImage',
+        arch: DESKTOP_BUILT_ARCH.linux,
+        primaryFile: 'birthseed_' + t + '_linux_x86_64.AppImage',
         primaryLblEn: 'AppImage',
         primaryLblRu: 'AppImage',
-        secondaryFile: 'birthseed_' + t + '_linux_' + debArch + '.deb',
+        secondaryFile: 'birthseed_' + t + '_linux_amd64.deb',
         secondaryLblEn: '.deb',
         secondaryLblRu: '.deb',
-        tertiaryFile: 'birthseed_' + t + '_linux_' + rpmArch + '.rpm',
+        tertiaryFile: 'birthseed_' + t + '_linux_x86_64.rpm',
         tertiaryLblEn: '.rpm',
         tertiaryLblRu: '.rpm',
         osLabel: 'Linux'
@@ -441,20 +482,22 @@
     }
     if (os === 'darwin') {
       return {
-        primaryFile: 'birthseed_' + t + '_macos_' + arch + '.dmg',
+        arch: DESKTOP_BUILT_ARCH.darwin,
+        primaryFile: 'birthseed_' + t + '_macos_arm64.dmg',
         primaryLblEn: 'Download .dmg',
         primaryLblRu: 'Скачать .dmg',
-        secondaryFile: 'birthseed_' + t + '_macos_' + arch + '.zip',
+        secondaryFile: 'birthseed_' + t + '_macos_arm64.zip',
         secondaryLblEn: 'Portable .zip',
         secondaryLblRu: 'Архив .zip',
         osLabel: 'macOS'
       };
     }
     return {
-      primaryFile: 'birthseed_' + t + '_windows_' + arch + '_setup.exe',
+      arch: DESKTOP_BUILT_ARCH.windows,
+      primaryFile: 'birthseed_' + t + '_windows_x64_setup.exe',
       primaryLblEn: 'Installer .exe',
       primaryLblRu: 'Установщик .exe',
-      secondaryFile: 'birthseed_' + t + '_windows_' + arch + '.zip',
+      secondaryFile: 'birthseed_' + t + '_windows_x64.zip',
       secondaryLblEn: 'Portable .zip',
       secondaryLblRu: 'Архив .zip',
       osLabel: 'Windows'
@@ -465,6 +508,10 @@
     if (os === 'darwin') return 'shasum -a 256 -c SHA256SUMS.txt --ignore-missing';
     if (os === 'windows') return 'Get-FileHash birthseed_' + state.tag + '_windows_x64_setup.exe -Algorithm SHA256';
     return 'sha256sum -c SHA256SUMS.txt --ignore-missing';
+  }
+
+  function cosignVerifyCommand() {
+    return 'cosign verify-blob --bundle SHA256SUMS.txt.sigstore.json --certificate-identity "https://github.com/dolfbarr/birthseed/.github/workflows/release.yml@refs/tags/' + state.tag + '" --certificate-oidc-issuer "https://token.actions.githubusercontent.com" SHA256SUMS.txt';
   }
 
   function syncThemedImageElement(img, lightSrc, darkSrc, mode) {
@@ -481,7 +528,6 @@
     var mode = effectiveTheme();
     var isRu = state.lang === 'ru';
 
-    // 1. Update Hero preview screenshot (light/dark + EN/RU aware)
     var heroImg = document.getElementById('hero-preview-img');
     if (heroImg) {
       var heroShot = isRu ? SHOTS.ru : SHOTS.story;
@@ -509,14 +555,12 @@
         : (mode === 'dark' ? 'Obsidian Dark Capture' : 'Light Editorial Capture');
     }
 
-    // 2. Sync any other declarative [data-shot-light][data-shot-dark] images
     document.querySelectorAll('img[data-shot-light][data-shot-dark]').forEach(function (img) {
       if (img.id === 'hero-preview-img' || img.id === 'tui-preview-img') return;
       var next = mode === 'dark' ? img.getAttribute('data-shot-dark') : img.getAttribute('data-shot-light');
       if (next && img.getAttribute('src') !== next) img.setAttribute('src', next);
     });
 
-    // 3. Update active Showcase tab image
     selectShot(state.shotKey);
   }
 
@@ -573,11 +617,11 @@
   }
 
   function applyTheme() {
+    var mode = effectiveTheme();
+    document.documentElement.setAttribute('data-theme', mode);
     if (state.theme === 'dark' || state.theme === 'light') {
-      document.documentElement.setAttribute('data-theme', state.theme);
       safeStorageSet('birthseed_theme', state.theme);
     } else {
-      document.documentElement.removeAttribute('data-theme');
       safeStorageDel('birthseed_theme');
     }
     updateThemeControls();
@@ -595,18 +639,28 @@
     });
   }
 
+  function toggleOptionalAssetLink(el, filename) {
+    if (!el) return;
+    if (state.hasLiveAssets) {
+      el.classList.toggle('hidden', !state.assets[filename]);
+    } else {
+      el.classList.remove('hidden');
+    }
+  }
+
   function updateDownloads() {
     var isRu = state.lang === 'ru';
     var detOS = state.detectedTarget.os;
-    var detArch = state.desktopArch[detOS] || state.detectedTarget.arch;
-    var detArt = desktopArtifacts(detOS, detArch);
+    var detArt = desktopArtifacts(detOS);
 
     ['release-tag', 'nav-version-pill', 'footer-version-pill'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.textContent = state.tag;
     });
+    var mobTitle = document.getElementById('mobile-dialog-title');
+    if (mobTitle) mobTitle.textContent = 'BIRTHSEED · ' + state.tag;
 
-    // 1. Primary Hero CTA -> Detected OS Electron Desktop App
+    // 1. Primary Hero CTA -> Detected OS Electron Desktop App (built arch only)
     var heroBtn = document.getElementById('hero-download-btn');
     var heroLbl = document.getElementById('hero-download-lbl');
     if (heroBtn) heroBtn.href = releaseAssetURL(detArt.primaryFile);
@@ -618,34 +672,31 @@
 
     var heroNote = document.getElementById('hero-detected-note');
     if (heroNote) {
+      var linuxFormats = (state.hasLiveAssets && !state.assets['birthseed_' + state.tag + '_linux_x86_64.rpm'])
+        ? 'AppImage · .deb'
+        : 'AppImage · .deb · .rpm';
       if (detOS === 'linux') {
-        heroNote.textContent = 'Linux ' + detArch + ' · AppImage · .deb · .rpm · macOS · Windows · ' + state.tag;
+        heroNote.textContent = 'Linux x64 · ' + linuxFormats + ' · macOS arm64 · Windows x64 · ' + state.tag;
       } else if (detOS === 'darwin') {
-        heroNote.textContent = 'macOS ' + detArch + ' · .dmg · .zip · Linux · Windows · ' + state.tag;
+        heroNote.textContent = 'macOS arm64 · .dmg · .zip · Linux x64 · Windows x64 · ' + state.tag;
       } else {
-        heroNote.textContent = 'Windows ' + detArch + ' · Setup .exe · .zip · Linux · macOS · ' + state.tag;
+        heroNote.textContent = 'Windows x64 · Setup .exe · .zip · Linux x64 · macOS arm64 · ' + state.tag;
       }
     }
 
     var detLbl = document.getElementById('detected-label');
     if (detLbl) {
-      detLbl.textContent = (isRu ? 'Определена ОС · ' : 'Detected OS · ') + detArt.osLabel + ' ' + detArch;
+      detLbl.textContent = (isRu ? 'Определена ОС · ' : 'Detected OS · ') + detArt.osLabel + ' ' + detArt.arch;
     }
 
-    // 2. Tier 1: 3 Equal Side-by-Side Desktop App OS Cards
+    // 2. Tier 1: 3 Built Desktop App OS Cards (zero unbuilt arch buttons, zero 404 assets)
     ['linux', 'darwin', 'windows'].forEach(function (os) {
       var card = document.querySelector('[data-desktop-os="' + os + '"]');
       var recBadge = document.querySelector('[data-rec-badge="' + os + '"]');
-      var arch = state.desktopArch[os] || (os === 'darwin' ? 'arm64' : 'x64');
-      var art = desktopArtifacts(os, arch);
+      var art = desktopArtifacts(os);
 
       if (card) card.classList.toggle('is-detected', os === detOS);
-      if (recBadge) recBadge.style.display = (os === detOS) ? 'inline-flex' : 'none';
-
-      document.querySelectorAll('[data-card-arch^="' + os + ':"]').forEach(function (btn) {
-        var bArch = btn.getAttribute('data-card-arch').split(':')[1];
-        btn.classList.toggle('is-active', bArch === arch);
-      });
+      if (recBadge) recBadge.classList.toggle('hidden', os !== detOS);
 
       var pBtn = document.querySelector('[data-desktop-primary="' + os + '"]');
       if (pBtn) {
@@ -658,12 +709,14 @@
         sBtn.href = releaseAssetURL(art.secondaryFile);
         var sSpan = sBtn.querySelector('span');
         if (sSpan) sSpan.textContent = isRu ? art.secondaryLblRu : art.secondaryLblEn;
+        toggleOptionalAssetLink(sBtn, art.secondaryFile);
       }
       var tBtn = document.querySelector('[data-desktop-tertiary="' + os + '"]');
       if (tBtn && art.tertiaryFile) {
         tBtn.href = releaseAssetURL(art.tertiaryFile);
         var tSpan = tBtn.querySelector('span');
         if (tSpan) tSpan.textContent = isRu ? art.tertiaryLblRu : art.tertiaryLblEn;
+        toggleOptionalAssetLink(tBtn, art.tertiaryFile);
       }
       var fEl = document.querySelector('[data-desktop-file="' + os + '"]');
       if (fEl) fEl.textContent = art.primaryFile;
@@ -671,7 +724,7 @@
       if (szEl) szEl.textContent = formatBytes(state.assets[art.primaryFile] && state.assets[art.primaryFile].size);
     });
 
-    // 3. Tier 2: Terminal CLI & Mod SDK — Clean OS Selector Tabs
+    // 3. Tier 2: Terminal CLI & Mod SDK — All 6 OS x Arch builds
     var activeCliOs = state.cliOs || detOS;
     document.querySelectorAll('[data-cli-os]').forEach(function (tab) {
       var active = tab.getAttribute('data-cli-os') === activeCliOs;
@@ -696,7 +749,7 @@
       if (sz) sz.textContent = formatBytes(state.assets[fname] && state.assets[fname].size);
     });
 
-    // 4. Quick-Start CLI snippet synced with selected CLI OS tab
+    // 4. Quick-Start CLI snippet synced with selected CLI OS tab & resolved tag
     var qsArch = activeCliOs === 'darwin' ? 'arm64' : (activeCliOs === detOS ? detGoArch : 'amd64');
     var qsShell = document.getElementById('quickstart-shell');
     var qsPlat = document.getElementById('quickstart-platform');
@@ -722,21 +775,34 @@
       }
     }
 
-    // 5. SHA-256 Verification Accordion links & command
+    // 5. SHA-256 & Cosign Verification Accordion links & commands
     var shaCmdEl = document.getElementById('sha-cmd');
     if (shaCmdEl) shaCmdEl.textContent = verifyCommandForOS(activeCliOs);
+    var cosignCmdEl = document.getElementById('cosign-cmd');
+    if (cosignCmdEl) cosignCmdEl.textContent = cosignVerifyCommand();
 
     var shaLink = document.getElementById('sha-file-link');
-    if (shaLink) shaLink.href = releaseAssetURL('SHA256SUMS.txt');
+    if (shaLink) {
+      shaLink.href = releaseAssetURL('SHA256SUMS.txt');
+      toggleOptionalAssetLink(shaLink, 'SHA256SUMS.txt');
+    }
     var sigLink = document.getElementById('sigstore-link');
-    if (sigLink) sigLink.href = releaseAssetURL('SHA256SUMS.txt.sigstore.json');
+    if (sigLink) {
+      sigLink.href = releaseAssetURL('SHA256SUMS.txt.sigstore.json');
+      toggleOptionalAssetLink(sigLink, 'SHA256SUMS.txt.sigstore.json');
+    }
+    var sbomFile = 'birthseed_' + state.tag + '.cdx.json';
     var sbomLink = document.getElementById('sbom-link');
-    if (sbomLink) sbomLink.href = releaseAssetURL('birthseed_' + state.tag + '.cdx.json');
+    if (sbomLink) {
+      sbomLink.href = releaseAssetURL(sbomFile);
+      toggleOptionalAssetLink(sbomLink, sbomFile);
+    }
+    var sdkFile = 'birthseed_' + state.tag + '_sdk.tar.gz';
     var sdkLink = document.getElementById('sdk-link');
     if (sdkLink) {
-      var sdkFile = 'birthseed_' + state.tag + '_sdk.tar.gz';
       sdkLink.href = releaseAssetURL(sdkFile);
       sdkLink.textContent = sdkFile;
+      toggleOptionalAssetLink(sdkLink, sdkFile);
     }
   }
 
@@ -763,28 +829,16 @@
       }
     });
 
-    // Live OS prefers-color-scheme auto-swap (CSS + every screenshot on page)
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       if (typeof mq.addEventListener === 'function') {
         mq.addEventListener('change', function () {
           if (state.theme === 'auto') {
-            updateThemeControls();
-            updateThemeSyncedScreenshots();
+            applyTheme();
           }
         });
       }
     }
-
-    document.querySelectorAll('[data-card-arch]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var parts = btn.getAttribute('data-card-arch').split(':');
-        if (parts.length === 2) {
-          state.desktopArch[parts[0]] = parts[1];
-          updateDownloads();
-        }
-      });
-    });
 
     document.querySelectorAll('[data-cli-os]').forEach(function (tab) {
       tab.addEventListener('click', function () {
@@ -846,27 +900,12 @@
     }
   }
 
-  function parseSemver(tag) {
-    var m = String(tag || '').match(/(\d+)\.(\d+)\.(\d+)/);
-    return m ? [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)] : [0, 0, 0];
-  }
-
-  function compareSemver(a, b) {
-    var pa = parseSemver(a);
-    var pb = parseSemver(b);
-    for (var i = 0; i < 3; i++) {
-      if (pa[i] !== pb[i]) return pa[i] - pb[i];
-    }
-    return 0;
-  }
-
   function fetchLatestRelease() {
     if (!document.getElementById('release-matrix') || typeof fetch !== 'function') return;
     fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (rel) {
-        if (!rel || !rel.tag_name) return;
-        if (compareSemver(rel.tag_name, DEFAULT_TAG) < 0) return;
+        if (!rel || !rel.tag_name || rel.draft) return;
         var map = {};
         var hasAsset = false;
         if (Array.isArray(rel.assets)) {
@@ -880,15 +919,15 @@
         if (!hasAsset) return;
         state.tag = rel.tag_name;
         state.assets = map;
+        state.hasLiveAssets = true;
         updateDownloads();
       })
-      .catch(function () { /* keep static v3.2.0 fallback cleanly */ });
+      .catch(function () { /* keep static fallback cleanly */ });
   }
 
   updateLangControls();
-  updateThemeControls();
+  applyTheme();
   updateDownloads();
-  updateThemeSyncedScreenshots();
   wireControls();
   fetchLatestRelease();
 })();

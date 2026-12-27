@@ -1,0 +1,89 @@
+/* Birthseed Public Release Portal Stylesheet (v4.7.0 — Pure Tailwind CSS v4)
+ * Compiled via: ./design/node_modules/.bin/tailwindcss -i design/site.tailwind.input.css -o site/styles.css */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../site/index.html";
+@source "../site/404.html";
+@source "../site/privacy.html";
+@source "../site/app.js";
+@import "./tailwind.theme.css";
+
+@custom-variant is-active (&.is-active);
+@custom-variant is-detected (&.is-detected);
+
+@utility shadow-card { box-shadow: var(--shadow-card); }
+@utility shadow-modal { box-shadow: var(--shadow-modal); }
+@utility shadow-site-window { box-shadow: var(--shadow-site-window); }
+@utility shadow-site-detected { box-shadow: var(--shadow-site-detected); }
+@utility aspect-site-shot { aspect-ratio: var(--aspect-site-shot); }
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { color-scheme: light dark; scrollbar-gutter: stable; }
+  html[data-theme="dark"] { color-scheme: dark; }
+  html[data-theme="light"] { color-scheme: light; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    a, button { transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background-color: var(--canvas); color: var(--text); font-family: var(--font-sans); font-size: var(--text-site-body); line-height: var(--leading-site-body); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; height: auto; display: block; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: var(--border-width-focus) solid var(--focus-ring); outline-offset: var(--spacing-0-5); }
+  .skip-link { position: absolute; left: var(--offset-skip-hidden); top: 0; z-index: var(--z-modal-toast); padding: var(--spacing-2) var(--spacing-3-5); background: var(--brand-bg); color: var(--brand-fg); border-radius: var(--radius-sm); }
+  .skip-link:focus { left: var(--spacing-2-5); top: var(--spacing-2-5); }
+  dialog.mobile-dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(var(--blur-backdrop)); }
+  details.verify-accordion summary { list-style: none; }
+  details.verify-accordion summary::-webkit-details-marker { display: none; }
+  details.verify-accordion[open] summary .chev-ico { transform: rotate(180deg); }
+  table.data-table, table.privacy-table { width: 100%; border-collapse: collapse; font-size: var(--text-site-sm); }
+  table.data-table th, table.data-table td, table.privacy-table th, table.privacy-table td { padding: var(--spacing-2-5) var(--spacing-4); text-align: left; border-bottom: 1px solid var(--border); }
+  table.privacy-table th, table.privacy-table td { vertical-align: top; }
+  table.data-table th, table.privacy-table th { color: var(--muted); font-weight: 600; font-size: var(--text-site-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); background: var(--surface-2); }
+  table.data-table tbody tr:last-child td, table.privacy-table tbody tr:last-child td { border-bottom: 0; }
+  table.data-table tr.is-detected { background: var(--selected-bg); }
+}
+
+@layer components {
+  .container { @apply w-(--size-site-container) mx-auto; }
+  .chrome-bar { @apply sticky top-0 z-(--z-dropdown) bg-chrome border-b border-border; }
+  .brand-mark { @apply inline-flex items-center justify-center w-(--size-site-brand-mark) h-(--size-site-brand-mark) rounded-sm bg-brand-bg text-brand-fg font-mono text-site-sm font-bold shrink-0; }
+  .version-pill { @apply inline-flex items-center py-0-5 px-2 rounded-full border border-border bg-surface-2 text-muted font-mono tabular-nums text-site-2xs font-semibold whitespace-nowrap; }
+  .ctrl-btn { @apply inline-flex items-center justify-center gap-1-5 h-(--size-site-ctrl-h) px-2-75 rounded-sm border border-border-control bg-surface text-text text-site-meta font-medium leading-none cursor-pointer whitespace-nowrap hover:border-accent hover:text-accent; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 h-(--size-site-btn-h) px-4 rounded-md border border-brand-bg bg-brand-bg text-brand-fg text-site-btn font-semibold leading-none cursor-pointer whitespace-nowrap hover:bg-accent-hover hover:border-accent-hover; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 h-(--size-site-btn-h) px-4 rounded-md border border-border-control bg-surface text-text text-site-btn font-semibold leading-none cursor-pointer whitespace-nowrap hover:border-accent hover:text-accent; }
+  .btn-compact { @apply h-(--size-site-btn-sm-h) px-3 text-site-sm rounded-sm; }
+  .ico { @apply w-(--size-site-ico) h-(--size-site-ico) shrink-0; }
+  .ico-sm { @apply w-(--size-site-ico-sm) h-(--size-site-ico-sm) shrink-0; }
+  .ico-lg { @apply w-(--size-site-ico-lg) h-(--size-site-ico-lg) shrink-0; }
+  .pill-badge { @apply inline-flex items-center gap-1-5 py-0-75 px-2-25 rounded-full text-site-2xs font-semibold leading-wrap border border-border bg-surface text-muted whitespace-nowrap; }
+  .pill-badge-pos { @apply bg-positive-bg text-positive border-positive-border; }
+  .pill-badge-accent { @apply bg-selected-bg text-selected-fg border-accent-border-soft; }
+  .pill-badge-warn { @apply bg-warning-bg text-warning border-warning-border; }
+  .section-band { @apply py-(--spacing-site-band) border-b border-border; }
+  .section-kicker { @apply m-0 mb-1-5 font-mono text-site-2xs font-semibold tracking-site-kicker uppercase text-accent; }
+  .section-title { @apply m-0 font-serif text-site-h2 font-semibold leading-site-h2 tracking-tight-2 text-text; }
+  .section-sub { @apply m-0 mt-1-5 max-w-(--size-site-sub-measure) text-muted text-site-sub; }
+  .metric-card { @apply flex flex-col gap-1 py-4 px-4-5 border border-border rounded-md bg-canvas; }
+  .feature-card { @apply flex flex-col gap-2-5 p-5-5 border border-border rounded-lg bg-surface shadow-card; }
+  .feature-icon { @apply inline-flex items-center justify-center w-(--size-site-feature-ico) h-(--size-site-feature-ico) rounded-md border border-accent-border-soft bg-selected-bg text-selected-fg shrink-0; }
+  .feature-icon-pos { @apply bg-positive-bg border-positive-border text-positive; }
+  .meta-chip { @apply inline-flex items-center py-0-75 px-2 rounded-sm border border-border bg-surface-2 text-muted font-mono text-site-2xs whitespace-nowrap; }
+  .tui-tab { @apply inline-flex items-center h-(--size-site-ctrl-h) px-3 rounded-sm border border-border bg-surface text-muted text-site-sm font-medium leading-none cursor-pointer whitespace-nowrap hover:border-accent hover:text-accent is-active:bg-brand-bg is-active:text-brand-fg is-active:border-brand-bg is-active:font-semibold; }
+  .os-card { @apply flex flex-col gap-3-5 p-5 rounded-lg border border-border bg-surface shadow-card is-detected:border-accent is-detected:shadow-site-detected; }
+  .os-tab { @apply inline-flex items-center h-(--size-site-tab-h) px-3 rounded-sm border border-border bg-surface text-muted text-site-meta font-semibold leading-none cursor-pointer whitespace-nowrap hover:border-accent hover:text-accent is-active:bg-brand-bg is-active:text-brand-fg is-active:border-brand-bg; }
+  .text-link { @apply text-accent font-medium whitespace-nowrap hover:underline; }
+  .link-accent { @apply text-accent font-semibold hover:underline; }
+  .notice-rail { @apply mt-3-5 py-3-5 px-4 border border-positive-border border-l-3 border-l-positive bg-positive-bg rounded-sm; }
+  .notice-rail-warn { @apply mt-3-5 py-3-5 px-4 border border-warning-border border-l-3 border-l-warning bg-warning-bg rounded-sm; }
+  .mobile-dialog { @apply w-(--size-site-dialog-w) p-0 border border-border-control rounded-md bg-surface text-text shadow-modal; }
+  .site-footer { @apply mt-auto py-6 bg-surface border-t border-border text-site-sm text-muted; }
+}
+
+.is-hidden { display: none !important; }

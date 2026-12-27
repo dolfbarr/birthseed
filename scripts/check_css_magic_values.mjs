@@ -22,11 +22,24 @@ const TOKENS_PATH = path.join(repoRoot, 'design/tokens.json');
 const THEME_CSS_PATH = path.join(repoRoot, 'design/tailwind.theme.css');
 const INPUT_CSS_PATH = path.join(repoRoot, 'design/tailwind.input.css');
 const COMPILED_CSS_PATH = path.join(repoRoot, 'internal/webui/assets/styles.css');
+const SITE_INPUT_CSS_PATH = path.join(repoRoot, 'design/site.tailwind.input.css');
+const SITE_COMPILED_CSS_PATH = path.join(repoRoot, 'site/styles.css');
+const SITE_HTML_PATHS = [
+  path.join(repoRoot, 'site/index.html'),
+  path.join(repoRoot, 'site/404.html'),
+  path.join(repoRoot, 'site/privacy.html'),
+  path.join(repoRoot, 'site/demo/index.html'),
+];
+const SITE_JS_PATHS = [
+  path.join(repoRoot, 'site/app.js'),
+  path.join(repoRoot, 'site/demo/demo_boot.js'),
+];
 const INDEX_HTML_PATH = path.join(repoRoot, 'internal/webui/assets/index.html');
 const SRC_DIR = path.join(repoRoot, 'internal/webui/src');
 const STORIES_DIR = path.join(repoRoot, 'storybook/stories');
 const TAILWIND_BIN = path.join(repoRoot, 'design/node_modules/.bin/tailwindcss');
 const AUTHORED_CSS_LOC_CEILING = 250;
+const SITE_CSS_LOC_CEILING = 200;
 
 const TW_ARBITRARY_VALUE_RE = /(?:^|[\s"'`:!])(-?(?:[a-z][a-z0-9]*-)+)\[([^\]]+)\]/g;
 const TW_VAR_SHORTHAND_RE = /(?<!var|theme)\((?:[a-z-]+:)?(--[a-zA-Z0-9_-]+)\)/g;
@@ -334,10 +347,28 @@ function checkTailwindUtilityInvariants(inputCssPath, themeCssPath, indexPath, s
     }
   }
 
+  let siteInputLoc = 0;
+  if (fs.existsSync(SITE_INPUT_CSS_PATH)) {
+    const raw = fs.readFileSync(SITE_INPUT_CSS_PATH, 'utf8');
+    siteInputLoc = raw.length === 0 ? 0 : raw.split('\n').length - (raw.endsWith('\n') ? 1 : 0);
+    if (siteInputLoc > SITE_CSS_LOC_CEILING) {
+      locViolations.push({
+        file: 'design/site.tailwind.input.css',
+        line: siteInputLoc,
+        rule: 'site-authored-css-loc-ceiling',
+        message: `design/site.tailwind.input.css is ${siteInputLoc} LOC (ceiling: <= ${SITE_CSS_LOC_CEILING} LOC)`,
+      });
+    }
+  }
+
   const declaredVars = collectDeclaredThemeVars(themeCssPath);
   const scanFiles = [];
   if (fs.existsSync(inputCssPath)) scanFiles.push(inputCssPath);
+  if (fs.existsSync(SITE_INPUT_CSS_PATH)) scanFiles.push(SITE_INPUT_CSS_PATH);
   if (fs.existsSync(indexPath)) scanFiles.push(indexPath);
+  for (const p of [...SITE_HTML_PATHS, ...SITE_JS_PATHS]) {
+    if (fs.existsSync(p)) scanFiles.push(p);
+  }
   collectSourceFiles(srcDir, scanFiles);
   collectSourceFiles(storiesDir, scanFiles);
 
@@ -376,7 +407,7 @@ function checkTailwindUtilityInvariants(inputCssPath, themeCssPath, indexPath, s
     }
   }
 
-  return { inputLoc, locViolations, arbitraryViolations, varViolations };
+  return { inputLoc, siteInputLoc, locViolations, arbitraryViolations, varViolations };
 }
 
 function collectSourceFiles(dir, out) {
@@ -482,28 +513,83 @@ function scanHtmlAndJsInlineStyles(indexPath, srcDir) {
   return violations;
 }
 
-/**
- * Verifies internal/webui/assets/styles.css has zero drift vs freshly compiled design/tailwind.input.css.
- */
-function checkCompiledDrift() {
+function scanSiteStrictInlineStyles() {
   const violations = [];
-  if (!fs.existsSync(COMPILED_CSS_PATH)) {
+  for (const absPath of SITE_HTML_PATHS) {
+    if (!fs.existsSync(absPath)) continue;
+    const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+    const lines = fs.readFileSync(absPath, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      if (/<style\b/i.test(line)) {
+        violations.push({
+          file: rel,
+          line: lineNo,
+          rule: 'site-inline-style-tag',
+          message: 'Inline <style> block is forbidden in site/ — use pure Tailwind CSS v4 utilities',
+        });
+      }
+      const attrRe = /(?<![\w-])style\s*=\s*"([^"]*)"/g;
+      let m;
+      while ((m = attrRe.exec(line)) !== null) {
+        violations.push({
+          file: rel,
+          line: lineNo,
+          rule: 'site-inline-style-attr',
+          message: `Inline style="${m[1].slice(0, 80)}" is forbidden in site/ — use Tailwind utilities`,
+        });
+      }
+    }
+  }
+  for (const absPath of SITE_JS_PATHS) {
+    if (!fs.existsSync(absPath)) continue;
+    const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
+    const lines = fs.readFileSync(absPath, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
+      const jsStyleRe = /\.style\.([a-zA-Z]+)\s*=\s*(['"])([^'"]*)\2/g;
+      let jm;
+      while ((jm = jsStyleRe.exec(line)) !== null) {
+        violations.push({
+          file: rel,
+          line: lineNo,
+          rule: 'site-js-inline-style',
+          message: `Direct .style.${jm[1]} = "${jm[3]}" is forbidden in site/ JS — toggle Tailwind utility classes instead`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * Verifies a compiled Tailwind CSS v4 stylesheet has zero drift vs its authored input.
+ */
+function checkCompiledPairDrift(inputPath, compiledPath, label) {
+  const violations = [];
+  const relCompiled = path.relative(repoRoot, compiledPath).split(path.sep).join('/');
+  const relInput = path.relative(repoRoot, inputPath).split(path.sep).join('/');
+  if (!fs.existsSync(compiledPath)) {
     violations.push({
-      file: 'internal/webui/assets/styles.css',
+      file: relCompiled,
       line: 1,
       rule: 'missing-compiled-css',
-      message: 'Missing compiled internal/webui/assets/styles.css',
+      message: `Missing compiled ${relCompiled}`,
     });
     return { violations, driftChecked: false };
   }
 
-  const diskCss = fs.readFileSync(COMPILED_CSS_PATH, 'utf8');
+  const diskCss = fs.readFileSync(compiledPath, 'utf8');
   if (!diskCss.includes('tailwindcss v4')) {
     violations.push({
-      file: 'internal/webui/assets/styles.css',
+      file: relCompiled,
       line: 1,
       rule: 'missing-tailwind-banner',
-      message: 'internal/webui/assets/styles.css does not appear to be compiled by Tailwind CSS v4',
+      message: `${relCompiled} does not appear to be compiled by Tailwind CSS v4`,
     });
   }
 
@@ -511,29 +597,29 @@ function checkCompiledDrift() {
     return { violations, driftChecked: false };
   }
 
-  const tmpOut = path.join(os.tmpdir(), `birthseed-tw-drift-${process.pid}-${Date.now()}.css`);
+  const tmpOut = path.join(os.tmpdir(), `birthseed-tw-drift-${label}-${process.pid}-${Date.now()}.css`);
   try {
     execFileSync(
       TAILWIND_BIN,
-      ['-i', INPUT_CSS_PATH, '-o', tmpOut],
+      ['-i', inputPath, '-o', tmpOut],
       { cwd: repoRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     const freshCss = fs.readFileSync(tmpOut, 'utf8');
     if (freshCss !== diskCss) {
       violations.push({
-        file: 'internal/webui/assets/styles.css',
+        file: relCompiled,
         line: 1,
         rule: 'compiled-css-drift',
-        message: 'internal/webui/assets/styles.css is out of sync with design/tailwind.input.css — run ./design/node_modules/.bin/tailwindcss -i design/tailwind.input.css -o internal/webui/assets/styles.css',
+        message: `${relCompiled} is out of sync with ${relInput} — run ./design/node_modules/.bin/tailwindcss -i ${relInput} -o ${relCompiled}`,
       });
     }
     return { violations, driftChecked: true };
   } catch (err) {
     violations.push({
-      file: 'design/tailwind.input.css',
+      file: relInput,
       line: 1,
       rule: 'tailwind-compile-error',
-      message: `Tailwind CSS v4 compilation failed: ${err.stderr || err.message}`,
+      message: `Tailwind CSS v4 compilation failed for ${relInput}: ${err.stderr || err.message}`,
     });
     return { violations, driftChecked: true };
   } finally {
@@ -545,13 +631,24 @@ function checkCompiledDrift() {
   }
 }
 
+function checkCompiledDrift() {
+  const webui = checkCompiledPairDrift(INPUT_CSS_PATH, COMPILED_CSS_PATH, 'webui');
+  const site = checkCompiledPairDrift(SITE_INPUT_CSS_PATH, SITE_COMPILED_CSS_PATH, 'site');
+  return {
+    violations: [...webui.violations, ...site.violations],
+    driftChecked: webui.driftChecked && site.driftChecked,
+  };
+}
+
 function main() {
   const inputViolations = scanAuthoredCss(INPUT_CSS_PATH, true);
+  const siteInputViolations = scanAuthoredCss(SITE_INPUT_CSS_PATH, true);
   const themeCssViolations = scanAuthoredCss(THEME_CSS_PATH, true);
   const { violations: parityViolations, tokenCount } = checkThemeParity(TOKENS_PATH, THEME_CSS_PATH);
-  const inlineViolations = scanHtmlAndJsInlineStyles(INDEX_HTML_PATH, SRC_DIR);
+  const inlineViolations = [...scanHtmlAndJsInlineStyles(INDEX_HTML_PATH, SRC_DIR), ...scanSiteStrictInlineStyles()];
   const {
     inputLoc,
+    siteInputLoc,
     locViolations,
     arbitraryViolations,
     varViolations,
@@ -560,6 +657,7 @@ function main() {
 
   const all = [
     ...inputViolations,
+    ...siteInputViolations,
     ...themeCssViolations,
     ...parityViolations,
     ...inlineViolations,
@@ -571,11 +669,13 @@ function main() {
 
   console.log('=== Birthseed Zero-Magic-Values CSS & Tailwind v4 Drift Gate ===');
   console.log(`   - @theme tokens registered (design/tailwind.theme.css): ${tokenCount}`);
-  console.log(`   - Authored CSS LOC (ceiling <= ${AUTHORED_CSS_LOC_CEILING}):                    ${inputLoc}`);
+  console.log(`   - Authored CSS LOC WebUI (ceiling <= ${AUTHORED_CSS_LOC_CEILING}):              ${inputLoc}`);
+  console.log(`   - Authored CSS LOC Site  (ceiling <= ${SITE_CSS_LOC_CEILING}):              ${siteInputLoc}`);
   console.log(`   - Authored CSS magic values (tailwind.input.css):       ${inputViolations.length}`);
+  console.log(`   - Authored CSS magic values (site.tailwind.input.css):  ${siteInputViolations.length}`);
   console.log(`   - Theme CSS rule violations (tailwind.theme.css):       ${themeCssViolations.length}`);
   console.log(`   - Theme parity drift vs tokens.json (8 themes):         ${parityViolations.length}`);
-  console.log(`   - HTML/TS magic inline styles:                          ${inlineViolations.length}`);
+  console.log(`   - HTML/TS/Site magic & inline styles:                   ${inlineViolations.length}`);
   console.log(`   - Tailwind arbitrary bracket utilities (ADR-0007):      ${arbitraryViolations.length}`);
   console.log(`   - Tailwind unregistered (--token) shorthands:           ${varViolations.length}`);
   console.log(`   - Compiled styles.css drift (${driftChecked ? 'verified via CLI' : 'CLI unavailable'}):       ${driftViolations.length}`);
