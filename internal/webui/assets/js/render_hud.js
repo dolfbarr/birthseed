@@ -2,6 +2,7 @@ import { $, mergeHistoryPts, state } from './state.js';
 import { convertReserveDeltaToDisplay, esc, formatAge, formatMoney, formatMoneyDiff, formatMonths, formatNominalMoney, formatReserveDeltaMinor } from './format.js';
 import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, localizeTimelineLabel, t } from './i18n_ui.js';
 import { infoPopover, resolveText } from './ui_kit.js';
+import { TW, barFillClass, btnClass, cx, pillClass } from './tw_classes.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 // internal/webui/src/render_hud.ts
 function labelKeyOf(val) {
@@ -27,7 +28,7 @@ export function renderHUDAndDossier(ov, pf) {
 	const cleanDate = String(ov.date || '--').replace(/\s*\([^)]*\)/g, '').trim();
 	const hudId = $('hud-identity');
 	if (hudId) {
-		hudId.innerHTML = `<strong class="hud-name">${esc(nameStr)}</strong><span class="hud-sep">·</span><span class="hud-sub num">${esc(ageStr)}</span><span class="hud-sep">·</span><span class="hud-sub">${esc(loc || '--')}</span>`;
+		hudId.innerHTML = `<strong class="${TW.hudName}">${esc(nameStr)}</strong><span class="${TW.hudSep}">·</span><span class="${cx(TW.hudSub, TW.num, 'shrink-0')}">${esc(ageStr)}</span><span class="${TW.hudSep}">·</span><span class="${TW.hudSub}">${esc(loc || '--')}</span>`;
 		hudId.title = `${nameStr} · ${ageStr} · ${loc} · ${cleanDate}${ov.seasonal_weather_label ? ' · ' + ov.seasonal_weather_label : ''}`;
 	}
 	const dateChip = $('hud-date-chip');
@@ -56,15 +57,24 @@ export function renderHUDAndDossier(ov, pf) {
 	if (chipsEl) {
 		const chips = [];
 		const giftLabels = Array.isArray(ov.discovered_gift_labels) && ov.discovered_gift_labels.length ? ov.discovered_gift_labels : Array.isArray(ov.discovered_gifts) ? ov.discovered_gifts.map(humanizeEnum) : [];
-		if (giftLabels.length) chips.push(`<span class="pill pill-accent pill-wrap">${icon('spark', 'ico-xs')} ${esc(t('dossier.gifts'))}: ${esc(giftLabels.join(', '))}</span>`);
+		if (giftLabels.length) chips.push(`<span class="${pillClass({
+			tone: 'accent',
+			wrap: true
+		})}">${icon('spark', TW.icoXs)} ${esc(t('dossier.gifts'))}: ${esc(giftLabels.join(', '))}</span>`);
 		const dreamLbl = ov.childhood_dream_label || (ov.childhood_dream_track ? humanizeEnum(ov.childhood_dream_track) : '');
-		if (dreamLbl) chips.push(`<span class="pill pill-wrap ${ov.childhood_dream_fulfilled ? 'pos' : ''}">${icon(ov.childhood_dream_fulfilled ? 'star-filled' : 'target', 'ico-xs')} ${esc(t('dossier.dream'))}: ${esc(dreamLbl)}</span>`);
-		if (ov.birth_registered === false) chips.push(`<span class="pill warn">${icon('alert', 'ico-xs')} ${esc(t('dossier.unregistered'))}</span>`);
+		if (dreamLbl) chips.push(`<span class="${pillClass({
+			tone: ov.childhood_dream_fulfilled ? 'pos' : '',
+			wrap: true
+		})}">${icon(ov.childhood_dream_fulfilled ? 'star-filled' : 'target', TW.icoXs)} ${esc(t('dossier.dream'))}: ${esc(dreamLbl)}</span>`);
+		if (ov.birth_registered === false) chips.push(`<span class="${pillClass({ tone: 'warn' })}">${icon('alert', TW.icoXs)} ${esc(t('dossier.unregistered'))}</span>`);
 		if (ov.stateless_cohort_id) {
 			const stLbl = ov.stateless_cohort_label || humanizeEnum(ov.stateless_cohort_id);
-			chips.push(`<span class="pill warn pill-wrap">${icon('alert', 'ico-xs')} ${esc(t('dossier.stateless'))} · ${esc(stLbl)}</span>`);
+			chips.push(`<span class="${pillClass({
+				tone: 'warn',
+				wrap: true
+			})}">${icon('alert', TW.icoXs)} ${esc(t('dossier.stateless'))} · ${esc(stLbl)}</span>`);
 		}
-		if (ov.active_war_kind) chips.push(`<span class="pill pill-crit">${icon('alert', 'ico-xs')} ${esc(t('dossier.conflict'))}</span>`);
+		if (ov.active_war_kind) chips.push(`<span class="${pillClass({ tone: 'crit' })}">${icon('alert', TW.icoXs)} ${esc(t('dossier.conflict'))}</span>`);
 		if (chips.length) {
 			chipsEl.classList.remove('hidden');
 			chipsEl.innerHTML = chips.join('');
@@ -79,11 +89,14 @@ export function renderHUDAndDossier(ov, pf) {
 		if (moodChips.length) {
 			moodRow.classList.remove('hidden');
 			moodRow.innerHTML = moodChips.map((c) => {
-				const cls = Number(c.valence || 0) >= 0 ? 'pos' : 'warn';
+				const tone = Number(c.valence || 0) >= 0 ? 'pos' : 'warn';
 				const dur = c.months_left > 0 ? ` · ${formatMonths(c.months_left, state.lang)}` : '';
 				const lbl = resolveText(c.label, humanizeEnum(c.kind));
 				const tip = resolveText(c.description || c.tooltip, `${lbl}${dur}`);
-				return `<span class="pill pill-wrap ${cls}" title="${esc(tip)}">${esc(lbl)}${esc(dur)}</span>`;
+				return `<span class="${pillClass({
+					tone,
+					wrap: true
+				})}" title="${esc(tip)}">${esc(lbl)}${esc(dur)}</span>`;
 			}).join('');
 		} else {
 			moodRow.classList.add('hidden');
@@ -127,7 +140,7 @@ export function renderHUDAndDossier(ov, pf) {
 	const cfNet = $('cf-net');
 	if (cfNet) {
 		cfNet.textContent = netDiff.text;
-		cfNet.className = `num bold cf-net-val ${netDiff.minor >= 0n ? 'pos' : 'neg'}`;
+		cfNet.className = cx(TW.num, TW.bold, TW.cfNetVal, netDiff.minor >= 0n ? TW.pos : TW.neg);
 	}
 	const cfEq = $('cf-equity');
 	if (cfEq) cfEq.textContent = formatMoney(pf.total_equity_value);
@@ -139,9 +152,12 @@ export function renderHUDAndDossier(ov, pf) {
 		const rawTl = curTl && curTl.name || (state.timelineId === 'main' ? ru ? 'Основная' : 'Main' : state.timelineId);
 		const scId = curTl && curTl.scenario_id || ov.scenario_id || '';
 		const tlLabel = localizeTimelineLabel(rawTl, state.lang, scId);
-		badgeEl.innerHTML = `<span class="pill-trunc-text">${esc(tlLabel)}</span>`;
+		badgeEl.innerHTML = `<span class="${TW.pillTruncText}">${esc(tlLabel)}</span>`;
 		badgeEl.title = tlLabel;
-		badgeEl.classList.add('pill-trunc');
+		badgeEl.className = pillClass({
+			tone: 'subtle',
+			trunc: true
+		});
 	}
 	if (Array.isArray(pf.wealth_trajectory) && pf.wealth_trajectory.length) mergeHistoryPts(pf.wealth_trajectory.slice(-240).map((pt) => ({
 		tick: pt.tick,
@@ -161,7 +177,7 @@ export function renderTrajectorySVG() {
 	const deltaBadge = $('cf-delta-badge');
 	if (allPts.length < 2) {
 		if (deltaBadge) deltaBadge.classList.add('hidden');
-		wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'График появится после 2 мес.' : 'Trend appears after 2m.')}</div>`;
+		wrap.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'График появится после 2 мес.' : 'Trend appears after 2m.')}</div>`;
 		return;
 	}
 	const latestPt = allPts[allPts.length - 1];
@@ -183,7 +199,10 @@ export function renderTrajectorySVG() {
 	if (deltaBadge) {
 		if (!isChildFlatWealth) {
 			deltaBadge.classList.remove('hidden');
-			deltaBadge.className = `pill num ${dNw >= 0 ? 'pos' : 'neg'}`;
+			deltaBadge.className = pillClass({
+				tone: dNw >= 0 ? 'pos' : 'neg',
+				extra: TW.num
+			});
 			deltaBadge.textContent = `${periodLabel}: ${nwDeltaTxt}`;
 			deltaBadge.title = deltaTip;
 		} else deltaBadge.classList.add('hidden');
@@ -201,14 +220,14 @@ export function renderMiniMarkets(markets) {
 	if (!el) return;
 	const top = (markets || []).slice(0, 5);
 	if (!top.length) {
-		el.innerHTML = '<div class="muted small-note">—</div>';
+		el.innerHTML = `<div class="${cx(TW.muted, TW.smallNote)}">—</div>`;
 		return;
 	}
 	el.innerHTML = top.map((m) => {
 		const ch = Number(m.change_1m_pct || 0);
-		const cls = ch >= 0 ? 'pos' : 'neg';
+		const cls = ch >= 0 ? TW.pos : TW.neg;
 		const sign = ch >= 0 ? '+' : '';
-		return `<div class="kv-row"><span>${esc(m.ticker || humanizeEnum(m.sector_id))}</span><span class="num">${esc(formatMoney(m.price))} <span class="${cls}">${sign}${ch.toFixed(1)}%</span></span></div>`;
+		return `<div class="${TW.kvRow}"><span>${esc(m.ticker || humanizeEnum(m.sector_id))}</span><span class="${TW.num}">${esc(formatMoney(m.price))} <span class="${cls}">${sign}${ch.toFixed(1)}%</span></span></div>`;
 	}).join('');
 }
 export function renderRegimeBanner(bundle, onNavigate) {
@@ -230,14 +249,15 @@ export function renderRegimeBanner(bundle, onNavigate) {
 	const eta = regimeProc && regimeProc.eta_date ? ` · ${regimeProc.eta_date}` : '';
 	const sub = resolveText(regimeProc && regimeProc.subtitle, '') || (isPrison ? ru ? 'Карьера, переезды и часть сделок ограничены до освобождения.' : 'Career, travel, and selected financial actions are restricted until release.' : ru ? 'Военная служба ограничивает гражданскую карьеру и поездки до демобилизации.' : 'Mandatory service restricts civilian career and travel until discharge.');
 	const targetRoute = regimeProc && regimeProc.route_tab || (isPrison ? 'people:crime' : 'life:career');
+	const regimeTone = isPrison ? 'crit' : 'warn';
 	el.classList.remove('hidden');
 	el.classList.toggle('is-prison', isPrison);
 	el.innerHTML = `
-    <div class="regime-banner-left">
-      <span class="pill ${isPrison ? 'pill-crit' : 'warn'}">${icon(isPrison ? 'gavel' : 'alert', 'ico-xs')} ${esc(title)}${rem ? ` · ${esc(rem)}` : ''}${esc(eta)}</span>
-      <span class="small-note muted">${esc(sub)}</span>
+    <div class="${TW.regimeBannerLeft}">
+      <span class="${pillClass({ tone: regimeTone })}">${icon(isPrison ? 'gavel' : 'alert', TW.icoXs)} ${esc(title)}${rem ? ` · ${esc(rem)}` : ''}${esc(eta)}</span>
+      <span class="${cx(TW.smallNote, TW.muted)}">${esc(sub)}</span>
     </div>
-    <button class="cmd-btn" data-regime-jump="${esc(targetRoute)}" type="button">${esc(ru ? 'Подробнее' : 'Inspect')}</button>`;
+    <button class="${btnClass()}" data-regime-jump="${esc(targetRoute)}" type="button">${esc(ru ? 'Подробнее' : 'Inspect')}</button>`;
 	const jumpBtn = el.querySelector('[data-regime-jump]');
 	if (jumpBtn && onNavigate) jumpBtn.addEventListener('click', () => onNavigate(jumpBtn.dataset.regimeJump || ''));
 }
@@ -293,12 +313,12 @@ export function renderVitals(vs, onApply, onOpenInspector) {
 	let html = '';
 	if (vs && Number(vs.bio_age || 0) > 0) {
 		const off = Number(vs.bio_age_delta ?? vs.bio_age_offset ?? 0);
-		const offCls = off <= 0 ? 'pos' : off >= 5 ? 'neg' : 'warn';
+		const offTone = off <= 0 ? 'pos' : off >= 5 ? 'neg' : 'warn';
 		const offUnit = ru ? ' лет' : 'y';
 		html += `
-      <div class="vital-meta-strip">
-        <span class="pill ${offCls}">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${Number(vs.bio_age).toFixed(1)} · ${off >= 0 ? '+' : ''}${off.toFixed(1)}${offUnit}</span>
-        ${vs.chronic_burnout ? `<span class="pill pill-crit">${esc(ru ? 'Выгорание' : 'Burnout')}</span>` : ''}
+      <div class="${TW.vitalMetaStrip}">
+        <span class="${pillClass({ tone: offTone })}">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${Number(vs.bio_age).toFixed(1)} · ${off >= 0 ? '+' : ''}${off.toFixed(1)}${offUnit}</span>
+        ${vs.chronic_burnout ? `<span class="${pillClass({ tone: 'crit' })}">${esc(ru ? 'Выгорание' : 'Burnout')}</span>` : ''}
       </div>`;
 	}
 	const eqTarget = Math.max(0, Math.min(100, Math.round(Number(vs && vs.stress_equilibrium || 0))));
@@ -317,14 +337,14 @@ export function renderVitals(vs, onApply, onOpenInspector) {
 		if (isStress) {
 			const driftStr = Math.abs(stressDrift) >= .1 ? `${stressDrift > 0 ? '+' : ''}${stressDrift.toFixed(1)}/${ru ? 'м' : 'mo'}` : '';
 			const compactEq = ru ? `Цель ${eqTarget} · Минимум ${restFloor}` : `Target ${eqTarget} · Minimum ${restFloor}`;
-			subline = `<div class="driver-line"><span class="driver-line-txt">${esc(compactEq)}</span>${driftStr ? `<span class="num ${stressDrift > .2 ? 'warn' : stressDrift < -.2 ? 'pos' : 'muted'}">${esc(driftStr)}</span>` : ''}</div>`;
+			subline = `<div class="${TW.driverLine}"><span class="${TW.driverLineTxt}">${esc(compactEq)}</span>${driftStr ? `<span class="${cx(TW.num, stressDrift > .2 ? TW.warn : stressDrift < -.2 ? TW.pos : TW.muted)}">${esc(driftStr)}</span>` : ''}</div>`;
 		} else if (topDriver) {
 			const sign = Number(topDriver.delta || 0) > 0 ? '+' : '';
-			const cls = topDriver.direction === 'positive' ? 'pos' : topDriver.direction === 'negative' ? 'neg' : 'muted';
+			const cls = topDriver.direction === 'positive' ? TW.pos : topDriver.direction === 'negative' ? TW.neg : TW.muted;
 			const lbl = cleanLabel(topDriver.label, labelKeyOf(topDriver.label) || topDriver.category);
-			subline = `<div class="driver-line"><span class="driver-line-txt">${esc(lbl)}</span><span class="num ${cls}">${sign}${Number(topDriver.delta || 0).toFixed(1)}</span></div>`;
+			subline = `<div class="${TW.driverLine}"><span class="${TW.driverLineTxt}">${esc(lbl)}</span><span class="${cx(TW.num, cls)}">${sign}${Number(topDriver.delta || 0).toFixed(1)}</span></div>`;
 		}
-		const eqTick = isStress && eqTarget > 0 ? `<span class="vitals-eq-tick" style="left:${eqTarget}%" title="${esc(ru ? `Равновесный стресс: ${eqTarget}` : `Equilibrium Target: ${eqTarget}`)}"></span>` : '';
+		const eqTick = isStress && eqTarget > 0 ? `<span class="${TW.vitalsEqTick}" style="left:${eqTarget}%" title="${esc(ru ? `Равновесный стресс: ${eqTarget}` : `Equilibrium Target: ${eqTarget}`)}"></span>` : '';
 		const capDrivers = vs && Array.isArray(vs.bandwidth_cap_drivers) ? vs.bandwidth_cap_drivers : [];
 		const bwFormulaTip = isBw && capDrivers.length ? infoPopover({
 			label: ru ? 'Максимальная нагрузка' : 'Maximum Mental Load',
@@ -338,9 +358,9 @@ export function renderVitals(vs, onApply, onOpenInspector) {
 			improve: ru ? 'Откройте «Разбор (W) → Нагрузка» для детальной раскладки.' : 'Open Inspect (W) → Mental Load for full breakdown.'
 		}) : isBw ? infoTip('tip.bw') : '';
 		return `
-      <div class="vital-row vital-row-clickable" data-vitals-open="${esc(tabKey)}">
-        <div class="kv-row vital-head-row"><span class="vital-lbl"><span class="vital-lbl-txt">${esc(barLbl)}</span>${bwFormulaTip}</span><span class="num vital-val">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
-        <div class="bar-track bar-track-eq"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
+      <div class="${cx(TW.vitalRow, TW.vitalRowClickable)}" data-vitals-open="${esc(tabKey)}">
+        <div class="${cx('kv-row flex justify-between min-w-0', TW.vitalHeadRow)}"><span class="${TW.vitalLbl}"><span class="${TW.vitalLblTxt}">${esc(barLbl)}</span>${bwFormulaTip}</span><span class="${cx(TW.num, TW.vitalVal)}">${Math.round(valNum)}/${Math.round(maxVal)}</span></div>
+        <div class="${TW.barTrackEq}"><div class="${barFillClass(fillKind)}" style="width:${pct.toFixed(1)}%"></div>${eqTick}</div>
         ${subline}
       </div>`;
 	};
@@ -370,10 +390,13 @@ export function renderVitals(vs, onApply, onOpenInspector) {
 		urgent: true,
 		available: true
 	}];
-	if (urgentRems.length) html += `
-      <div class="vital-rems">
-        ${urgentRems.map((r, i) => `<button class="cmd-btn ${stressHigh || healthLow ? 'cmd-danger' : ''}" data-rem-idx="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`).join('')}
+	if (urgentRems.length) {
+		const remBtnCls = btnClass({ variant: stressHigh || healthLow ? 'danger' : 'secondary' });
+		html += `
+      <div class="${TW.vitalRems}">
+        ${urgentRems.map((r, i) => `<button class="${remBtnCls}" data-rem-idx="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`).join('')}
       </div>`;
+	}
 	el.innerHTML = html;
 	el.querySelectorAll('[data-vitals-open]').forEach((row) => {
 		const open = (e) => {
@@ -430,13 +453,13 @@ export function renderVitalsModal(vs, ov, onApply) {
 	const bwTotal = Math.max(1, Number((ov && ov.bandwidth_total) ?? 100));
 	const resScore = Math.round(Number(vs && vs.resilience_score || 0));
 	const renderDriverList = (list, emptyTxt) => {
-		if (!Array.isArray(list) || !list.length) return `<div class="muted small-note">${esc(emptyTxt)}</div>`;
+		if (!Array.isArray(list) || !list.length) return `<div class="${cx(TW.muted, TW.smallNote)}">${esc(emptyTxt)}</div>`;
 		return list.map((d) => {
 			const val = Number(d.delta ?? d.value ?? 0);
 			const lbl = cleanLabel(d.label || d.name || d.title, labelKeyOf(d.label) || d.category || d.id);
-			const cls = d.direction === 'positive' ? 'pos' : d.direction === 'negative' ? 'neg' : val > 0 ? 'warn' : val < 0 ? 'pos' : 'muted';
+			const cls = d.direction === 'positive' ? TW.pos : d.direction === 'negative' ? TW.neg : val > 0 ? TW.warn : val < 0 ? TW.pos : TW.muted;
 			const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${val.toFixed(1)}`;
-			return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${esc(valTxt)}</span></div>`;
+			return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span></div>`;
 		}).join('');
 	};
 	if (tab === 'overview') {
@@ -445,19 +468,19 @@ export function renderVitalsModal(vs, ov, onApply) {
 		const eq = Math.round(Number(vs && vs.stress_equilibrium || 0));
 		const effPct = Math.round(Number((vs && vs.efficiency_mult) ?? 1) * 100);
 		body.innerHTML = `
-      <div class="kpi-strip kpi-strip-4">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${Math.round(healthBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.stress'))}</div><div class="kpi-val">${Math.round(stressBar.value || 0)}/100</div><div class="kpi-sub">${esc(ru ? 'Цель стресса' : 'Stress Target')} ${eq}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div><div class="kpi-sub">${esc(ru ? 'Эффективность' : 'Efficiency')} ${effPct}%</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Устойчивость' : 'Resilience')}</div><div class="kpi-val accent">${resScore}/100</div><div class="kpi-sub">${vs && vs.chronic_burnout ? esc(ru ? 'Хрон. выгорание' : 'Chronic Burnout') : esc(ru ? 'Стабильно' : 'Steady')}</div></div>
+      <div class="${TW.kpiStrip4}">
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.health'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Math.round(healthBar.value || 0)}/100</div><div class="${TW.kpiSub}">${esc(ru ? 'Биовозраст' : 'Bio-Age')} ${bioAge.toFixed(1)} (${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)})</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.stress'))}</div><div class="${TW.kpiVal}">${Math.round(stressBar.value || 0)}/100</div><div class="${TW.kpiSub}">${esc(ru ? 'Цель стресса' : 'Stress Target')} ${eq}</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.bandwidth'))}</div><div class="${cx(TW.kpiVal, TW.accent)}">${bwUsed}/${bwTotal}</div><div class="${TW.kpiSub}">${esc(ru ? 'Эффективность' : 'Efficiency')} ${effPct}%</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Устойчивость' : 'Resilience')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${resScore}/100</div><div class="${TW.kpiSub}">${vs && vs.chronic_burnout ? esc(ru ? 'Хрон. выгорание' : 'Chronic Burnout') : esc(ru ? 'Стабильно' : 'Steady')}</div></div>
       </div>
-      <div class="card-grid-2">
-        <div class="sub-card">
-          <div class="section-title">${esc(ru ? 'Ключевые факторы здоровья' : 'Top Health Drivers')}</div>
+      <div class="${TW.cardGrid2}">
+        <div class="${TW.subCard}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Ключевые факторы здоровья' : 'Top Health Drivers')}</div>
           ${renderDriverList(healthBar.contributors, ru ? 'Факторы здоровья сбалансированы.' : 'Health factors are balanced.')}
         </div>
-        <div class="sub-card">
-          <div class="section-title">${esc(ru ? 'Ключевые факторы стресса' : 'Top Stress Drivers')}</div>
+        <div class="${TW.subCard}">
+          <div class="${TW.sectionTitle}">${esc(ru ? 'Ключевые факторы стресса' : 'Top Stress Drivers')}</div>
           ${renderDriverList(stressBar.contributors, ru ? 'Стрессовые факторы минимальны.' : 'Stress drivers are minimal.')}
         </div>
       </div>`;
@@ -467,17 +490,17 @@ export function renderVitalsModal(vs, ov, onApply) {
 		const bioAge = Number(vs && vs.bio_age || ov && ov.age_years || 0);
 		const bioDelta = Number(vs && (vs.bio_age_delta ?? vs.bio_age_offset) || 0);
 		body.innerHTML = `
-      <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.health'))}</div><div class="kpi-val pos">${Math.round(healthBar.value || 0)}/100</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Биовозраст' : 'Biological Age')}</div><div class="kpi-val ${bioDelta <= 0 ? 'pos' : 'warn'}">${bioAge.toFixed(1)}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Смещение' : 'Bio-Age Delta')}</div><div class="kpi-val ${bioDelta <= 0 ? 'pos' : 'neg'}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${esc(ru ? 'лет' : 'yr')}</div></div>
+      <div class="${TW.kpiStrip}">
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.health'))}</div><div class="${cx(TW.kpiVal, TW.pos)}">${Math.round(healthBar.value || 0)}/100</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Биовозраст' : 'Biological Age')}</div><div class="${cx(TW.kpiVal, bioDelta <= 0 ? TW.pos : TW.warn)}">${bioAge.toFixed(1)}</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Смещение' : 'Bio-Age Delta')}</div><div class="${cx(TW.kpiVal, bioDelta <= 0 ? TW.pos : TW.neg)}">${bioDelta >= 0 ? '+' : ''}${bioDelta.toFixed(1)} ${esc(ru ? 'лет' : 'yr')}</div></div>
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Месячные факторы здоровья' : 'Monthly Health Contributors')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Месячные факторы здоровья' : 'Monthly Health Contributors')}</div>
         ${renderDriverList(healthBar.contributors, ru ? 'Нет активных сдвигов здоровья.' : 'No active monthly health shifts.')}
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Модификаторы здоровья и состояния' : 'Health Modifiers & Conditions')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Модификаторы здоровья и состояния' : 'Health Modifiers & Conditions')}</div>
         ${renderDriverList(vs && vs.health_modifiers, ru ? 'Активных хронических модификаторов нет.' : 'No active chronic health modifiers.')}
       </div>`;
 		return;
@@ -493,20 +516,20 @@ export function renderVitalsModal(vs, ov, onApply) {
 		const settlingLbl = stressVal > eq + 2 ? ru ? 'Снижается к равновесию' : 'Settling Toward Equilibrium' : stressVal < eq - 2 ? ru ? 'Тянется к равновесию' : 'Rising Toward Equilibrium' : ru ? 'В равновесии' : 'At Equilibrium';
 		const barFillCls = stressVal >= 80 ? 'critical' : stressVal >= 60 ? 'caution' : 'secondary';
 		body.innerHTML = `
-      <div class="card vitals-stress-hero">
-        <div class="section-header-row">
-          <div class="footer-btn-group">
-            <strong class="card-title">${esc(ru ? 'Текущий уровень стресса' : 'Effective Stress Level')}</strong>
-            <span class="pill ${stressVal >= 60 ? 'warn' : 'pos'}">${esc(settlingLbl)}</span>
+      <div class="${cx(TW.card, TW.vitalsStressHero)}">
+        <div class="${TW.sectionHeaderRow}">
+          <div class="${TW.footerBtnGroup}">
+            <strong class="${TW.cardTitle}">${esc(ru ? 'Текущий уровень стресса' : 'Effective Stress Level')}</strong>
+            <span class="${pillClass({ tone: stressVal >= 60 ? 'warn' : 'pos' })}">${esc(settlingLbl)}</span>
           </div>
-          <span class="num bold">${stressVal} <span class="muted">/ 100</span></span>
+          <span class="${cx(TW.num, TW.bold)}">${stressVal} <span class="${TW.muted}">/ 100</span></span>
         </div>
-        <div class="vitals-eq-bar-wrap">
-          <div class="bar-track bar-track-eq vitals-stress-track">
-            <div class="bar-fill ${barFillCls}" style="width:${stressVal}%"></div>
-            <span class="vitals-eq-tick" style="left:${eq}%" title="${esc(ru ? `Равновесная цель: ${eq}` : `Equilibrium Target: ${eq}`)}"></span>
+        <div class="${TW.vitalsEqBarWrap}">
+          <div class="${cx('bar-track bar-track-eq relative bg-surface-3 rounded-full overflow-visible', TW.vitalsStressTrack)}">
+            <div class="${barFillClass(barFillCls)}" style="width:${stressVal}%"></div>
+            <span class="${TW.vitalsEqTick}" style="left:${eq}%" title="${esc(ru ? `Равновесная цель: ${eq}` : `Equilibrium Target: ${eq}`)}"></span>
           </div>
-          <div class="kv-row muted small-note num">
+          <div class="${cx(TW.kvRow, TW.muted, TW.smallNote, TW.num)}">
             <span>0 (${esc(ru ? 'Покой' : 'Calm')})</span>
             <span>${esc(ru ? 'Равновесие' : 'Target Equilibrium')}: ${eq}</span>
             <span>100 (${esc(ru ? 'Выгорание' : 'Burnout')})</span>
@@ -514,38 +537,38 @@ export function renderVitalsModal(vs, ov, onApply) {
         </div>
       </div>
 
-      <div class="vitals-eq-box">
-        <div class="section-header-row">
-          <span class="section-title">${esc(ru ? '3-уровневая модель расчёта стресса' : '3-Layer Stress Reconciliation Model')}</span>
-          <span class="muted small-note num">${esc(ru ? 'ед. стресса · /мес.' : 'stress pts · /mo')}</span>
+      <div class="${TW.vitalsEqBox}">
+        <div class="${TW.sectionHeaderRow}">
+          <span class="${TW.sectionTitle}">${esc(ru ? '3-уровневая модель расчёта стресса' : '3-Layer Stress Reconciliation Model')}</span>
+          <span class="${cx(TW.muted, TW.smallNote, TW.num)}">${esc(ru ? 'ед. стресса · /мес.' : 'stress pts · /mo')}</span>
         </div>
-        <div class="vitals-eq-layer vitals-eq-layer-highlight">
-          <div class="kv-row">
+        <div class="${TW.vitalsEqLayerHighlight}">
+          <div class="${TW.kvRow}">
             <strong>(A) ${esc(ru ? 'Текущий эффективный стресс' : 'Current Effective Stress')}</strong>
-            <span class="num bold">${stressVal}/100</span>
+            <span class="${cx(TW.num, TW.bold)}">${stressVal}/100</span>
           </div>
         </div>
-        <div class="vitals-eq-layer">
-          <div class="kv-row">
+        <div class="${TW.vitalsEqLayer}">
+          <div class="${TW.kvRow}">
             <strong>(B) ${esc(ru ? 'Равновесная цель отдыха' : 'Resting Equilibrium Target')}</strong>
-            <span class="num bold accent">${eq}</span>
+            <span class="${cx(TW.num, TW.bold, TW.accent)}">${eq}</span>
           </div>
-          <div class="kv-row small-note muted"><span>${esc(ru ? 'Фон работа / жизнь' : 'Work-Life Ambient')}</span><span class="num">${amb}</span></div>
-          <div class="kv-row small-note muted"><span>${esc(ru ? 'Базовый пол отдыха' : 'Recovery Floor')}</span><span class="num">${floor}</span></div>
-          <div class="kv-row small-note muted"><span>${esc(ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity')}</span><span class="num pos">${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${esc(ru ? 'м' : 'mo')}</span></div>
-          <div class="kv-row small-note muted"><span>${esc(ru ? 'Режим восстановления' : 'Recovery Mode')}</span><span class="pill ${vs && vs.is_recovery_mode ? 'pos' : ''}">${esc(vs && vs.is_recovery_mode ? ru ? 'Активен' : 'Active' : ru ? 'Обычный' : 'Standard')}</span></div>
+          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Фон работа / жизнь' : 'Work-Life Ambient')}</span><span class="${TW.num}">${amb}</span></div>
+          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Базовый пол отдыха' : 'Recovery Floor')}</span><span class="${TW.num}">${floor}</span></div>
+          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Восстановление в месяц' : 'Monthly Relief Capacity')}</span><span class="${cx(TW.num, TW.pos)}">${relief >= 0 ? '-' : ''}${Math.abs(relief).toFixed(1)}/${esc(ru ? 'м' : 'mo')}</span></div>
+          <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}"><span>${esc(ru ? 'Режим восстановления' : 'Recovery Mode')}</span><span class="${pillClass({ tone: vs && vs.is_recovery_mode ? 'pos' : '' })}">${esc(vs && vs.is_recovery_mode ? ru ? 'Активен' : 'Active' : ru ? 'Обычный' : 'Standard')}</span></div>
         </div>
-        <div class="vitals-eq-layer">
-          <div class="kv-row">
+        <div class="${TW.vitalsEqLayer}">
+          <div class="${TW.kvRow}">
             <strong>(C) ${esc(ru ? 'Прогноз месячного сдвига' : 'Projected Monthly Drift')}</strong>
-            <span class="num bold ${netDrift > .2 ? 'warn' : netDrift < -.2 ? 'pos' : 'muted'}">${netDrift > 0 ? '+' : ''}${netDrift.toFixed(2)}/${esc(ru ? 'м' : 'mo')}</span>
+            <span class="${cx(TW.num, TW.bold, netDrift > .2 ? TW.warn : netDrift < -.2 ? TW.pos : TW.muted)}">${netDrift > 0 ? '+' : ''}${netDrift.toFixed(2)}/${esc(ru ? 'м' : 'mo')}</span>
           </div>
           ${renderDriverList(monthlyDrivers, ru ? 'Нет заметных источников стресса.' : 'No major stress drivers.')}
         </div>
       </div>
 
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Драйверы базового пола' : 'Baseline Floor Drivers')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Драйверы базового пола' : 'Baseline Floor Drivers')}</div>
         ${renderDriverList(vs && vs.floor_drivers || vs && vs.stress_modifiers, ru ? 'Базовый пол на минимуме.' : 'Baseline floor is at minimum.')}
       </div>`;
 		return;
@@ -560,34 +583,34 @@ export function renderVitalsModal(vs, ov, onApply) {
 			const dKey = labelKeyOf(d.label);
 			const isBase = dKey === 'bw_cap_base';
 			const lbl = cleanLabel(d.label, dKey || d.category);
-			const cls = isBase ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted';
-			return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span></div>`;
-		}).join('') + `<div class="kv-row divider-top"><strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong><span class="num bold accent">${bwTotal}</span></div>` : `<div class="muted small-note">${esc(ru ? 'База 100 ± бонус силы воли (1.5 за очко от 10) − штрафы здоровья.' : 'Base 100 ± Willpower bonus (1.5 per point from 10) − health penalties.')}</div>`;
+			const cls = isBase ? '' : v > 0 ? TW.pos : v < 0 ? TW.neg : TW.muted;
+			return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${isBase ? v : `${v > 0 ? '+' : ''}${v}`}</span></div>`;
+		}).join('') + `<div class="${cx(TW.kvRow, TW.dividerTop)}"><strong>${esc(ru ? 'Итого максимум (лимит 80–115)' : 'Total Maximum Capacity (80–115 range)')}</strong><span class="${cx(TW.num, TW.bold, TW.accent)}">${bwTotal}</span></div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'База 100 ± бонус силы воли (1.5 за очко от 10) − штрафы здоровья.' : 'Base 100 ± Willpower bonus (1.5 per point from 10) − health penalties.')}</div>`;
 		const bwContribs = bwBar && Array.isArray(bwBar.contributors) ? bwBar.contributors : [];
 		const bwRowsHTML = bwContribs.length ? bwContribs.map((d) => {
 			const val = Number(d.delta ?? d.value ?? 0);
 			const lbl = cleanLabel(d.label || d.name || d.title, labelKeyOf(d.label) || d.category || d.id);
 			const valTxt = resolveText(d.value_text, '') || `${val > 0 ? '+' : ''}${Math.round(val)}`;
-			const cls = val > 0 ? 'warn' : val < 0 ? 'pos' : 'muted';
-			return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num bold ${cls}">${esc(valTxt)}</span></div>`;
-		}).join('') + `<div class="kv-row divider-top"><strong>${esc(ru ? 'Итого текущая нагрузка' : 'Total Current Load')}</strong><span class="num bold accent">${bwUsed}/${bwTotal}</span></div>` : `<div class="muted small-note">${esc(ru ? 'Нет активных затрат нагрузки.' : 'No active monthly load commitments.')}</div>`;
+			const cls = val > 0 ? TW.warn : val < 0 ? TW.pos : TW.muted;
+			return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${cx(TW.num, TW.bold, cls)}">${esc(valTxt)}</span></div>`;
+		}).join('') + `<div class="${cx(TW.kvRow, TW.dividerTop)}"><strong>${esc(ru ? 'Итого текущая нагрузка' : 'Total Current Load')}</strong><span class="${cx(TW.num, TW.bold, TW.accent)}">${bwUsed}/${bwTotal}</span></div>` : `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет активных затрат нагрузки.' : 'No active monthly load commitments.')}</div>`;
 		const effDrivers = vs && Array.isArray(vs.efficiency_drivers) ? vs.efficiency_drivers : [];
 		body.innerHTML = `
-      <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.bandwidth'))}</div><div class="kpi-val accent">${bwUsed}/${bwTotal}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Эффективность' : 'Efficiency Multiplier')}</div><div class="kpi-val ${effPct >= 95 ? 'pos' : 'warn'}">${effPct}%</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Перегрузка' : 'Strain Level')}</div><div class="kpi-val ${strain > 0 ? 'neg' : 'pos'}">${strain.toFixed(1)}</div></div>
+      <div class="${TW.kpiStrip}">
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(t('top.bandwidth'))}</div><div class="${cx(TW.kpiVal, TW.accent)}">${bwUsed}/${bwTotal}</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Эффективность' : 'Efficiency Multiplier')}</div><div class="${cx(TW.kpiVal, effPct >= 95 ? TW.pos : TW.warn)}">${effPct}%</div></div>
+        <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Перегрузка' : 'Strain Level')}</div><div class="${cx(TW.kpiVal, strain > 0 ? TW.neg : TW.pos)}">${strain.toFixed(1)}</div></div>
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Как рассчитывается максимальная нагрузка' : 'How Maximum Mental Load Is Calculated')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Как рассчитывается максимальная нагрузка' : 'How Maximum Mental Load Is Calculated')}</div>
         ${capRowsHTML}
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Текущие затраты нагрузки' : 'Current Load Breakdown')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Текущие затраты нагрузки' : 'Current Load Breakdown')}</div>
         ${bwRowsHTML}
       </div>
-      <div class="sub-card">
-        <div class="section-title">${esc(ru ? 'Факторы эффективности' : 'Efficiency Factors')}</div>
+      <div class="${TW.subCard}">
+        <div class="${TW.sectionTitle}">${esc(ru ? 'Факторы эффективности' : 'Efficiency Factors')}</div>
         ${renderDriverList(effDrivers, ru ? 'Эффективность в пределах нормы.' : 'Efficiency is within healthy range.')}
       </div>`;
 		return;
@@ -610,28 +633,33 @@ export function renderVitalsModal(vs, ov, onApply) {
 		return '—';
 	};
 	body.innerHTML = `
-    <div class="kpi-strip">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Устойчивость' : 'Resilience Score')}</div><div class="kpi-val accent">${resScore}/100</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные травмы' : 'Active Traumas')}</div><div class="kpi-val ${traumas.length ? 'warn' : 'pos'}">${traumas.length}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Подъёмы' : 'Active Afterglows')}</div><div class="kpi-val pos">${afterglows.length}</div></div>
+    <div class="${TW.kpiStrip}">
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Устойчивость' : 'Resilience Score')}</div><div class="${cx(TW.kpiVal, TW.accent)}">${resScore}/100</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Активные травмы' : 'Active Traumas')}</div><div class="${cx(TW.kpiVal, traumas.length ? TW.warn : TW.pos)}">${traumas.length}</div></div>
+      <div class="${TW.kpiBox}"><div class="${TW.kpiLbl}">${esc(ru ? 'Подъёмы' : 'Active Afterglows')}</div><div class="${cx(TW.kpiVal, TW.pos)}">${afterglows.length}</div></div>
     </div>
-    ${coping.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Черты совладания' : 'Coping Traits')}</div><div class="chip-row">${coping.map((c) => {
+    ${coping.length ? `<div class="${TW.subCard}"><div class="${TW.sectionTitle}">${esc(ru ? 'Черты совладания' : 'Coping Traits')}</div><div class="${TW.chipRow}">${coping.map((c) => {
 		const lbl = typeof c === 'string' ? humanizeEnum(c) : cleanLabel(c && (c.label || c.name || c.title), labelKeyOf(c && c.label) || c && (c.id || c.category));
 		const valTxt = c && typeof c === 'object' ? resolveText(c.value_text, '') : '';
-		return `<span class="pill">${esc(lbl)}${valTxt ? ` · ${esc(valTxt)}` : ''}</span>`;
+		return `<span class="${pillClass()}">${esc(lbl)}${valTxt ? ` · ${esc(valTxt)}` : ''}</span>`;
 	}).join('')}</div></div>` : ''}
-    ${hab.length ? `<div class="sub-card"><div class="section-title">${esc(ru ? 'Привыкание к источникам отдыха' : 'Relief Habituation')}</div>${hab.map((h) => {
+    ${hab.length ? `<div class="${TW.subCard}"><div class="${TW.sectionTitle}">${esc(ru ? 'Привыкание к источникам отдыха' : 'Relief Habituation')}</div>${hab.map((h) => {
 		const lbl = cleanLabel(h && (h.label || h.name || h.title), labelKeyOf(h && h.label) || h && (h.channel || h.category || h.id));
-		return `<div class="kv-row"><span>${esc(lbl)}</span><span class="num">${esc(formatHabVal(h))}</span></div>`;
+		return `<div class="${TW.kvRow}"><span>${esc(lbl)}</span><span class="${TW.num}">${esc(formatHabVal(h))}</span></div>`;
 	}).join('')}</div>` : ''}
-    <div class="sub-card">
-      <div class="section-title">${esc(ru ? 'Источники поддержки и буферы' : 'Buffer Sources')}</div>
+    <div class="${TW.subCard}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Источники поддержки и буферы' : 'Buffer Sources')}</div>
       ${renderDriverList(vs && vs.buffer_sources, ru ? 'Нет дополнительных буферов.' : 'No extra buffer sources active.')}
     </div>
     ${rems.length ? `
-    <div class="sub-card">
-      <div class="section-title">${esc(ru ? 'Доступные действия по восстановлению' : 'Available Care & Relief Actions')}</div>
-      <div class="action-row">${rems.map((r, i) => `<button class="cmd-btn ${r.urgent ? 'cmd-primary' : ''}" data-vitals-rem="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`).join('')}</div>
+    <div class="${TW.subCard}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Доступные действия по восстановлению' : 'Available Care & Relief Actions')}</div>
+      <div class="${TW.actionRow}">${rems.map((r, i) => {
+		return `<button class="${btnClass({
+			variant: r.urgent ? 'primary' : 'secondary',
+			card: true
+		})}" data-vitals-rem="${i}" type="button" title="${esc(resolveText(r.subtitle, ''))}">${esc(resolveText(r.label, ''))}</button>`;
+	}).join('')}</div>
     </div>` : ''}`;
 	if (onApply && rems.length) body.querySelectorAll('[data-vitals-rem]').forEach((btn) => {
 		btn.addEventListener('click', () => {
