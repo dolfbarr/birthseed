@@ -202,9 +202,6 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
 	if p.BondID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.select_bond", Detail: "select a sovereign bond to sell"}
 	}

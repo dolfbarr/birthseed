@@ -40,19 +40,19 @@ func sqliteFileURI(dbPath, query string) string {
 
 // TimelineMeta describes one node in the Git-like branching timeline tree.
 type TimelineMeta struct {
-	ID               string      `json:"id"`
-	Name             string      `json:"name"`
-	ParentID         string      `json:"parent_id,omitempty"`
-	ForkTick         kernel.Tick `json:"fork_tick"`
-	ForkSeq          uint64      `json:"fork_seq"`
-	ForkChronSeq     uint64      `json:"fork_chron_seq"`
-	Seed             uint64      `json:"seed"`
-	PackSimHash      string      `json:"pack_sim_hash"`
-	Packs            []string    `json:"packs"`
-	HeadTick         kernel.Tick `json:"head_tick"`
-	HeadSeq          uint64      `json:"head_seq"`
-	HeadChronSeq     uint64      `json:"head_chron_seq"`
-	CreatedAt        int64       `json:"created_at"`
+	ID                string      `json:"id"`
+	Name              string      `json:"name"`
+	ParentID          string      `json:"parent_id,omitempty"`
+	ForkTick          kernel.Tick `json:"fork_tick"`
+	ForkSeq           uint64      `json:"fork_seq"`
+	ForkChronSeq      uint64      `json:"fork_chron_seq"`
+	Seed              uint64      `json:"seed"`
+	PackSimHash       string      `json:"pack_sim_hash"`
+	Packs             []string    `json:"packs"`
+	HeadTick          kernel.Tick `json:"head_tick"`
+	HeadSeq           uint64      `json:"head_seq"`
+	HeadChronSeq      uint64      `json:"head_chron_seq"`
+	CreatedAt         int64       `json:"created_at"`
 	IsIronman         bool        `json:"is_ironman,omitempty"`
 	ScenarioID        string      `json:"scenario_id,omitempty"`
 	QuickStartPreset  string      `json:"quick_start_preset,omitempty"`
@@ -411,19 +411,19 @@ func (s *TimelineStore) ForkTimeline(
 		return TimelineMeta{}, fmt.Errorf("%w: timeline %s", ErrIronmanForkForbidden, parentID)
 	}
 	child := TimelineMeta{
-		ID:               childID,
-		Name:             childName,
-		ParentID:         parent.ID,
-		ForkTick:         forkTick,
-		ForkSeq:          forkSeq,
-		ForkChronSeq:     forkChronSeq,
-		Seed:             parent.Seed,
-		PackSimHash:      parent.PackSimHash,
-		Packs:            slices.Clone(parent.Packs),
-		HeadTick:         forkTick,
-		HeadSeq:          forkSeq,
-		HeadChronSeq:     forkChronSeq,
-		CreatedAt:        time.Now().UTC().Unix(),
+		ID:                childID,
+		Name:              childName,
+		ParentID:          parent.ID,
+		ForkTick:          forkTick,
+		ForkSeq:           forkSeq,
+		ForkChronSeq:      forkChronSeq,
+		Seed:              parent.Seed,
+		PackSimHash:       parent.PackSimHash,
+		Packs:             slices.Clone(parent.Packs),
+		HeadTick:          forkTick,
+		HeadSeq:           forkSeq,
+		HeadChronSeq:      forkChronSeq,
+		CreatedAt:         time.Now().UTC().Unix(),
 		ScenarioID:        parent.ScenarioID,
 		QuickStartPreset:  parent.QuickStartPreset,
 		WorldEpochYear:    parent.WorldEpochYear,

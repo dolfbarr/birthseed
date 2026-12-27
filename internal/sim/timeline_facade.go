@@ -20,19 +20,19 @@ var (
 
 // TimelineMeta describes one node in the persisted Git-like branching timeline tree.
 type TimelineMeta struct {
-	ID               string      `json:"id"`
-	Name             string      `json:"name"`
-	ParentID         string      `json:"parent_id,omitempty"`
-	ForkTick         kernel.Tick `json:"fork_tick"`
-	ForkSeq          uint64      `json:"fork_seq"`
-	ForkChronSeq     uint64      `json:"fork_chron_seq"`
-	Seed             uint64      `json:"seed"`
-	PackSimHash      string      `json:"pack_sim_hash"`
-	Packs            []string    `json:"packs"`
-	HeadTick         kernel.Tick `json:"head_tick"`
-	HeadSeq          uint64      `json:"head_seq"`
-	HeadChronSeq     uint64      `json:"head_chron_seq"`
-	CreatedAt        int64       `json:"created_at"`
+	ID                string      `json:"id"`
+	Name              string      `json:"name"`
+	ParentID          string      `json:"parent_id,omitempty"`
+	ForkTick          kernel.Tick `json:"fork_tick"`
+	ForkSeq           uint64      `json:"fork_seq"`
+	ForkChronSeq      uint64      `json:"fork_chron_seq"`
+	Seed              uint64      `json:"seed"`
+	PackSimHash       string      `json:"pack_sim_hash"`
+	Packs             []string    `json:"packs"`
+	HeadTick          kernel.Tick `json:"head_tick"`
+	HeadSeq           uint64      `json:"head_seq"`
+	HeadChronSeq      uint64      `json:"head_chron_seq"`
+	CreatedAt         int64       `json:"created_at"`
 	IsIronman         bool        `json:"is_ironman,omitempty"`
 	ScenarioID        string      `json:"scenario_id,omitempty"`
 	QuickStartPreset  string      `json:"quick_start_preset,omitempty"`
@@ -448,20 +448,20 @@ func (a *TimelineArchive) LoadAspirationProfile(ctx context.Context) (Aspiration
 
 func toStorageTimelineMeta(m TimelineMeta) storage.TimelineMeta {
 	return storage.TimelineMeta{
-		ID:               m.ID,
-		Name:             m.Name,
-		ParentID:         m.ParentID,
-		ForkTick:         m.ForkTick,
-		ForkSeq:          m.ForkSeq,
-		ForkChronSeq:     m.ForkChronSeq,
-		Seed:             m.Seed,
-		PackSimHash:      m.PackSimHash,
-		Packs:            slices.Clone(m.Packs),
-		HeadTick:         m.HeadTick,
-		HeadSeq:          m.HeadSeq,
-		HeadChronSeq:     m.HeadChronSeq,
-		CreatedAt:        m.CreatedAt,
-		IsIronman:        m.IsIronman,
+		ID:                m.ID,
+		Name:              m.Name,
+		ParentID:          m.ParentID,
+		ForkTick:          m.ForkTick,
+		ForkSeq:           m.ForkSeq,
+		ForkChronSeq:      m.ForkChronSeq,
+		Seed:              m.Seed,
+		PackSimHash:       m.PackSimHash,
+		Packs:             slices.Clone(m.Packs),
+		HeadTick:          m.HeadTick,
+		HeadSeq:           m.HeadSeq,
+		HeadChronSeq:      m.HeadChronSeq,
+		CreatedAt:         m.CreatedAt,
+		IsIronman:         m.IsIronman,
 		ScenarioID:        m.ScenarioID,
 		QuickStartPreset:  m.QuickStartPreset,
 		WorldEpochYear:    m.WorldEpochYear,

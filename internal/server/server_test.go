@@ -82,7 +82,7 @@ func TestV200ServerIdempotencySeqTimelinesAndQueries(t *testing.T) {
 	// 2. Preview + Apply with IdempotencyKey + ExpectedSeq check.
 	prevResp := rpcCall(t, srv, "sim.preview", map[string]any{
 		"type":    "set_focus",
-		"payload": map[string]any{"focus": "grind_career"},
+		"payload": map[string]any{"focus": "recover"},
 	})
 	if prevResp.Error != nil {
 		t.Fatalf("sim.preview error: %+v", prevResp.Error)
@@ -92,7 +92,7 @@ func TestV200ServerIdempotencySeqTimelinesAndQueries(t *testing.T) {
 	mismatchResp := rpcCall(t, srv, "sim.apply", wire.CommandEnvelopeDTO{
 		ExpectedSeq: &badSeq,
 		Type:        "set_focus",
-		Payload:     json.RawMessage(`{"focus":"grind_career"}`),
+		Payload:     json.RawMessage(`{"focus":"recover"}`),
 	})
 	if mismatchResp.Error == nil || mismatchResp.Error.Code != wire.CodeSeqMismatch {
 		t.Fatalf("expected CodeSeqMismatch, got %+v", mismatchResp.Error)
@@ -103,7 +103,7 @@ func TestV200ServerIdempotencySeqTimelinesAndQueries(t *testing.T) {
 		IdempotencyKey: "idem-focus-1",
 		ExpectedSeq:    &exp0,
 		Type:           "set_focus",
-		Payload:        json.RawMessage(`{"focus":"grind_career"}`),
+		Payload:        json.RawMessage(`{"focus":"recover"}`),
 	})
 	if apply1.Error != nil {
 		t.Fatalf("sim.apply error: %+v", apply1.Error)
@@ -118,7 +118,7 @@ func TestV200ServerIdempotencySeqTimelinesAndQueries(t *testing.T) {
 		IdempotencyKey: "idem-focus-1",
 		ExpectedSeq:    &exp0,
 		Type:           "set_focus",
-		Payload:        json.RawMessage(`{"focus":"grind_career"}`),
+		Payload:        json.RawMessage(`{"focus":"recover"}`),
 	})
 	if applyDup.Error != nil {
 		t.Fatalf("sim.apply duplicate error: %+v", applyDup.Error)

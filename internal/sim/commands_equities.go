@@ -359,9 +359,6 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
 	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
-	}
 	millis := p.Millis
 	if millis <= 0 {
 		millis = p.Qty * 1000
@@ -667,9 +664,6 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeAge18, Status: wire.ActionStatusAgeLocked, MinAge: 18}
-	}
-	if modern.IsInCustody(pc) {
-		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked}
 	}
 
 	type sblocHeadroom struct {

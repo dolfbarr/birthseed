@@ -1228,22 +1228,22 @@ type PersonComponent struct {
 
 	// v2.19.0 Wave J: Consolidated disability/neurodivergence, Vaupel frailty, local alumni,
 	// US EB-2/EB-3 priority queue, irregular entry/PRK defection, civic duties, wrongful conviction & deportation (omitempty).
-	Disability              *DisabilityProfile `json:"disability,omitempty"`
-	FrailtyZ                float64            `json:"frailty_z,omitempty"`
-	AlumniInstitutionID     string             `json:"alumni_institution_id,omitempty"`
-	USPriorityDateTick      kernel.Tick        `json:"us_priority_date_tick,omitempty"`
-	USImmigrationCategory   string             `json:"us_immigration_category,omitempty"`
-	IrregularEntryISO3      string             `json:"irregular_entry_iso3,omitempty"`
-	PRKDefectionStage        int           `json:"prk_defection_stage,omitempty"`
-	PRKBrokerDebtUSD         kernel.Amount `json:"prk_broker_debt_usd,omitempty"`
-	LastDefectionAttemptTick kernel.Tick   `json:"last_defection_attempt_tick,omitempty"`
-	DefectionAttemptsCount   int           `json:"defection_attempts_count,omitempty"`
-	LastBloodDonationTick   kernel.Tick        `json:"last_blood_donation_tick,omitempty"`
-	BloodDonationsCount     int                `json:"blood_donations_count,omitempty"`
-	LastJuryDutyTick        kernel.Tick        `json:"last_jury_duty_tick,omitempty"`
-	WrongfulConvictionID    string             `json:"wrongful_conviction_id,omitempty"`
-	DeportationPendingISO3  string             `json:"deportation_pending_iso3,omitempty"`
-	DeportationBanUntilTick kernel.Tick        `json:"deportation_ban_until_tick,omitempty"`
+	Disability               *DisabilityProfile `json:"disability,omitempty"`
+	FrailtyZ                 float64            `json:"frailty_z,omitempty"`
+	AlumniInstitutionID      string             `json:"alumni_institution_id,omitempty"`
+	USPriorityDateTick       kernel.Tick        `json:"us_priority_date_tick,omitempty"`
+	USImmigrationCategory    string             `json:"us_immigration_category,omitempty"`
+	IrregularEntryISO3       string             `json:"irregular_entry_iso3,omitempty"`
+	PRKDefectionStage        int                `json:"prk_defection_stage,omitempty"`
+	PRKBrokerDebtUSD         kernel.Amount      `json:"prk_broker_debt_usd,omitempty"`
+	LastDefectionAttemptTick kernel.Tick        `json:"last_defection_attempt_tick,omitempty"`
+	DefectionAttemptsCount   int                `json:"defection_attempts_count,omitempty"`
+	LastBloodDonationTick    kernel.Tick        `json:"last_blood_donation_tick,omitempty"`
+	BloodDonationsCount      int                `json:"blood_donations_count,omitempty"`
+	LastJuryDutyTick         kernel.Tick        `json:"last_jury_duty_tick,omitempty"`
+	WrongfulConvictionID     string             `json:"wrongful_conviction_id,omitempty"`
+	DeportationPendingISO3   string             `json:"deportation_pending_iso3,omitempty"`
+	DeportationBanUntilTick  kernel.Tick        `json:"deportation_ban_until_tick,omitempty"`
 
 	// v2.20.0 Wave K: Citizen voting history (omitempty).
 	LastElectionVoteTick  kernel.Tick `json:"last_election_vote_tick,omitempty"`
@@ -1502,12 +1502,12 @@ type CivicOfficeState struct {
 
 // RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).
 type RetirementAccount struct {
-	CountryISO3      string            `json:"country_iso3"`
-	WrapperKey       string            `json:"wrapper_key"`
-	Currency         kernel.ResourceID `json:"currency"`
-	TaxTreatment     string            `json:"tax_treatment"` // "eet" | "tee"
-	Balance          kernel.Amount     `json:"balance"`
-	CostBasis        kernel.Amount     `json:"cost_basis"`
+	CountryISO3       string            `json:"country_iso3"`
+	WrapperKey        string            `json:"wrapper_key"`
+	Currency          kernel.ResourceID `json:"currency"`
+	TaxTreatment      string            `json:"tax_treatment"` // "eet" | "tee"
+	Balance           kernel.Amount     `json:"balance"`
+	CostBasis         kernel.Amount     `json:"cost_basis"`
 	YTDContrib        kernel.Amount     `json:"ytd_contrib"`
 	YTDResetYear      int               `json:"ytd_reset_year,omitempty"`
 	YTDRebateBasis    kernel.Amount     `json:"ytd_rebate_basis,omitempty"`

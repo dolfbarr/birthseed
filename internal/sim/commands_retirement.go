@@ -102,12 +102,12 @@ type contributeRetirementPlan struct {
 	MatchAllowOD bool
 	MatchReason  string
 	Amount       kernel.Amount
-	MatchAmt        kernel.Amount
-	RebateAmt       kernel.Amount
-	NewYTD          kernel.Amount
-	NewYTDRebate    kernel.Amount
-	ContribAge      int
-	Year            int
+	MatchAmt     kernel.Amount
+	RebateAmt    kernel.Amount
+	NewYTD       kernel.Amount
+	NewYTDRebate kernel.Amount
+	ContribAge   int
+	Year         int
 }
 
 type contributeRetirementHandler struct {
@@ -308,12 +308,12 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 			MatchAllowOD: matchOD,
 			MatchReason:  matchReason,
 			Amount:       p.Amount,
-			MatchAmt:        matchAmt,
-			RebateAmt:       rebateAmt,
-			NewYTD:          ytd + p.Amount,
-			NewYTDRebate:    ytdRebateBasis + rebateBasisUsed,
-			ContribAge:      pc.AgeYears,
-			Year:            curYear,
+			MatchAmt:     matchAmt,
+			RebateAmt:    rebateAmt,
+			NewYTD:       ytd + p.Amount,
+			NewYTDRebate: ytdRebateBasis + rebateBasisUsed,
+			ContribAge:   pc.AgeYears,
+			Year:         curYear,
 		},
 	}, nil
 }
