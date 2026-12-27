@@ -874,6 +874,10 @@ func (e *Engine) resolveV0211StoryletChoice(ctx *kernel.TickContext, intr kernel
 			pc.GapYearActiveUntil = ws.Clock.Tick + modern.GapYearDurationTicks
 			whvISO, whvCID := pickGapYearDestinationISO3(ws, e.Components, cc.ISO3, 0)
 			if whvISO != "" {
+				destCountryID, destCityID, okDest := e.resolveAndPromoteCountryCity(ws, whvISO)
+				if okDest && destCountryID != 0 {
+					whvCID = destCountryID
+				}
 				modern.UpsertVisaRecord(&pc, modern.VisaRecord{
 					CountryISO3:   whvISO,
 					CountryID:     whvCID,
@@ -886,6 +890,32 @@ func (e *Engine) resolveV0211StoryletChoice(ctx *kernel.TickContext, intr kernel
 					pc.VisitedISO3s = append(pc.VisitedISO3s, whvISO)
 				}
 				pc.TripsTaken++
+				if okDest && destCountryID != 0 && destCityID != 0 &&
+					(destCountryID != pc.ResidenceCountryID || destCityID != pc.ResidenceCityID) {
+					var oldLeaseID kernel.ContractID
+					var leaseCloseNet kernel.Amount
+					if pc.PrimaryLeaseContractID != 0 {
+						if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+							oldLeaseID = lc.ID
+							var breakFee kernel.Amount
+							if ws.Clock.Tick < pc.LeaseLockUntilTick {
+								breakFee = lc.Amount * 2
+							}
+							leaseCloseNet = breakFee + lc.ArrearsAmount - pc.LeaseDepositHeld
+						}
+					}
+					pc.ResidenceCountryID = destCountryID
+					pc.ResidenceCityID = destCityID
+					pc.ResidencyMonths = 0
+					pc.SettledMonthsInCity = 0
+					modern.RecordRecentMove(&pc, ws.Clock.Tick)
+					cleanupActorCityRelocationHousingAndJob(
+						ws, e.Components, e, actor, &pc,
+						destCityID, destCountryID,
+						oldLeaseID, leaseCloseNet,
+						cc.HouseholdPoolID, cc.Currency, 1_000_000_000,
+					)
+				}
 				hostLangID, _ := modern.HostLanguageFluency(pc.LanguageFluencies, whvISO)
 				if hostLangID != "" {
 					if pc.LanguageFluencies == nil {

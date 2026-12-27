@@ -684,11 +684,18 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				}
 			}
 		}
-		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.CareerDefID != "" {
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.CareerDefID != "" {
 			if cDef, okDef := e.Bundle.Careers[car.CareerDefID]; okDef {
 				out.CareerTitle = e.RenderTextRef(lang, kernel.NewTextRef(cDef.NameKey, nil))
 			} else {
 				out.CareerTitle = car.CareerDefID
+			}
+		}
+		if cv := e.QueryCivicOffice(lang); cv.InOffice && cv.TitleText != "" {
+			if out.CareerTitle != "" {
+				out.CareerTitle = out.CareerTitle + " · " + cv.TitleText
+			} else {
+				out.CareerTitle = cv.TitleText
 			}
 		}
 		cf := e.QueryCashflow(lang)
@@ -2037,6 +2044,16 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["overcrowded_slots"] = h.OvercrowdedSlots
 		out.Meta["owned_count"] = len(items.OwnedProperties)
 		out.Meta["loans_count"] = len(loans)
+		commuteMode := modern.CommuteTransit
+		commuteZone := modern.ZoneDowntown
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				commuteMode = modern.NormalizeCommuteMode(pc.CommuteMode)
+				commuteZone = modern.NormalizeCommuteZone(pc.CommuteZone)
+			}
+		}
+		out.Meta["commute_mode"] = commuteMode
+		out.Meta["commute_zone"] = commuteZone
 		rentOpts := make([]map[string]any, 0, len(h.Options))
 		for _, ro := range h.Options {
 			rentOpts = append(rentOpts, map[string]any{
@@ -2843,7 +2860,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"fire_done":     pt.FIREDone,
 			})
 		}
-	case "query.character":
+	case "query.character", "query.career":
 		ch := e.QueryCharacter(lang)
 		out.Meta["full_name"] = ch.FullName
 		out.Meta["age_years"] = ch.AgeYears
@@ -2861,12 +2878,46 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["education"] = ch.Education
 		out.Meta["credit_score"] = ch.CreditScore
 		out.Meta["salary_text"] = ch.SalaryText
+		var pcSH modern.PersonComponent
+		var hasPCSH bool
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			pcSH, hasPCSH, _ = kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+		}
+		out.Meta["in_union"] = hasPCSH && pcSH.UnionActive
+		out.Meta["union_member"] = hasPCSH && pcSH.UnionActive
+		out.Meta["active_side_hustle"] = ch.ActiveSideHustle
+		out.Meta["active_side_hustle_text"] = ch.ActiveSideHustleText
+		out.Meta["side_hustle"] = ch.ActiveSideHustle
+		out.Meta["retired"] = hasPCSH && pcSH.Retired
+		allHustleIDs := modern.AllSideHustleIDs()
+		sideHustles := make([]map[string]any, 0, len(allHustleIDs))
+		for _, hid := range allHustleIDs {
+			spec, okSpec := modern.LookupSideHustle(hid)
+			if !okSpec {
+				continue
+			}
+			active := hasPCSH && pcSH.HasActiveSideHustle(hid)
+			rawSH, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: hid})
+			prevSH := e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH})
+			sideHustles = append(sideHustles, map[string]any{
+				"id":         spec.ID,
+				"name":       e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+spec.ID, nil)),
+				"desc":       e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+spec.ID+".desc", nil)),
+				"bw_cost":    spec.BWCost,
+				"min_age":    spec.MinAge,
+				"active":     active,
+				"eligible":   prevSH.Valid,
+				"error_text": prevSH.ErrorText,
+			})
+		}
+		out.Meta["side_hustles"] = sideHustles
 		for _, opt := range ch.Careers {
 			out.Items = append(out.Items, map[string]any{
 				"def_id":               opt.DefID,
 				"name":                 opt.Name,
 				"sector":               opt.SectorText,
 				"track_id":             opt.TrackID,
+				"track_text":           opt.TrackText,
 				"branch":               opt.Branch,
 				"grade_badge":          opt.GradeBadge,
 				"rung":                 opt.Rung,
@@ -2874,7 +2925,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"remote_text":          opt.RemoteText,
 				"required_degree_text": opt.RequiredDegreeText,
 				"salary_text":          opt.EstSalaryText,
-				"eligible":             !opt.MobilityBlocked && !opt.DegreeBlocked && !opt.MajorBlocked && !opt.LicenseBlocked,
+				"eligible":             !opt.MobilityBlocked && !opt.DegreeBlocked && !opt.MajorBlocked && !opt.LicenseBlocked && !opt.CivicOfficeBlocked,
 				"block_reason":         opt.GateReason,
 			})
 		}

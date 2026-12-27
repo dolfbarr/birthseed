@@ -1957,9 +1957,9 @@ strings:
   modern.career_track.finance:
     text: "Финансы"
   modern.career_track.medicine:
-    text: "Медицина и хирургия"
+    text: "Медицина"
   modern.career_track.allied_health:
-    text: "Смежная медицина"
+    text: "Медицина и уход"
   modern.career_track.law:
     text: "Право"
   modern.career_track.science:
@@ -1967,9 +1967,9 @@ strings:
   modern.career_track.energy:
     text: "Энергетика"
   modern.career_track.consumer:
-    text: "Торговля"
+    text: "Потребительский сектор"
   modern.career_track.real_estate:
-    text: "Недвиж."
+    text: "Недвижимость"
   modern.career_track.defense:
     text: "Оборона"
   modern.odds.experience:
@@ -2139,9 +2139,9 @@ strings:
   modern.career_track.education:
     text: "Образование"
   modern.career_track.transport:
-    text: "Транспорт"
+    text: "Транспорт и авиация"
   modern.career_track.policy:
-    text: "Политика"
+    text: "Политика и дипломатия"
   modern.career.licensed_pharmacist:
     text: "Клинический провизор"
   modern.career.dental_surgeon:
@@ -2359,24 +2359,44 @@ strings:
     text: "Элитный частный вуз"
   modern.hustle.teen_part_time:
     text: "Подработка для подростков"
+  modern.hustle.teen_part_time.desc:
+    text: "Смены после школы в кафе или магазине для подростков 14–17 лет (без налога, снижает отдачу от учёбы)."
   modern.hustle.gig_delivery:
     text: "Курьерская подработка"
+  modern.hustle.gig_delivery.desc:
+    text: "Гибкие смены доставки еды и посылок без требований к диплому и лицензиям."
   modern.hustle.freelance_consulting:
     text: "Фриланс-консалтинг"
+  modern.hustle.freelance_consulting.desc:
+    text: "Удалённые проектные заказы и консультации для клиентов (нужно обр. 55+ и компьютер)."
   modern.hustle.digital_microshop:
     text: "Микробизнес онлайн"
+  modern.hustle.digital_microshop.desc:
+    text: "Небольшая онлайн-витрина с нишевыми или цифровыми товарами (нужно обр. 40+ и компьютер)."
   modern.hustle.academic_tutoring:
     text: "Репетиторство и подготовка"
+  modern.hustle.academic_tutoring.desc:
+    text: "Частные занятия и подготовка к экзаменам с надбавкой за диплом (нужно обр. 65+)."
   modern.hustle.rideshare_driver:
     text: "Частный извоз и такси"
+  modern.hustle.rideshare_driver.desc:
+    text: "Вечерние и выходные поездки через агрегатор такси (требуется собственный автомобиль)."
   modern.hustle.skilled_handyman:
     text: "Мастер на все руки и ремонт"
+  modern.hustle.skilled_handyman.desc:
+    text: "Бытовой ремонт, сантехника, электрика и мелкие заказы с оплатой за объём (нужно обр. 25+)."
   modern.hustle.creator_channel:
     text: "Блогинг и медиаканал"
+  modern.hustle.creator_channel.desc:
+    text: "Видеоконтент, стримы и рекламные интеграции (нужно обр. 35+ и компьютер или хобби видеосъёмки)."
   modern.hustle.licensed_advisory:
     text: "Частные платные консультации"
+  modern.hustle.licensed_advisory.desc:
+    text: "Высокооплачиваемая частная практика по профильной лицензии (возраст 22+, обр. 70+ и местная лицензия)."
   modern.hustle.indie_app_sideproject:
     text: "Инди-приложение и SaaS-проект"
+  modern.hustle.indie_app_sideproject.desc:
+    text: "Разработка и монетизация микро-SaaS или мобильного приложения в свободное время (обр. 50+ и компьютер)."
   modern.childcare.family:
     text: "Уход в семье"
   modern.childcare.daycare:
@@ -2991,21 +3011,21 @@ strings:
     text: "Забрать документы и бросить школу"
   # --- v0.11.2 Хобби, юношеский спорт и про-карьеры ---
   modern.career_track.sports:
-    text: "Про-спорт"
+    text: "Спорт"
   modern.career_track.coaching:
     text: "Тренерство"
   modern.career_track.creative:
-    text: "Креатив и медиа"
+    text: "Креатив и искусство"
   modern.career_track.strategy:
-    text: "Шахматы и стратегия"
+    text: "Стратегия и консалтинг"
   modern.career_track.hospitality:
     text: "Гостеприимство"
   modern.career_track.trades:
-    text: "Ремёсла"
+    text: "Ремесло и инженерия"
   modern.career_track.media:
-    text: "Медиа и кино"
+    text: "Медиа"
   modern.career_track.public_safety:
-    text: "Безопасность"
+    text: "Безопасность и спасение"
   modern.career_track.military:
     text: "Военная служба"
   modern.career_track.agritech:

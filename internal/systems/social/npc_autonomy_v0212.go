@@ -120,6 +120,17 @@ func isKinOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) string {
 	return ""
 }
 
+func isFamilyOrPartnerOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) bool {
+	if ws == nil || ws.Graph == nil || ws.ActiveActorID == 0 || pid == 0 || pid == ws.ActiveActorID {
+		return false
+	}
+	if isKinOfActiveActor(ws, pid) != "" {
+		return true
+	}
+	return len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelPartner)) > 0 ||
+		len(ws.Graph.FindBetween(pid, ws.ActiveActorID, kernel.RelPartner)) > 0
+}
+
 func isParentOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) bool {
 	return ws != nil && ws.Graph != nil && ws.ActiveActorID != 0 && pid != 0 &&
 		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0
@@ -774,12 +785,14 @@ func (*System) maybeFormNPCMiniGraphEdge(
 	}
 	_, entHasSpouse := npcLivingSpouseID(ws, ent.ID)
 	_, tgtHasSpouse := npcLivingSpouseID(ws, targetID)
+	bothActiveFamily := isFamilyOrPartnerOfActiveActor(ws, ent.ID) && isFamilyOrPartnerOfActiveActor(ws, targetID)
 	roll := rng.Float64()
 	switch {
 	case hasCar && hasTCar && car.EmployerID != 0 && car.EmployerID == tCar.EmployerID && roll < 0.45:
 		relKind = kernel.RelColleague
 		tags = []string{"origin:npc_business_partner"}
 	case pc.AgeYears >= 18 && tPC.AgeYears >= 18 && ageGap <= 10 && !entHasSpouse && !tgtHasSpouse &&
+		!bothActiveFamily && !modern.HasForbiddenRomanticEdge(ws.Graph, ent.ID, targetID) &&
 		pc.RomanticOrientation != modern.OrientAro && tPC.RomanticOrientation != modern.OrientAro && roll < 0.25:
 		relKind = kernel.RelPartner
 		tags = []string{modern.StageDating, "origin:npc_circle"}

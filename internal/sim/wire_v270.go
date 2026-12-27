@@ -135,6 +135,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 					})
 				}
 				out.Meta["habits"] = habits
+				if hc, okHC, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okHC {
+					out.Meta["sleep_quality"] = hc.RoutineHabits.EffectiveSleepQuality()
+					out.Meta["diet_quality"] = hc.RoutineHabits.EffectiveDietQuality()
+				}
 			}
 		}
 		for _, lg := range mob.Languages {

@@ -1,7 +1,7 @@
 /* Center Workspace Renderers: Focused Interrupt Modal, Story, Life, Money, World, People & Power, Death Succession */
 
-import { state, UI_COPY, $, isLightTheme } from './state.js';
-import { formatMoney, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from './format.js';
+import { state, UI_COPY, $, isLightTheme, updateNotificationBadge } from './state.js';
+import { formatMoney, formatBigIntMinor, formatAge, formatMonths, formatRuPlural, esc, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, explainTypologyCode, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
@@ -62,6 +62,125 @@ function buildAvailabilityMap() {
     }
   }
   return map;
+}
+
+export const CAREER_TRACK_LABELS = {
+  tech: { en: 'Tech & Software', ru: 'Технологии и IT' },
+  finance: { en: 'Finance & Banking', ru: 'Финансы и банкинг' },
+  medicine: { en: 'Medicine & Surgery', ru: 'Медицина и хирургия' },
+  allied_health: { en: 'Allied Health', ru: 'Смежная медицина' },
+  law: { en: 'Law & Judiciary', ru: 'Право и юриспруденция' },
+  science: { en: 'Science & Research', ru: 'Наука и исследования' },
+  energy: { en: 'Energy & Utilities', ru: 'Энергетика' },
+  consumer: { en: 'Retail & Consumer', ru: 'Торговля и сервис' },
+  real_estate: { en: 'Real Estate & Development', ru: 'Недвижимость и девелопмент' },
+  defense: { en: 'Defense & Aerospace', ru: 'Оборона и аэрокосмос' },
+  education: { en: 'Education & Academia', ru: 'Образование и академия' },
+  transport: { en: 'Transport & Aviation', ru: 'Транспорт и авиация' },
+  policy: { en: 'Public Policy & Civil Service', ru: 'Госслужба и политика' },
+  sports: { en: 'Pro Sports', ru: 'Про-спорт' },
+  coaching: { en: 'Coaching & Athletics', ru: 'Тренерство и спорт' },
+  creative: { en: 'Creative Arts & Design', ru: 'Творчество и дизайн' },
+  strategy: { en: 'Strategy & Chess', ru: 'Стратегия и шахматы' },
+  hospitality: { en: 'Hospitality & Culinary', ru: 'Гостеприимство и рестораны' },
+  trades: { en: 'Skilled Trades', ru: 'Ремёсла и инженерия' },
+  media: { en: 'Media & Film', ru: 'Медиа и кино' },
+  public_safety: { en: 'Public Safety', ru: 'Безопасность и службы' },
+  military: { en: 'Military Service', ru: 'Военная служба' },
+  agritech: { en: 'AgriTech & Farming', ru: 'Агротех и сельское хозяйство' },
+  esports: { en: 'Esports & Gaming', ru: 'Киберспорт' },
+  mining: { en: 'Mining & Extraction', ru: 'Горное дело и добыча' },
+};
+
+export function localizeCareerTrack(trackId, lang = state.lang) {
+  const key = String(trackId || '').trim().toLowerCase();
+  if (!key) return '';
+  const entry = CAREER_TRACK_LABELS[key];
+  if (entry) return lang === 'ru' ? entry.ru : entry.en;
+  return humanizeEnum(key);
+}
+
+export const CANONICAL_SIDE_HUSTLES = [
+  {
+    id: 'teen_part_time',
+    en: 'Teen Part-Time Job',
+    ru: 'Подработка для подростков',
+    descEn: 'Entry part-time shift work for teens (14–17) to build savings and early work habits.',
+    descRu: 'Неполный рабочий день для подростков (14–17 лет): первые деньги и опыт.',
+    bw_cost: 12,
+  },
+  {
+    id: 'academic_tutoring',
+    en: 'Academic Tutoring',
+    ru: 'Репетиторство',
+    descEn: 'Steady hourly tutoring income backed by your education and earned degrees.',
+    descRu: 'Стабильный почасовой доход на базе образования и дипломов.',
+    bw_cost: 14,
+  },
+  {
+    id: 'freelance_consulting',
+    en: 'Freelance Consulting',
+    ru: 'Фриланс и консалтинг',
+    descEn: 'Flexible client project income with strong skill scaling and mental load.',
+    descRu: 'Гибкий доход от проектов клиентов с ростом навыков и нагрузкой.',
+    bw_cost: 16,
+  },
+  {
+    id: 'gig_delivery',
+    en: 'Gig Delivery',
+    ru: 'Курьерская доставка',
+    descEn: 'Fast on-demand delivery earnings with minimal credential barriers.',
+    descRu: 'Быстрый заработок на доставке без строгих требований к диплому.',
+    bw_cost: 14,
+  },
+  {
+    id: 'rideshare_driver',
+    en: 'Rideshare Driver',
+    ru: 'Водитель такси',
+    descEn: 'Driving passengers on flexible hours; stronger net yield with your own car.',
+    descRu: 'Поездки по гибкому графику; выше доход при наличии личного авто.',
+    bw_cost: 15,
+  },
+  {
+    id: 'digital_microshop',
+    en: 'Digital Microshop',
+    ru: 'Интернет-магазин',
+    descEn: 'Run an online niche storefront with scalable recurring sales.',
+    descRu: 'Нишевый онлайн-магазин с потенциалом масштабирования выручки.',
+    bw_cost: 15,
+  },
+  {
+    id: 'skilled_handyman',
+    en: 'Skilled Handyman',
+    ru: 'Мастер на час',
+    descEn: 'Practical repair and trade jobs; boosted by technical skills and certifications.',
+    descRu: 'Ремонтные и бытовые работы; выше доход при наличии ремесленных навыков.',
+    bw_cost: 15,
+  },
+  {
+    id: 'indie_app_sideproject',
+    en: 'Indie App / Side Project',
+    ru: 'Инди-приложение / пет-проект',
+    descEn: 'Build software or digital tools with compounding product revenue potential.',
+    descRu: 'Разработка софта и цифровых продуктов с накопительным доходом.',
+    bw_cost: 18,
+  },
+];
+
+function localizePropertyClass(raw, ru) {
+  const k = String(raw || '').trim().toLowerCase();
+  const map = {
+    residential: ru ? 'Жилая' : 'Residential',
+    office: ru ? 'Офис' : 'Office',
+    retail: ru ? 'Торговая' : 'Retail',
+    warehouse: ru ? 'Склад' : 'Warehouse',
+    multifamily: ru ? 'Многоквартирная' : 'Multifamily',
+    land: ru ? 'Земля' : 'Land',
+    agricultural: ru ? 'Земля' : 'Land',
+    commercial: ru ? 'Коммерческая' : 'Commercial',
+    industrial: ru ? 'Промышленная' : 'Industrial',
+  };
+  return map[k] || (ru ? 'Недвижимость' : 'Property');
 }
 
 function resolveCountryName(iso3, fallback = '') {
@@ -187,6 +306,7 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
     state.minimizedInterruptId = '';
     if (banner) banner.classList.add('hidden');
     if (dlg.open) dlg.close();
+    updateNotificationBadge();
     return;
   }
   const head = intrs[0];
@@ -206,6 +326,7 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
       banner.classList.add('hidden');
     }
   }
+  updateNotificationBadge();
 
   const autoPill = $('intr-autoresume-pill');
   if (autoPill) {
@@ -1199,9 +1320,7 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
         ${pqPresets.map((pr, idx) => {
           const isFullCash = Number(pr.down_pct || 0) >= 100;
           const errTxt = resolveText(pr.error_text, ru ? 'Недостаточно средств' : 'Insufficient funds');
-          const shortErr = /недостаточно|средств|cash|funds|down|afford/i.test(errTxt)
-            ? (ru ? 'Недостаточно средств' : 'Insufficient funds')
-            : (ru ? 'Недоступно' : 'Unavailable');
+          const shortErr = errTxt.length > 34 ? `${errTxt.slice(0, 33).trim()}…` : errTxt;
           return `
           <div class="sub-card">
             <div class="kv-row"><strong>${pr.down_pct}% ${esc(ru ? 'взнос' : 'Down')}</strong><span class="num bold">${esc(pr.down_payment_text)}</span></div>
@@ -1215,7 +1334,7 @@ export function openPropertyBuyModal(housingMeta, pqData, onApply, onRefreshProp
       ${pqMeta.cash_purchase_text ? `<div class="action-row divider-top">
         ${cashAffordable && !fullCashPreset
           ? `<button class="cmd-btn${firstValidPresetIdx === -1 ? ' cmd-primary' : ''}" data-mort-cash="1" type="button">${esc(ru ? 'Купить за наличные' : 'Buy All-Cash')} · ${esc(pqMeta.cash_purchase_text)}</button>`
-          : !cashAffordable
+          : (!fullCashPreset && !cashAffordable)
             ? lockedAction({ shortReason: ru ? 'Недостаточно наличных' : 'Insufficient cash', reason: (fullCashPreset && fullCashPreset.error_text) || (ru ? `Нужно ${pqMeta.cash_purchase_text}` : `Requires ${pqMeta.cash_purchase_text}`) })
             : ''}
         ${pqMeta.est_monthly_rent_text ? `<span class="muted small-note">${esc(ru ? 'Оценка аренды' : 'Est. Rent')}: ${esc(pqMeta.est_monthly_rent_text)}${pqMeta.floor_area_text ? ` · ${esc(pqMeta.floor_area_text)}` : ''}</span>` : ''}
@@ -1389,23 +1508,52 @@ export function openCareerToolsModal(kind, ctx, onApply) {
     const activeHustle = (ctx && ctx.activeHustle) || '';
     const age = Number((ctx && ctx.age) || 18);
     if (titleEl) titleEl.textContent = ru ? 'Подработка и фриланс' : 'Side Hustle & Freelancing';
-    const opts = [
-      ['freelance_dev', ru ? 'Фриланс / разработка' : 'Freelance Dev', ru ? 'Гибкий доход от проектов, +навыки и нагрузка.' : 'Flexible project income, skill gain & mental load.'],
-      ['tutoring', ru ? 'Репетиторство' : 'Tutoring', ru ? 'Стабильный почасовой доход на базе образования.' : 'Steady hourly earnings backed by your education.'],
-      ['rideshare', ru ? 'Доставка и поездки' : 'Rideshare / Delivery', ru ? 'Быстрый старт без строгих требований к диплому.' : 'Quick cashflow with minimal credential barriers.'],
-      ['handmade_crafts', ru ? 'Ремесло и дизайн' : 'Handmade Crafts', ru ? 'Творческая подработка с потенциалом масштабирования.' : 'Creative side income with craft growth potential.'],
-    ];
-    // SA-60: Interactive selectable cards ONLY (no redundant dropdown!).
-    let chosenHustle = activeHustle || 'freelance_dev';
+    const backendHustles = (ctx && Array.isArray(ctx.sideHustles) && ctx.sideHustles.length)
+      ? ctx.sideHustles
+      : null;
+    const opts = backendHustles
+      ? backendHustles.map((h) => {
+          const id = String(h.id || h.hustle_id || '');
+          const fb = CANONICAL_SIDE_HUSTLES.find((c) => c.id === id);
+          const lbl = resolveText(h.label || h.name || h.title, fb ? (ru ? fb.ru : fb.en) : humanizeEnum(id));
+          const desc = resolveText(h.description || h.desc || h.summary, fb ? (ru ? fb.descRu : fb.descEn) : '');
+          return {
+            id,
+            lbl,
+            desc,
+            eligible: h.eligible !== false,
+            error_text: resolveText(h.error_text || h.block_reason, ''),
+            bw_cost: Number(h.bw_cost ?? (fb ? fb.bw_cost : 0)),
+          };
+        }).filter((o) => o.id)
+      : CANONICAL_SIDE_HUSTLES.map((c) => ({
+          id: c.id,
+          lbl: ru ? c.ru : c.en,
+          desc: ru ? c.descRu : c.descEn,
+          eligible: c.id === 'teen_part_time' ? (age >= 12 && age <= 17) : (age >= 16),
+          error_text: c.id === 'teen_part_time' && age > 17
+            ? (ru ? 'Только до 17 лет' : 'Ages 12–17 only')
+            : '',
+          bw_cost: c.bw_cost,
+        }));
+    const firstEligible = opts.find((o) => o.eligible) || opts[0];
+    let chosenHustle = (activeHustle && opts.some((o) => o.id === activeHustle))
+      ? activeHustle
+      : ((firstEligible && firstEligible.id) || 'gig_delivery');
+    const loadWord = ru ? 'Нагрузка' : 'Load';
     body.innerHTML = `
       <div class="form-stack">
         <div id="career-modal-error" class="modal-inline-error hidden" role="alert"></div>
         <div class="muted small-note">${esc(ru ? 'Выберите направление подработки:' : 'Select a side hustle direction:')}</div>
         <div class="card-grid-2">
-          ${opts.map(([id, lbl, desc]) => `
-            <button type="button" class="launch-region-card ${chosenHustle === id ? 'selected' : ''}" data-pick-hustle="${esc(id)}" aria-pressed="${chosenHustle === id ? 'true' : 'false'}">
-              <strong>${esc(lbl)}</strong>
-              <div class="muted small-note">${esc(desc)}</div>
+          ${opts.map((o) => `
+            <button type="button" class="launch-region-card ${chosenHustle === o.id ? 'selected' : ''}" data-pick-hustle="${esc(o.id)}" aria-pressed="${chosenHustle === o.id ? 'true' : 'false'}"${!o.eligible ? ' disabled' : ''}${o.error_text ? ` title="${esc(o.error_text)}"` : ''}>
+              <div class="kv-row">
+                <strong>${esc(o.lbl)}</strong>
+                ${o.bw_cost > 0 ? `<span class="pill">${esc(loadWord)} +${Math.round(o.bw_cost)}</span>` : ''}
+              </div>
+              <div class="muted small-note">${esc(o.desc)}</div>
+              ${!o.eligible && o.error_text ? `<div class="neg small-note">${esc(o.error_text)}</div>` : ''}
             </button>`).join('')}
         </div>
         <div class="modal-btn-row modal-footer-inline divider-top">
@@ -1422,7 +1570,8 @@ export function openCareerToolsModal(kind, ctx, onApply) {
     if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
     body.querySelectorAll('[data-pick-hustle]').forEach((card) => {
       card.addEventListener('click', () => {
-        chosenHustle = card.dataset.pickHustle || 'freelance_dev';
+        if (card.disabled) return;
+        chosenHustle = card.dataset.pickHustle || 'gig_delivery';
         body.querySelectorAll('[data-pick-hustle]').forEach((c) => {
           const on = c.dataset.pickHustle === chosenHustle;
           c.classList.toggle('selected', on);
@@ -1710,13 +1859,16 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <div class="muted small-note">${esc(ru ? 'Гражданское трудоустройство приостановлено на время прохождения обязательной службы. Сохраняйте здоровье и дисциплину.' : 'Civilian employment is paused during mandatory service. Maintain health and discipline until discharge.')}</div>
       </div>` : '';
 
-    const rows = items.slice(0, 30).map((r) => `
+    const rows = items.slice(0, 30).map((r) => {
+      const trackDisplay = resolveText(r.track_text, '') || localizeCareerTrack(r.track_id, state.lang) || r.sector || '';
+      return `
       <tr>
         <td class="bold">${esc(r.name)}</td>
-        <td>${esc(r.sector)}</td>
+        <td>${esc(trackDisplay)}</td>
         <td class="num">${esc(r.salary_text || '')}</td>
         <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-apply-job="${esc(r.def_id)}" type="button">${esc(ru ? 'Откликнуться' : 'Apply')}</button>` : `<span class="muted small-note">${esc(r.block_reason || (ru ? 'Недоступно' : 'Locked'))}</span>`}</td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
 
     // Card-Based Studios (UP-64 / SYS-02: Display-First — zero inline <select> forms)
     const cs = views.creative_studio;
@@ -1839,10 +1991,16 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     const jsActive = Boolean(meta.job_search_active);
     const activeHustle = meta.side_hustle_id || '';
     const hustleLabels = {
-      freelance_dev: ru ? 'Фриланс / разработка' : 'Freelance Dev',
-      tutoring: ru ? 'Репетиторство' : 'Tutoring',
-      rideshare: ru ? 'Доставка и поездки' : 'Rideshare / Delivery',
-      handmade_crafts: ru ? 'Ремесло и дизайн' : 'Handmade Crafts',
+      teen_part_time: ru ? 'Подработка для подростков' : 'Teen Part-Time Job',
+      academic_tutoring: ru ? 'Репетиторство' : 'Academic Tutoring',
+      freelance_consulting: ru ? 'Фриланс и консалтинг' : 'Freelance Consulting',
+      gig_delivery: ru ? 'Курьерская доставка' : 'Gig Delivery',
+      rideshare_driver: ru ? 'Водитель такси' : 'Rideshare Driver',
+      digital_microshop: ru ? 'Интернет-магазин' : 'Digital Microshop',
+      skilled_handyman: ru ? 'Мастер на час' : 'Skilled Handyman',
+      indie_app_sideproject: ru ? 'Инди-приложение / пет-проект' : 'Indie App / Side Project',
+      creator_channel: ru ? 'Медиа-канал' : 'Creator Channel',
+      licensed_advisory: ru ? 'Лицензированная практика' : 'Licensed Advisory',
     };
     const availMap = buildAvailabilityMap();
     const canRetire = age >= 55 || Boolean(meta.can_early_fire);
@@ -1907,7 +2065,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       }
       const openHustleBtn = el.querySelector('#btn-open-hustle-modal');
       if (openHustleBtn) {
-        openHustleBtn.addEventListener('click', () => openCareerToolsModal('hustle', { activeHustle, age }, onApply));
+        openHustleBtn.addEventListener('click', () => openCareerToolsModal('hustle', { activeHustle, age, sideHustles: meta.side_hustles }, onApply));
       }
       const openCreatorBtn = el.querySelector('#btn-open-creator-modal');
       if (openCreatorBtn) {
@@ -2163,10 +2321,46 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   const showHomestead = vis.show_homestead === false ? false : hasOwnedLandOrProp;
   const availMapH = buildAvailabilityMap();
 
-  const rows = [
-    ...propRows.map((i) => `
+  const isOwnedHousing = meta.mode_id === 'owned';
+  let housingCostLbl = ru ? 'Аренда / мес.' : 'Monthly Rent';
+  let housingCostVal = meta.current_rent_text || '—';
+  let housingCostCls = 'warn';
+  if (isOwnedHousing) {
+    housingCostLbl = ru ? 'Ипотека / мес.' : 'Mortgage / mo';
+    const nonZeroMortgages = [];
+    let mortSumMinor = 0n;
+    let useDisp = false;
+    let sampleMp = null;
+    for (const ln of loanRowsH) {
+      const mp = ln && ln.monthly_payment;
+      if (!mp) continue;
+      const hasDisp = Boolean(mp.display && (mp.display.minor_units !== undefined || mp.display.minor !== undefined));
+      const rawMinor = hasDisp
+        ? Number(mp.display.minor_units ?? mp.display.minor ?? 0)
+        : Number(mp.minor_units ?? mp.minor ?? 0);
+      if (Number.isFinite(rawMinor) && rawMinor > 0) {
+        if (!sampleMp) {
+          sampleMp = mp;
+          useDisp = hasDisp;
+        }
+        mortSumMinor += BigInt(Math.round(rawMinor));
+        nonZeroMortgages.push(mp);
+      }
+    }
+    if (mortSumMinor > 0n && sampleMp) {
+      housingCostVal = nonZeroMortgages.length === 1 && (sampleMp.formatted || (sampleMp.display && sampleMp.display.formatted))
+        ? formatMoney(sampleMp)
+        : formatBigIntMinor(mortSumMinor, sampleMp, useDisp).replace(/^\+/, '');
+      housingCostCls = 'warn';
+    } else {
+      housingCostVal = ru ? 'Выплачена' : 'Paid off';
+      housingCostCls = 'pos';
+    }
+  }
+
+  const rows = propRows.map((i) => `
       <tr>
-        <td>${esc(humanizeEnum(i.property_class || 'property'))}</td>
+        <td>${esc(localizePropertyClass(i.property_class, ru))}</td>
         <td class="bold">${esc(i.name || i.label)}</td>
         <td>${esc(i.city || '—')} · ${esc(i.use_mode || '—')} · ${Math.round(i.condition || 100)}%</td>
         <td class="num">${esc(i.value_text || '—')}</td>
@@ -2180,17 +2374,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
             <button class="cmd-btn cmd-danger" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
-      </tr>`),
-    ...loanRowsH.map((i) => `
-      <tr>
-        <td>${esc(humanizeEnum(i.kind))}</td>
-        <td class="bold">${esc(i.label || i.name)}</td>
-        <td>${esc(i.rate_type || '—')}</td>
-        <td class="num">${esc(formatMoney(i.remaining))}</td>
-        <td class="num">${esc(formatMoney(i.monthly_payment))}</td>
-        <td>—</td>
-      </tr>`),
-  ].join('');
+      </tr>`).join('');
 
   const commuteLabels = {
     walk: ru ? 'Пешком' : 'Walk',
@@ -2198,7 +2382,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     car: ru ? 'Автомобиль' : 'Personal Car',
     remote: ru ? 'Удалённо' : 'Remote',
   };
-  const curCommute = meta.commute_mode || 'transit';
+  const curCommute = meta.commute_mode || (state.bundle && state.bundle.overview && state.bundle.overview.commute_mode) || 'transit';
   const leaseSwitcherHTML = age >= 18 ? `
     <div class="card" id="housing-lease-switcher">
       <div class="section-header-row">
@@ -2292,19 +2476,15 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val-text">${esc(meta.housing_mode || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="kpi-val-text">${esc(meta.tier || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Аренда / мес.' : 'Monthly Rent')}</div><div class="kpi-val warn">${esc(meta.current_rent_text || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(housingCostLbl)}</div><div class="kpi-val ${housingCostCls}">${esc(housingCostVal)}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="kpi-val pos">${meta.owned_count || 0}</div></div>
     </div>
     ${leaseSwitcherHTML}
     ${propertyAcquisitionCard}
-    <div class="card">
-      <div class="section-title">${esc(ru ? 'Недвижимость и ипотечные кредиты' : 'Owned Properties & Mortgages')}</div>
-      ${rows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тип' : 'Kind')}</th><th>${esc(ru ? 'Название' : 'Name')}</th><th>${esc(ru ? 'Детали' : 'Detail')}</th><th class="num">${esc(ru ? 'Стоимость / Остаток' : 'Value / Bal')}</th><th class="num">${esc(ru ? 'Долг / Платёж' : 'Debt / Pmt')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState({
-        iconId: 'i-home',
-        title: ru ? 'Собственной недвижимости пока нет' : 'No Owned Properties Yet',
-        description: ru ? 'Вы можете арендовать жильё или открыть ипотечный калькулятор для покупки недвижимости.' : 'Rent an apartment or open the Mortgage Calculator to purchase your first property.',
-      })}
-    </div>
+    ${propRows.length ? `<div class="card">
+      <div class="section-title">${esc(ru ? 'Недвижимость' : 'Owned Real Estate')}</div>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тип' : 'Type')}</th><th>${esc(ru ? 'Объект' : 'Property')}</th><th>${esc(ru ? 'Детали' : 'Details')}</th><th class="num">${esc(ru ? 'Стоимость' : 'Value')}</th><th class="num">${esc(ru ? 'Ипотечный долг' : 'Mortgage Debt')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>` : ''}
     ${sanctuaryHTML}`;
 
   const openBuyBtn = el.querySelector('#btn-open-property-buy');
@@ -3065,6 +3245,10 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
         onApply('expand_venue_location', { business_id: Number(btn.dataset.expandVenue) });
       }));
     }
+    return;
+  }
+  if (sub === 'items') {
+    renderPowerPanel(el, 'items', views.items, onApply, { garage: views.garage });
     return;
   }
   if (sub === 'fo' || sub === 'ledger') {

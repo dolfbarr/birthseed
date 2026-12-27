@@ -539,6 +539,8 @@ strings:
     text: "Участники теневого мира не могут занимать судейские должности."
   modern.err.cmd.judge_conflict_incompat:
     text: "Действующим судьям запрещены коммерческий бизнес, подработки и участие в теневом мире."
+  modern.err.cmd.civic_office_no_private_job:
+    text: "Полная политическая должность несовместима с частной работой — сначала сложите полномочия."
   modern.err.cmd.onsite_same_city:
     text: "Очная работа требует проживания в городе работодателя."
   modern.err.cmd.domestic_remote_country:

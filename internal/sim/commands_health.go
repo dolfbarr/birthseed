@@ -752,6 +752,17 @@ func (h *startSabbaticalHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	}
 	if p.TargetISO3 != "" {
 		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson); okP {
+			curISO := h.eng.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+			if p.Abroad && !strings.EqualFold(p.TargetISO3, curISO) {
+				if destCountryID, destCityID, okDest := h.eng.resolveAndPromoteCountryCity(ws, p.TargetISO3); okDest && destCountryID != 0 && destCityID != 0 {
+					pc.ResidenceCountryID = destCountryID
+					pc.ResidenceCityID = destCityID
+					pc.ResidencyMonths = 0
+					pc.SettledMonthsInCity = 0
+					modern.RecordRecentMove(&pc, ws.Clock.Tick)
+					clearOtherPrimaryResidences(ws, h.eng.Components, actor.ID, 0, destCityID)
+				}
+			}
 			if !slices.Contains(pc.VisitedISO3s, p.TargetISO3) {
 				pc.VisitedISO3s = append(pc.VisitedISO3s, p.TargetISO3)
 			}

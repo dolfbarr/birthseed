@@ -633,8 +633,8 @@ export function openRoutineHabitsModal(idMeta, onApply, lang = state.lang) {
   body.innerHTML = `
     <div id="routine-habits-error" class="modal-inline-error hidden" role="alert"></div>
     <div class="muted small-note">${esc(ru
-      ? 'Регулярный сон и сбалансированное питание напрямую замедляют биовозраст и ускоряют восстановление после стресса.'
-      : 'Consistent sleep and balanced nutrition slow biological aging and accelerate stress recovery.')}</div>
+      ? 'Сон и питание снижают риск хронических болезней, замедляют биовозраст и ускоряют обучение и рост хобби (месячную нагрузку не увеличивают).'
+      : 'Sleep and diet lower chronic disease risk, slow bio-age wear, and boost learning & hobby speed (zero monthly load penalty).')}</div>
     <label class="field-label" for="health-sleep-sel"><span>${esc(ru ? 'Сон' : 'Sleep Routine')}</span>
       <select id="health-sleep-sel" class="select-input">
         <option value="50" ${curSleep === 50 ? 'selected' : ''}>${esc(ru ? 'Средний (50/100)' : 'Moderate (50/100)')}</option>
@@ -1476,20 +1476,23 @@ export function renderLifestyleView(wrap, idData, lifeOpts, subsData, onApply, e
         const isCompTier = !isEliteTier && /comp|клубн|турнир|youth|regional|сборн/.test(hbTierKey);
         let upgradeBtnHTML = '';
         if (!isEliteTier) {
+          const guaranteedTip = ru
+            ? 'Повышение гарантировано (100%) при выполнении условий'
+            : 'Guaranteed promotion (100%) once requirements are met';
           if (!isCompTier && (age < 10 || hbSkill < 35)) {
             upgradeBtnHTML = lockedAction({
               label: ru ? 'Повысить ур.' : 'Upgrade Tier',
               shortReason: age < 10 ? (ru ? 'С 10 лет' : 'Age 10+') : (ru ? 'Навык 35+' : 'Skill 35+'),
-              reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35' : 'Club / Regional League requires age 10+ and skill >= 35',
+              reason: ru ? 'Для клубных турниров нужен возраст 10+ и навык ≥ 35. Повышение гарантировано (100%) при выполнении условий.' : 'Club / Regional League requires age 10+ and skill >= 35. Guaranteed promotion (100%) once requirements are met.',
             });
           } else if (isCompTier && (age < 14 || hbSkill < 70 || (hbMedals < 1 && hbSkill < 80))) {
             upgradeBtnHTML = lockedAction({
               label: ru ? 'В сборную' : 'National Squad',
               shortReason: age < 14 ? (ru ? 'С 14 лет' : 'Age 14+') : (ru ? 'Навык 70+ и медаль' : 'Skill 70+ & Medal'),
-              reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80)' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80)',
+              reason: ru ? 'Отбор в национальную сборную требует возраст 14+, навык ≥ 70 и турнирную медаль (или навык ≥ 80). Повышение гарантировано (100%) при выполнении условий.' : 'National Squad requires age 14+, skill >= 70 and a tournament medal (or skill >= 80). Guaranteed promotion (100%) once requirements are met.',
             });
           } else {
-            upgradeBtnHTML = `<button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button">${esc(isCompTier ? (ru ? 'Отбор в сборную' : 'National Tryout') : (ru ? 'В клубную лигу' : 'Join Club League'))}</button>`;
+            upgradeBtnHTML = `<button class="cmd-btn" data-hobby-cmd="upgrade_hobby_tier" data-hobby-id="${esc(hbId)}" type="button" title="${esc(guaranteedTip)}">${esc(isCompTier ? (ru ? 'Отбор в сборную (100%)' : 'National Tryout (100%)') : (ru ? 'В клубную лигу (100%)' : 'Join Club League (100%)'))}</button>`;
           }
         }
         return `

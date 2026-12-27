@@ -525,7 +525,7 @@ export function submitModalCommand(
 
   let res;
   try {
-    res = onApply(cmd, payload);
+    res = banner ? onApply(cmd, payload, { silentToast: true }) : onApply(cmd, payload);
   } catch (err) {
     if (!state.lastCommandError && err && err.message) {
       state.lastCommandError = String(err.message);

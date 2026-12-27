@@ -460,6 +460,7 @@ type CareerOptionRow struct {
 	SectorID           string
 	SectorText         string
 	TrackID            string
+	TrackText          string
 	Branch             string
 	GradeKey           string
 	GradeBadge         string
@@ -477,6 +478,7 @@ type CareerOptionRow struct {
 	DegreeBlocked      bool
 	MajorBlocked       bool
 	LicenseBlocked     bool
+	CivicOfficeBlocked bool
 	GateReason         string
 	MatchBadge         string
 	ExpOddsDelta       float64

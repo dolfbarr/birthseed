@@ -558,9 +558,9 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   doc._makeNode('dialog', 'dlg-career-modal');
   doc._makeNode('strong', 'dlg-career-modal-title');
   const carBody = doc._makeNode('div', 'career-modal-body');
-  openCareerToolsModal('hustle', { activeHustle: 'tutoring', age: 22 }, () => {});
+  openCareerToolsModal('hustle', { activeHustle: 'academic_tutoring', age: 22 }, () => {});
   assert.doesNotMatch(carBody.innerHTML, /<select/, 'SA-60: Side Hustle modal removes redundant dropdown');
-  assert.match(carBody.innerHTML, /data-pick-hustle="tutoring"/, 'SA-60: Side Hustle modal renders clickable cards');
+  assert.match(carBody.innerHTML, /data-pick-hustle="academic_tutoring"/, 'SA-60: Side Hustle modal renders canonical clickable cards');
 
   openCareerToolsModal('school_track', { currentTrack: 'stem' }, () => {});
   assert.match(carBody.innerHTML, /data-pick-track="stem"/, 'SA-61: School Track modal offers canonical stem track');
@@ -598,12 +598,12 @@ test('SA-44, SA-45, SA-47, SA-48: Death modal removes SVG jargon, actionsHubData
   assert.match(vitalsSA65El.innerHTML, /Цель 37 · Минимум 23/, 'SA-65: Stress subline renders clear RU copy without abbreviations');
   assert.doesNotMatch(vitalsSA65El.innerHTML, /Равн\.|Пол \d/, 'SA-65: Cryptic Равн. / Пол abbreviations removed');
 
-  // SA-68: Active Opportunities card sits at top of center workspace (NOT cramped in right sidebar)
+  // v3.2.1: Active Opportunities moved out of top center banner & right sidebar into #notif-drawer
   const rightAsideSrc = htmlSrc.match(/<aside class="pane pane-right"[\s\S]*?<\/aside>/)?.[0] || '';
   const centerSecSrc = htmlSrc.match(/<section class="pane pane-center"[\s\S]*?<\/section>/)?.[0] || '';
-  assert.ok(!rightAsideSrc.includes('id="opps-card"'), 'SA-68: #opps-card must NOT sit in right sidebar');
-  assert.ok(centerSecSrc.includes('id="opps-card"'), 'SA-68: #opps-card must live at top of center workspace');
-  assert.match(centerSecSrc, /id="opps-list"\s+class="opp-top-grid"/, 'SA-68: #opps-list uses multi-column top grid');
+  assert.ok(!rightAsideSrc.includes('id="opps-card"'), 'v3.2.1: #opps-card must NOT sit in right sidebar');
+  assert.ok(!centerSecSrc.includes('id="opps-card"'), 'v3.2.1: #opps-card must NOT clutter top of center workspace');
+  assert.match(htmlSrc, /data-notif-filter="opportunity"/, 'v3.2.1: #notif-drawer includes Opportunities filter pill');
 
   // SA-69: start_business never hardcodes bogus city_id fallback `|| 1`
   const actionsSrc = fs.readFileSync(path.join(assetsDir, 'js', 'actions.js'), 'utf8');

@@ -1,6 +1,6 @@
 /* Right-Pane Kinship/Opportunities, Separated Timelines Modal, Context-Aware Actions Palette, Main Menu, Save/Load & 5-Tab Settings */
 
-import { state, $, THEMES, getThemeLabel, isLightTheme } from './state.js';
+import { state, $, THEMES, getThemeLabel, isLightTheme, showToast, updateNotificationBadge } from './state.js';
 import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
 import { resolveText, emptyState } from './ui_kit.js';
@@ -151,49 +151,37 @@ export function renderTimelineDiff(diff) {
     <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Ветка A' : 'Branch A')}</th><th class="num">${esc(ru ? 'Ветка B' : 'Branch B')}</th><th class="num">Δ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-// 1:1 Stitch Opportunities Card (PT-62 / workstation_shell_light.html:475-505)
-export function renderOpportunities(opps, copy, onOppAction) {
-  const el = $('opps-list');
-  const card = $('opps-card');
-  const countEl = $('opps-count');
-  if (!el) return;
-  const list = Array.isArray(opps) ? opps : [];
-  if (!list.length) {
-    if (card) card.classList.add('hidden');
-    if (countEl) countEl.textContent = '';
-    el.innerHTML = '';
-    return;
-  }
-  if (card) card.classList.remove('hidden');
-  if (countEl) countEl.textContent = `(${list.length})`;
+let _oppActionHandler = null;
+let _reopenDecisionHandler = null;
 
-  const curTick = (state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0;
-  el.innerHTML = list.slice(0, 5).map((o) => {
-    const rem = o.expires_in !== undefined && o.expires_in !== null
-      ? Math.max(0, Number(o.expires_in))
-      : Math.max(0, Number(o.expires_tick || 0) - curTick);
-    const titleTxt = resolveText(o.title, humanizeEnum(o.kind));
-    const sumTxt = resolveText(o.summary || o.subtitle, '');
-    const pinLbl = o.pinned ? t('opp.unpin') : t('opp.pin');
-    const disLbl = t('opp.dismiss');
-    return `
-    <div class="opp-card">
-      <div class="opp-card-head">
-        <div class="opp-card-copy">
-          <div class="opp-card-title" title="${esc(titleTxt)}">${esc(titleTxt)}</div>
-          <div class="muted small-note opp-card-sub">${esc(sumTxt)}${sumTxt && rem > 0 ? ' · ' : ''}${rem > 0 ? esc(formatMonths(rem, state.lang)) : ''}</div>
-        </div>
-        <div class="opp-actions">
-          <button class="cmd-btn cmd-primary cmd-compact" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
-          <button class="cmd-btn icon-only cmd-compact ${o.pinned ? 'active-toggle' : ''}" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button" title="${esc(pinLbl)}" aria-label="${esc(pinLbl)}" aria-pressed="${o.pinned ? 'true' : 'false'}">${icon('pin', 'ico-xs')}</button>
-          <button class="cmd-btn icon-only cmd-compact" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button" title="${esc(disLbl)}" aria-label="${esc(disLbl)}">${icon('x', 'ico-xs')}</button>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-  if (onOppAction) {
-    el.querySelectorAll('[data-opp-act]').forEach((btn) => {
-      btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct, btn.dataset.oppId));
+export function setNotificationHandlers({ onOppAction = null, onReopenDecision = null } = {}) {
+  if (typeof onOppAction === 'function') _oppActionHandler = onOppAction;
+  if (typeof onReopenDecision === 'function') _reopenDecisionHandler = onReopenDecision;
+}
+
+// Active Opportunities integrated cleanly into Notification Drawer + single toast on new ID (v3.2.1)
+export function renderOpportunities(opps, copy, onOppAction) {
+  if (typeof onOppAction === 'function') _oppActionHandler = onOppAction;
+  const list = Array.isArray(opps) ? opps : [];
+  const ru = state.lang === 'ru';
+  if (!(state.seenOppIds instanceof Set)) state.seenOppIds = new Set();
+
+  for (const o of list) {
+    if (!o || !o.id) continue;
+    if (!state.seenOppIds.has(o.id)) {
+      state.seenOppIds.add(o.id);
+      const titleTxt = resolveText(o.title, humanizeEnum(o.kind));
+      showToast(`${ru ? 'Возможность' : 'Opportunity'}: ${titleTxt}`, false, 'milestone');
+    }
+  }
+  updateNotificationBadge();
+
+  const drawer = $('notif-drawer');
+  if ($('notif-list') && (!drawer || !drawer.classList.contains('hidden'))) {
+    renderNotificationsDrawer(state.notifications, state.notifFilter, {
+      opps: list,
+      onOppAction: onOppAction || _oppActionHandler,
+      onReopenDecision: _reopenDecisionHandler,
     });
   }
 }
@@ -962,45 +950,119 @@ export function renderActiveProcesses(processes, handlers = {}) {
   });
 }
 
-// Footer Notification History Archive Drawer (UP-44 / PT-47 / AUD-UI-01)
-export function renderNotificationsDrawer(notifications, filter = 'all') {
+// Footer Notification History Archive Drawer (UP-44 / PT-47 / AUD-UI-01 / v3.2.1 Opportunities + Minimized Decision)
+export function renderNotificationsDrawer(notifications, filter = 'all', opts = {}) {
   const listEl = $('notif-list');
   const clearBtn = $('btn-notif-clear');
   const filterRow = $('notif-filter-row');
   if (!listEl) return;
   const ru = state.lang === 'ru';
   const allNotifs = Array.isArray(notifications) ? notifications : [];
-  const hasAny = allNotifs.length > 0;
+  const opps = Array.isArray(opts.opps)
+    ? opts.opps
+    : ((state.bundle && Array.isArray(state.bundle.opportunities)) ? state.bundle.opportunities : []);
+  const intrs = (state.bundle && Array.isArray(state.bundle.interrupts)) ? state.bundle.interrupts : [];
+  const minIntr = (state.minimizedInterruptId && intrs.length > 0) ? intrs[0] : null;
+  const onOppAction = (opts && typeof opts.onOppAction === 'function') ? opts.onOppAction : _oppActionHandler;
+  const onReopenDecision = (opts && typeof opts.onReopenDecision === 'function') ? opts.onReopenDecision : _reopenDecisionHandler;
+  const hasAny = allNotifs.length > 0 || opps.length > 0 || Boolean(minIntr);
 
-  // PT-47: Hide Clear button AND filter pills when notification history is empty (0 items)
-  if (clearBtn) clearBtn.classList.toggle('hidden', !hasAny);
+  // PT-47: Hide Clear button when history is empty, hide filter pills when drawer has 0 items total
+  if (clearBtn) clearBtn.classList.toggle('hidden', allNotifs.length === 0);
   if (filterRow) filterRow.classList.toggle('hidden', !hasAny);
 
   document.querySelectorAll('[data-notif-filter]').forEach((b) => {
     b.classList.toggle('active', b.dataset.notifFilter === filter);
   });
-  const items = allNotifs.filter((n) => {
-    if (filter === 'all') return true;
-    return n.severity === filter;
-  });
-  if (!items.length) {
-    listEl.innerHTML = `<div class="muted small-note">${esc(ru ? 'История уведомлений пока пуста.' : 'No notifications recorded yet.')}</div>`;
-    return;
+
+  const blocks = [];
+
+  // 1) Active minimized pending decision pinned at top of drawer
+  if (minIntr && (filter === 'all' || filter === 'error')) {
+    const decTitle = resolveText(minIntr.title, humanizeEnum(minIntr.id));
+    blocks.push(`
+      <div class="notif-item sev-warning unread" data-notif-kind="decision">
+        <div class="kv-row">
+          <span class="pill pill-accent">${esc(t('notif.decision_badge'))}</span>
+        </div>
+        <div class="small-note bold">${esc(decTitle)}</div>
+        <div class="notif-opp-actions">
+          <button class="cmd-btn cmd-primary cmd-compact" data-notif-reopen-decision="1" type="button">${esc(t('intr.reopen'))}</button>
+        </div>
+      </div>`);
   }
-  listEl.innerHTML = items.map((n) => {
+
+  // 2) Active Opportunities rendered cleanly at top of drawer under 'all' and 'opportunity'
+  if (opps.length && (filter === 'all' || filter === 'opportunity')) {
+    const curTick = (state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0;
+    opps.slice(0, 8).forEach((o) => {
+      const rem = o.expires_in !== undefined && o.expires_in !== null
+        ? Math.max(0, Number(o.expires_in))
+        : Math.max(0, Number(o.expires_tick || 0) - curTick);
+      const titleTxt = resolveText(o.title, humanizeEnum(o.kind));
+      const sumTxt = resolveText(o.summary || o.subtitle, '');
+      const pinLbl = o.pinned ? t('opp.unpin') : t('opp.pin');
+      const disLbl = t('opp.dismiss');
+      blocks.push(`
+        <div class="notif-item sev-opportunity unread" data-notif-kind="opportunity" data-opp-row="${esc(o.id)}">
+          <div class="kv-row">
+            <span class="pill pill-accent">${esc(t('notif.opp_badge'))}</span>
+            ${rem > 0 ? `<span class="muted small-note num">${esc(formatMonths(rem, state.lang))}</span>` : ''}
+          </div>
+          <div class="small-note bold">${esc(titleTxt)}</div>
+          ${sumTxt ? `<div class="muted small-note">${esc(sumTxt)}</div>` : ''}
+          <div class="notif-opp-actions">
+            <button class="cmd-btn cmd-primary cmd-compact" data-opp-act="accept" data-opp-id="${esc(o.id)}" type="button">${esc(t('opp.accept'))}</button>
+            <button class="cmd-btn cmd-compact ${o.pinned ? 'active-toggle' : ''}" data-opp-act="pin" data-opp-id="${esc(o.id)}" type="button" aria-pressed="${o.pinned ? 'true' : 'false'}">${esc(pinLbl)}</button>
+            <button class="cmd-btn cmd-compact" data-opp-act="dismiss" data-opp-id="${esc(o.id)}" type="button">${esc(disLbl)}</button>
+          </div>
+        </div>`);
+    });
+  }
+
+  // 3) Historical notifications
+  const items = filter === 'opportunity'
+    ? []
+    : allNotifs.filter((n) => (filter === 'all' ? true : n.severity === filter));
+  items.forEach((n) => {
     const sev = n.severity || 'info';
     const sevCls = sev === 'error' ? 'sev-error' : sev === 'warning' ? 'sev-warning' : sev === 'milestone' ? 'sev-milestone' : '';
     const pillCls = sev === 'error' ? 'pill-crit' : sev === 'milestone' ? 'pos' : sev === 'warning' ? 'warn' : '';
     const sevLbl = sev === 'error' ? (ru ? 'Важно' : 'Alert') : sev === 'milestone' ? (ru ? 'Веха' : 'Milestone') : (ru ? 'Инфо' : 'Info');
     const bodyTxt = resolveText(n.message || n.text || n.title, '');
     const dateTxt = n.date || n.simDate || '';
-    return `
+    blocks.push(`
       <div class="notif-item ${sevCls} ${n.read ? '' : 'unread'}">
         <div class="kv-row">
           <span class="pill ${pillCls}">${esc(sevLbl)}</span>
           <span class="muted small-note num">${esc(dateTxt)}</span>
         </div>
         <div class="small-note">${esc(bodyTxt)}</div>
-      </div>`;
-  }).join('');
+      </div>`);
+  });
+
+  if (!blocks.length) {
+    const emptyMsg = filter === 'opportunity'
+      ? t('opp.none')
+      : (ru ? 'История уведомлений пока пуста.' : 'No notifications recorded yet.');
+    listEl.innerHTML = `<div class="muted small-note">${esc(emptyMsg)}</div>`;
+    return;
+  }
+  listEl.innerHTML = blocks.join('');
+
+  if (onOppAction) {
+    listEl.querySelectorAll('[data-opp-act]').forEach((btn) => {
+      btn.addEventListener('click', () => onOppAction(btn.dataset.oppAct, btn.dataset.oppId));
+    });
+  }
+  if (onReopenDecision) {
+    listEl.querySelectorAll('[data-notif-reopen-decision]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const drawer = $('notif-drawer');
+        if (drawer) drawer.classList.add('hidden');
+        if ($('btn-notifications')) $('btn-notifications').setAttribute('aria-expanded', 'false');
+        onReopenDecision();
+      });
+    });
+  }
 }
