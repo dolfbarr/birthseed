@@ -1,9 +1,10 @@
 import { $, UI_COPY, state, updateNotificationBadge } from '../state.js';
 import { esc, formatAge, formatMoney, renderSkeleton } from '../format.js';
 import { humanizeEnum, icon, t } from '../i18n_ui.js';
+import { rpc } from '../rpc.js';
 import { emptyState } from '../ui_kit.js';
 import { TW, btnClass, chronRowClass, cx, pillClass } from '../tw_classes.js';
-import { normalizeChronDomain, normalizeImportance, normalizeSentiment } from './center_shared.js';
+import { normalizeChronDomain, normalizeImportance, normalizeSentiment, openLabeledFieldsModal } from './center_shared.js';
 // internal/webui/src/panels/story.ts
 export function renderInterrupts(intrs, onResolve, onForkHere) {
 	const dlg = $('dlg-interrupt');
@@ -168,7 +169,7 @@ export function renderBook() {
     ${paras || `<p class="${TW.bookProse}">${esc(copy.noChapters)}</p>`}
     ${milestoneHTML}`;
 }
-export function renderChronicle(entries) {
+export function renderChronicle(entries, onApply) {
 	const el = $('chronicle-list');
 	if (!el) return;
 	const ru = state.lang === 'ru';
@@ -273,10 +274,47 @@ export function renderChronicle(entries) {
           <div class="${imp === 'milestone' ? TW.chronHeadlineMilestone : TW.chronHeadline}">${esc(c.text)}</div>
           ${c.cause ? `<div class="${TW.chronCause}">${esc(c.cause)}</div>` : ''}
         </div>
-        <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
+        <div class="${TW.footerBtnGroup}">
+          <button class="${TW.chronStarBtn}" data-pin-seq="${esc(String(c.seq || 0))}" type="button" title="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}" aria-label="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}">${icon('pin', TW.icoXs)}</button>
+          <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
+        </div>
       </article>`);
 	});
 	el.innerHTML = rowsHTML.join('');
+	const dispatchPin = onApply || (async (cmd, payload) => {
+		try {
+			await rpc('sim.apply', {
+				type: cmd,
+				payload,
+				lang: state.lang
+			});
+			return true;
+		} catch {
+			return false;
+		}
+	});
+	el.querySelectorAll('[data-pin-seq]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const seq = Number(btn.dataset.pinSeq || 0);
+			if (seq <= 0) return;
+			if (!openLabeledFieldsModal({
+				id: 'dlg-pin-memory-anchor',
+				title: ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor',
+				bodyHtml: `<label class="${TW.fieldLabel}" for="pin-anchor-caption"><span>${esc(ru ? 'Подпись к воспоминанию (необязательно)' : 'Memory Caption (optional)')}</span>
+          <input id="pin-anchor-caption" class="${TW.textInput}" type="text" maxlength="100" placeholder="${esc(ru ? 'Почему этот момент важен…' : 'Why this moment mattered…')}"></label>`,
+				confirmLabel: ru ? 'Закрепить' : 'Pin Anchor',
+				cmd: 'pin_memory_anchor',
+				buildPayload: (body) => {
+					const inp = body.querySelector('#pin-anchor-caption');
+					const caption = inp && inp.value.trim() || '';
+					const payload = { chronicle_seq: seq };
+					if (caption) payload.caption = caption;
+					return payload;
+				},
+				onApply: dispatchPin
+			})) dispatchPin('pin_memory_anchor', { chronicle_seq: seq });
+		});
+	});
 	const sentinel = $('chron-scroll-sentinel');
 	if (sentinel) {
 		if (state.chronLoadingMore) sentinel.innerHTML = renderSkeleton('cards');

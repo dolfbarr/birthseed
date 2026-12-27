@@ -317,6 +317,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 	case "query.loans":
 		loans := e.QueryLoans(lang)
 		out.Meta["count"] = len(loans)
+		e.populateWireLoansMeta(loans, &out)
 		for _, ln := range loans {
 			out.Items = append(out.Items, map[string]any{
 				"loan_id":          wire.NewEntityIDStr(ln.LoanID),
@@ -415,6 +416,27 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["custody_summary"] = est.CustodySummaryText
 		out.Meta["has_living_child"] = len(est.ChildTrusts) > 0
 		out.Meta["foundation_min_local"] = e.WireMoney(est.FoundationMinLocal, est.Currency)
+		out.Meta["civil_will_opt_out"] = est.CivilWillOptOut
+		out.Meta["charity_share_bps"] = est.CharityShareBps
+		guardCands := make([]map[string]any, 0, len(est.GuardianCandidates))
+		for _, g := range est.GuardianCandidates {
+			guardCands = append(guardCands, map[string]any{
+				"entity_id": wire.NewEntityIDStr(g.PersonID),
+				"name":      g.Name,
+				"relation":  g.RelationText,
+			})
+		}
+		out.Meta["guardian_candidates"] = guardCands
+		estBiz := make([]map[string]any, 0, len(est.BusinessHandoverRows))
+		for _, b := range est.BusinessHandoverRows {
+			estBiz = append(estBiz, map[string]any{
+				"entity_id": wire.NewEntityIDStr(b.BusinessID),
+				"name":      b.Name,
+				"heir_id":   entityIDOrEmpty(b.HeirGMID),
+				"heir_name": b.HeirGMName,
+			})
+		}
+		out.Meta["businesses"] = estBiz
 		for _, h := range est.HeirCandidates {
 			out.Items = append(out.Items, map[string]any{
 				"group":     "heir",
@@ -533,24 +555,30 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		}
 		for _, ao := range mkts.AngelOffers {
 			out.Items = append(out.Items, map[string]any{
-				"group":       "angel_offer",
-				"slot":        ao.Slot,
-				"deal_name":   ao.DealName,
-				"sector":      ao.SectorText,
-				"min_ticket":  ao.MinTicketText,
-				"max_ticket":  ao.MaxTicketText,
-				"maturity_mo": ao.MaturityMonths,
+				"group":          "angel_offer",
+				"slot":           ao.Slot,
+				"offer_slot":     ao.Slot,
+				"deal_name":      ao.DealName,
+				"sector":         ao.SectorText,
+				"min_ticket":     ao.MinTicketText,
+				"max_ticket":     ao.MaxTicketText,
+				"min_ticket_usd": int64(ao.MinTicketUSD),
+				"max_ticket_usd": int64(ao.MaxTicketUSD),
+				"maturity_mo":    ao.MaturityMonths,
 			})
 		}
 		for _, lo := range mkts.LPOffers {
 			out.Items = append(out.Items, map[string]any{
-				"group":      "lp_offer",
-				"slot":       lo.Slot,
-				"fund_name":  lo.FundName,
-				"strategy":   lo.StrategyText,
-				"sector":     lo.SectorText,
-				"min_commit": lo.MinCommitText,
-				"lockup_mo":  lo.LockupMonths,
+				"group":          "lp_offer",
+				"slot":           lo.Slot,
+				"offer_slot":     lo.Slot,
+				"fund_name":      lo.FundName,
+				"strategy":       lo.StrategyText,
+				"sector":         lo.SectorText,
+				"min_commit":     lo.MinCommitText,
+				"min_commit_usd": int64(lo.MinCommitUSD),
+				"max_commit_usd": int64(lo.MaxCommitUSD),
+				"lockup_mo":      lo.LockupMonths,
 			})
 		}
 
@@ -559,18 +587,26 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["childcare_tier"] = pv.ChildCareTier
 		out.Meta["childcare_tier_text"] = pv.ChildCareTierText
 		for _, c := range pv.Children {
+			extras := make([]string, len(c.Extracurriculars))
+			copy(extras, c.Extracurriculars)
+			heritagePlan, pendingMilestones, hasSpecialNeeds := e.childExtraWireFields(c.ChildID)
 			out.Items = append(out.Items, map[string]any{
-				"child_id":    wire.NewEntityIDStr(c.ChildID),
-				"name":        c.Name,
-				"age_years":   c.AgeYears,
-				"school_plan": c.SchoolPlanText,
-				"focus":       c.Focus,
-				"focus_text":  c.FocusText,
-				"extras":      c.ExtraTexts,
-				"involvement": math.Round(c.ParentInvolvement),
-				"trust":       math.Round(c.RelationshipTrust),
-				"aptitudes":   c.ObservedAptitudes,
-				"mentor_cd":   c.MentorCooldownLeft,
+				"child_id":           wire.NewEntityIDStr(c.ChildID),
+				"name":               c.Name,
+				"age_years":          c.AgeYears,
+				"school_plan":        c.SchoolPlanText,
+				"school_plan_id":     c.SchoolPlan,
+				"focus":              c.Focus,
+				"focus_text":         c.FocusText,
+				"extras":             c.ExtraTexts,
+				"extracurriculars":   extras,
+				"heritage_plan":      heritagePlan,
+				"pending_milestones": pendingMilestones,
+				"has_special_needs":  hasSpecialNeeds,
+				"involvement":        math.Round(c.ParentInvolvement),
+				"trust":              math.Round(c.RelationshipTrust),
+				"aptitudes":          c.ObservedAptitudes,
+				"mentor_cd":          c.MentorCooldownLeft,
 			})
 		}
 
@@ -582,6 +618,19 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["self_care_cost"] = ev.SelfCareCostText
 		out.Meta["self_care_quality"] = math.Round(ev.SelfCareQuality * 100)
 		out.Meta["physio_active"] = ev.PhysioActive
+		recOffers := make([]map[string]any, 0, 1)
+		if ev.ReciprocalOffer != nil {
+			ro := ev.ReciprocalOffer
+			recOffers = append(recOffers, map[string]any{
+				"child_id":       wire.NewEntityIDStr(ro.ChildID),
+				"child_name":     ro.ChildName,
+				"offer_text":     formatReciprocalOfferText(ro),
+				"mode":           ro.Mode,
+				"cost_share_pct": ro.CostSharePct,
+				"accepted":       ro.Accepted,
+			})
+		}
+		out.Meta["reciprocal_offers"] = recOffers
 		for _, p := range ev.Parents {
 			out.Items = append(out.Items, map[string]any{
 				"parent_id":    wire.NewEntityIDStr(p.ParentID),

@@ -8,6 +8,7 @@ import { renderCommandCatalog, renderDynamicSettingsOptions, renderNotifications
 import { audioEngine } from './audio_engine.js';
 import { TutorialController, renderTutorialOverlay } from './tutorial.js';
 import { advanceTicks, applyCommand, applyContentFilterUI, applySessionPrefsToState, closeMainMenu, createTimeline, cyclePlaySpeed, deleteStudioPreset, exportActiveReplay, exportPrintableLifeAlbum, forkActive, handleIntentAction, handleTickDeltaPush, hydrateLifeSub, hydrateMoneySub, hydratePeopleSub, hydrateStorySub, hydrateWorldSub, loadBundledLicenses, loadMoreChronicle, minimizeInterrupt, openActionInHub, openAuditLedgerModal, openLaunchModal, openMainMenu, openNotificationsDrawer, openPacksModal, openSaveLoadModal, openVitalsModal, previewSelectedCommand, refreshActionsHub, refreshBook, refreshBusinessCapitalPreview, refreshBusinessLaunchPreview, refreshBusinessOpsPreview, refreshLocaleCatalog, refreshStudioNamePool, refreshWeeklyChallenge, renderAll, reopenInterrupt, rerenderSaveLoadModal, resync, rollStudioName, runTimelineDiff, saveActiveTimeline, savePrefs, saveStudioPreset, searchLaunchCities, selectStudioPreset, setPlaySpeed, startChallenge, startDemoPreset, stepUntilBoundary, stopAutoPlay, submitBusinessCapitalForm, submitBusinessLaunchForm, submitBusinessLeversForm, submitLaunchNewWorld, switchBusinessLeversTab, switchCenterTab, toggleAutoPlay, toggleAutopilot, toggleChronicleBookmark, triggerWildcardRoll, validateAllPacks, verifyReplayJSON } from './actions.js';
+import { setAutopilotDomains, syncAutopilotDomainInputs } from './actions/visibility_playback.js';
 import { renderLaunchModal, renderStudioAttributeSummary } from './render_launch.js';
 import { renderReplayVerifyReport } from './render_tools.js';
 // internal/webui/src/main.ts
@@ -197,6 +198,7 @@ function openShortcutsModal() {
 function openSettingsModal() {
 	stopAutoPlay(false);
 	renderDynamicSettingsOptions();
+	syncAutopilotDomainInputs();
 	switchSettingsTab(state.settingsTab || 'appearance');
 	const dlg = dialogEl('dlg-settings');
 	if (dlg && !dlg.open) dlg.showModal();
@@ -316,6 +318,33 @@ function wireEvents() {
 		await submitModalCommand(dialogEl('dlg-identity'), () => applyCommand('set_nickname_epitaph', { custom_nickname }), 'set_nickname_epitaph', {}, {
 			errorEl: $('id-modal-error'),
 			submitBtn: $('btn-id-nickname-save'),
+			closeOnSuccess: true
+		});
+	});
+	$('btn-id-name-save')?.addEventListener('click', async () => {
+		const full_name_en = inputVal('id-fullname-en').trim();
+		const full_name_ru = inputVal('id-fullname-ru').trim();
+		if (!full_name_en && !full_name_ru) {
+			setModalError($('id-modal-error'), state.lang === 'ru' ? 'Введите новое юридическое имя.' : 'Enter a new legal name.');
+			return;
+		}
+		const payload = { full_name_en: full_name_en || full_name_ru };
+		if (full_name_ru) payload.full_name_ru = full_name_ru;
+		await submitModalCommand(dialogEl('dlg-identity'), () => applyCommand('change_name', payload), 'change_name', {}, {
+			errorEl: $('id-modal-error'),
+			submitBtn: $('btn-id-name-save'),
+			closeOnSuccess: true
+		});
+	});
+	$('btn-id-epitaph-save')?.addEventListener('click', async () => {
+		const custom_epitaph = inputVal('id-epitaph-input').trim();
+		if (!custom_epitaph) {
+			setModalError($('id-modal-error'), state.lang === 'ru' ? 'Введите текст эпитафии.' : 'Enter an epitaph text.');
+			return;
+		}
+		await submitModalCommand(dialogEl('dlg-identity'), () => applyCommand('set_nickname_epitaph', { custom_epitaph }), 'set_nickname_epitaph', {}, {
+			errorEl: $('id-modal-error'),
+			submitBtn: $('btn-id-epitaph-save'),
 			closeOnSuccess: true
 		});
 	});
@@ -632,11 +661,20 @@ function wireEvents() {
 			}
 			const apPresetEl = $('set-autopilot-preset');
 			if (apPresetEl) {
+				const apDomains = {
+					domain_career: checkboxChecked('set-ap-dom-career', true),
+					domain_finance: checkboxChecked('set-ap-dom-finance', true),
+					domain_romance: checkboxChecked('set-ap-dom-romance', true),
+					domain_social: checkboxChecked('set-ap-dom-social', true),
+					domain_health: checkboxChecked('set-ap-dom-health', true)
+				};
+				setAutopilotDomains(apDomains);
 				state.autopilotPreset = apPresetEl.value || 'balanced';
 				state.autopilotMilestones = autopilotMilestones;
 				await applyCommand('toggle_autopilot', {
 					preset: state.autopilotPreset,
-					milestones: state.autopilotMilestones
+					milestones: state.autopilotMilestones,
+					...apDomains
 				}, { silentToast: true });
 			}
 			dialogEl('dlg-settings')?.close();

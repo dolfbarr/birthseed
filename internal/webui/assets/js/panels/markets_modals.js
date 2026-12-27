@@ -1,5 +1,5 @@
 import { $, state } from '../state.js';
-import { esc, formatMoney } from '../format.js';
+import { esc, formatMoney, resolveActiveDisplayCurrency } from '../format.js';
 import { humanizeEnum, icon, t } from '../i18n_ui.js';
 import { rpc } from '../rpc.js';
 import { bindExtendedMarketsEvents, renderExtendedMarketsSection } from '../render_money.js';
@@ -42,12 +42,11 @@ export function renderTradeTicket(onApply) {
 	} else if (inlineBox) inlineBox.classList.remove('hidden');
 	const pf = state.bundle && state.bundle.portfolio || {};
 	const ov = state.bundle && state.bundle.overview || {};
+	const ccy = resolveActiveDisplayCurrency(ov, state.displayCurrency);
 	const mPrice = m.price;
 	const mDisplay = mPrice && mPrice.display;
 	const priceObj = mDisplay && mDisplay.minor_units ? mDisplay : mPrice || {};
-	const cashLocal = ov.cash_local;
-	const activeCcy = String(priceObj.currency || mPrice && mPrice.currency || cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
-	const priceSym = String(priceObj.symbol || (activeCcy === 'EUR' ? '€' : activeCcy === 'GBP' ? '£' : activeCcy === 'JPY' ? '¥' : '$'));
+	const priceSym = String(priceObj.symbol || ccy.symbol || '$');
 	const unitPriceMinor = Number(priceObj.minor_units ?? priceObj.minor ?? 0);
 	const fmtEstCost = (sharesCount) => {
 		if (unitPriceMinor <= 0) return formatMoney(m.price);
@@ -68,17 +67,20 @@ export function renderTradeTicket(onApply) {
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.kvRow}">
         <strong><span data-ticker="1">${esc(m.ticker || humanizeEnum(m.sector_id))}</span> · ${esc(m.name)}</strong>
-        <span class="${pillClass({
+        <span class="${TW.actionRow}">
+          <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(ccy.code)}</span>
+          <span class="${pillClass({
 		tone: 'accent',
 		extra: TW.num
 	})}">${esc(formatMoney(m.price))}</span>
+        </span>
       </div>
       <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
         <span>${esc(ru ? 'В портфеле' : 'Held')}: <strong class="${TW.num}">${esc(m.held_shares || 0)}</strong></span>
         <span>${esc(ru ? 'Доступно' : 'Available Cash')}: <strong class="${TW.num}">${esc(formatMoney(pf.total_cash_reserve || ov.cash_local))}</strong></span>
       </div>
-      <label class="${TW.fieldLabel}" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций' : 'Shares to Buy')}</span>
-        <input id="trade-buy-qty" class="${cx(TW.textInput, TW.num)}" type="number" min="1" step="1" value="1">
+      <label class="${TW.fieldLabel}" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций (поддерживаются дробные)' : 'Shares to Buy (fractional supported)')}</span>
+        <input id="trade-buy-qty" class="${cx(TW.textInput, TW.num)}" type="number" min="0.01" step="0.25" value="1">
       </label>
       <div class="${cx(TW.kvRow, TW.smallNote)}">
         <span class="${TW.muted}">${esc(ru ? 'Расчётная стоимость' : 'Estimated Cost')}</span>
@@ -99,8 +101,16 @@ export function renderTradeTicket(onApply) {
 	const qtyEl = targetBox.querySelector('#trade-buy-qty');
 	const estCostEl = targetBox.querySelector('#trade-est-cost');
 	const prevBox = targetBox.querySelector('#trade-preview-box');
+	const parseShareOrder = () => {
+		const raw = Number(qtyEl && qtyEl.value || '1');
+		const shares = Number.isFinite(raw) && raw >= .01 ? Math.round(raw * 1e3) / 1e3 : .01;
+		return {
+			shares,
+			millis: Math.max(10, Math.round(shares * 1e3))
+		};
+	};
 	const refreshTradePreview = async () => {
-		const shares = Math.max(1, parseInt(qtyEl && qtyEl.value || '1', 10));
+		const { shares, millis } = parseShareOrder();
 		if (estCostEl) estCostEl.textContent = fmtEstCost(shares);
 		if (!prevBox) return;
 		try {
@@ -109,7 +119,7 @@ export function renderTradeTicket(onApply) {
 				type: 'buy_asset',
 				payload: {
 					market_id: Number(m.entity_id),
-					millis: shares * 1e3
+					millis
 				}
 			});
 			prevBox.innerHTML = renderPreviewSummaryHTML(res, state.lang);
@@ -130,10 +140,10 @@ export function renderTradeTicket(onApply) {
 	if (closeBtn) closeBtn.addEventListener('click', closeTicket);
 	const buyBtn = rootForBtns.querySelector('#btn-trade-buy');
 	if (buyBtn && onApply) buyBtn.addEventListener('click', async () => {
-		const shares = Math.max(1, parseInt(qtyEl && qtyEl.value || '1', 10));
+		const { millis } = parseShareOrder();
 		if (await submitModalCommand(useModal ? dlg : null, onApply, 'buy_asset', {
 			market_id: Number(m.entity_id),
-			millis: shares * 1e3
+			millis
 		}, {
 			errorEl: errEl,
 			submitBtn: buyBtn,

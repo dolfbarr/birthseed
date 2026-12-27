@@ -319,6 +319,8 @@ export interface WebUIState {
   actionsHubShowLocked: boolean;
   selectedCmd: string;
   selectedHubItem: Record<string, unknown> | null;
+  selectedBusinessId: number;
+  bizCockpitTab: string;
   chronicleBefore: number;
   historyPts: TrajectoryHistoryPoint[];
   advanceInFlight: boolean;
@@ -345,6 +347,7 @@ export interface WebUIState {
 export interface MoneyLike {
   minor_units?: string;
   symbol?: string;
+  currency?: string;
   formatted?: string;
   display?: MoneyLike | null;
 }

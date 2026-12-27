@@ -29,7 +29,7 @@ export function renderReplayVerifyReport(rep: ReplayVerifyReport | null | undefi
     <div class="${cx(TW.replayReport, ok ? 'is-ok' : 'is-err')}">
       <div class="${TW.sectionHeaderRow}">
         <strong class="${ok ? TW.pos : TW.neg}">${icon(ok ? 'check' : 'alert', TW.icoXs)} ${esc(ok ? (ru ? 'ПРОВЕРКА ПРОЙДЕНА' : 'VERIFIED OK') : (ru ? 'РАСХОЖДЕНИЕ' : 'VERIFICATION MISMATCH'))}</strong>
-        <span class="${cx(TW.muted, TW.smallNote)}">v${esc(rep.sim_version || '4.7.0')}</span>
+        <span class="${cx(TW.muted, TW.smallNote)}">v${esc(rep.sim_version || '4.8.0')}</span>
       </div>
       ${rep.error ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(rep.error)}</div>` : ''}
       ${kvRow({ label: ru ? 'Выполнено команд' : 'Commands Played', valueHtml: `<span class="${cx(TW.bold, TW.num)}">${esc(String(rep.commands_played ?? 0))}</span>` })}

@@ -468,16 +468,54 @@ export async function stepUntilBoundary() {
 		updateBoundaryButtonUI();
 	}
 }
+var autopilotDomains = {
+	domain_career: true,
+	domain_finance: true,
+	domain_romance: true,
+	domain_social: true,
+	domain_health: true
+};
+/** @testExport */
+export function getAutopilotDomains() {
+	return { ...autopilotDomains };
+}
+export function setAutopilotDomains(next) {
+	if (typeof next.domain_career === 'boolean') autopilotDomains.domain_career = next.domain_career;
+	if (typeof next.domain_finance === 'boolean') autopilotDomains.domain_finance = next.domain_finance;
+	if (typeof next.domain_romance === 'boolean') autopilotDomains.domain_romance = next.domain_romance;
+	if (typeof next.domain_social === 'boolean') autopilotDomains.domain_social = next.domain_social;
+	if (typeof next.domain_health === 'boolean') autopilotDomains.domain_health = next.domain_health;
+}
+export function syncAutopilotDomainInputs() {
+	for (const [id, key] of [
+		['set-ap-dom-career', 'domain_career'],
+		['set-ap-dom-finance', 'domain_finance'],
+		['set-ap-dom-romance', 'domain_romance'],
+		['set-ap-dom-social', 'domain_social'],
+		['set-ap-dom-health', 'domain_health']
+	]) {
+		const el = $(id);
+		if (el) el.checked = autopilotDomains[key];
+	}
+}
 export async function refreshAutopilotStatus() {
 	try {
 		const ap = await rpc('query.autopilot', { lang: state.lang });
 		const meta = ap && ap.meta || {};
 		state.autopilotEnabled = Boolean(meta.enabled);
-		state.autopilotPreset = meta.preset || state.autopilotPreset || 'balanced';
+		state.autopilotPreset = String(meta.preset || state.autopilotPreset || 'balanced');
 		if (meta.milestones && typeof meta.milestones === 'object') state.autopilotMilestones = {
 			...state.autopilotMilestones,
 			...meta.milestones
 		};
+		setAutopilotDomains({
+			domain_career: typeof meta.domain_career === 'boolean' ? meta.domain_career : void 0,
+			domain_finance: typeof meta.domain_finance === 'boolean' ? meta.domain_finance : void 0,
+			domain_romance: typeof meta.domain_romance === 'boolean' ? meta.domain_romance : void 0,
+			domain_social: typeof meta.domain_social === 'boolean' ? meta.domain_social : void 0,
+			domain_health: typeof meta.domain_health === 'boolean' ? meta.domain_health : void 0
+		});
+		syncAutopilotDomainInputs();
 		const btn = $('btn-autopilot');
 		const lbl = $('lbl-autopilot');
 		const dot = $('autopilot-dot');
@@ -497,7 +535,8 @@ export async function toggleAutopilot() {
 	if (!Boolean(await actionsBus.applyCommand('toggle_autopilot', {
 		enabled: nextEnabled,
 		preset: state.autopilotPreset || 'balanced',
-		milestones: state.autopilotMilestones
+		milestones: state.autopilotMilestones,
+		...getAutopilotDomains()
 	}, { silentToast: true }))) return;
 	await refreshAutopilotStatus();
 	if (state.autopilotEnabled && !state.playing) startAutoPlay();

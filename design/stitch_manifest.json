@@ -173,6 +173,22 @@
       "screenshotFile": "projects/14809272388822417453/files/ffd0455134d0461796104060876f72dc",
       "htmlFile": "projects/14809272388822417453/files/e654ab4c6e1e4af1bee11d685363b068"
     },
+    "money_business_cockpit_obsidian": {
+      "screenId": "b270395c0fff48b2b2eef0950982731e-v480-cockpit",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v4.8.0 — Money Tab: Business Command Center & Venture Cockpit (Obsidian Dark)",
+      "upItems": ["P0-1", "P0-2", "V480-BIZ-01"],
+      "localHtmlRef": "design/stitch_refs/money_business_cockpit_obsidian.html"
+    },
+    "money_business_launch_modal_obsidian": {
+      "screenId": "6a7b6a9991d34e22bdbb661a68cfd0d6",
+      "designSystem": "assets/16308837595582255673",
+      "mode": "DARK",
+      "title": "Birthseed v4.8.0 — Found New Business Modal: 3-Column Archetype Picker & Display Currency Seed (Obsidian Dark)",
+      "upItems": ["P0-1", "V480-BIZ-02"],
+      "localHtmlRef": "design/stitch_refs/money_business_launch_modal_obsidian.html"
+    },
     "world_atlas_planners_light": {
       "screenId": "b152ba2ce6be4ab8a9de8313c4484fe6",
       "editedFrom": "a11c02e6aa5140d588c5cae6fa319130",

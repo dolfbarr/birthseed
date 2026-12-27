@@ -615,6 +615,17 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		}
 		addHint("break_up", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.break_up", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "break_up"})
 	case kernel.RelSpouse, kernel.RelCivilPartner:
+		if row.Stage != modern.StageSeparated && row.Stage != modern.StageDivorced && row.Stage != modern.StageWidowed {
+			if tEnt := e.State.Entities.Get(row.PersonID); tEnt != nil && tEnt.Alive {
+				if tpc, okT, _ := kernel.GetComponent[modern.PersonComponent](tEnt, e.Components, modern.CompPerson); okT {
+					if tpc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && tpc.ResidenceCountryID != actorPC.ResidenceCountryID {
+						addHint("sponsor_relative_visa", CmdSponsorRelativeVisa, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.sponsor_relative_visa", nil)), SponsorRelativeVisaPayload{RelativeID: row.PersonID})
+					} else if tpc.ResidenceCountryID == actorPC.ResidenceCountryID && tpc.ResidenceCityID != actorPC.ResidenceCityID {
+						addHint("move_in", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.cohabit", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "move_in"})
+					}
+				}
+			}
+		}
 		rawDM2, _ := MarshalPayload(ToggleDiscreetModePayload{TargetID: row.PersonID})
 		if prevDM := e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleDiscreetMode, Payload: rawDM2}); prevDM.Valid {
 			addHint("toggle_discreet_mode", CmdToggleDiscreetMode, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil)), ToggleDiscreetModePayload{TargetID: row.PersonID})

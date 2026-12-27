@@ -1,7 +1,7 @@
 /* Brokerage Trade Ticket, Auto-Invest Modal & Full Markets Terminal */
 
 import { state, $ } from '../state.js';
-import { formatMoney, esc } from '../format.js';
+import { formatMoney, esc, resolveActiveDisplayCurrency } from '../format.js';
 import { t, icon, humanizeEnum } from '../i18n_ui.js';
 import { rpc } from '../rpc.js';
 import {
@@ -61,12 +61,11 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
   }
   const pf = ((state.bundle && state.bundle.portfolio) || {}) as unknown as PanelRecord;
   const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
+  const ccy = resolveActiveDisplayCurrency(ov, state.displayCurrency);
   const mPrice = m.price as unknown as PanelRecord | undefined;
   const mDisplay = mPrice && mPrice.display as PanelRecord | undefined;
   const priceObj = (mDisplay && mDisplay.minor_units ? mDisplay : (mPrice || {})) as PanelRecord;
-  const cashLocal = ov.cash_local as PanelRecord | undefined;
-  const activeCcy = String(priceObj.currency || (mPrice && mPrice.currency) || (cashLocal && cashLocal.currency) || ov.currency || 'USD').toUpperCase();
-  const priceSym = String(priceObj.symbol || (activeCcy === 'EUR' ? '€' : activeCcy === 'GBP' ? '£' : activeCcy === 'JPY' ? '¥' : '$'));
+  const priceSym = String(priceObj.symbol || ccy.symbol || '$');
   const unitPriceMinor = Number(priceObj.minor_units ?? priceObj.minor ?? 0);
   const fmtEstCost = (sharesCount: number): string => {
     if (unitPriceMinor <= 0) return formatMoney(m.price);
@@ -88,14 +87,17 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.kvRow}">
         <strong><span data-ticker="1">${esc(m.ticker || humanizeEnum(m.sector_id))}</span> · ${esc(m.name)}</strong>
-        <span class="${pillClass({ tone: 'accent', extra: TW.num })}">${esc(formatMoney(m.price))}</span>
+        <span class="${TW.actionRow}">
+          <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(ccy.code)}</span>
+          <span class="${pillClass({ tone: 'accent', extra: TW.num })}">${esc(formatMoney(m.price))}</span>
+        </span>
       </div>
       <div class="${cx(TW.kvRow, TW.smallNote, TW.muted)}">
         <span>${esc(ru ? 'В портфеле' : 'Held')}: <strong class="${TW.num}">${esc(m.held_shares || 0)}</strong></span>
         <span>${esc(ru ? 'Доступно' : 'Available Cash')}: <strong class="${TW.num}">${esc(formatMoney((pf.total_cash_reserve || ov.cash_local) as MoneyLike | null | undefined))}</strong></span>
       </div>
-      <label class="${TW.fieldLabel}" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций' : 'Shares to Buy')}</span>
-        <input id="trade-buy-qty" class="${cx(TW.textInput, TW.num)}" type="number" min="1" step="1" value="1">
+      <label class="${TW.fieldLabel}" for="trade-buy-qty"><span>${esc(ru ? 'Количество акций (поддерживаются дробные)' : 'Shares to Buy (fractional supported)')}</span>
+        <input id="trade-buy-qty" class="${cx(TW.textInput, TW.num)}" type="number" min="0.01" step="0.25" value="1">
       </label>
       <div class="${cx(TW.kvRow, TW.smallNote)}">
         <span class="${TW.muted}">${esc(ru ? 'Расчётная стоимость' : 'Estimated Cost')}</span>
@@ -119,8 +121,15 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
   const estCostEl = targetBox.querySelector<HTMLElement>('#trade-est-cost');
   const prevBox = targetBox.querySelector<HTMLElement>('#trade-preview-box');
 
+  const parseShareOrder = (): { shares: number; millis: number } => {
+    const raw = Number((qtyEl && qtyEl.value) || '1');
+    const shares = Number.isFinite(raw) && raw >= 0.01 ? Math.round(raw * 1000) / 1000 : 0.01;
+    const millis = Math.max(10, Math.round(shares * 1000));
+    return { shares, millis };
+  };
+
   const refreshTradePreview = async (): Promise<void> => {
-    const shares = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10));
+    const { shares, millis } = parseShareOrder();
     if (estCostEl) {
       estCostEl.textContent = fmtEstCost(shares);
     }
@@ -129,7 +138,7 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
       const res = await rpc<ActionPreviewLike>('sim.preview', {
         lang: state.lang,
         type: 'buy_asset',
-        payload: { market_id: Number(m.entity_id), millis: shares * 1000 },
+        payload: { market_id: Number(m.entity_id), millis },
       });
       prevBox.innerHTML = renderPreviewSummaryHTML(res, state.lang);
     } catch {
@@ -151,12 +160,12 @@ export function renderTradeTicket(onApply: PanelApplyFn): void {
   const buyBtn = rootForBtns.querySelector<HTMLButtonElement>('#btn-trade-buy');
   if (buyBtn && onApply) {
     buyBtn.addEventListener('click', async () => {
-      const shares = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10));
+      const { millis } = parseShareOrder();
       const ok = await submitModalCommand(
         useModal ? dlg : null,
         onApply,
         'buy_asset',
-        { market_id: Number(m.entity_id), millis: shares * 1000 },
+        { market_id: Number(m.entity_id), millis },
         { errorEl: errEl, submitBtn: buyBtn, closeOnSuccess: false },
       );
       if (ok) closeTicket();

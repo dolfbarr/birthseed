@@ -769,7 +769,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"romance_action": {
 		{Name: "target_id", Type: "entity_id", Required: true},
-		{Name: "kind", Type: "string", Required: true, Enum: []string{"ask_out", "date_night", "shared_trip", "become_exclusive", "cohabit", "propose", "break_up", "rekindle", "counseling", "reconcile", "toggle_ldr_travel"}},
+		{Name: "kind", Type: "string", Required: true, Enum: []string{"ask_out", "date_night", "shared_trip", "become_exclusive", "cohabit", "propose", "break_up", "rekindle", "counseling", "reconcile", "toggle_ldr_travel", "move_in"}},
 	},
 	"run_campaign": {
 		{Name: "kind", Type: "string", Required: true},

@@ -63,6 +63,7 @@ type EstateOverviewDTO struct {
 	WillPreset               string
 	WillPresetLabel          string
 	CharitySharePct          int64
+	CharityShareBps          int64
 	ProbatePct               int64
 	PrimaryHeirID            kernel.EntityID
 	PrimaryHeirName          string
@@ -155,7 +156,8 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 
 	ov.WillPreset = modern.NormalizeWillPreset(soc.Will.Preset)
 	ov.WillPresetLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.will."+ov.WillPreset, nil))
-	ov.CharitySharePct = modern.ComputeEstateCharityShareBps(soc.Will) / 100
+	ov.CharityShareBps = modern.ComputeEstateCharityShareBps(soc.Will)
+	ov.CharitySharePct = ov.CharityShareBps / 100
 	ov.ProbatePct = modern.ProbateRateBps(ov.WillPreset) / 100
 	ov.PrimaryHeirID = soc.Will.PrimaryHeirID
 	if ov.PrimaryHeirID != 0 {

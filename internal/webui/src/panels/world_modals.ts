@@ -7,6 +7,7 @@ import { icon, humanizeEnum } from '../i18n_ui.js';
 import {
   dataTable,
   emptyState,
+  gatedActionButton,
   kvRow,
   lockedAction,
   modalFooter,
@@ -15,6 +16,7 @@ import {
   setModalError,
 } from '../ui_kit.js';
 import {
+  buildAvailabilityMap,
   resolveCountryName,
   stripTUIBrackets,
   canonicalLanguagesForCountry,
@@ -41,6 +43,10 @@ export function openHospitalityModal(
     .map((iso) => `<option value="${iso}"${(biz.origin_cuisine_iso3 || 'LOCAL') === iso ? ' selected' : ''}>${esc(iso === 'LOCAL' ? (ru ? 'Местная кухня' : 'Local Cuisine') : resolveCountryName(iso))}</option>`)
     .join('');
 
+  const initRatio = Math.max(0.25, Math.min(0.75, Number(biz.kitchen_foh_ratio || 0.5)));
+  const initKitchenPct = Math.round(initRatio * 100);
+  const initFohPct = 100 - initKitchenPct;
+
   body.innerHTML = `
     <div class="${TW.formStack}">
       <div id="hosp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
@@ -55,21 +61,50 @@ export function openHospitalityModal(
       <div class="${TW.actionRow}">
         ${([['minimal', ru ? 'Минимум' : 'Minimal'], ['standard', ru ? 'Стандарт' : 'Standard'], ['strict', ru ? 'Строгий' : 'Strict']] as const).map(([hyg, lbl]) => `<button class="${btnClass({ activeToggle: biz.hygiene_budget_tier === hyg })}" data-hosp-hyg="${hyg}" type="button">${esc(lbl)}</button>`).join('')}
       </div>
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.kvRow}">
+          <span class="${TW.sectionTitle}">${esc(ru ? 'Баланс кухня / зал' : 'Kitchen / FOH Staff Split')}</span>
+          <span id="hosp-foh-ratio-val" class="${cx(TW.num, TW.bold, TW.smallNote)}">${esc(ru ? `Кухня ${initKitchenPct}% · Зал ${initFohPct}%` : `Kitchen ${initKitchenPct}% · FOH ${initFohPct}%`)}</span>
+        </div>
+        <input id="hosp-foh-ratio" class="w-full accent-accent" type="range" min="0.25" max="0.75" step="0.05" value="${initRatio.toFixed(2)}">
+        <div class="${TW.actionRow}">
+          <button id="btn-hosp-apply-ratio" class="${btnClass({ compact: true })}" data-hosp-apply-ratio="1" type="button">${esc(ru ? 'Применить баланс штата' : 'Apply Staffing Split')}</button>
+        </div>
+      </div>
       ${modalFooter(`<button class="${btnClass()}" data-close="dlg-hospitality-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '<span></span>')}
     </div>`;
 
   const errEl = body.querySelector<HTMLElement>('#hosp-modal-error');
   const closeBtn = body.querySelector('[data-close="dlg-hospitality-modal"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
-  const applyHosp = (patch: PanelRecord, btn: HTMLButtonElement): void => {
+  let ratioDirty = false;
+  const ratioInp = body.querySelector<HTMLInputElement>('#hosp-foh-ratio');
+  const ratioVal = body.querySelector<HTMLElement>('#hosp-foh-ratio-val');
+  if (ratioInp) {
+    const syncRatioLabel = (): void => {
+      ratioDirty = true;
+      const v = Math.max(0.25, Math.min(0.75, Number(ratioInp.value || 0.5)));
+      const kPct = Math.round(v * 100);
+      const fPct = 100 - kPct;
+      if (ratioVal) ratioVal.textContent = ru ? `Кухня ${kPct}% · Зал ${fPct}%` : `Kitchen ${kPct}% · FOH ${fPct}%`;
+    };
+    ratioInp.addEventListener('input', syncRatioLabel);
+    ratioInp.addEventListener('change', syncRatioLabel);
+  }
+  const applyHosp = (patch: PanelRecord, btn: HTMLButtonElement, forceRatio = false): void => {
     if (!onApply) return;
     const cuiEl = body.querySelector<HTMLSelectElement>('#hosp-cuisine-modal');
     const payload: PanelRecord = { business_id: Number(biz.entity_id), ...patch };
     if (cuiEl && cuiEl.value) payload.origin_cuisine_iso3 = cuiEl.value;
+    if ((forceRatio || ratioDirty) && ratioInp) {
+      payload.kitchen_foh_ratio = Math.round(Math.max(0.25, Math.min(0.75, Number(ratioInp.value || 0.5))) * 100) / 100;
+    }
     void submitModalCommand(dlg, onApply, 'set_restaurant_ops', payload, { errorEl: errEl, submitBtn: btn });
   };
   body.querySelectorAll<HTMLButtonElement>('[data-hosp-menu]').forEach((btn) => btn.addEventListener('click', () => applyHosp({ menu_tier: btn.dataset.hospMenu }, btn)));
   body.querySelectorAll<HTMLButtonElement>('[data-hosp-hyg]').forEach((btn) => btn.addEventListener('click', () => applyHosp({ hygiene_budget_tier: btn.dataset.hospHyg }, btn)));
+  const ratioBtn = body.querySelector<HTMLButtonElement>('#btn-hosp-apply-ratio');
+  if (ratioBtn) ratioBtn.addEventListener('click', () => applyHosp({}, ratioBtn, true));
 
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
@@ -153,6 +188,18 @@ export function openRelocateCountryModal(
   // Separate eligible / held visas upfront vs ineligible tucked inside <details> (PT-63: ZERO raw TUI brackets, ZERO duplicate columns!)
   const eligiblePathways = pathways.filter((p) => p && (Boolean(p.already_held) || (Boolean(p.eligible) && !p.is_closed)));
   const lockedPathways = pathways.filter((p) => p && !p.already_held && (!p.eligible || Boolean(p.is_closed)));
+  const hasNaturalization = eligiblePathways.some((p) => String(p.command_type || '') === 'apply_naturalization' && !p.already_held);
+  const availMap = buildAvailabilityMap();
+  const ictEntry = availMap.get('request_ict');
+  const canRequestICT = Boolean(mobMeta.can_request_ict)
+    || Boolean(ictEntry && (ictEntry.available === true || ictEntry.status === 'available' || ictEntry.status === 'ready'));
+  const firstCity = mergedCities[0] || null;
+  const crisisButtons = [
+    gatedActionButton({ cmd: 'appeal_deportation', label: ru ? 'Оспорить депортацию' : 'Appeal Deportation', availabilityMap: availMap, compact: true, attrs: 'data-rel-crisis="appeal_deportation"' }),
+    gatedActionButton({ cmd: 'apply_regularization', label: ru ? 'Подать на легализацию' : 'Apply for Regularization', availabilityMap: availMap, compact: true, attrs: 'data-rel-crisis="apply_regularization"' }),
+    gatedActionButton({ cmd: 'attempt_irregular_crossing', label: ru ? 'Нелегальное пересечение' : 'Irregular Crossing', availabilityMap: availMap, compact: true, attrs: 'data-rel-crisis="attempt_irregular_crossing"' }),
+    gatedActionButton({ cmd: 'attempt_defection', label: ru ? 'Попытка побега / бегства' : 'Attempt Defection', availabilityMap: availMap, compact: true, attrs: 'data-rel-crisis="attempt_defection"' }),
+  ].filter(Boolean);
 
   const renderPathwayRow = (p: PanelRecord): string => {
     const cleanOdds = stripTUIBrackets(p.odds_text || '');
@@ -180,6 +227,28 @@ export function openRelocateCountryModal(
       ${activeVisas.length ? `<span class="${pillClass({ tone: 'pos' })}">${esc(activeVisas.join(', '))}</span>` : ''}
     </div>
     <div id="relocate-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.sectionTitle}">${esc(ru ? 'План семьи и партнёра' : 'Family & Partner Plan')}</div>
+      <div class="${TW.cardGrid2}">
+        <label class="${TW.schemaFieldInline}" for="rel-accompany-family">
+          <input id="rel-accompany-family" type="checkbox">
+          <span>${esc(ru ? 'Переезд с семьёй (+35% к подтверждению средств)' : 'Accompany Family (+35% subsistence proof)')}</span>
+        </label>
+        <label class="${TW.fieldLabel}" for="rel-partner-plan"><span>${esc(ru ? 'Решение с партнёром' : 'Partner Plan')}</span>
+          <select id="rel-partner-plan" class="${TW.selectInput}">
+            <option value="">${esc(ru ? 'По умолчанию' : 'Default')}</option>
+            <option value="move_together">${esc(ru ? 'Переехать вместе' : 'Accompany / Move Together')}</option>
+            <option value="long_distance">${esc(ru ? 'Отношения на расстоянии (LDR)' : 'Long-Distance (LDR)')}</option>
+            <option value="split_up">${esc(ru ? 'Расстаться' : 'Separate')}</option>
+          </select>
+        </label>
+      </div>
+      ${canRequestICT && firstCity ? `
+      <div class="${TW.actionRow}">
+        <button id="btn-rel-request-ict" class="${btnClass({ compact: true })}" data-rel-ict="1" type="button">${esc(ru ? 'Внутрикорпоративный перевод (ICT)' : 'Intra-Company Transfer (ICT)')}</button>
+      </div>` : ''}
+    </div>
 
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Города назначения' : 'Destination Cities')}</div>
@@ -222,6 +291,21 @@ export function openRelocateCountryModal(
           ? (ru ? 'Дополнительная виза не требуется — можно планировать переезд напрямую.' : 'No additional visa needed — you can plan relocation directly.')
           : (ru ? 'Сейчас нет сразу доступных визовых программ. Раскройте список ниже, чтобы увидеть требования.' : 'No visa programs currently eligible. Expand the list below to inspect requirements.'))}</div>`,
       })}
+      ${hasNaturalization ? `
+      <div class="${cx(TW.formStack, TW.dividerTop)}">
+        <label class="${TW.schemaFieldInline}" for="rel-adopt-local-name">
+          <input id="rel-adopt-local-name" type="checkbox">
+          <span>${esc(ru ? 'При натурализации взять местное имя' : 'Adopt local given name on naturalization')}</span>
+        </label>
+        <div id="rel-adopt-name-fields" class="${cx(TW.cardGrid2, 'hidden')}">
+          <label class="${TW.fieldLabel}" for="rel-adopted-given-en"><span>${esc(ru ? 'Имя (латиница, опц.)' : 'Adopted Name EN (optional)')}</span>
+            <input id="rel-adopted-given-en" class="${TW.textInput}" type="text" maxlength="40" placeholder="${esc(ru ? 'Автовыбор' : 'Auto')}">
+          </label>
+          <label class="${TW.fieldLabel}" for="rel-adopted-given-ru"><span>${esc(ru ? 'Имя (кириллица, опц.)' : 'Adopted Name RU (optional)')}</span>
+            <input id="rel-adopted-given-ru" class="${TW.textInput}" type="text" maxlength="40" placeholder="${esc(ru ? 'Автовыбор' : 'Auto')}">
+          </label>
+        </div>
+      </div>` : ''}
       ${lockedPathways.length ? `
       <details class="${TW.studioAdvDetails}">
         <summary class="${TW.studioAdvSummary}">${esc(ru ? `Недоступные программы (${lockedPathways.length})` : `Ineligible Programs (${lockedPathways.length})`)}</summary>
@@ -230,6 +314,17 @@ export function openRelocateCountryModal(
         </div>
       </details>` : ''}
     </div>
+    ${crisisButtons.length ? `
+    <details id="rel-crisis-migration" class="${TW.studioAdvDetails}">
+      <summary class="${TW.studioAdvSummary}">${esc(ru ? 'Кризисная и нерегулярная миграция' : 'Crisis & Irregular Migration')}</summary>
+      <div class="${cx(TW.formStack, 'mt-2')}">
+        <label class="${TW.schemaFieldInline}" for="rel-defect-broker">
+          <input id="rel-defect-broker" type="checkbox">
+          <span>${esc(ru ? 'Использовать посредника при бегстве' : 'Use broker when attempting defection')}</span>
+        </label>
+        <div class="${TW.actionRow}">${crisisButtons.join('')}</div>
+      </div>
+    </details>` : ''}
     ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}`;
   if (foot) foot.innerHTML = `<button class="${btnClass()}" data-close="dlg-relocate-country" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
   const footScope: HTMLElement = foot || body;
@@ -237,6 +332,40 @@ export function openRelocateCountryModal(
   const relCloseBtn = footScope.querySelector('[data-close="dlg-relocate-country"]');
   if (relCloseBtn) relCloseBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
   const relErrBox = body.querySelector<HTMLElement>('#relocate-modal-error');
+  const readFamilyOpts = (): { accompany: boolean; partnerPlan: string } => {
+    const accEl = body.querySelector<HTMLInputElement>('#rel-accompany-family');
+    const ppEl = body.querySelector<HTMLSelectElement>('#rel-partner-plan');
+    return {
+      accompany: Boolean(accEl && accEl.checked),
+      partnerPlan: String((ppEl && ppEl.value) || '').trim(),
+    };
+  };
+  const adoptCb = body.querySelector<HTMLInputElement>('#rel-adopt-local-name');
+  const adoptFields = body.querySelector<HTMLElement>('#rel-adopt-name-fields');
+  if (adoptCb && adoptFields) {
+    adoptCb.addEventListener('change', () => adoptFields.classList.toggle('hidden', !adoptCb.checked));
+  }
+  const ictBtn = body.querySelector<HTMLButtonElement>('#btn-rel-request-ict');
+  if (ictBtn && firstCity && onApply) {
+    ictBtn.addEventListener('click', async () => {
+      const { accompany } = readFamilyOpts();
+      const cid = Number(firstCity.city_id || 0);
+      const payload: PanelRecord = cid > 0 ? { target_city_id: cid } : { global_city_id: firstCity.def_id };
+      if (accompany) payload.accompany_family = true;
+      await submitModalCommand(dlg, onApply, 'request_ict', payload, { errorEl: relErrBox, submitBtn: ictBtn });
+    });
+  }
+  body.querySelectorAll<HTMLButtonElement>('[data-rel-crisis]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!onApply) return;
+    const cmd = btn.dataset.relCrisis || '';
+    const brokerEl = body.querySelector<HTMLInputElement>('#rel-defect-broker');
+    const payload: PanelRecord = cmd === 'attempt_irregular_crossing'
+      ? { target_iso3: c.iso3 }
+      : cmd === 'attempt_defection'
+        ? { use_broker: Boolean(brokerEl && brokerEl.checked) }
+        : {};
+    await submitModalCommand(dlg, onApply, cmd, payload, { errorEl: relErrBox, submitBtn: btn });
+  }));
   body.querySelectorAll<HTMLButtonElement>('[data-rel-city-id]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!onApply) return;
     setModalError(relErrBox, '');
@@ -248,6 +377,9 @@ export function openRelocateCountryModal(
       setModalError(relErrBox, ru ? 'Город назначения недоступен для переезда.' : 'Destination city is unavailable for relocation.');
       return;
     }
+    const { accompany, partnerPlan } = readFamilyOpts();
+    if (accompany) cmdPayload.accompany_family = true;
+    if (partnerPlan) cmdPayload.partner_plan = partnerPlan;
     await submitModalCommand(dlg, onApply, cmdType, cmdPayload, {
       errorEl: relErrBox,
       submitBtn: btn,
@@ -259,9 +391,20 @@ export function openRelocateCountryModal(
     const cmd = btn.dataset.relVisaCmd || 'apply_visa';
     const kind = btn.dataset.relVisaKind || '';
     if (cmd === 'apply_naturalization') {
-      await submitModalCommand(dlg, onApply, 'apply_naturalization', { target_iso3: c.iso3 }, { errorEl: relErrBox, submitBtn: btn });
+      const payload: PanelRecord = { target_iso3: c.iso3 };
+      if (adoptCb && adoptCb.checked) {
+        payload.adopt_local_given_name = true;
+        const enInp = body.querySelector<HTMLInputElement>('#rel-adopted-given-en');
+        const ruInp = body.querySelector<HTMLInputElement>('#rel-adopted-given-ru');
+        if (enInp && enInp.value.trim()) payload.adopted_given_en = enInp.value.trim();
+        if (ruInp && ruInp.value.trim()) payload.adopted_given_ru = ruInp.value.trim();
+      }
+      await submitModalCommand(dlg, onApply, 'apply_naturalization', payload, { errorEl: relErrBox, submitBtn: btn });
     } else {
-      await submitModalCommand(dlg, onApply, 'apply_visa', { target_iso3: c.iso3, kind }, { errorEl: relErrBox, submitBtn: btn });
+      const { accompany } = readFamilyOpts();
+      const payload: PanelRecord = { target_iso3: c.iso3, kind };
+      if (accompany) payload.accompany_family = true;
+      await submitModalCommand(dlg, onApply, 'apply_visa', payload, { errorEl: relErrBox, submitBtn: btn });
     }
   }));
 
@@ -539,7 +682,10 @@ export function openWillModal(
   const ru = state.lang === 'ru';
   const m = ((estData && estData.meta) || {}) as PanelRecord;
   const heirs = ((estData && estData.items) || []) as PanelRecord[];
+  const guardians = (Array.isArray(m.guardian_candidates) ? m.guardian_candidates : []) as PanelRecord[];
   const curWill = String(m.will_preset || 'equal_family');
+  const curCivilOptOut = Boolean(m.civil_will_opt_out);
+  const curCharityPct = Math.max(0, Math.min(100, Math.round(Number(m.charity_share_bps || 0) / 100)));
   if (titleEl) titleEl.textContent = ru ? 'Настройка завещания' : 'Configure Will & Estate';
 
   body.innerHTML = `
@@ -559,6 +705,23 @@ export function openWillModal(
           ${heirs.map((h) => `<option value="${esc(String(h.entity_id || h.person_id || 0))}">${esc(h.name)} · ${esc(h.relation)}</option>`).join('')}
         </select>
       </label>` : ''}
+      ${guardians.length ? `<label class="${TW.fieldLabel}" for="est-guardian-id"><span>${esc(ru ? 'Опекун несовершеннолетних детей' : 'Minor Children Guardian')}</span>
+        <select id="est-guardian-id" class="${TW.selectInput}">
+          <option value="0">${esc(ru ? 'Автоматически' : 'Automatic')}</option>
+          ${guardians.map((g) => `<option value="${esc(String(g.entity_id || g.person_id || 0))}">${esc(g.name)}${g.relation ? ` · ${esc(g.relation)}` : ''}</option>`).join('')}
+        </select>
+      </label>` : ''}
+      <div class="${cx(TW.subCard, TW.formStack)}">
+        <div class="${TW.kvRow}">
+          <span class="${TW.sectionTitle}">${esc(ru ? 'Доля на благотворительность' : 'Charity Share')}</span>
+          <span id="est-charity-share-val" class="${cx(TW.num, TW.bold, TW.smallNote)}">${curCharityPct}%</span>
+        </div>
+        <input id="est-charity-share" class="w-full accent-accent" type="range" min="0" max="100" step="5" value="${curCharityPct}">
+      </div>
+      <label class="${TW.schemaFieldInline}" for="est-civil-will-opt-out">
+        <input id="est-civil-will-opt-out" type="checkbox" ${curCivilOptOut ? 'checked' : ''}>
+        <span>${esc(ru ? 'Гражданское завещание (отказ от наследования по умолчанию в ОАЭ/ССАГПЗ)' : 'Civil Will Opt-Out (Expat non-default inheritance)')}</span>
+      </label>
       ${modalFooter(
         `<button class="${btnClass()}" data-close="dlg-will-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>`,
         `<button id="btn-save-will-modal" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>`,
@@ -568,6 +731,13 @@ export function openWillModal(
   const errEl = body.querySelector<HTMLElement>('#will-modal-error');
   const closeBtn = body.querySelector('[data-close="dlg-will-modal"]');
   if (closeBtn) closeBtn.addEventListener('click', () => { if (dlg.open) dlg.close(); });
+  const charityInp = body.querySelector<HTMLInputElement>('#est-charity-share');
+  const charityVal = body.querySelector<HTMLElement>('#est-charity-share-val');
+  if (charityInp && charityVal) {
+    const syncCharity = (): void => { charityVal.textContent = `${Math.max(0, Math.min(100, Number(charityInp.value || 0)))}%`; };
+    charityInp.addEventListener('input', syncCharity);
+    charityInp.addEventListener('change', syncCharity);
+  }
   const saveBtn = body.querySelector<HTMLButtonElement>('#btn-save-will-modal');
   if (saveBtn && onApply) {
     saveBtn.addEventListener('click', () => {
@@ -575,8 +745,15 @@ export function openWillModal(
       const preset = (presetSel && presetSel.value) || 'equal_family';
       const heirSel = body.querySelector<HTMLSelectElement>('#est-primary-heir');
       const heirId = heirSel ? Number(heirSel.value || 0) : 0;
+      const guardSel = body.querySelector<HTMLSelectElement>('#est-guardian-id');
+      const guardId = guardSel ? Number(guardSel.value || 0) : 0;
+      const optOutEl = body.querySelector<HTMLInputElement>('#est-civil-will-opt-out');
+      const charityPct = charityInp ? Math.max(0, Math.min(100, Number(charityInp.value || 0))) : 0;
       const payload: PanelRecord = { preset };
       if (heirId > 0) payload.primary_heir_id = heirId;
+      if (guardId > 0) payload.guardian_id = guardId;
+      if (optOutEl && optOutEl.checked) payload.civil_will_opt_out = true;
+      if (charityPct > 0) payload.charity_share_bps = charityPct * 100;
       void submitModalCommand(dlg, onApply, 'set_will', payload, { errorEl: errEl, submitBtn: saveBtn });
     });
   }

@@ -254,6 +254,8 @@ var state = {
 	actionsHubShowLocked: false,
 	selectedCmd: '',
 	selectedHubItem: null,
+	selectedBusinessId: 0,
+	bizCockpitTab: 'overview',
 	chronicleBefore: 0,
 	historyPts: [],
 	advanceInFlight: false,

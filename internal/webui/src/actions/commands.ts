@@ -19,7 +19,7 @@ import {
 import { audioEngine } from '../audio_engine.js';
 import { rpc } from '../rpc.js';
 import { humanizeEnum } from '../i18n_ui.js';
-import { renderPlannedQueue } from './chrome_l10n.js';
+import { applyLocalizedChromeLabels, renderPlannedQueue } from './chrome_l10n.js';
 import { renderInterrupts } from '../render_center.js';
 import {
   renderTimelineDiff,
@@ -585,6 +585,7 @@ export function applySessionPrefsToState(
 export async function savePrefs(next: Record<string, unknown>): Promise<boolean> {
   try {
     const prevLang = state.lang;
+    const prevCurrency = state.displayCurrency;
     const prefs = await rpc<Partial<SessionPrefsDTO>>('session.set_prefs', next);
     applySessionPrefsToState(prefs);
     if (typeof prefs.audio_enabled === 'boolean') state.audioEnabled = prefs.audio_enabled;
@@ -607,6 +608,9 @@ export async function savePrefs(next: Record<string, unknown>): Promise<boolean>
       renderCommandCatalog((cmdSearch && cmdSearch.value) || '', previewSelectedCommand);
     }
     await resync();
+    if (state.displayCurrency !== prevCurrency || state.lang !== prevLang) {
+      applyLocalizedChromeLabels();
+    }
     return true;
   } catch (e: unknown) {
     const msg = formatRPCError(e as ErrorLikeInput, state.lang);

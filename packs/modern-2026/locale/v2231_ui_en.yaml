@@ -1552,3 +1552,13 @@ strings:
     text: "Queued action could not execute on tick: {{Action}} ({{Reason}})."
   modern.prereq.residence_visa:
     text: "Residence Visa or Permit"
+  modern.prereq.active_spouse:
+    text: "Active Spouse"
+  modern.prereq.same_country:
+    text: "Same Country"
+  modern.rd_track.process_efficiency:
+    text: "Process Efficiency"
+  modern.rd_track.adjacent_product:
+    text: "Adjacent Product Line"
+  modern.rd_track.breakthrough_ip:
+    text: "Breakthrough IP"

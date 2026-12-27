@@ -210,6 +210,10 @@ type OverviewDTO struct {
 	CustomEpitaph              string            `json:"custom_epitaph,omitempty"`
 	DisplayPriceBasis          string            `json:"display_price_basis,omitempty"`
 	PriceBasisDeflator         float64           `json:"price_basis_deflator,omitempty"`
+	DisplayCurrencyCode        string            `json:"display_currency_code,omitempty"`
+	DisplayCurrencySymbol      string            `json:"display_currency_symbol,omitempty"`
+	DisplayPerLocalFX          float64           `json:"display_per_local_fx,omitempty"`
+	DisplayPerReserveFX        float64           `json:"display_per_reserve_fx,omitempty"`
 	SeasonalWeatherLabel       string            `json:"seasonal_weather_label,omitempty"`
 	SeasonalWeatherKey         string            `json:"seasonal_weather_key,omitempty"`
 	SeasonalTempC              int               `json:"seasonal_temp_c,omitempty"`

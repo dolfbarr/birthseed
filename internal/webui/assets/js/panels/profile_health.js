@@ -1,8 +1,9 @@
 import { $, state } from '../state.js';
-import { esc, formatMoney, renderSkeleton } from '../format.js';
+import { esc, formatMoney, renderSkeleton, resolveActiveDisplayCurrency } from '../format.js';
 import { icon, t } from '../i18n_ui.js';
 import { card, emptyState, gatedActionButton, infoPopover, kpi, kpiStrip, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
+import { openLabeledFieldsModal, resolveCountryName } from './center_shared.js';
 import { GOAL_METRIC_SPECS, bindSubscriptionActions, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, isMedicalSubscription, normalizeRoutineScore, renderActiveSubscriptionRows, resolveProfilePanelBase, routineTierLabels } from './profile_shared.js';
 // internal/webui/src/panels/profile_health.ts
 export function openCustomGoalModal(onApply, lang = state.lang) {
@@ -13,8 +14,7 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
 	if (!dlg || !body) return;
 	const ru = lang === 'ru';
 	const ov = state.bundle && state.bundle.overview || {};
-	const cashLocal = ov.cash_local;
-	const activeCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	const activeCcy = resolveActiveDisplayCurrency(ov, state.displayCurrency).code;
 	const unitForSpec = (s) => s.id === 'savings_usd' || s.id === 'net_worth_usd' ? ru ? `${activeCcy} (в экв. USD)` : `${activeCcy} (USD equiv.)` : ru ? s.unitRu : s.unitEn;
 	const firstSpec = GOAL_METRIC_SPECS[0];
 	if (titleEl) titleEl.textContent = ru ? 'Новая личная цель' : 'Add Custom Goal';
@@ -31,9 +31,14 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
         ${GOAL_METRIC_SPECS.map((s) => `<option value="${esc(s.id)}">${esc(ru ? s.ru : s.en)}</option>`).join('')}
       </select>
     </label>
-    <label class="${TW.fieldLabel}" for="modal-goal-target"><span id="modal-goal-target-lbl">${esc(ru ? `Целевое значение · ${unitForSpec(firstSpec)}` : `Target Value · ${unitForSpec(firstSpec)}`)}</span>
-      <input id="modal-goal-target" class="${TW.textInput}" type="number" min="${firstSpec.min}" max="${firstSpec.max}" value="${firstSpec.def}" placeholder="${esc(ru ? firstSpec.phRu : firstSpec.phEn)}">
-    </label>
+    <div class="${TW.cardGrid2}">
+      <label class="${TW.fieldLabel}" for="modal-goal-target"><span id="modal-goal-target-lbl">${esc(ru ? `Целевое значение · ${unitForSpec(firstSpec)}` : `Target Value · ${unitForSpec(firstSpec)}`)}</span>
+        <input id="modal-goal-target" class="${TW.textInput}" type="number" min="${firstSpec.min}" max="${firstSpec.max}" value="${firstSpec.def}" placeholder="${esc(ru ? firstSpec.phRu : firstSpec.phEn)}">
+      </label>
+      <label class="${TW.fieldLabel}" for="modal-goal-deadline"><span>${esc(ru ? 'Срок (мес., необяз.)' : 'Deadline (months, optional)')}</span>
+        <input id="modal-goal-deadline" class="${TW.textInput}" type="number" min="0" max="600" value="0" placeholder="${esc(ru ? 'Напр. 24' : 'e.g. 24')}">
+      </label>
+    </div>
     ${foot ? '' : modalFooter(footBtnsHTML, '')}`;
 	if (foot) foot.innerHTML = footBtnsHTML;
 	const footScope = foot || body;
@@ -57,12 +62,15 @@ export function openCustomGoalModal(onApply, lang = state.lang) {
 		const metric = metricSel && metricSel.value || 'savings_usd';
 		const spec = GOAL_METRIC_SPECS.find((s) => s.id === metric) || firstSpec;
 		const target = Number(targetInp && targetInp.value || spec.def);
-		const finalTitle = title || (ru ? `${spec.ru}: ${target}` : `${spec.en}: ${target}`);
-		if (onApply) submitModalCommand(dlg, onApply, 'add_custom_goal', {
-			title: finalTitle,
+		const deadlineInp = body.querySelector('#modal-goal-deadline');
+		const deadlineMonths = Math.max(0, Math.round(Number(deadlineInp && deadlineInp.value || 0)));
+		const payload = {
+			title: title || (ru ? `${spec.ru}: ${target}` : `${spec.en}: ${target}`),
 			metric_kind: metric,
 			target_value: Math.max(1, target)
-		}, {
+		};
+		if (deadlineMonths > 0) payload.deadline_months = deadlineMonths;
+		if (onApply) submitModalCommand(dlg, onApply, 'add_custom_goal', payload, {
 			errorEl: errEl,
 			submitBtn: saveBtn
 		});
@@ -230,14 +238,20 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 			attrs: 'data-health-cmd="toggle_hrt"'
 		}),
 		age >= 18 ? gatedActionButton({
+			cmd: 'donate_blood',
+			label: ru ? 'Сдать кровь' : 'Donate Blood',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="donate_blood"'
+		}) : '',
+		age >= 18 ? gatedActionButton({
 			cmd: 'set_organ_donor_status',
-			label: ru ? 'Донор органов: согласие' : 'Organ Donor: Opt In',
+			label: ru ? 'Донорство органов…' : 'Organ Donor Status…',
 			availabilityMap: availMap,
 			attrs: 'data-organ-donor="opt_in"'
 		}) : '',
 		age >= 65 ? gatedActionButton({
 			cmd: 'elect_palliative_care',
-			label: ru ? 'Паллиативная помощь' : 'Palliative Directive',
+			label: ru ? 'Паллиативная помощь…' : 'Palliative Directive…',
 			availabilityMap: availMap,
 			attrs: 'data-health-cmd="elect_palliative_care"'
 		}) : ''
@@ -255,6 +269,18 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 			label: ru ? 'Восстановительный отпуск' : 'Restorative Vacation',
 			availabilityMap: availMap,
 			attrs: 'data-health-cmd="take_vacation"'
+		}) : '',
+		age >= 18 && !onSabbatical ? gatedActionButton({
+			cmd: 'start_sabbatical',
+			label: ru ? 'Взять саббатикал…' : 'Start Sabbatical…',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="start_sabbatical"'
+		}) : '',
+		age >= 18 ? gatedActionButton({
+			cmd: 'take_medical_leave',
+			label: ru ? 'Больничный отпуск…' : 'Medical Leave…',
+			availabilityMap: availMap,
+			attrs: 'data-health-cmd="take_medical_leave"'
 		}) : '',
 		gatedActionButton({
 			cmd: 'end_sabbatical_early',
@@ -306,9 +332,15 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		const hKind = esc(resolveText(h.kind || h.id, ''));
 		const quitBtn = gatedActionButton({
 			cmd: 'quit_habit',
-			label: ru ? 'Бросить' : 'Quit',
+			label: ru ? 'Бросить (с терапией)' : 'Quit (Med-Assisted)',
 			availabilityMap: availMap,
-			attrs: `data-quit-habit="${hKind}"`
+			attrs: `data-quit-habit="${hKind}" data-quit-mode="med_assisted"`
+		});
+		const quitColdBtn = gatedActionButton({
+			cmd: 'quit_habit',
+			label: ru ? 'Бросить резко' : 'Quit (Cold Turkey)',
+			availabilityMap: availMap,
+			attrs: `data-quit-habit="${hKind}" data-quit-mode="cold_turkey"`
 		});
 		const outBtn = gatedActionButton({
 			cmd: 'rehab_program',
@@ -326,7 +358,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		return `
             <div class="${TW.kvRow}">
               <span>${esc(resolveText(h.label, ''))}<span class="${TW.metaInline}">${esc(resolveText(h.stage_text, ''))}</span></span>
-              <div class="${TW.actionRow}">${quitBtn}${outBtn}${inBtn}</div>
+              <div class="${TW.actionRow}">${quitBtn}${quitColdBtn}${outBtn}${inBtn}</div>
             </div>`;
 	}).join('')}
         </div>` : ''}
@@ -398,12 +430,117 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		btn.addEventListener('click', () => {
 			if (!onApply) return;
 			const cmd = btn.dataset.healthCmd || '';
-			if (cmd === 'request_accommodation') onApply('request_accommodation', { mode: 'workplace_iep' });
-			else if (cmd === 'elect_palliative_care') onApply('elect_palliative_care', {
-				elect_hospice: true,
-				advance_directive_dnr: false
-			});
-			else if (cmd === 'toggle_psych_med') onApply('toggle_psych_med', { enable: btn.dataset.psychMedActive !== '1' });
+			if (cmd === 'request_accommodation') {
+				if (!openLabeledFieldsModal({
+					id: 'dlg-health-accommodation',
+					title: ru ? 'Запрос на адаптацию' : 'Request Accommodation',
+					bodyHtml: `<label class="${TW.fieldLabel}" for="health-accom-mode"><span>${esc(ru ? 'Тип адаптации' : 'Accommodation Mode')}</span>
+            <select id="health-accom-mode" class="${TW.selectInput}">
+              <option value="workplace_iep">${esc(ru ? 'Адаптация на работе / в школе (IEP)' : 'Workplace / IEP Accommodation')}</option>
+              <option value="late_diagnosis">${esc(ru ? 'Поздняя клиническая диагностика' : 'Late Clinical Diagnosis')}</option>
+            </select></label>`,
+					confirmLabel: ru ? 'Подать запрос' : 'Submit Request',
+					cmd: 'request_accommodation',
+					buildPayload: (body) => {
+						const sel = body.querySelector('#health-accom-mode');
+						return { mode: sel && sel.value || 'workplace_iep' };
+					},
+					onApply
+				})) onApply('request_accommodation', { mode: 'workplace_iep' });
+			} else if (cmd === 'elect_palliative_care') {
+				if (!openLabeledFieldsModal({
+					id: 'dlg-health-palliative',
+					title: ru ? 'Паллиативная помощь и распоряжение' : 'Palliative Care & Advance Directive',
+					bodyHtml: `
+            <label class="${TW.schemaFieldInline}"><input id="pall-hospice-chk" type="checkbox" checked> <span>${esc(ru ? 'Выбрать хосписный / паллиативный уход' : 'Elect Hospice / Palliative Care')}</span></label>
+            <label class="${TW.schemaFieldInline}"><input id="pall-dnr-chk" type="checkbox"> <span>${esc(ru ? 'Распоряжение об отказе от реанимации (DNR)' : 'Advance Directive (DNR)')}</span></label>`,
+					confirmLabel: ru ? 'Сохранить' : 'Confirm Directive',
+					cmd: 'elect_palliative_care',
+					buildPayload: (body) => {
+						const hosp = body.querySelector('#pall-hospice-chk');
+						const dnr = body.querySelector('#pall-dnr-chk');
+						return {
+							elect_hospice: Boolean(hosp && hosp.checked),
+							advance_directive_dnr: Boolean(dnr && dnr.checked)
+						};
+					},
+					onApply
+				})) onApply('elect_palliative_care', {
+					elect_hospice: true,
+					advance_directive_dnr: false
+				});
+			} else if (cmd === 'start_sabbatical') {
+				if (!openLabeledFieldsModal({
+					id: 'dlg-health-sabbatical',
+					title: ru ? 'Оформить саббатикал' : 'Start Sabbatical Leave',
+					bodyHtml: `
+            <label class="${TW.fieldLabel}" for="sab-months-sel"><span>${esc(ru ? 'Длительность' : 'Duration')}</span>
+              <select id="sab-months-sel" class="${TW.selectInput}">
+                <option value="3">3 ${esc(ru ? 'мес.' : 'months')}</option>
+                <option value="6" selected>6 ${esc(ru ? 'мес.' : 'months')}</option>
+                <option value="12">12 ${esc(ru ? 'мес.' : 'months')}</option>
+              </select>
+            </label>
+            <label class="${TW.schemaFieldInline}"><input id="sab-abroad-chk" type="checkbox"> <span>${esc(ru ? 'Провести за рубежом' : 'Spend Sabbatical Abroad')}</span></label>
+            <label class="${TW.fieldLabel}" for="sab-iso-sel"><span>${esc(ru ? 'Страна назначения (если за рубежом)' : 'Destination Country (if abroad)')}</span>
+              <select id="sab-iso-sel" class="${TW.selectInput}">
+                ${[
+						'PRT',
+						'ESP',
+						'ITA',
+						'JPN',
+						'DEU',
+						'FRA',
+						'GBR',
+						'USA',
+						'THA',
+						'MEX'
+					].map((iso) => `<option value="${iso}">${esc(resolveCountryName(iso, iso))}</option>`).join('')}
+              </select>
+            </label>`,
+					confirmLabel: ru ? 'Начать саббатикал' : 'Start Sabbatical',
+					cmd: 'start_sabbatical',
+					buildPayload: (body) => {
+						const mSel = body.querySelector('#sab-months-sel');
+						const abChk = body.querySelector('#sab-abroad-chk');
+						const isoSel = body.querySelector('#sab-iso-sel');
+						const abroad = Boolean(abChk && abChk.checked);
+						const payload = {
+							months: Number(mSel && mSel.value || 6),
+							abroad
+						};
+						if (abroad && isoSel && isoSel.value) payload.target_iso3 = isoSel.value;
+						return payload;
+					},
+					onApply
+				})) onApply('start_sabbatical', {
+					months: 6,
+					abroad: false
+				});
+			} else if (cmd === 'take_medical_leave') {
+				if (!openLabeledFieldsModal({
+					id: 'dlg-health-medleave',
+					title: ru ? 'Оформить медицинский отпуск' : 'Take Medical Leave',
+					bodyHtml: `<label class="${TW.fieldLabel}" for="medleave-months-sel"><span>${esc(ru ? 'Длительность (1–6 мес.)' : 'Duration (1–6 months)')}</span>
+            <select id="medleave-months-sel" class="${TW.selectInput}">
+              ${[
+						1,
+						2,
+						3,
+						4,
+						5,
+						6
+					].map((n) => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} ${esc(ru ? 'мес.' : n === 1 ? 'month' : 'months')}</option>`).join('')}
+            </select></label>`,
+					confirmLabel: ru ? 'Оформить отпуск' : 'Take Leave',
+					cmd: 'take_medical_leave',
+					buildPayload: (body) => {
+						const sel = body.querySelector('#medleave-months-sel');
+						return { months: Number(sel && sel.value || 2) };
+					},
+					onApply
+				})) onApply('take_medical_leave', { months: 2 });
+			} else if (cmd === 'toggle_psych_med') onApply('toggle_psych_med', { enable: btn.dataset.psychMedActive !== '1' });
 			else if (cmd === 'toggle_hrt') onApply('toggle_hrt', {});
 			else if (cmd === 'biotech_therapy') onApply('biotech_therapy', {});
 			else if (cmd === 'distance_peer') onApply('distance_peer', {});
@@ -423,7 +560,24 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 	});
 	wrap.querySelectorAll('[data-organ-donor]').forEach((btn) => {
 		btn.addEventListener('click', () => {
-			if (onApply) onApply('set_organ_donor_status', { status: btn.dataset.organDonor });
+			if (!onApply) return;
+			if (!openLabeledFieldsModal({
+				id: 'dlg-organ-donor',
+				title: ru ? 'Статус донора органов' : 'Organ Donor Status',
+				bodyHtml: `<label class="${TW.fieldLabel}" for="organ-donor-sel"><span>${esc(ru ? 'Выбор статуса' : 'Donor Preference')}</span>
+          <select id="organ-donor-sel" class="${TW.selectInput}">
+            <option value="opt_in">${esc(ru ? 'Согласие на донорство (Opt In)' : 'Opt In')}</option>
+            <option value="opt_out">${esc(ru ? 'Отказ от донорства (Opt Out)' : 'Opt Out')}</option>
+            <option value="declined">${esc(ru ? 'Воздержаться (Declined)' : 'Declined')}</option>
+          </select></label>`,
+				confirmLabel: ru ? 'Сохранить' : 'Save Status',
+				cmd: 'set_organ_donor_status',
+				buildPayload: (body) => {
+					const sel = body.querySelector('#organ-donor-sel');
+					return { status: sel && sel.value || 'opt_in' };
+				},
+				onApply
+			})) onApply('set_organ_donor_status', { status: btn.dataset.organDonor || 'opt_in' });
 		});
 	});
 	const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
@@ -432,7 +586,7 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		btn.addEventListener('click', () => {
 			if (onApply) onApply('quit_habit', {
 				kind: btn.dataset.quitHabit,
-				mode: 'med_assisted'
+				mode: btn.dataset.quitMode || 'med_assisted'
 			});
 		});
 	});

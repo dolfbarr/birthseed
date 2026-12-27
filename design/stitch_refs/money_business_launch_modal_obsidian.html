@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Birthseed — Money · Business</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#3FB978",
+            "background-light": "#f6f8f7",
+            "background-dark": "#141e19",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>:root {
+    --bg-canvas: #0D1117;
+    --bg-surface: #161B22;
+    --bg-surface-2: #1E252F;
+    --bg-surface-3: #28313E;
+    --border-hairline: rgba(110, 118, 129, 0.36);
+    --border-subtle: rgba(110, 118, 129, 0.22);
+    --ink-primary: #E6EDF3;
+    --ink-muted: #9BA7B4;
+    --ink-tertiary: #8B949E;
+    --accent-emerald: #3FB978;
+    --accent-emerald-hover: #56D38E;
+    --accent-amber: #E3A008;
+    --semantic-negative: #F87171;
+    --calm-stress: #7C8FA6;
+    --chart-1: #58A6FF
+    }
+* {
+    box-sizing: border-box
+    }
+body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased
+    }
+.font-editorial {
+    font-family: "Newsreader", Georgia, serif
+    }
+.font-mono-num {
+    font-family: "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums
+    }
+.surface-canvas {
+    background-color: var(--bg-canvas)
+    }
+.surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline)
+    }
+.surface-2 {
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle)
+    }
+.surface-3 {
+    background-color: var(--bg-surface-3)
+    }
+.ink-primary {
+    color: var(--ink-primary)
+    }
+.ink-muted {
+    color: var(--ink-muted)
+    }
+.ink-tertiary {
+    color: var(--ink-tertiary)
+    }
+.unlock-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--accent-emerald);
+    display: inline-block;
+    flex-shrink: 0
+    }
+.custom-select {
+    appearance: none;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    color: var(--ink-primary);
+    padding-left: 12px;
+    padding-right: 32px;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 13px;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuASTsOBFgDr9-0m8FWzfr0ByaIsnOVAEAjpUX6_tPM1DAyfdfcF2z9-HZmNRb313mZAhzH2ZYROcFBzF7LIwwDaBssNTX_U6W7aokMOdI9C5scyFtbg6qsh_tmZGBXF347EdfjeNdmjcJh8-VzySIGQ5N-CPVTzttJA8CWLzv5L8B-uFEkPscgNZAhZBiDZHjm96co7KHLpsV7frbVpIkMSkpQZkaFFuqa0qqbXtbzIBPQopjBvXXAUENMXj1_2tXI);
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer
+    }
+.custom-select:focus {
+    outline: none;
+    border-color: var(--accent-emerald)
+    }
+/* Custom Emerald Range Slider */
+input[type="range"].emerald-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--bg-surface-3);
+    outline: none;
+    cursor: pointer
+    }
+input[type="range"].emerald-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: var(--accent-emerald);
+    border: 2px solid var(--bg-canvas);
+    box-shadow: 0 0 0 1px var(--accent-emerald);
+    cursor: pointer;
+    transition: transform 0.12s ease
+    }
+/* Subtle scrollbars */
+.custom-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px
+    }
+.custom-scroll::-webkit-scrollbar-track {
+    background: transparent
+    }
+.custom-scroll::-webkit-scrollbar-thumb {
+    background: rgba(110, 118, 129, 0.35);
+    border-radius: 9999px
+    }
+kbd {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    color: var(--ink-muted)
+    }</style>
+</head>
+<body class="h-screen w-screen flex flex-col select-none">
+<!-- 1. SINGLE UNIFIED 48PX HEADER BAR -->
+<header class="h-12 w-full surface-canvas border-b border-[rgba(110,118,129,0.36)] px-4 flex items-center justify-between shrink-0 z-30">
+<!-- Left: Character Identity & Date -->
+<div class="flex items-center gap-2.5 text-xs">
+<span class="font-semibold ink-primary tracking-tight">Elena Moretti</span>
+<span class="ink-tertiary">·</span>
+<span class="ink-muted">Age <span class="font-mono-num ink-primary">34</span></span>
+<span class="ink-tertiary">·</span>
+<span class="ink-muted">Milan, Italy</span>
+<span class="ink-tertiary">·</span>
+<span class="font-mono-num ink-primary bg-[#1E252F] px-2 py-0.5 rounded border border-[rgba(110,118,129,0.28)]">2060-04</span>
+</div>
+<!-- Center: Simulation Transport & Autopilot -->
+<div class="flex items-center gap-2">
+<button class="h-7 px-3 rounded bg-primary text-[#0D1117] font-semibold text-xs flex items-center gap-1.5 hover:bg-[#56D38E] transition-colors active:scale-[0.98]">
+<svg fill="currentColor" height="13" stroke="none" viewbox="0 0 24 24" width="13"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+<span>Play</span>
+</button>
+<div class="flex items-center bg-[#161B22] border border-[rgba(110,118,129,0.36)] rounded p-0.5 text-[11px] font-mono-num">
+<button class="px-2 py-1 rounded bg-[#28313E] ink-primary font-medium">1x</button>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary">4x</button>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary">16x</button>
+<span class="w-px h-3.5 bg-[rgba(110,118,129,0.36)] mx-1"></span>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary">+1m</button>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary">+3m</button>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary">+12m</button>
+<span class="w-px h-3.5 bg-[rgba(110,118,129,0.36)] mx-1"></span>
+<button class="px-2 py-1 rounded ink-muted hover:ink-primary font-sans text-[11px]">Next Event</button>
+</div>
+<button class="h-7 px-2.5 rounded border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-muted hover:ink-primary flex items-center gap-1.5 w-[96px] justify-center transition-colors">
+<span class="w-1.5 h-1.5 rounded-full bg-[#8B949E]"></span>
+<span>Autopilot</span>
+</button>
+</div>
+<!-- Right: Command Palette, Save, Settings, Window Controls -->
+<div class="flex items-center gap-2">
+<button class="h-7 px-2.5 rounded border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-muted hover:ink-primary flex items-center gap-2 transition-colors">
+<span>Actions</span>
+<kbd>Ctrl+K</kbd>
+</button>
+<button class="h-7 px-3 rounded bg-primary text-[#0D1117] font-semibold text-xs hover:bg-[#56D38E] transition-colors active:scale-[0.98]">
+        Save
+      </button>
+<button class="h-7 w-7 rounded flex items-center justify-center ink-muted hover:ink-primary hover:bg-[#1E252F] transition-colors" title="Settings">
+<svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="15"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+<div class="flex items-center gap-0.5 ml-1 pl-2 border-l border-[rgba(110,118,129,0.25)]">
+<button class="h-7 w-7 rounded flex items-center justify-center ink-tertiary hover:ink-primary hover:bg-[#1E252F]">
+<svg fill="none" height="13" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="13"><line x1="5" x2="19" y1="12" y2="12"></line></svg>
+</button>
+<button class="h-7 w-7 rounded flex items-center justify-center ink-tertiary hover:ink-primary hover:bg-[#1E252F]">
+<svg fill="none" height="12" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="12"><rect height="16" rx="2" width="16" x="4" y="4"></rect></svg>
+</button>
+<button class="h-7 w-7 rounded flex items-center justify-center ink-tertiary hover:text-[#F87171] hover:bg-[#1E252F]">
+<svg fill="none" height="13" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="13"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+</button>
+</div>
+</div>
+</header>
+<!-- MAIN 3-COLUMN WORKSTATION BODY -->
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<!-- LEFT 272PX SIDEBAR -->
+<aside class="w-[272px] shrink-0 surface-canvas border-r border-[rgba(110,118,129,0.36)] p-3.5 flex flex-col gap-4 overflow-y-auto custom-scroll">
+<!-- Character Identity Card (avatar hidden) -->
+<div class="surface-card rounded-lg p-3.5">
+<div class="flex items-start justify-between">
+<div>
+<h2 class="font-editorial text-lg font-medium ink-primary leading-tight">Elena Moretti</h2>
+<p class="text-xs ink-muted mt-0.5">Founder &amp; Managing Director</p>
+</div>
+<span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-[rgba(63,185,120,0.14)] text-primary border border-[rgba(63,185,120,0.42)]">Tier 3</span>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[rgba(110,118,129,0.22)] grid grid-cols-2 gap-2 text-xs">
+<div>
+<span class="ink-tertiary block text-[11px]">Citizenship</span>
+<span class="ink-primary font-medium">Italy (EU)</span>
+</div>
+<div>
+<span class="ink-tertiary block text-[11px]">Education</span>
+<span class="ink-primary font-medium">M.Sc. Bocconi</span>
+</div>
+</div>
+</div>
+<!-- Finances & 24m Sparkline -->
+<div class="surface-card rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-medium ink-muted uppercase tracking-wider">Net Worth</span>
+<span class="text-[11px] font-mono-num text-primary">+14.2%</span>
+</div>
+<div class="font-mono-num text-xl font-semibold ink-primary">€1,842,900</div>
+<div class="text-[11px] ink-tertiary mt-0.5 font-mono-num">Liquid: €214,400 · +€18,200/mo</div>
+<!-- 24m Sparkline -->
+<div class="mt-3 h-12 w-full">
+<svg class="w-full h-full overflow-visible" viewbox="0 0 220 44">
+<defs>
+<lineargradient id="sparkGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#58A6FF" stop-opacity="0.28"></stop>
+<stop offset="100%" stop-color="#58A6FF" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M0 36 L18 34 L36 35 L54 30 L72 28 L90 29 L108 24 L126 22 L144 19 L162 20 L180 14 L198 11 L220 6 L220 44 L0 44 Z" fill="url(#sparkGrad)"></path>
+<path d="M0 36 L18 34 L36 35 L54 30 L72 28 L90 29 L108 24 L126 22 L144 19 L162 20 L180 14 L198 11 L220 6" fill="none" stroke="#58A6FF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+</svg>
+</div>
+</div>
+<!-- Monthly Focus 6-Option Grid -->
+<div class="surface-card rounded-lg p-3.5">
+<div class="flex items-center justify-between mb-2.5">
+<span class="text-xs font-medium ink-muted uppercase tracking-wider">Monthly Focus</span>
+<span class="text-[11px] ink-tertiary">2 Slots</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 text-xs">
+<button class="px-2.5 py-2 rounded bg-[rgba(63,185,120,0.14)] border border-[rgba(63,185,120,0.42)] text-primary font-medium text-left flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Ventures</span>
+</button>
+<button class="px-2.5 py-2 rounded surface-2 ink-muted hover:ink-primary text-left">Networking</button>
+<button class="px-2.5 py-2 rounded surface-2 ink-muted hover:ink-primary text-left">Skill Up</button>
+<button class="px-2.5 py-2 rounded surface-2 ink-muted hover:ink-primary text-left">Markets</button>
+<button class="px-2.5 py-2 rounded surface-2 ink-muted hover:ink-primary text-left">Recovery</button>
+<button class="px-2.5 py-2 rounded surface-2 ink-muted hover:ink-primary text-left">Family</button>
+</div>
+</div>
+</aside>
+<!-- CENTER PANE (FLUID) -->
+<main class="flex-1 flex flex-col min-w-0 surface-canvas overflow-hidden">
+<!-- Primary Underline Tabs -->
+<div class="px-6 border-b border-[rgba(110,118,129,0.36)] flex items-center gap-6 shrink-0 bg-[#0D1117]">
+<button class="py-3 text-sm ink-muted hover:ink-primary border-b-2 border-transparent">Story</button>
+<button class="py-3 text-sm ink-muted hover:ink-primary border-b-2 border-transparent">Life</button>
+<button class="py-3 text-sm font-semibold ink-primary border-b-2 border-primary">Money</button>
+<button class="py-3 text-sm ink-muted hover:ink-primary border-b-2 border-transparent">World</button>
+<button class="py-3 text-sm ink-muted hover:ink-primary border-b-2 border-transparent">People &amp; Power</button>
+</div>
+<!-- Single-Row 40px .sub-nav -->
+<div class="h-10 px-6 border-b border-[rgba(110,118,129,0.22)] flex items-center gap-2 shrink-0 bg-[#0D1117]">
+<button class="px-3 py-1 rounded text-xs ink-muted hover:ink-primary hover:bg-[#161B22]">Overview</button>
+<button class="px-3 py-1 rounded text-xs ink-muted hover:ink-primary hover:bg-[#161B22]">Banking &amp; Tax</button>
+<button class="px-3 py-1 rounded text-xs ink-muted hover:ink-primary hover:bg-[#161B22]">Investments</button>
+<button class="px-3 py-1 rounded-md text-xs font-medium ink-primary bg-[#1E252F] border border-[rgba(110,118,129,0.36)] flex items-center gap-2">
+<span class="unlock-dot"></span>
+<span>Business</span>
+</button>
+<button class="px-3 py-1 rounded text-xs ink-muted hover:ink-primary hover:bg-[#161B22]">Real Estate</button>
+</div>
+<!-- SCROLLABLE WORKSPACE CONTENT -->
+<div class="flex-1 overflow-y-auto custom-scroll p-6 space-y-5">
+<!-- 1. TOP PORTFOLIO HEADER & ACTION BAR -->
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-editorial text-2xl font-medium ink-primary tracking-tight">Business Portfolio</h1>
+<p class="text-xs ink-muted mt-0.5">Active corporate holdings, governance, and capital allocation</p>
+</div>
+<!-- Single-row compact action bar -->
+<div class="flex items-center gap-2.5">
+<button class="h-8 px-3 rounded-md border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-primary hover:bg-[#1E252F] flex items-center gap-2 transition-colors">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Tax Advisor: On</span>
+</button>
+<button class="h-8 px-3 rounded-md border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-muted hover:ink-primary hover:bg-[#1E252F] transition-colors">
+                Offshore Transfer
+              </button>
+<button class="h-8 px-3.5 rounded-md bg-primary text-[#0D1117] font-semibold text-xs hover:bg-[#56D38E] flex items-center gap-1.5 transition-colors active:scale-[0.98]">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewbox="0 0 24 24" width="14"><line x1="12" x2="12" y1="5" y2="19"></line><line x1="5" x2="19" y1="12" y2="12"></line></svg>
+<span>Found Business</span>
+</button>
+</div>
+</div>
+<!-- 4-Column KPI Strip -->
+<div class="grid grid-cols-4 gap-3">
+<div class="surface-card rounded-lg p-3.5">
+<span class="text-[11px] ink-muted uppercase tracking-wider">Owner Equity</span>
+<div class="mt-1 flex items-baseline gap-2">
+<span class="font-mono-num text-xl font-semibold ink-primary">€1,420,500</span>
+</div>
+<span class="text-[11px] font-mono-num text-primary mt-0.5 block">+14.2% YoY</span>
+</div>
+<div class="surface-card rounded-lg p-3.5">
+<span class="text-[11px] ink-muted uppercase tracking-wider">Monthly Revenue</span>
+<div class="mt-1">
+<span class="font-mono-num text-xl font-semibold ink-primary">€118,400</span>
+</div>
+<span class="text-[11px] ink-tertiary mt-0.5 block">Across 2 active ventures</span>
+</div>
+<div class="surface-card rounded-lg p-3.5">
+<span class="text-[11px] ink-muted uppercase tracking-wider">Trailing EBITDA</span>
+<div class="mt-1">
+<span class="font-mono-num text-xl font-semibold ink-primary">€34,800</span>
+</div>
+<span class="text-[11px] font-mono-num ink-muted mt-0.5 block">29.4% margin</span>
+</div>
+<div class="surface-card rounded-lg p-3.5">
+<span class="text-[11px] ink-muted uppercase tracking-wider">Corporate Debt</span>
+<div class="mt-1">
+<span class="font-mono-num text-xl font-semibold ink-primary">€210,000</span>
+</div>
+<span class="text-[11px] font-mono-num ink-tertiary mt-0.5 block">4.8% avg. APR</span>
+</div>
+</div>
+</div>
+<!-- 2. VENTURE PORTFOLIO SELECTOR STRIP -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Card 1: SELECTED -->
+<div class="surface-card rounded-lg p-3.5 border-[#3FB978] bg-[#161B22] cursor-pointer flex items-center justify-between">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-editorial text-base font-medium ink-primary">Apex Cloud Systems</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-[#1E252F] ink-muted border border-[rgba(110,118,129,0.28)]">SaaS / Digital</span>
+</div>
+<div class="text-xs ink-muted flex items-center gap-2">
+<span>Manchester</span>
+<span class="ink-tertiary">·</span>
+<span>Series A</span>
+<span class="ink-tertiary">·</span>
+<span class="font-mono-num text-primary">76% Equity</span>
+</div>
+</div>
+<div class="text-right">
+<div class="font-mono-num text-sm font-semibold ink-primary">€92,400<span class="text-xs ink-muted font-normal">/mo</span></div>
+<span class="text-[11px] ink-tertiary">Revenue</span>
+</div>
+</div>
+<!-- Card 2: UNSELECTED -->
+<div class="surface-2 rounded-lg p-3.5 cursor-pointer hover:border-[rgba(110,118,129,0.5)] transition-colors flex items-center justify-between">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-editorial text-base font-medium ink-primary">Bistro Lumiere</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-[#161B22] ink-muted border border-[rgba(110,118,129,0.28)]">Hospitality</span>
+</div>
+<div class="text-xs ink-muted flex items-center gap-2">
+<span>2 venues</span>
+<span class="ink-tertiary">·</span>
+<span class="text-[#E3A008] font-mono-num">★ 4.6</span>
+<span class="ink-tertiary">·</span>
+<span class="font-mono-num ink-primary">100% Equity</span>
+</div>
+</div>
+<div class="text-right">
+<div class="font-mono-num text-sm font-semibold ink-primary">€26,000<span class="text-xs ink-muted font-normal">/mo</span></div>
+<span class="text-[11px] ink-tertiary">Revenue</span>
+</div>
+</div>
+</div>
+<!-- 3. ACTIVE VENTURE COCKPIT CARD -->
+<section class="surface-card rounded-xl overflow-hidden">
+<!-- Card Header -->
+<div class="px-5 py-4 border-b border-[rgba(110,118,129,0.28)] flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<h2 class="font-editorial text-xl font-medium ink-primary">Apex Cloud Systems</h2>
+<span class="text-[11px] px-2 py-0.5 rounded bg-[#1E252F] ink-muted border border-[rgba(110,118,129,0.28)]">SaaS / Digital</span>
+<span class="text-xs ink-muted">Manchester</span>
+<span class="text-[11px] px-2 py-0.5 rounded bg-[rgba(63,185,120,0.14)] text-primary border border-[rgba(63,185,120,0.42)] font-medium">Founder CEO</span>
+</div>
+<div class="flex items-center gap-2 text-xs font-mono-num">
+<span class="px-2.5 py-1 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.28)] ink-primary">Cash €284,000</span>
+<span class="px-2.5 py-1 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.28)] ink-primary">Staff 18/30</span>
+<span class="px-2.5 py-1 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.28)] ink-muted">Debt €210,000</span>
+</div>
+</div>
+<!-- 5-Tab Underline Sub-Navigation -->
+<div class="px-5 border-b border-[rgba(110,118,129,0.24)] flex items-center gap-6 bg-[#161B22]">
+<button class="py-2.5 text-xs font-semibold ink-primary border-b-2 border-primary">Operations</button>
+<button class="py-2.5 text-xs ink-muted hover:ink-primary border-b-2 border-transparent">Capital &amp; Debt</button>
+<button class="py-2.5 text-xs ink-muted hover:ink-primary border-b-2 border-transparent">R&amp;D &amp; Venues</button>
+<button class="py-2.5 text-xs ink-muted hover:ink-primary border-b-2 border-transparent">Growth &amp; M&amp;A</button>
+<button class="py-2.5 text-xs ink-muted hover:ink-primary border-b-2 border-transparent">IPO &amp; Exit</button>
+</div>
+<!-- INSIDE ACTIVE "OPERATIONS" TAB: 2-Column Balanced Grid -->
+<div class="p-5 grid grid-cols-2 gap-6">
+<!-- Left Column: Staffing & Governance -->
+<div class="space-y-4">
+<h3 class="text-xs font-medium ink-muted uppercase tracking-wider">Staffing &amp; Governance</h3>
+<!-- Headcount Control Row -->
+<div class="surface-2 rounded-lg p-3.5 flex items-center justify-between">
+<div>
+<span class="text-xs font-medium ink-primary block">Headcount</span>
+<span class="text-[11px] font-mono-num ink-muted mt-0.5 block">Payroll: €38,400/mo</span>
+</div>
+<div class="flex items-center gap-1 font-mono-num text-xs">
+<button class="h-7 px-2 rounded bg-[#161B22] border border-[rgba(110,118,129,0.36)] ink-muted hover:ink-primary" onclick="adjustStaff(-5)">-5</button>
+<button class="h-7 px-2 rounded bg-[#161B22] border border-[rgba(110,118,129,0.36)] ink-muted hover:ink-primary" onclick="adjustStaff(-1)">-1</button>
+<span class="h-7 px-2.5 rounded bg-[#28313E] ink-primary flex items-center font-semibold" id="staff-count">18 / 30</span>
+<button class="h-7 px-2 rounded bg-[#161B22] border border-[rgba(110,118,129,0.36)] ink-muted hover:ink-primary" onclick="adjustStaff(1)">+1</button>
+<button class="h-7 px-2 rounded bg-[#161B22] border border-[rgba(110,118,129,0.36)] ink-muted hover:ink-primary" onclick="adjustStaff(5)">+5</button>
+</div>
+</div>
+<!-- Executive Role Segmented Control -->
+<div class="surface-2 rounded-lg p-3.5 space-y-2">
+<span class="text-xs font-medium ink-primary block">Executive Role</span>
+<div class="grid grid-cols-3 gap-1 bg-[#161B22] p-1 rounded-md border border-[rgba(110,118,129,0.28)] text-xs">
+<button class="exec-role-btn py-1.5 rounded bg-[#28313E] ink-primary font-medium" onclick="selectRole(this)">Founder CEO</button>
+<button class="exec-role-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectRole(this)">Exec Chair</button>
+<button class="exec-role-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectRole(this)">Non-Exec Chair</button>
+</div>
+</div>
+<!-- General Manager Delegation Switch Card -->
+<div class="surface-2 rounded-lg p-3.5 flex items-center justify-between">
+<div>
+<span class="text-xs font-medium ink-primary block">General Manager</span>
+<span class="text-[11px] ink-muted mt-0.5 block">Saves 22 monthly load</span>
+</div>
+<button aria-pressed="false" class="w-10 h-5 rounded-full bg-[#28313E] border border-[rgba(110,118,129,0.4)] relative transition-colors" id="gm-toggle" onclick="toggleGM()">
+<span class="w-3.5 h-3.5 rounded-full bg-[#9BA7B4] absolute top-0.5 left-0.5 transition-transform" id="gm-knob"></span>
+</button>
+</div>
+<!-- Commercial Premises Card -->
+<div class="surface-2 rounded-lg p-3.5 flex items-center justify-between">
+<div class="space-y-1">
+<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#161B22] border border-[rgba(110,118,129,0.28)] text-xs ink-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Owned Office Suite (Manchester)</span>
+</div>
+<span class="text-[11px] font-mono-num ink-muted block">Rent saved: €3,200/mo</span>
+</div>
+<button class="h-7 px-2.5 rounded border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-muted hover:ink-primary transition-colors">
+                  Change Premises
+                </button>
+</div>
+</div>
+<!-- Right Column: Strategy & Allocation Levers -->
+<div class="space-y-4">
+<h3 class="text-xs font-medium ink-muted uppercase tracking-wider">Strategy &amp; Allocation Levers</h3>
+<!-- Pricing Strategy 5-Segment Pill Bar -->
+<div class="surface-2 rounded-lg p-3.5 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium ink-primary">Pricing Strategy</span>
+<span class="text-[11px] ink-tertiary">Higher margin, slightly slower demand</span>
+</div>
+<div class="grid grid-cols-5 gap-1 bg-[#161B22] p-1 rounded-md border border-[rgba(110,118,129,0.28)] text-[11px] font-mono-num">
+<button class="price-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectPrice(this)">-20%</button>
+<button class="price-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectPrice(this)">-10%</button>
+<button class="price-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectPrice(this)">Market (0%)</button>
+<button class="price-btn py-1.5 rounded bg-[rgba(63,185,120,0.16)] text-primary border border-[rgba(63,185,120,0.42)] font-semibold" onclick="selectPrice(this)">+10%</button>
+<button class="price-btn py-1.5 rounded ink-muted hover:ink-primary" onclick="selectPrice(this)">+20%</button>
+</div>
+</div>
+<!-- Allocation Sliders -->
+<div class="surface-2 rounded-lg p-3.5 space-y-3.5">
+<!-- Marketing Spend -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="ink-primary">Marketing Spend</span>
+<span class="font-mono-num ink-primary font-medium" id="val-marketing">15%</span>
+</div>
+<input class="emerald-slider" max="50" min="0" oninput="document.getElementById('val-marketing').textContent = this.value + '%'" type="range" value="15"/>
+</div>
+<!-- Profit Reinvestment -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="ink-primary">Profit Reinvestment</span>
+<span class="font-mono-num ink-primary font-medium" id="val-reinvest">35%</span>
+</div>
+<input class="emerald-slider" max="100" min="0" oninput="document.getElementById('val-reinvest').textContent = this.value + '%'" type="range" value="35"/>
+</div>
+<!-- Corporate R&D Budget -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="ink-primary">Corporate R&amp;D Budget</span>
+<span class="font-mono-num ink-primary font-medium" id="val-rd">10%</span>
+</div>
+<input class="emerald-slider" max="50" min="0" oninput="document.getElementById('val-rd').textContent = this.value + '%'" type="range" value="10"/>
+</div>
+<!-- Dividend Payout -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="ink-primary">Dividend Payout</span>
+<span class="font-mono-num ink-primary font-medium" id="val-dividend">20%</span>
+</div>
+<input class="emerald-slider" max="100" min="0" oninput="document.getElementById('val-dividend').textContent = this.value + '%'" type="range" value="20"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Docked Cockpit Footer Bar -->
+<div class="px-5 py-3 bg-[#1E252F] border-t border-[rgba(110,118,129,0.28)] flex items-center justify-between">
+<div class="text-xs font-mono-num ink-muted">
+              Est. EBITDA <span class="text-primary font-medium">+€2,140/mo</span> · Load <span class="ink-primary">-4</span> · Cashflow <span class="ink-primary">neutral</span>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="h-8 px-3 rounded-md border border-[rgba(110,118,129,0.36)] bg-[#161B22] text-xs ink-muted hover:ink-primary transition-colors">
+                Reset
+              </button>
+<button class="h-8 px-4 rounded-md bg-primary text-[#0D1117] font-semibold text-xs hover:bg-[#56D38E] transition-colors active:scale-[0.98]">
+                Apply Strategy
+              </button>
+</div>
+</div>
+</section>
+<!-- 4. COMPACT "FOUND NEW BUSINESS" MODAL REFERENCE PREVIEW -->
+<section class="surface-card rounded-xl p-5 space-y-4">
+<div class="flex items-center justify-between border-b border-[rgba(110,118,129,0.22)] pb-3">
+<div>
+<h3 class="font-editorial text-lg font-medium ink-primary">Found New Business</h3>
+<p class="text-xs ink-muted">Select an archetype, sector, and initial seed capital</p>
+</div>
+<span class="text-[11px] font-mono-num ink-tertiary px-2 py-0.5 rounded bg-[#1E252F]">Modal Reference Preview</span>
+</div>
+<!-- Archetype Cards -->
+<div class="grid grid-cols-6 gap-2.5 text-xs">
+<button class="arch-card p-3 rounded-lg bg-[#1E252F] border border-[#3FB978] text-left space-y-1" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">SaaS / Digital</span>
+<span class="text-[11px] ink-muted block">High margin</span>
+</button>
+<button class="arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">Private Practice</span>
+<span class="text-[11px] ink-muted block">Low overhead</span>
+</button>
+<button class="arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">Hospitality</span>
+<span class="text-[11px] ink-muted block">Venue-based</span>
+</button>
+<button class="arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">Retail Shop</span>
+<span class="text-[11px] ink-muted block">Inventory</span>
+</button>
+<button class="arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">Trades</span>
+<span class="text-[11px] ink-muted block">Local demand</span>
+</button>
+<button class="arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]" onclick="selectArchetype(this)">
+<span class="font-medium ink-primary block">Franchise</span>
+<span class="text-[11px] ink-muted block">Turnkey</span>
+</button>
+</div>
+<!-- Sector Dropdown + Seed Capital Presets -->
+<div class="flex items-center justify-between gap-4 pt-1">
+<div class="flex items-center gap-3">
+<label class="text-xs ink-muted">Sector</label>
+<select class="custom-select w-56">
+<option>B2B Cloud Infrastructure</option>
+<option>Developer Tooling</option>
+<option>FinTech &amp; Compliance</option>
+</select>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs ink-muted mr-1">Seed Capital</span>
+<button class="px-3 py-1.5 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.36)] font-mono-num text-xs ink-muted hover:ink-primary">€10k</button>
+<button class="px-3 py-1.5 rounded bg-[rgba(63,185,120,0.16)] border border-[rgba(63,185,120,0.42)] font-mono-num text-xs text-primary font-semibold">€25k</button>
+<button class="px-3 py-1.5 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.36)] font-mono-num text-xs ink-muted hover:ink-primary">€50k</button>
+<button class="px-3 py-1.5 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.36)] font-mono-num text-xs ink-muted hover:ink-primary">€100k</button>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- RIGHT 272PX SIDEBAR -->
+<aside class="w-[272px] shrink-0 surface-canvas border-l border-[rgba(110,118,129,0.36)] p-3.5 flex flex-col gap-4 overflow-y-auto custom-scroll">
+<!-- Active Opportunities (2) -->
+<div class="surface-card rounded-lg p-3.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium ink-muted uppercase tracking-wider">Opportunities</span>
+<span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-[#1E252F] ink-primary">2</span>
+</div>
+<div class="space-y-2">
+<div class="surface-2 rounded p-2.5 space-y-1 cursor-pointer hover:border-[rgba(110,118,129,0.5)]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium ink-primary">Series B Term Sheet</span>
+<span class="text-[10px] font-mono-num text-primary">14d</span>
+</div>
+<p class="text-[11px] ink-muted">Apex Cloud Systems · €1.2M lead</p>
+</div>
+<div class="surface-2 rounded p-2.5 space-y-1 cursor-pointer hover:border-[rgba(110,118,129,0.5)]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium ink-primary">Milan Commercial Lease</span>
+<span class="text-[10px] font-mono-num text-[#E3A008]">6d</span>
+</div>
+<p class="text-[11px] ink-muted">Bistro Lumiere · 3rd venue</p>
+</div>
+</div>
+</div>
+<!-- Tier-1 Vitals (3 Bars ONLY: Health, Stress with #7C8FA6 calm bar, Load) -->
+<div class="surface-card rounded-lg p-3.5 space-y-3">
+<span class="text-xs font-medium ink-muted uppercase tracking-wider block">Vitals</span>
+<!-- Health -->
+<div class="space-y-1">
+<div class="flex justify-between text-xs">
+<span class="ink-muted">Health</span>
+<span class="font-mono-num ink-primary">88%</span>
+</div>
+<div class="h-1.5 w-full rounded-full bg-[#28313E] overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- Stress (Calm Bar #7C8FA6 + resting target tick) -->
+<div class="space-y-1">
+<div class="flex justify-between text-xs">
+<span class="ink-muted">Stress</span>
+<span class="font-mono-num ink-primary">34%</span>
+</div>
+<div class="h-1.5 w-full rounded-full bg-[#28313E] relative overflow-hidden">
+<div class="h-full rounded-full" style="width: 34%; background-color: #7C8FA6;"></div>
+<div class="absolute top-0 bottom-0 w-0.5 bg-[#E6EDF3]" style="left: 25%" title="Resting target"></div>
+</div>
+</div>
+<!-- Load -->
+<div class="space-y-1">
+<div class="flex justify-between text-xs">
+<span class="ink-muted">Load</span>
+<span class="font-mono-num ink-primary">62 / 100</span>
+</div>
+<div class="h-1.5 w-full rounded-full bg-[#28313E] overflow-hidden">
+<div class="h-full bg-[#E3A008] rounded-full" style="width: 62%"></div>
+</div>
+</div>
+</div>
+<!-- Close Bonds -->
+<div class="surface-card rounded-lg p-3.5 space-y-2.5">
+<span class="text-xs font-medium ink-muted uppercase tracking-wider block">Close Bonds</span>
+<div class="space-y-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="ink-primary">Marco Bellini</span>
+<span class="font-mono-num text-primary">92</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="ink-primary">Sofia Conti</span>
+<span class="font-mono-num text-primary">84</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="ink-primary">Liam O'Connor</span>
+<span class="font-mono-num ink-muted">71</span>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- CLEAN 32PX FOOTER -->
+<footer class="h-8 w-full surface-canvas border-t border-[rgba(110,118,129,0.36)] px-4 flex items-center justify-between shrink-0 text-xs">
+<div class="flex items-center gap-3 ink-tertiary">
+<button class="hover:ink-primary flex items-center gap-1"><kbd>Space</kbd> <span>Play</span></button>
+<button class="hover:ink-primary flex items-center gap-1"><kbd>F5</kbd> <span>Save</span></button>
+<button class="hover:ink-primary flex items-center gap-1"><kbd>Ctrl+K</kbd> <span>Palette</span></button>
+</div>
+<div class="flex items-center gap-4">
+<button class="px-2 py-0.5 rounded bg-[#1E252F] border border-[rgba(110,118,129,0.28)] text-[11px] ink-primary hover:border-[rgba(110,118,129,0.5)]">
+        In Progress (2)
+      </button>
+<button class="flex items-center gap-1.5 ink-muted hover:ink-primary relative">
+<svg fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="13"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+<span>Notifications</span>
+<span class="px-1.5 py-0 rounded-full bg-primary text-[#0D1117] font-mono-num text-[10px] font-bold">3</span>
+</button>
+<span class="font-mono-num text-[11px] ink-tertiary">Birthseed v2.24.0</span>
+</div>
+</footer>
+<script>
+    let staff = 18;
+    const maxStaff = 30;
+    function adjustStaff(delta) {
+      staff = Math.max(1, Math.min(maxStaff, staff + delta));
+      document.getElementById('staff-count').textContent = `${staff} / ${maxStaff}`;
+    }
+
+    function selectRole(btn) {
+      document.querySelectorAll('.exec-role-btn').forEach(b => {
+        b.className = 'exec-role-btn py-1.5 rounded ink-muted hover:ink-primary';
+      });
+      btn.className = 'exec-role-btn py-1.5 rounded bg-[#28313E] ink-primary font-medium';
+    }
+
+    function toggleGM() {
+      const btn = document.getElementById('gm-toggle');
+      const knob = document.getElementById('gm-knob');
+      const active = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', String(!active));
+      if (!active) {
+        btn.style.backgroundColor = '#3FB978';
+        btn.style.borderColor = '#3FB978';
+        knob.style.transform = 'translateX(20px)';
+        knob.style.backgroundColor = '#0D1117';
+      } else {
+        btn.style.backgroundColor = '#28313E';
+        btn.style.borderColor = 'rgba(110,118,129,0.4)';
+        knob.style.transform = 'translateX(0)';
+        knob.style.backgroundColor = '#9BA7B4';
+      }
+    }
+
+    function selectPrice(btn) {
+      document.querySelectorAll('.price-btn').forEach(b => {
+        b.className = 'price-btn py-1.5 rounded ink-muted hover:ink-primary';
+      });
+      btn.className = 'price-btn py-1.5 rounded bg-[rgba(63,185,120,0.16)] text-primary border border-[rgba(63,185,120,0.42)] font-semibold';
+    }
+
+    function selectArchetype(card) {
+      document.querySelectorAll('.arch-card').forEach(c => {
+        c.className = 'arch-card p-3 rounded-lg surface-2 text-left space-y-1 hover:border-[rgba(110,118,129,0.5)]';
+      });
+      card.className = 'arch-card p-3 rounded-lg bg-[#1E252F] border border-[#3FB978] text-left space-y-1';
+    }
+  </script>
+<div class="fixed inset-0 z-50 bg-[#0D1117]/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="w-[680px] max-w-full max-h-[90vh] flex flex-col bg-[#161B22] border border-[#28313E] rounded-xl overflow-hidden shadow-2xl" id="dlg-business-launch"><div class="sticky top-0 z-10 bg-[#161B22] border-b border-[#28313E] px-5 py-4 flex items-start justify-between shrink-0"><div><h2 class="font-editorial text-lg font-semibold text-[#E6EDF3] leading-tight">Found New Business</h2><p class="text-xs text-[#9BA7B4] mt-0.5">Choose a venture model, industry sector, and starting capital</p></div><button aria-label="Close" class="h-7 w-7 rounded flex items-center justify-center text-[#9BA7B4] hover:text-[#E6EDF3] hover:bg-[#1E252F] transition-colors"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg></button></div><div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5"><div class="space-y-2.5"><div class="grid grid-cols-3 gap-2.5"><button class="p-3 rounded-lg bg-[rgba(63,185,120,0.12)] border border-[#3FB978] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#3FB978]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="text-xs font-semibold text-[#E6EDF3]">SaaS / Digital</span></div><p class="text-[11px] text-[#9BA7B4]">High scalability · Tech</p><span class="inline-block font-mono-num text-[10px] text-[#3FB978] bg-[#1E252F] px-1.5 py-0.5 rounded border border-[#28313E]">Min €12,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><rect height="20" rx="2" ry="2" width="16" x="4" y="2"></rect><path d="M9 22v-4h6v4"></path><path d="M8 6h.01"></path><path d="M16 6h.01"></path><path d="M12 6h.01"></path><path d="M12 10h.01"></path><path d="M12 14h.01"></path><path d="M16 10h.01"></path><path d="M16 14h.01"></path><path d="M8 10h.01"></path><path d="M8 14h.01"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Standard Firm</span></div><p class="text-[11px] text-[#9BA7B4]">All sectors · Classic</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €18,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><rect height="14" rx="2" ry="2" width="20" x="2" y="7"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Agency / Consultancy</span></div><p class="text-[11px] text-[#9BA7B4]">Low seed · Service</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €8,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"></path><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"></path><circle cx="20" cy="10" r="2"></circle></svg><span class="text-xs font-semibold text-[#E6EDF3]">Private Practice</span></div><p class="text-[11px] text-[#9BA7B4]">Licensed Med/Law</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €15,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Hospitality Venue</span></div><p class="text-[11px] text-[#9BA7B4]">Restaurant / Bistro</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €24,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><line x1="6" x2="6" y1="2" y2="4"></line><line x1="10" x2="10" y1="2" y2="4"></line><line x1="14" x2="14" y1="2" y2="4"></line></svg><span class="text-xs font-semibold text-[#E6EDF3]">Specialty Cafe Chain</span></div><p class="text-[11px] text-[#9BA7B4]">Multi-unit franchise</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €22,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Small Retail Shop</span></div><p class="text-[11px] text-[#9BA7B4]">Local storefront</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €14,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Trades &amp; Contracting</span></div><p class="text-[11px] text-[#9BA7B4]">Construction / Ops</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €16,000</span></button><button class="p-3 rounded-lg bg-[#1E252F] border border-[#28313E] hover:border-[rgba(110,118,129,0.5)] text-left space-y-1.5 transition-colors"><div class="flex items-center gap-2 text-[#9BA7B4]"><svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="15"><rect height="12" rx="2" ry="2" width="12" x="2" y="10"></rect><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"></path><path d="M6 18h.01"></path><path d="M10 14h.01"></path><path d="M15 6h.01"></path><path d="M18 9h.01"></path></svg><span class="text-xs font-semibold text-[#E6EDF3]">Casino Venue</span></div><p class="text-[11px] text-[#9BA7B4]">High capex · Licensed</p><span class="inline-block font-mono-num text-[10px] text-[#9BA7B4] bg-[#161B22] px-1.5 py-0.5 rounded border border-[#28313E]">Min €250,000</span></button></div></div><div class="grid grid-cols-2 gap-4"><div class="space-y-1.5"><label class="text-xs font-medium text-[#E6EDF3] block">Industry Sector</label><div class="relative"><select class="w-full h-9 bg-[#1E252F] border border-[#28313E] rounded-md pl-3 pr-8 text-xs text-[#E6EDF3] appearance-none focus:outline-none focus:border-[#3FB978]"><option selected="">Technology</option><option>FinTech &amp; Compliance</option><option>Developer Tooling</option><option>Healthcare &amp; Biotech</option></select><svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9BA7B4]" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="14"><polyline points="6 9 12 15 18 9"></polyline></svg></div></div><div class="space-y-1.5"><label class="text-xs font-medium text-[#E6EDF3] block">Seed Capital (€ EUR)</label><input class="w-full h-9 bg-[#1E252F] border border-[#28313E] rounded-md px-3 text-xs font-mono-num text-[#E6EDF3] focus:outline-none focus:border-[#3FB978]" type="text" value="€25,000"/><div class="flex items-center gap-1.5 pt-1"><button class="px-2.5 py-1 rounded bg-[#1E252F] border border-[#28313E] font-mono-num text-[11px] text-[#9BA7B4] hover:text-[#E6EDF3]">€12k</button><button class="px-2.5 py-1 rounded bg-[rgba(63,185,120,0.16)] border border-[#3FB978] font-mono-num text-[11px] text-[#3FB978] font-semibold">€25k</button><button class="px-2.5 py-1 rounded bg-[#1E252F] border border-[#28313E] font-mono-num text-[11px] text-[#9BA7B4] hover:text-[#E6EDF3]">€50k</button><button class="px-2.5 py-1 rounded bg-[#1E252F] border border-[#28313E] font-mono-num text-[11px] text-[#9BA7B4] hover:text-[#E6EDF3]">€100k</button></div><p class="text-[11px] font-mono-num text-[#9BA7B4]">≈ £21,400 local settlement</p></div></div><div class="space-y-3"><div class="bg-[#1E252F] border border-[#28313E] rounded-lg p-3.5 flex items-center justify-between"><div><span class="text-xs font-medium text-[#E6EDF3] block">Hire General Manager at Launch</span><span class="text-[11px] text-[#9BA7B4] mt-0.5 block">Reduces founder monthly load (-20 BW), adds executive payroll</span></div><button aria-pressed="false" class="w-10 h-5 rounded-full bg-[#28313E] border border-[#28313E] relative transition-colors shrink-0" type="button"><span class="w-3.5 h-3.5 rounded-full bg-[#9BA7B4] absolute top-0.5 left-0.5 transition-transform"></span></button></div><div class="bg-[#1E252F] border border-[#28313E] rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num"><span><span class="text-[#9BA7B4]">Est. Launch Odds:</span> <span class="text-[#3FB978] font-semibold">84%</span></span><span class="text-[#9BA7B4]">·</span><span><span class="text-[#9BA7B4]">Founder Load:</span> <span class="text-[#E6EDF3]">+24 BW</span></span><span class="text-[#9BA7B4]">·</span><span><span class="text-[#9BA7B4]">Starting Staff:</span> <span class="text-[#E6EDF3]">4</span></span><span class="text-[#9BA7B4]">·</span><span><span class="text-[#9BA7B4]">Cash After Launch:</span> <span class="text-[#E6EDF3]">€189,400</span></span></div></div></div><div class="sticky bottom-0 z-10 bg-[#1E252F] border-t border-[#28313E] px-5 py-3 flex items-center justify-end gap-2.5 shrink-0"><button class="h-8 px-3.5 rounded-md border border-[#28313E] bg-[#161B22] text-xs text-[#9BA7B4] hover:text-[#E6EDF3] transition-colors">Cancel</button><button class="h-8 px-4 rounded-md bg-[#3FB978] text-[#0D1117] font-semibold text-xs hover:bg-[#56D38E] transition-colors">Launch Business</button></div></div></div></body></html>

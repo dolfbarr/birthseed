@@ -1,10 +1,15 @@
 /* Birthseed WebUI Primitive Kit (UP-19, UP-25, UP-38, UP-57, SYS-01, PT-20, PT-40, PT-61)
  * Zero rpc/state imports — pure deterministic HTML builders + modal/popover helpers mirroring internal/tui/kit/ */
 
-import { esc, setButtonLoading, type ButtonLike } from './format.js';
+import {
+  displayMajorToNativeMinor,
+  esc,
+  resolveActiveDisplayCurrency,
+  setButtonLoading,
+  type ButtonLike,
+} from './format.js';
 import { state } from './state.js';
 import { cx, TW, btnClass, pillClass } from './tw_classes.js';
-/** @testExport */
 export {
   cx,
   TW,
@@ -222,8 +227,11 @@ export interface AmountPickerModalOptions {
   title?: LocalizedValue;
   subtitle?: string;
   currency?: string;
+  settlementCurrency?: string;
+  fxDisplayPerSettlement?: number;
   defaultMajor?: number;
   minMajor?: number;
+  maxMajor?: number;
   stepMajor?: number;
   presets?: readonly number[];
   confirmLabel?: string;
@@ -949,9 +957,12 @@ export function openAmountPickerModal({
   id = 'dlg-amount-picker',
   title = '',
   subtitle = '',
-  currency = 'USD',
+  currency = '',
+  settlementCurrency = '',
+  fxDisplayPerSettlement = 1,
   defaultMajor = 1000,
   minMajor = 1,
+  maxMajor,
   stepMajor = 100,
   presets = [500, 1000, 5000, 25000],
   confirmLabel = '',
@@ -962,7 +973,15 @@ export function openAmountPickerModal({
   lang = state.lang || 'en',
 }: AmountPickerModalOptions = {}): HTMLDialogElement | null {
   const ru = lang === 'ru';
-  const ccy = String(currency || 'USD').toUpperCase();
+  const activeCcy = resolveActiveDisplayCurrency(
+    (state.bundle && state.bundle.overview) as Record<string, unknown> | null | undefined,
+    state.displayCurrency,
+  );
+  const ccy = String(currency || activeCcy.code || 'USD').toUpperCase();
+  const settCcy = String(settlementCurrency || '').trim().toUpperCase();
+  const fxNum = Number(fxDisplayPerSettlement);
+  const fxRatio = Number.isFinite(fxNum) && fxNum > 0 ? fxNum : 1;
+  const isConverted = Boolean(settCcy && settCcy !== ccy && Math.abs(fxRatio - 1) > 0.001);
   if (typeof document === 'undefined') return null;
   if (!document.getElementById(id) && typeof globalThis.HTMLDialogElement === 'undefined') return null;
   const dlg = ensureModalDialog(id, title || (ru ? 'Выбор суммы' : 'Select Amount'), { sizeClass: 'modal-narrow' });
@@ -974,16 +993,20 @@ export function openAmountPickerModal({
   const presetBtns = (Array.isArray(presets) ? presets : []).map((v) => (
     `<button class="${btnClass()}" type="button" data-amt-preset="${esc(String(v))}">${esc(Number(v).toLocaleString('en-US'))} ${esc(ccy)}</button>`
   )).join('');
+  const maxAttr = maxMajor !== undefined && Number.isFinite(Number(maxMajor)) && Number(maxMajor) > 0
+    ? ` max="${esc(String(maxMajor))}"`
+    : '';
 
   body.innerHTML = `
     <div id="${esc(id)}-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
     ${subtitle ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(subtitle)}</div>` : ''}
     ${extraFieldsHtml}
     <label class="${TW.fieldLabel}" for="${esc(id)}-input">
-      <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)}</span>
-      <input id="${esc(id)}-input" class="${cx(TW.textInput, TW.num)}" type="number" min="${esc(String(minMajor))}" step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
+      <span>${esc(ru ? `Сумма (${ccy})` : `Amount (${ccy})`)} <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(ccy)}</span></span>
+      <input id="${esc(id)}-input" class="${cx(TW.textInput, TW.num)}" type="number" min="${esc(String(minMajor))}"${maxAttr} step="${esc(String(stepMajor))}" value="${esc(String(defaultMajor))}">
     </label>
     ${presetBtns ? `<div class="${TW.actionRow}">${presetBtns}</div>` : ''}
+    ${isConverted ? `<div id="${esc(id)}-settlement-hint" class="${cx(TW.muted, TW.smallNote)}" data-settlement-hint="1"></div>` : ''}
     ${onPreview ? `<div id="${esc(id)}-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>` : ''}`;
 
   if (foot) {
@@ -995,18 +1018,36 @@ export function openAmountPickerModal({
 
   const inp = body.querySelector<HTMLInputElement>(`#${id}-input`);
   const errEl = body.querySelector<HTMLElement>(`#${id}-error`);
+  const settHintEl = body.querySelector<HTMLElement>(`#${id}-settlement-hint`);
   const prevEl = body.querySelector<HTMLElement>(`#${id}-preview`);
   const cancelBtn = foot ? foot.querySelector<HTMLButtonElement>('[data-amt-cancel="1"]') : null;
   const submitBtn = foot ? foot.querySelector<HTMLButtonElement>(`#${id}-submit`) : null;
 
-  const getMajor = (): number => Math.max(Number(minMajor || 1), Number((inp && inp.value) || defaultMajor || 0));
+  const getMajor = (): number => {
+    const floor = Number(minMajor || 1);
+    const val = Math.max(floor, Number((inp && inp.value) || defaultMajor || 0));
+    if (maxMajor !== undefined && Number.isFinite(Number(maxMajor)) && Number(maxMajor) >= floor) {
+      return Math.min(Number(maxMajor), val);
+    }
+    return val;
+  };
+  const updateSettlementHint = (major: number): void => {
+    if (!settHintEl || !isConverted) return;
+    const localApprox = Math.round(displayMajorToNativeMinor(major, fxRatio) / 100).toLocaleString('en-US');
+    settHintEl.textContent = ru
+      ? `≈ ${localApprox} ${settCcy} (расчёт в ${settCcy})`
+      : `≈ ${localApprox} ${settCcy} settlement`;
+  };
   const getPayload = (): Record<string, unknown> => {
     const major = getMajor();
-    const minor = Math.round(major * 100);
+    const minor = isConverted || Math.abs(fxRatio - 1) > 0.001
+      ? displayMajorToNativeMinor(major, fxRatio)
+      : Math.round(major * 100);
     return typeof buildPayload === 'function' ? buildPayload(major, minor, body) : { amount: minor };
   };
 
   const refreshPreview = async (): Promise<void> => {
+    updateSettlementHint(getMajor());
     if (!onPreview || !prevEl) return;
     prevEl.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</span>`;
     try {
@@ -1024,7 +1065,9 @@ export function openAmountPickerModal({
     });
   });
   if (inp) inp.addEventListener('input', () => { void refreshPreview(); });
-  body.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { void refreshPreview(); }));
+  body.querySelectorAll('select, input[type="checkbox"]').forEach((el) => {
+    el.addEventListener('change', () => { void refreshPreview(); });
+  });
   if (cancelBtn) cancelBtn.addEventListener('click', () => { if (dlg.open && typeof dlg.close === 'function') dlg.close(); });
   if (submitBtn) {
     submitBtn.addEventListener('click', async () => {

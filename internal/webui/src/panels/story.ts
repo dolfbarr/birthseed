@@ -3,16 +3,19 @@
 import { state, UI_COPY, $, updateNotificationBadge } from '../state.js';
 import { esc, formatMoney, formatAge, renderSkeleton } from '../format.js';
 import { t, icon, humanizeEnum } from '../i18n_ui.js';
+import { rpc } from '../rpc.js';
 import { emptyState } from '../ui_kit.js';
 import { TW, btnClass, pillClass, chronRowClass, cx } from '../tw_classes.js';
 import {
   normalizeChronDomain,
   normalizeSentiment,
   normalizeImportance,
+  openLabeledFieldsModal,
 } from './center_shared.js';
 import type {
   ChronicleEntryWireDTO,
   InterruptDTO,
+  PanelApplyFn,
   PanelRecord,
   PanelViewData,
   TimelineMetaDTO,
@@ -223,7 +226,10 @@ export function renderBook(): void {
 }
 
 // 5A.1 Graded Chronicle (UP-55 / UP-56 / UP-58): Exact 12-cell Sentiment × Importance CSS Matrix, 9 canonical Domains, yearly milestone pins, no bottom sentinel copy
-export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null | undefined): void {
+export function renderChronicle(
+  entries: readonly ChronicleEntryWireDTO[] | null | undefined,
+  onApply?: PanelApplyFn,
+): void {
   const el = $('chronicle-list');
   if (!el) return;
   const ru = state.lang === 'ru';
@@ -349,10 +355,45 @@ export function renderChronicle(entries: readonly ChronicleEntryWireDTO[] | null
           <div class="${imp === 'milestone' ? TW.chronHeadlineMilestone : TW.chronHeadline}">${esc(c.text)}</div>
           ${c.cause ? `<div class="${TW.chronCause}">${esc(c.cause)}</div>` : ''}
         </div>
-        <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
+        <div class="${TW.footerBtnGroup}">
+          <button class="${TW.chronStarBtn}" data-pin-seq="${esc(String(c.seq || 0))}" type="button" title="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}" aria-label="${esc(ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor')}">${icon('pin', TW.icoXs)}</button>
+          <button class="${cx(TW.chronStarBtn, isStarred && 'starred')}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', TW.icoXs)}</button>
+        </div>
       </article>`);
   });
   el.innerHTML = rowsHTML.join('');
+
+  const dispatchPin: PanelApplyFn = onApply || (async (cmd, payload) => {
+    try {
+      await rpc('sim.apply', { type: cmd, payload, lang: state.lang });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  el.querySelectorAll<HTMLElement>('[data-pin-seq]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const seq = Number(btn.dataset.pinSeq || 0);
+      if (seq <= 0) return;
+      const opened = openLabeledFieldsModal({
+        id: 'dlg-pin-memory-anchor',
+        title: ru ? 'Закрепить якорь памяти' : 'Pin Memory Anchor',
+        bodyHtml: `<label class="${TW.fieldLabel}" for="pin-anchor-caption"><span>${esc(ru ? 'Подпись к воспоминанию (необязательно)' : 'Memory Caption (optional)')}</span>
+          <input id="pin-anchor-caption" class="${TW.textInput}" type="text" maxlength="100" placeholder="${esc(ru ? 'Почему этот момент важен…' : 'Why this moment mattered…')}"></label>`,
+        confirmLabel: ru ? 'Закрепить' : 'Pin Anchor',
+        cmd: 'pin_memory_anchor',
+        buildPayload: (body) => {
+          const inp = body.querySelector<HTMLInputElement>('#pin-anchor-caption');
+          const caption = (inp && inp.value.trim()) || '';
+          const payload: PanelRecord = { chronicle_seq: seq };
+          if (caption) payload.caption = caption;
+          return payload;
+        },
+        onApply: dispatchPin,
+      });
+      if (!opened) void dispatchPin('pin_memory_anchor', { chronicle_seq: seq });
+    });
+  });
 
   const sentinel = $('chron-scroll-sentinel');
   if (sentinel) {

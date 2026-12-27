@@ -1,114 +1,12 @@
 import { state } from '../state.js';
-import { esc, formatAge, formatMonths, renderSkeleton } from '../format.js';
+import { esc, formatAge, renderSkeleton } from '../format.js';
 import { humanizeEnum, icon, localizeCountryISO } from '../i18n_ui.js';
-import { card, confirmDialog, dataTable, emptyState, gatedActionButton, kpi, kpiStrip, modalFooter, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
+import { card, confirmDialog, dataTable, emptyState, kpi, kpiStrip, resolveText, segmentedControl } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { buildFamilyTreeHTML } from '../render_viz.js';
-import { canMountInteractiveDialog, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, openSingleSelectModal } from './profile_shared.js';
+import { canMountInteractiveDialog, getAvailabilityMap, isExplicitlyAvailable, openSingleSelectModal } from './profile_shared.js';
+import { openChildMilestoneModal, openFamilyPlanningModal, openSpecialNeedsCareModal, openSwitchActorModal } from './profile_lifestyle_modals.js';
 // internal/webui/src/panels/profile_kinship.ts
-export function openFamilyPlanningModal(fpmOrData = {}, partnerOrHasPartner = false, onApply = null, lang = state.lang) {
-	const ru = lang === 'ru';
-	const fpm = fpmOrData && fpmOrData.meta && typeof fpmOrData.meta === 'object' ? fpmOrData.meta : fpmOrData || {};
-	const partnerObj = partnerOrHasPartner && typeof partnerOrHasPartner === 'object' ? partnerOrHasPartner : null;
-	const hasPartner = Boolean(partnerOrHasPartner);
-	const partnerName = String(partnerObj && (partnerObj.full_name || partnerObj.name) || '');
-	const partnerId = Number(partnerObj && (partnerObj.person_id || partnerObj.entity_id) || 0);
-	const modalTitle = partnerName ? `${ru ? 'Семья и дети' : 'Family Planning'} · ${partnerName}` : ru ? 'Планирование семьи и дети' : 'Family Planning & Children';
-	const host = ensureDialogHost('dlg-family-planning', modalTitle, '');
-	if (!host) return;
-	const { dlg, body } = host;
-	const availMap = getAvailabilityMap();
-	const curContra = String(fpm.contraception_stance || fpm.contraception || 'none');
-	const onParentalLeave = Boolean(fpm.on_parental_leave);
-	const leaveMonths = Number(fpm.parental_leave_months_left || 0);
-	const ttcActive = Boolean(fpm.trying_to_conceive || fpm.ttc);
-	const contraLabels = {
-		none: ru ? 'Без контрацепции' : 'None',
-		barrier_pill: ru ? 'Барьерная / таблетки' : 'Barrier / Pill',
-		larc: ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)'
-	};
-	body.innerHTML = `
-    <div id="fp-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
-    ${kpiStrip([
-		kpi({
-			label: ru ? 'Статус планирования' : 'Conception Stance',
-			value: ttcActive ? ru ? 'Планируем ребёнка' : 'Trying to Conceive' : ru ? 'Не активно' : 'Not Actively Trying',
-			tone: ttcActive ? 'pos' : '',
-			isText: true
-		}),
-		kpi({
-			label: ru ? 'Контрацепция' : 'Contraception',
-			value: resolveText(fpm.contraception_text, contraLabels[curContra] || contraLabels.none),
-			isText: true
-		}),
-		onParentalLeave ? kpi({
-			label: ru ? 'Декретный отпуск' : 'Parental Leave',
-			value: formatMonths(leaveMonths, lang),
-			tone: TW.accent
-		}) : ''
-	])}
-    <div class="${cx(TW.subCard, TW.formStack)}">
-      <div class="${TW.sectionTitle}">${esc(ru ? 'Пути к родительству' : 'Pathways to Parenthood')}</div>
-      <div class="${TW.actionRow}">
-        ${hasPartner ? gatedActionButton({
-		cmd: 'modern:family_plan',
-		label: ttcActive ? ru ? 'Приостановить попытки' : 'Pause Trying' : ru ? 'Планировать ребёнка' : 'Try to Conceive',
-		availabilityMap: availMap,
-		attrs: 'data-fp-act="toggle_ttc"'
-	}) : ''}
-        ${fpm.can_start_ivf ? `<button class="${btnClass({ card: true })}" data-fp-act="start_ivf" type="button">${esc(ru ? 'ЭКО' : 'IVF')}${fpm.ivf_cost ? ` · ${esc(resolveText(fpm.ivf_cost, ''))}` : ''}</button>` : ''}
-        ${fpm.can_start_surrogacy !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="start_surrogacy" type="button">${esc(ru ? 'Суррогатное материнство' : 'Surrogacy')}</button>` : ''}
-        ${fpm.can_preserve_fertility !== false ? `<button class="${btnClass({ card: true })}" data-fp-act="preserve_fertility" type="button">${esc(ru ? 'Сохранение фертильности' : 'Fertility Preservation')}</button>` : ''}
-        <button class="${btnClass({ card: true })}" data-fp-act="start_adoption" type="button">${esc(ru ? 'Усыновление' : 'Adopt / Kafala')}</button>
-        <button class="${btnClass({ card: true })}" data-fp-act="become_foster_parent" type="button">${esc(ru ? 'Приёмная семья' : 'Become Foster Parent')}</button>
-        <button class="${btnClass({ card: true })}" data-fp-act="accept_kinship_guardianship" type="button">${esc(ru ? 'Опека над роднёй' : 'Kinship Guardianship')}</button>
-        ${onParentalLeave ? `<button class="${btnClass({ card: true })}" data-fp-act="end_parental_leave_early" data-fp-cmd="modern:end_parental_leave_early" type="button">${esc(ru ? 'Завершить декрет раньше' : 'End Parental Leave Early')}</button>` : ''}
-      </div>
-    </div>
-    <div class="${cx(TW.subCard, TW.formStack)}">
-      <label class="${TW.fieldLabel}" for="fp-contraception-sel"><span>${esc(ru ? 'Контрацепция' : 'Contraception')}</span>
-        <select id="fp-contraception-sel" class="${TW.selectInput}">
-          <option value="none" ${curContra === 'none' ? 'selected' : ''}>${esc(ru ? 'Без контрацепции' : 'None')}</option>
-          <option value="barrier_pill" ${curContra === 'barrier_pill' ? 'selected' : ''}>${esc(ru ? 'Барьерная / таблетки' : 'Barrier / Pill')}</option>
-          <option value="larc" ${curContra === 'larc' ? 'selected' : ''}>${esc(ru ? 'Длительная (ВМС / имплант)' : 'Long-Acting (LARC)')}</option>
-        </select>
-      </label>
-    </div>
-    ${modalFooter(`<button class="${btnClass()}" data-close="dlg-family-planning" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, `<button id="btn-fp-contra-save" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>`)}`;
-	body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-	const errEl = body.querySelector('#fp-modal-error');
-	body.querySelectorAll('[data-fp-act]').forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (!onApply) return;
-			const a = btn.dataset.fpAct || '';
-			if (a === 'toggle_ttc' || a === 'start_ivf' || a === 'start_surrogacy' || a === 'preserve_fertility' || a === 'start_adoption') {
-				const payload = { kind: a };
-				if (partnerId > 0) payload.partner_id = partnerId;
-				submitModalCommand(dlg, onApply, 'modern:family_plan', payload, {
-					errorEl: errEl,
-					submitBtn: btn
-				});
-			} else if (a === 'end_parental_leave_early') submitModalCommand(dlg, onApply, 'modern:end_parental_leave_early', {}, {
-				errorEl: errEl,
-				submitBtn: btn
-			});
-			else if (a) submitModalCommand(dlg, onApply, a, {}, {
-				errorEl: errEl,
-				submitBtn: btn
-			});
-		});
-	});
-	const saveContra = body.querySelector('#btn-fp-contra-save');
-	if (saveContra) saveContra.addEventListener('click', () => {
-		const sel = body.querySelector('#fp-contraception-sel');
-		const stance = sel && sel.value || 'none';
-		if (onApply) submitModalCommand(dlg, onApply, 'set_contraception', { stance }, {
-			errorEl: errEl,
-			submitBtn: saveContra
-		});
-	});
-	if (!dlg.open) dlg.showModal();
-}
 export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData, elderData, familyPlanData, onApply, extra = {}) {
 	if (!wrap) return;
 	const langStr = String(extra.lang || state.lang || 'en');
@@ -134,12 +32,35 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
 		'civil_partner',
 		'partner'
 	].includes(c.relation) && c.alive !== false);
+	const reciprocalOffers = Array.isArray(em.reciprocal_offers) ? em.reciprocal_offers : [];
 	const showParenting = children.length > 0 || hasPartner && (vis.show_parenting !== void 0 ? Boolean(vis.show_parenting) : isAdult);
-	const showElderCare = vis.show_elder_care !== void 0 ? Boolean(vis.show_elder_care) : parents.length > 0 || age >= 65;
+	const showElderCare = vis.show_elder_care !== void 0 ? Boolean(vis.show_elder_care) : parents.length > 0 || reciprocalOffers.length > 0 || age >= 65;
 	const treeTab = state.familyTreeTab || 'tree';
 	const curContra = String(fpm.contraception_stance || fpm.contraception || 'none');
 	const curSelfCare = String(em.self_care_mode || 'independent');
+	const pm = parentingData && parentingData.meta || {};
+	const curChildCare = String(pm.childcare_tier || 'family');
+	const ovKin = state.bundle && state.bundle.overview || {};
+	const isIronman = Boolean(ovKin.ironman_mode);
+	const switchableKin = (Array.isArray(contacts) ? contacts : []).filter((c) => c && c.alive !== false && Number(c.entity_id || 0) > 0 && [
+		'child',
+		'spouse',
+		'sibling',
+		'parent',
+		'grandchild'
+	].includes(String(c.relation || '')));
 	const showEndParentalLeave = fpm.on_parental_leave !== void 0 ? Boolean(fpm.on_parental_leave) : !availMap || isExplicitlyAvailable('modern:end_parental_leave_early', availMap);
+	const childCareOpts = [
+		['family', ru ? 'Семейный уход' : 'Family Care'],
+		['daycare', ru ? 'Детский сад' : 'Daycare'],
+		['nanny', ru ? 'Няня' : 'Private Nanny']
+	];
+	const heritagePlanOpts = [
+		['none', ru ? 'Не выбран' : 'None'],
+		['home_only', ru ? 'Дома в семье' : 'Home Only'],
+		['weekend_school', ru ? 'Воскресная школа' : 'Weekend School'],
+		['bilingual_immersion', ru ? 'Двуязычное погружение' : 'Bilingual Immersion']
+	];
 	const childFocusOpts = [
 		['balanced', ru ? 'Баланс' : 'Balanced'],
 		['academics', ru ? 'Учёба' : 'Academics'],
@@ -253,7 +174,10 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
         <div>
           <strong class="${TW.cardTitle}">${icon('tree', TW.icoXs)} ${esc(ru ? 'Семейное древо и династия' : 'Family Tree & Dynasty Lineage')}${ftm.dynasty_surname ? ` · ${esc(ftm.dynasty_surname)}` : ''}</strong>
         </div>
-        ${treeSegHTML}
+        <div class="${TW.actionRow}">
+          ${!isIronman && switchableKin.length > 0 ? `<button id="btn-switch-actor" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Переключить персонажа…' : 'Switch Actor…')}</button>` : ''}
+          ${treeSegHTML}
+        </div>
       </div>
       ${treeTab === 'dynasty' ? dynastyHTML : buildFamilyTreeHTML(treeData)}
     </div>
@@ -262,20 +186,40 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
     <div class="${showParenting && showElderCare ? TW.cardGrid2 : 'form-stack'}">
       ${showParenting ? `
       <div class="card" id="parenting-studio-card">
-        <div class="${TW.sectionTitle}">${esc(ru ? 'Дети и планирование семьи' : 'Parenting & Minor Children')}</div>
+        <div class="${TW.sectionHeaderRow}">
+          <strong class="${TW.cardTitle}">${esc(ru ? 'Дети и планирование семьи' : 'Parenting & Minor Children')}</strong>
+          ${children.length > 0 && isAdult ? `<button id="btn-child-care-tier" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Присмотр:' : 'Childcare:')} ${esc(resolveText(pm.childcare_tier_text, labelFor(childCareOpts, curChildCare)))}</button>` : ''}
+        </div>
         ${children.map((c) => {
 		const cid = c.child_id || c.person_id || c.entity_id || '';
-		const extras = Array.isArray(c.extracurriculars) ? c.extracurriculars : [];
+		const extras = Array.isArray(c.extracurriculars) ? c.extracurriculars : Array.isArray(c.extras) ? c.extras : [];
 		const schoolVal = String(c.school_plan_id || c.school_plan || 'public');
 		const focusVal = String(c.focus || 'balanced');
+		const heritageVal = String(c.heritage_plan || 'none');
+		const pendingMs = Array.isArray(c.pending_milestones) ? c.pending_milestones : [];
+		const aptitudes = Array.isArray(c.aptitudes) ? c.aptitudes : [];
+		const mentorCd = Number(c.mentor_cd || 0);
 		return `
           <div class="${TW.subCard}" data-child-card="${esc(String(cid))}">
             <div class="${TW.kvRow}"><span><strong class="${cx(TW.bold, TW.uPointer)}" data-person-id="${esc(String(cid))}">${esc(resolveText(c.name, ''))}</strong><span class="${TW.metaInline}">${esc(formatAge(c.age_years, langStr))}</span></span><span class="${pillClass()}">${esc(resolveText(c.focus_text || labelFor(childFocusOpts, focusVal), ''))}</span></div>
             <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Вовлечённость' : 'Involvement')} ${Number(c.involvement || 0)}% · ${esc(ru ? 'Доверие' : 'Trust')} ${Number(c.trust || 0)}% · ${esc(labelFor(childSchoolOpts, schoolVal))}</div>
+            ${aptitudes.length || mentorCd > 0 ? `<div class="${TW.chipRow}">
+              ${aptitudes.map((apt) => `<span class="${pillClass({ tone: 'accent' })}">${esc(resolveText(apt, ''))}</span>`).join('')}
+              ${mentorCd > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? `Наставничество через ${mentorCd} мес.` : `Mentor CD ${mentorCd}m`)}</span>` : ''}
+            </div>` : ''}
             ${cid && isAdult ? `
               <div class="${cx(TW.actionRow, TW.dividerTop)}">
                 <button class="${btnClass({ card: true })}" data-child-school-btn="${esc(String(cid))}" data-cur-school="${esc(schoolVal)}" type="button">${esc(ru ? 'Изменить школу' : 'Set School')}</button>
                 <button class="${btnClass({ card: true })}" data-child-focus-btn="${esc(String(cid))}" data-cur-focus="${esc(focusVal)}" type="button">${esc(ru ? 'Изменить фокус' : 'Set Focus')}</button>
+                <button class="${btnClass({ card: true })}" data-child-heritage-btn="${esc(String(cid))}" data-cur-heritage="${esc(heritageVal)}" type="button">${esc(ru ? 'Язык наследия' : 'Heritage Lang')}</button>
+                ${c.has_special_needs ? `<button class="${btnClass({
+			variant: 'primary',
+			card: true
+		})}" data-child-special-needs="${esc(String(cid))}" type="button">${esc(ru ? 'Особый уход' : 'Special Needs Care')}</button>` : ''}
+                ${pendingMs.map((ms) => `<button class="${btnClass({
+			variant: 'primary',
+			card: true
+		})}" data-child-milestone-cid="${esc(String(cid))}" data-child-milestone="${esc(ms)}" type="button">${esc(ms === 'secondary_track' ? ru ? 'Веха: Профиль школы' : 'Milestone: School Track' : ru ? 'Веха: Развилка 16+' : 'Milestone: Teen Crossroads')}</button>`).join('')}
               </div>
               <div class="${TW.actionRow}">
                 ${childExtraOpts.map(([eid, lbl]) => {
@@ -339,6 +283,21 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
 		iconId: 'i-heart',
 		title: ru ? 'Уход за родителями не требуется' : 'No parents currently requiring elder care'
 	})}
+        ${reciprocalOffers.length ? `
+          <div class="${cx(TW.subCard, TW.dividerTop)}" id="reciprocal-care-offers">
+            <div class="${TW.sectionTitle}">${esc(ru ? 'Предложения заботы от взрослых детей' : 'Reciprocal Care Offers from Adult Children')}</div>
+            ${reciprocalOffers.map((ro) => `
+              <div class="${TW.kvRow}">
+                <span><strong>${esc(resolveText(ro.child_name, `#${ro.child_id}`))}</strong> · ${esc(resolveText(ro.offer_text, ''))}</span>
+                ${!ro.accepted ? `<div class="${TW.actionRow}">
+                  <button class="${btnClass({
+		variant: 'primary',
+		card: true
+	})}" data-recip-child="${esc(String(ro.child_id || 0))}" data-recip-accept="1" type="button">${esc(ru ? 'Принять' : 'Accept')}</button>
+                  <button class="${btnClass({ card: true })}" data-recip-child="${esc(String(ro.child_id || 0))}" data-recip-accept="0" type="button">${esc(ru ? 'Отклонить' : 'Decline')}</button>
+                </div>` : `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Принято' : 'Accepted')}</span>`}
+              </div>`).join('')}
+          </div>` : ''}
         ${age >= 65 ? `
           <div class="${cx(TW.subCard, TW.dividerTop)}" id="self-elder-care-card">
             <div class="${TW.kvRow}"><strong>${esc(ru ? 'Личный уход (65+)' : 'Self Elder Care (65+)')}</strong><span class="${pillClass({ tone: 'accent' })}">${esc(labelFor(selfCareOpts, curSelfCare))}</span></div>
@@ -382,6 +341,57 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
 				e.preventDefault();
 				open();
 			}
+		});
+	});
+	const switchActorBtn = wrap.querySelector('#btn-switch-actor');
+	if (switchActorBtn && onApply) switchActorBtn.addEventListener('click', () => openSwitchActorModal(switchableKin, ru, onApply));
+	const childCareBtn = wrap.querySelector('#btn-child-care-tier');
+	if (childCareBtn && onApply) childCareBtn.addEventListener('click', () => {
+		if (canMountInteractiveDialog('dlg-child-care-tier')) openSingleSelectModal({
+			id: 'dlg-child-care-tier',
+			title: ru ? 'Уровень присмотра за детьми' : 'Childcare Tier',
+			label: ru ? 'Формат присмотра' : 'Childcare Arrangement',
+			options: childCareOpts,
+			current: curChildCare,
+			onSubmit: (tier) => onApply('set_child_care', { tier })
+		});
+		else onApply('set_child_care', { tier: curChildCare });
+	});
+	wrap.querySelectorAll('[data-child-heritage-btn]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			const cid = Number(btn.dataset.childHeritageBtn);
+			const cur = btn.dataset.curHeritage || 'none';
+			if (canMountInteractiveDialog('dlg-child-heritage')) openSingleSelectModal({
+				id: 'dlg-child-heritage',
+				title: ru ? 'Язык культурного наследия' : 'Child Heritage Language Plan',
+				label: ru ? 'Программа изучения' : 'Heritage Language Plan',
+				options: heritagePlanOpts,
+				current: cur,
+				onSubmit: (plan) => onApply('modern:cmd:set_child_heritage_plan', {
+					child_id: cid,
+					plan
+				})
+			});
+			else onApply('modern:cmd:set_child_heritage_plan', {
+				child_id: cid,
+				plan: cur
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-child-milestone]').forEach((btn) => {
+		btn.addEventListener('click', () => openChildMilestoneModal(Number(btn.dataset.childMilestoneCid), btn.dataset.childMilestone || 'secondary_track', ru, onApply));
+	});
+	wrap.querySelectorAll('[data-child-special-needs]').forEach((btn) => {
+		btn.addEventListener('click', () => openSpecialNeedsCareModal(Number(btn.dataset.childSpecialNeeds), ru, onApply));
+	});
+	wrap.querySelectorAll('[data-recip-child]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			onApply('respond_reciprocal_care', {
+				child_id: Number(btn.dataset.recipChild),
+				accept: btn.dataset.recipAccept === '1'
+			});
 		});
 	});
 	wrap.querySelectorAll('[data-child-school-btn]').forEach((btn) => {
@@ -731,3 +741,4 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
 		});
 	});
 }
+export { openFamilyPlanningModal };

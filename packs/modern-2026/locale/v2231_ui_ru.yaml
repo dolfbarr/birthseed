@@ -1552,3 +1552,13 @@ strings:
     text: "Запланированное действие не удалось выполнить: {{Action}} ({{Reason}})."
   modern.prereq.residence_visa:
     text: "Виза или ВНЖ"
+  modern.prereq.active_spouse:
+    text: "Действующий брак"
+  modern.prereq.same_country:
+    text: "Одна страна"
+  modern.rd_track.process_efficiency:
+    text: "Эффективность процессов"
+  modern.rd_track.adjacent_product:
+    text: "Смежная линейка"
+  modern.rd_track.breakthrough_ip:
+    text: "Прорывной патент"

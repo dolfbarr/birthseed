@@ -4,6 +4,7 @@ import { explainTypologyCode, humanizeEnum, icon, localizeCountryISO, t } from '
 import { card, confirmDialog, gatedActionButton, infoPopover, kvRow, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, barFillClass, btnClass, cx, pillClass } from '../tw_classes.js';
 import { buildTypologyEmblemSVG } from '../render_viz.js';
+import { openLabeledFieldsModal } from './center_shared.js';
 import { CANONICAL_RELIGIONS, ensureDialogHost, getAvailabilityMap, hobbyTipHtml, traitTipHtml } from './profile_shared.js';
 // internal/webui/src/panels/profile_identity.ts
 export function openBeliefModal(idMeta, onApply, lang = state.lang) {
@@ -370,6 +371,23 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 		btn.addEventListener('click', () => {
 			if (btn.dataset.profOpen === 'transition_step' && typeof extra.onOpenIdentity === 'function') {
 				extra.onOpenIdentity();
+				return;
+			}
+			if (btn.dataset.profOpen === 'register_birth' && onApply) {
+				if (!openLabeledFieldsModal({
+					id: 'dlg-register-birth',
+					title: ru ? 'Регистрация свидетельства о рождении' : 'Register Birth Certificate',
+					bodyHtml: `
+            <p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Официальная регистрация рождения открывает доступ к паспортам, школам, банкам и официальному трудоустройству.' : 'Late birth registration establishes legal identity for passports, formal education, banking, and employment.')}</p>
+            <label class="${TW.schemaFieldInline}"><input id="reg-birth-legal-aid" type="checkbox"> <span>${esc(ru ? 'Воспользоваться бесплатной юридической помощью' : 'Use Legal Aid Assistance')}</span></label>`,
+					confirmLabel: ru ? 'Подать заявление' : 'Register Birth',
+					cmd: 'register_birth',
+					buildPayload: (body) => {
+						const chk = body.querySelector('#reg-birth-legal-aid');
+						return { use_legal_aid: Boolean(chk && chk.checked) };
+					},
+					onApply
+				})) onApply('register_birth', { use_legal_aid: false });
 				return;
 			}
 			if (onOpenActions) onOpenActions(btn.dataset.profOpen);

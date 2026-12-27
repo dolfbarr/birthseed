@@ -364,6 +364,30 @@ type sponsorRelativeVisaPlan struct {
 
 type sponsorRelativeVisaHandler struct{ eng *Engine }
 
+func (e *Engine) actorOwnedBusinessMonthlyIncomeLocal(state *kernel.WorldState, actorID kernel.EntityID, targetCcy kernel.ResourceID) kernel.Amount {
+	var total kernel.Amount
+	for _, edge := range state.Graph.Outgoing(actorID, kernel.RelOwns) {
+		bEnt := state.Entities.Get(edge.To)
+		if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindBusiness {
+			continue
+		}
+		fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, e.Components, modern.CompFirm)
+		if !okF || !fc.PlayerOwned || fc.FrozenByCountryID != 0 {
+			continue
+		}
+		netBiz := fc.MonthlyRevenue - fc.MonthlyPayroll - fc.MonthlyPremisesCost
+		if netBiz <= 0 && len(fc.TrailingEBITDA) > 0 {
+			if last := fc.TrailingEBITDA[len(fc.TrailingEBITDA)-1]; last > 0 {
+				netBiz = last
+			}
+		}
+		if netBiz > 0 {
+			total += modern.ConvertCurrencyFX(state, netBiz, fc.Currency, targetCcy)
+		}
+	}
+	return total
+}
+
 func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SponsorRelativeVisaPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
@@ -399,13 +423,15 @@ func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json
 	}
 	citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
 	isCit := modern.HasCitizenship(pc, citISO, cc.ISO3)
+	hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), cc.ISO3)
 	av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick)
 	isPR := av != nil && av.Kind == modern.VisaPermanentRes
 	isWork := av != nil && (av.Kind == modern.VisaSkilledWork || av.Kind == modern.VisaICT)
+	isInvestor := av != nil && av.Kind == modern.VisaInvestor
 	if pol.RequireCitizen && !isCit {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Requires citizenship in host country", PrereqTextRU: "Требуется гражданство страны пребывания", Detail: "reunification_requires_citizen"}
 	}
-	if !isCit && !isPR && (!pol.AllowSkilledWork || !isWork) {
+	if !isCit && !isPR && !hasBloc && !isInvestor && (!pol.AllowSkilledWork || !isWork) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Requires citizenship or PR", PrereqTextRU: "Требуется гражданство или ВНЖ", Detail: "reunification_status_ineligible"}
 	}
 	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
@@ -439,8 +465,11 @@ func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json
 	if car, okC, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); okC && car.EmployerID != 0 {
 		salary = modern.ConvertCurrencyFX(state, car.MonthlySalary, car.Currency, cc.Currency)
 	}
+	bizIncome := h.eng.actorOwnedBusinessMonthlyIncomeLocal(state, actor.ID, cc.Currency)
+	effectiveIncome := salary + bizIncome
 	cashBal := state.Ledger.Balance(actor.ID, cc.Currency)
-	if salary < incomeFloor && cashBal < incomeFloor*36 {
+	nwLocal := modern.ConvertCurrencyFX(state, nwUSD, kernel.ReserveCurrency, cc.Currency)
+	if effectiveIncome < incomeFloor && cashBal < incomeFloor*36 && nwLocal < incomeFloor*48 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: incomeFloor, RequiredCcy: cc.Currency, Detail: "reunification_income_floor"}
 	}
 	cpi := cc.CPIIndex
@@ -452,7 +481,7 @@ func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: feeLocal, RequiredCcy: cc.Currency, Detail: "insufficient_funds"}
 	}
-	incomeRatio := float64(salary) / math.Max(1.0, float64(scaledW))
+	incomeRatio := float64(effectiveIncome) / math.Max(1.0, float64(scaledW))
 	odds := modern.ComputeFamilyReunificationOdds(len(pc.CriminalRecord) > 0, pc.ComplianceRisk, maxSanc, incomeRatio)
 	return ActionPlan{
 		CommandType: CmdSponsorRelativeVisa,

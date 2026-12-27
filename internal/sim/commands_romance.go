@@ -576,7 +576,7 @@ func (h *datingMessageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 
 type RomanceActionPayload struct {
 	TargetID kernel.EntityID `json:"target_id"`
-	Kind     string          `json:"kind"` // "ask_out" | "date_night" | "shared_trip" | "become_exclusive" | "cohabit" | "propose" | "break_up" | "rekindle" | "counseling" | "reconcile" | "toggle_ldr_travel"
+	Kind     string          `json:"kind"` // "ask_out" | "date_night" | "shared_trip" | "become_exclusive" | "cohabit" | "propose" | "break_up" | "rekindle" | "counseling" | "reconcile" | "toggle_ldr_travel" | "move_in"
 }
 
 type romanceActionPlan struct {
@@ -898,6 +898,31 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 		nextStageLabel = stage
 
+	case "move_in":
+		isActiveSpouse := (rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner) && stage != modern.StageSeparated && stage != modern.StageDivorced && stage != modern.StageWidowed
+		if !isActiveSpouse {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:         "modern.err.cmd.no_active_spouse",
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.prereq.active_spouse", nil)),
+				PrereqTextRU: h.eng.RenderTextRef("ru", kernel.NewTextRef("modern.prereq.active_spouse", nil)),
+				Detail:       "move_in requires an active spouse or civil partner",
+			}
+		}
+		if tpc.ResidenceCountryID != pc.ResidenceCountryID {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:         "modern.err.cmd.cohabit_same_city",
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.prereq.same_country", nil)),
+				PrereqTextRU: h.eng.RenderTextRef("ru", kernel.NewTextRef("modern.prereq.same_country", nil)),
+				Detail:       "spouse resides abroad; sponsor family reunification visa instead",
+			}
+		}
+		if tpc.ResidenceCityID == pc.ResidenceCityID && !modern.HasRelationTag(rel, "ldr") {
+			return ActionPlan{}, &ActionBlockedError{Code: "modern.err.cmd.already_in_country", Status: wire.ActionStatusCompleted, Detail: "spouse already resides in your city"}
+		}
+		nextStageLabel = stage
+
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown romance_action kind %q", ErrInvalidCommand, p.Kind)
 	}
@@ -910,14 +935,18 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 
+	deltaKindKey := p.Kind
+	if deltaKindKey == "move_in" {
+		deltaKindKey = "cohabit"
+	}
 	deltas := []PlanDelta{{
 		Label:     kernel.NewTextRef("modern.delta.stage", nil),
 		Before:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil)),
 		BeforeRef: textRefPtr("modern."+strings.ReplaceAll(stage, ":", "."), nil),
 		After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(nextStageLabel, ":", "."), nil)),
 		AfterRef:  textRefPtr("modern."+strings.ReplaceAll(nextStageLabel, ":", "."), nil),
-		Delta:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.romance_kind."+p.Kind, nil)),
-		DeltaRef:  textRefPtr("modern.romance_kind."+p.Kind, nil),
+		Delta:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.romance_kind."+deltaKindKey, nil)),
+		DeltaRef:  textRefPtr("modern.romance_kind."+deltaKindKey, nil),
 	}}
 	if cost > 0 {
 		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -1196,6 +1225,30 @@ func (h *romanceActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 				"Fee":    kernel.MoneyValParam(p.Cost, p.Currency),
 			}), nil)
 		}
+
+	case "move_in":
+		if tEnt := ws.Entities.Get(p.TargetID); tEnt != nil && tEnt.Alive {
+			if pcAct, okA, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okA {
+				if tpc, okT, _ := kernel.GetComponent[modern.PersonComponent](tEnt, ctx.Components, modern.CompPerson); okT {
+					tpc.ResidenceCityID = pcAct.ResidenceCityID
+					tpc.ResidenceCountryID = pcAct.ResidenceCountryID
+					_ = kernel.SetComponent(tEnt, ctx.Components, modern.CompPerson, tpc)
+				}
+			}
+		}
+		modern.RemoveRelationTag(rel, "ldr")
+		modern.SetRelationTag(rel, "cohabiting_home")
+		if rel.Meta == nil {
+			rel.Meta = make(map[string]float64)
+		}
+		if rel.Meta[modern.MetaLDRTravelActive] > 0 {
+			rel.Meta[modern.MetaLDRTravelActive] = 0
+			deactivateSocialContractKind(ws, actor.ID, "ldr_travel")
+		}
+		rel.Strength = clampFloat(rel.Strength+5, 0, 100)
+		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-8, 0, 100)
+		rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.romance_cohabit", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
 	}
 	return nil
 }

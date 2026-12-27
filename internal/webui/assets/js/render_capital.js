@@ -1,10 +1,62 @@
 import { $, state } from './state.js';
-import { esc, formatMoney, renderSkeleton } from './format.js';
+import { displayMajorToNativeMinor, esc, formatMoney, renderSkeleton, resolveActiveDisplayCurrency } from './format.js';
 import { humanizeEnum, icon, infoTip, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { confirmDialog, dataTable, emptyState, kpi, kpiStrip, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
+import { confirmDialog, dataTable, emptyState, kpi, kpiStrip, openAmountPickerModal, resolveText, submitModalCommand } from './ui_kit.js';
 import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 // internal/webui/src/render_capital.ts
+function hasNativeDialogModalSupport() {
+	return typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined' && typeof globalThis.HTMLDialogElement.prototype?.showModal === 'function';
+}
+function renderFOStrategySelectHtml(id, selected, ru) {
+	const cur = selected || 'multi_asset';
+	return `
+    <label class="${TW.fieldLabel}" for="${esc(id)}"><span>${esc(ru ? 'Инвестиционная стратегия' : 'Investment Strategy')}</span>
+      <select id="${esc(id)}" class="${TW.selectInput}">
+        ${[
+		{
+			val: 'multi_asset',
+			en: 'Multi-Asset Balanced',
+			ru: 'Мультиактивная'
+		},
+		{
+			val: 'growth_equity',
+			en: 'Growth Equity',
+			ru: 'Акции роста'
+		},
+		{
+			val: 'income_yield',
+			en: 'Income & Yield',
+			ru: 'Доход и дивиденды'
+		},
+		{
+			val: 'capital_preservation',
+			en: 'Capital Preservation',
+			ru: 'Сохранение капитала'
+		}
+	].map((o) => `<option value="${esc(o.val)}" ${o.val === cur ? 'selected' : ''}>${esc(ru ? o.ru : o.en)}</option>`).join('')}
+      </select>
+    </label>`;
+}
+function formatPreviewConfirmMessage(res, fallbackMsg, ru) {
+	if (!res || typeof res !== 'object') return fallbackMsg;
+	const parts = [];
+	if (res.valid === false && res.error_text) parts.push(`${ru ? 'Причина ограничения' : 'Blocked'}: ${res.error_text}`);
+	const oddsObj = res.odds || null;
+	const oddsPct = oddsObj && (oddsObj.final_odds !== void 0 || oddsObj.deterministic) ? oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100) : typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null;
+	if (oddsPct !== null) parts.push(`${ru ? 'Шанс одобрения' : 'Approval Odds'}: ${oddsPct}%`);
+	(Array.isArray(res.guaranteed_deltas) ? res.guaranteed_deltas : Array.isArray(res.deltas) ? res.deltas : []).slice(0, 3).forEach((d) => {
+		if (typeof d === 'string') {
+			parts.push(d);
+			return;
+		}
+		const rec = d;
+		const lbl = resolveText(rec.label || rec.name || rec.metric, '');
+		const val = resolveText(rec.delta_text || rec.delta || rec.after || rec.value_text, '');
+		if (lbl && val) parts.push(`${lbl}: ${val}`);
+	});
+	return parts.length ? `${fallbackMsg} (${parts.join(' · ')})` : fallbackMsg;
+}
 export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApply) {
 	let wrap = null;
 	let sub;
@@ -34,18 +86,24 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 	const items = data.items || [];
 	const ov = state.bundle && state.bundle.overview || {};
 	const age = Number(ov.age_years || 0);
-	const cashLocal = ov.cash_local;
-	const localCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	const ccy = resolveActiveDisplayCurrency(ov, state.displayCurrency);
+	const ccyPickerOpts = {
+		currency: ccy.code,
+		settlementCurrency: ccy.localCode,
+		fxDisplayPerSettlement: ccy.displayPerLocalFx
+	};
+	const foId = Number(m.fo_id || 0);
 	if (sub === 'fo') {
 		const active = Boolean(m.active);
 		const tierLabel = m.tier_label || (active ? m.tier || (ru ? 'Семейный офис' : 'Single Family Office') : ru ? 'Не учреждён' : 'Not Established');
 		const stratLabel = m.strategy_label || m.strategy || '—';
 		const canUpgrade = Boolean(m.can_upgrade_mfo);
+		const grantBtnHtml = age >= 18 ? `<button class="${btnClass()}" data-cap-act="foundation_grant" type="button">${esc(ru ? 'Грант фонда…' : 'Foundation Grant…')}</button>` : '';
 		if (!active) wrap.innerHTML = emptyState({
 			iconId: 'i-landmark',
 			title: ru ? 'Семейный офис · управление частным капиталом' : 'Family Office · Private Wealth Management',
 			description: ru ? 'Учреждение семейного офиса открывается совершеннолетним инвесторам с крупным ликвидным капиталом. Мультисемейный офис позволяет привлекать внешний капитал по модели 2/20.' : 'Single Family Offices unlock for adult wealth-builders with major liquid capital. Multi-Family Offices unlock external LP mandates under a 2/20 fee structure.',
-			actionHtml: age >= 18 ? `<button class="${btnClass({ variant: 'primary' })}" data-cap-act="establish_fo" type="button">${esc(ru ? 'Учредить семейный офис' : 'Establish Family Office')}</button>` : '',
+			actionHtml: age >= 18 ? `<div class="${TW.actionRow}"><button class="${btnClass({ variant: 'primary' })}" data-cap-act="establish_fo" type="button">${esc(ru ? 'Учредить семейный офис' : 'Establish Family Office')}</button>${grantBtnHtml}</div>` : '',
 			badgeHtml: age < 18 ? `<span class="${pillClass()}">${icon('lock', TW.icoXs)} ${esc(ru ? 'Доступно с 18 лет' : 'Unlocks at 18+')}</span>` : ''
 		});
 		else wrap.innerHTML = `
@@ -59,10 +117,19 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 				value: formatMoney(m.aum),
 				tone: 'pos'
 			}),
+			m.liquid_cash ? kpi({
+				label: ru ? 'Ликвидный кэш' : 'Liquid Cash',
+				value: formatMoney(m.liquid_cash)
+			}) : '',
 			kpi({
 				label: ru ? 'Собственный капитал' : 'GP Capital',
 				value: formatMoney(m.gp_capital)
 			}),
+			m.gp_equity ? kpi({
+				label: ru ? 'Доля GP в портфеле' : 'GP Equity',
+				value: formatMoney(m.gp_equity),
+				tone: TW.accent
+			}) : '',
 			kpi({
 				label: ru ? 'Внешний капитал' : 'External LP',
 				value: formatMoney(m.lp_capital),
@@ -85,8 +152,10 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 		])}
         <div class="${TW.modalBtnRow}">
           <button class="${btnClass()}" data-cap-act="fund_fo" type="button">${esc(ru ? 'Пополнить капитал…' : 'Contribute Capital…')}</button>
+          <button class="${btnClass()}" data-cap-act="fo_allocate" type="button">${esc(ru ? 'Распределить капитал…' : 'Allocate Capital…')}</button>
           ${canUpgrade ? `<button class="${btnClass({ variant: 'primary' })}" data-cap-act="raise_lp" type="button">${esc(ru ? 'Привлечь внешний капитал LP…' : 'Raise External LP Capital…')}</button>` : ''}
           <button class="${btnClass()}" data-cap-act="withdraw_fo" type="button">${esc(ru ? 'Вывести капитал…' : 'Withdraw Capital…')}</button>
+          ${grantBtnHtml}
         </div>`;
 	} else if (sub === 'geo') {
 		const edges = items.filter((r) => r.kind !== 'frozen_escrow');
@@ -126,6 +195,9 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 				tone: TW.accent
 			}) : ''
 		])}
+      ${hasFrozen && age >= 18 ? `<div class="${TW.actionRow}">
+        <button class="${btnClass({ variant: 'primary' })}" data-cap-act="apply_sanctions_license" type="button">${esc(ru ? 'Запросить лицензию на разморозку' : 'Apply Sanctions License')}</button>
+      </div>` : ''}
       ${dataTable({
 			columns: [
 				{ label: ru ? 'Коридор' : 'Corridor' },
@@ -154,7 +226,10 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 			badgeHtml: `<span class="${pillClass()}">${esc(ru ? 'Родственников за рубежом: 0' : 'Kin Abroad: 0')}</span>`
 		});
 		else {
-			const rows = items.map((r) => `
+			const rows = items.map((r) => {
+				const showWire = !r.blocked && age >= 18;
+				const showSponsor = age >= 18 && r.sponsorship !== 'queued';
+				return `
         <tr>
           <td class="${TW.bold}">${esc(r.name)}</td>
           <td>${esc(r.relation_label || humanizeEnum(r.relation))}</td>
@@ -163,14 +238,15 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
           <td class="${TW.num}">${esc(formatMoney(r.active_monthly))}</td>
           <td><span class="${pillClass({ tone: r.blocked ? 'crit' : 'pos' })}">${esc(r.blocked ? ru ? 'Заблокировано' : 'Blocked' : r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open'))}</span></td>
           <td>
-            ${!r.blocked && age >= 18 ? `<div class="${TW.actionRow}">
-              <button class="${btnClass()}" data-remit-send="${esc(r.entity_id)}" data-remit-name="${esc(r.name || '')}" type="button">${esc(ru ? 'Перевод…' : 'Wire…')}</button>
+            ${showWire || showSponsor ? `<div class="${TW.actionRow}">
+              ${showWire ? `<button class="${btnClass()}" data-remit-send="${esc(r.entity_id)}" data-remit-name="${esc(r.name || '')}" type="button">${esc(ru ? 'Перевод…' : 'Wire…')}</button>
               <button class="${btnClass()}" data-remit-monthly="${esc(r.entity_id)}" data-remit-name="${esc(r.name || '')}" type="button">${esc(ru ? 'Регулярный…' : 'Monthly…')}</button>
-              <button class="${btnClass()}" data-remit-cancel="${esc(r.entity_id)}" type="button">${esc(ru ? 'Стоп перевод' : 'Cancel Monthly')}</button>
-              <button class="${btnClass()}" data-remit-sponsor="${esc(r.entity_id)}" type="button">${esc(ru ? 'Спонсор визы' : 'Sponsor Visa')}</button>
+              <button class="${btnClass()}" data-remit-cancel="${esc(r.entity_id)}" type="button">${esc(ru ? 'Стоп перевод' : 'Cancel Monthly')}</button>` : ''}
+              ${showSponsor ? `<button class="${btnClass()}" data-remit-sponsor="${esc(r.entity_id)}" type="button">${esc(ru ? 'Привезти (виза)' : 'Sponsor Visa')}</button>` : ''}
             </div>` : '—'}
           </td>
-        </tr>`).join('');
+        </tr>`;
+			}).join('');
 			wrap.innerHTML = `
         ${kpiStrip([kpi({
 				label: ru ? 'Близкие за рубежом' : 'Kin Abroad',
@@ -260,7 +336,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 			if (!openAmountPickerModal({
 				id: 'dlg-remit-amount',
 				title: ru ? `Разовый перевод${rName ? ` · ${rName}` : ''}` : `One-Off Wire${rName ? ` · ${rName}` : ''}`,
-				currency: localCcy,
+				...ccyPickerOpts,
 				defaultMajor: 500,
 				minMajor: 50,
 				stepMajor: 100,
@@ -285,7 +361,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 				lang: state.lang
 			})) onApply('modern:cmd:send_remittance_one_off', {
 				recipient_id: recipientId,
-				amount: 5e4
+				amount: displayMajorToNativeMinor(500, ccy.displayPerLocalFx)
 			});
 		});
 	});
@@ -297,7 +373,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 			if (!openAmountPickerModal({
 				id: 'dlg-remit-amount',
 				title: ru ? `Регулярный перевод / мес.${rName ? ` · ${rName}` : ''}` : `Monthly Remittance${rName ? ` · ${rName}` : ''}`,
-				currency: localCcy,
+				...ccyPickerOpts,
 				defaultMajor: 300,
 				minMajor: 50,
 				stepMajor: 50,
@@ -322,7 +398,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 				lang: state.lang
 			})) onApply('modern:cmd:set_remittance', {
 				recipient_id: recipientId,
-				monthly_amount: 3e4
+				monthly_amount: displayMajorToNativeMinor(300, ccy.displayPerLocalFx)
 			});
 		});
 	});
@@ -345,26 +421,66 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 	wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
 		btn.addEventListener('click', async () => {
 			if (!onApply) return;
+			const relativeId = Number(btn.dataset.remitSponsor);
+			const baseMsg = ru ? 'Вы примете финансовые обязательства по оформлению визы и переезду родственника.' : 'You will commit upfront legal fees and financial sponsorship obligations for this relative.';
+			let previewRes = null;
+			try {
+				previewRes = await previewCmd('modern:cmd:sponsor_relative_visa', { relative_id: relativeId });
+			} catch {}
 			if (await confirmDialog({
 				title: ru ? 'Спонсировать семейную визу?' : 'Sponsor Relative Visa?',
-				message: ru ? 'Вы примете финансовые обязательства по оформлению визы и переезду родственника.' : 'You will commit upfront legal fees and financial sponsorship obligations for this relative.',
-				confirmLabel: ru ? 'Спонсировать визу' : 'Sponsor Visa',
+				message: formatPreviewConfirmMessage(previewRes, baseMsg, ru),
+				confirmLabel: ru ? 'Привезти (виза)' : 'Sponsor Visa',
 				cancelLabel: ru ? 'Отмена' : 'Cancel',
 				danger: false
-			})) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
+			})) onApply('modern:cmd:sponsor_relative_visa', { relative_id: relativeId });
 		});
 	});
 	wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
-		btn.addEventListener('click', () => {
+		btn.addEventListener('click', async () => {
 			if (!state.bundle || !state.bundle.overview || !onApply) return;
 			const act = btn.dataset.capAct;
-			if (act === 'establish_fo') onApply('modern:cmd:establish_family_office', {});
-			else if (act === 'fund_fo' || act === 'withdraw_fo') {
+			if (act === 'establish_fo') {
+				if (!(hasNativeDialogModalSupport() && openAmountPickerModal({
+					id: 'dlg-fo-amount',
+					title: ru ? 'Учредить семейный офис' : 'Establish Family Office',
+					...ccyPickerOpts,
+					defaultMajor: 2e6,
+					minMajor: 1e5,
+					stepMajor: 25e4,
+					presets: [
+						2e6,
+						5e6,
+						1e7,
+						25e6
+					],
+					extraFieldsHtml: renderFOStrategySelectHtml('fo-est-strategy', 'multi_asset', ru),
+					confirmLabel: ru ? 'Учредить офис' : 'Establish Office',
+					buildPayload: (_maj, minor, bodyEl) => {
+						const stratSel = bodyEl.querySelector('#fo-est-strategy');
+						return {
+							gp_seed_amount: minor,
+							strategy: stratSel && stratSel.value || 'multi_asset'
+						};
+					},
+					onPreview: (payload) => previewCmd('modern:cmd:establish_family_office', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:establish_family_office', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				}))) onApply('modern:cmd:establish_family_office', {
+					gp_seed_amount: displayMajorToNativeMinor(2e6, ccy.displayPerLocalFx),
+					strategy: 'multi_asset'
+				});
+			} else if (act === 'fund_fo' || act === 'withdraw_fo') {
 				const isWithdraw = act === 'withdraw_fo';
 				if (!openAmountPickerModal({
 					id: 'dlg-fo-amount',
 					title: isWithdraw ? ru ? 'Вывод капитала из семейного офиса' : 'Withdraw Family Office Capital' : ru ? 'Пополнение семейного офиса' : 'Contribute to Family Office',
-					currency: localCcy,
+					...ccyPickerOpts,
 					defaultMajor: isWithdraw ? 5e5 : 1e6,
 					minMajor: 1e4,
 					stepMajor: 5e4,
@@ -375,10 +491,14 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 						5e6
 					],
 					confirmLabel: isWithdraw ? ru ? 'Вывести капитал' : 'Withdraw' : ru ? 'Пополнить' : 'Contribute',
-					buildPayload: (_maj, minor) => isWithdraw ? {
-						amount: minor,
-						withdraw: true
-					} : { amount: minor },
+					buildPayload: (_maj, minor) => {
+						const p = isWithdraw ? {
+							amount: minor,
+							withdraw: true
+						} : { amount: minor };
+						if (foId > 0) p.fo_id = foId;
+						return p;
+					},
 					onPreview: (payload) => previewCmd('modern:cmd:fund_family_office', payload),
 					onSubmit: async (payload, ctx) => {
 						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:fund_family_office', payload, {
@@ -387,15 +507,18 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 						});
 					},
 					lang: state.lang
-				})) onApply('modern:cmd:fund_family_office', isWithdraw ? {
-					amount: 5e7,
-					withdraw: true
-				} : { amount: 1e8 });
+				})) {
+					const fallbackAmt = displayMajorToNativeMinor(isWithdraw ? 5e5 : 1e6, ccy.displayPerLocalFx);
+					onApply('modern:cmd:fund_family_office', isWithdraw ? {
+						amount: fallbackAmt,
+						withdraw: true
+					} : { amount: fallbackAmt });
+				}
 			} else if (act === 'raise_lp') {
 				if (!openAmountPickerModal({
 					id: 'dlg-fo-amount',
 					title: ru ? 'Привлечь внешний капитал LP' : 'Raise External LP Capital',
-					currency: localCcy,
+					...ccyPickerOpts,
 					defaultMajor: 5e6,
 					minMajor: 25e4,
 					stepMajor: 25e4,
@@ -405,8 +528,17 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 						1e7,
 						25e6
 					],
+					extraFieldsHtml: renderFOStrategySelectHtml('fo-lp-strategy', String(m.strategy || 'multi_asset'), ru),
 					confirmLabel: ru ? 'Запустить сбор LP' : 'Raise LP Capital',
-					buildPayload: (_maj, minor) => ({ target_lp_amount: minor }),
+					buildPayload: (_maj, minor, bodyEl) => {
+						const stratSel = bodyEl.querySelector('#fo-lp-strategy');
+						const p = {
+							target_lp_amount: minor,
+							strategy: stratSel && stratSel.value || String(m.strategy || 'multi_asset')
+						};
+						if (foId > 0) p.fo_id = foId;
+						return p;
+					},
 					onPreview: (payload) => previewCmd('modern:cmd:raise_fo_lp_capital', payload),
 					onSubmit: async (payload, ctx) => {
 						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:raise_fo_lp_capital', payload, {
@@ -415,7 +547,124 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
 						});
 					},
 					lang: state.lang
-				})) onApply('modern:cmd:raise_fo_lp_capital', { target_lp_amount: 5e8 });
+				})) onApply('modern:cmd:raise_fo_lp_capital', {
+					...foId > 0 ? { fo_id: foId } : {},
+					target_lp_amount: displayMajorToNativeMinor(5e6, ccy.displayPerLocalFx),
+					strategy: String(m.strategy || 'multi_asset')
+				});
+			} else if (act === 'fo_allocate') {
+				const foMarkets = Array.isArray(m.markets) && m.markets.length ? m.markets : Array.isArray(state.fullMarkets) && state.fullMarkets.length ? state.fullMarkets : state.bundle && state.bundle.markets || [];
+				const mktOpts = foMarkets.filter((mk) => Number(mk.entity_id || 0) > 0).map((mk) => `<option value="${esc(String(mk.entity_id))}">${esc(`${mk.ticker || ''} ${mk.name || `#${mk.entity_id}`}`.trim())}</option>`).join('');
+				const extraHtml = `
+          <div class="${TW.cardGrid2}">
+            <label class="${TW.fieldLabel}" for="fo-alloc-market"><span>${esc(ru ? 'Рынок / Инструмент' : 'Target Market')}</span>
+              <select id="fo-alloc-market" class="${TW.selectInput}">${mktOpts || `<option value="1">${esc(ru ? 'Индекс #1' : 'Market #1')}</option>`}</select>
+            </label>
+            <label class="${TW.fieldLabel}" for="fo-alloc-dir"><span>${esc(ru ? 'Операция' : 'Direction')}</span>
+              <select id="fo-alloc-dir" class="${TW.selectInput}">
+                <option value="buy">${esc(ru ? 'Купить (сумма)' : 'Buy (Amount)')}</option>
+                <option value="sell">${esc(ru ? 'Продать (акции)' : 'Sell (Shares)')}</option>
+              </select>
+            </label>
+          </div>`;
+				if (!openAmountPickerModal({
+					id: 'dlg-fo-amount',
+					title: ru ? 'Распределить капитал офиса' : 'Allocate Family Office Capital',
+					...ccyPickerOpts,
+					defaultMajor: 25e4,
+					minMajor: 1,
+					stepMajor: 5e4,
+					presets: [
+						1e5,
+						25e4,
+						1e6,
+						5e6
+					],
+					extraFieldsHtml: extraHtml,
+					confirmLabel: ru ? 'Выполнить аллокацию' : 'Execute Allocation',
+					buildPayload: (maj, minor, bodyEl) => {
+						const mSel = bodyEl.querySelector('#fo-alloc-market');
+						const dSel = bodyEl.querySelector('#fo-alloc-dir');
+						const market_id = Number(mSel && mSel.value || 0);
+						const dir = dSel && dSel.value || 'buy';
+						const p = { market_id };
+						if (foId > 0) p.fo_id = foId;
+						if (dir === 'sell') p.sell_millis = Math.max(100, Math.round(maj * 1e3));
+						else p.buy_amount = minor;
+						return p;
+					},
+					onPreview: (payload) => previewCmd('modern:cmd:fo_allocate', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:fo_allocate', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				})) {
+					const firstId = Number(foMarkets[0] && foMarkets[0].entity_id || 1);
+					onApply('modern:cmd:fo_allocate', {
+						...foId > 0 ? { fo_id: foId } : {},
+						market_id: firstId,
+						buy_amount: displayMajorToNativeMinor(25e4, ccy.displayPerLocalFx)
+					});
+				}
+			} else if (act === 'foundation_grant') {
+				const grantFields = `
+          <label class="${TW.fieldLabel}" for="fg-kind"><span>${esc(ru ? 'Направление гранта' : 'Grant Program')}</span>
+            <select id="fg-kind" class="${TW.selectInput}">
+              <option value="scholarship">${esc(ru ? 'Стипендии и образование' : 'Scholarships & Education')}</option>
+              <option value="clinic">${esc(ru ? 'Медицина и клиники' : 'Healthcare & Clinics')}</option>
+              <option value="civic">${esc(ru ? 'Общественная инфраструктура' : 'Civic Infrastructure')}</option>
+            </select>
+          </label>`;
+				if (!openAmountPickerModal({
+					id: 'dlg-fo-amount',
+					title: ru ? 'Направить грант фонда' : 'Direct Foundation Grant',
+					...ccyPickerOpts,
+					defaultMajor: 5e4,
+					minMajor: 1e3,
+					stepMajor: 5e3,
+					presets: [
+						1e4,
+						5e4,
+						25e4,
+						1e6
+					],
+					extraFieldsHtml: grantFields,
+					confirmLabel: ru ? 'Выдать грант' : 'Issue Grant',
+					buildPayload: (_maj, minor, bodyEl) => {
+						const kSel = bodyEl.querySelector('#fg-kind');
+						return {
+							kind: kSel && kSel.value || 'scholarship',
+							amount_local: minor
+						};
+					},
+					onPreview: (payload) => previewCmd('direct_foundation_grant', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'direct_foundation_grant', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				})) onApply('direct_foundation_grant', {
+					kind: 'scholarship',
+					amount_local: displayMajorToNativeMinor(5e4, ccy.displayPerLocalFx)
+				});
+			} else if (act === 'apply_sanctions_license') {
+				const baseMsg = ru ? 'Подать официальный юридический запрос на лицензию для разморозки санкционных активов.' : 'Submit a formal legal petition for a sanctions unblocking license on frozen assets.';
+				let previewRes = null;
+				try {
+					previewRes = await previewCmd('modern:cmd:apply_sanctions_license', {});
+				} catch {}
+				if (await confirmDialog({
+					title: ru ? 'Запросить лицензию на разморозку?' : 'Apply for Sanctions License?',
+					message: formatPreviewConfirmMessage(previewRes, baseMsg, ru),
+					confirmLabel: ru ? 'Подать запрос' : 'Apply License',
+					cancelLabel: ru ? 'Отмена' : 'Cancel',
+					danger: false
+				})) onApply('modern:cmd:apply_sanctions_license', {});
 			}
 		});
 	});

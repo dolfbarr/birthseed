@@ -3,7 +3,7 @@ import { formatRPCError, safeBigInt, uuidKey } from '../format.js';
 import { audioEngine } from '../audio_engine.js';
 import { rpc } from '../rpc.js';
 import { humanizeEnum } from '../i18n_ui.js';
-import { renderPlannedQueue } from './chrome_l10n.js';
+import { applyLocalizedChromeLabels, renderPlannedQueue } from './chrome_l10n.js';
 import { renderInterrupts } from '../render_center.js';
 import { renderCommandCatalog, renderNotificationsDrawer, renderStructuredPreview, renderTimelineDiff } from '../render_panels.js';
 import { isSeqError, startAutoPlay, stopAutoPlay } from './visibility_playback.js';
@@ -478,6 +478,7 @@ export function applySessionPrefsToState(prefs, opts = {}) {
 export async function savePrefs(next) {
 	try {
 		const prevLang = state.lang;
+		const prevCurrency = state.displayCurrency;
 		const prefs = await rpc('session.set_prefs', next);
 		applySessionPrefsToState(prefs);
 		if (typeof prefs.audio_enabled === 'boolean') state.audioEnabled = prefs.audio_enabled;
@@ -500,6 +501,7 @@ export async function savePrefs(next) {
 			renderCommandCatalog(cmdSearch && cmdSearch.value || '', previewSelectedCommand);
 		}
 		await resync();
+		if (state.displayCurrency !== prevCurrency || state.lang !== prevLang) applyLocalizedChromeLabels();
 		return true;
 	} catch (e) {
 		const msg = formatRPCError(e, state.lang);

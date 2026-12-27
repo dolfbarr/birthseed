@@ -492,6 +492,9 @@
   .h-\(--size-site-dot\) {
     height: var(--size-site-dot);
   }
+  .h-7 {
+    height: var(--spacing-7);
+  }
   .h-auto {
     height: auto;
   }
@@ -506,6 +509,9 @@
   }
   .w-\(--size-site-dot\) {
     width: var(--size-site-dot);
+  }
+  .w-7 {
+    width: var(--spacing-7);
   }
   .w-full {
     width: 100%;

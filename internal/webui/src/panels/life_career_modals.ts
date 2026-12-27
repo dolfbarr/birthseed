@@ -1,17 +1,24 @@
 /* Career Tool Modals: Side Hustle, Creator Channel, Pro Sports, School Track & Commute */
 
 import { state, $ } from '../state.js';
-import { formatMoney, formatMonths, esc } from '../format.js';
+import { formatMoney, formatMonths, esc, displayMajorToNativeMinor } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
 import {
   confirmDialog,
+  ensureModalDialog,
   lockedAction,
   modalFooter,
+  openAmountPickerModal,
   resolveText,
   submitModalCommand,
 } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
-import { CANONICAL_SIDE_HUSTLES } from './center_shared.js';
+import {
+  CANONICAL_SIDE_HUSTLES,
+  getActiveDisplayCurrency,
+  openLabeledFieldsModal,
+  resolveCountryName,
+} from './center_shared.js';
 import type { MoneyLike } from '../types/app.js';
 import type { PanelApplyFn, PanelRecord } from '../types/panels.js';
 
@@ -86,6 +93,7 @@ export function openCareerToolsModal(
               ${!o.eligible && o.error_text ? `<div class="${cx(TW.neg, TW.smallNote)}">${esc(o.error_text)}</div>` : ''}
             </button>`).join('')}
         </div>
+        ${activeHustle && age >= 18 ? `<label class="${TW.schemaFieldInline}"><input id="modal-incorp-hustle-gm" type="checkbox"> <span>${esc(ru ? 'Нанять управляющего (GM) при оформлении в бизнес' : 'Hire General Manager when incorporating')}</span></label>` : ''}
         ${foot ? '' : modalFooter(hustleFootHTML, '')}
       </div>`;
     if (foot) foot.innerHTML = hustleFootHTML;
@@ -122,7 +130,10 @@ export function openCareerToolsModal(
     }
     const incBtn = footScope.querySelector<HTMLButtonElement>('#btn-modal-incorp-hustle');
     if (incBtn && onApply) {
-      incBtn.addEventListener('click', () => void submitModalCommand(dlg, onApply, 'incorporate_side_hustle', { hire_manager: false }, { errorEl: errEl, submitBtn: incBtn }));
+      incBtn.addEventListener('click', () => {
+        const gmChk = body.querySelector<HTMLInputElement>('#modal-incorp-hustle-gm');
+        void submitModalCommand(dlg, onApply, 'incorporate_side_hustle', { hire_manager: Boolean(gmChk && gmChk.checked) }, { errorEl: errEl, submitBtn: incBtn });
+      });
     }
   } else if (kind === 'school_track') {
     // SA-61: Full 5-track School Track selector with canonical Go enum values & real admission effects.
@@ -219,6 +230,7 @@ export function openCareerToolsModal(
             <select id="sports-discipline-select" class="${TW.selectInput}">${discSel}</select>
           </label>
           ${spMeta.suspended ? `<span class="${pillClass({ tone: 'neg' })}">${esc(ru ? 'Отстранён' : 'Suspended')} · ${esc(formatMonths(Number(spMeta.suspension_months_left || 0), state.lang))}</span>` : cooldownLeft > 0 ? `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Восстановление' : 'Recovery')}: ${esc(formatMonths(cooldownLeft, state.lang))}</span>` : ''}
+          ${spMeta.can_compete_olympics ? `<label class="${TW.schemaFieldInline}"><input id="sports-paralympic-chk" type="checkbox"> <span>${esc(ru ? 'Паралимпийские игры' : 'Paralympic Games')}</span></label>` : ''}
           <div class="${TW.actionRow}">
             ${spMeta.can_compete
               ? `<button class="${btnClass({ variant: 'primary', card: true })}" data-sports-bout="0" type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>`
@@ -240,6 +252,13 @@ export function openCareerToolsModal(
           <label class="${TW.fieldLabel}" for="pro-league-select"><span>${esc(ru ? 'Командная лига' : 'Pro Team League')}</span>
             <select id="pro-league-select" class="${TW.selectInput}">${leagueSel}</select>
           </label>
+          ${spMeta.pro_team_league_id ? `<label class="${TW.fieldLabel}" for="pro-contract-mode-sel"><span>${esc(ru ? 'Тип переговоров' : 'Contract Action')}</span>
+            <select id="pro-contract-mode-sel" class="${TW.selectInput}">
+              <option value="renew">${esc(ru ? 'Продлить контракт' : 'Renew Contract')}</option>
+              <option value="transfer">${esc(ru ? 'Трансфер в другой клуб' : 'Transfer Club')}</option>
+              <option value="playoff_push">${esc(ru ? 'Бонус за плей-офф' : 'Playoff Push')}</option>
+            </select>
+          </label>` : ''}
           <div class="${TW.actionRow}">
             <button class="${btnClass({ card: true })}" data-pro-draft="1" type="button">${esc(ru ? 'Драфт лиги' : 'Enter Pro Draft')}</button>
             ${spMeta.pro_team_league_id ? `<button class="${btnClass({ card: true })}" data-pro-contract="renew" type="button">${esc(ru ? 'Контракт / Трансфер' : 'Negotiate Contract')}</button>` : ''}
@@ -251,11 +270,36 @@ export function openCareerToolsModal(
             <span class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Шахматы / Го' : 'Chess / Go')}: ${bg ? `${ru ? 'Эло' : 'Elo'} ${Number(bg.chess_elo || 0)} ${esc(bg.chess_title || '')} · ${ru ? 'Го' : 'Go'} ${esc(bg.go_rank || '—')}` : '—'}</span>
             <span class="${cx(TW.smallNote, TW.muted)}">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc(humanizeEnum(fc.club_id || ''))} · ${Number(fc.matches_attended || 0)}` : '—'}</span>
           </div>
+          <div class="${TW.cardGrid3}">
+            <label class="${TW.fieldLabel}" for="board-tourney-tier-sel"><span>${esc(ru ? 'Уровень турнира' : 'Tournament Tier')}</span>
+              <select id="board-tourney-tier-sel" class="${TW.selectInput}">
+                <option value="local">${esc(ru ? 'Локальный' : 'Local')}</option>
+                <option value="national">${esc(ru ? 'Национальный' : 'National')}</option>
+                <option value="international">${esc(ru ? 'Международный' : 'International')}</option>
+                <option value="title_match">${esc(ru ? 'Матч за титул' : 'Title Match')}</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="adopt-club-sport-sel"><span>${esc(ru ? 'Спорт клуба' : 'Club Sport')}</span>
+              <select id="adopt-club-sport-sel" class="${TW.selectInput}">
+                <option value="football">${esc(ru ? 'Футбол' : 'Football')}</option>
+                <option value="basketball">${esc(ru ? 'Баскетбол' : 'Basketball')}</option>
+                <option value="baseball">${esc(ru ? 'Бейсбол' : 'Baseball')}</option>
+                <option value="ice_hockey">${esc(ru ? 'Хоккей' : 'Ice Hockey')}</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="attend-match-kind-sel"><span>${esc(ru ? 'Матч' : 'Match Type')}</span>
+              <select id="attend-match-kind-sel" class="${TW.selectInput}">
+                <option value="home">${esc(ru ? 'Домашний матч' : 'Home Match')}</option>
+                <option value="derby" selected>${esc(ru ? 'Дерби' : 'Derby')}</option>
+                <option value="championship">${esc(ru ? 'Финал / Чемпионат' : 'Championship')}</option>
+              </select>
+            </label>
+          </div>
           <div class="${TW.actionRow}">
             <button class="${btnClass({ card: true })}" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
             <button class="${btnClass({ card: true })}" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го' : 'Go Dan Tournament')}</button>
             <button class="${btnClass({ card: true })}" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
-            ${fc ? `<button class="${btnClass({ card: true })}" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
+            ${fc ? `<button class="${btnClass({ card: true })}" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на матч' : 'Attend Club Match')}</button>` : ''}
           </div>
         </div>
         ${foot ? '' : modalFooter(`<button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`, '')}
@@ -276,18 +320,34 @@ export function openCareerToolsModal(
     body.querySelectorAll<HTMLButtonElement>('[data-sports-retire]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('retire_from_sport', { transition_role: btn.dataset.sportsRetire || 'coach' }, btn)));
     body.querySelectorAll<HTMLButtonElement>('[data-sports-olympics]').forEach((btn) => btn.addEventListener('click', () => {
       const discEl = body.querySelector<HTMLSelectElement>('#sports-discipline-select');
-      fireAndClose('compete_olympics', { discipline_id: (discEl && discEl.value) || 'swimming' }, btn);
+      const paraChk = body.querySelector<HTMLInputElement>('#sports-paralympic-chk');
+      const olympicsPayload: PanelRecord = { discipline_id: (discEl && discEl.value) || 'swimming' };
+      if (paraChk && paraChk.checked) olympicsPayload.paralympic = true;
+      fireAndClose('compete_olympics', olympicsPayload, btn);
     }));
     body.querySelectorAll<HTMLButtonElement>('[data-pro-draft]').forEach((btn) => btn.addEventListener('click', () => {
       const lgEl = body.querySelector<HTMLSelectElement>('#pro-league-select');
       fireAndClose('enter_pro_draft', { league_id: (lgEl && lgEl.value) || 'soccer_pyramid' }, btn);
     }));
-    body.querySelectorAll<HTMLButtonElement>('[data-pro-contract]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('negotiate_sports_contract', { mode: btn.dataset.proContract || 'renew' }, btn)));
-    body.querySelectorAll<HTMLButtonElement>('[data-board-tourney]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('compete_board_tournament', { game: btn.dataset.boardTourney || 'chess', tier: 'local' }, btn)));
-    body.querySelectorAll<HTMLButtonElement>('[data-adopt-club]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('adopt_favorite_club', { sport: btn.dataset.adoptClub || 'football' }, btn)));
-    body.querySelectorAll<HTMLButtonElement>('[data-attend-match]').forEach((btn) => btn.addEventListener('click', () => fireAndClose('attend_club_match', { with_friends: true, match_kind: btn.dataset.attendMatch || 'derby' }, btn)));
+    body.querySelectorAll<HTMLButtonElement>('[data-pro-contract]').forEach((btn) => btn.addEventListener('click', () => {
+      const modeSel = body.querySelector<HTMLSelectElement>('#pro-contract-mode-sel');
+      fireAndClose('negotiate_sports_contract', { mode: (modeSel && modeSel.value) || btn.dataset.proContract || 'renew' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-board-tourney]').forEach((btn) => btn.addEventListener('click', () => {
+      const tierSel = body.querySelector<HTMLSelectElement>('#board-tourney-tier-sel');
+      fireAndClose('compete_board_tournament', { game: btn.dataset.boardTourney || 'chess', tier: (tierSel && tierSel.value) || 'local' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-adopt-club]').forEach((btn) => btn.addEventListener('click', () => {
+      const sportSel = body.querySelector<HTMLSelectElement>('#adopt-club-sport-sel');
+      fireAndClose('adopt_favorite_club', { sport: (sportSel && sportSel.value) || btn.dataset.adoptClub || 'football' }, btn);
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-attend-match]').forEach((btn) => btn.addEventListener('click', () => {
+      const kindSel = body.querySelector<HTMLSelectElement>('#attend-match-kind-sel');
+      fireAndClose('attend_club_match', { with_friends: true, match_kind: (kindSel && kindSel.value) || btn.dataset.attendMatch || 'derby' }, btn);
+    }));
   } else if (kind === 'commute') {
     const curMode = String((ctx && ctx.commuteMode) || 'transit');
+    const curZone = String((ctx && ctx.commuteZone) || 'downtown');
     if (titleEl) titleEl.textContent = ru ? 'Способ дороги на работу' : 'Commute Mode';
     const commuteFootHTML = `
           <button class="${btnClass()}" data-close="dlg-career-modal" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
@@ -295,12 +355,18 @@ export function openCareerToolsModal(
     body.innerHTML = `
       <div class="form-stack">
         <div id="career-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
-        <label class="${TW.fieldLabel}" for="commute-mode-select"><span>${esc(ru ? 'Транспорт и зона' : 'Commute Option')}</span>
+        <label class="${TW.fieldLabel}" for="commute-mode-select"><span>${esc(ru ? 'Транспорт' : 'Commute Option')}</span>
           <select id="commute-mode-select" class="${TW.selectInput}">
             <option value="walk" ${curMode === 'walk' ? 'selected' : ''}>${esc(ru ? 'Пешком' : 'Walk')}</option>
             <option value="transit" ${curMode === 'transit' ? 'selected' : ''}>${esc(ru ? 'Общественный транспорт' : 'Public Transit')}</option>
             <option value="car" ${curMode === 'car' ? 'selected' : ''}>${esc(ru ? 'Автомобиль' : 'Personal Car')}</option>
             <option value="remote" ${curMode === 'remote' ? 'selected' : ''}>${esc(ru ? 'Удалённо' : 'Remote')}</option>
+          </select>
+        </label>
+        <label class="${TW.fieldLabel}" for="commute-zone-select"><span>${esc(ru ? 'Жилая зона' : 'Residential Zone')}</span>
+          <select id="commute-zone-select" class="${TW.selectInput}">
+            <option value="downtown" ${curZone === 'downtown' ? 'selected' : ''}>${esc(ru ? 'Центр города' : 'Downtown')}</option>
+            <option value="suburb" ${curZone === 'suburb' ? 'selected' : ''}>${esc(ru ? 'Пригород' : 'Suburb')}</option>
           </select>
         </label>
         ${foot ? '' : modalFooter(commuteFootHTML, '')}
@@ -313,7 +379,11 @@ export function openCareerToolsModal(
     if (applyBtn && onApply) {
       applyBtn.addEventListener('click', () => {
         const sel = body.querySelector<HTMLSelectElement>('#commute-mode-select');
-        void submitModalCommand(dlg, onApply, 'set_commute_mode', { mode: (sel && sel.value) || 'transit', zone: 'downtown' }, { errorEl: errEl, submitBtn: applyBtn });
+        const zoneSel = body.querySelector<HTMLSelectElement>('#commute-zone-select');
+        void submitModalCommand(dlg, onApply, 'set_commute_mode', {
+          mode: (sel && sel.value) || 'transit',
+          zone: (zoneSel && zoneSel.value) || 'downtown',
+        }, { errorEl: errEl, submitBtn: applyBtn });
       });
     }
   }
@@ -321,4 +391,292 @@ export function openCareerToolsModal(
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
   }
+}
+
+export function openJobSearchPrefsModal(ru: boolean, onApply: PanelApplyFn): void {
+  openLabeledFieldsModal({
+    id: 'dlg-job-search-prefs',
+    title: ru ? 'Предпочтения поиска работы' : 'Job Search Preferences',
+    bodyHtml: `
+      <label class="${TW.fieldLabel}" for="js-remote-pref"><span>${esc(ru ? 'Формат работы' : 'Remote Preference')}</span>
+        <select id="js-remote-pref" class="${TW.selectInput}">
+          <option value="">${esc(ru ? 'Любой' : 'Any')}</option>
+          <option value="onsite">${esc(ru ? 'В офисе' : 'On-Site')}</option>
+          <option value="hybrid">${esc(ru ? 'Гибрид' : 'Hybrid')}</option>
+          <option value="remote_only">${esc(ru ? 'Только удалённо' : 'Remote Only')}</option>
+        </select>
+      </label>
+      <label class="${TW.fieldLabel}" for="js-target-branch"><span>${esc(ru ? 'Ветка карьеры' : 'Career Branch')}</span>
+        <select id="js-target-branch" class="${TW.selectInput}">
+          <option value="">${esc(ru ? 'Любая' : 'Any')}</option>
+          <option value="ic">${esc(ru ? 'Специалист (IC)' : 'Individual Contributor (IC)')}</option>
+          <option value="management">${esc(ru ? 'Управление (Management)' : 'Management')}</option>
+        </select>
+      </label>`,
+    confirmLabel: ru ? 'Сохранить' : 'Apply Preferences',
+    cmd: 'toggle_job_search',
+    buildPayload: (body) => {
+      const rem = body.querySelector<HTMLSelectElement>('#js-remote-pref');
+      const br = body.querySelector<HTMLSelectElement>('#js-target-branch');
+      return {
+        active: true,
+        not_seeking_job: false,
+        remote_pref: (rem && rem.value) || '',
+        target_branch: (br && br.value) || '',
+      };
+    },
+    onApply,
+  });
+}
+
+export function openIncorporateChannelModal(ru: boolean, onApply: PanelApplyFn): void {
+  const opened = openLabeledFieldsModal({
+    id: 'dlg-incorp-channel',
+    title: ru ? 'Оформить медиа-канал в бизнес' : 'Incorporate Creator Channel',
+    bodyHtml: `<label class="${TW.schemaFieldInline}"><input id="incorp-ch-gm" type="checkbox"> <span>${esc(ru ? 'Нанять управляющего (GM)' : 'Hire General Manager')}</span></label>`,
+    confirmLabel: ru ? 'Оформить' : 'Incorporate',
+    cmd: 'incorporate_creator_channel',
+    buildPayload: (body) => {
+      const chk = body.querySelector<HTMLInputElement>('#incorp-ch-gm');
+      return { hire_manager: Boolean(chk && chk.checked) };
+    },
+    onApply,
+  });
+  if (!opened && onApply) void onApply('incorporate_creator_channel', { hire_manager: false });
+}
+
+export function openCareerBudgetModal(
+  kind: 'creative' | 'prototype',
+  targetKey: string,
+  budgetMinor: number,
+  ru: boolean,
+  onApply: PanelApplyFn,
+): void {
+  const fx = getActiveDisplayCurrency();
+  const isProto = kind === 'prototype';
+  const floorMajor = isProto ? 500 : 100;
+  const minUsdMajor = Math.max(floorMajor, Math.round((budgetMinor || (isProto ? 50000 : 10000)) / 100));
+  const defDisp = Math.max(floorMajor, Math.round(minUsdMajor * fx.displayPerReserveFx));
+  const cmd = isProto ? 'start_prototype' : 'start_creative_project';
+  openAmountPickerModal({
+    id: isProto ? 'dlg-proto-budget' : 'dlg-creative-budget',
+    title: isProto
+      ? (ru ? 'Бюджет R&D прототипа' : 'Prototype R&D Budget')
+      : (ru ? 'Бюджет творческого проекта' : 'Creative Project Budget'),
+    currency: fx.code,
+    defaultMajor: defDisp,
+    minMajor: defDisp,
+    stepMajor: Math.max(floorMajor, Math.round(defDisp / 5)),
+    presets: isProto ? [defDisp, defDisp * 2, defDisp * 4] : [defDisp, defDisp * 2, defDisp * 5],
+    confirmLabel: isProto ? (ru ? 'Разработать' : 'Start Prototype') : (ru ? 'Запустить проект' : 'Produce'),
+    buildPayload: (major) => (isProto
+      ? { domain: targetKey, budget_usd: displayMajorToNativeMinor(major, fx.displayPerReserveFx) }
+      : { medium: targetKey, budget_usd: displayMajorToNativeMinor(major, fx.displayPerReserveFx) }),
+    onSubmit: (payload, ctx) => submitModalCommand(ctx.dlg, onApply, cmd, payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn }),
+    lang: state.lang,
+  });
+}
+
+export function openSellCatalogWorkModal(unsold: readonly PanelRecord[], ru: boolean, onApply: PanelApplyFn): void {
+  if (!unsold.length) return;
+  openLabeledFieldsModal({
+    id: 'dlg-sell-catalog-work',
+    title: ru ? 'Продать права на отдельную работу' : 'Sell Single Work IP Rights',
+    bodyHtml: `<label class="${TW.fieldLabel}" for="sell-work-sel"><span>${esc(ru ? 'Произведение' : 'Work')}</span>
+      <select id="sell-work-sel" class="${TW.selectInput}">
+        ${unsold.map((w) => `<option value="${esc(w.id)}">${esc(w.medium_label || w.id)} · ${Math.round(Number(w.quality_score || 0))}</option>`).join('')}
+      </select></label>`,
+    confirmLabel: ru ? 'Продать права' : 'Sell Work Rights',
+    danger: true,
+    cmd: 'sell_catalog_rights',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#sell-work-sel');
+      return { work_id: (sel && sel.value) || String(unsold[0].id || '') };
+    },
+    onApply,
+  });
+}
+
+export function openIdolPostTrackModal(ru: boolean, onApply: PanelApplyFn): boolean {
+  return openLabeledFieldsModal({
+    id: 'dlg-idol-post-track',
+    title: ru ? 'Пост-айдол карьера' : 'Post-Idol Career Transition',
+    bodyHtml: `<label class="${TW.fieldLabel}" for="idol-post-track-sel"><span>${esc(ru ? 'Следующий путь' : 'Post-Idol Track')}</span>
+      <select id="idol-post-track-sel" class="${TW.selectInput}">
+        <option value="acting">${esc(ru ? 'Актёрская карьера' : 'Acting')}</option>
+        <option value="producing">${esc(ru ? 'Продюсирование' : 'Producing')}</option>
+        <option value="business">${esc(ru ? 'Собственный бизнес' : 'Business')}</option>
+      </select></label>`,
+    confirmLabel: ru ? 'Перейти' : 'Transition',
+    cmd: 'idol_lifecycle_action',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#idol-post-track-sel');
+      return { mode: 'disband_transition', post_idol_track: (sel && sel.value) || 'acting' };
+    },
+    onApply,
+  });
+}
+
+export function openSymphonyAuditionModal(ru: boolean, onApply: PanelApplyFn): void {
+  openLabeledFieldsModal({
+    id: 'dlg-symphony-inst',
+    title: ru ? 'Слепое прослушивание в оркестр' : 'Blind Symphony Audition',
+    bodyHtml: `<label class="${TW.fieldLabel}" for="sym-inst-sel"><span>${esc(ru ? 'Инструмент / Специальность' : 'Instrument / Chair')}</span>
+      <select id="sym-inst-sel" class="${TW.selectInput}">
+        <option value="violin">${esc(ru ? 'Скрипка' : 'Violin')}</option>
+        <option value="cello">${esc(ru ? 'Виолончель' : 'Cello')}</option>
+        <option value="piano">${esc(ru ? 'Фортепиано' : 'Piano')}</option>
+        <option value="flute">${esc(ru ? 'Флейта' : 'Flute')}</option>
+        <option value="horn">${esc(ru ? 'Валторна' : 'French Horn')}</option>
+        <option value="conducting">${esc(ru ? 'Дирижирование' : 'Conducting')}</option>
+      </select></label>`,
+    confirmLabel: ru ? 'Пройти прослушивание' : 'Audition',
+    cmd: 'audition_symphony',
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#sym-inst-sel');
+      return { instrument: (sel && sel.value) || 'violin' };
+    },
+    onApply,
+  });
+}
+
+export function openEducationOptionPickerModal(kind: string, ru: boolean, onApply: PanelApplyFn): void {
+  const specs: Record<string, { title: string; label: string; cmd: string; field: string; opts: [string, string][] }> = {
+    apprenticeship: {
+      title: ru ? 'Стажировка · Выбор специальности' : 'Trade Apprenticeship · Choose Track',
+      label: ru ? 'Специальность' : 'Trade Specialty',
+      cmd: 'enroll_apprenticeship',
+      field: 'trade_spec',
+      opts: [
+        ['elec_hvac', ru ? 'Электрика и HVAC' : 'Electrical & HVAC'],
+        ['industrial_cnc', ru ? 'Промышленный ЧПУ' : 'Industrial CNC'],
+        ['it_field_ops', ru ? 'IT-инфраструктура' : 'IT Field Operations'],
+      ],
+    },
+    publish_paper: {
+      title: ru ? 'Публикация научной статьи' : 'Publish Research Paper',
+      label: ru ? 'Тематика' : 'Research Topic',
+      cmd: 'publish_paper',
+      field: 'topic',
+      opts: [
+        ['applied_research', ru ? 'Прикладные исследования' : 'Applied Research'],
+        ['theoretical', ru ? 'Теоретическая наука' : 'Theoretical'],
+        ['clinical_trial', ru ? 'Клинические исследования' : 'Clinical Trial'],
+        ['policy_review', ru ? 'Анализ госполитики' : 'Policy Review'],
+      ],
+    },
+    file_patent: {
+      title: ru ? 'Заявка на патент' : 'File Patent Application',
+      label: ru ? 'Отрасль' : 'Sector',
+      cmd: 'file_patent',
+      field: 'sector_id',
+      opts: [
+        ['tech', ru ? 'Технологии и IT' : 'Tech & Software'],
+        ['energy', ru ? 'Энергетика' : 'Energy'],
+        ['medicine', ru ? 'Биотех и медицина' : 'Biotech & Medicine'],
+        ['industrial', ru ? 'Промышленность' : 'Industrial'],
+        ['agritech', ru ? 'Агротех' : 'AgriTech'],
+      ],
+    },
+    apply_military_academy: {
+      title: ru ? 'Поступление в военную академию' : 'Apply to Military Academy',
+      label: ru ? 'Направление подготовки' : 'Branch',
+      cmd: 'apply_military_academy',
+      field: 'branch',
+      opts: [
+        ['officer', ru ? 'Офицерский корпус' : 'Officer Corps'],
+        ['aviator', ru ? 'Военная авиация' : 'Military Aviator'],
+      ],
+    },
+  };
+  const cfg = specs[kind];
+  if (!cfg) return;
+  openLabeledFieldsModal({
+    id: 'dlg-edu-option-picker',
+    title: cfg.title,
+    bodyHtml: `<label class="${TW.fieldLabel}" for="edu-opt-sel"><span>${esc(cfg.label)}</span>
+      <select id="edu-opt-sel" class="${TW.selectInput}">${cfg.opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>`,
+    confirmLabel: ru ? 'Подтвердить' : 'Confirm',
+    cmd: cfg.cmd,
+    buildPayload: (body) => {
+      const sel = body.querySelector<HTMLSelectElement>('#edu-opt-sel');
+      return { [cfg.field]: (sel && sel.value) || cfg.opts[0][0] };
+    },
+    onApply,
+  });
+}
+
+export function openEduDestinationPickerModal(
+  cmd: string,
+  eduMeta: PanelRecord,
+  ov: PanelRecord,
+  ru: boolean,
+  onApply: PanelApplyFn,
+): void {
+  const curISO = String(ov.country_iso3 || eduMeta.country_iso3 || '').toUpperCase();
+  const worldList = (Array.isArray(state.worldCountries) && state.worldCountries.length
+    ? state.worldCountries
+    : (state.bundle && Array.isArray(state.bundle.countries) ? state.bundle.countries : [])) as unknown as PanelRecord[];
+  const fallbackISOs = ['GBR', 'DEU', 'FRA', 'JPN', 'CAN', 'AUS', 'USA', 'NLD', 'CHE', 'SGP', 'KOR', 'ESP', 'ITA', 'SWE'];
+  const seen = new Set<string>();
+  const dests: { iso: string; label: string }[] = [];
+  const pushIso = (isoRaw: unknown, labelRaw: unknown = ''): void => {
+    const iso = String(isoRaw || '').toUpperCase().trim();
+    if (!iso || iso === curISO || seen.has(iso)) return;
+    seen.add(iso);
+    dests.push({ iso, label: String(labelRaw || '') || resolveCountryName(iso, iso) });
+  };
+  (Array.isArray(eduMeta.study_abroad) ? (eduMeta.study_abroad as PanelRecord[]) : []).forEach((d) => pushIso(d && (d.iso3 || d.country_iso3), d && (d.country_name || d.name)));
+  worldList.forEach((c) => pushIso(c && c.iso3, c && (c.country_name || c.name)));
+  fallbackISOs.forEach((iso) => pushIso(iso));
+  const defaultIso = (dests[0] && dests[0].iso) || (curISO === 'GBR' ? 'DEU' : 'GBR');
+  const isExch = cmd === 'apply_semester_exchange';
+  if (typeof document !== 'undefined' && typeof globalThis.HTMLDialogElement !== 'undefined') {
+    const dlg = ensureModalDialog(
+      'dlg-edu-dest-picker',
+      isExch ? (ru ? 'Семестр по обмену · Выбор страны' : 'Semester Exchange · Choose Destination') : (ru ? 'Академический год · Выбор страны' : 'Gap Year · Choose Destination'),
+      { sizeClass: 'modal-narrow w-(--modal-w-narrow)' },
+    );
+    const body = document.getElementById('dlg-edu-dest-picker-body');
+    const foot = document.getElementById('dlg-edu-dest-picker-foot');
+    if (dlg && body) {
+      body.innerHTML = `
+        <div id="edu-dest-err" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+        <label class="${TW.fieldLabel}" for="edu-dest-iso-sel"><span>${esc(ru ? 'Страна назначения' : 'Destination Country')}</span>
+          <select id="edu-dest-iso-sel" class="${TW.selectInput}">
+            ${dests.slice(0, 60).map((d) => `<option value="${esc(d.iso)}">${esc(resolveText(d.label, d.iso))}</option>`).join('')}
+          </select>
+        </label>
+        ${isExch ? `<label class="${TW.fieldLabel}" for="edu-dest-months-sel"><span>${esc(ru ? 'Длительность' : 'Duration')}</span>
+          <select id="edu-dest-months-sel" class="${TW.selectInput}">
+            <option value="6" selected>${esc(ru ? '1 семестр (6 мес.)' : '1 Semester (6m)')}</option>
+            <option value="12">${esc(ru ? '2 семестра (12 мес.)' : '2 Semesters (12m)')}</option>
+          </select>
+        </label>` : ''}`;
+      const destFootHTML = `
+        <button class="${btnClass()}" data-close="dlg-edu-dest-picker" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+        <button id="btn-edu-dest-submit" class="${btnClass({ variant: 'primary' })}" type="button">${esc(isExch ? (ru ? 'Подать на обмен' : 'Apply for Exchange') : (ru ? 'Начать академ. год' : 'Start Gap Year'))}</button>`;
+      if (foot) {
+        foot.classList.remove('hidden');
+        foot.innerHTML = destFootHTML;
+      } else {
+        body.innerHTML += modalFooter(destFootHTML, '');
+      }
+      const fScope: HTMLElement = foot || body;
+      fScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+      const goBtn = fScope.querySelector<HTMLButtonElement>('#btn-edu-dest-submit');
+      if (goBtn) {
+        goBtn.addEventListener('click', () => {
+          const isoSel = body.querySelector<HTMLSelectElement>('#edu-dest-iso-sel');
+          const monSel = body.querySelector<HTMLSelectElement>('#edu-dest-months-sel');
+          const target_iso3 = (isoSel && isoSel.value) || defaultIso;
+          const payload = isExch ? { target_iso3, months: Number((monSel && monSel.value) || 6) } : { target_iso3 };
+          void submitModalCommand(dlg, onApply, cmd, payload, { errorEl: body.querySelector<HTMLElement>('#edu-dest-err'), submitBtn: goBtn });
+        });
+      }
+      if (!dlg.open) dlg.showModal();
+      return;
+    }
+  }
+  if (onApply) void onApply(cmd, isExch ? { target_iso3: defaultIso, months: 6 } : { target_iso3: defaultIso });
 }

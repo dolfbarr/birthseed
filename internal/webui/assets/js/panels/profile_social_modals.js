@@ -1,9 +1,10 @@
 import { $, state } from '../state.js';
-import { esc, formatAge, renderSkeleton } from '../format.js';
+import { esc, formatAge, renderSkeleton, resolveActiveDisplayCurrency } from '../format.js';
 import { humanizeEnum } from '../i18n_ui.js';
 import { rpc } from '../rpc.js';
-import { confirmDialog, infoPopover, lockedAction, modalFooter, renderPreviewSummaryHTML, resolveText, submitModalCommand } from '../ui_kit.js';
+import { confirmDialog, infoPopover, lockedAction, modalFooter, renderPreviewSummaryHTML, resolveText, segmentedControl, submitModalCommand } from '../ui_kit.js';
 import { TW, barFillClass, btnClass, cx, pillClass } from '../tw_classes.js';
+import { openLabeledFieldsModal } from './center_shared.js';
 import { openFamilyPlanningModal } from './profile_kinship.js';
 // internal/webui/src/panels/profile_social_modals.ts
 export function openSocialActionModal(kind, m, partner, onApply) {
@@ -152,8 +153,7 @@ export function openSocialActionModal(kind, m, partner, onApply) {
 		});
 	} else if (kind === 'wedding' && partner) {
 		const ov = state.bundle && state.bundle.overview || {};
-		const cashLocal = ov.cash_local;
-		const localCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+		const activeCcy = resolveActiveDisplayCurrency(ov, state.displayCurrency).code;
 		const targetId = Number(partner.person_id || partner.entity_id || 0);
 		if (titleEl) titleEl.textContent = ru ? `Планировщик свадьбы · ${String(partner.name || '')}` : `Wedding Planner · ${String(partner.name || '')}`;
 		const wedFootHTML = `
@@ -163,56 +163,73 @@ export function openSocialActionModal(kind, m, partner, onApply) {
       <div class="form-stack">
         <div id="social-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
         <div class="${TW.kvRow}">
-          <p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите формат церемонии и брачного договора перед заключением брака.' : 'Choose ceremony scale and prenup option before tying the knot.')}</p>
-          <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(localCcy)}</span>
+          <p class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Выберите формат церемонии, фамилию, медовый месяц и брачный договор.' : 'Choose ceremony scale, surname choice, honeymoon, and prenup before tying the knot.')}</p>
+          <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(activeCcy)}</span>
         </div>
-        <label class="${TW.fieldLabel}" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
-          <select id="wedding-tier-sel" class="${TW.selectInput}">
-            <option value="courthouse">${esc(ru ? 'ЗАГС / Скромная регистрация' : 'Courthouse / Intimate')}</option>
-            <option value="modest" selected>${esc(ru ? 'Семейное торжество' : 'Classic Celebration')}</option>
-            <option value="lavish">${esc(ru ? 'Пышная свадьба' : 'Grand Gala Wedding')}</option>
-          </select>
-        </label>
-        <label class="${TW.schemaFieldInline}"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
+        <div class="${TW.cardGrid2}">
+          <label class="${TW.fieldLabel}" for="wedding-tier-sel"><span>${esc(ru ? 'Масштаб церемонии' : 'Ceremony Tier')}</span>
+            <select id="wedding-tier-sel" class="${TW.selectInput}">
+              <option value="courthouse">${esc(ru ? 'ЗАГС / Скромная регистрация' : 'Courthouse / Intimate')}</option>
+              <option value="modest" selected>${esc(ru ? 'Семейное торжество' : 'Classic Celebration')}</option>
+              <option value="lavish">${esc(ru ? 'Пышная свадьба' : 'Grand Gala Wedding')}</option>
+            </select>
+          </label>
+          <label class="${TW.fieldLabel}" for="wedding-surname-sel"><span>${esc(ru ? 'Фамилия после брака' : 'Surname Choice')}</span>
+            <select id="wedding-surname-sel" class="${TW.selectInput}">
+              <option value="keep" selected>${esc(ru ? 'Оставить свою' : 'Keep Own Surname')}</option>
+              <option value="take_partner">${esc(ru ? 'Взять фамилию партнёра' : 'Take Partner Surname')}</option>
+              <option value="partner_takes_actor">${esc(ru ? 'Партнёр берёт вашу' : 'Partner Takes Yours')}</option>
+              <option value="both_hyphenate">${esc(ru ? 'Двойная через дефис' : 'Both Hyphenate')}</option>
+              <option value="matrilineal">${esc(ru ? 'Матрилинейная' : 'Matrilineal')}</option>
+            </select>
+          </label>
+        </div>
+        <div class="${TW.actionRow}">
+          <label class="${TW.schemaFieldInline}"><input id="wedding-prenup-chk" type="checkbox"> <span>${esc(ru ? 'Подписать брачный договор' : 'Include Prenuptial Agreement')}</span></label>
+          <label class="${TW.schemaFieldInline}"><input id="wedding-honeymoon-chk" type="checkbox"> <span>${esc(ru ? 'Медовый месяц' : 'Include Honeymoon')}</span></label>
+        </div>
         <div id="wedding-modal-preview" class="${cx(TW.previewBox, TW.muted, TW.smallNote)}">${esc(ru ? 'Расчёт стоимости церемонии…' : 'Calculating ceremony cost…')}</div>
         ${foot ? '' : modalFooter(wedFootHTML, '')}
       </div>`;
 		if (foot) foot.innerHTML = wedFootHTML;
 		footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
 		const tierSel = body.querySelector('#wedding-tier-sel');
+		const surnameSel = body.querySelector('#wedding-surname-sel');
 		const prenupChk = body.querySelector('#wedding-prenup-chk');
+		const honeymoonChk = body.querySelector('#wedding-honeymoon-chk');
 		const wedPrev = body.querySelector('#wedding-modal-preview');
+		const buildWedPayload = () => ({
+			target_id: targetId,
+			wedding_tier: tierSel && tierSel.value || 'modest',
+			prenup: Boolean(prenupChk && prenupChk.checked),
+			honeymoon: Boolean(honeymoonChk && honeymoonChk.checked),
+			surname_choice: surnameSel && surnameSel.value || 'keep'
+		});
 		const refreshWeddingPreview = async () => {
 			if (!wedPrev) return;
-			const wedding_tier = tierSel && tierSel.value || 'modest';
-			const prenup = Boolean(prenupChk && prenupChk.checked);
 			try {
 				const res = await rpc('sim.preview', {
 					lang: state.lang,
 					type: 'marry',
-					payload: {
-						target_id: targetId,
-						wedding_tier,
-						prenup
-					}
+					payload: buildWedPayload()
 				});
 				wedPrev.innerHTML = renderPreviewSummaryHTML(res, state.lang);
 			} catch {
 				wedPrev.innerHTML = `<span class="${TW.muted}">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
 			}
 		};
-		if (tierSel) tierSel.addEventListener('change', () => void refreshWeddingPreview());
-		if (prenupChk) prenupChk.addEventListener('change', () => void refreshWeddingPreview());
+		[
+			tierSel,
+			surnameSel,
+			prenupChk,
+			honeymoonChk
+		].forEach((el) => {
+			if (el) el.addEventListener('change', () => void refreshWeddingPreview());
+		});
 		refreshWeddingPreview();
 		const wedBtn = footScope.querySelector('#btn-wedding-submit');
 		if (wedBtn && onApply) wedBtn.addEventListener('click', () => {
-			const wedding_tier = tierSel && tierSel.value || 'modest';
-			const prenup = Boolean(prenupChk && prenupChk.checked);
-			submitModalCommand(dlg, onApply, 'marry', {
-				target_id: targetId,
-				wedding_tier,
-				prenup
-			}, {
+			submitModalCommand(dlg, onApply, 'marry', buildWedPayload(), {
 				errorEl: body.querySelector('#social-modal-error'),
 				submitBtn: wedBtn
 			});
@@ -336,7 +353,23 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
             ${degrees.length ? ` · ${esc(degrees.map((d) => humanizeEnum(d.tier)).join(', '))}` : ''}
           </div>
         </div>
-        <span class="${pillClass({ tone: m.alive === false ? '' : 'pos' })}">${esc(m.alive === false ? `${String(m.birth_year || '?')}–${String(m.death_year || '?')}` : `${ru ? 'Здоровье' : 'Health'} ${Math.round(Number(m.health || 0))}`)}</span>
+        <div class="${TW.footerBtnGroup}">
+          ${m.alive !== false && pid > 0 ? segmentedControl([
+		{
+			key: 'pin_high',
+			label: ru ? 'Важный' : 'Pin High'
+		},
+		{
+			key: 'pin_normal',
+			label: ru ? 'Обычный' : 'Normal'
+		},
+		{
+			key: 'pin_low',
+			label: ru ? 'Редко' : 'Pin Low'
+		}
+	], String(m.pin_level || m.contact_pin || 'pin_normal'), 'data-dossier-pin') : ''}
+          <span class="${pillClass({ tone: m.alive === false ? '' : 'pos' })}">${esc(m.alive === false ? `${String(m.birth_year || '?')}–${String(m.death_year || '?')}` : `${ru ? 'Здоровье' : 'Health'} ${Math.round(Number(m.health || 0))}`)}</span>
+        </div>
       </div>
     </div>
 
@@ -387,8 +420,9 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 	const dossierFootHTML = m.alive !== false && pid > 0 ? (() => {
 		const secondaryBtns = [`<button class="${btnClass()}" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`];
 		if (isCommittedPartner) secondaryBtns.push(`<button class="${btnClass()}" id="btn-dossier-family-plan" type="button">${esc(ru ? 'Обсудить семью и детей' : 'Family Planning')}</button>`);
-		let primaryBtn = '';
-		for (const a of acts.slice(0, 6)) {
+		const primaryBtns = [];
+		const reunionKinds = /* @__PURE__ */ new Set(['sponsor_relative_visa', 'move_in']);
+		for (const a of acts) {
 			const lbl = resolveText(a.title || a.label || humanizeEnum(a.kind), '');
 			if (a.enabled === false) {
 				secondaryBtns.push(lockedAction({
@@ -398,23 +432,33 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 				}));
 				continue;
 			}
-			const wantPrimary = !primaryBtn && (a.kind === 'marry' || a.kind === 'propose' || a.kind === 'date_night');
-			const btnHtml = `<button class="${btnClass({ variant: wantPrimary ? 'primary' : 'secondary' })}" data-dossier-cmd="${esc(a.command_type || a.cmd || '')}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" type="button">${esc(lbl)}</button>`;
-			if (wantPrimary) primaryBtn = btnHtml;
+			const kindStr = String(a.kind || '');
+			const cmdStr = String(a.command_type || a.cmd || '');
+			const wantPrimary = reunionKinds.has(kindStr) || cmdStr === 'modern:cmd:sponsor_relative_visa' || !primaryBtns.length && (kindStr === 'marry' || kindStr === 'propose' || kindStr === 'date_night');
+			const btnHtml = `<button class="${btnClass({ variant: wantPrimary ? 'primary' : 'secondary' })}" data-dossier-cmd="${esc(cmdStr)}" data-dossier-kind="${esc(kindStr)}" data-dossier-payload="${esc(JSON.stringify(a.payload || {}))}" type="button">${esc(lbl)}</button>`;
+			if (wantPrimary) primaryBtns.push(btnHtml);
 			else secondaryBtns.push(btnHtml);
 		}
-		const spendTimeBtn = `<button class="${btnClass({ variant: !primaryBtn ? 'primary' : 'secondary' })}" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({
+		const spendTimeBtn = `<button class="${btnClass({ variant: !primaryBtns.length ? 'primary' : 'secondary' })}" data-dossier-cmd="social_action" data-dossier-payload="${esc(JSON.stringify({
 			target_id: pid,
 			kind: 'deepen_bond'
 		}))}" type="button">${esc(ru ? 'Провести время' : 'Spend Quality Time')}</button>`;
-		if (!primaryBtn) primaryBtn = spendTimeBtn;
+		if (!primaryBtns.length) primaryBtns.push(spendTimeBtn);
 		else secondaryBtns.push(spendTimeBtn);
-		return `${secondaryBtns.join('')}${primaryBtn}`;
+		return `${secondaryBtns.join('')}${primaryBtns.join('')}`;
 	})() : `<button class="${btnClass()}" data-close="dlg-person-detail" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
 	if (foot) foot.innerHTML = dossierFootHTML;
 	else body.innerHTML += modalFooter(dossierFootHTML, '');
 	const footScope = foot || body;
 	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	body.querySelectorAll('[data-dossier-pin]').forEach((b) => {
+		b.addEventListener('click', () => {
+			if (onApply && pid > 0) onApply('set_contact_pin', {
+				target_id: pid,
+				pin: b.dataset.dossierPin || 'pin_normal'
+			});
+		});
+	});
 	const fpBtn = footScope.querySelector('#btn-dossier-family-plan');
 	if (fpBtn) fpBtn.addEventListener('click', () => {
 		dlg.close();
@@ -437,6 +481,97 @@ export function renderPersonDossierModal(detailData, onApply, extra = {}) {
 				payload = {};
 			}
 			const cmd = b.dataset.dossierCmd || '';
+			if (cmd === 'divorce') {
+				if (openLabeledFieldsModal({
+					id: 'dlg-dossier-divorce',
+					title: ru ? 'Оформление развода' : 'Divorce Proceedings',
+					bodyHtml: `
+            <label class="${TW.fieldLabel}" for="divorce-mode-sel"><span>${esc(ru ? 'Формат развода' : 'Divorce Mode')}</span>
+              <select id="divorce-mode-sel" class="${TW.selectInput}">
+                <option value="amicable">${esc(ru ? 'По взаимному согласию' : 'Amicable')}</option>
+                <option value="contested">${esc(ru ? 'Спорный (судебный)' : 'Contested')}</option>
+                <option value="annulment">${esc(ru ? 'Аннулирование брака' : 'Annulment')}</option>
+                <option value="khula">${esc(ru ? 'Хула (Khula)' : 'Khula')}</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="divorce-custody-sel"><span>${esc(ru ? 'Опека над детьми' : 'Custody Preference')}</span>
+              <select id="divorce-custody-sel" class="${TW.selectInput}">
+                <option value="shared">${esc(ru ? 'Совместная опека' : 'Shared Custody')}</option>
+                <option value="primary_actor">${esc(ru ? 'Основная опека у вас' : 'Primary with You')}</option>
+                <option value="primary_other">${esc(ru ? 'Основная опека у супруга(и)' : 'Primary with Spouse')}</option>
+              </select>
+            </label>
+            <label class="${TW.fieldLabel}" for="divorce-surname-sel"><span>${esc(ru ? 'Фамилия' : 'Surname')}</span>
+              <select id="divorce-surname-sel" class="${TW.selectInput}">
+                <option value="keep">${esc(ru ? 'Оставить текущую' : 'Keep Current')}</option>
+                <option value="revert_birth">${esc(ru ? 'Вернуть фамилию при рождении' : 'Revert to Birth Surname')}</option>
+              </select>
+            </label>`,
+					confirmLabel: ru ? 'Подать на развод' : 'File Divorce',
+					danger: true,
+					cmd: 'divorce',
+					buildPayload: (mBody) => {
+						const mSel = mBody.querySelector('#divorce-mode-sel');
+						const cSel = mBody.querySelector('#divorce-custody-sel');
+						const sSel = mBody.querySelector('#divorce-surname-sel');
+						return {
+							...payload,
+							spouse_id: Number(payload.spouse_id || pid),
+							mode: mSel && mSel.value || 'amicable',
+							custody_pref: cSel && cSel.value || 'shared',
+							surname_choice: sSel && sSel.value || 'keep'
+						};
+					},
+					onApply
+				})) return;
+			} else if (cmd === 'request_intro') {
+				if (openLabeledFieldsModal({
+					id: 'dlg-dossier-intro',
+					title: ru ? 'Попросить знакомство' : 'Request Introduction',
+					bodyHtml: `<label class="${TW.fieldLabel}" for="intro-target-kind"><span>${esc(ru ? 'Кого вы ищете' : 'Target Connection')}</span>
+            <select id="intro-target-kind" class="${TW.selectInput}">
+              <option value="mentor">${esc(ru ? 'Наставник' : 'Mentor')}</option>
+              <option value="investor">${esc(ru ? 'Инвестор' : 'Investor')}</option>
+              <option value="client">${esc(ru ? 'Клиент' : 'Client')}</option>
+              <option value="boss">${esc(ru ? 'Руководитель / Найм' : 'Hiring Manager / Boss')}</option>
+            </select></label>`,
+					confirmLabel: ru ? 'Запросить' : 'Request Intro',
+					cmd: 'request_intro',
+					buildPayload: (mBody) => {
+						const sel = mBody.querySelector('#intro-target-kind');
+						return {
+							...payload,
+							broker_id: Number(payload.broker_id || pid),
+							target_kind: sel && sel.value || 'mentor'
+						};
+					},
+					onApply
+				})) return;
+			} else if (cmd === 'network_give') {
+				if (openLabeledFieldsModal({
+					id: 'dlg-dossier-netgive',
+					title: ru ? 'Помочь контакту в сети' : 'Give Value to Contact',
+					bodyHtml: `<label class="${TW.fieldLabel}" for="netgive-kind-sel"><span>${esc(ru ? 'Вид помощи' : 'Support Kind')}</span>
+            <select id="netgive-kind-sel" class="${TW.selectInput}">
+              <option value="help_project">${esc(ru ? 'Помочь с проектом' : 'Help with Project')}</option>
+              <option value="write_reference">${esc(ru ? 'Написать рекомендацию' : 'Write Reference')}</option>
+              <option value="offer_intro">${esc(ru ? 'Познакомить с нужным человеком' : 'Offer Introduction')}</option>
+              <option value="mentor_guidance">${esc(ru ? 'Дать наставнический совет' : 'Mentor Guidance')}</option>
+              <option value="gift_support">${esc(ru ? 'Подарок / поддержка' : 'Gift Support')}</option>
+            </select></label>`,
+					confirmLabel: ru ? 'Помочь' : 'Confirm',
+					cmd: 'network_give',
+					buildPayload: (mBody) => {
+						const sel = mBody.querySelector('#netgive-kind-sel');
+						return {
+							...payload,
+							target_id: Number(payload.target_id || pid),
+							kind: sel && sel.value || 'help_project'
+						};
+					},
+					onApply
+				})) return;
+			}
 			if (cmd) submitModalCommand(dlg, onApply, cmd, payload, {
 				errorEl: errEl,
 				submitBtn: b

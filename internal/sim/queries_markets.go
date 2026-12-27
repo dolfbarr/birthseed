@@ -352,6 +352,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 					MaxTicketLocal: maxLoc,
 					MaxTicketText:  e.FormatDisplayMoney(maxLoc, localCcy),
 					MinTicketUSD:   o.MinTicketUSD,
+					MaxTicketUSD:   o.MaxTicketUSD,
 					TechWaveBonus:  o.TechWaveBonus,
 					InvestorEdge:   o.InvestorEdge,
 				})
@@ -376,6 +377,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 					MaxCommitLocal: maxLoc,
 					MaxCommitText:  e.FormatDisplayMoney(maxLoc, localCcy),
 					MinCommitUSD:   o.MinCommitUSD,
+					MaxCommitUSD:   o.MaxCommitUSD,
 					InitialCallPct: int(modern.LPInitialCallBps / 100),
 					TechWaveBonus:  o.TechWaveBonus,
 				})

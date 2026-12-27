@@ -961,6 +961,16 @@
               <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-ms-death" type="checkbox" checked> <span id="lbl-ap-ms-death">Death or heir selection</span></label>
             </div>
           </div>
+          <div class="form-stack divider-top flex flex-col gap-2-5 min-w-0 pt-2-5 border-t border-border" id="set-autopilot-domains">
+            <div class="section-title text-label font-bold text-muted-2 uppercase tracking-wider mb-1" id="lbl-set-ap-domains">Autopilot Domains</div>
+            <div class="card-grid-2 grid grid-cols-2 gap-3 min-w-0">
+              <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-dom-career" type="checkbox" checked> <span id="lbl-ap-dom-career">Career &amp; Business</span></label>
+              <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-dom-finance" type="checkbox" checked> <span id="lbl-ap-dom-finance">Finance &amp; Housing</span></label>
+              <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-dom-romance" type="checkbox" checked> <span id="lbl-ap-dom-romance">Romance &amp; Family</span></label>
+              <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-dom-social" type="checkbox" checked> <span id="lbl-ap-dom-social">Social &amp; Networking</span></label>
+              <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-ap-dom-health" type="checkbox" checked> <span id="lbl-ap-dom-health">Health &amp; Recovery</span></label>
+            </div>
+          </div>
           <div class="form-stack divider-top flex flex-col gap-2-5 min-w-0 pt-2-5 border-t border-border">
             <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-frightening" type="checkbox"> <span id="lbl-set-frightening">Leave out frightening scenes</span></label>
             <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer"><input id="set-pause-reflect" type="checkbox"> <span id="lbl-set-pause-reflect">Milestone reflection prompts · Ages 5, 15, 30, 50, 70</span></label>
@@ -1187,10 +1197,31 @@
           </label>
         </div>
         <div class="sub-card form-stack bg-surface-2 border border-border rounded-md-plus py-2-5 px-3 flex flex-col gap-2-5 min-w-0">
+          <div class="section-title text-label font-bold text-muted-2 uppercase tracking-wider mb-1" id="lbl-id-name-title">Legal Name Change</div>
+          <div class="card-grid-2 grid grid-cols-2 gap-3 min-w-0">
+            <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="id-fullname-en"><span id="lbl-id-fullname-en">Legal Name (EN)</span>
+              <input id="id-fullname-en" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring" type="text" maxlength="80" placeholder="Full legal name…">
+            </label>
+            <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="id-fullname-ru"><span id="lbl-id-fullname-ru">Legal Name (RU)</span>
+              <input id="id-fullname-ru" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring" type="text" maxlength="80" placeholder="Полное имя…">
+            </label>
+          </div>
+          <div class="action-row flex flex-wrap gap-1-5 items-center justify-end">
+            <button id="btn-id-name-save" class="cmd-btn relative inline-flex items-center justify-center gap-1-25 min-h-(--size-btn-h) max-w-full py-1 px-2-5 rounded-md border text-body-md leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed bg-surface text-text border-border-control not-disabled:hover:border-accent not-disabled:hover:bg-selected-bg not-disabled:hover:text-selected-fg" type="button">Change Legal Name</button>
+          </div>
+        </div>
+        <div class="sub-card form-stack bg-surface-2 border border-border rounded-md-plus py-2-5 px-3 flex flex-col gap-2-5 min-w-0">
           <div class="section-title text-label font-bold text-muted-2 uppercase tracking-wider mb-1" id="lbl-id-nick-title">Custom Nickname</div>
           <div class="form-row flex flex-wrap gap-2 items-center">
             <input id="id-nickname-input" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring" type="text" maxlength="32" placeholder="Optional nickname…">
             <button id="btn-id-nickname-save" class="cmd-btn relative inline-flex items-center justify-center gap-1-25 min-h-(--size-btn-h) max-w-full py-1 px-2-5 rounded-md border text-body-md leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed is-toggled:border-accent is-toggled:bg-selected-bg is-toggled:text-selected-fg is-toggled:font-semibold bg-surface text-text border-border-control not-disabled:hover:border-accent not-disabled:hover:bg-selected-bg not-disabled:hover:text-selected-fg" type="button">Save Nickname</button>
+          </div>
+        </div>
+        <div class="sub-card form-stack bg-surface-2 border border-border rounded-md-plus py-2-5 px-3 flex flex-col gap-2-5 min-w-0">
+          <div class="section-title text-label font-bold text-muted-2 uppercase tracking-wider mb-1" id="lbl-id-epitaph-title">Custom Epitaph</div>
+          <div class="form-row flex flex-wrap gap-2 items-center">
+            <input id="id-epitaph-input" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full flex-auto focus:border-accent focus:outline-none focus:shadow-focus-ring" type="text" maxlength="140" placeholder="Optional memoir epitaph…">
+            <button id="btn-id-epitaph-save" class="cmd-btn relative inline-flex items-center justify-center gap-1-25 min-h-(--size-btn-h) max-w-full py-1 px-2-5 rounded-md border text-body-md leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed bg-surface text-text border-border-control not-disabled:hover:border-accent not-disabled:hover:bg-selected-bg not-disabled:hover:text-selected-fg" type="button">Save Epitaph</button>
           </div>
         </div>
       </div>
@@ -1201,34 +1232,49 @@
     </div>
   </dialog>
 
-  <!-- Business Launch Modal (P0-1 / V32-UI-06) -->
-  <dialog id="dlg-business-launch" class="modal-dialog modal-narrow p-0 border border-border-control rounded-lg bg-surface text-text w-(--modal-w-narrow) max-h-(--modal-max-h) overflow-hidden shadow-modal backdrop:bg-backdrop backdrop:backdrop-blur-backdrop" aria-labelledby="dlg-biz-launch-title">
+  <!-- Business Launch Modal (Stitch Found New Business v4.8.0 · P0-1 / V32-UI-06) -->
+  <dialog id="dlg-business-launch" class="modal-dialog p-0 border border-border-control rounded-lg bg-surface text-text w-(--modal-w-standard) max-h-(--modal-max-h) overflow-hidden shadow-modal backdrop:bg-backdrop backdrop:backdrop-blur-backdrop" aria-labelledby="dlg-biz-launch-title">
     <div class="modal-frame flex flex-col h-full max-h-(--modal-max-h) overflow-hidden">
       <div class="modal-head flex items-center justify-between gap-2-5 py-3-25 px-4-5 bg-surface border-b border-border shrink-0">
-        <strong id="dlg-biz-launch-title" class="modal-title-text text-title font-semibold text-text">Found New Business</strong>
+        <div class="flex flex-col gap-0-5 min-w-0">
+          <strong id="dlg-biz-launch-title" class="modal-title-text font-serif text-title font-semibold text-text">Found New Business</strong>
+          <span id="lbl-biz-launch-subtitle" class="muted small-note text-muted text-body-sm wrap-anywhere">Choose a venture model, industry sector, and starting capital</span>
+        </div>
         <button class="cmd-btn icon-only relative inline-flex items-center justify-center gap-1-25 min-h-(--size-btn-h) max-w-full py-1 px-1-5 min-w-(--size-btn-icon) rounded-md border border-transparent bg-transparent text-muted text-body-md leading-btn font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-(--duration-fast) ease-standard disabled:opacity-54 disabled:cursor-not-allowed not-disabled:hover:bg-surface-2 not-disabled:hover:border-transparent not-disabled:hover:text-text" data-close="dlg-business-launch" type="button" aria-label="Close"><svg class="ico w-(--size-ico) h-(--size-ico) shrink-0 ico-align" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack py-4 px-4-5 overflow-y-auto overflow-x-hidden scrollbar-stable flex flex-col gap-3 flex-auto min-w-0 min-h-0">
         <div id="biz-launch-error" class="modal-inline-error py-2 px-2-75 rounded-sm border border-negative-border bg-negative-bg text-negative text-sm-tight leading-err hidden" role="alert"></div>
-        <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="biz-launch-sector"><span id="lbl-biz-launch-sector">Sector</span>
-          <select id="biz-launch-sector" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring">
-            <option value="tech">Technology</option>
-            <option value="consumer">Consumer &amp; Retail</option>
-            <option value="finance">Finance</option>
-            <option value="healthcare">Healthcare</option>
-            <option value="real_estate">Real Estate</option>
-            <option value="energy">Energy</option>
-            <option value="legal">Legal &amp; Advisory</option>
-            <option value="defense">Defense &amp; Aerospace</option>
-          </select>
-        </label>
-        <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="biz-launch-capital"><span id="lbl-biz-launch-capital">Seed Capital</span>
-          <input id="biz-launch-capital" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring" type="number" min="5000" step="5000" value="25000">
-        </label>
-        <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer">
-          <input id="biz-launch-gm" type="checkbox">
-          <span id="lbl-biz-launch-gm">Hire General Manager (reduces founder Load)</span>
-        </label>
+        <div class="form-stack flex flex-col gap-1-5 min-w-0">
+          <div id="lbl-biz-launch-archetype" class="section-title text-label font-bold text-muted-2 uppercase tracking-wider mb-1">Venture Archetype</div>
+          <div id="biz-launch-archetypes" class="card-grid-3 grid grid-cols-(--grid-cols-card-3) gap-2-5 min-w-0" role="radiogroup" aria-labelledby="lbl-biz-launch-archetype"></div>
+        </div>
+        <div class="card-grid-2 grid grid-cols-2 gap-3 min-w-0">
+          <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="biz-launch-sector"><span id="lbl-biz-launch-sector">Industry Sector</span>
+            <select id="biz-launch-sector" class="text-input bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full focus:border-accent focus:outline-none focus:shadow-focus-ring">
+              <option value="tech">Technology</option>
+              <option value="consumer">Consumer &amp; Retail</option>
+              <option value="finance">Finance</option>
+              <option value="healthcare">Healthcare</option>
+              <option value="real_estate">Real Estate</option>
+              <option value="energy">Energy</option>
+              <option value="legal">Legal &amp; Advisory</option>
+              <option value="defense">Defense &amp; Aerospace</option>
+            </select>
+          </label>
+          <div class="form-stack flex flex-col gap-1-5 min-w-0">
+            <label class="field-label flex flex-col gap-1 text-body-sm text-muted font-medium" for="biz-launch-capital"><span id="lbl-biz-launch-capital">Seed Capital</span>
+              <input id="biz-launch-capital" class="text-input num bg-surface text-text border border-border-control rounded-md py-1-5 px-2-5 min-h-(--size-ctrl-h) min-w-0 max-w-full font-mono tabular-nums focus:border-accent focus:outline-none focus:shadow-focus-ring" type="number" min="100" step="1000" value="25000">
+            </label>
+            <div id="biz-launch-presets" class="action-row flex flex-wrap gap-1-5 items-center"></div>
+            <div id="biz-launch-fx-note" class="muted small-note num text-muted text-body-sm font-mono tabular-nums hidden"></div>
+          </div>
+        </div>
+        <div class="sub-card bg-surface-2 border border-border rounded-md-plus py-2-5 px-3 flex items-center justify-between gap-2 min-w-0">
+          <label class="schema-field-inline inline-flex items-center gap-1-5 text-body-toast cursor-pointer">
+            <input id="biz-launch-gm" type="checkbox">
+            <span id="lbl-biz-launch-gm">Hire General Manager at Launch (reduces founder Load)</span>
+          </label>
+        </div>
         <div id="biz-launch-preview" class="preview-box muted small-note bg-surface border border-border rounded-md p-2-5 text-muted text-body-sm wrap-anywhere overflow-x-auto empty:hidden"></div>
       </div>
       <div class="modal-foot modal-footer-inline flex items-center justify-end gap-2 flex-wrap py-2-75 px-4-5 bg-surface-2 border-t border-border shrink-0">
