@@ -34,4 +34,9 @@ export default {
   cleanTempDir: true,
   concurrency: 4,
   timeoutMS: 15000,
+  thresholds: {
+    high: 90,
+    low: 70,
+    break: process.env.STRYKER_BREAK_THRESHOLD ? Number(process.env.STRYKER_BREAK_THRESHOLD) : null,
+  },
 };

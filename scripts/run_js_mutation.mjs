@@ -6,9 +6,9 @@
  * live inside the isolated `.stryker-tmp/` sandbox (zero working-tree mutation).
  *
  * Usage:
- *   node scripts/run_js_mutation.mjs --all
- *   node scripts/run_js_mutation.mjs --diff HEAD~1
- *   node scripts/run_js_mutation.mjs --mutate internal/webui/assets/js/format.js
+ *   node scripts/run_js_mutation.mjs --all [--fail-on-survived]
+ *   node scripts/run_js_mutation.mjs --diff HEAD~1 [--allow-survived]
+ *   node scripts/run_js_mutation.mjs --mutate internal/webui/assets/js/format.js [--fail-on-survived]
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,6 +34,8 @@ function parseArgs(argv) {
     mutate: [],
     reportJson: path.join(webuiTestsDir, 'reports', 'mutation', 'stryker-report.json'),
     concurrency: '4',
+    failOnSurvived: false,
+    allowSurvived: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -47,8 +49,12 @@ function parseArgs(argv) {
       opts.reportJson = path.resolve(argv[++i]);
     } else if (a === '--concurrency' && argv[i + 1]) {
       opts.concurrency = argv[++i];
+    } else if (a === '--fail-on-survived') {
+      opts.failOnSurvived = true;
+    } else if (a === '--allow-survived') {
+      opts.allowSurvived = true;
     } else if (a === '--help' || a === '-h') {
-      console.log('Usage: node scripts/run_js_mutation.mjs [--all | --diff <git-ref> | --mutate <file1,file2>]');
+      console.log('Usage: node scripts/run_js_mutation.mjs [--all | --diff <git-ref> | --mutate <file1,file2>] [--fail-on-survived | --allow-survived]');
       process.exit(0);
     }
   }
@@ -127,6 +133,8 @@ function main() {
     process.exit(2);
   }
 
+  const failOnSurvived = opts.allowSurvived ? false : (opts.failOnSurvived || Boolean(opts.diff));
+
   fs.mkdirSync(path.dirname(opts.reportJson), { recursive: true });
   const strykerArgs = [
     'run',
@@ -137,17 +145,39 @@ function main() {
     String(opts.concurrency),
   ];
 
-  console.log(`Running Stryker on ${targets.join(', ')}...`);
+  const childEnv = {
+    ...process.env,
+    NODE_PATH: path.join(webuiTestsDir, 'node_modules'),
+  };
+  if (failOnSurvived) {
+    childEnv.STRYKER_BREAK_THRESHOLD = '100';
+  } else {
+    delete childEnv.STRYKER_BREAK_THRESHOLD;
+  }
+
+  console.log(`Running Stryker on ${targets.join(', ')}${failOnSurvived ? ' (zero-surviving-mutants gate: thresholds.break=100)' : ''}...`);
   const res = spawnSync(strykerBin, strykerArgs, {
     cwd: repoRoot,
-    env: {
-      ...process.env,
-      NODE_PATH: path.join(webuiTestsDir, 'node_modules'),
-    },
+    env: childEnv,
     stdio: 'inherit',
   });
   if (res.status !== 0) {
     process.exit(res.status ?? 1);
+  }
+  if (failOnSurvived && fs.existsSync(opts.reportJson)) {
+    const report = JSON.parse(fs.readFileSync(opts.reportJson, 'utf8'));
+    let survived = 0;
+    for (const info of Object.values(report.files || {})) {
+      for (const m of (info.mutants || [])) {
+        if (m.status === 'Survived' || m.status === 'NoCoverage') {
+          survived += 1;
+        }
+      }
+    }
+    if (survived > 0) {
+      console.error(`run_js_mutation: FAILED — ${survived} surviving/uncovered mutant(s) detected (zero-surviving-mutants policy).`);
+      process.exit(1);
+    }
   }
 }
 

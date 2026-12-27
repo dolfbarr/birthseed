@@ -243,6 +243,52 @@ func TestCalc(t *testing.T) {
 	if err := os.WriteFile(calcPath, []byte(updatedSrc), 0o600); err != nil {
 		t.Fatalf("update calc.go: %v", err)
 	}
+	// In --diff mode, --fail-on-survived defaults to true: surviving DeadHelper mutant MUST fail non-zero.
+	stdout.Reset()
+	stderr.Reset()
+	code = runCLI(context.Background(), []string{
+		"--repo-root", tmpMod,
+		"--diff", "HEAD",
+		"--workers", "1",
+	}, &stdout, &stderr)
+	if code == 0 {
+		t.Fatalf("expected --diff with surviving mutant to fail non-zero under zero-surviving-mutants policy (stdout=%s)", stdout.String())
+	}
+	if !strings.Contains(stdout.String(), "total=1") || !strings.Contains(stderr.String(), "surviving mutant") {
+		t.Fatalf("expected 1 diff-scoped survivor failure, got stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+
+	// Explicit --fail-on-survived=false overrides the diff gate for diagnostic runs.
+	stdout.Reset()
+	stderr.Reset()
+	code = runCLI(context.Background(), []string{
+		"--repo-root", tmpMod,
+		"--diff", "HEAD",
+		"--fail-on-survived=false",
+		"--workers", "1",
+	}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("runCLI --diff --fail-on-survived=false exited %d: stderr=%s", code, stderr.String())
+	}
+
+	// Explicit --fail-on-survived in --pkg mode also fails non-zero when any mutant survives.
+	stdout.Reset()
+	stderr.Reset()
+	code = runCLI(context.Background(), []string{
+		"--repo-root", tmpMod,
+		"--pkg", "./calc",
+		"--fail-on-survived",
+		"--workers", "2",
+	}, &stdout, &stderr)
+	if code == 0 {
+		t.Fatalf("expected --pkg --fail-on-survived with surviving mutant to exit non-zero")
+	}
+
+	// Adding a test that kills DeadHelper makes --diff (default --fail-on-survived=true) pass cleanly.
+	fullTestSrc := testSrc + "\nfunc TestDeadHelper(t *testing.T) { if DeadHelper(3) != 5 { t.Fatal(\"want 5\") } }\n"
+	if err := os.WriteFile(filepath.Join(pkgDir, "calc_test.go"), []byte(fullTestSrc), 0o600); err != nil {
+		t.Fatalf("update calc_test.go: %v", err)
+	}
 	stdout.Reset()
 	stderr.Reset()
 	code = runCLI(context.Background(), []string{
@@ -251,10 +297,10 @@ func TestCalc(t *testing.T) {
 		"--workers", "1",
 	}, &stdout, &stderr)
 	if code != 0 {
-		t.Fatalf("runCLI --diff exited %d: stderr=%s", code, stderr.String())
+		t.Fatalf("expected --diff to pass once survivor is killed, exited %d: stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "total=1") {
-		t.Fatalf("expected 1 diff-scoped mutant, got: %s", stdout.String())
+	if !strings.Contains(stdout.String(), "survived=0") {
+		t.Fatalf("expected survived=0 in stdout, got %q", stdout.String())
 	}
 }
 
