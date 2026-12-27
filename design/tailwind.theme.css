@@ -428,6 +428,59 @@
   --grid-cols-acq-card: repeat(auto-fill, minmax(var(--grid-min-acq-card), 1fr));
   --grid-cols-donut-leg: minmax(var(--size-donut-lbl-min), 1fr) auto auto;
   --grid-cols-relocate-city: repeat(auto-fill, minmax(var(--grid-min-relocate-city), 1fr));
+
+  /* Promo Site Semantic Tokens (design/site.tailwind.input.css + site/*.html) */
+  --size-site-container: min(1220px, 100% - 32px);
+  --size-site-nav-h: 58px;
+  --size-site-ctrl-h: 32px;
+  --size-site-btn-h: 40px;
+  --size-site-btn-sm-h: 34px;
+  --size-site-tab-h: 30px;
+  --size-site-brand-mark: 26px;
+  --size-site-feature-ico: 36px;
+  --size-site-dialog-w: min(360px, 92vw);
+  --size-site-stage-max: 1160px;
+  --size-site-ico: 16px;
+  --size-site-ico-sm: 14px;
+  --size-site-ico-lg: 20px;
+  --size-site-dot: 8px;
+  --size-site-lead-measure: 54ch;
+  --size-site-sub-measure: 66ch;
+  --size-site-min-btn: 96px;
+  --grid-cols-site-hero: minmax(0, 0.96fr) minmax(0, 1.14fr);
+  --grid-cols-site-cli: minmax(0, 1.05fr) minmax(0, 1fr);
+  --text-site-2xs: 11.5px;
+  --text-site-xs: 12px;
+  --text-site-meta: 12.5px;
+  --text-site-sm: 13px;
+  --text-site-btn: 13.5px;
+  --text-site-card: 14px;
+  --text-site-sub: 14.5px;
+  --text-site-brand: 15px;
+  --text-site-body: 15.5px;
+  --text-site-lead: clamp(15px, 1.35vw, 16.5px);
+  --text-site-h3: 17px;
+  --text-site-metric: clamp(18px, 1.9vw, 22px);
+  --text-site-h2: clamp(24px, 2.7vw, 32px);
+  --text-site-doc-h1: clamp(24px, 3vw, 34px);
+  --text-site-hero: clamp(32px, 3.9vw, 46px);
+  --tracking-site-hero: -0.028em;
+  --tracking-site-kicker: 0.08em;
+  --leading-site-hero: 1.12;
+  --leading-site-h2: 1.18;
+  --leading-site-body: 1.6;
+  --leading-site-code: 1.65;
+  --spacing-site-band: clamp(36px, 5vw, 64px);
+  --spacing-site-hero-top: clamp(36px, 5vw, 68px);
+  --spacing-site-hero-bot: clamp(32px, 4.5vw, 56px);
+  --spacing-site-hero-gap: clamp(24px, 4vw, 44px);
+  --spacing-site-stage: clamp(10px, 2vw, 18px);
+  --spacing-site-doc-top: 36px;
+  --spacing-site-doc-bot: 56px;
+  --aspect-site-shot: 16 / 10;
+  --shadow-site-window: 0 14px 36px rgba(20, 20, 19, 0.09);
+  --shadow-site-detected: 0 0 0 1px var(--accent), var(--shadow-card);
+  --offset-skip-hidden: -9999px;
 }
 
 /* 6 Canonical WCAG AA/AAA Themes + 2 Light Accessibility Variants (synced 1:1 with design/tokens.json) */
@@ -487,6 +540,7 @@
   --font-scale: 1;
 }
 
+[data-theme="dark"],
 [data-theme="obsidian"] {
   --canvas: #0d1117;
   --surface: #161b22;

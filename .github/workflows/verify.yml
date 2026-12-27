@@ -66,6 +66,8 @@ jobs:
         run: node scripts/check_no_js_sources.mjs
       - name: Check zero-magic-values CSS & inline styles
         run: node scripts/check_css_magic_values.mjs
+      - name: Verify promo site & WASM demo zero-drift sync
+        run: node scripts/check_site_sync.mjs
       - name: Verify cross-stack i18n parity & zero orphan keys
         run: node scripts/check_i18n_parity.mjs
       - name: Verify stateless js/wasm browser demo compiles
@@ -414,6 +416,7 @@ jobs:
           (cd webui-tests && ./node_modules/.bin/depcruise --config ../.dependency-cruiser.cjs ../internal/webui/src ../desktop/electron/src)
           npm --prefix design install --no-audit --no-fund
           npm --prefix design run check:css
+          node scripts/check_site_sync.mjs
           npx --prefix webui-tests playwright install --with-deps chromium
           npm --prefix webui-tests run test:a11y:storybook
           ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &

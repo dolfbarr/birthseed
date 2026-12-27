@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm build-webui check-webui-sync check-no-js check-deadcode check-duplication build-css check-css check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check verify clean
+.PHONY: all build build-all build-wasm build-webui check-webui-sync check-no-js check-deadcode check-duplication build-css build-site-css check-css sync-site-demo check-site-sync check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep build-desktop-sidecar package-desktop-linux verify-desktop-package storybook storybook-build check-storybook test-property mutate-all mutate-diff test-visual test-visual-update test-a11y-storybook run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check verify clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -170,8 +170,17 @@ check-duplication:
 build-css:
 	npm --prefix design run build:css
 
+build-site-css:
+	npm --prefix design run build:site-css
+
 check-css:
 	npm --prefix design run check:css
+
+sync-site-demo:
+	node scripts/sync_site_demo.mjs --write
+
+check-site-sync:
+	node scripts/check_site_sync.mjs
 
 check-deps:
 	cd webui-tests && ./node_modules/.bin/depcruise --config ../.dependency-cruiser.cjs ../internal/webui/src ../desktop/electron/src
@@ -194,7 +203,7 @@ check-ast-grep:
 
 check: lint determinism cover
 
-verify: check check-no-js check-webui-sync check-deadcode check-duplication check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep check-css check-storybook
+verify: check check-no-js check-webui-sync check-deadcode check-duplication check-deps check-wiregen check-ts-sdk check-i18n check-ast-grep check-css check-site-sync check-storybook
 
 clean:
 	rm -rf $(BIN_DIR) $(DIST_DIR) $(COVERAGE_FILE) coverage.html

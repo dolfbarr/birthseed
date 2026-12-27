@@ -6,6 +6,7 @@
 @source "../internal/webui/assets/index.html";
 @source "../internal/webui/src";
 @source "../storybook/stories";
+@source "../site/demo/index.html";
 @import "./tailwind.theme.css";
 
 @custom-variant is-active (&.active, &.is-active, &.seg-active);
