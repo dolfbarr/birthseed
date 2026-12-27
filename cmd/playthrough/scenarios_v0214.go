@@ -24,16 +24,16 @@ func mustApplyCmd(eng *sim.Engine, cmdType string, payload any) error {
 }
 
 func runPensionsRetirementAndBucketList() ScenarioReport {
-	rep := ScenarioReport{Name: "7. Pensions, Retirement Drawdown & Bucket List (12y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(7007, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("7. Pensions, Retirement Drawdown & Bucket List (12y)")
+	eng := sc.newPlayable(7007, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 58, CountryISO3: "USA", CityDefID: "modern:city:nyc",
 		StartingCashUSD: 45_000_000, StartingEducation: 82,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
-	rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
@@ -44,55 +44,36 @@ func runPensionsRetirementAndBucketList() ScenarioReport {
 		EmployerCountryID: pc.ResidenceCountryID, EmployerCityID: pc.ResidenceCityID,
 		MonthlySalary: 1_200_000, Currency: "usd", Rung: 5,
 	})
-	if err := mustApplyCmd(eng, sim.CmdContributeRetirement, sim.ContributeRetirementPayload{Amount: 1_000_000}); err != nil {
-		return failReport(&rep, "contribute retirement: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdContributeRetirement, sim.ContributeRetirementPayload{Amount: 1_000_000}, "contribute retirement")
 	bl := eng.QueryBucketList("en")
 	for _, g := range bl.Goals {
 		if !g.Selected {
-			if err := mustApplyCmd(eng, sim.CmdToggleBucketGoal, sim.ToggleBucketGoalPayload{GoalID: g.GoalID}); err != nil {
-				return failReport(&rep, "toggle bucket goal: "+err.Error())
-			}
+			sc.apply(eng, sim.CmdToggleBucketGoal, sim.ToggleBucketGoalPayload{GoalID: g.GoalID}, "toggle bucket goal")
 			break
 		}
 	}
-	for tick := 0; tick < 84; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
-	if err := mustApplyCmd(eng, sim.CmdRetire, nil); err != nil {
-		return failReport(&rep, "retire: "+err.Error())
-	}
-	if err := mustApplyCmd(eng, sim.CmdWithdrawRetirement, sim.WithdrawRetirementPayload{Amount: 200_000}); err != nil {
-		return failReport(&rep, "withdraw retirement: "+err.Error())
-	}
-	for tick := 0; tick < 60; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.stepN(eng, 84)
+	sc.apply(eng, sim.CmdRetire, nil, "retire")
+	sc.apply(eng, sim.CmdWithdrawRetirement, sim.WithdrawRetirementPayload{Amount: 200_000}, "withdraw retirement")
+	sc.stepN(eng, 60)
 	chRet := eng.QueryCharacter("en")
-	if !chRet.Retired {
-		return failReport(&rep, "expected Retired=true after CmdRetire")
-	}
+	sc.require(chRet.Retired, "expected Retired=true after CmdRetire")
 	blDone := eng.QueryBucketList("en")
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Retired cleanly at age %d, Bucket List %d/%d (%s).", chRet.AgeYears, blDone.CompletedCount, blDone.SelectedCount, blDone.FulfillmentRating))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Retired cleanly at age %d, Bucket List %d/%d (%s).", chRet.AgeYears, blDone.CompletedCount, blDone.SelectedCount, blDone.FulfillmentRating))
+	return sc.finish(eng)
 }
 
 func runBankruptcyWelfareAndMentalHealth() ScenarioReport {
-	rep := ScenarioReport{Name: "8. Bankruptcy, Welfare Recovery & Granular Mental Health (8y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(8008, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("8. Bankruptcy, Welfare Recovery & Granular Mental Health (8y)")
+	eng := sc.newPlayable(8008, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "SWE", CityDefID: "modern:city:stockholm",
 		StartingCashUSD: 0, StartingEducation: 72,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
-	rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	cc, _, _ := kernel.GetComponent[modern.CountryComponent](ws.Entities.Get(pc.ResidenceCountryID), eng.Components, modern.CompCountry)
@@ -121,44 +102,31 @@ func runBankruptcyWelfareAndMentalHealth() ScenarioReport {
 	hc.Chronics = append(hc.Chronics, modern.ChronicCondition{Kind: modern.MHKindDepression, Stage: "undiagnosed", Severity: 0.45, OnsetTick: ws.Clock.Tick})
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
 
-	if err := mustApplyCmd(eng, sim.CmdApplyWelfare, sim.ApplyWelfarePayload{Program: modern.WelfareProgramUnemployment}); err != nil {
-		return failReport(&rep, "apply welfare: "+err.Error())
-	}
-	if err := mustApplyCmd(eng, sim.CmdFileBankruptcy, sim.FileBankruptcyPayload{}); err != nil {
-		return failReport(&rep, "file bankruptcy: "+err.Error())
-	}
-	if !eng.QueryHUD("en", "main").WelfareActive {
-		return failReport(&rep, "expected active SWE unemployment welfare")
-	}
+	sc.apply(eng, sim.CmdApplyWelfare, sim.ApplyWelfarePayload{Program: modern.WelfareProgramUnemployment}, "apply welfare")
+	sc.apply(eng, sim.CmdFileBankruptcy, sim.FileBankruptcyPayload{}, "file bankruptcy")
+	sc.require(eng.QueryHUD("en", "main").WelfareActive, "expected active SWE unemployment welfare")
 	en := true
 	_ = mustApplyCmd(eng, sim.CmdTogglePsychMed, sim.TogglePsychMedPayload{Enable: &en})
 	_ = mustApplyCmd(eng, sim.CmdAttendTherapy, nil)
 
 	eng.State.Focus = kernel.FocusRecover
-	for tick := 0; tick < 96; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
-	if !eng.State.Entities.Get(eng.State.ActiveActorID).Alive {
-		return failReport(&rep, "expected survival across 8y welfare + mental health recovery")
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Survived 96m post-bankruptcy in SWE with UI welfare, PsychMed & therapy (health=%.0f).", eng.QueryHUD("en", "main").Health))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.stepN(eng, 96)
+	sc.require(eng.State.Entities.Get(eng.State.ActiveActorID).Alive, "expected survival across 8y welfare + mental health recovery")
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Survived 96m post-bankruptcy in SWE with UI welfare, PsychMed & therapy (health=%.0f).", eng.QueryHUD("en", "main").Health))
+	return sc.finish(eng)
 }
 
 func runCrimeSyndicateWitsecAndCivilIsolation() ScenarioReport {
-	rep := ScenarioReport{Name: "9. Crime, Syndicate RICO, WITSEC & Civil Isolation (7y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(9009, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("9. Crime, Syndicate RICO, WITSEC & Civil Isolation (7y)")
+	eng := sc.newPlayable(9009, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 24, CountryISO3: "USA", CityDefID: "modern:city:nyc",
 		StartingCashUSD: 8_000_000, StartingEducation: 80,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
-	rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	pc.UnderworldRep = 75
@@ -172,50 +140,34 @@ func runCrimeSyndicateWitsecAndCivilIsolation() ScenarioReport {
 	})
 	ws.Graph.Add(kernel.Relation{From: actor.ID, To: front.ID, Kind: kernel.RelOwns})
 
-	if err := mustApplyCmd(eng, sim.CmdFoundSyndicateCrew, sim.FoundSyndicateCrewPayload{Archetype: modern.SyndicateBratva}); err != nil {
-		return failReport(&rep, "found syndicate crew: "+err.Error())
-	}
-	if err := mustApplyCmd(eng, sim.CmdLaunderProceeds, sim.LaunderProceedsPayload{Mode: sim.LaunderModeBusinessFront, FrontFirmID: front.ID, AmountUSD: 3_000_000}); err != nil {
-		return failReport(&rep, "launder proceeds: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdFoundSyndicateCrew, sim.FoundSyndicateCrewPayload{Archetype: modern.SyndicateBratva}, "found syndicate crew")
+	sc.apply(eng, sim.CmdLaunderProceeds, sim.LaunderProceedsPayload{Mode: sim.LaunderModeBusinessFront, FrontFirmID: front.ID, AmountUSD: 3_000_000}, "launder proceeds")
 	ricoIntr := modern.BuildRICOIndictmentInterrupt(ws.Clock.Tick, modern.LegalCase{
 		CaseID: "rico_pt9", OffenseID: modern.OffenseUndergroundRkt, Class: modern.OffenseClassFelOrganized, CountryISO3: "USA", BailUSD: 5_000_000, PleaMonths: 48, TrialMonths: 96,
 	}, 0.25)
 	ws.EnqueueInterrupt(ricoIntr)
-	if err := mustApplyCmd(eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: ricoIntr.ID, ChoiceID: "rico_cooperate_5k1"}); err != nil {
-		return failReport(&rep, "rico cooperate: "+err.Error())
-	}
-	if len(ws.PendingInterrupts) == 0 || ws.PendingInterrupts[0].StoryletID != modern.StoryletWitnessProtectionOffer {
-		return failReport(&rep, "expected WITSEC offer after RICO cooperation")
-	}
-	if err := mustApplyCmd(eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: ws.PendingInterrupts[0].ID, ChoiceID: "enter_witsec_solo"}); err != nil {
-		return failReport(&rep, "enter witsec: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: ricoIntr.ID, ChoiceID: "rico_cooperate_5k1"}, "rico cooperate")
+	sc.require(len(ws.PendingInterrupts) > 0 && ws.PendingInterrupts[0].StoryletID == modern.StoryletWitnessProtectionOffer, "expected WITSEC offer after RICO cooperation")
+	sc.apply(eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: ws.PendingInterrupts[0].ID, ChoiceID: "enter_witsec_solo"}, "enter witsec")
 	cl := eng.QueryCrimeLegal("en")
 	cv := eng.QueryCivilLegal("en")
-	if !cl.Syndicate.InWitnessProtection || cl.Incarcerated || len(cv.ActiveCases) != 0 {
-		return failReport(&rep, fmt.Sprintf("expected WITSEC with non-incarcerated & isolated civil docket: witsec=%v prison=%v civil=%d", cl.Syndicate.InWitnessProtection, cl.Incarcerated, len(cv.ActiveCases)))
-	}
-	for tick := 0; tick < 84; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Founded syndicate crew, laundered via retail front, entered WITSEC as %s with isolated civil docket.", eng.QueryHUD("en", "main").FullName))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.require(cl.Syndicate.InWitnessProtection && !cl.Incarcerated && len(cv.ActiveCases) == 0,
+		fmt.Sprintf("expected WITSEC with non-incarcerated & isolated civil docket: witsec=%v prison=%v civil=%d", cl.Syndicate.InWitnessProtection, cl.Incarcerated, len(cv.ActiveCases)))
+	sc.stepN(eng, 84)
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Founded syndicate crew, laundered via retail front, entered WITSEC as %s with isolated civil docket.", eng.QueryHUD("en", "main").FullName))
+	return sc.finish(eng)
 }
 
 func runCivicPoliticsAndDisasters() ScenarioReport {
-	rep := ScenarioReport{Name: "10. Civic Politics & Schema v3 Natural Disasters (8y)", Passed: true}
+	sc := newScenarioCtx("10. Civic Politics & Schema v3 Natural Disasters (8y)")
 	var eng *sim.Engine
-	for seed := uint64(1010); seed <= 1050; seed++ {
-		eTry, err := sim.NewPlayableModernEngine(seed, kernel.CadenceMonthly, sim.LaunchOptions{
+	for seed := uint64(1010); seed <= 1050 && !sc.failed; seed++ {
+		eTry := sc.newPlayable(seed, kernel.CadenceMonthly, sim.LaunchOptions{
 			Mode: modern.LaunchModeCustomBirth, StartingAge: 35, CountryISO3: "JPN", CityDefID: "modern:city:tokyo",
 			StartingCashUSD: 60_000_000, StartingEducation: 90,
 		})
-		if err != nil {
-			return failReport(&rep, err.Error())
+		if sc.failed {
+			return sc.rep
 		}
 		ws := eTry.State
 		actor := ws.Entities.Get(ws.ActiveActorID)
@@ -239,19 +191,17 @@ func runCivicPoliticsAndDisasters() ScenarioReport {
 			if tk == 3 {
 				_ = mustApplyCmd(eTry, sim.CmdCampaignAction, sim.CampaignActionPayload{Kind: modern.CivicActMediaBlitz})
 			}
-			_ = stepAndResolve(eTry, &rep)
+			_ = stepAndResolve(eTry, &sc.rep)
 		}
 		if eTry.QueryCivicOffice("en").InOffice {
 			eng = eTry
 			break
 		}
 	}
-	if eng == nil {
-		return failReport(&rep, "failed to win R4 civic election across deterministic seed window")
+	if !sc.require(eng != nil, "failed to win R4 civic election across deterministic seed window") {
+		return sc.rep
 	}
-	if err := mustApplyCmd(eng, sim.CmdEnactCivicPolicy, sim.EnactCivicPolicyPayload{PolicyID: modern.CivicPolicyAntiCorruption}); err != nil {
-		return failReport(&rep, "enact civic policy: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdEnactCivicPolicy, sim.EnactCivicPolicyPayload{PolicyID: modern.CivicPolicyAntiCorruption}, "enact civic policy")
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	actor.Tags["property_insured"] = true
@@ -267,46 +217,37 @@ func runCivicPoliticsAndDisasters() ScenarioReport {
 	ws.Graph.Add(kernel.Relation{From: actor.ID, To: home.ID, Kind: kernel.RelOwns})
 
 	sawDisaster := false
-	for tick := 0; tick < 89; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
+	for tick := 0; tick < 89 && !sc.failed; tick++ {
+		sc.check(stepAndResolve(eng, &sc.rep), "")
 		if eng.QueryHUD("en", "main").ActiveDisasterKind != "" {
 			sawDisaster = true
 		}
 	}
-	if !sawDisaster {
-		return failReport(&rep, "expected insured Tokyo seismic disaster during 8y tenure")
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Won R4 office in Tokyo, enacted %s, weathered seismic disaster (%d interrupts resolved).", modern.CivicPolicyAntiCorruption, rep.InterruptsSolved))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.require(sawDisaster, "expected insured Tokyo seismic disaster during 8y tenure")
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Won R4 office in Tokyo, enacted %s, weathered seismic disaster (%d interrupts resolved).", modern.CivicPolicyAntiCorruption, sc.rep.InterruptsSolved))
+	return sc.finish(eng)
 }
 
 func runHighFXVNMAndMAIPO() ScenarioReport {
-	rep := ScenarioReport{Name: "11. BaseFX > 10,000 Start (Ho Chi Minh City) & M&A/IPO Scaling (9y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(1111, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("11. BaseFX > 10,000 Start (Ho Chi Minh City) & M&A/IPO Scaling (9y)")
+	eng := sc.newPlayable(1111, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 27, CountryISO3: "VNM", CityDefID: "world:city:vnm_ho_chi_minh_city",
 		StartingCashUSD: 6_000_000_000, StartingEducation: 88,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
-	rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	cc, _, _ := kernel.GetComponent[modern.CountryComponent](ws.Entities.Get(pc.ResidenceCountryID), eng.Components, modern.CompCountry)
 	fx := ws.Ledger.FXRates[cc.Currency]
-	if fx <= 10_000 {
-		return failReport(&rep, fmt.Sprintf("expected VNM BaseFX > 10,000, got %.1f", fx))
-	}
+	sc.require(fx > 10_000, fmt.Sprintf("expected VNM BaseFX > 10,000, got %.1f", fx))
 	fxInt := kernel.Amount(fx)
-	if err := mustApplyCmd(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+	sc.apply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
 		CityID: pc.ResidenceCityID, SectorID: "tech", SeedCapital: 10_000_000 * fxInt, Archetype: modern.BizArchetypeSaaSDigital, HireManager: true,
-	}); err != nil {
-		return failReport(&rep, "start high-FX business: "+err.Error())
-	}
+	}, "start high-FX business")
 	var buyerID kernel.EntityID
 	for _, e := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		if ent := ws.Entities.Get(e.To); ent != nil && ent.Kind == kernel.KindBusiness {
@@ -325,11 +266,7 @@ func runHighFXVNMAndMAIPO() ScenarioReport {
 		CityID: pc.ResidenceCityID, SectorID: "tech", Currency: cc.Currency, Headcount: 15, Productivity: 1.2,
 		TrailingEBITDA: []kernel.Amount{2_000_000 * fxInt, 2_200_000 * fxInt, 2_400_000 * fxInt},
 	})
-	for tick := 0; tick < 3; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.stepN(eng, 3)
 	curFX := ws.Ledger.FXRates[cc.Currency]
 	fcB, _, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(buyerID), eng.Components, modern.CompFirm)
 	fcB.Headcount = 150
@@ -344,49 +281,33 @@ func runHighFXVNMAndMAIPO() ScenarioReport {
 	}
 	_ = kernel.SetComponent(ws.Entities.Get(buyerID), eng.Components, modern.CompFirm, fcB)
 
-	if err := mustApplyCmd(eng, sim.CmdAcquireFirm, sim.AcquireFirmPayload{BuyerBusinessID: buyerID, TargetFirmID: rival.ID, LeveragePct: 40}); err != nil {
-		return failReport(&rep, "acquire rival firm: "+err.Error())
-	}
-	if err := mustApplyCmd(eng, sim.CmdTakeCompanyPublic, sim.TakeCompanyPublicPayload{BusinessID: buyerID, SecondarySellPct: 10}); err != nil {
-		return failReport(&rep, "take company public: "+err.Error())
-	}
-	for tick := 0; tick < 105; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.apply(eng, sim.CmdAcquireFirm, sim.AcquireFirmPayload{BuyerBusinessID: buyerID, TargetFirmID: rival.ID, LeveragePct: 40}, "acquire rival firm")
+	sc.apply(eng, sim.CmdTakeCompanyPublic, sim.TakeCompanyPublicPayload{BusinessID: buyerID, SecondarySellPct: 10}, "take company public")
+	sc.stepN(eng, 105)
 	fcIPO, _, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(buyerID), eng.Components, modern.CompFirm)
-	if fcIPO.PublicMarketID == 0 {
-		return failReport(&rep, "expected PublicMarketID != 0 after HCMC IPO")
-	}
-	if ws.CurrencyEpoch[cc.Currency] < 1 {
-		return failReport(&rep, fmt.Sprintf("expected VND CurrencyEpoch >= 1 after high-FX start, got %d", ws.CurrencyEpoch[cc.Currency]))
-	}
-	if nwEnd := eng.NetWorthUSD(ws.ActiveActorID); nwEnd >= 500_000_000_000 {
-		return failReport(&rep, fmt.Sprintf("expected post-IPO HCMC NetWorthUSD < $5B, got %d", nwEnd))
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("HCMC BaseFX=%.0f VND/USD (epoch=%d): closed LBO M&A and IPO (%s) across 108m with 0 SFC drift.", fx, ws.CurrencyEpoch[cc.Currency], fcIPO.Ticker))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.require(fcIPO.PublicMarketID != 0, "expected PublicMarketID != 0 after HCMC IPO")
+	sc.require(ws.CurrencyEpoch[cc.Currency] >= 1, fmt.Sprintf("expected VND CurrencyEpoch >= 1 after high-FX start, got %d", ws.CurrencyEpoch[cc.Currency]))
+	nwEnd := eng.NetWorthUSD(ws.ActiveActorID)
+	sc.require(nwEnd < 500_000_000_000, fmt.Sprintf("expected post-IPO HCMC NetWorthUSD < $5B, got %d", nwEnd))
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("HCMC BaseFX=%.0f VND/USD (epoch=%d): closed LBO M&A and IPO (%s) across 108m with 0 SFC drift.", fx, ws.CurrencyEpoch[cc.Currency], fcIPO.Ticker))
+	return sc.finish(eng)
 }
 
 func runThreeGenDynastyAndBook() ScenarioReport {
-	rep := ScenarioReport{Name: "12. 3-Generation Dynasty, Heirlooms, Philanthropy & Life Book (10y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(1212, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("12. 3-Generation Dynasty, Heirlooms, Philanthropy & Life Book (10y)")
+	eng := sc.newPlayable(1212, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode: modern.LaunchModeCustomBirth, StartingAge: 52, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
 		StartingCashUSD: 500_000_000, StartingEducation: 88,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
-	rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(ws.ActiveActorID)
 	gen1 := ws.Entities.Get(ws.ActiveActorID)
 	gen1PC, _, _ := kernel.GetComponent[modern.PersonComponent](gen1, eng.Components, modern.CompPerson)
 
-	if err := mustApplyCmd(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "luxury_watch"}); err != nil {
-		return failReport(&rep, "buy luxury_watch: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "luxury_watch"}, "buy luxury_watch")
 	var watchID kernel.EntityID
 	for _, e := range ws.Graph.Outgoing(gen1.ID, kernel.RelOwns) {
 		if it := ws.Entities.Get(e.To); it != nil && it.Kind == kernel.KindItem {
@@ -396,17 +317,11 @@ func runThreeGenDynastyAndBook() ScenarioReport {
 			}
 		}
 	}
-	if err := mustApplyCmd(eng, sim.CmdDesignateHeirloom, sim.DesignateHeirloomPayload{ItemEntityID: watchID}); err != nil {
-		return failReport(&rep, "designate heirloom: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdDesignateHeirloom, sim.DesignateHeirloomPayload{ItemEntityID: watchID}, "designate heirloom")
 	for _, cause := range []string{"education", "health", "climate"} {
-		if err := mustApplyCmd(eng, sim.CmdDonateCharity, sim.DonateCharityPayload{Amount: 1_000_000, Cause: cause}); err != nil {
-			return failReport(&rep, "donate charity: "+err.Error())
-		}
+		sc.apply(eng, sim.CmdDonateCharity, sim.DonateCharityPayload{Amount: 1_000_000, Cause: cause}, "donate charity")
 	}
-	if err := mustApplyCmd(eng, sim.CmdCreateFoundation, sim.CreateFoundationPayload{Amount: 15_000_000, Focus: "science"}); err != nil {
-		return failReport(&rep, "create foundation: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdCreateFoundation, sim.CreateFoundationPayload{Amount: 15_000_000, Focus: "science"}, "create foundation")
 
 	gen2 := ws.Entities.Add(kernel.Entity{
 		Kind: kernel.KindPerson, Alive: true, DefID: "modern:person:gen2", CreatedAt: ws.Clock.Tick,
@@ -433,43 +348,24 @@ func runThreeGenDynastyAndBook() ScenarioReport {
 	_ = kernel.SetComponent(gen3, eng.Components, modern.CompHealth, modern.HealthComponent{})
 	modern.WireExtendedKinEdges(ws, gen2.ID, 0, gen3.ID)
 
-	if err := mustApplyCmd(eng, sim.CmdCreateChildTrust, sim.CreateChildTrustPayload{ChildID: gen2.ID, Amount: 5_000_000, UnlockAge: 25}); err != nil {
-		return failReport(&rep, "create child trust: "+err.Error())
-	}
-	for tick := 0; tick < 60; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.apply(eng, sim.CmdCreateChildTrust, sim.CreateChildTrustPayload{ChildID: gen2.ID, Amount: 5_000_000, UnlockAge: 25}, "create child trust")
+	sc.stepN(eng, 60)
 	ws.Entities.Get(gen1.ID).Alive = false
-	if err := mustApplyCmd(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen2.ID}); err != nil {
-		return failReport(&rep, "pass to gen2: "+err.Error())
-	}
-	for tick := 0; tick < 60; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen2.ID}, "pass to gen2")
+	sc.stepN(eng, 60)
 	ws.Entities.Get(gen2.ID).Alive = false
-	if err := mustApplyCmd(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen3.ID}); err != nil {
-		return failReport(&rep, "pass to gen3: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: gen3.ID}, "pass to gen3")
 	gen3PC, _, _ := kernel.GetComponent[modern.PersonComponent](gen3, eng.Components, modern.CompPerson)
 	wIC, _, _ := kernel.GetComponent[modern.ItemComponent](ws.Entities.Get(watchID), eng.Components, modern.CompItem)
-	if gen3PC.DynastyGeneration != 3 || len(gen3PC.DynastyLineage) != 2 || wIC.HeirloomGenCount != 3 {
-		return failReport(&rep, fmt.Sprintf("expected Gen 3 dynasty & heirloom gen=3, got gen=%d ancestors=%d heirloom=%d", gen3PC.DynastyGeneration, len(gen3PC.DynastyLineage), wIC.HeirloomGenCount))
-	}
+	sc.require(gen3PC.DynastyGeneration == 3 && len(gen3PC.DynastyLineage) == 2 && wIC.HeirloomGenCount == 3,
+		fmt.Sprintf("expected Gen 3 dynasty & heirloom gen=3, got gen=%d ancestors=%d heirloom=%d", gen3PC.DynastyGeneration, len(gen3PC.DynastyLineage), wIC.HeirloomGenCount))
 	ft := eng.QueryFamilyTree("en")
-	if len(ft.Ancestors) == 0 {
-		return failReport(&rep, "expected populated ancestors in QueryFamilyTree for Gen 3")
-	}
+	sc.require(len(ft.Ancestors) > 0, "expected populated ancestors in QueryFamilyTree for Gen 3")
 	for _, lang := range []string{"en", "ru"} {
 		book, bErr := eng.BuildLifeBook(lang, chronicle.VoiceThirdPerson)
-		if bErr != nil || len(book.Chapters) == 0 || strings.Contains(string(chronicle.ExportMarkdown(book)), "{{") {
-			return failReport(&rep, fmt.Sprintf("broken Life Book (%s): err=%v chapters=%d", lang, bErr, len(book.Chapters)))
-		}
+		sc.require(bErr == nil && len(book.Chapters) > 0 && !strings.Contains(string(chronicle.ExportMarkdown(book)), "{{"),
+			fmt.Sprintf("broken Life Book (%s): err=%v chapters=%d", lang, bErr, len(book.Chapters)))
 	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Reached Gen %d (%d ancestors, watch heirloom gen=%d), validated EN/RU Life Books.", gen3PC.DynastyGeneration, len(gen3PC.DynastyLineage), wIC.HeirloomGenCount))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Reached Gen %d (%d ancestors, watch heirloom gen=%d), validated EN/RU Life Books.", gen3PC.DynastyGeneration, len(gen3PC.DynastyLineage), wIC.HeirloomGenCount))
+	return sc.finish(eng)
 }

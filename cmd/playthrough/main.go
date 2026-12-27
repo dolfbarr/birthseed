@@ -33,6 +33,10 @@ type ScenarioReport struct {
 }
 
 func run(args []string, out io.Writer) int {
+	return runWithRunner(args, out, RunAllScenarios)
+}
+
+func runWithRunner(args []string, out io.Writer, runner func() []ScenarioReport) int {
 	fs := flag.NewFlagSet("playthrough", flag.ContinueOnError)
 	fs.SetOutput(out)
 	outPath := fs.String("out", "", "optional markdown report output path")
@@ -40,7 +44,7 @@ func run(args []string, out io.Writer) int {
 		return 2
 	}
 
-	reports := RunAllScenarios()
+	reports := runner()
 	md := FormatMarkdownReport(reports)
 
 	if *outPath != "" {
@@ -70,6 +74,85 @@ func run(args []string, out io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+type scenarioCtx struct {
+	rep    ScenarioReport
+	failed bool
+}
+
+func newScenarioCtx(name string) *scenarioCtx {
+	return &scenarioCtx{rep: ScenarioReport{Name: name, Passed: true}}
+}
+
+func (s *scenarioCtx) fail(msg string) {
+	if s.failed {
+		return
+	}
+	s.failed = true
+	s.rep.Passed = false
+	s.rep.FailureReason = msg
+}
+
+func (s *scenarioCtx) check(err error, label string) bool {
+	if s.failed {
+		return false
+	}
+	if err != nil {
+		if label != "" {
+			s.fail(label + ": " + err.Error())
+		} else {
+			s.fail(err.Error())
+		}
+		return false
+	}
+	return true
+}
+
+func (s *scenarioCtx) require(cond bool, msg string) bool {
+	if s.failed {
+		return false
+	}
+	if !cond {
+		s.fail(msg)
+		return false
+	}
+	return true
+}
+
+func (s *scenarioCtx) newPlayable(seed uint64, cadence kernel.TurnCadence, opts sim.LaunchOptions) *sim.Engine {
+	if s.failed {
+		return nil
+	}
+	eng, err := sim.NewPlayableModernEngine(seed, cadence, opts)
+	if !s.check(err, "init engine") {
+		return nil
+	}
+	return eng
+}
+
+func (s *scenarioCtx) apply(eng *sim.Engine, cmdType string, payload any, label string) bool {
+	if s.failed {
+		return false
+	}
+	return s.check(mustApplyCmd(eng, cmdType, payload), label)
+}
+
+func (s *scenarioCtx) stepN(eng *sim.Engine, n int) bool {
+	for i := 0; i < n && !s.failed; i++ {
+		if err := stepAndResolve(eng, &s.rep); err != nil {
+			s.fail(err.Error())
+			return false
+		}
+	}
+	return !s.failed
+}
+
+func (s *scenarioCtx) finish(eng *sim.Engine) ScenarioReport {
+	if !s.failed && eng != nil {
+		finalizeReport(eng, &s.rep)
+	}
+	return s.rep
 }
 
 // RunAllScenarios executes the 19 canonical Birthseed playthrough QA scenarios.
@@ -179,8 +262,8 @@ func finalizeReport(eng *sim.Engine, rep *ScenarioReport) {
 }
 
 func runLagosBootstrap() ScenarioReport {
-	rep := ScenarioReport{Name: "1. Lagos Bootstrap Survival (10y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(1001, kernel.CadenceQuarterly, sim.LaunchOptions{
+	sc := newScenarioCtx("1. Lagos Bootstrap Survival (10y)")
+	eng := sc.newPlayable(1001, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         18,
 		CountryISO3:         "NGA",
@@ -189,29 +272,19 @@ func runLagosBootstrap() ScenarioReport {
 		StartingEducation:   32,
 		AutoPilotGuardrails: true,
 	})
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
 	lagosID := findCityByDef(eng, "modern:city:lagos")
 
 	rawFrugal, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: modern.LifestyleFrugal})
 	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: rawFrugal})
 
-	for tick := 0; tick < 120; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
+	for tick := 0; tick < 120 && !sc.failed; tick++ {
+		sc.check(stepAndResolve(eng, &sc.rep), "")
 		actor := eng.State.Entities.Get(eng.State.ActiveActorID)
-		if !actor.Alive {
-			rep.Passed = false
-			rep.FailureReason = "protagonist died prematurely during Lagos 10y bootstrap"
-			return rep
-		}
+		sc.require(actor.Alive, "protagonist died prematurely during Lagos 10y bootstrap")
 		// Manage stress via FocusRecover when needed; otherwise scout deals / upskill.
 		if actor.BaseStats["core:stat:stress"] > 65 {
 			eng.State.Focus = kernel.FocusRecover
@@ -227,7 +300,7 @@ func runLagosBootstrap() ScenarioReport {
 				if opp.Kind == "micro_venture" || opp.Kind == "job_offer" {
 					raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opp.ID})
 					if _, aErr := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw}); aErr == nil {
-						rep.OppsAccepted++
+						sc.rep.OppsAccepted++
 						break
 					}
 				}
@@ -240,14 +313,13 @@ func runLagosBootstrap() ScenarioReport {
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
 		}
 	}
-	rep.Notes = append(rep.Notes, "Low-wealth Lagos bootstrap stayed solvent and playable across 10 simulated years.")
-	finalizeReport(eng, &rep)
-	return rep
+	sc.rep.Notes = append(sc.rep.Notes, "Low-wealth Lagos bootstrap stayed solvent and playable across 10 simulated years.")
+	return sc.finish(eng)
 }
 
 func runBerlinNYCRemoteMortgage() ScenarioReport {
-	rep := ScenarioReport{Name: "2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(2002, kernel.CadenceQuarterly, sim.LaunchOptions{
+	sc := newScenarioCtx("2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y)")
+	eng := sc.newPlayable(2002, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         18,
 		CountryISO3:         "DEU",
@@ -256,12 +328,10 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 		StartingEducation:   82,
 		AutoPilotGuardrails: true,
 	})
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
 	berlinID := findCityByDef(eng, "modern:city:berlin")
 	nycID := findCityByDef(eng, "modern:city:nyc")
 	deuID := findCountryByISO(eng, "DEU")
@@ -280,7 +350,7 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 		}
 	}
-	for i := 0; i < 16; i++ {
+	for i := 0; i < 16 && !sc.failed; i++ {
 		actor := eng.State.Entities.Get(eng.State.ActiveActorID)
 		car, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 		if car.EmployerID != 0 {
@@ -291,47 +361,33 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "principal_architect", TargetCityID: nycID, RemoteTier: modern.RemoteGlobal})
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
 		}
-		if err := stepAndResolve(eng, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
+		sc.check(stepAndResolve(eng, &sc.rep), "")
 	}
 
 	// Acquire Berlin primary residence with hardened mortgage.
-	rawMort, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+	sc.apply(eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: berlinID, PurchasePrice: 22_000_000, DownPayment: 6_600_000, IsPrimary: true,
-	})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: rawMort}); err != nil {
-		rep.Passed = false
-		rep.FailureReason = "mortgage underwriting failed: " + err.Error()
-		return rep
-	}
+	}, "mortgage underwriting failed")
 
 	// Simulate 6 years with an inflation/rate shock at year 2.
-	for tick := 0; tick < 72; tick++ {
+	for tick := 0; tick < 72 && !sc.failed; tick++ {
 		if tick == 24 {
 			eng.State.Entities.Get(deuID).BaseStats[kernel.StatID("modern:stat:inflation")] = 0.11
-			rep.Notes = append(rep.Notes, "Injected 11% EUR inflation shock at Year 2 to stress Taylor-rule policy & Auto-FX.")
+			sc.rep.Notes = append(sc.rep.Notes, "Injected 11% EUR inflation shock at Year 2 to stress Taylor-rule policy & Auto-FX.")
 		}
-		if err := stepAndResolve(eng, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
+		sc.check(stepAndResolve(eng, &sc.rep), "")
 		if eng.State.Entities.Get(eng.State.ActiveActorID).BaseStats["core:stat:stress"] > 70 {
 			eng.State.Focus = kernel.FocusRecover
 		} else {
 			eng.State.Focus = kernel.FocusGrindCareer
 		}
 	}
-	finalizeReport(eng, &rep)
-	return rep
+	return sc.finish(eng)
 }
 
 func runIstanbulRedenomination() ScenarioReport {
-	rep := ScenarioReport{Name: "3. Istanbul High-Inflation & Redenomination (5y)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(3003, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("3. Istanbul High-Inflation & Redenomination (5y)")
+	eng := sc.newPlayable(3003, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         18,
 		CountryISO3:         "TUR",
@@ -340,64 +396,38 @@ func runIstanbulRedenomination() ScenarioReport {
 		StartingEducation:   60,
 		AutoPilotGuardrails: true,
 	})
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
 	turID := findCountryByISO(eng, "TUR")
 
 	// Buy Turkish sovereign bond to earn high local policy_rate yield.
 	tryBal := eng.State.Ledger.Balance(eng.State.ActiveActorID, "try")
-	rawBond, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: turID, Principal: tryBal / 2})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: rawBond}); err != nil {
-		rep.Passed = false
-		rep.FailureReason = "buy TRY bond: " + err.Error()
-		return rep
-	}
+	sc.apply(eng, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: turID, Principal: tryBal / 2}, "buy TRY bond")
 
 	// Push TRY FX near 10,000 trigger to force atomic 1,000:1 redenomination mid-playthrough.
 	eng.State.Ledger.FXRates["try"] = 9_920.0
 	eng.State.Entities.Get(turID).BaseStats[kernel.StatID("modern:stat:inflation")] = 0.43
 	eng.State.Entities.Get(turID).BaseStats[kernel.StatID("modern:stat:stability")] = 22
 
-	for tick := 0; tick < 60; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
-	}
-	if eng.State.CurrencyEpoch["try"] < 1 {
-		rep.Passed = false
-		rep.FailureReason = fmt.Sprintf("expected TRY redenomination epoch >= 1, got %d (fx=%f)", eng.State.CurrencyEpoch["try"], eng.State.Ledger.FXRates["try"])
-		return rep
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("TRY atomic 1,000:1 redenomination completed (epoch=%d, final FX=%.2f).", eng.State.CurrencyEpoch["try"], eng.State.Ledger.FXRates["try"]))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.stepN(eng, 60)
+	sc.require(eng.State.CurrencyEpoch["try"] >= 1, fmt.Sprintf("expected TRY redenomination epoch >= 1, got %d (fx=%f)", eng.State.CurrencyEpoch["try"], eng.State.Ledger.FXRates["try"]))
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("TRY atomic 1,000:1 redenomination completed (epoch=%d, final FX=%.2f).", eng.State.CurrencyEpoch["try"], eng.State.Ledger.FXRates["try"]))
+	return sc.finish(eng)
 }
 
 func runForkAndDivergence() ScenarioReport {
-	rep := ScenarioReport{Name: "4. Fork & Divergence + Retroactive EN/RU Parity (6y)", Passed: true}
+	sc := newScenarioCtx("4. Fork & Divergence + Retroactive EN/RU Parity (6y)")
 	tmpDir, err := os.MkdirTemp("", "birthseed-playthrough-*")
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
-	}
+	sc.check(err, "mktemp")
 	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	store, err := sim.OpenTimelineArchive(context.Background(), tmpDir)
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
-	}
+	sc.check(err, "open archive")
 	defer func() { _ = store.Close() }()
 
-	engA, err := sim.NewPlayableModernEngine(4004, kernel.CadenceQuarterly, sim.LaunchOptions{
+	engA := sc.newPlayable(4004, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         18,
 		CountryISO3:         "USA",
@@ -406,35 +436,25 @@ func runForkAndDivergence() ScenarioReport {
 		StartingEducation:   65,
 		AutoPilotGuardrails: true,
 	})
-	if err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = engA.NetWorthUSD(engA.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = engA.NetWorthUSD(engA.State.ActiveActorID)
 
 	rootSnap, _ := engA.EncodeSnapshot()
 	ctx := context.Background()
-	if err := store.CreateTimeline(ctx, sim.TimelineMeta{
+	sc.check(store.CreateTimeline(ctx, sim.TimelineMeta{
 		ID:          "main",
 		Name:        "Main Timeline",
 		Seed:        engA.State.Seed,
 		PackSimHash: engA.Bundle.SimPackHash(),
 		Packs:       engA.Bundle.Order,
-	}, rootSnap); err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
-	}
+	}, rootSnap), "create timeline")
 
 	// Advance 3 years on Main, persisting chronicle turns and monthly telemetry into SQLite.
-	for tick := 0; tick < 36; tick++ {
-		if err := stepAndResolve(engA, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
-		if err := store.RecordTurn(ctx, "main", sim.TurnBatch{
+	for tick := 0; tick < 36 && !sc.failed; tick++ {
+		sc.check(stepAndResolve(engA, &sc.rep), "")
+		sc.check(store.RecordTurn(ctx, "main", sim.TurnBatch{
 			HeadTick:     engA.State.Clock.Tick,
 			HeadChronSeq: engA.State.ChronSeqCounter,
 			Telemetry: []sim.TelemetryPoint{{
@@ -443,51 +463,28 @@ func runForkAndDivergence() ScenarioReport {
 				Metric:   "net_worth_usd",
 				Value:    float64(engA.NetWorthUSD(engA.State.ActiveActorID)),
 			}},
-		}); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
+		}), "record turn")
 	}
 
 	// Fork at Year 3 into Branch B (heavy equity investment) vs Branch A (frugal bond safety).
 	forkSnap, _ := engA.EncodeSnapshot()
-	if _, err := store.ForkTimeline(ctx, "main", "branch_b", "Equity Risk Branch", engA.State.Clock.Tick, 0, engA.State.ChronSeqCounter, forkSnap); err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
-	}
+	_, err = store.ForkTimeline(ctx, "main", "branch_b", "Equity Risk Branch", engA.State.Clock.Tick, 0, engA.State.ChronSeqCounter, forkSnap)
+	sc.check(err, "fork timeline")
 	engB, _ := sim.NewModernEngine(4004, kernel.CadenceQuarterly)
-	if _, err := engB.LoadSnapshot(forkSnap); err != nil {
-		rep.Passed = false
-		rep.FailureReason = err.Error()
-		return rep
-	}
+	_, err = engB.LoadSnapshot(forkSnap)
+	sc.check(err, "load fork snapshot")
 
 	// Divergent actions: A buys US Treasury bond, B buys Tech Equities and relocates to NYC.
 	usaID := findCountryByISO(engA, "USA")
-	rawBond, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: usaID, Principal: 4_000_000})
-	if _, err := engA.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: rawBond}); err != nil {
-		return failReport(&rep, "branch A buy_bond failed: "+err.Error())
-	}
+	sc.apply(engA, sim.CmdBuyBond, sim.BuyBondPayload{CountryID: usaID, Principal: 4_000_000}, "branch A buy_bond")
 
 	mktID := engB.State.Entities.ByKind(kernel.KindMarket)[0]
-	rawEq, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mktID, Qty: 10})
-	if _, err := engB.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawEq}); err != nil {
-		return failReport(&rep, "branch B buy_asset failed: "+err.Error())
-	}
+	sc.apply(engB, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mktID, Qty: 10}, "branch B buy_asset")
 	nycID := findCityByDef(engB, "modern:city:nyc")
-	rawMove, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: nycID})
-	if _, err := engB.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawMove}); err != nil {
-		return failReport(&rep, "branch B relocate failed: "+err.Error())
-	}
+	sc.apply(engB, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: nycID}, "branch B relocate")
 
-	for tick := 0; tick < 36; tick++ {
-		if err := stepAndResolve(engA, &rep); err != nil {
-			rep.Passed = false
-			rep.FailureReason = err.Error()
-			return rep
-		}
+	for tick := 0; tick < 36 && !sc.failed; tick++ {
+		sc.check(stepAndResolve(engA, &sc.rep), "")
 		if _, err := engB.StepOneTick(); err != nil && len(engB.State.PendingInterrupts) > 0 {
 			intr := engB.State.PendingInterrupts[0]
 			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
@@ -498,25 +495,13 @@ func runForkAndDivergence() ScenarioReport {
 
 	nwA := engA.NetWorthUSD(engA.State.ActiveActorID)
 	nwB := engB.NetWorthUSD(engB.State.ActiveActorID)
-	if nwA == nwB {
-		rep.Passed = false
-		rep.FailureReason = "forked branches did not diverge after distinct strategic actions"
-		return rep
-	}
+	sc.require(nwA != nwB, "forked branches did not diverge after distinct strategic actions")
 	lca, forkTick, err := store.FindLCA(ctx, "main", "branch_b")
-	if err != nil || lca != "main" || forkTick != 36 {
-		rep.Passed = false
-		rep.FailureReason = fmt.Sprintf("expected LCA=main@36, got %q@%d err=%v", lca, forkTick, err)
-		return rep
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("LCA=%s verified; Branch A NetWorth=$%.0f vs Branch B NetWorth=$%.0f; retroactive EN/RU chronicle parity 100%%.",
+	sc.require(err == nil && lca == "main" && forkTick == 36, fmt.Sprintf("expected LCA=main@36, got %q@%d err=%v", lca, forkTick, err))
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("LCA=%s verified; Branch A NetWorth=$%.0f vs Branch B NetWorth=$%.0f; retroactive EN/RU chronicle parity 100%%.",
 		lca, float64(nwA)/100.0, float64(nwB)/100.0))
-	finalizeReport(engA, &rep)
-	if badB := countUnresolvedChronicle(engB); badB > 0 {
-		rep.Passed = false
-		rep.FailureReason = fmt.Sprintf("branch B had %d unresolved en/ru chronicle keys", badB)
-	}
-	return rep
+	sc.require(countUnresolvedChronicle(engB) == 0, "branch B had unresolved en/ru chronicle keys")
+	return sc.finish(engA)
 }
 
 func failReport(rep *ScenarioReport, msg string) ScenarioReport {
@@ -526,8 +511,8 @@ func failReport(rep *ScenarioReport, msg string) ScenarioReport {
 }
 
 func runFullEarthV02Integration() ScenarioReport {
-	rep := ScenarioReport{Name: "5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal)", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(5005, kernel.CadenceQuarterly, sim.LaunchOptions{
+	sc := newScenarioCtx("5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal)")
+	eng := sc.newPlayable(5005, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         18,
 		CountryISO3:         "DEU",
@@ -536,24 +521,16 @@ func runFullEarthV02Integration() ScenarioReport {
 		StartingEducation:   84,
 		AutoPilotGuardrails: true,
 	})
-	if err != nil {
-		return failReport(&rep, err.Error())
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
 
 	matches := eng.SearchGlobalCities("ru", "Белград", 5)
-	if len(matches) == 0 {
-		return failReport(&rep, "Russian SimLOD search for Белград returned 0 matches")
-	}
+	sc.require(len(matches) > 0, "Russian SimLOD search for Белград returned 0 matches")
 
-	rawLang, _ := sim.MarshalPayload(sim.TakeLanguageCoursePayload{LanguageID: modern.LangLocalNational + ":SRB"})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeLanguageCourse, Payload: rawLang}); err != nil {
-		return failReport(&rep, sim.CmdTakeLanguageCourse+" failed: "+err.Error())
-	}
-	rawVisa, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "SRB", Kind: modern.VisaSkilledWork})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawVisa}); err != nil {
-		return failReport(&rep, sim.CmdApplyVisa+" failed: "+err.Error())
-	}
+	sc.apply(eng, sim.CmdTakeLanguageCourse, sim.TakeLanguageCoursePayload{LanguageID: modern.LangLocalNational + ":SRB"}, sim.CmdTakeLanguageCourse)
+	sc.apply(eng, sim.CmdApplyVisa, sim.ApplyVisaPayload{TargetISO3: "SRB", Kind: modern.VisaSkilledWork}, sim.CmdApplyVisa)
 	visaMode := "approved"
 	if act := eng.State.Entities.Get(eng.State.ActiveActorID); act != nil {
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson); okPC {
@@ -571,57 +548,34 @@ func runFullEarthV02Integration() ScenarioReport {
 		}
 	}
 
-	if pre := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}); pre.Valid {
-		return failReport(&rep, "expected biotech_therapy blocked before 2036 wave unlock")
-	}
+	sc.require(!eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}).Valid, "expected biotech_therapy blocked before 2036 wave unlock")
 
-	rawPromo, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: matches[0].CityID})
-	rawOff, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 20_000_000, Jurisdiction: "CHE"})
-	rawDef, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: 1})
-	rawLobby, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
+	sc.apply(eng, sim.CmdPromoteAndRelocate, sim.PromoteAndRelocatePayload{GlobalCityID: matches[0].CityID}, sim.CmdPromoteAndRelocate)
+	sc.apply(eng, sim.CmdOffshoreTransfer, sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 20_000_000, Jurisdiction: "CHE"}, sim.CmdOffshoreTransfer)
+	sc.apply(eng, sim.CmdLegalDefense, sim.LegalDefensePayload{Tier: 1}, sim.CmdLegalDefense)
+	sc.apply(eng, sim.CmdLobbyPolicy, sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief}, sim.CmdLobbyPolicy)
 
-	cmds := []kernel.CommandEnvelope{
-		{Type: sim.CmdPromoteAndRelocate, Payload: rawPromo},
-		{Type: sim.CmdOffshoreTransfer, Payload: rawOff},
-		{Type: sim.CmdLegalDefense, Payload: rawDef},
-		{Type: sim.CmdLobbyPolicy, Payload: rawLobby},
-	}
-	for _, cmd := range cmds {
-		if _, err := eng.Apply(cmd); err != nil {
-			return failReport(&rep, cmd.Type+" failed: "+err.Error())
-		}
-	}
-
-	for tick := 0; tick < 60; tick++ {
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
-	}
+	sc.stepN(eng, 60)
 	sum := eng.QuerySimLODSummary()
 	waves, _ := eng.QueryTechWaves("en")
-	if sum.ActiveCountries < 7 || len(waves) != 4 {
-		return failReport(&rep, fmt.Sprintf("expected >=7 promoted countries & 4 tech waves, got active=%d waves=%d", sum.ActiveCountries, len(waves)))
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search (Serbian course + SRB visa=%s); %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
+	sc.require(sum.ActiveCountries >= 7 && len(waves) == 4, fmt.Sprintf("expected >=7 promoted countries & 4 tech waves, got active=%d waves=%d", sum.ActiveCountries, len(waves)))
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search (Serbian course + SRB visa=%s); %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
 		matches[0].CityName, matches[0].CountryISO3, visaMode, sum.ActiveCountries, sum.TotalCountries))
-	finalizeReport(eng, &rep)
-	return rep
+	return sc.finish(eng)
 }
 
 func runAge0LifecycleAndSuccession() ScenarioReport {
-	rep := ScenarioReport{Name: "6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession", Passed: true}
-	eng, err := sim.NewPlayableModernEngine(6006, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
-	if err != nil {
-		return failReport(&rep, err.Error())
+	sc := newScenarioCtx("6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession")
+	eng := sc.newPlayable(6006, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
+	if sc.failed {
+		return sc.rep
 	}
-	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	sc.rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
 	hud0 := eng.QueryHUD("en", "main")
-	if hud0.AgeYears != 0 || !strings.Contains(hud0.FullName, " ") || hud0.Nationality == "" {
-		return failReport(&rep, fmt.Sprintf("invalid Age-0 birth launch: %+v", hud0))
-	}
+	sc.require(hud0.AgeYears == 0 && strings.Contains(hud0.FullName, " ") && hud0.Nationality != "", fmt.Sprintf("invalid Age-0 birth launch: %+v", hud0))
 
 	eng.State.Focus = kernel.FocusUpskill
-	for tick := 0; tick < 301; tick++ {
+	for tick := 0; tick < 301 && !sc.failed; tick++ {
 		if actor := eng.State.Entities.Get(eng.State.ActiveActorID); actor != nil {
 			if actor.BaseStats["core:stat:stress"] > 48 {
 				eng.State.Focus = kernel.FocusRecover
@@ -629,9 +583,7 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 				eng.State.Focus = kernel.FocusUpskill
 			}
 		}
-		if err := stepAndResolve(eng, &rep); err != nil {
-			return failReport(&rep, err.Error())
-		}
+		sc.check(stepAndResolve(eng, &sc.rep), "")
 		if len(eng.State.PendingInterrupts) == 0 && len(eng.State.Opportunities) > 0 {
 			opp := eng.State.Opportunities[0]
 			choice := "light"
@@ -640,19 +592,15 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 			}
 			raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opp.ID, ChoiceID: choice})
 			if _, aErr := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw}); aErr == nil {
-				rep.OppsAccepted++
+				sc.rep.OppsAccepted++
 			}
 		}
 	}
 
 	hud25 := eng.QueryHUD("en", "main")
 	ch25 := eng.QueryCharacter("en")
-	if hud25.AgeYears != 25 || !hud25.Alive {
-		return failReport(&rep, fmt.Sprintf("expected alive Age-25 character, got age=%d alive=%v", hud25.AgeYears, hud25.Alive))
-	}
-	if rep.PeakStress > 65 {
-		return failReport(&rep, fmt.Sprintf("stress homeostasis exceeded limit: peak=%.1f", rep.PeakStress))
-	}
+	sc.require(hud25.AgeYears == 25 && hud25.Alive, fmt.Sprintf("expected alive Age-25 character, got age=%d alive=%v", hud25.AgeYears, hud25.Alive))
+	sc.require(sc.rep.PeakStress <= 65, fmt.Sprintf("stress homeostasis exceeded limit: peak=%.1f", sc.rep.PeakStress))
 	if hud25.HousingMode == modern.HousingParents {
 		// Verify transitioning out of free parental shelter via CmdChangeHousing establishes real local market rent.
 		if chgRaw, errM := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: modern.HousingRoommates}); errM == nil {
@@ -660,25 +608,18 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 			hud25 = eng.QueryHUD("en", "main")
 		}
 	}
-	if hud25.MonthlyRentLocal <= 0 || hud25.MonthlyLivingLocal <= 0 || len(ch25.JournalHistory) < 60 {
-		return failReport(&rep, fmt.Sprintf("missing adult living costs or journal history: rent=%d living=%d hist=%d", hud25.MonthlyRentLocal, hud25.MonthlyLivingLocal, len(ch25.JournalHistory)))
-	}
+	sc.require(hud25.MonthlyRentLocal > 0 && hud25.MonthlyLivingLocal > 0 && len(ch25.JournalHistory) >= 60,
+		fmt.Sprintf("missing adult living costs or journal history: rent=%d living=%d hist=%d", hud25.MonthlyRentLocal, hud25.MonthlyLivingLocal, len(ch25.JournalHistory)))
 
 	// Verify death -> LifeSummary eligible adult heir -> PassToHeir dynastic succession!
 	origID := eng.State.ActiveActorID
 	eng.State.Entities.Get(origID).Alive = false
 	sum := eng.QueryLifeSummary("en")
-	if sum.Alive || len(sum.Heirs) == 0 || !sum.Heirs[0].Eligible {
-		return failReport(&rep, fmt.Sprintf("expected eligible adult heir on death, got %+v", sum.Heirs))
-	}
-	rawHeir, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: sum.Heirs[0].PersonID})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: rawHeir}); err != nil {
-		return failReport(&rep, "PassToHeir failed: "+err.Error())
-	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Born %s (%s) at Age 0 -> Age 25 (peak stress %.1f, %d journal points, %d multi-choice opps), then passed dynasty cleanly to %s.",
-		hud0.FullName, hud0.Nationality, rep.PeakStress, len(ch25.JournalHistory), rep.OppsAccepted, sum.Heirs[0].Name))
-	finalizeReport(eng, &rep)
-	return rep
+	sc.require(!sum.Alive && len(sum.Heirs) > 0 && sum.Heirs[0].Eligible, fmt.Sprintf("expected eligible adult heir on death, got %+v", sum.Heirs))
+	sc.apply(eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: sum.Heirs[0].PersonID}, "PassToHeir")
+	sc.rep.Notes = append(sc.rep.Notes, fmt.Sprintf("Born %s (%s) at Age 0 -> Age 25 (peak stress %.1f, %d journal points, %d multi-choice opps), then passed dynasty cleanly to %s.",
+		hud0.FullName, hud0.Nationality, sc.rep.PeakStress, len(ch25.JournalHistory), sc.rep.OppsAccepted, sum.Heirs[0].Name))
+	return sc.finish(eng)
 }
 
 // FormatMarkdownReport renders all scenario results into a persistent Markdown QA report.

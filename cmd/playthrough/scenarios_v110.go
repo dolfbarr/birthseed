@@ -11,11 +11,8 @@ import (
 
 // Scenario 13: Medical & Surgical Pipeline (RUS Ординатура + DEU 48m GEM + Surgical Residency Gate + SFC).
 func runMedicalAndSurgicalPipeline() ScenarioReport {
-	rep := ScenarioReport{
-		Name:   "13. Medical & Surgical Pipeline (GEM, Residency & Board Cert)",
-		Passed: true,
-	}
-	eng, err := sim.NewPlayableModernEngine(1301, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("13. Medical & Surgical Pipeline (GEM, Residency & Board Cert)")
+	eng := sc.newPlayable(1301, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:              modern.LaunchModeCustomBirth,
 		StartingAge:       23,
 		CountryISO3:       "RUS",
@@ -23,8 +20,8 @@ func runMedicalAndSurgicalPipeline() ScenarioReport {
 		StartingCashUSD:   8_000_000,
 		StartingEducation: 84,
 	})
-	if err != nil {
-		return failReport(&rep, fmt.Sprintf("init: %v", err))
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -41,9 +38,7 @@ func runMedicalAndSurgicalPipeline() ScenarioReport {
 			gemOK = true
 		}
 	}
-	if !gemOK {
-		return failReport(&rep, "expected 48m GEM credit for STEM BA in RUS")
-	}
+	sc.require(gemOK, "expected 48m GEM credit for STEM BA in RUS")
 
 	// Complete MD + Medical Board License + 36m CIS Surgical Ординатура -> unlock Attending Surgeon!
 	pc, _, _ = kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
@@ -77,42 +72,18 @@ func runMedicalAndSurgicalPipeline() ScenarioReport {
 
 	// Attending Surgeon must be blocked until surgical residency completes.
 	rawSurg, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "attending_surgeon"})
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawSurg}); prev.Valid {
-		return failReport(&rep, "attending_surgeon should be blocked before surgical residency finishes")
-	}
-	for i := 0; i < 3; i++ {
-		if _, err := eng.StepOneTick(); err != nil {
-			return failReport(&rep, fmt.Sprintf("step %d: %v", i, err))
-		}
-		for len(ws.PendingInterrupts) > 0 {
-			intr := ws.PendingInterrupts[0]
-			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
-			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
-		}
-	}
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawSurg}); !prev.Valid {
-		return failReport(&rep, fmt.Sprintf("attending_surgeon still blocked after 36m surgical residency: %s", prev.ErrorText))
-	}
-	if err := ws.Ledger.VerifyConservation(); err != nil {
-		return failReport(&rep, fmt.Sprintf("conservation: %v", err))
-	}
-	rep.TicksExecuted = int(ws.Clock.Tick)
-	rep.FinalAge = eng.QueryCharacter("en").AgeYears
-	rep.UnresolvedKeys = countUnresolvedChronicle(eng)
-	if rep.UnresolvedKeys > 0 {
-		return failReport(&rep, fmt.Sprintf("unresolved chronicle refs: %d", rep.UnresolvedKeys))
-	}
-	rep.Notes = []string{"Verified 48m GEM credit, 36m CIS surgical residency progression, Attending Surgeon gate, and 0 unresolved i18n keys."}
-	return rep
+	sc.require(!eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawSurg}).Valid, "attending_surgeon should be blocked before surgical residency finishes")
+	sc.stepN(eng, 3)
+	prevAfter := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawSurg})
+	sc.require(prevAfter.Valid, fmt.Sprintf("attending_surgeon still blocked after 36m surgical residency: %s", prevAfter.ErrorText))
+	sc.rep.Notes = []string{"Verified 48m GEM credit, 36m CIS surgical residency progression, Attending Surgeon gate, and 0 unresolved i18n keys."}
+	return sc.finish(eng)
 }
 
 // Scenario 14: Legal & Judicial Pipeline (Civil-Law MA, Clerkship, Bar, Bench Separation of Powers & Layoff Immunity).
 func runLegalAndJudicialPipeline() ScenarioReport {
-	rep := ScenarioReport{
-		Name:   "14. Legal & Judicial Pipeline (Civil-Law MA, Bar, Bench & Ethics)",
-		Passed: true,
-	}
-	eng, err := sim.NewPlayableModernEngine(1401, kernel.CadenceMonthly, sim.LaunchOptions{
+	sc := newScenarioCtx("14. Legal & Judicial Pipeline (Civil-Law MA, Bar, Bench & Ethics)")
+	eng := sc.newPlayable(1401, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:              modern.LaunchModeCustomBirth,
 		StartingAge:       28,
 		CountryISO3:       "RUS",
@@ -120,8 +91,8 @@ func runLegalAndJudicialPipeline() ScenarioReport {
 		StartingCashUSD:   10_000_000,
 		StartingEducation: 86,
 	})
-	if err != nil {
-		return failReport(&rep, fmt.Sprintf("init: %v", err))
+	if sc.failed {
+		return sc.rep
 	}
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
@@ -134,9 +105,8 @@ func runLegalAndJudicialPipeline() ScenarioReport {
 	// Verify both bar_exam_license and judicial_exam_license are unlocked with Law MA + 60m experience.
 	for _, licID := range []string{"bar_exam_license", "judicial_exam_license"} {
 		rawLic, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: licID})
-		if prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic}); !prev.Valid {
-			return failReport(&rep, fmt.Sprintf("expected %s eligible: %s", licID, prev.ErrorText))
-		}
+		prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic})
+		sc.require(prev.Valid, fmt.Sprintf("expected %s eligible: %s", licID, prev.ErrorText))
 	}
 
 	// Seat actor as Trial Judge and verify Separation of Powers + layoff immunity across 6 ticks.
@@ -160,35 +130,21 @@ func runLegalAndJudicialPipeline() ScenarioReport {
 	ws.Graph.Add(kernel.Relation{From: actor.ID, To: legalFirmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "consumer", SeedCapital: 500_000})
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz}); prev.Valid {
-		return failReport(&rep, "sitting judge must be barred from starting business")
-	}
-	if note := eng.QueryCharacter("en").JudicialRestrictionNote; !strings.Contains(note, "Separation of Powers") {
-		return failReport(&rep, fmt.Sprintf("missing judicial restriction notice: %q", note))
-	}
+	sc.require(!eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz}).Valid, "sitting judge must be barred from starting business")
+	note := eng.QueryCharacter("en").JudicialRestrictionNote
+	sc.require(strings.Contains(note, "Separation of Powers"), fmt.Sprintf("missing judicial restriction notice: %q", note))
 
-	for i := 0; i < 6; i++ {
-		if _, err := eng.StepOneTick(); err != nil {
-			return failReport(&rep, fmt.Sprintf("step %d: %v", i, err))
-		}
+	for i := 0; i < 6 && !sc.failed; i++ {
+		_, err := eng.StepOneTick()
+		sc.check(err, fmt.Sprintf("step %d", i))
+		sc.rep.TicksExecuted++
 		for len(ws.PendingInterrupts) > 0 {
 			intr := ws.PendingInterrupts[0]
-			if intr.StoryletID == modern.StoryletCareerLayoffNotice {
-				return failReport(&rep, "sitting judge received corporate layoff notice")
-			}
+			sc.require(intr.StoryletID != modern.StoryletCareerLayoffNotice, "sitting judge received corporate layoff notice")
 			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
 		}
 	}
-	if err := ws.Ledger.VerifyConservation(); err != nil {
-		return failReport(&rep, fmt.Sprintf("conservation: %v", err))
-	}
-	rep.TicksExecuted = int(ws.Clock.Tick)
-	rep.FinalAge = eng.QueryCharacter("en").AgeYears
-	rep.UnresolvedKeys = countUnresolvedChronicle(eng)
-	if rep.UnresolvedKeys > 0 {
-		return failReport(&rep, fmt.Sprintf("unresolved chronicle refs: %d", rep.UnresolvedKeys))
-	}
-	rep.Notes = []string{"Verified Civil-Law MA parity, CIS Bar/Judicial exam gates, Separation of Powers, and judicial layoff immunity."}
-	return rep
+	sc.rep.Notes = []string{"Verified Civil-Law MA parity, CIS Bar/Judicial exam gates, Separation of Powers, and judicial layoff immunity."}
+	return sc.finish(eng)
 }
