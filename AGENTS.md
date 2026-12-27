@@ -114,3 +114,20 @@ Never violate the unidirectional dependency graph:
   1. `make check-storybook` (`node scripts/check_storybook_coverage.mjs` — enforces `100.0%` coverage across all 11 WebUI modules and Foundations).
   2. `make storybook-build` (static `@storybook/html-vite` production build with zero errors).
   3. `node scripts/check_design_system.mjs` (`0` baseline violations).
+
+---
+
+## 11. Testing Integrity & Read-Only Existing Tests
+
+- **Existing Tests Are Read-Only:** All existing test files (`*_test.go`, `*.test.mjs`, `*.spec.mjs`, and Storybook visual baselines) are strictly read-only during bug fixes, optimizations, and refactorings.
+- **Red Test = Fix Production Code, Never the Test:** Never modify, weaken, skip, or delete an existing failing (red) test to make it green. Fix the production implementation until the red test passes.
+- **Explicit Spec-Change Gate:** An existing test may only be edited when the user explicitly requests a breaking specification change; document the specification change clearly in the commit message and corresponding ADR.
+
+---
+
+## 12. Property-Based & Mutation Testing Protocol
+
+- **Property-Based Invariants (`pgregory.net/rapid` + `fast-check`):** Core arithmetic/ledger conservation (`internal/kernel`), log-odds/hazard/tax/clamping invariants (`internal/domain/modern`), tick/date/seed determinism (`internal/sim`), and DOM-free WebUI XSS/formatting invariants (`webui-tests/property/*.test.mjs`) are verified via property-based testing. Keep `webui-tests/unit/*.test.mjs` strictly zero-dependency; place `fast-check` suites under `webui-tests/property/`.
+- **One-Time Full Mutation Baseline:** Run a full mutation baseline across core Go (`tools/muttest --all`) and pure-logic WebUI JS (`scripts/run_js_mutation.mjs --all`) packages upon introducing mutation testing and record verified metrics in `docs/engineering/MUTATION_TESTING_BASELINE.md`.
+- **Periodic Diff-Scoped Mutation Runs:** During routine feature development, refactors, and bug fixes, do not run slow full-repo mutation sweeps on every commit. Run targeted diff-scoped mutation checks (`go run ./tools/muttest --diff HEAD~1` and `node scripts/run_js_mutation.mjs --diff HEAD~1`) periodically, and always on security, finance, probability, persistence, or critical domain changes.
+- **ADR-First for Architectural Changes (`.agents/rules/adr-first.md`):** Any architectural change (new subsystem/package, DAG/boundary change, wire protocol or schema change, storage migration, or build/bundling/tooling shift) MUST author and commit an Architecture Decision Record (`docs/architecture/ADR-NNNN-<slug>.md`) BEFORE writing implementation code.
