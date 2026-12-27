@@ -7,7 +7,54 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
+
+type mcTickMetrics struct {
+	MaxRung       int
+	EverBurnout   bool
+	EverBankrupt  bool
+	PeakNWUSD     float64
+	DeathNWUSD    float64
+	LifespanYears float64
+	NaNDetected   bool
+}
+
+func recordMCTickMetrics(
+	eng *sim.Engine,
+	actorAfter *kernel.Entity,
+	pcAfter modern.PersonComponent,
+	m *mcTickMetrics,
+) (stress, nwUSD float64, ok bool) {
+	ws := eng.State
+	carAfter, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actorAfter, eng.Components, modern.CompCareer)
+	if hasCar && carAfter.Rung > m.MaxRung {
+		m.MaxRung = carAfter.Rung
+	}
+	if pcAfter.ChronicBurnout {
+		m.EverBurnout = true
+	}
+	if pcAfter.BankruptUntilTick > 0 {
+		m.EverBankrupt = true
+	}
+	stress = actorAfter.BaseStats["core:stat:stress"]
+	health := actorAfter.BaseStats["core:stat:health"]
+	edu := actorAfter.BaseStats["core:stat:education"]
+	if mcIsNaNOrInf(stress) || mcIsNaNOrInf(health) || mcIsNaNOrInf(edu) {
+		m.NaNDetected = true
+		return stress, 0, false
+	}
+	nwUSD = float64(eng.NetWorthUSD(actorAfter.ID)) / 100.0
+	if nwUSD > m.PeakNWUSD {
+		m.PeakNWUSD = nwUSD
+	}
+	m.DeathNWUSD = nwUSD
+	m.LifespanYears = float64(ws.Clock.Tick-pcAfter.BirthTick) / 12.0
+	return stress, nwUSD, true
+}
 
 // MonteCarloConfig configures multi-seed parallel archetype calibration verification.
 type MonteCarloConfig struct {

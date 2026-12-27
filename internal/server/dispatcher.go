@@ -1542,34 +1542,13 @@ func (s *Server) handleSimQueueActionLocked(ctx context.Context, params json.Raw
 	if err != nil {
 		return nil, s.rpcErrorLang(sim.MapErrorToWireCode(err), err, lang), nil
 	}
-	nextSeq := s.headSeq + 1
-	if s.archive != nil {
-		logPayload, _ := json.Marshal(sim.QueueActionLogPayload{
-			Type:    cmdType,
-			Payload: req.Payload,
-			Lang:    lang,
-		})
-		env := kernel.CommandEnvelope{
-			TimelineID: s.activeTimelineID,
-			SeqNo:      nextSeq,
-			Tick:       s.engine.State.Clock.Tick,
-			Type:       sim.LogCmdQueueAction,
-			Payload:    logPayload,
-		}
-		batch := sim.TurnBatch{
-			HeadTick:     s.engine.State.Clock.Tick,
-			HeadSeq:      nextSeq,
-			HeadChronSeq: s.engine.State.ChronSeqCounter,
-			Commands:     []kernel.CommandEnvelope{env},
-		}
-		if pErr := s.archive.RecordTurn(ctx, s.activeTimelineID, batch); pErr != nil {
-			if rbErr := s.loadTimelineLocked(ctx, s.activeTimelineID); rbErr != nil {
-				return nil, s.rpcErrorLang(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr), lang), nil
-			}
-			return nil, s.rpcErrorLang(wire.CodePersistenceFailed, pErr, lang), nil
-		}
+	if rpcErr := s.recordSimpleCommandTurnLocked(ctx, sim.LogCmdQueueAction, sim.QueueActionLogPayload{
+		Type:    cmdType,
+		Payload: req.Payload,
+		Lang:    lang,
+	}, lang); rpcErr != nil {
+		return nil, rpcErr, nil
 	}
-	s.headSeq = nextSeq
 	return map[string]any{
 		"planned_action":   dto,
 		"planned_actions":  s.engine.QueryPlannedActions(lang),
@@ -1592,17 +1571,30 @@ func (s *Server) handleSimCancelQueuedActionLocked(ctx context.Context, params j
 	if err != nil {
 		return nil, s.rpcErrorLang(sim.MapErrorToWireCode(err), err, lang), nil
 	}
+	if rpcErr := s.recordSimpleCommandTurnLocked(ctx, sim.LogCmdCancelQueuedAction, sim.CancelQueuedActionLogPayload{
+		ID:   targetID,
+		Lang: lang,
+	}, lang); rpcErr != nil {
+		return nil, rpcErr, nil
+	}
+	return map[string]any{
+		"cancelled":        ok,
+		"id":               targetID,
+		"planned_actions":  s.engine.QueryPlannedActions(lang),
+		"active_processes": s.engine.QueryActiveProcesses(lang),
+		"head_seq":         s.headSeq,
+	}, nil, nil
+}
+
+func (s *Server) recordSimpleCommandTurnLocked(ctx context.Context, cmdType string, payload any, lang string) *wire.RPCError {
 	nextSeq := s.headSeq + 1
 	if s.archive != nil {
-		logPayload, _ := json.Marshal(sim.CancelQueuedActionLogPayload{
-			ID:   targetID,
-			Lang: lang,
-		})
+		logPayload, _ := json.Marshal(payload)
 		env := kernel.CommandEnvelope{
 			TimelineID: s.activeTimelineID,
 			SeqNo:      nextSeq,
 			Tick:       s.engine.State.Clock.Tick,
-			Type:       sim.LogCmdCancelQueuedAction,
+			Type:       cmdType,
 			Payload:    logPayload,
 		}
 		batch := sim.TurnBatch{
@@ -1613,19 +1605,136 @@ func (s *Server) handleSimCancelQueuedActionLocked(ctx context.Context, params j
 		}
 		if pErr := s.archive.RecordTurn(ctx, s.activeTimelineID, batch); pErr != nil {
 			if rbErr := s.loadTimelineLocked(ctx, s.activeTimelineID); rbErr != nil {
-				return nil, s.rpcErrorLang(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr), lang), nil
+				return s.rpcErrorLang(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr), lang)
 			}
-			return nil, s.rpcErrorLang(wire.CodePersistenceFailed, pErr, lang), nil
+			return s.rpcErrorLang(wire.CodePersistenceFailed, pErr, lang)
 		}
 	}
 	s.headSeq = nextSeq
-	return map[string]any{
-		"cancelled":        ok,
-		"id":               targetID,
-		"planned_actions":  s.engine.QueryPlannedActions(lang),
-		"active_processes": s.engine.QueryActiveProcesses(lang),
-		"head_seq":         s.headSeq,
-	}, nil, nil
+	return nil
+}
+
+func (s *Server) finalizeAdvanceLocked(
+	ctx context.Context,
+	tlID string,
+	fromSeq uint64,
+	adv sim.AdvanceResult,
+	pausedReason string,
+	autopilotNote string,
+	idempKey string,
+	recordZeroTicks bool,
+) (any, *wire.RPCError, *wire.RPCNotification) {
+	var autoEnvs []kernel.CommandEnvelope
+	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
+		autoEnvs = s.engine.RunMonthlyAutoInvestEnvelopes(s.prefs.Lang, sim.AutoInvestConfig{
+			Mode:          s.prefs.AutoInvestMode,
+			Basis:         s.prefs.AutoInvestBasis,
+			Pct:           s.prefs.AutoInvestPct,
+			ReserveMonths: s.prefs.AutoInvestReserveMonths,
+		})
+	}
+	lang := s.prefs.Lang
+	shouldPersist := recordZeroTicks || adv.TicksExecuted > 0
+	nextSeq := s.headSeq
+	finalSeq := s.headSeq
+	if shouldPersist {
+		nextSeq = s.headSeq + 1
+		finalSeq = nextSeq + uint64(len(autoEnvs))
+	}
+	hud := s.engine.QueryHUD(lang, tlID)
+	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
+	for _, c := range adv.NewChronicle {
+		chronTexts = append(chronTexts, wire.LocalizedText{
+			Key:  c.Text.Key,
+			Text: s.engine.RenderTextRef(lang, c.Text),
+		})
+	}
+	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
+	delta := wire.TickDeltaDTO{
+		WireVersion:         wire.WireVersion,
+		TimelineID:          tlID,
+		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
+		FromSeq:             fromSeq,
+		ToSeq:               finalSeq,
+		Tick:                s.engine.State.Clock.Tick,
+		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
+		TicksExecuted:       adv.TicksExecuted,
+		PausedByInterrupt:   adv.PausedByInterrupt,
+		PausedByMilestone:   adv.PausedByMilestone,
+		PausedReason:        pausedReason,
+		AutopilotPausedNote: autopilotNote,
+		PendingInterrupts:   len(s.engine.State.PendingInterrupts),
+		OpportunitiesCount:  len(s.engine.State.Opportunities),
+		NewChronicle:        chronTexts,
+		NewChronicleEntries: s.engine.WireChronicleEntries(lang, adv.NewChronicle),
+		NetWorthUSD:         s.engine.WireMoney(hud.NetWorthUSD, s.engine.State.ReserveCurrency()),
+		CashLocal:           &cashLocal,
+		AgeYears:            hud.AgeYears,
+		Alive:               hud.Alive,
+		Health:              hud.Health,
+		Stress:              hud.Stress,
+	}
+	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
+		head := intrs[0]
+		delta.HeadInterrupt = &head
+	}
+
+	if s.archive != nil && shouldPersist {
+		deltaRaw, _ := json.Marshal(delta)
+		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
+		cmds := make([]kernel.CommandEnvelope, 0, 1+len(autoEnvs))
+		cmds = append(cmds, kernel.CommandEnvelope{
+			TimelineID: tlID,
+			SeqNo:      nextSeq,
+			Tick:       s.engine.State.Clock.Tick,
+			Type:       "advance",
+			Payload:    advPayload,
+		})
+		for i, ae := range autoEnvs {
+			ae.TimelineID = tlID
+			ae.SeqNo = nextSeq + 1 + uint64(i)
+			ae.Tick = s.engine.State.Clock.Tick
+			cmds = append(cmds, ae)
+		}
+		batch := sim.TurnBatch{
+			HeadTick:     s.engine.State.Clock.Tick,
+			HeadSeq:      finalSeq,
+			HeadChronSeq: s.engine.State.ChronSeqCounter,
+			Commands:     cmds,
+			CommandMeta: map[uint64]sim.CommandLogMeta{
+				nextSeq: {
+					IdempotencyKey: idempKey,
+					ResultJSON:     deltaRaw,
+				},
+			},
+			NewChronicle: adv.NewChronicle,
+			Telemetry:    s.engine.CollectMonthlyTelemetry(),
+		}
+		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
+			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
+				return nil, s.rpcError(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr)), nil
+			}
+			return nil, s.rpcError(wire.CodePersistenceFailed, pErr), nil
+		}
+		if s.engine.State.MaxChronicle == 0 {
+			s.engine.PruneArchivedPersonalChronicle(200)
+		}
+		if s.engine.State.Clock.Tick-s.lastKeyframeTick >= keyframeIntervalTicks {
+			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
+				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, finalSeq, snap)
+				s.lastKeyframeTick = s.engine.State.Clock.Tick
+			}
+		}
+	}
+	if shouldPersist {
+		s.headSeq = finalSeq
+	}
+	notif := &wire.RPCNotification{
+		JSONRPC: "2.0",
+		Method:  "sim.tick_delta",
+		Params:  delta,
+	}
+	return delta, nil, notif
 }
 
 func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
@@ -1678,111 +1787,8 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 	if err != nil {
 		return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 	}
-	var autoEnvs []kernel.CommandEnvelope
-	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
-		autoEnvs = s.engine.RunMonthlyAutoInvestEnvelopes(s.prefs.Lang, sim.AutoInvestConfig{
-			Mode:          s.prefs.AutoInvestMode,
-			Basis:         s.prefs.AutoInvestBasis,
-			Pct:           s.prefs.AutoInvestPct,
-			ReserveMonths: s.prefs.AutoInvestReserveMonths,
-		})
-	}
-
-	lang := s.prefs.Lang
-	nextSeq := s.headSeq + 1
-	finalSeq := nextSeq + uint64(len(autoEnvs))
-	hud := s.engine.QueryHUD(lang, tlID)
-	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
-	for _, c := range adv.NewChronicle {
-		chronTexts = append(chronTexts, wire.LocalizedText{
-			Key:  c.Text.Key,
-			Text: s.engine.RenderTextRef(lang, c.Text),
-		})
-	}
-	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
-	delta := wire.TickDeltaDTO{
-		WireVersion:         wire.WireVersion,
-		TimelineID:          tlID,
-		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
-		FromSeq:             fromSeq,
-		ToSeq:               finalSeq,
-		Tick:                s.engine.State.Clock.Tick,
-		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
-		TicksExecuted:       adv.TicksExecuted,
-		PausedByInterrupt:   adv.PausedByInterrupt,
-		PausedByMilestone:   adv.PausedByMilestone,
-		PausedReason:        adv.PausedReason,
-		AutopilotPausedNote: s.engine.RenderAutopilotPausedNote(lang, adv.AutopilotPausedReasonKey),
-		PendingInterrupts:   len(s.engine.State.PendingInterrupts),
-		OpportunitiesCount:  len(s.engine.State.Opportunities),
-		NewChronicle:        chronTexts,
-		NewChronicleEntries: s.engine.WireChronicleEntries(lang, adv.NewChronicle),
-		NetWorthUSD:         s.engine.WireMoney(hud.NetWorthUSD, s.engine.State.ReserveCurrency()),
-		CashLocal:           &cashLocal,
-		AgeYears:            hud.AgeYears,
-		Alive:               hud.Alive,
-		Health:              hud.Health,
-		Stress:              hud.Stress,
-	}
-	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
-		head := intrs[0]
-		delta.HeadInterrupt = &head
-	}
-
-	if s.archive != nil {
-		deltaRaw, _ := json.Marshal(delta)
-		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
-		cmds := make([]kernel.CommandEnvelope, 0, 1+len(autoEnvs))
-		cmds = append(cmds, kernel.CommandEnvelope{
-			TimelineID: tlID,
-			SeqNo:      nextSeq,
-			Tick:       s.engine.State.Clock.Tick,
-			Type:       "advance",
-			Payload:    advPayload,
-		})
-		for i, ae := range autoEnvs {
-			ae.TimelineID = tlID
-			ae.SeqNo = nextSeq + 1 + uint64(i)
-			ae.Tick = s.engine.State.Clock.Tick
-			cmds = append(cmds, ae)
-		}
-		batch := sim.TurnBatch{
-			HeadTick:     s.engine.State.Clock.Tick,
-			HeadSeq:      finalSeq,
-			HeadChronSeq: s.engine.State.ChronSeqCounter,
-			Commands:     cmds,
-			CommandMeta: map[uint64]sim.CommandLogMeta{
-				nextSeq: {
-					IdempotencyKey: strings.TrimSpace(req.IdempotencyKey),
-					ResultJSON:     deltaRaw,
-				},
-			},
-			NewChronicle: adv.NewChronicle,
-			Telemetry:    s.engine.CollectMonthlyTelemetry(),
-		}
-		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
-			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
-				return nil, s.rpcError(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr)), nil
-			}
-			return nil, s.rpcError(wire.CodePersistenceFailed, pErr), nil
-		}
-		if s.engine.State.MaxChronicle == 0 {
-			s.engine.PruneArchivedPersonalChronicle(200)
-		}
-		if s.engine.State.Clock.Tick-s.lastKeyframeTick >= keyframeIntervalTicks {
-			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
-				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, finalSeq, snap)
-				s.lastKeyframeTick = s.engine.State.Clock.Tick
-			}
-		}
-	}
-	s.headSeq = finalSeq
-	notif := &wire.RPCNotification{
-		JSONRPC: "2.0",
-		Method:  "sim.tick_delta",
-		Params:  delta,
-	}
-	return delta, nil, notif
+	autopilotNote := s.engine.RenderAutopilotPausedNote(s.prefs.Lang, adv.AutopilotPausedReasonKey)
+	return s.finalizeAdvanceLocked(ctx, tlID, fromSeq, adv, adv.PausedReason, autopilotNote, strings.TrimSpace(req.IdempotencyKey), true)
 }
 
 func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
@@ -1806,110 +1812,8 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 	if err != nil {
 		return nil, s.rpcError(sim.MapErrorToWireCode(err), err), nil
 	}
-	var autoEnvs []kernel.CommandEnvelope
-	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
-		autoEnvs = s.engine.RunMonthlyAutoInvestEnvelopes(s.prefs.Lang, sim.AutoInvestConfig{
-			Mode:          s.prefs.AutoInvestMode,
-			Basis:         s.prefs.AutoInvestBasis,
-			Pct:           s.prefs.AutoInvestPct,
-			ReserveMonths: s.prefs.AutoInvestReserveMonths,
-		})
-	}
-	lang := s.prefs.Lang
-	nextSeq := s.headSeq
-	finalSeq := s.headSeq
-	if adv.TicksExecuted > 0 {
-		nextSeq = s.headSeq + 1
-		finalSeq = nextSeq + uint64(len(autoEnvs))
-	}
-	hud := s.engine.QueryHUD(lang, tlID)
-	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
-	for _, c := range adv.NewChronicle {
-		chronTexts = append(chronTexts, wire.LocalizedText{
-			Key:  c.Text.Key,
-			Text: s.engine.RenderTextRef(lang, c.Text),
-		})
-	}
-	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
-	pausedReason := formatBoundaryPausedReason(lang, adv.PausedReason, adv.TicksExecuted)
-	delta := wire.TickDeltaDTO{
-		WireVersion:         wire.WireVersion,
-		TimelineID:          tlID,
-		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
-		FromSeq:             fromSeq,
-		ToSeq:               finalSeq,
-		Tick:                s.engine.State.Clock.Tick,
-		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
-		TicksExecuted:       adv.TicksExecuted,
-		PausedByInterrupt:   adv.PausedByInterrupt,
-		PausedByMilestone:   adv.PausedByMilestone,
-		PausedReason:        pausedReason,
-		PendingInterrupts:   len(s.engine.State.PendingInterrupts),
-		OpportunitiesCount:  len(s.engine.State.Opportunities),
-		NewChronicle:        chronTexts,
-		NewChronicleEntries: s.engine.WireChronicleEntries(lang, adv.NewChronicle),
-		NetWorthUSD:         s.engine.WireMoney(hud.NetWorthUSD, s.engine.State.ReserveCurrency()),
-		CashLocal:           &cashLocal,
-		AgeYears:            hud.AgeYears,
-		Alive:               hud.Alive,
-		Health:              hud.Health,
-		Stress:              hud.Stress,
-	}
-	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
-		head := intrs[0]
-		delta.HeadInterrupt = &head
-	}
-	if s.archive != nil && adv.TicksExecuted > 0 {
-		deltaRaw, _ := json.Marshal(delta)
-		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
-		cmds := make([]kernel.CommandEnvelope, 0, 1+len(autoEnvs))
-		cmds = append(cmds, kernel.CommandEnvelope{
-			TimelineID: tlID,
-			SeqNo:      nextSeq,
-			Tick:       s.engine.State.Clock.Tick,
-			Type:       "advance",
-			Payload:    advPayload,
-		})
-		for i, ae := range autoEnvs {
-			ae.TimelineID = tlID
-			ae.SeqNo = nextSeq + 1 + uint64(i)
-			ae.Tick = s.engine.State.Clock.Tick
-			cmds = append(cmds, ae)
-		}
-		batch := sim.TurnBatch{
-			HeadTick:     s.engine.State.Clock.Tick,
-			HeadSeq:      finalSeq,
-			HeadChronSeq: s.engine.State.ChronSeqCounter,
-			Commands:     cmds,
-			CommandMeta:  map[uint64]sim.CommandLogMeta{nextSeq: {ResultJSON: deltaRaw}},
-			NewChronicle: adv.NewChronicle,
-			Telemetry:    s.engine.CollectMonthlyTelemetry(),
-		}
-		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
-			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
-				return nil, s.rpcError(wire.CodePersistenceFailed, fmt.Errorf("%w (rollback reload failed: %w)", pErr, rbErr)), nil
-			}
-			return nil, s.rpcError(wire.CodePersistenceFailed, pErr), nil
-		}
-		if s.engine.State.MaxChronicle == 0 {
-			s.engine.PruneArchivedPersonalChronicle(200)
-		}
-		if s.engine.State.Clock.Tick-s.lastKeyframeTick >= keyframeIntervalTicks {
-			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
-				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, finalSeq, snap)
-				s.lastKeyframeTick = s.engine.State.Clock.Tick
-			}
-		}
-	}
-	if adv.TicksExecuted > 0 {
-		s.headSeq = finalSeq
-	}
-	notif := &wire.RPCNotification{
-		JSONRPC: "2.0",
-		Method:  "sim.tick_delta",
-		Params:  delta,
-	}
-	return delta, nil, notif
+	pausedReason := formatBoundaryPausedReason(s.prefs.Lang, adv.PausedReason, adv.TicksExecuted)
+	return s.finalizeAdvanceLocked(ctx, tlID, fromSeq, adv, pausedReason, "", "", false)
 }
 
 func formatBoundaryPausedReason(lang, raw string, ticksExecuted int64) string {

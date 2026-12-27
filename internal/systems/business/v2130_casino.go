@@ -55,7 +55,7 @@ func tickCasinoComplianceMonthly(
 	if revenue > 0 && cc.TreasuryID != 0 {
 		taxAmt, err := kernel.MulDiv(revenue, modern.CasinoGamingTaxBps, 10_000)
 		if err == nil && taxAmt > 0 {
-			pay := minAmount(taxAmt, ws.Ledger.Balance(bid, fc.Currency))
+			pay := min(taxAmt, ws.Ledger.Balance(bid, fc.Currency))
 			if pay > 0 {
 				if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, pay, "business:casino_gaming_tax", false); tErr == nil {
 					gamingTaxPaid = pay
@@ -86,7 +86,7 @@ func tickCasinoComplianceMonthly(
 		}
 		if rng.Float64() < auditProb {
 			cs.LastAuditTick = ws.Clock.Tick
-			fineAmt, _ := kernel.MulDiv(maxAmount(scaledWage, 250_000), 6000, 10_000)
+			fineAmt, _ := kernel.MulDiv(max(scaledWage, 250_000), 6000, 10_000)
 			ws.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         fmt.Sprintf("v213_casino_audit:%d:%d", bid, ws.Clock.Tick),
 				StoryletID: modern.StoryletCasinoAudit,

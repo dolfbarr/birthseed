@@ -61,7 +61,7 @@ func (s *System) applyActorHouseholdFinanceUpkeep(
 			if pBal > 0 {
 				amt := shortfall
 				if partnerCcy == cc.Currency {
-					amt = minAmt(shortfall, pBal)
+					amt = min(shortfall, pBal)
 				}
 				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, partnerEnt.ID, ent.ID, cc.Currency, partnerCcy, amt, depth, "household:joint_pool")
 			}
@@ -207,11 +207,4 @@ func (*System) personMonthlyIncome(ws *kernel.WorldState, comps *kernel.Componen
 		return car.MonthlySalary
 	}
 	return 0
-}
-
-func minAmt(a, b kernel.Amount) kernel.Amount {
-	if a < b {
-		return a
-	}
-	return b
 }

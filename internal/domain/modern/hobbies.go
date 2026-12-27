@@ -1,9 +1,7 @@
 package modern
 
 import (
-	"cmp"
 	"math"
-	"slices"
 	"strings"
 
 	"birthseed/internal/kernel"
@@ -964,21 +962,5 @@ func MeetsHobbyCareerGate(
 
 // UpsertHobby inserts or updates a hobby record and keeps the slice canonically sorted by Discipline.
 func UpsertHobby(hobbies []HobbyRecord, next HobbyRecord) []HobbyRecord {
-	out := make([]HobbyRecord, 0, len(hobbies)+1)
-	replaced := false
-	for _, h := range hobbies {
-		if h.Discipline == next.Discipline {
-			out = append(out, next)
-			replaced = true
-		} else {
-			out = append(out, h)
-		}
-	}
-	if !replaced {
-		out = append(out, next)
-	}
-	slices.SortFunc(out, func(a, b HobbyRecord) int {
-		return cmp.Compare(a.Discipline, b.Discipline)
-	})
-	return out
+	return upsertSortedByKey(hobbies, next, func(h HobbyRecord) string { return h.Discipline })
 }

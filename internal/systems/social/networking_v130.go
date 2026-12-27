@@ -553,47 +553,52 @@ func (s *System) tickRivalryEvents(ctx *kernel.TickContext, actor *kernel.Entity
 		rivScore := rel.Meta[modern.MetaRivalry]
 		if rivScore >= 50 && ws.StoryletCooldowns[modern.StoryletRivalCreditTheft] <= ws.Clock.Tick &&
 			kernel.SplitRNG(ws.Seed, "rival_credit", rival.ID, ws.Clock.Tick).Float64() < 0.04 {
-			enqueueSocialTargetInterrupt(
-				ws, modern.StoryletRivalCreditTheft, 12, 0, rival.ID,
-				kernel.NewTextRef("modern.story.rival_credit.title", nil),
-				kernel.NewTextRef("modern.story.rival_credit.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(rival.ID)}),
-				[]kernel.InterruptChoice{
-					{ID: "document_to_boss", Label: kernel.NewTextRef("modern.story.rival_credit.choice_document", nil)},
-					{ID: "confront_privately", Label: kernel.NewTextRef("modern.story.rival_credit.choice_confront", nil)},
-					{ID: "absorb_quietly", Label: kernel.NewTextRef("modern.story.rival_credit.choice_absorb", nil)},
-				},
-			)
+			enqueueSocialTargetStorylet(ws, modern.StoryletRivalCreditTheft, 12, 0, rival.ID, "modern.story.rival_credit", [][2]string{
+				{"document_to_boss", "choice_document"},
+				{"confront_privately", "choice_confront"},
+				{"absorb_quietly", "choice_absorb"},
+			})
 			return
 		}
 		if rivScore >= 40 && car.TenureMonths >= 12 && car.Performance >= 70 && ws.StoryletCooldowns[modern.StoryletRivalPromotionRace] <= ws.Clock.Tick &&
 			kernel.SplitRNG(ws.Seed, "rival_promo", rival.ID, ws.Clock.Tick).Float64() < 0.05 {
-			enqueueSocialTargetInterrupt(
-				ws, modern.StoryletRivalPromotionRace, 12, 0, rival.ID,
-				kernel.NewTextRef("modern.story.rival_promo.title", nil),
-				kernel.NewTextRef("modern.story.rival_promo.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(rival.ID)}),
-				[]kernel.InterruptChoice{
-					{ID: "outcompete_sprint", Label: kernel.NewTextRef("modern.story.rival_promo.choice_sprint", nil)},
-					{ID: "joint_pitch_truce", Label: kernel.NewTextRef("modern.story.rival_promo.choice_truce", nil)},
-					{ID: "call_in_sponsor", Label: kernel.NewTextRef("modern.story.rival_promo.choice_sponsor", nil)},
-				},
-			)
+			enqueueSocialTargetStorylet(ws, modern.StoryletRivalPromotionRace, 12, 0, rival.ID, "modern.story.rival_promo", [][2]string{
+				{"outcompete_sprint", "choice_sprint"},
+				{"joint_pitch_truce", "choice_truce"},
+				{"call_in_sponsor", "choice_sponsor"},
+			})
 			return
 		}
 		if rivScore < 30 && ws.StoryletCooldowns[modern.StoryletRivalReconcile] <= ws.Clock.Tick &&
 			kernel.SplitRNG(ws.Seed, "rival_reconcile", rival.ID, ws.Clock.Tick).Float64() < 0.15 {
-			enqueueSocialTargetInterrupt(
-				ws, modern.StoryletRivalReconcile, 18, 0, rival.ID,
-				kernel.NewTextRef("modern.story.rival_reconcile.title", nil),
-				kernel.NewTextRef("modern.story.rival_reconcile.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(rival.ID)}),
-				[]kernel.InterruptChoice{
-					{ID: "bury_the_hatchet", Label: kernel.NewTextRef("modern.story.rival_reconcile.choice_bury", nil)},
-					{ID: "keep_distance", Label: kernel.NewTextRef("modern.story.rival_reconcile.choice_distance", nil)},
-					{ID: "hold_grudge", Label: kernel.NewTextRef("modern.story.rival_reconcile.choice_ignore", nil)},
-				},
-			)
+			enqueueSocialTargetStorylet(ws, modern.StoryletRivalReconcile, 18, 0, rival.ID, "modern.story.rival_reconcile", [][2]string{
+				{"bury_the_hatchet", "choice_bury"},
+				{"keep_distance", "choice_distance"},
+				{"hold_grudge", "choice_ignore"},
+			})
 			return
 		}
 	}
+}
+
+func enqueueSocialTargetStorylet(
+	ws *kernel.WorldState,
+	storyletID string,
+	cooldownTicks, globalGapTicks kernel.Tick,
+	targetID kernel.EntityID,
+	keyPrefix string,
+	choiceSpecs [][2]string,
+) {
+	choices := make([]kernel.InterruptChoice, len(choiceSpecs))
+	for i, c := range choiceSpecs {
+		choices[i] = kernel.InterruptChoice{ID: c[0], Label: kernel.NewTextRef(keyPrefix+"."+c[1], nil)}
+	}
+	enqueueSocialTargetInterrupt(
+		ws, storyletID, cooldownTicks, globalGapTicks, targetID,
+		kernel.NewTextRef(keyPrefix+".title", nil),
+		kernel.NewTextRef(keyPrefix+".body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}),
+		choices,
+	)
 }
 
 func enqueueSocialTargetInterrupt(
@@ -604,7 +609,9 @@ func enqueueSocialTargetInterrupt(
 	title, body kernel.TextRef,
 	choices []kernel.InterruptChoice,
 ) {
-	ws.StoryletCooldowns[storyletID] = ws.Clock.Tick + cooldownTicks
+	if cooldownTicks > 0 {
+		ws.StoryletCooldowns[storyletID] = ws.Clock.Tick + cooldownTicks
+	}
 	if globalGapTicks > 0 {
 		ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + globalGapTicks
 	}

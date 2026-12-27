@@ -1044,7 +1044,7 @@ func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, p
 			PleaMonths:       pleaMo,
 			PleaFineUSD:      bailUSD,
 			TrialMonths:      trialMo,
-			TrialFineUSD:     minAmt(illicitUSD, 100_000_000),
+			TrialFineUSD:     min(illicitUSD, 100_000_000),
 			ArrestedTick:     ws.Clock.Tick,
 			TrialTick:        ws.Clock.Tick + 2,
 		}
@@ -1069,11 +1069,4 @@ func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, p
 		}
 	}
 	return pcChanged, nil
-}
-
-func minAmt(a, b kernel.Amount) kernel.Amount {
-	if a <= b {
-		return a
-	}
-	return b
 }

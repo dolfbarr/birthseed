@@ -199,7 +199,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		if fc.MarketShare > 0.20 && fc.RivalReaction == "" && ws.Clock.Tick >= fc.RivalReactionCooldownUntil {
 			reactions := [3]string{RivalPriceWar, RivalTalentPoach, RivalLobbyRegulation}
-			tMod := maxInt64(int64(ws.Clock.Tick), 0) % 3
+			tMod := max(int64(ws.Clock.Tick), 0) % 3
 			idx := (uint64(tMod) + uint64(bid%3)) % 3 // #nosec G115 -- tMod is strictly in [0, 2]
 			if hasPatentMoat && reactions[idx] == RivalPriceWar {
 				idx = 1 // PatentMoat blocks rival price wars
@@ -316,7 +316,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if effMktLever > 0 && cc.HouseholdPoolID != 0 {
 			mktBudget, _ := kernel.MulDiv(operatingPayroll, int64(math.Round(effMktLever*10_000)), 10_000)
 			if mktBudget > 0 {
-				payMkt := minAmount(mktBudget, ws.Ledger.Balance(bid, fc.Currency))
+				payMkt := min(mktBudget, ws.Ledger.Balance(bid, fc.Currency))
 				if payMkt > 0 {
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payMkt, "business:marketing", false); err == nil {
 						mktPaid = payMkt
@@ -485,7 +485,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			effRoyaltyBps := rBps + extraBps
 			royaltyAmt, _ := kernel.MulDiv(revenue, effRoyaltyBps, 10_000)
 			if royaltyAmt > 0 {
-				royaltyPaid = minAmount(royaltyAmt, ws.Ledger.Balance(bid, fc.Currency))
+				royaltyPaid = min(royaltyAmt, ws.Ledger.Balance(bid, fc.Currency))
 				if royaltyPaid > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, royaltyPaid, "business:franchise_royalty", false)
 				}
@@ -494,7 +494,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 
 		// QA-27: Settle prior OpEx arrears, lobby compliance fee, payroll, and premises rent; unpaid rent/compliance accrue to OpExArrears.
 		if fc.OpExArrears > 0 && cc.HouseholdPoolID != 0 {
-			payArr := minAmount(fc.OpExArrears, ws.Ledger.Balance(bid, fc.Currency))
+			payArr := min(fc.OpExArrears, ws.Ledger.Balance(bid, fc.Currency))
 			if payArr > 0 {
 				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payArr, "business:opex_arrears", false); err == nil {
 					fc.OpExArrears -= payArr
@@ -505,7 +505,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if fc.RivalReaction == RivalLobbyRegulation && cc.TreasuryID != 0 {
 			lobbyFee, _ = kernel.MulDiv(revenue, 500, 10_000)
 			if lobbyFee > 0 {
-				payLob := minAmount(lobbyFee, ws.Ledger.Balance(bid, fc.Currency))
+				payLob := min(lobbyFee, ws.Ledger.Balance(bid, fc.Currency))
 				if payLob > 0 {
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payLob, "business:compliance", false); err == nil {
 						lobbyPaid = payLob
@@ -517,7 +517,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
-		payOut := minAmount(totalPayroll, ws.Ledger.Balance(bid, fc.Currency))
+		payOut := min(totalPayroll, ws.Ledger.Balance(bid, fc.Currency))
 		if payOut > 0 && cc.HouseholdPoolID != 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payOut, "business:payroll", false)
 		}
@@ -541,7 +541,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		var premisesPaid kernel.Amount
 		if premisesCost > 0 && cc.HouseholdPoolID != 0 {
-			payPrem := minAmount(premisesCost, ws.Ledger.Balance(bid, fc.Currency))
+			payPrem := min(premisesCost, ws.Ledger.Balance(bid, fc.Currency))
 			if payPrem > 0 {
 				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payPrem, premisesReason, false); err == nil {
 					premisesPaid = payPrem
@@ -610,7 +610,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				ownerInnate = ownerPC.Innate
 				ownerCong = ownerPC.CongenitalTraits
 			}
-			cashRunway := float64(ws.Ledger.Balance(bid, fc.Currency)) / float64(maxAmount(operatingPayroll, 1))
+			cashRunway := float64(ws.Ledger.Balance(bid, fc.Currency)) / float64(max(operatingPayroll, 1))
 			_, hasCreditShock := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
 			failHaz := modern.MonthlyBusinessFailureHazardForArchetype(fc.Archetype, ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
 			if len(cofounderIDs) > 0 {
@@ -640,10 +640,10 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
 			reinvEstBps := int64(math.Round(kernel.Clamp(fc.ReinvestLever, 0, 0.50) * 10_000))
 			reinvEst, _ := kernel.MulDiv(ebitda, reinvEstBps, 10_000)
-			taxableEst := maxAmount(0, ebitda-reinvEst)
+			taxableEst := max(0, ebitda-reinvEst)
 			if taxAmt, tErr := kernel.MulDiv(taxableEst, taxBps, 10_000); tErr == nil && taxAmt > 0 {
 				avail := ws.Ledger.Balance(bid, fc.Currency)
-				payTax := minAmount(taxAmt, avail)
+				payTax := min(taxAmt, avail)
 				if payTax > 0 {
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payTax, "business:corp_tax", false); err == nil {
 						prePaidCorpTax = payTax
@@ -739,7 +739,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			if reinvAmt > 0 && cc.HouseholdPoolID != 0 {
 				bizCash := ws.Ledger.Balance(bid, fc.Currency)
 				if bizCash > 0 {
-					actualReinv = minAmount(reinvAmt, bizCash)
+					actualReinv = min(reinvAmt, bizCash)
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, actualReinv, "business:reinvest_capex", false); err == nil {
 						frac := float64(actualReinv) / float64(reinvAmt)
 						fc.Productivity = kernel.Clamp(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult*frac, 0.5, 2.5)
@@ -751,11 +751,11 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			taxable := ebitda - actualReinv
 			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
 			taxAmt, _ := kernel.MulDiv(taxable, taxBps, 10_000)
-			remTax := maxAmount(0, taxAmt-prePaidCorpTax)
+			remTax := max(0, taxAmt-prePaidCorpTax)
 			paidRemTax := kernel.Amount(0)
 			if remTax > 0 && cc.TreasuryID != 0 {
 				avail := ws.Ledger.Balance(bid, fc.Currency)
-				payNow := minAmount(remTax, avail)
+				payNow := min(remTax, avail)
 				if payNow > 0 {
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payNow, "business:corp_tax", false); err == nil {
 						paidRemTax = payNow
@@ -773,8 +773,8 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 					fc.QuarterNetProfitAcc = 0
 					if payoutBps > 0 && qtrNetProfit > 0 {
 						pubDiv, _ := kernel.MulDiv(qtrNetProfit, payoutBps, 10_000)
-						availCash := maxAmount(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
-						pubDiv = minAmount(pubDiv, availCash)
+						availCash := max(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
+						pubDiv = min(pubDiv, availCash)
 						if pubDiv > 0 {
 							s.distributePublicCompanyDividend(ctx, ws, bid, &fc, cc, pubDiv)
 						}
@@ -782,7 +782,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				}
 			} else if netProfit > 0 && payoutBps > 0 && ownerID != 0 {
 				divAmt, _ := kernel.MulDiv(netProfit, payoutBps, 10_000)
-				availCash := maxAmount(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
+				availCash := max(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
 				if divAmt > 0 && availCash >= divAmt {
 					s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
 				}
@@ -1122,15 +1122,15 @@ func maybeTriggerPracticeMalpractice(
 	if kernel.SplitRNG(ws.Seed, "biz:malpractice", bid, ws.Clock.Tick).Float64() >= haz {
 		return
 	}
-	claim := maxAmount(scaledWage/2, (revenue*20)/100)
+	claim := max(scaledWage/2, (revenue*20)/100)
 	bizCash := ws.Ledger.Balance(bid, fc.Currency)
-	if bizPay := minAmount(claim, bizCash); bizPay > 0 {
+	if bizPay := min(claim, bizCash); bizPay > 0 {
 		_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, bizPay, "business:malpractice_claim", false)
 		claim -= bizPay
 	}
 	if claim > 0 && ownerID != 0 {
 		ownerCash := ws.Ledger.Balance(ownerID, fc.Currency)
-		if ownerPay := minAmount(claim, ownerCash); ownerPay > 0 {
+		if ownerPay := min(claim, ownerCash); ownerPay > 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, fc.Currency, ownerPay, "business:malpractice_claim", false)
 		}
 	}
@@ -1170,7 +1170,7 @@ func (s *System) distributeBusinessDividend(
 	modern.NormalizeCapTable(fc, ownerID)
 	founderBps := modern.FounderEquityBps(*fc, ownerID)
 	founderDiv, _ := kernel.MulDiv(divAmt, founderBps, 10_000)
-	founderDiv = minAmount(founderDiv, ws.Ledger.Balance(bid, fc.Currency))
+	founderDiv = min(founderDiv, ws.Ledger.Balance(bid, fc.Currency))
 	if founderDiv > 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, founderDiv, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
 			divTaxBps := int64(math.Round(kernel.Clamp(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
@@ -1205,7 +1205,7 @@ func (s *System) distributeBusinessDividend(
 			continue
 		}
 		cofDiv, _ := kernel.MulDiv(divAmt, h.EquityBps, 10_000)
-		cofDiv = minAmount(cofDiv, ws.Ledger.Balance(bid, fc.Currency))
+		cofDiv = min(cofDiv, ws.Ledger.Balance(bid, fc.Currency))
 		if cofDiv > 0 {
 			cat := "business:cofounder_dividend"
 			if h.HolderKind == modern.HolderKindFamilyOffice {
@@ -1222,7 +1222,7 @@ func (s *System) distributeBusinessDividend(
 		outsidePool = cc.HouseholdPoolID
 	}
 	if outsidePool != 0 && divAmt > paidOut {
-		invRem := minAmount(divAmt-paidOut, ws.Ledger.Balance(bid, fc.Currency))
+		invRem := min(divAmt-paidOut, ws.Ledger.Balance(bid, fc.Currency))
 		if invRem > 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, invRem, "business:investor_dividend", false)
 		}
@@ -1273,7 +1273,7 @@ func (s *System) distributePublicCompanyDividend(
 		if err != nil || shareAmt <= 0 {
 			continue
 		}
-		shareAmt = minAmount(shareAmt, ws.Ledger.Balance(bid, fc.Currency))
+		shareAmt = min(shareAmt, ws.Ledger.Balance(bid, fc.Currency))
 		if shareAmt <= 0 {
 			continue
 		}
@@ -1303,7 +1303,7 @@ func (s *System) distributePublicCompanyDividend(
 		}
 	}
 	if outsidePool != 0 && totalDiv > paid {
-		rem := minAmount(totalDiv-paid, ws.Ledger.Balance(bid, fc.Currency))
+		rem := min(totalDiv-paid, ws.Ledger.Balance(bid, fc.Currency))
 		if rem > 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, rem, "business:public_dividend", false)
 		}
@@ -1438,7 +1438,7 @@ func (s *System) maybeEnqueueBusinessInterrupts(
 				}
 			}
 			ev := modern.ComputeFirmEquityValue(*fc, ws.Ledger.Balance(bid, fc.Currency))
-			buyoutCost, _ := kernel.MulDiv(maxAmount(ev, fc.SeedCapital), cofBps, 10_000)
+			buyoutCost, _ := kernel.MulDiv(max(ev, fc.SeedCapital), cofBps, 10_000)
 			if floor := scaledWage * 6; buyoutCost < floor {
 				buyoutCost = floor
 			}
@@ -1514,25 +1514,4 @@ func (s *System) maybeEnqueueBusinessInterrupts(
 			}
 		}
 	}
-}
-
-func minAmount(a, b kernel.Amount) kernel.Amount {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func maxInt64(a, b int64) int64 {
-	if a > b {
-		return a
-	}
-	return b
 }

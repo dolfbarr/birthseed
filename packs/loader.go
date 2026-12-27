@@ -529,7 +529,7 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 	if b == nil {
 		return nil
 	}
-	var rsCopy *modern.WorldRuleset
+	out := b.ShallowClone()
 	if b.RulesetDef != nil {
 		c := *b.RulesetDef
 		c.ValidRegions = slices.Clone(b.RulesetDef.ValidRegions)
@@ -541,54 +541,28 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		c.TradeWarPoles = slices.Clone(b.RulesetDef.TradeWarPoles)
 		c.SanctionedHardBan = maps.Clone(b.RulesetDef.SanctionedHardBan)
 		c.CitizenshipTaxStates = maps.Clone(b.RulesetDef.CitizenshipTaxStates)
-		rsCopy = &c
+		out.RulesetDef = &c
 	}
-	return &LoadedBundle{
-		Order:                 slices.Clone(b.Order),
-		Manifests:             maps.Clone(b.Manifests),
-		Calendar:              b.Calendar,
-		ReserveCurrency:       b.ReserveCurrency,
-		ReserveAnchorISO3:     b.ReserveAnchorISO3,
-		DisableDefaultEarth:   b.DisableDefaultEarth,
-		WorldDataSQLitePath:   b.WorldDataSQLitePath,
-		WorldDataSQLiteSHA256: b.WorldDataSQLiteSHA256,
-		RulesetDef:            rsCopy,
-		Stats:                 maps.Clone(b.Stats),
-		Resources:             maps.Clone(b.Resources),
-		Items:                 maps.Clone(b.Items),
-		Countries:             maps.Clone(b.Countries),
-		Cities:                maps.Clone(b.Cities),
-		Bilateral:             slices.Clone(b.Bilateral),
-		Sectors:               maps.Clone(b.Sectors),
-		Faculties:             maps.Clone(b.Faculties),
-		Careers:               maps.Clone(b.Careers),
-		Storylets:             maps.Clone(b.Storylets),
-		MNCs:                  maps.Clone(b.MNCs),
-		Scenarios:             maps.Clone(b.Scenarios),
-		Rituals:               maps.Clone(b.Rituals),
-		Collections:           maps.Clone(b.Collections),
-		WorldEarth:            b.WorldEarth.Clone(),
-		Religions:             cloneReligionTableData(b.Religions),
-		TuitionTiers:          cloneTuitionTableData(b.TuitionTiers),
-		Heritage:              b.Heritage.Clone(),
-		Names:                 b.Names.Clone(),
-		Catalog:               b.Catalog.Clone(),
-		simHash:               b.simHash,
-		localeHash:            b.localeHash,
-		cachedResources:       slices.Clone(b.cachedResources),
-		cachedCountries:       slices.Clone(b.cachedCountries),
-		cachedCities:          slices.Clone(b.cachedCities),
-		cachedSectors:         slices.Clone(b.cachedSectors),
-		cachedFaculties:       slices.Clone(b.cachedFaculties),
-		cachedCareers:         slices.Clone(b.cachedCareers),
-		cachedStorylets:       slices.Clone(b.cachedStorylets),
-		cachedMNCs:            slices.Clone(b.cachedMNCs),
-		cachedScenarios:       slices.Clone(b.cachedScenarios),
-		cachedRituals:         slices.Clone(b.cachedRituals),
-		cachedCollections:     slices.Clone(b.cachedCollections),
-		legacyMNCAliases:      maps.Clone(b.legacyMNCAliases),
-		legacyMNCNameKeys:     maps.Clone(b.legacyMNCNameKeys),
-	}
+	out.WorldEarth = b.WorldEarth.Clone()
+	out.Religions = cloneReligionTableData(b.Religions)
+	out.TuitionTiers = cloneTuitionTableData(b.TuitionTiers)
+	out.Heritage = b.Heritage.Clone()
+	out.Names = b.Names.Clone()
+	out.Catalog = b.Catalog.Clone()
+	out.cachedResources = slices.Clone(b.cachedResources)
+	out.cachedCountries = slices.Clone(b.cachedCountries)
+	out.cachedCities = slices.Clone(b.cachedCities)
+	out.cachedSectors = slices.Clone(b.cachedSectors)
+	out.cachedFaculties = slices.Clone(b.cachedFaculties)
+	out.cachedCareers = slices.Clone(b.cachedCareers)
+	out.cachedStorylets = slices.Clone(b.cachedStorylets)
+	out.cachedMNCs = slices.Clone(b.cachedMNCs)
+	out.cachedScenarios = slices.Clone(b.cachedScenarios)
+	out.cachedRituals = slices.Clone(b.cachedRituals)
+	out.cachedCollections = slices.Clone(b.cachedCollections)
+	out.legacyMNCAliases = maps.Clone(b.legacyMNCAliases)
+	out.legacyMNCNameKeys = maps.Clone(b.legacyMNCNameKeys)
+	return out
 }
 
 // ShallowClone returns a fast isolated copy of b's top-level maps while sharing the large

@@ -3748,12 +3748,7 @@ func topTwoWithHold(hold modern.ScoredCandidate, options []modern.ScoredCandidat
 	return []modern.ScoredCandidate{hold, best}
 }
 
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
-}
+func maxAmount(a, b kernel.Amount) kernel.Amount { return max(a, b) }
 
 func focusModeBW(ageYears int, fm kernel.FocusMode) int {
 	if ageYears < 6 {

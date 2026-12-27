@@ -375,21 +375,6 @@ type DrawCreditLinePayload struct {
 	Amount kernel.Amount `json:"amount"`
 }
 
-type drawCreditLinePlan struct {
-	ActorID      kernel.EntityID
-	LoanEntityID kernel.EntityID
-	CountryID    kernel.EntityID
-	Currency     kernel.ResourceID
-	HHPoolID     kernel.EntityID
-	Amount       kernel.Amount
-	CreditLimit  kernel.Amount
-	AnnualRate   float64
-	BaseSpread   float64
-	ScaledWage   kernel.Amount
-	NewMinPay    kernel.Amount
-	PrevBalance  kernel.Amount
-}
-
 type drawCreditLineHandler struct{ eng *Engine }
 
 func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -452,22 +437,7 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 		}
 	}
 
-	var existingID kernel.EntityID
-	var currentDrawn kernel.Amount
-	var totalAllCcyDrawnUSD kernel.Amount
-	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
-		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.LoanKind == modern.LoanKindCreditLine {
-				if lc.RemainingPrincipal > 0 {
-					totalAllCcyDrawnUSD += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
-				}
-				if lc.Currency == cc.Currency && existingID == 0 {
-					existingID = lid
-					currentDrawn = lc.RemainingPrincipal
-				}
-			}
-		}
-	}
+	existingID, currentDrawn, totalAllCcyDrawnUSD := h.eng.sumRevolvingLoanDrawn(state, actor.ID, modern.LoanKindCreditLine, cc.Currency)
 	totalAllCcyDrawnLocal := modern.ConvertCurrencyFX(state, totalAllCcyDrawnUSD, kernel.ReserveCurrency, cc.Currency)
 	if totalAllCcyDrawnLocal+p.Amount > limit {
 		return ActionPlan{}, &ActionBlockedError{
@@ -501,10 +471,24 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: drawCreditLinePlan{
-			ActorID: actor.ID, LoanEntityID: existingID, CountryID: pc.ResidenceCountryID,
-			Currency: cc.Currency, HHPoolID: cc.HouseholdPoolID, Amount: p.Amount, CreditLimit: limit,
-			AnnualRate: apr, BaseSpread: spread, ScaledWage: scaledWage, NewMinPay: minPay, PrevBalance: currentDrawn,
+		InternalData: revolvingCreditDrawSpec{
+			ActorID:      actor.ID,
+			LoanEntityID: existingID,
+			CountryID:    pc.ResidenceCountryID,
+			LenderID:     cc.HouseholdPoolID,
+			Currency:     cc.Currency,
+			Amount:       p.Amount,
+			CreditLimit:  limit,
+			AnnualRate:   apr,
+			BaseSpread:   spread,
+			NewMinPay:    minPay,
+			TransferTag:  "loan:credit_line_draw",
+			DefID:        "modern:loan:credit_line",
+			LoanKind:     modern.LoanKindCreditLine,
+			LoanNameKey:  "modern.loan_kind.credit_line",
+			ContractKind: "credit_line",
+			Priority:     kernel.PriorityUnsecuredDebt,
+			ChronicleKey: "modern.chron.credit_line_drawn",
 		},
 	}, nil
 }
@@ -594,29 +578,11 @@ func executeRevolvingCreditDraw(ctx *kernel.TickContext, req revolvingCreditDraw
 }
 
 func (h *drawCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(drawCreditLinePlan)
+	p, ok := plan.InternalData.(revolvingCreditDrawSpec)
 	if !ok {
 		return fmt.Errorf("%w: invalid draw_credit_line plan", ErrInvalidCommand)
 	}
-	return executeRevolvingCreditDraw(ctx, revolvingCreditDrawSpec{
-		ActorID:      p.ActorID,
-		LoanEntityID: p.LoanEntityID,
-		CountryID:    p.CountryID,
-		LenderID:     p.HHPoolID,
-		Currency:     p.Currency,
-		Amount:       p.Amount,
-		CreditLimit:  p.CreditLimit,
-		AnnualRate:   p.AnnualRate,
-		BaseSpread:   p.BaseSpread,
-		NewMinPay:    p.NewMinPay,
-		TransferTag:  "loan:credit_line_draw",
-		DefID:        "modern:loan:credit_line",
-		LoanKind:     modern.LoanKindCreditLine,
-		LoanNameKey:  "modern.loan_kind.credit_line",
-		ContractKind: "credit_line",
-		Priority:     kernel.PriorityUnsecuredDebt,
-		ChronicleKey: "modern.chron.credit_line_drawn",
-	})
+	return executeRevolvingCreditDraw(ctx, p)
 }
 
 // --- 4. RepayCreditLine ---
@@ -626,7 +592,7 @@ type RepayCreditLinePayload struct {
 	Amount kernel.Amount   `json:"amount"`
 }
 
-type repayCreditLinePlan struct {
+type loanRepaymentPlan struct {
 	ActorID    kernel.EntityID
 	LoanID     kernel.EntityID
 	ContractID kernel.ContractID
@@ -638,28 +604,37 @@ type repayCreditLinePlan struct {
 	ScaledWage kernel.Amount
 }
 
-type repayCreditLineHandler struct{ eng *Engine }
+type loanRepaymentSpec struct {
+	CommandType     string
+	LoanKind        string
+	DeltaLabelKey   string
+	EmptyDetail     string
+	NeedCashDetail  string
+	FallbackCapPool bool
+	ComputeScaled   bool
+}
 
-func (h *repayCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
-	var p RepayCreditLinePayload
-	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
-	}
-	if p.Amount <= 0 {
+func (e *Engine) planLoanRepayment(
+	state *kernel.WorldState,
+	loanID kernel.EntityID,
+	amount kernel.Amount,
+	spec loanRepaymentSpec,
+) (ActionPlan, error) {
+	if amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: repayment amount must be positive", ErrInvalidCommand)
 	}
-	actor, _, city, resCC, err := h.eng.activeActorContext(state)
+	actor, _, city, resCC, err := e.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
 	var targetEnt *kernel.Entity
 	var lc modern.LoanComponent
 	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
-		if p.LoanID != 0 && lid != p.LoanID {
+		if loanID != 0 && lid != loanID {
 			continue
 		}
 		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
-			if c, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && c.LoanKind == modern.LoanKindCreditLine && c.RemainingPrincipal > 0 {
+			if c, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan); okL && c.LoanKind == spec.LoanKind && c.RemainingPrincipal > 0 {
 				targetEnt = lEnt
 				lc = c
 				break
@@ -667,50 +642,57 @@ func (h *repayCreditLineHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 	}
 	if targetEnt == nil {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "no active credit line balance to repay"}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: spec.EmptyDetail}
 	}
-	pay := p.Amount
-	if pay > lc.RemainingPrincipal {
-		pay = lc.RemainingPrincipal
-	}
+	pay := min(amount, lc.RemainingPrincipal)
 	if !canAffordWithAutoFX(state, actor.ID, lc.Currency, resCC.Currency, pay) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusNeedCash, RequiredMinor: pay, RequiredCcy: lc.Currency,
-			Detail: "insufficient funds to repay credit line",
+			Detail: spec.NeedCashDetail,
 		}
 	}
 	depth := city.MonthlyDepthUSD
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, resCC.CPIIndex, state.RedenomFactor[resCC.Currency])
+	var scaledWage kernel.Amount
+	if spec.ComputeScaled {
+		scaledWage = modern.ScaledNominalAmount(city.MedianFormalWage, resCC.CPIIndex, state.RedenomFactor[resCC.Currency])
+	}
 	lender := lc.LenderID
 	if lender == 0 {
-		lender = resCC.HouseholdPoolID
+		if spec.FallbackCapPool {
+			lender = modern.FindCapitalMarketsPoolID(state)
+		}
+		if lender == 0 {
+			lender = resCC.HouseholdPoolID
+		}
 	}
 	return ActionPlan{
-		CommandType: CmdRepayCreditLine,
+		CommandType: spec.CommandType,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.credit_line", nil),
-			Before: h.eng.FormatDisplayMoney(lc.RemainingPrincipal, lc.Currency),
-			After:  h.eng.FormatDisplayMoney(lc.RemainingPrincipal-pay, lc.Currency),
-			Delta:  "-" + h.eng.FormatDisplayMoney(pay, lc.Currency),
+			Label:  kernel.NewTextRef(spec.DeltaLabelKey, nil),
+			Before: e.FormatDisplayMoney(lc.RemainingPrincipal, lc.Currency),
+			After:  e.FormatDisplayMoney(lc.RemainingPrincipal-pay, lc.Currency),
+			Delta:  "-" + e.FormatDisplayMoney(pay, lc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: repayCreditLinePlan{
+		InternalData: loanRepaymentPlan{
 			ActorID: actor.ID, LoanID: targetEnt.ID, ContractID: lc.ContractID, LenderID: lender,
 			Currency: lc.Currency, ResCcy: resCC.Currency, DepthUSD: depth, PayAmount: pay, ScaledWage: scaledWage,
 		},
 	}, nil
 }
 
-func (h *repayCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(repayCreditLinePlan)
-	if !ok {
-		return fmt.Errorf("%w: invalid repay_credit_line plan", ErrInvalidCommand)
-	}
+func executeLoanRepayment(
+	ctx *kernel.TickContext,
+	p loanRepaymentPlan,
+	transferTag string,
+	nextMinPay func(lc modern.LoanComponent, scaledWage kernel.Amount) kernel.Amount,
+	chronicleKey string,
+) error {
 	ws := ctx.State
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.PayAmount, p.DepthUSD, "loan:credit_line_repay"); err != nil {
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.PayAmount, p.DepthUSD, transferTag); err != nil {
 		return err
 	}
 	loanEnt := ws.Entities.Get(p.LoanID)
@@ -725,11 +707,68 @@ func (h *repayCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			ws.Contracts.RebuildIndexes()
 		}
 	} else if c := ws.Contracts.Get(p.ContractID); c != nil {
-		c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, p.ScaledWage)
+		c.Amount = nextMinPay(lc, p.ScaledWage)
 		c.Active = true
 		ws.Contracts.RebuildIndexes()
 	}
-	return kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+	if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
+		return err
+	}
+	if chronicleKey != "" {
+		ctx.RecordChronicle("finance", kernel.NewTextRef(chronicleKey, map[string]kernel.ParamValue{
+			"Amount": kernel.MoneyValParam(p.PayAmount, p.Currency),
+		}), nil)
+	}
+	return nil
+}
+
+type repayCreditLineHandler struct{ eng *Engine }
+
+func (h *repayCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p RepayCreditLinePayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+	}
+	return h.eng.planLoanRepayment(state, p.LoanID, p.Amount, loanRepaymentSpec{
+		CommandType:    CmdRepayCreditLine,
+		LoanKind:       modern.LoanKindCreditLine,
+		DeltaLabelKey:  "modern.delta.credit_line",
+		EmptyDetail:    "no active credit line balance to repay",
+		NeedCashDetail: "insufficient funds to repay credit line",
+		ComputeScaled:  true,
+	})
+}
+
+func (h *repayCreditLineHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(loanRepaymentPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid repay_credit_line plan", ErrInvalidCommand)
+	}
+	return executeLoanRepayment(ctx, p, "loan:credit_line_repay", func(lc modern.LoanComponent, scaledWage kernel.Amount) kernel.Amount {
+		return modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, scaledWage)
+	}, "")
+}
+
+func (e *Engine) sumRevolvingLoanDrawn(
+	state *kernel.WorldState,
+	actorID kernel.EntityID,
+	loanKind string,
+	localCcy kernel.ResourceID,
+) (existingID kernel.EntityID, currentDrawn, totalAllCcyDrawnUSD kernel.Amount) {
+	for _, lid := range modern.SortedLoanIDsForActor(state, actorID) {
+		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan); okL && lc.LoanKind == loanKind {
+				if lc.RemainingPrincipal > 0 {
+					totalAllCcyDrawnUSD += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+				}
+				if lc.Currency == localCcy && existingID == 0 {
+					existingID = lid
+					currentDrawn = lc.RemainingPrincipal
+				}
+			}
+		}
+	}
+	return existingID, currentDrawn, totalAllCcyDrawnUSD
 }
 
 func (e *Engine) qualifyingMonthlyIncomeLocal(ws *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, cc modern.CountryComponent) kernel.Amount {

@@ -44,10 +44,10 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		if v, mErr := kernel.MulDiv(pc.PurchasePrice, 1, p.Factor); mErr == nil {
-			pc.PurchasePrice = maxAmount(v, 100)
+			pc.PurchasePrice = max(v, 100)
 		}
 		if v, mErr := kernel.MulDiv(pc.CurrentValue, 1, p.Factor); mErr == nil {
-			pc.CurrentValue = maxAmount(v, 100)
+			pc.CurrentValue = max(v, 100)
 		}
 		if v, mErr := kernel.MulDiv(pc.MonthlyRent, 1, p.Factor); mErr == nil {
 			pc.MonthlyRent = v
@@ -59,7 +59,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if pc.MarketValueBasis > 0 {
 			if v, mErr := kernel.MulDiv(pc.MarketValueBasis, 1, p.Factor); mErr == nil {
-				pc.MarketValueBasis = maxAmount(v, 100)
+				pc.MarketValueBasis = max(v, 100)
 			}
 		}
 		if pc.PurchaseStampDuty > 0 {
@@ -75,7 +75,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if pc.Development != nil {
 			if pc.Development.HardBudget > 0 {
 				if v, mErr := kernel.MulDiv(pc.Development.HardBudget, 1, p.Factor); mErr == nil {
-					pc.Development.HardBudget = maxAmount(v, 1)
+					pc.Development.HardBudget = max(v, 1)
 				}
 			}
 			if pc.Development.SpentSoFar > 0 {
@@ -387,7 +387,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					dev.Phase = modern.LandDevPhaseConstruction
 					dev.PhaseEndTick = ws.Clock.Tick + kernel.Tick(buildMo)
 					if dev.MonthlyDraw <= 0 && dev.HardBudget > 0 {
-						dev.MonthlyDraw = maxAmount(100, dev.HardBudget/kernel.Amount(buildMo))
+						dev.MonthlyDraw = max(100, dev.HardBudget/kernel.Amount(buildMo))
 					}
 				}
 			case modern.LandDevPhaseConstruction:
@@ -429,7 +429,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					if kernel.SplitRNG(ws.Seed, "land_dev_overrun", propID, ws.Clock.Tick).Float64() < 0.20 {
 						if add, aErr := kernel.MulDiv(dev.HardBudget, 1200, 10_000); aErr == nil && add > 0 {
 							dev.HardBudget += add
-							dev.MonthlyDraw += maxAmount(100, add/6)
+							dev.MonthlyDraw += max(100, add/6)
 							dev.OverrunCount++
 						}
 					}
@@ -536,7 +536,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 
 		// 3. Monthly Property Tax (with TaxArrears tracking) & Building Insurance carry (settled once per property).
 		if ownerID != 0 && ownerEnt != nil && ownerEnt.Alive {
-			resCcy, depthUSD := payerFXContext(ctx, ownerID, prop.Currency)
+			resCcy, depthUSD := modern.ResolvePayerFXContext(ctx.State, ctx.Components, ownerID, prop.Currency)
 			if prop.TaxArrears > 0 && cc.TreasuryID != 0 {
 				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.TreasuryID, prop.Currency, resCcy, prop.TaxArrears, depthUSD, "property:tax_arrears"); err == nil {
 					prop.TaxArrears = 0
@@ -627,25 +627,10 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		if ownerID == ws.ActiveActorID && prop.PendingRenovationLevel > 0 && ws.Clock.Tick < prop.RenovationLockUntil && !prop.RenovationOverrunFired && len(ws.PendingInterrupts) == 0 {
 			if kernel.SplitRNG(ws.Seed, "prop_reno_overrun", propID, ws.Clock.Tick).Float64() < 0.18 {
 				prop.RenovationOverrunFired = true
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletRERenoPermitOverrun, propID, ws.Clock.Tick),
-					StoryletID: modern.StoryletRERenoPermitOverrun,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: 43,
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   propID,
-					Title: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.title", map[string]kernel.ParamValue{
-						"Property": kernel.EntityParam(propID),
-					}),
-					Body: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.body", map[string]kernel.ParamValue{
-						"Property": kernel.EntityParam(propID),
-						"City":     kernel.EntityParam(prop.CityID),
-					}),
-					Choices: []kernel.InterruptChoice{
-						{ID: "delay_permits", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_delay", nil)},
-						{ID: "pay_expedite", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_expedite", nil)},
-						{ID: "cut_corners", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_corners", nil)},
-					},
+				enqueuePropertyCityStorylet(ws, propID, prop.CityID, modern.StoryletRERenoPermitOverrun, 43, "modern.story.re_renovation_permit_overrun", [][2]string{
+					{"delay_permits", "choice_delay"},
+					{"pay_expedite", "choice_expedite"},
+					{"cut_corners", "choice_corners"},
 				})
 			}
 		}
@@ -756,21 +741,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					}
 					if kernel.SplitRNG(ws.Seed, "prop_str_reg", propID, ws.Clock.Tick).Float64() < strProb {
 						prop.EventCooldownUntil = ws.Clock.Tick + 36
-						enqueuePropertyStoryInterrupt(
-							ws, propID, modern.StoryletREVocationSTRReg, 44,
-							kernel.NewTextRef("modern.story.re_vacation_str_regulation.title", map[string]kernel.ParamValue{
-								"Property": kernel.EntityParam(propID),
-							}),
-							kernel.NewTextRef("modern.story.re_vacation_str_regulation.body", map[string]kernel.ParamValue{
-								"Property": kernel.EntityParam(propID),
-								"City":     kernel.EntityParam(prop.CityID),
-							}),
-							[]kernel.InterruptChoice{
-								{ID: "convert_long_term", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_ltr", nil)},
-								{ID: "register_str_license", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_license", nil)},
-								{ID: "private_retreat_only", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_private", nil)},
-							},
-						)
+						enqueuePropertyCityStorylet(ws, propID, prop.CityID, modern.StoryletREVocationSTRReg, 44, "modern.story.re_vacation_str_regulation", [][2]string{
+							{"convert_long_term", "choice_ltr"},
+							{"register_str_license", "choice_license"},
+							{"private_retreat_only", "choice_private"},
+						})
 					}
 				}
 			}
@@ -903,25 +878,10 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					prop.TenantEvictionActive = true
 					prop.TenantArrearsMonths = 1
 					prop.EventCooldownUntil = ws.Clock.Tick + 48
-					ws.EnqueueInterrupt(kernel.PendingInterrupt{
-						ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletRENonpayingEviction, propID, ws.Clock.Tick),
-						StoryletID: modern.StoryletRENonpayingEviction,
-						Tick:       ws.Clock.Tick,
-						PhaseOrder: 44,
-						EventSeq:   ws.NextEventSeq(),
-						TargetID:   propID,
-						Title: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.title", map[string]kernel.ParamValue{
-							"Property": kernel.EntityParam(propID),
-						}),
-						Body: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.body", map[string]kernel.ParamValue{
-							"Property": kernel.EntityParam(propID),
-							"City":     kernel.EntityParam(prop.CityID),
-						}),
-						Choices: []kernel.InterruptChoice{
-							{ID: "negotiate_payment_plan", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_negotiate", nil)},
-							{ID: "file_formal_eviction", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_evict", nil)},
-							{ID: "cash_for_keys", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_cash", nil)},
-						},
+					enqueuePropertyCityStorylet(ws, propID, prop.CityID, modern.StoryletRENonpayingEviction, 44, "modern.story.re_nonpaying_tenant_eviction", [][2]string{
+						{"negotiate_payment_plan", "choice_negotiate"},
+						{"file_formal_eviction", "choice_evict"},
+						{"cash_for_keys", "choice_cash"},
 					})
 					if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 						return err
@@ -944,21 +904,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 			if kernel.SplitRNG(ws.Seed, "prop_rezone", propID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(rezoneAnnual, 12) {
 				prop.EventCooldownUntil = ws.Clock.Tick + 60
-				enqueuePropertyStoryInterrupt(
-					ws, propID, modern.StoryletREMunicipalRezoning, 45,
-					kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.title", map[string]kernel.ParamValue{
-						"Property": kernel.EntityParam(propID),
-					}),
-					kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.body", map[string]kernel.ParamValue{
-						"Property": kernel.EntityParam(propID),
-						"City":     kernel.EntityParam(prop.CityID),
-					}),
-					[]kernel.InterruptChoice{
-						{ID: "attend_public_hearing", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_hearing", nil)},
-						{ID: "hire_zoning_counsel", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_counsel", nil)},
-						{ID: "decline_rezoning", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_decline", nil)},
-					},
-				)
+				enqueuePropertyCityStorylet(ws, propID, prop.CityID, modern.StoryletREMunicipalRezoning, 45, "modern.story.re_municipal_rezoning_vote", [][2]string{
+					{"attend_public_hearing", "choice_hearing"},
+					{"hire_zoning_counsel", "choice_counsel"},
+					{"decline_rezoning", "choice_decline"},
+				})
 			}
 		}
 
@@ -967,6 +917,31 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
+}
+
+func enqueuePropertyCityStorylet(
+	ws *kernel.WorldState,
+	propID, cityID kernel.EntityID,
+	storyletID string,
+	phaseOrder int,
+	keyPrefix string,
+	choiceSpecs [][2]string,
+) {
+	choices := make([]kernel.InterruptChoice, len(choiceSpecs))
+	for i, c := range choiceSpecs {
+		choices[i] = kernel.InterruptChoice{ID: c[0], Label: kernel.NewTextRef(keyPrefix+"."+c[1], nil)}
+	}
+	enqueuePropertyStoryInterrupt(
+		ws, propID, storyletID, phaseOrder,
+		kernel.NewTextRef(keyPrefix+".title", map[string]kernel.ParamValue{
+			"Property": kernel.EntityParam(propID),
+		}),
+		kernel.NewTextRef(keyPrefix+".body", map[string]kernel.ParamValue{
+			"Property": kernel.EntityParam(propID),
+			"City":     kernel.EntityParam(cityID),
+		}),
+		choices,
+	)
 }
 
 func enqueuePropertyStoryInterrupt(
@@ -990,36 +965,8 @@ func enqueuePropertyStoryInterrupt(
 	})
 }
 
-func payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, fallback kernel.ResourceID) (kernel.ResourceID, kernel.Amount) {
-	ws := ctx.State
-	ent := ws.Entities.Get(payerID)
-	if ent != nil && ent.Kind == kernel.KindPerson {
-		if pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); err == nil && ok {
-			if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
-				if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
-					var depth kernel.Amount = 1_000_000_000
-					if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-						if ci, hasCi, ciErr := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); ciErr == nil && hasCi && ci.MonthlyDepthUSD > 0 {
-							depth = ci.MonthlyDepthUSD
-						}
-					}
-					return cc.Currency, depth
-				}
-			}
-		}
-	}
-	return fallback, 1_000_000_000
-}
-
 func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
 	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 func (s *System) String() string { return fmt.Sprintf("system(%s)", s.Name()) }

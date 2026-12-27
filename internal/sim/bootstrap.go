@@ -446,36 +446,13 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 				cISO, cReg, cGDP = cc.ISO3, cc.Region, cc.GDPPerCapitaUSD
 			}
 		}
-		subProf := modern.ResolveSubnationalCityProfile(cidef.ID, cISO, cidef.Population)
-		envProf := modern.ResolveCityEnvironmentalProfile(cISO, cReg, subProf.SettlementTier, wdCi.DroughtHeatAnnualProb, cGDP)
-		if err := kernel.SetComponent(cityEnt, eng.Components, modern.CompCity, modern.CityComponent{
-			CountryID:               countryID,
-			Population:              cidef.Population,
-			CostOfLivingMult:        cidef.CostOfLivingMult,
-			MedianFormalWage:        cidef.MedianFormalWage,
-			PropertyIndex:           cidef.PropertyIndex,
-			RentIndex:               cidef.RentIndex,
-			MonthlyDepthUSD:         cidef.MonthlyDepthUSD,
-			SectorBonuses:           cidef.SectorBonuses,
-			SeismicAnnualProb:       wdCi.SeismicAnnualProb,
-			CycloneAnnualProb:       wdCi.CycloneAnnualProb,
-			FloodAnnualProb:         wdCi.FloodAnnualProb,
-			DroughtHeatAnnualProb:   wdCi.DroughtHeatAnnualProb,
-			CoastalTsunamiRisk:      wdCi.CoastalTsunamiRisk,
-			BuildingCodeResilience:  wdCi.BuildingCodeResilience,
-			Latitude:                wdCi.Latitude,
-			AdminRegion:             subProf.AdminRegion,
-			SettlementTier:          subProf.SettlementTier,
-			SubnationalLEDeltaYears: subProf.LEDeltaYears,
-			SubnationalLiteracyMult: subProf.LiteracyMult,
-			SubnationalInformalMult: subProf.InformalMult,
-			WildfireAnnualProb:      envProf.WildfireAnnualProb,
-			PM25AnnualUgM3:          envProf.PM25AnnualUgM3,
-			CleanCookingAccessPct:   envProf.CleanCookingAccessPct,
-			PowerOutageMonthlyAvg:   envProf.PowerOutageMonthlyAvg,
-			WASHSafeWaterPct:        envProf.WASHSafeWaterPct,
-			WASHSanitationPct:       envProf.WASHSanitationPct,
-		}); err != nil {
+		if err := kernel.SetComponent(cityEnt, eng.Components, modern.CompCity, buildCityComponent(
+			countryID, cidef.ID, cISO, cReg, cGDP,
+			cidef.Population, cidef.CostOfLivingMult, cidef.MedianFormalWage,
+			cidef.PropertyIndex, cidef.RentIndex, cidef.MonthlyDepthUSD, cidef.SectorBonuses,
+			wdCi.SeismicAnnualProb, wdCi.CycloneAnnualProb, wdCi.FloodAnnualProb,
+			wdCi.DroughtHeatAnnualProb, wdCi.CoastalTsunamiRisk, wdCi.BuildingCodeResilience, wdCi.Latitude,
+		)); err != nil {
 			return nil, err
 		}
 		ws.Graph.Add(kernel.Relation{

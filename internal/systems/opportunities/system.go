@@ -445,7 +445,7 @@ func (s *System) buildOpportunity(
 				return opp, true
 			}
 			return kernel.Opportunity{}, false
-		case (roll < maxFloat(0.55, 0.80-eduNet*0.12) || !canAcademic) && !enrolledUni && (hasCareer || peakEffRung >= 2 || edu >= 50):
+		case (roll < max(0.55, 0.80-eduNet*0.12) || !canAcademic) && !enrolledUni && (hasCareer || peakEffRung >= 2 || edu >= 50):
 			if roleID := pickRole(modern.OppTierStretch); roleID != "" {
 				roleParams := map[string]kernel.ParamValue{
 					"City": kernel.EntityParam(cityID),
@@ -520,7 +520,7 @@ func (s *System) buildOpportunity(
 		switch {
 		case canMicro && roll < microProb:
 			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, microCost, ws.Clock.Tick, expiry, params), true
-		case canCofounder && roll < minFloat(0.85, microProb+0.34+bizNet*0.10):
+		case canCofounder && roll < min(0.85, microProb+0.34+bizNet*0.10):
 			opp := makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params)
 			if cofID := findEligibleCofounderContact(ws, ctx.Components, ws.ActiveActorID); cofID != 0 {
 				opp.TargetID = cofID
@@ -556,7 +556,7 @@ func (s *System) buildOpportunity(
 			if hasCrossBorder {
 				shift += 0.12
 			}
-			cultCutoff = maxFloat(0.50, cultCutoff-shift)
+			cultCutoff = max(0.50, cultCutoff-shift)
 		}
 		switch {
 		case canCommunity && roll < commCutoff:
@@ -705,7 +705,7 @@ func pickWHVCulturalExchangeCity(
 		if !elig.Eligible {
 			continue
 		}
-		cands = append(cands, cand{cityID: cid, ccy: cc.Currency, wage: ci.MedianFormalWage, cpi: maxFloat(cc.CPIIndex, 1.0)})
+		cands = append(cands, cand{cityID: cid, ccy: cc.Currency, wage: ci.MedianFormalWage, cpi: max(cc.CPIIndex, 1.0)})
 	}
 	if len(cands) == 0 {
 		return 0, "", 0, false
@@ -787,20 +787,6 @@ func pickDomesticBranchCity(
 		return currentCityID, true
 	}
 	return 0, false
-}
-
-func maxFloat(a, b float64) float64 {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func minFloat(a, b float64) float64 {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 func findEligibleCofounderContact(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.EntityID {

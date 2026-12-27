@@ -199,7 +199,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 				if annRate <= 0 {
 					continue
 				}
-				effRate := minFloat(0.85, annRate*repMult)
+				effRate := min(0.85, annRate*repMult)
 				pTick := modern.AnnualToTickHazard(effRate, tpy)
 				expRNG := kernel.SplitRNG(ws.Seed, "identity_exposure_v131", other.ID, ws.Clock.Tick)
 				if expRNG.Float64() < pTick && len(ws.PendingInterrupts) == 0 &&

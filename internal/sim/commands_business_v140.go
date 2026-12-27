@@ -57,11 +57,7 @@ func (h *setCorporateGovernanceHandler) Plan(state *kernel.WorldState, payload j
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -166,11 +162,7 @@ func (h *corporateBuybackHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -345,11 +337,7 @@ func (h *secondaryOfferingHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -479,11 +467,7 @@ func (h *launchRDProgramHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -614,11 +598,7 @@ func (h *repayBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, city, resCC, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, city, resCC, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -801,11 +781,7 @@ func (h *refinanceBusinessDebtHandler) Plan(state *kernel.WorldState, payload js
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -929,11 +905,7 @@ func (h *launchProxyFightHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1063,11 +1035,7 @@ func (h *takePrivateLBOHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
-	if err != nil {
-		return ActionPlan{}, err
-	}
-	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	actor, _, _, bizEnt, fc, err := h.eng.planOwnedBusinessBase(state, p.BusinessID)
 	if err != nil {
 		return ActionPlan{}, err
 	}

@@ -169,13 +169,13 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 					Physique:  10,
 					Luck:      10,
 				}
-				edu := clampFloat(spec.eduMean+rng.NormFloat64()*6.0, spec.eduMin, spec.eduMax)
-				stress := clampFloat(spec.stressMean+rng.NormFloat64()*spec.stressSD, spec.stressMin, spec.stressMax)
+				edu := kernel.Clamp(spec.eduMean+rng.NormFloat64()*6.0, spec.eduMin, spec.eduMax)
+				stress := kernel.Clamp(spec.stressMean+rng.NormFloat64()*spec.stressSD, spec.stressMin, spec.stressMax)
 				fullTime := rng.Float64() < spec.fullTimeProb
 				focused := rng.Float64() < spec.focusedProb
 				tier := sampleUniTier(rng.Float64(), spec.gradTier)
 				ann := modern.AnnualDegreeDropoutHazard(spec.degree, edu, stress, inn, nil, fullTime, tier, focused)
-				pCheck := clampFloat(1.0-math.Pow(1.0-ann, 4.0/3.0), 0.01, 0.65)
+				pCheck := kernel.Clamp(1.0-math.Pow(1.0-ann, 4.0/3.0), 0.01, 0.65)
 				grad := true
 				for chk := 0; chk < 3; chk++ {
 					if rng.Float64() < pCheck {
@@ -216,7 +216,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 			cnt := 0
 			for i := lo; i < hi; i++ {
 				rng := kernel.SplitRNG(910_020+seedOffset(rIdx), "emp_promo", seedEntity(i), 0)
-				perf := clampFloat(78.0+rng.NormFloat64()*6.0, 72.0, 98.0)
+				perf := kernel.Clamp(78.0+rng.NormFloat64()*6.0, 72.0, 98.0)
 				tenure := 24 + rng.IntN(48)
 				inn := modern.InnateAttributes{
 					Intellect: 8 + rng.IntN(5),
@@ -339,7 +339,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	// 11. US Census HVS rental vacancy rate over 10-year monthly leasing Markov chain ([5.5%, 8.5%]).
 	vacMonthsSum, totalPropMonths := parallelIntPairReduce(n, workers, func(lo, hi int) (int, int) {
 		unemp := 0.04
-		fillHazard := clampFloat(0.85-unemp*0.8, 0.20, 0.96)
+		fillHazard := kernel.Clamp(0.85-unemp*0.8, 0.20, 0.96)
 		vacantTotal, obsTotal := 0, 0
 		for i := lo; i < hi; i++ {
 			rng := kernel.SplitRNG(910_040, "emp_hvs_vac", seedEntity(i), 0)

@@ -2,10 +2,12 @@ package sim
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 	"birthseed/internal/statsdb"
 )
 
@@ -187,6 +189,57 @@ func (e *Engine) activeActorContext(ws *kernel.WorldState) (*kernel.Entity, mode
 	return actor, pc, city, cc, nil
 }
 
+func (e *Engine) requireAdultFreeActor(ws *kernel.WorldState) (*kernel.Entity, modern.PersonComponent, modern.CityComponent, modern.CountryComponent, error) {
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return nil, modern.PersonComponent{}, modern.CityComponent{}, modern.CountryComponent{}, err
+	}
+	if pc.AgeYears < 18 {
+		return nil, modern.PersonComponent{}, modern.CityComponent{}, modern.CountryComponent{}, &ActionBlockedError{
+			Code:   ErrCodeAge18,
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+		}
+	}
+	if modern.IsInCustody(pc) {
+		return nil, modern.PersonComponent{}, modern.CityComponent{}, modern.CountryComponent{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
+			Status: wire.ActionStatusBlocked,
+		}
+	}
+	return actor, pc, city, cc, nil
+}
+
+func (e *Engine) resolveActorGeoPtrs(ws *kernel.WorldState, actor *kernel.Entity) (*modern.CityComponent, *modern.CountryComponent, bool) {
+	if ws == nil || actor == nil {
+		return nil, nil, false
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return nil, nil, false
+	}
+	var city modern.CityComponent
+	var cc modern.CountryComponent
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
+			city = ci
+			cityPtr = &city
+		}
+	}
+	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+		if ctry, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
+			cc = ctry
+			ccPtr = &cc
+		}
+	}
+	if ccPtr == nil || cc.Currency == "" {
+		return cityPtr, nil, false
+	}
+	return cityPtr, ccPtr, true
+}
+
 func maxAffordableInTargetCcy(ws *kernel.WorldState, personID kernel.EntityID, reqCcy kernel.ResourceID, maxTarget kernel.Amount, fallbackFX float64) kernel.Amount {
 	if maxTarget <= 0 {
 		return 0
@@ -294,4 +347,139 @@ func adjustRelKindStrength(ws *kernel.WorldState, actorID kernel.EntityID, kind 
 		}
 		rel.Strength = clampFloat(rel.Strength+delta, 0, 100)
 	}
+}
+
+func applyFatalActorDeath(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, causeKey string) {
+	ws := ctx.State
+	actor.Alive = false
+	pc.DeathCauseKey = causeKey
+	pc.DeathTick = ws.Clock.Tick
+	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *pc)
+	cause := kernel.NewTextRef("modern.death_cause."+causeKey, nil)
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
+		"Age": kernel.IntParam(int64(pc.AgeYears)),
+	}), &cause)
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventPersonDied,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: actor.ID,
+		Payload: modern.PersonDiedPayload{
+			PersonID:      actor.ID,
+			AgeYears:      pc.AgeYears,
+			DeathCauseKey: causeKey,
+		},
+	})
+}
+
+func buildCityComponent(
+	countryID kernel.EntityID,
+	cityDefID, iso3, region string,
+	gdpPerCapitaUSD float64,
+	population int64,
+	colMult float64,
+	medianWage kernel.Amount,
+	propIdx, rentIdx float64,
+	depthUSD kernel.Amount,
+	sectorBonuses map[string]float64,
+	seismic, cyclone, flood, droughtHeat float64,
+	coastalTsunami bool,
+	resilience, latitude float64,
+) modern.CityComponent {
+	subProf := modern.ResolveSubnationalCityProfile(cityDefID, iso3, population)
+	envProf := modern.ResolveCityEnvironmentalProfile(iso3, region, subProf.SettlementTier, droughtHeat, gdpPerCapitaUSD)
+	return modern.CityComponent{
+		CountryID:               countryID,
+		Population:              population,
+		CostOfLivingMult:        colMult,
+		MedianFormalWage:        medianWage,
+		PropertyIndex:           propIdx,
+		RentIndex:               rentIdx,
+		MonthlyDepthUSD:         depthUSD,
+		SectorBonuses:           sectorBonuses,
+		SeismicAnnualProb:       seismic,
+		CycloneAnnualProb:       cyclone,
+		FloodAnnualProb:         flood,
+		DroughtHeatAnnualProb:   droughtHeat,
+		CoastalTsunamiRisk:      coastalTsunami,
+		BuildingCodeResilience:  resilience,
+		Latitude:                latitude,
+		AdminRegion:             subProf.AdminRegion,
+		SettlementTier:          subProf.SettlementTier,
+		SubnationalLEDeltaYears: subProf.LEDeltaYears,
+		SubnationalLiteracyMult: subProf.LiteracyMult,
+		SubnationalInformalMult: subProf.InformalMult,
+		WildfireAnnualProb:      envProf.WildfireAnnualProb,
+		PM25AnnualUgM3:          envProf.PM25AnnualUgM3,
+		CleanCookingAccessPct:   envProf.CleanCookingAccessPct,
+		PowerOutageMonthlyAvg:   envProf.PowerOutageMonthlyAvg,
+		WASHSafeWaterPct:        envProf.WASHSafeWaterPct,
+		WASHSanitationPct:       envProf.WASHSanitationPct,
+	}
+}
+
+func previewEquitySaleCapGainsTax(
+	state *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pc modern.PersonComponent,
+	ledger *modern.CapitalTaxLedger,
+	mc modern.MarketComponent,
+	rel *kernel.Relation,
+	gross kernel.Amount,
+	costBasisPortion kernel.Amount,
+) (capTax, hostCapTax kernel.Amount, treasuryID kernel.EntityID, usResidual kernel.Amount, usTreasuryID kernel.EntityID) {
+	if gross <= costBasisPortion {
+		return 0, 0, 0, 0, 0
+	}
+	gain := gross - costBasisPortion
+	if ledger != nil {
+		availLoss := ledger.YTDRealizedLoss[mc.Currency] + ledger.LossCarryforward[mc.Currency]
+		if availLoss >= gain {
+			gain = 0
+		} else {
+			gain -= availLoss
+		}
+	}
+	if gain <= 0 {
+		return 0, 0, 0, 0, 0
+	}
+	acqTick := rel.Meta["acquired_tick"]
+	if acqTick <= 0 {
+		acqTick = float64(rel.CreatedAt)
+	}
+	heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
+	hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, comps, pc, mc.CountryID, gain, heldMonths, false)
+	capTax = hostCapTax + usResidual
+	if capTax > gross {
+		capTax = gross
+		hostCapTax = min(hostCapTax, capTax)
+		usResidual = capTax - hostCapTax
+	}
+	return capTax, hostCapTax, treasuryID, usResidual, usTreasuryID
+}
+
+func settleFounderCashWithCGT(
+	ws *kernel.WorldState,
+	poolID, actorID kernel.EntityID,
+	ccy kernel.ResourceID,
+	cash kernel.Amount,
+	reason string,
+	hostTax kernel.Amount,
+	treasuryID kernel.EntityID,
+	usTax kernel.Amount,
+	usTreasuryID kernel.EntityID,
+) error {
+	if cash <= 0 || poolID == 0 {
+		return nil
+	}
+	if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, actorID, ccy, cash, reason, true); err != nil {
+		return err
+	}
+	if hostTax > 0 && treasuryID != 0 {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, actorID, treasuryID, ccy, hostTax, "tax:business_exit_cgt", false)
+	}
+	if usTax > 0 && usTreasuryID != 0 {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, actorID, usTreasuryID, ccy, usTax, "tax:us_cbt_cap_gains", false)
+	}
+	return nil
 }

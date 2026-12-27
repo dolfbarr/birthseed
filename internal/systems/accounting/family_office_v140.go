@@ -56,7 +56,7 @@ func (s *System) settleFamilyOffices(ctx *kernel.TickContext) error {
 				baseUSD := kernel.Amount(math.Round(float64(modern.FOBaseMonthlyOpExUS) * cpi))
 				baseLocal := modern.ConvertCurrencyFX(ws, baseUSD, kernel.ReserveCurrency, fo.Currency)
 				aumMonthly, _ := kernel.MulDiv(totalNAV, 15, 120_000) // 15 bps/yr = 15/120,000 per month
-				oc.Amount = maxAmount(baseLocal, baseLocal+aumMonthly)
+				oc.Amount = max(baseLocal, baseLocal+aumMonthly)
 			}
 		}
 

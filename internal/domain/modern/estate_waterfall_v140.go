@@ -91,15 +91,7 @@ func ComputeUnifiedEstateValuationUSD(ws *kernel.WorldState, comps *kernel.Compo
 		}
 		switch target.Kind {
 		case kernel.KindMarket:
-			qty := int64(edge.Meta["qty_millis"])
-			if qty <= 0 {
-				continue
-			}
-			if mc, ok, _ := kernel.GetComponent[MarketComponent](target, comps, CompMarket); ok && mc.Price > 0 {
-				if val, err := kernel.MulDiv(mc.Price, qty, 1000); err == nil && val > 0 {
-					out.EquitiesUSD += ConvertCurrencyFX(ws, val, mc.Currency, kernel.ReserveCurrency)
-				}
-			}
+			out.EquitiesUSD += MarketHoldingValueInCurrency(ws, comps, edge, target, kernel.ReserveCurrency)
 		case kernel.KindItem:
 			if sav, okS, _ := kernel.GetComponent[SavingsAccountComponent](target, comps, CompSavings); okS && sav.Balance > 0 {
 				out.BondsAndCDsUSD += ConvertCurrencyFX(ws, sav.Balance, sav.Currency, kernel.ReserveCurrency)

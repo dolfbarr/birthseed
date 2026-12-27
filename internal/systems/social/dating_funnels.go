@@ -319,22 +319,10 @@ func maybeEnqueueCatfishInterrupt(
 		return true
 	}
 
-	ws.EnqueueInterrupt(kernel.PendingInterrupt{
-		ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceDatingCatfish, ws.Clock.Tick),
-		StoryletID: modern.StoryletRomanceDatingCatfish,
-		Tick:       ws.Clock.Tick,
-		PhaseOrder: int(kernel.PhasePlayer),
-		EventSeq:   ws.NextEventSeq(),
-		TargetID:   other.ID,
-		Title:      kernel.NewTextRef("modern.story.romance_dating_catfish.title", nil),
-		Body: kernel.NewTextRef("modern.story.romance_dating_catfish.body", map[string]kernel.ParamValue{
-			"Target": kernel.EntityParam(other.ID),
-		}),
-		Choices: []kernel.InterruptChoice{
-			{ID: "report_block", Label: kernel.NewTextRef("modern.story.romance_dating_catfish.choice_report_block", nil)},
-			{ID: "confront_walk", Label: kernel.NewTextRef("modern.story.romance_dating_catfish.choice_confront", nil)},
-			{ID: "give_chance", Label: kernel.NewTextRef("modern.story.romance_dating_catfish.choice_give_chance", nil)},
-		},
+	enqueueSocialTargetStorylet(ws, modern.StoryletRomanceDatingCatfish, 0, 0, other.ID, "modern.story.romance_dating_catfish", [][2]string{
+		{"report_block", "choice_report_block"},
+		{"confront_walk", "choice_confront"},
+		{"give_chance", "choice_give_chance"},
 	})
 	return true
 }
@@ -357,21 +345,10 @@ func maybeEnqueuePersonRomanceStorylet(ctx *kernel.TickContext, actor *kernel.En
 			compat := edge.Meta[modern.MetaCompatibility]
 			if months >= 3 && months <= 9 && compat > 0 && compat < 65 {
 				if kernel.SplitRNG(ws.Seed, "cohabit_habits", other.ID, ws.Clock.Tick).Float64() < 0.08 {
-					ws.StoryletCooldowns[modern.StoryletRomanceCohabitHabits] = ws.Clock.Tick + 36
-					ws.EnqueueInterrupt(kernel.PendingInterrupt{
-						ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceCohabitHabits, ws.Clock.Tick),
-						StoryletID: modern.StoryletRomanceCohabitHabits,
-						Tick:       ws.Clock.Tick,
-						PhaseOrder: int(kernel.PhasePlayer),
-						EventSeq:   ws.NextEventSeq(),
-						TargetID:   other.ID,
-						Title:      kernel.NewTextRef("modern.story.romance_cohabit_habits.title", nil),
-						Body:       kernel.NewTextRef("modern.story.romance_cohabit_habits.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-						Choices: []kernel.InterruptChoice{
-							{ID: "compromise", Label: kernel.NewTextRef("modern.story.romance_cohabit_habits.choice_compromise", nil)},
-							{ID: "hire_cleaner", Label: kernel.NewTextRef("modern.story.romance_cohabit_habits.choice_hire_cleaner", nil)},
-							{ID: "defend_routine", Label: kernel.NewTextRef("modern.story.romance_cohabit_habits.choice_defend", nil)},
-						},
+					enqueueSocialTargetStorylet(ws, modern.StoryletRomanceCohabitHabits, 36, 0, other.ID, "modern.story.romance_cohabit_habits", [][2]string{
+						{"compromise", "choice_compromise"},
+						{"hire_cleaner", "choice_hire_cleaner"},
+						{"defend_routine", "choice_defend"},
 					})
 					return
 				}
@@ -395,22 +372,10 @@ func maybeEnqueuePersonRomanceStorylet(ctx *kernel.TickContext, actor *kernel.En
 				}
 				if edge.Strength >= 58 && edge.Meta[modern.MetaCompatibility] >= 64 {
 					if kernel.SplitRNG(ws.Seed, "romance_first_spark", actor.ID, ws.Clock.Tick).Float64() < 0.05*sc.StoryletWeightMult {
-						ws.StoryletCooldowns[modern.StoryletRomanceFirstSpark] = ws.Clock.Tick + 36
-						ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceFirstSpark, ws.Clock.Tick),
-							StoryletID: modern.StoryletRomanceFirstSpark,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   other.ID,
-							Title:      kernel.NewTextRef("modern.story.romance_first_spark.title", nil),
-							Body:       kernel.NewTextRef("modern.story.romance_first_spark.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-							Choices: []kernel.InterruptChoice{
-								{ID: "ask_date", Label: kernel.NewTextRef("modern.story.romance_first_spark.choice_ask_date", nil)},
-								{ID: "keep_platonic", Label: kernel.NewTextRef("modern.story.romance_first_spark.choice_platonic", nil)},
-								{ID: "stay_focused", Label: kernel.NewTextRef("modern.story.romance_first_spark.choice_focused", nil)},
-							},
+						enqueueSocialTargetStorylet(ws, modern.StoryletRomanceFirstSpark, 36, sc.NarrativeGapTicks, other.ID, "modern.story.romance_first_spark", [][2]string{
+							{"ask_date", "choice_ask_date"},
+							{"keep_platonic", "choice_platonic"},
+							{"stay_focused", "choice_focused"},
 						})
 						return
 					}
@@ -470,8 +435,8 @@ func (s *System) spawnDatingAppMatch(
 
 	targetCityDefID := cityDefIDForEntity(ws, targetCityID)
 	ident, matchHer, matchPool, matchRel, matchObs := sampleContactHeritageAndBelief(rng, targetISO, targetCityDefID, targetBioSex, actorPC, true)
-	span := maxInt(1, cfg.MaxAge-cfg.MinAge+1)
-	candAge := maxInt(18, cfg.MinAge+rng.IntN(span))
+	span := max(1, cfg.MaxAge-cfg.MinAge+1)
+	candAge := max(18, cfg.MinAge+rng.IntN(span))
 
 	intentPool := []string{modern.DatingIntentLongTerm, modern.DatingIntentCasual, modern.DatingIntentMarriage}
 	candIntent := cfg.Intent
@@ -838,8 +803,8 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	}
 	contactCityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
 	ident, contactHer, contactPool, contactRel, contactObs := sampleContactHeritageAndBelief(fRNG, iso, contactCityDefID, bioSex, pc, true)
-	span := maxInt(1, picked.ageDeltaHi-picked.ageDeltaLo+1)
-	contactAge := maxInt(18, pc.AgeYears+picked.ageDeltaLo+fRNG.IntN(span))
+	span := max(1, picked.ageDeltaHi-picked.ageDeltaLo+1)
+	contactAge := max(18, pc.AgeYears+picked.ageDeltaLo+fRNG.IntN(span))
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
 		tpy = 12
@@ -1022,7 +987,7 @@ func spawnMinorSchoolFriend(
 	bioSex, gender, orient := modern.SampleIdentity(fRNG)
 	friendCityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
 	ident, friendHer, friendPool, friendRel, friendObs := sampleContactHeritageAndBelief(fRNG, iso, friendCityDefID, bioSex, pc, false)
-	friendAge := maxInt(6, pc.AgeYears+fRNG.IntN(3)-1)
+	friendAge := max(6, pc.AgeYears+fRNG.IntN(3)-1)
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
 		tpy = 12

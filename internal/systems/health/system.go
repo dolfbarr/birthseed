@@ -1308,36 +1308,30 @@ func enqueuePetCareWarningInterrupt(ws *kernel.WorldState, pet modern.PetRecord)
 	})
 }
 
-func enqueuePetLitterInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
+func enqueuePetNamedInterrupt(ws *kernel.WorldState, pet modern.PetRecord, storyletID, keyPrefix string, choices []kernel.InterruptChoice) {
 	nameParam := petNameParam(pet)
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
-		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetLitter, pet.ID, ws.Clock.Tick),
-		StoryletID: modern.StoryletPetLitter,
+		ID:         fmt.Sprintf("intr_%s_%s_%d", storyletID, pet.ID, ws.Clock.Tick),
+		StoryletID: storyletID,
 		Tick:       ws.Clock.Tick,
 		PhaseOrder: int(kernel.PhasePlayer),
 		EventSeq:   ws.NextEventSeq(),
-		Title:      kernel.NewTextRef("modern.story.pet_litter.title", map[string]kernel.ParamValue{"Name": nameParam}),
-		Body:       kernel.NewTextRef("modern.story.pet_litter.body", map[string]kernel.ParamValue{"Name": nameParam}),
-		Choices: []kernel.InterruptChoice{
-			{ID: "keep_one", Label: kernel.NewTextRef("modern.story.pet_litter.choice_keep", nil)},
-			{ID: "rehome_litter", Label: kernel.NewTextRef("modern.story.pet_litter.choice_rehome", nil)},
-		},
+		Title:      kernel.NewTextRef(keyPrefix+".title", map[string]kernel.ParamValue{"Name": nameParam}),
+		Body:       kernel.NewTextRef(keyPrefix+".body", map[string]kernel.ParamValue{"Name": nameParam}),
+		Choices:    choices,
+	})
+}
+
+func enqueuePetLitterInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
+	enqueuePetNamedInterrupt(ws, pet, modern.StoryletPetLitter, "modern.story.pet_litter", []kernel.InterruptChoice{
+		{ID: "keep_one", Label: kernel.NewTextRef("modern.story.pet_litter.choice_keep", nil)},
+		{ID: "rehome_litter", Label: kernel.NewTextRef("modern.story.pet_litter.choice_rehome", nil)},
 	})
 }
 
 func enqueuePetLostInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
-	nameParam := petNameParam(pet)
-	ws.EnqueueInterrupt(kernel.PendingInterrupt{
-		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetLostSearch, pet.ID, ws.Clock.Tick),
-		StoryletID: modern.StoryletPetLostSearch,
-		Tick:       ws.Clock.Tick,
-		PhaseOrder: int(kernel.PhasePlayer),
-		EventSeq:   ws.NextEventSeq(),
-		Title:      kernel.NewTextRef("modern.story.pet_lost.title", map[string]kernel.ParamValue{"Name": nameParam}),
-		Body:       kernel.NewTextRef("modern.story.pet_lost.body", map[string]kernel.ParamValue{"Name": nameParam}),
-		Choices: []kernel.InterruptChoice{
-			{ID: "search_neighborhood", Label: kernel.NewTextRef("modern.story.pet_lost.choice_search", nil)},
-			{ID: "post_reward", Label: kernel.NewTextRef("modern.story.pet_lost.choice_reward", nil)},
-		},
+	enqueuePetNamedInterrupt(ws, pet, modern.StoryletPetLostSearch, "modern.story.pet_lost", []kernel.InterruptChoice{
+		{ID: "search_neighborhood", Label: kernel.NewTextRef("modern.story.pet_lost.choice_search", nil)},
+		{ID: "post_reward", Label: kernel.NewTextRef("modern.story.pet_lost.choice_reward", nil)},
 	})
 }

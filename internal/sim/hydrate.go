@@ -2,6 +2,7 @@ package sim
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -255,10 +256,10 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 	}
 	out := &statsdb.NamesTableData{
 		CulturePools:          make(map[string]statsdb.CulturePool, len(src.CulturePools)),
-		ISOCultureMap:         make(map[string]string, len(src.ISOCultureMap)),
+		ISOCultureMap:         maps.Clone(src.ISOCultureMap),
 		Nationalities:         make(map[string]statsdb.BiName, len(src.Nationalities)),
-		FemRussianDemonymMap:  make(map[string]string, len(src.FemRussianDemonymOverrides)),
-		NeutralOriginRUByISO3: make(map[string]string, len(src.NeutralOriginRU)),
+		FemRussianDemonymMap:  maps.Clone(src.FemRussianDemonymOverrides),
+		NeutralOriginRUByISO3: maps.Clone(src.NeutralOriginRU),
 		SubcommunityRoutes:    make([]statsdb.SubcommunityRoute, len(src.SubcommunityRoutes)),
 		MorphologyRules:       make([]statsdb.MorphologyRule, len(src.MorphologyRules)),
 		IrregularPatronymics:  make([]statsdb.IrregularPatronymic, len(src.IrregularPatronymics)),
@@ -267,17 +268,8 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 	for k, p := range src.CulturePools {
 		out.CulturePools[k] = culturePoolToStatsdb(p)
 	}
-	for k, v := range src.ISOCultureMap {
-		out.ISOCultureMap[k] = v
-	}
 	for k, v := range src.Nationalities {
 		out.Nationalities[k] = statsdb.BiName{EN: v.EN, RU: v.RU}
-	}
-	for k, v := range src.FemRussianDemonymOverrides {
-		out.FemRussianDemonymMap[k] = v
-	}
-	for k, v := range src.NeutralOriginRU {
-		out.NeutralOriginRUByISO3[k] = v
 	}
 	for i, r := range src.SubcommunityRoutes {
 		sr := statsdb.SubcommunityRoute{
@@ -361,10 +353,10 @@ func BuildNamesPackData() packs.NamesPackData {
 	src := statsdb.ExportNamesData()
 	out := packs.NamesPackData{
 		CulturePools:               make(map[string]packs.CulturePoolYAML, len(src.CulturePools)),
-		ISOCultureMap:              make(map[string]string, len(src.ISOCultureMap)),
+		ISOCultureMap:              maps.Clone(src.ISOCultureMap),
 		Nationalities:              make(map[string]packs.BiNameYAML, len(src.Nationalities)),
-		FemRussianDemonymOverrides: make(map[string]string, len(src.FemRussianDemonymMap)),
-		NeutralOriginRU:            make(map[string]string, len(src.NeutralOriginRUByISO3)),
+		FemRussianDemonymOverrides: maps.Clone(src.FemRussianDemonymMap),
+		NeutralOriginRU:            maps.Clone(src.NeutralOriginRUByISO3),
 		SubcommunityRoutes:         make([]packs.SubcommunityRouteYAML, len(src.SubcommunityRoutes)),
 		MorphologyRules:            make([]packs.MorphologyRuleYAML, len(src.MorphologyRules)),
 		IrregularPatronymics:       make([]packs.IrregularPatronymicYAML, len(src.IrregularPatronymics)),
@@ -373,17 +365,8 @@ func BuildNamesPackData() packs.NamesPackData {
 	for k, p := range src.CulturePools {
 		out.CulturePools[k] = culturePoolToPack(p)
 	}
-	for k, v := range src.ISOCultureMap {
-		out.ISOCultureMap[k] = v
-	}
 	for k, v := range src.Nationalities {
 		out.Nationalities[k] = packs.BiNameYAML{EN: v.EN, RU: v.RU}
-	}
-	for k, v := range src.FemRussianDemonymMap {
-		out.FemRussianDemonymOverrides[k] = v
-	}
-	for k, v := range src.NeutralOriginRUByISO3 {
-		out.NeutralOriginRU[k] = v
 	}
 	for i, r := range src.SubcommunityRoutes {
 		sr := packs.SubcommunityRouteYAML{

@@ -160,19 +160,19 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			carDirty := false
 			if cc.MonthlySalary > 0 {
 				if scaled, mErr := kernel.MulDiv(cc.MonthlySalary, 1, p.Factor); mErr == nil {
-					cc.MonthlySalary = maxAmount(scaled, 1)
+					cc.MonthlySalary = max(scaled, 1)
 					carDirty = true
 				}
 			}
 			if cc.BaseMonthlySalary > 0 {
 				if scaledBase, bErr := kernel.MulDiv(cc.BaseMonthlySalary, 1, p.Factor); bErr == nil {
-					cc.BaseMonthlySalary = maxAmount(scaledBase, 1)
+					cc.BaseMonthlySalary = max(scaledBase, 1)
 					carDirty = true
 				}
 			}
 			if cc.ExpatStipendMonthly > 0 {
 				if scaledStipend, sErr := kernel.MulDiv(cc.ExpatStipendMonthly, 1, p.Factor); sErr == nil {
-					cc.ExpatStipendMonthly = maxAmount(scaledStipend, 1)
+					cc.ExpatStipendMonthly = max(scaledStipend, 1)
 					carDirty = true
 				}
 			}
@@ -186,33 +186,33 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			dirty := false
 			if pc.SeveranceCurrency == p.Currency && pc.SeveranceMonthlyAmt > 0 {
 				if scaled, mErr := kernel.MulDiv(pc.SeveranceMonthlyAmt, 1, p.Factor); mErr == nil {
-					pc.SeveranceMonthlyAmt = maxAmount(scaled, 1)
+					pc.SeveranceMonthlyAmt = max(scaled, 1)
 					dirty = true
 				}
 			}
 			if pc.ActiveInterview != nil && pc.ActiveInterview.Currency == p.Currency && pc.ActiveInterview.EstSalary > 0 {
 				if scaled, mErr := kernel.MulDiv(pc.ActiveInterview.EstSalary, 1, p.Factor); mErr == nil {
-					pc.ActiveInterview.EstSalary = maxAmount(scaled, 1)
+					pc.ActiveInterview.EstSalary = max(scaled, 1)
 					dirty = true
 				}
 			}
 			if pc.PendingLayoff != nil && pc.PendingLayoff.Currency == p.Currency {
 				if scaled, mErr := kernel.MulDiv(pc.PendingLayoff.SeveranceMonthly, 1, p.Factor); mErr == nil && pc.PendingLayoff.SeveranceMonthly > 0 {
-					pc.PendingLayoff.SeveranceMonthly = maxAmount(scaled, 1)
+					pc.PendingLayoff.SeveranceMonthly = max(scaled, 1)
 					dirty = true
 				}
 				if scaled, mErr := kernel.MulDiv(pc.PendingLayoff.MonthlySalary, 1, p.Factor); mErr == nil && pc.PendingLayoff.MonthlySalary > 0 {
-					pc.PendingLayoff.MonthlySalary = maxAmount(scaled, 1)
+					pc.PendingLayoff.MonthlySalary = max(scaled, 1)
 					dirty = true
 				}
 			}
 			if pc.PendingPromotionFork != nil && pc.PendingPromotionFork.Currency == p.Currency {
 				if scaled, mErr := kernel.MulDiv(pc.PendingPromotionFork.ICSalary, 1, p.Factor); mErr == nil && pc.PendingPromotionFork.ICSalary > 0 {
-					pc.PendingPromotionFork.ICSalary = maxAmount(scaled, 1)
+					pc.PendingPromotionFork.ICSalary = max(scaled, 1)
 					dirty = true
 				}
 				if scaled, mErr := kernel.MulDiv(pc.PendingPromotionFork.MgmtSalary, 1, p.Factor); mErr == nil && pc.PendingPromotionFork.MgmtSalary > 0 {
-					pc.PendingPromotionFork.MgmtSalary = maxAmount(scaled, 1)
+					pc.PendingPromotionFork.MgmtSalary = max(scaled, 1)
 					dirty = true
 				}
 			}
@@ -230,7 +230,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if intr.Amount > 0 {
 			if scaled, mErr := kernel.MulDiv(intr.Amount, 1, p.Factor); mErr == nil {
-				intr.Amount = maxAmount(scaled, 1)
+				intr.Amount = max(scaled, 1)
 			}
 		}
 		rescaleTextRefMoney(&intr.Title, p.Currency, p.Factor)
@@ -249,7 +249,7 @@ func rescaleTextRefMoney(ref *kernel.TextRef, ccy kernel.ResourceID, factor int6
 	for k, pv := range ref.Params {
 		if pv.Kind == kernel.ParamMoney && pv.Money != nil && pv.Money.Resource == ccy && pv.Money.Amount > 0 {
 			if scaled, err := kernel.MulDiv(pv.Money.Amount, 1, factor); err == nil {
-				pv.Money.Amount = maxAmount(scaled, 1)
+				pv.Money.Amount = max(scaled, 1)
 				ref.Params[k] = pv
 			}
 		}
@@ -1657,13 +1657,6 @@ func (s *System) processRSUVesting(
 			}), nil)
 		}
 	}
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 type proCompetitiveSpec struct {

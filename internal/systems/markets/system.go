@@ -51,17 +51,17 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		if v, err := kernel.MulDiv(mc.Price, 1, p.Factor); err == nil {
-			mc.Price = maxAmount(v, minEquityPrice)
+			mc.Price = max(v, minEquityPrice)
 		}
 		if v, err := kernel.MulDiv(mc.PrevPrice, 1, p.Factor); err == nil {
-			mc.PrevPrice = maxAmount(v, minEquityPrice)
+			mc.PrevPrice = max(v, minEquityPrice)
 		}
 		if v, err := kernel.MulDiv(mc.QuarterlyDividend, 1, p.Factor); err == nil {
 			mc.QuarterlyDividend = v
 		}
 		for i := range mc.History {
 			if v, err := kernel.MulDiv(mc.History[i], 1, p.Factor); err == nil {
-				mc.History[i] = maxAmount(v, minEquityPrice)
+				mc.History[i] = max(v, minEquityPrice)
 			}
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompMarket, mc); err != nil {
@@ -90,7 +90,7 @@ func (*System) onSanctions(ctx *kernel.TickContext, e kernel.Event) error {
 					continue
 				}
 				if np, err := kernel.MulDiv(mc.Price, 10_000-shockBps, 10_000); err == nil {
-					mc.Price = maxAmount(np, minEquityPrice)
+					mc.Price = max(np, minEquityPrice)
 					_ = kernel.SetComponent(mEnt, ctx.Components, modern.CompMarket, mc)
 				}
 			}
@@ -522,7 +522,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 					}
 				}
-				mc.Price = maxAmount(mc.Price-div, minEquityPrice)
+				mc.Price = max(mc.Price-div, minEquityPrice)
 				mc.LastDividendTick = ws.Clock.Tick
 			}
 		}
@@ -537,7 +537,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			divBps := int64(math.Round(divScale * 100_000.0))
 			if nextDiv, dErr := kernel.MulDiv(mc.Price, divBps, 100_000); dErr == nil {
-				mc.QuarterlyDividend = maxAmount(nextDiv, 1)
+				mc.QuarterlyDividend = max(nextDiv, 1)
 			}
 		}
 
@@ -554,7 +554,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if math.Abs(tilt) > 0.0005 {
 				tiltBps := int64(math.Round(tilt * 10_000.0))
 				if np, tErr := kernel.MulDiv(mc.Price, 10_000+tiltBps, 10_000); tErr == nil {
-					mc.Price = maxAmount(np, minEquityPrice)
+					mc.Price = max(np, minEquityPrice)
 				}
 			}
 		}
@@ -624,7 +624,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 				surpriseBps = int64(kernel.Clamp(rawBps, -1200, 1400))
 				if nextP, pErr := kernel.MulDiv(mc.Price, 10_000+surpriseBps, 10_000); pErr == nil {
-					mc.Price = maxAmount(nextP, minEquityPrice)
+					mc.Price = max(nextP, minEquityPrice)
 				}
 			}
 			mc.LastEarningsTick = ws.Clock.Tick
@@ -762,11 +762,4 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
-}
-
-func maxAmount(a, b kernel.Amount) kernel.Amount {
-	if a > b {
-		return a
-	}
-	return b
 }

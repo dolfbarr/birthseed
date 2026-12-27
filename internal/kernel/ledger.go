@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/bits"
 	"slices"
 )
 
@@ -227,42 +226,7 @@ func (l *ResourceLedger) ConvertToReserve(r ResourceID, amount Amount) (Amount, 
 }
 
 func mulDivRoundHalfUp(a Amount, num, den int64) (Amount, error) {
-	if den == 0 {
-		return 0, ErrDivisionByZero
-	}
-	if a == 0 || num == 0 {
-		return 0, nil
-	}
-	neg := (a < 0) != (num < 0)
-	if den < 0 {
-		neg = !neg
-	}
-	ua := absUint64(int64(a))
-	un := absUint64(num)
-	ud := absUint64(den)
-
-	hi, lo := bits.Mul64(ua, un)
-	if hi >= ud {
-		return 0, ErrAmountOverflow
-	}
-	q, rem := bits.Div64(hi, lo, ud)
-	if rem >= (ud+1)/2 {
-		q++
-	}
-	if !neg {
-		if q > math.MaxInt64 {
-			return 0, ErrAmountOverflow
-		}
-		return Amount(q), nil
-	}
-	maxNeg := uint64(math.MaxInt64) + 1
-	if q > maxNeg {
-		return 0, ErrAmountOverflow
-	}
-	if q == maxNeg {
-		return Amount(math.MinInt64), nil
-	}
-	return -Amount(q), nil // #nosec G115 -- q < maxNeg == MaxInt64+1 so q fits strictly in int64
+	return mulDiv128(a, num, den, true)
 }
 
 // ConvertToUSD estimates the reserve-currency value of amount in resource r using 128-bit math.

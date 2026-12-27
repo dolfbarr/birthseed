@@ -65,7 +65,7 @@ func (s *System) onSecretExposed(ctx *kernel.TickContext, ev kernel.Event) error
 			}
 			mc.PrevPrice = mc.Price
 			if nextP, err := kernel.MulDiv(mc.Price, keepBps, 10_000); err == nil {
-				mc.Price = maxAmount(nextP, minEquityPrice)
+				mc.Price = max(nextP, minEquityPrice)
 			}
 			mc.History = append(mc.History, mc.Price)
 			if len(mc.History) > 36 {
@@ -103,7 +103,7 @@ func (s *System) onSecretExposed(ctx *kernel.TickContext, ev kernel.Event) error
 			if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC && cc.ISO3 == p.CountryISO3 {
 				mc.PrevPrice = mc.Price
 				if nextP, err := kernel.MulDiv(mc.Price, keepBps, 10_000); err == nil {
-					mc.Price = maxAmount(nextP, minEquityPrice)
+					mc.Price = max(nextP, minEquityPrice)
 				}
 				mc.History = append(mc.History, mc.Price)
 				if len(mc.History) > 36 {

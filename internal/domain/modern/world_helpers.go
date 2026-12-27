@@ -404,17 +404,28 @@ func EstimateNetWorthBreakdownUSD(ws *kernel.WorldState, reg *kernel.ComponentRe
 			}
 			return true
 		})
-		for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
-			propEnt := ws.Entities.Get(propID)
-			if propEnt == nil || !propEnt.Alive || len(ws.Graph.FindBetween(actorID, propID, kernel.RelOwns)) > 0 {
-				continue
-			}
-			if prop, ok, _ := kernel.BorrowComponent[PropertyComponent](propEnt, reg, CompProperty); ok && prop.CurrentValue > 0 && prop.CoOwnerID == actorID && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
-				if coVal, mErr := kernel.MulDiv(prop.CurrentValue, prop.CoOwnerShareBps, 10_000); mErr == nil && coVal > 0 {
-					safeAddAmt(&bd.RealEstateUSD, toRes(coVal, prop.Currency))
+		sumCoPartyShare := func(kind kernel.EntityKind, relKind string, extract func(*kernel.Entity) (kernel.Amount, int64, kernel.ResourceID, bool)) kernel.Amount {
+			var sum kernel.Amount
+			for _, id := range ws.Entities.ByKind(kind) {
+				ent := ws.Entities.Get(id)
+				if ent == nil || !ent.Alive || len(ws.Graph.FindBetween(actorID, id, relKind)) > 0 {
+					continue
+				}
+				if baseAmt, shareBps, ccy, ok := extract(ent); ok && baseAmt > 0 && shareBps > 0 && shareBps < 10_000 {
+					if sh, mErr := kernel.MulDiv(baseAmt, shareBps, 10_000); mErr == nil && sh > 0 {
+						safeAddAmt(&sum, toRes(sh, ccy))
+					}
 				}
 			}
+			return sum
 		}
+		safeAddAmt(&bd.RealEstateUSD, sumCoPartyShare(kernel.KindProperty, kernel.RelOwns, func(ent *kernel.Entity) (kernel.Amount, int64, kernel.ResourceID, bool) {
+			prop, ok, _ := kernel.BorrowComponent[PropertyComponent](ent, reg, CompProperty)
+			if !ok || prop.CoOwnerID != actorID {
+				return 0, 0, "", false
+			}
+			return prop.CurrentValue, prop.CoOwnerShareBps, prop.Currency, true
+		}))
 		ws.Graph.ForEachOutgoing(actorID, kernel.RelOwes, func(debtEdge *kernel.Relation) bool {
 			loanEnt := ws.Entities.Get(debtEdge.To)
 			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
@@ -431,17 +442,13 @@ func EstimateNetWorthBreakdownUSD(ws *kernel.WorldState, reg *kernel.ComponentRe
 			}
 			return true
 		})
-		for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
-			loanEnt := ws.Entities.Get(loanID)
-			if loanEnt == nil || !loanEnt.Alive || len(ws.Graph.FindBetween(actorID, loanID, kernel.RelOwes)) > 0 {
-				continue
+		safeAddAmt(&bd.TotalDebtUSD, sumCoPartyShare(kernel.KindLoan, kernel.RelOwes, func(ent *kernel.Entity) (kernel.Amount, int64, kernel.ResourceID, bool) {
+			lc, ok, _ := kernel.BorrowComponent[LoanComponent](ent, reg, CompLoan)
+			if !ok || lc.CoBorrowerID != actorID {
+				return 0, 0, "", false
 			}
-			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 && lc.CoBorrowerID == actorID && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
-				if coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000); mErr == nil && coDebt > 0 {
-					safeAddAmt(&bd.TotalDebtUSD, toRes(coDebt, lc.Currency))
-				}
-			}
-		}
+			return lc.RemainingPrincipal, lc.CoBorrowerShareBps, lc.Currency, true
+		}))
 	}
 	if ws.Contracts != nil {
 		for _, c := range ws.Contracts.OutflowsForPayer(actorID) {
@@ -832,4 +839,59 @@ func ResolveSeverancePayer(
 		}
 	}
 	return 0, false
+}
+
+// ResolvePayerFXContext resolves a person's residence currency and city monthly FX liquidity depth,
+// falling back to fallback currency and 1e9 minor-unit depth when residence metadata is unavailable.
+func ResolvePayerFXContext(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	payerID kernel.EntityID,
+	fallback kernel.ResourceID,
+) (kernel.ResourceID, kernel.Amount) {
+	if ws != nil && comps != nil {
+		if ent := ws.Entities.Get(payerID); ent != nil && ent.Kind == kernel.KindPerson {
+			if pc, ok, err := kernel.GetComponent[PersonComponent](ent, comps, CompPerson); err == nil && ok {
+				if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
+					if cc, hasCC, cErr := kernel.GetComponent[CountryComponent](countryEnt, comps, CompCountry); cErr == nil && hasCC {
+						var depth kernel.Amount = 1_000_000_000
+						if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+							if ci, hasCi, ciErr := kernel.GetComponent[CityComponent](cityEnt, comps, CompCity); ciErr == nil && hasCi && ci.MonthlyDepthUSD > 0 {
+								depth = ci.MonthlyDepthUSD
+							}
+						}
+						return cc.Currency, depth
+					}
+				}
+			}
+		}
+	}
+	return fallback, 1_000_000_000
+}
+
+// MarketHoldingValueInCurrency computes the mark-to-market value of an owned market holding edge
+// converted into targetCcy. Returns 0 when qty_millis or market price is non-positive.
+func MarketHoldingValueInCurrency(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	edge *kernel.Relation,
+	target *kernel.Entity,
+	targetCcy kernel.ResourceID,
+) kernel.Amount {
+	if ws == nil || comps == nil || edge == nil || target == nil {
+		return 0
+	}
+	qty := int64(edge.Meta["qty_millis"])
+	if qty <= 0 {
+		return 0
+	}
+	mc, ok, _ := kernel.GetComponent[MarketComponent](target, comps, CompMarket)
+	if !ok || mc.Price <= 0 {
+		return 0
+	}
+	val, err := kernel.MulDiv(mc.Price, qty, 1000)
+	if err != nil || val <= 0 {
+		return 0
+	}
+	return ConvertCurrencyFX(ws, val, mc.Currency, targetCcy)
 }

@@ -172,7 +172,7 @@ func LookupNamedChildBenefit(iso3, welfareTier string) NamedBenefitSpec {
 	if pol.FamilyPovertyShield <= 0.02 {
 		return NamedBenefitSpec{}
 	}
-	perChild := clampFloat(0.02+pol.FamilyPovertyShield*0.09, 0.02, 0.085)
+	perChild := kernel.Clamp(0.02+pol.FamilyPovertyShield*0.09, 0.02, 0.085)
 	means := 1.40
 	if welfareTier == WelfareStrongNordicEU {
 		means = 0 // universal child allowance
@@ -218,7 +218,7 @@ func LookupNamedDisabilityBenefit(iso3, welfareTier string) NamedBenefitSpec {
 		NameKey:       "modern.benefit.disability.generic",
 		ISO3:          iso,
 		Kind:          "disability",
-		BaseWagePct:   clampFloat(0.10+pol.SocialAssistFloorPct*0.75, 0.10, 0.34),
+		BaseWagePct:   kernel.Clamp(0.10+pol.SocialAssistFloorPct*0.75, 0.10, 0.34),
 		MeansTestMult: 1.35,
 	}
 }
@@ -280,7 +280,7 @@ func ComputeNamedChildBenefitMonthly(
 			taper = (hi - incRatio) / (hi - lo)
 		}
 	}
-	shieldBoost := 1.0 + clampFloat(familyPovertyShield, 0, 0.60)*0.25
+	shieldBoost := 1.0 + kernel.Clamp(familyPovertyShield, 0, 0.60)*0.25
 	frac := (spec.BaseWagePct + spec.PerChildWagePct*float64(n)) * taper * shieldBoost
 	if frac > 0.55 {
 		frac = 0.55
@@ -333,7 +333,7 @@ func IsAlaskaPFDResident(cityDefID string, city CityComponent, iso3 string) bool
 // scaled by CPI/redenomination and energy/commodity regime performance (2026 baseline ~$1,600 = 160,000 cents).
 func ComputeAlaskaPFDAnnualAmount(cpiIndex, redenomFactor float64, energyShockActive bool, gdpGrowth float64) kernel.Amount {
 	baseUSD := kernel.Amount(160_000)
-	mult := 1.0 + clampFloat(gdpGrowth*2.0, -0.25, 0.35)
+	mult := 1.0 + kernel.Clamp(gdpGrowth*2.0, -0.25, 0.35)
 	if energyShockActive {
 		mult += 0.30
 	}

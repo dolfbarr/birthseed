@@ -1147,36 +1147,13 @@ func (e *Engine) PromoteCityToActive(cityDefID string) (kernel.EntityID, kernel.
 		Alive:     true,
 	})
 	lcCity := comp.Countries[countryIdx]
-	subProf := modern.ResolveSubnationalCityProfile(ci.ID, lcCity.ISO3, ci.Population)
-	envProf := modern.ResolveCityEnvironmentalProfile(lcCity.ISO3, lcCity.Region, subProf.SettlementTier, ci.DroughtHeatAnnualProb, lcCity.GDPPerCapitaUSD)
-	if err := kernel.SetComponent(cityEnt, e.Components, modern.CompCity, modern.CityComponent{
-		CountryID:               countryEntID,
-		Population:              ci.Population,
-		CostOfLivingMult:        ci.CostOfLivingMult,
-		MedianFormalWage:        ci.MedianFormalWage,
-		PropertyIndex:           ci.PropertyIndex,
-		RentIndex:               ci.RentIndex,
-		MonthlyDepthUSD:         ci.MonthlyDepthUSD,
-		SectorBonuses:           ci.SectorBonuses,
-		SeismicAnnualProb:       ci.SeismicAnnualProb,
-		CycloneAnnualProb:       ci.CycloneAnnualProb,
-		FloodAnnualProb:         ci.FloodAnnualProb,
-		DroughtHeatAnnualProb:   ci.DroughtHeatAnnualProb,
-		CoastalTsunamiRisk:      ci.CoastalTsunamiRisk,
-		BuildingCodeResilience:  ci.BuildingCodeResilience,
-		Latitude:                ci.Latitude,
-		AdminRegion:             subProf.AdminRegion,
-		SettlementTier:          subProf.SettlementTier,
-		SubnationalLEDeltaYears: subProf.LEDeltaYears,
-		SubnationalLiteracyMult: subProf.LiteracyMult,
-		SubnationalInformalMult: subProf.InformalMult,
-		WildfireAnnualProb:      envProf.WildfireAnnualProb,
-		PM25AnnualUgM3:          envProf.PM25AnnualUgM3,
-		CleanCookingAccessPct:   envProf.CleanCookingAccessPct,
-		PowerOutageMonthlyAvg:   envProf.PowerOutageMonthlyAvg,
-		WASHSafeWaterPct:        envProf.WASHSafeWaterPct,
-		WASHSanitationPct:       envProf.WASHSanitationPct,
-	}); err != nil {
+	if err := kernel.SetComponent(cityEnt, e.Components, modern.CompCity, buildCityComponent(
+		countryEntID, ci.ID, lcCity.ISO3, lcCity.Region, lcCity.GDPPerCapitaUSD,
+		ci.Population, ci.CostOfLivingMult, ci.MedianFormalWage,
+		ci.PropertyIndex, ci.RentIndex, ci.MonthlyDepthUSD, ci.SectorBonuses,
+		ci.SeismicAnnualProb, ci.CycloneAnnualProb, ci.FloodAnnualProb,
+		ci.DroughtHeatAnnualProb, ci.CoastalTsunamiRisk, ci.BuildingCodeResilience, ci.Latitude,
+	)); err != nil {
 		return 0, 0, err
 	}
 	ws.Graph.Add(kernel.Relation{From: cityEnt.ID, To: countryEntID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})

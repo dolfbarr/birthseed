@@ -468,31 +468,12 @@ func (e *Engine) habitInterruptCostLocal(ws *kernel.WorldState, actor *kernel.En
 	if ws == nil || actor == nil || storyletID != modern.StoryletHabitOverdoseCrisis || choiceID != "private_detox" {
 		return 0, "", 0
 	}
-	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
-	if !hasPC {
-		return 0, "", 0
-	}
-	var city modern.CityComponent
-	var cc modern.CountryComponent
-	var cityPtr *modern.CityComponent
-	var ccPtr *modern.CountryComponent
-	if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
-		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
-			city = ci
-			cityPtr = &city
-		}
-	}
-	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
-		if ctry, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
-			cc = ctry
-			ccPtr = &cc
-		}
-	}
-	if ccPtr == nil || cc.Currency == "" {
+	cityPtr, ccPtr, ok := e.resolveActorGeoPtrs(ws, actor)
+	if !ok {
 		return 0, "", 0
 	}
 	costLocal, _ := e.actorHealthServiceCost(ws, actor, cityPtr, ccPtr, overdoseDetoxUSD, true)
-	return costLocal, cc.Currency, cc.HouseholdPoolID
+	return costLocal, ccPtr.Currency, ccPtr.HouseholdPoolID
 }
 
 func (e *Engine) isHabitInterruptChoiceBlocked(storyletID, choiceID string) bool {
@@ -612,25 +593,7 @@ func (e *Engine) resolveHabitOverdoseCrisis(ctx *kernel.TickContext, choiceID st
 	case "refuse_help":
 		rng := kernel.SplitRNG(ws.Seed, "habit_od_refuse", actor.ID, ws.Clock.Tick)
 		if rng.Float64() < 0.35 {
-			actor.Alive = false
-			pc.DeathCauseKey = modern.DeathCauseSubstanceOverdose
-			pc.DeathTick = ws.Clock.Tick
-			_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
-			cause := kernel.NewTextRef("modern.death_cause."+modern.DeathCauseSubstanceOverdose, nil)
-			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
-				"Age": kernel.IntParam(int64(pc.AgeYears)),
-			}), &cause)
-			ctx.Bus.Emit(kernel.Event{
-				Type:     modern.EventPersonDied,
-				Tick:     ws.Clock.Tick,
-				Seq:      ws.NextEventSeq(),
-				SourceID: actor.ID,
-				Payload: modern.PersonDiedPayload{
-					PersonID:      actor.ID,
-					AgeYears:      pc.AgeYears,
-					DeathCauseKey: modern.DeathCauseSubstanceOverdose,
-				},
-			})
+			applyFatalActorDeath(ctx, actor, &pc, modern.DeathCauseSubstanceOverdose)
 			return
 		}
 		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-25, 0, 100)

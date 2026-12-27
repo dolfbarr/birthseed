@@ -206,22 +206,7 @@ func DefaultStatuteTicksForKind(kind string) kernel.Tick {
 
 // FindSecretsStore locates the canonical modern:pool:secrets entity without mutating state.
 func FindSecretsStore(ws *kernel.WorldState, reg *kernel.ComponentRegistry) (*kernel.Entity, SecretsStoreComponent, bool) {
-	if ws == nil || reg == nil {
-		return nil, SecretsStoreComponent{}, false
-	}
-	ids := ws.Entities.ByDef(SecretsPoolDefID)
-	if len(ids) == 0 {
-		return nil, SecretsStoreComponent{}, false
-	}
-	ent := ws.Entities.Get(ids[0])
-	if ent == nil || !ent.Alive {
-		return nil, SecretsStoreComponent{}, false
-	}
-	sc, ok, err := kernel.GetComponent[SecretsStoreComponent](ent, reg, CompSecrets)
-	if err != nil || !ok {
-		return ent, SecretsStoreComponent{}, false
-	}
-	return ent, sc, true
+	return findSingletonComponent[SecretsStoreComponent](ws, reg, SecretsPoolDefID, CompSecrets)
 }
 
 // FindOrCreateSecretsStore returns the canonical modern:pool:secrets entity, lazily creating

@@ -217,7 +217,7 @@ func ComputeHYSASpread(isMobileMicro bool, accountOwnershipRate float64) float64
 	if isMobileMicro {
 		spread += 0.012
 	}
-	return clampFloat(spread, 0.005, 0.035)
+	return kernel.Clamp(spread, 0.005, 0.035)
 }
 
 // ComputeHYSAAccrualRate computes live annual HYSA yield = max(0, PolicyRate - spread), capped for balance safety.
@@ -243,7 +243,7 @@ func ComputeMoneylenderAPR(countryInflation float64, creditScore float64, bankin
 	if bankingTier == BankingTierUnbanked {
 		base += 0.14
 	}
-	return clampFloat(base, 0.24, 1.20)
+	return kernel.Clamp(base, 0.24, 1.20)
 }
 
 // ComputeMoneylenderMaxPrincipal returns the maximum informal moneylender advance (3x monthly median wage).
@@ -260,7 +260,7 @@ func ComputeRetailFXSpreadBps(countryInflation, accountOwnershipRate float64) in
 	if accountOwnershipRate > 0 && accountOwnershipRate < 0.75 {
 		bps += (0.75 - accountOwnershipRate) * 180.0
 	}
-	return int64(math.Round(clampFloat(bps, 100.0, 380.0)))
+	return int64(math.Round(kernel.Clamp(bps, 100.0, 380.0)))
 }
 
 // IsRetailFXCapitalControlled reports whether sovereign capital controls or currency crisis block retail FX buying.

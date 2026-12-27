@@ -1217,7 +1217,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			fineLocal = modern.ComputeDayFineLocal(cc.ISO3, monthlyNet, fineDays, fineLocal)
 		}
 		bal := ws.Ledger.Balance(actor.ID, cc.Currency)
-		paidLocal := minAmt(bal, fineLocal)
+		paidLocal := min(bal, fineLocal)
 		if paidLocal > 0 && cc.TreasuryID != 0 {
 			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, cc.Currency, paidLocal, depth, "legal:criminal_fine")
 		}
@@ -1283,7 +1283,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		if pc.DirtyProceedsUSD > 0 {
 			forfUSD := (pc.DirtyProceedsUSD * kernel.Amount(pct)) / 100
 			forfLocal := modern.USDToLocalRounded(forfUSD, fx)
-			paid := minAmt(ws.Ledger.Balance(actor.ID, cc.Currency), forfLocal)
+			paid := min(ws.Ledger.Balance(actor.ID, cc.Currency), forfLocal)
 			if paid > 0 && cc.TreasuryID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, paid, "legal:rico_forfeiture", false)
 			}
@@ -1860,7 +1860,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			}
 			syn.CrewLoyalty = 60
 			syn.BossTrust = 65
-			pc.UnderworldRep = maxFloat(pc.UnderworldRep, 45)
+			pc.UnderworldRep = max(pc.UnderworldRep, 45)
 			archRef := kernel.NewTextRef("modern.syndicate.arch."+syn.Archetype, nil)
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.syndicate_joined", map[string]kernel.ParamValue{
 				"Syndicate": kernel.RefParam(archRef),
@@ -1894,25 +1894,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			}
 		}
 		if fatal {
-			actor.Alive = false
-			pc.DeathCauseKey = modern.DeathCauseSyndicateRetaliation
-			pc.DeathTick = ws.Clock.Tick
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
-			cause := kernel.NewTextRef("modern.death_cause."+modern.DeathCauseSyndicateRetaliation, nil)
-			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
-				"Age": kernel.IntParam(int64(pc.AgeYears)),
-			}), &cause)
-			ctx.Bus.Emit(kernel.Event{
-				Type:     modern.EventPersonDied,
-				Tick:     ws.Clock.Tick,
-				Seq:      ws.NextEventSeq(),
-				SourceID: actor.ID,
-				Payload: modern.PersonDiedPayload{
-					PersonID:      actor.ID,
-					AgeYears:      pc.AgeYears,
-					DeathCauseKey: modern.DeathCauseSyndicateRetaliation,
-				},
-			})
+			applyFatalActorDeath(ctx, actor, &pc, modern.DeathCauseSyndicateRetaliation)
 			return
 		}
 	}
@@ -1932,7 +1914,7 @@ func bindPrisonNetEdge(ws *kernel.WorldState, actorID, targetID kernel.EntityID,
 	for _, existing := range ws.Graph.Outgoing(actorID, kind) {
 		if existing.OtherEnd(actorID) == targetID {
 			if rel := ws.Graph.Get(existing.ID); rel != nil {
-				rel.Strength = clampFloat(maxFloat(rel.Strength, strength), 0, 100)
+				rel.Strength = clampFloat(max(rel.Strength, strength), 0, 100)
 				if rel.Meta == nil {
 					rel.Meta = make(map[string]float64)
 				}
@@ -1978,16 +1960,4 @@ func getCountryComp(ws *kernel.WorldState, reg *kernel.ComponentRegistry, id ker
 	return cc, ok
 }
 
-func minAmt(a, b kernel.Amount) kernel.Amount {
-	if a <= b {
-		return a
-	}
-	return b
-}
-
-func maxFloat(a, b float64) float64 {
-	if a >= b {
-		return a
-	}
-	return b
-}
+func minAmt(a, b kernel.Amount) kernel.Amount { return min(a, b) }
