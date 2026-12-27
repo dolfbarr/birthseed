@@ -438,7 +438,7 @@ export const UI_DICT = {
     'sub.lifestyle': 'Образ жизни',
     'sub.housing': 'Жильё',
     'sub.benchmarks': 'Сравнение',
-    'sub.cashflow': 'Денежный поток и налоги',
+    'sub.cashflow': 'Поток и налоги',
     'sub.balance': 'Баланс и кредиты',
     'sub.markets': 'Рынки',
     'sub.businesses': 'Бизнес',

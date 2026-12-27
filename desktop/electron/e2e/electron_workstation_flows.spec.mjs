@@ -89,11 +89,14 @@ test.describe('Electron Full Workstation E2E Flows (Story, Life, Money, World, P
       await expect(page.locator('#dlg-education-enroll')).toBeHidden({ timeout: 8_000 });
       await expect(page.locator('#education-overview-card')).toContainText(/Enrolled|Обучается/, { timeout: 8_000 });
 
-      // Career: Toggle Job Search ON
+      // Career: Toggle Job Search ON (queued on pause -> executes on +1m tick)
       await page.locator('[data-life-sub="career"]').click();
       await expect(page.locator('#btn-toggle-job-search')).toBeVisible({ timeout: 10_000 });
       await page.locator('#btn-toggle-job-search').click();
       await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
+      await page.locator('#btn-step-1').click();
+      await page.waitForTimeout(300);
+      await dismissInterruptIfOpen(page);
       await expect(page.locator('#life-content')).toContainText(/Job Search Active|Поиск работы активен/, { timeout: 10_000 });
 
       // Health & Lifestyle (split in Phase 5A): Health + Lifestyle Rhythm/Vows

@@ -161,12 +161,15 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await expect(page.locator('#dlg-education-enroll')).toBeHidden({ timeout: 8_000 });
     await expect(page.locator('#education-overview-card')).toContainText(/Enrolled|Обучается/, { timeout: 8_000 });
 
-    // 3. Live Bug #2: Career -> Toggle Job Search activates cleanly
+    // 3. Live Bug #2: Career -> Toggle Job Search queues cleanly and activates on +1m tick
     await page.locator('[data-life-sub="career"]').click();
     const jsBtn = page.locator('#btn-toggle-job-search');
     await expect(jsBtn).toBeVisible({ timeout: 10_000 });
     await jsBtn.click();
     await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
+    await page.locator('#btn-step-1').click();
+    await page.waitForTimeout(300);
+    await dismissInterruptIfOpen(page);
     await expect(page.locator('#life-content')).toContainText(/Job Search Active|Поиск работы активен/, { timeout: 10_000 });
 
     // 4. Housing Lease Switcher + Display-First Property & Mortgage Studio Modal (#dlg-property-buy)

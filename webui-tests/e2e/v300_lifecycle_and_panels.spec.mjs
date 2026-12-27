@@ -73,6 +73,9 @@ test.describe('v3.0.0 Full-Lifecycle E2E, Stitch Panels, CLS & RU Overflow Gate 
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#btn-toggle-job-search')).toBeVisible({ timeout: 10_000 });
     await page.locator('#btn-toggle-job-search').click();
+    await page.locator('#btn-step-1').click();
+    await page.waitForTimeout(300);
+    await dismissInterruptIfOpen(page);
     await expect(page.locator('#life-content')).toContainText(/Job Search Active|Поиск работы активен/, { timeout: 10_000 });
 
     // 3. Money -> Cashflow SVG Sankey

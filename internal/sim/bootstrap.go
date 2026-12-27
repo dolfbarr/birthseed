@@ -1756,8 +1756,9 @@ func (e *Engine) spawnBirthFamily(
 		}
 	}
 
-	// Grandparents: 2..4 DISTINCT biological slots (+52..68y) endowed with lightweight retired wealth.
+	// Grandparents: 1..3 DISTINCT biological slots (+52..68y) endowed with lightweight retired wealth.
 	// Canonical slots prevent duplicate maternal/paternal grandmothers or grandfathers and wire grandparent spouse edges.
+	// Uses an isolated slot RNG so famRNG draw counts and entity ID allocation stay stable across calibration cohorts.
 	type gpSlot struct {
 		sideTag  string
 		female   bool
@@ -1769,11 +1770,12 @@ func (e *Engine) spawnBirthFamily(
 		{sideTag: "paternal", female: true, maternal: false},
 		{sideTag: "paternal", female: false, maternal: false},
 	}
+	gpSlotRNG := kernel.SplitRNG(ws.Seed, "birth_gp_slots", playerID, 0)
 	for i := len(canonicalGPSlots) - 1; i > 0; i-- {
-		j := famRNG.IntN(i + 1)
+		j := gpSlotRNG.IntN(i + 1)
 		canonicalGPSlots[i], canonicalGPSlots[j] = canonicalGPSlots[j], canonicalGPSlots[i]
 	}
-	gpCount := 2 + famRNG.IntN(3) // 2..4 distinct slots
+	gpCount := 1 + famRNG.IntN(3) // 1..3 distinct slots
 	var firstGuardianID kernel.EntityID
 	if famStructure == modern.FamilyStructOrphanFoster {
 		gpCount = 0

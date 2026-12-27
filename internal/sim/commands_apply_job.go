@@ -76,10 +76,8 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	if pc.CivicOffice != nil && pc.CivicOffice.Rung >= 2 {
 		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusBlocked,
-			PrereqTextEN: "Resign public office first",
-			PrereqTextRU: "Сначала сложите полномочия",
-			Detail:       "full-time public office holders cannot hold private employment",
+			Status: wire.ActionStatusBlocked,
+			Detail: "full-time public office holders cannot hold private employment",
 		}
 	}
 	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
