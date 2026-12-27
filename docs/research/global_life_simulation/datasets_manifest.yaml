@@ -1,0 +1,1282 @@
+# Birthseed Commercial Open-Data Acquisition & Replacement Manifest
+# Status: Local ready-to-use acquisition catalog (uncommitted; strictly GREEN / GREEN-ATTR commercial sources).
+# Every attribution string below is pre-screened against banned tokens in packs/packcheck_world_tables.go.
+
+manifest_version: "1.0"
+policy:
+  approved_spdx_licenses:
+    - "Public Domain"
+    - "CC0"
+    - "CC0 1.0"
+    - "CC BY 3.0 IGO"
+    - "CC BY 4.0"
+    - "CC BY"
+    - "OGL v3.0"
+    - "Unicode-3.0"
+  packcheck_allowlist_additions_required:
+    - "CC0 1.0"
+    - "OGL v3.0"
+    - "Unicode-3.0"
+  banned_red_tokens_to_add_to_packcheck:
+    - "ipu"
+    - "parline"
+    - "imf"
+    - "ihme"
+    - "gbd"
+    - "dhs"
+    - "mics"
+    - "acled"
+    - "gsdb"
+    - "jst"
+    - "wiid"
+    - "faolex"
+    - "bankofengland"
+    - "hmd_input"
+    - "hfd_input"
+
+legacy_replacements:
+  - legacy_flag_or_source: "--bis-rates"
+    status: "YELLOW (no-surcharge clause; blocked by --non-commercial-research)"
+    replace_with_source_ids: ["oecd_sdmx", "us_fred", "eurostat", "us_fhfa_hpi", "worldbank_v2"]
+  - legacy_flag_or_source: "--unesco-primary / --unesco-secondary / --unesco-tertiary"
+    status: "YELLOW (CC BY-SA 4.0 ShareAlike; blocked by --non-commercial-research)"
+    replace_with_source_ids: ["wb_edstats", "oecd_edu_ineq", "eurostat", "us_nces"]
+  - legacy_flag_or_source: "--who-le (legacy WHO GHO / Mortality DB / GHE)"
+    status: "RED (CC BY-NC-SA 3.0 IGO; blocked by --non-commercial-research)"
+    replace_with_source_ids: ["un_wpp_2024", "who_data_portal", "worldbank_v2", "eurostat", "us_cdc_nhis"]
+  - legacy_flag_or_source: "--unodc-homicide"
+    status: "RED (UN Website personal/non-commercial TOU; blocked by --non-commercial-research)"
+    replace_with_source_ids: ["eurostat", "us_bjs_fbi", "who_data_portal", "ucdp_conflict", "wb_wgi"]
+    filter_note: "Also exclude UNODC-origin WB WDI VC.IHR.PSRC.P5 from raw redistribution."
+  - legacy_flag_or_source: "owid_maddison (OWID Grapher pass-through)"
+    status: "YELLOW (upstream third-party license pass-through risk)"
+    replace_with_source_ids: ["ggdc_maddison", "ggdc_pwt", "un_wpp_2024", "worldbank_v2"]
+  - legacy_flag_or_source: "wid_world (unfiltered)"
+    status: "YELLOW (WIR report PDFs are CC BY-NC-SA)"
+    replace_with_source_ids: ["wb_pip", "eurostat", "oecd_edu_ineq", "us_census_acs_pums"]
+  - legacy_flag_or_source: "ipu_parline (stale refs in THIRD_PARTY_NOTICES.md:77, civic.go:12, PROBABILITY_CALIBRATION.md:67)"
+    status: "RED (CC BY-NC-SA 4.0)"
+    replace_with_source_ids: ["wikidata_constitutional", "cia_factbook", "wb_wgi", "worldbank_v2"]
+  - legacy_flag_or_source: "ihme_gbd / dhs / mics / emdat / wvs / ess / acled / gsdb / jst / wiid / imf_weo / boe_millennium / faolex / hmd_input / hfd_input"
+    status: "RED (strictly excluded from commercial packs)"
+    replace_with_source_ids: ["un_wpp_2024", "hmd_outputs", "hfd_outputs", "who_data_portal", "worldbank_v2", "wb_pip", "ggdc_pwt", "ggdc_maddison", "ggdc_etd", "oecd_sdmx", "eurostat", "ucdp_conflict", "statutory_sanctions", "usgs_noaa", "gdacs", "wri_aqueduct", "copernicus_era5", "whr_aggregate", "uk_ons_wellbeing"]
+
+datasets:
+  # --- GROUP 1: DEMOGRAPHY, LIFE TABLES, FERTILITY, UNIONS & HEALTH ---
+  - source_id: "un_wpp_2024"
+    group: "demography_health"
+    name: "UN DESA World Population Prospects 2024"
+    publisher: "UN DESA Population Division"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/CSV_FILES/"
+    portal_url: "https://population.un.org/wpp/"
+    indicators_or_files:
+      - "WPP2024_Demographic_Indicators_Medium.csv.gz"
+      - "WPP2024_TotalPopulationBySex.csv.gz"
+      - "WPP2024_PopulationBySingleAgeSex_Medium_1950-2023.csv.gz"
+      - "WPP2024_PopulationBySingleAgeSex_Medium_2024-2100.csv.gz"
+      - "WPP2024_PopulationByAge5GroupSex_Medium.csv.gz"
+    format: "CSV.GZ"
+    est_size: "50-400 MB"
+    cadence: "Biennial"
+    auth_required: false
+    current_ingest_flags: ["--un-wpp-qx", "--un-wpp-asfr"]
+    target_tables: ["countries", "country_age_sex_population", "country_sex_life_tables", "country_fertility_union_profiles", "country_historical_panel"]
+    filter_rule: "None; preserve UN non-endorsement notice."
+    citation: "United Nations DESA Population Division, World Population Prospects 2024 (CC BY 3.0 IGO; no UN endorsement implied): single-year age-sex pyramids, ASFR, and sex-specific life tables."
+
+  - source_id: "us_census_idb"
+    group: "demography_health"
+    name: "U.S. Census Bureau International Database (IDB)"
+    publisher: "U.S. Census Bureau"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://api.census.gov/data/timeseries/idb/1year"
+    secondary_url: "https://api.census.gov/data/timeseries/idb/5year"
+    indicators_or_files: ["POP", "AGE", "SEX", "YR", "GENC", "AREA_KM2", "ASFR15_19..ASFR45_49", "group(IDB5YEAR)"]
+    format: "JSON"
+    est_size: "15-40 MB"
+    cadence: "Annual"
+    auth_required: true
+    auth_note: "Free Census API key."
+    current_ingest_flags: []
+    target_tables: ["country_age_sex_population"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Census Bureau International Database (IDB, Public Domain): single-year age-sex population pyramids and demographic indicators."
+
+  - source_id: "hmd_outputs"
+    group: "demography_health"
+    name: "Human Mortality Database - Constructed Outputs & STMF"
+    publisher: "MPIDR / UC Berkeley / INED"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.mortality.org/"
+    indicators_or_files: ["mltper_1x1", "fltper_1x1", "Mx_1x1", "stmf.csv", "HCD outputs"]
+    format: "TXT/CSV"
+    est_size: "80 MB"
+    cadence: "Continuous"
+    auth_required: true
+    auth_note: "Free HMD registration required."
+    current_ingest_flags: []
+    target_tables: ["country_sex_life_tables"]
+    filter_rule: "HARD OUTPUT-ONLY FILTER: ingest constructed output tables ONLY; reject all /InputDB/ and Input Data files."
+    citation: "Human Mortality Database (MPIDR, UC Berkeley, INED, CC BY 4.0): constructed sex-specific life tables, STMF, and cause-of-death output series (Input Data excluded)."
+
+  - source_id: "hfd_outputs"
+    group: "demography_health"
+    name: "Human Fertility Database - Constructed Outputs"
+    publisher: "MPIDR / Vienna Institute of Demography"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.humanfertility.org/"
+    indicators_or_files: ["asfrRR", "asfrVH", "ppr", "mabRR"]
+    format: "TXT/CSV"
+    est_size: "25 MB"
+    cadence: "Continuous"
+    auth_required: true
+    auth_note: "Free HFD registration required."
+    current_ingest_flags: []
+    target_tables: ["country_fertility_union_profiles"]
+    filter_rule: "HARD OUTPUT-ONLY FILTER: ingest constructed output tables ONLY; reject all /InputDB/ and Input Data files."
+    citation: "Human Fertility Database (MPIDR and Vienna Institute of Demography, CC BY 4.0): constructed age- and parity-specific fertility output tables (Input Data excluded)."
+
+  - source_id: "who_data_portal"
+    group: "demography_health"
+    name: "WHO Open Data Portal (data.who.int)"
+    publisher: "World Health Organization"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://ghoapi.azureedge.net/api/"
+    portal_url: "https://data.who.int"
+    indicators_or_files: ["SDG 3.4.2 suicide by sex", "NCD/CMNN mortality", "assault mortality", "alcohol per capita", "tobacco prevalence", "BMI/obesity", "MMR"]
+    format: "JSON/CSV"
+    est_size: "10-30 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_sex_life_tables", "country_governance_conflict_panel"]
+    filter_rule: "Pull strictly data.who.int CC BY 4.0 machine-readable endpoints; exclude third-party credited series and legacy who.int/publications CC BY-NC-SA 3.0 IGO bundles."
+    citation: "World Health Organization data.who.int machine-readable datasets (CC BY 4.0; excluding third-party series; no WHO endorsement implied): cause-of-death, suicide, and health risk baselines."
+
+  - source_id: "un_desa_marriage"
+    group: "demography_health"
+    name: "UN DESA World Marriage Data"
+    publisher: "UN DESA Population Division"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://www.un.org/development/desa/pd/data/world-marriage-data"
+    indicators_or_files: ["marital_status_5yr_age_sex", "SMAM", "consensual_unions"]
+    format: "XLSX/CSV"
+    est_size: "15 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_fertility_union_profiles"]
+    filter_rule: "None."
+    citation: "United Nations DESA Population Division, World Marriage Data (CC BY 3.0 IGO): age-sex marital status distributions, consensual union shares, and SMAM baselines."
+
+  - source_id: "un_desa_households"
+    group: "demography_health"
+    name: "UN DESA Household Size and Composition Database"
+    publisher: "UN DESA Population Division"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://www.un.org/development/desa/pd/data/household-size-and-composition"
+    indicators_or_files: ["avg_hh_size", "single_person_hh", "multigenerational_hh", "female_headed_hh"]
+    format: "XLSX/CSV"
+    est_size: "10 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_fertility_union_profiles"]
+    filter_rule: "None."
+    citation: "United Nations DESA Population Division, Household Size and Composition Database (CC BY 3.0 IGO): household structure and multigenerational co-residence baselines."
+
+  - source_id: "un_desa_wup_fertility"
+    group: "demography_health"
+    name: "UN DESA World Urbanization Prospects & World Fertility Data"
+    publisher: "UN DESA Population Division"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://population.un.org/wup/"
+    secondary_url: "https://www.un.org/development/desa/pd/data/world-fertility-data"
+    indicators_or_files: ["urban_shares_1950_2050", "urban_agglomerations", "empirical_TFR_MAC", "mCPR"]
+    format: "XLSX/CSV"
+    est_size: "35 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_age_sex_population", "country_fertility_union_profiles"]
+    filter_rule: "None."
+    citation: "United Nations DESA Population Division, World Urbanization Prospects and World Fertility Data (CC BY 3.0 IGO): urbanization trajectories and fertility transition series."
+
+  - source_id: "eurocat_jrc"
+    group: "demography_health"
+    name: "EUROCAT Congenital Anomaly Prevalence Tables"
+    publisher: "European Commission JRC"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://eu-rd-platform.jrc.ec.europa.eu/eurocat/eurocat-data/prevalence_en"
+    indicators_or_files: ["CHD_prevalence", "NTD_prevalence", "cleft_prevalence", "chromosomal_prevalence"]
+    format: "CSV"
+    est_size: "<5 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_sex_life_tables"]
+    filter_rule: "None."
+    citation: "European Commission Joint Research Centre, EUROCAT European Platform on Rare Disease Registration (CC BY 4.0): congenital anomaly birth prevalence baselines."
+
+  - source_id: "us_cdc_nhis"
+    group: "demography_health"
+    name: "U.S. CDC / NCHS Health, NHIS & WONDER Statistics"
+    publisher: "U.S. Centers for Disease Control and Prevention"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://data.cdc.gov/"
+    secondary_url: "https://wonder.cdc.gov/"
+    indicators_or_files: ["ICD10_mortality", "linked_birth_infant_death", "NHIS_chronic_mental_disability", "NHANES_BMI_risk"]
+    format: "CSV/JSON/TSV"
+    est_size: "20-150 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_sex_life_tables", "country_wellbeing_timeuse"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Centers for Disease Control and Prevention (CDC / NCHS, Public Domain): chronic morbidity, behavioral risk, perinatal, and ICD-10 mortality reference curves."
+
+  # --- GROUP 2: MACROECONOMY, SECTORS, WAGES, AUTOMATION & PRICES ---
+  - source_id: "worldbank_v2"
+    group: "macro_labor_prices"
+    name: "World Bank Open Data API v2 (WDI, Inflation DB & Commodity Pink Sheet)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://api.worldbank.org/v2/country/all/indicator/{CODE}?format=json&per_page=20000"
+    secondary_url: "https://www.worldbank.org/en/research/commodity-markets"
+    tertiary_url: "https://www.worldbank.org/en/research/brief/inflation-database"
+    indicators_or_files:
+      - "NY.GDP.MKTP.CD"
+      - "NY.GDP.PCAP.CD"
+      - "NY.GDP.PCAP.PP.KD"
+      - "FP.CPI.TOTL.ZG"
+      - "SL.UEM.TOTL.ZS"
+      - "SP.DYN.LE00.IN"
+      - "SI.POV.GINI"
+      - "NV.AGR.TOTL.ZS"
+      - "NV.IND.TOTL.ZS"
+      - "NV.SRV.TOTL.ZS"
+      - "SH.DYN.MORT"
+      - "SH.DYN.NMRT"
+      - "SH.STA.MMRT"
+      - "SH.STA.SUIC.P5"
+      - "SH.H2O.SMDW.ZS"
+      - "SH.STA.SMSS.ZS"
+      - "EN.ATM.PM25.MC.M3"
+      - "SP.URB.TOTL.IN.ZS"
+      - "SP.DYN.CONU.ZS"
+      - "IT.NET.USER.ZS"
+      - "SG.GEN.PARL.ZS"
+      - "CMO-Historical-Data-Monthly.xlsx"
+      - "Inflation-data.xlsx"
+    format: "JSON/CSV/XLSX"
+    est_size: "30-80 MB"
+    cadence: "Quarterly/Annual"
+    auth_required: false
+    current_ingest_flags: ["--wb-gdp", "--wb-cpi", "--wb-unemp"]
+    target_tables: ["countries", "country_sex_life_tables", "country_sector_structure", "country_historical_panel", "city_climate_infra_trajectory"]
+    filter_rule: "Filter out third-party restricted sub-series (IMF IFS/WEO and UNODC VC.IHR.PSRC.P5) using indicator source metadata."
+    citation: "World Bank Open Data API v2, Global Database of Inflation, and Commodity Markets Outlook (CC BY 4.0; excluding third-party restricted series): WDI macro, sector, health, ICT, and commodity price baselines."
+
+  - source_id: "ggdc_pwt"
+    group: "macro_labor_prices"
+    name: "Penn World Table (PWT 10.01+)"
+    publisher: "University of Groningen GGDC"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.rug.nl/ggdc/productivity/pwt/pwt-releases/pwt1001"
+    indicators_or_files: ["pwt1001.xlsx (rgdpe, rgdpo, pop, emp, avh, hc, cn, ck, rtfpna, labsh, pl_con, pl_gdpo)"]
+    format: "XLSX/CSV"
+    est_size: "15 MB"
+    cadence: "Multi-year"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_sector_structure", "country_historical_panel"]
+    filter_rule: "None."
+    citation: "Feenstra, Inklaar, and Timmer, Penn World Table 10.01 (University of Groningen GGDC, CC BY 4.0): long-run TFP, capital stock, labor share, human capital, and chained PPP price levels."
+
+  - source_id: "ggdc_etd"
+    group: "macro_labor_prices"
+    name: "GGDC / UNU-WIDER Economic Transformation Database (ETD)"
+    publisher: "University of Groningen GGDC / UNU-WIDER"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.rug.nl/ggdc/structuralchange/etd/"
+    secondary_url: "https://doi.org/10.34894/LCH4CA"
+    indicators_or_files: ["12-sector EMP, VA, VA_Q15 (51 economies, 1990-2018+)"]
+    format: "XLSX/CSV"
+    est_size: "10 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_sector_structure"]
+    filter_rule: "None."
+    citation: "Kruse, Mensah, Sen, and de Vries, GGDC / UNU-WIDER Economic Transformation Database (CC BY 4.0): 12-sector structural transformation employment and value-added panels."
+
+  - source_id: "oecd_sdmx"
+    group: "macro_labor_prices"
+    name: "OECD SDMX Open Data (LTB, EO, STAN/ICIO/TiVA, LFS, Health, Housing)"
+    publisher: "OECD"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://sdmx.oecd.org/public/rest/data/"
+    secondary_url: "https://sdmx.oecd.org/sti-public/rest/data/"
+    indicators_or_files:
+      - "OECD.ECO.MAD,DSD_EO_LTB@DF_EO_LTB"
+      - "OECD.ECO.MAD,DSD_EO@DF_EO"
+      - "OECD.STI.PIE,DSD_TIVA_MAINLV@DF_MAINLV"
+      - "OECD.ELS.SAE,DSD_LFS@DF_LFS_INDIC"
+      - "OECD.ELS.SAE,DSD_EARNINGS@MW_CURP"
+      - "OECD.SDD.TPS,DSD_RHPI_TARGET@DF_RHPI_TARGET"
+      - "OECD.ELS.HD"
+    format: "CSV/SDMX-JSON"
+    est_size: "20-100 MB"
+    cadence: "Quarterly/Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_sector_structure", "country_occupation_wage_automation"]
+    filter_rule: "None (OECD Open Access Policy post-July 2024)."
+    citation: "OECD Data and Statistics Open Access (CC BY 4.0; post-July 2024): Long-Term Baseline Projections, Economic Outlook, ICIO/TiVA, Labour Force, Health Statistics, and Housing Price Indices."
+
+  - source_id: "oecd_tax_pensions"
+    group: "macro_labor_prices"
+    name: "OECD Taxing Wages & Pensions at a Glance"
+    publisher: "OECD"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://sdmx.oecd.org/public/rest/dataflow/OECD.CTP.TPS"
+    portal_url: "https://www.oecd.org/tax/"
+    indicators_or_files: ["PIT_SSC_wedges", "SOCX", "net_pension_replacement_rates"]
+    format: "CSV/XLSX/SDMX-JSON"
+    est_size: "15 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries"]
+    filter_rule: "None."
+    citation: "OECD Centre for Tax Policy and Administration, Taxing Wages and Pensions at a Glance (CC BY 4.0): statutory tax wedges, SOCX, and pension replacement baselines."
+
+  - source_id: "ilostat"
+    group: "macro_labor_prices"
+    name: "ILOSTAT Open Data (Wages, Sectors, Informality, Hours & Child Labour)"
+    publisher: "International Labour Organization"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://ilostat.ilo.org/data/bulk/"
+    secondary_url: "https://sdmx.ilo.org/rest/data/"
+    indicators_or_files: ["SDG_0851_SEX_OCU_NB_A", "EAR_*", "EMP_TEMP_ECO", "EMP_NIFL_*", "HOW_*", "child_labour_bulk"]
+    format: "CSV.GZ/SDMX-CSV"
+    est_size: "40-150 MB"
+    cadence: "Quarterly/Annual"
+    auth_required: false
+    current_ingest_flags: ["--ilostat-child-labour", "--ilostat-informal"]
+    target_tables: ["countries", "country_age_sex_population", "country_gender_law_norms", "country_sector_structure", "country_occupation_wage_automation"]
+    filter_rule: "None (ILO Open Access Policy post-May 2023)."
+    citation: "International Labour Organization, ILOSTAT Open Access (CC BY 4.0; post-May 2023): ISCO-08 earnings, ISIC sectoral employment, working hours, informality, and child labour indicators."
+
+  - source_id: "ilo_genai_exposure"
+    group: "macro_labor_prices"
+    name: "ILO Generative AI Occupational Exposure Index (Working Paper 140, 2025)"
+    publisher: "ILO / Gmyrek et al."
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://github.com/pgmyrek/2025_GenAI_scores_ISCO08"
+    secondary_url: "https://doi.org/10.54394/HETP0387"
+    indicators_or_files: ["Final_Scores_ISCO08_Gmyrek_et_al_2025.xlsx"]
+    format: "XLSX"
+    est_size: "<5 MB"
+    cadence: "Release-based"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_occupation_wage_automation"]
+    filter_rule: "None."
+    citation: "Gmyrek, Berg, and Bescond, ILO Working Paper 140 Generative AI Occupational Exposure Index (International Labour Organization, CC BY 4.0): ISCO-08 task automation exposure baselines."
+
+  - source_id: "ilo_wspr"
+    group: "macro_labor_prices"
+    name: "ILO World Social Protection Report (2024-26)"
+    publisher: "International Labour Organization"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.social-protection.org/"
+    indicators_or_files: ["SOC_* bulk indicator tables"]
+    format: "CSV/XLSX"
+    est_size: "10 MB"
+    cadence: "Biennial"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_occupation_wage_automation"]
+    filter_rule: "None."
+    citation: "International Labour Organization, World Social Protection Report 2024-26 (CC BY 4.0): social protection coverage, paid sick leave mandates, and unemployment floor tiers."
+
+  - source_id: "bls_oews"
+    group: "macro_labor_prices"
+    name: "U.S. BLS OEWS, CPI Detailed Categories & Multifactor Productivity"
+    publisher: "U.S. Bureau of Labor Statistics"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://www.bls.gov/oes/tables.htm"
+    secondary_url: "https://api.bls.gov/publicAPI/v2/timeseries/data/"
+    indicators_or_files: ["OEWS A_PCT10/A_MEDIAN/A_PCT90", "CUSR0000SAM", "CUSR0000SEEB01", "CUSR0000SEEB03", "CUSR0000SEEE"]
+    format: "XLSX/CSV/JSON"
+    est_size: "30 MB"
+    cadence: "Monthly/Annual"
+    auth_required: false
+    auth_note: "Optional free v2 API key raises daily rate limit."
+    current_ingest_flags: ["(parser ParseBLSOEWSCsv exists in parsers_v04.go:154; wire --bls-oews)"]
+    target_tables: ["country_occupation_wage_automation", "country_historical_panel"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Bureau of Labor Statistics (Public Domain): OEWS occupation wage percentiles (10th/50th/90th), CPI detailed category indices, and multifactor productivity benchmarks."
+
+  - source_id: "us_bea_nipa"
+    group: "macro_labor_prices"
+    name: "U.S. BEA NIPA & Fixed Assets"
+    publisher: "U.S. Bureau of Economic Analysis"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://apps.bea.gov/api/data"
+    portal_url: "https://www.bea.gov/data"
+    indicators_or_files: ["DatasetName=NIPA", "DatasetName=FixedAssets"]
+    format: "JSON/CSV"
+    est_size: "20 MB"
+    cadence: "Quarterly/Annual"
+    auth_required: true
+    auth_note: "Free BEA API key."
+    current_ingest_flags: []
+    target_tables: ["country_sector_structure"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Bureau of Economic Analysis (Public Domain): National Income and Product Accounts (NIPA) and Fixed Assets frontier macroeconomic benchmarks."
+
+  - source_id: "us_fhfa_hpi"
+    group: "macro_labor_prices"
+    name: "U.S. FHFA House Price Index"
+    publisher: "U.S. Federal Housing Finance Agency"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://www.fhfa.gov/data/hpi/datasets"
+    indicators_or_files: ["hpi_master.csv"]
+    format: "CSV"
+    est_size: "25 MB"
+    cadence: "Monthly/Quarterly"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_historical_panel"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Federal Housing Finance Agency (Public Domain): long-run repeat-sales House Price Index (HPI) cycle calibration series."
+
+  - source_id: "ssa_ssptw"
+    group: "macro_labor_prices"
+    name: "U.S. SSA Social Security Programs Throughout the World"
+    publisher: "U.S. Social Security Administration"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://www.ssa.gov/policy/docs/progdesc/ssptw/"
+    indicators_or_files: ["Regional volumes: Europe, Americas, Asia-Pacific, Africa"]
+    format: "HTML/PDF tables"
+    est_size: "20 MB"
+    cadence: "Biennial"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Social Security Administration, Social Security Programs Throughout the World (Public Domain): statutory retirement ages, contribution rates, and pension system parameters."
+
+  - source_id: "us_fred"
+    group: "macro_labor_prices"
+    name: "Federal Reserve Economic Data - U.S. Federal Public-Domain Series Only"
+    publisher: "Federal Reserve Bank of St. Louis"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://api.stlouisfed.org/fred/series/observations"
+    metadata_gate_url: "https://api.stlouisfed.org/fred/series"
+    indicators_or_files: ["FEDFUNDS", "DGS10", "UNRATE", "CPIAUCSL"]
+    format: "JSON/CSV"
+    est_size: "<10 MB"
+    cadence: "Monthly"
+    auth_required: true
+    auth_note: "Free FRED API key."
+    current_ingest_flags: []
+    target_tables: ["countries"]
+    filter_rule: "MANDATORY COPYRIGHT GATE: query /fred/series first; hard-reject any series whose notes contain 'Copyright' or non-federal owners."
+    citation: "Federal Reserve Bank of St. Louis, FRED U.S. Federal Public-Domain Series (Public Domain; third-party copyrighted series excluded): policy rate and macroeconomic spread baselines."
+
+  # --- GROUP 3: INCOME/WEALTH DISTRIBUTION, HISTORICAL PANELS & EDUCATION ---
+  - source_id: "wb_pip"
+    group: "inequality_history_edu"
+    name: "World Bank Poverty and Inequality Platform (PIP)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://api.worldbank.org/pip/v1/pip?country=all&year=all&format=csv"
+    portal_url: "https://pip.worldbank.org"
+    indicators_or_files: ["povline=2.15,3.65,6.85", "decile1..decile10", "gini", "mld", "mean", "median"]
+    format: "CSV/JSON/Parquet"
+    est_size: "15 MB"
+    cadence: "Biannual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_income_wealth_deciles"]
+    filter_rule: "None."
+    citation: "World Bank Poverty and Inequality Platform (PIP, CC BY 4.0): global poverty headcounts, welfare decile shares, and inequality distribution series."
+
+  - source_id: "ggdc_maddison"
+    group: "inequality_history_edu"
+    name: "Maddison Project Database 2023"
+    publisher: "University of Groningen GGDC"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.rug.nl/ggdc/historicaldevelopment/maddison/releases/maddison-project-database-2023"
+    secondary_url: "https://doi.org/10.34894/INZBF2"
+    indicators_or_files: ["mpd2023.xlsx (gdppc, pop; 169 countries, 1 CE-2022)"]
+    format: "XLSX/CSV"
+    est_size: "5 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: ["--owid-csv (normalized direct CSV)"]
+    target_tables: ["historical_series", "country_historical_panel"]
+    filter_rule: "Fetch directly from GGDC / Dataverse (bypass OWID Grapher)."
+    citation: "Bolt and van Zanden, Maddison Project Database 2023 (University of Groningen GGDC, CC BY 4.0): multi-century historical real GDP per capita and population trajectories."
+
+  - source_id: "eurostat"
+    group: "inequality_history_edu"
+    name: "Eurostat Open Data (EU-SILC, HICP, HPI, Education, Health, Crime, Family, QoL)"
+    publisher: "Eurostat / European Commission"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{CODE}?format=JSON&lang=EN"
+    secondary_url: "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/{CODE}?format=SDMX-CSV"
+    indicators_or_files:
+      - "ilc_di01"
+      - "ilc_di12"
+      - "ilc_lvho02"
+      - "ilc_lvho07a"
+      - "prc_hicp_midx"
+      - "prc_hpi_q"
+      - "edat_lfse_03"
+      - "hlth_ehis_cd1e"
+      - "hlth_cd_aro"
+      - "crim_off_cat"
+      - "crim_pris_cap"
+      - "yth_demo_030"
+      - "demo_fordagec"
+      - "demo_nind"
+      - "demo_ndivind"
+      - "ilc_pw01"
+      - "ilc_pw02"
+    format: "JSON-stat/SDMX-CSV"
+    est_size: "50-200 MB"
+    cadence: "Monthly/Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_sex_life_tables", "country_fertility_union_profiles", "country_occupation_wage_automation", "country_income_wealth_deciles", "country_governance_conflict_panel", "country_wellbeing_timeuse"]
+    filter_rule: "None (EU Commission Decision 2011/833/EU)."
+    citation: "Eurostat / European Commission Reuse Policy (2011/833/EU, CC BY 4.0; values transformed for simulation): EU-SILC, HICP, HPI, education (edat_*), health (hlth_*), crime (crim_*), family (yth_demo_*), and quality-of-life (ilc_pw*) statistics."
+
+  - source_id: "wb_findex"
+    group: "inequality_history_edu"
+    name: "World Bank Global Findex Database"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.worldbank.org/en/publication/globalfindex"
+    indicators_or_files: ["account_ownership", "mobile_money", "formal_saving_borrowing", "emergency_resilience"]
+    format: "XLSX/CSV/JSON"
+    est_size: "15 MB"
+    cadence: "Triennial"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_income_wealth_deciles"]
+    filter_rule: "None."
+    citation: "World Bank Global Findex Database (CC BY 4.0): financial account ownership, formal credit, digital payments, and emergency resilience baselines."
+
+  - source_id: "wb_edstats"
+    group: "inequality_history_edu"
+    name: "World Bank EdStats (Education Statistics)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://api.worldbank.org/v2/country/all/indicator/{CODE}?source=12&format=json"
+    indicators_or_files: ["SE.PRM.NENR", "SE.SEC.NENR", "SE.TER.ENRR", "SE.ADT.LITR.ZS", "HD.HCI.EYRS", "HD.HCI.HLOS"]
+    format: "JSON/CSV"
+    est_size: "25 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_age_sex_population"]
+    filter_rule: "Exclude indicators carrying restrictive third-party attribution."
+    citation: "World Bank EdStats Education Statistics (CC BY 4.0; excluding third-party restricted series): enrollment, literacy, and learning-adjusted schooling baselines."
+
+  - source_id: "oecd_edu_ineq"
+    group: "inequality_history_edu"
+    name: "OECD Education at a Glance, PISA & Income/Wealth Distribution DB"
+    publisher: "OECD"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://sdmx.oecd.org/public/rest/dataflow/OECD.EDU.IMEP"
+    secondary_url: "https://sdmx.oecd.org/public/rest/dataflow/OECD.WISE.INE"
+    indicators_or_files: ["ISCED_1_8_attainment", "PISA_mean_SD", "top10_top1_wealth_shares", "homeownership_hh_debt"]
+    format: "CSV/SDMX-JSON"
+    est_size: "30 MB"
+    cadence: "Annual/Triennial"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_income_wealth_deciles"]
+    filter_rule: "None."
+    citation: "OECD Education at a Glance, PISA, and Income and Wealth Distribution Databases (CC BY 4.0): educational dispersion, tertiary completion, and household wealth baselines."
+
+  - source_id: "us_nces"
+    group: "inequality_history_edu"
+    name: "U.S. NCES IPEDS & Digest of Education Statistics"
+    publisher: "U.S. Department of Education"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://nces.ed.gov/ipeds/use-the-data"
+    secondary_url: "https://nces.ed.gov/programs/digest/"
+    indicators_or_files: ["IPEDS_tuition_fees", "admission_rates", "6yr_graduation_rates", "student_debt"]
+    format: "CSV/XLSX"
+    est_size: "50 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_education_tuition"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. National Center for Education Statistics (NCES, Public Domain): IPEDS tuition, admission, graduation, and tertiary attainment reference benchmarks."
+
+  - source_id: "us_census_acs_pums"
+    group: "inequality_history_edu"
+    name: "U.S. Census Bureau ACS Public Use Microdata Sample (PUMS)"
+    publisher: "U.S. Census Bureau"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://api.census.gov/data/2023/acs/acs1/pums"
+    portal_url: "https://www.census.gov/programs-surveys/acs/microdata/access.html"
+    indicators_or_files: ["HINCP", "WAGP", "GRPIP", "SCHL", "OCCP"]
+    format: "CSV/JSON"
+    est_size: "50-300 MB"
+    cadence: "Annual"
+    auth_required: false
+    auth_note: "Optional free Census API key for high-volume API calls."
+    current_ingest_flags: []
+    target_tables: ["country_income_wealth_deciles"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Census Bureau American Community Survey PUMS (Public Domain): household income, tenure, education-earnings, and rent-burden distribution benchmarks."
+
+  # --- GROUP 4: GENDER LAW, GOVERNANCE, CONFLICT, CRIME & SANCTIONS ---
+  - source_id: "wb_wbl"
+    group: "governance_law_conflict"
+    name: "World Bank Women, Business and the Law (WBL Historical Panel, 1971-present)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://wbl.worldbank.org/en/wbl-data"
+    secondary_url: "https://datacatalog.worldbank.org/search/dataset/0038144"
+    indicators_or_files: ["WBL_historical_panel_1971_present (Mobility, Workplace, Pay, Marriage, Parenthood, Childcare, Entrepreneurship, Assets, Pension, Safety)"]
+    format: "XLSX/CSV"
+    est_size: "5 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_gender_law_norms"]
+    filter_rule: "None."
+    citation: "World Bank Women, Business and the Law (CC BY 4.0): 1971-present cross-national statutory mobility, workplace, marital, parenthood, asset, and pension equality panels."
+
+  - source_id: "oecd_sigi_family"
+    group: "governance_law_conflict"
+    name: "OECD Social Institutions and Gender Index (SIGI) & Family Database"
+    publisher: "OECD"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://sdmx.oecd.org/public/rest/dataflow/OECD.DEV"
+    secondary_url: "https://www.oecd.org/els/family/database.htm"
+    indicators_or_files: ["SIGI_family_code", "SIGI_physical_integrity", "OECD_Family_marriage_divorce_leave"]
+    format: "CSV/XLSX/SDMX-JSON"
+    est_size: "15 MB"
+    cadence: "Annual/Quadrennial"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_fertility_union_profiles", "country_gender_law_norms"]
+    filter_rule: "None."
+    citation: "OECD Development Centre SIGI and OECD Family Database (CC BY 4.0): cross-national social-institution gender norms, marriage, divorce, and family policy baselines."
+
+  - source_id: "undp_hdr"
+    group: "governance_law_conflict"
+    name: "UNDP Human Development Reports Data Center (HDI, IHDI, GII, GDI)"
+    publisher: "United Nations Development Programme"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://hdr.undp.org/data-center/documentation-and-downloads"
+    indicators_or_files: ["HDR_composite_timeseries.csv (hdi, ihdi, gii, gdi, mys, eys, gnipc)"]
+    format: "CSV/XLSX"
+    est_size: "10 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_gender_law_norms"]
+    filter_rule: "None."
+    citation: "United Nations Development Programme, Human Development Report Data Center (CC BY 3.0 IGO): HDI, Gender Inequality Index (GII), and human development historical panels."
+
+  - source_id: "wb_wgi"
+    group: "governance_law_conflict"
+    name: "World Bank Worldwide Governance Indicators (WGI Historical Panel, 1996-present)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://api.worldbank.org/v2/country/all/indicator/{CODE}?format=json&per_page=20000"
+    portal_url: "https://www.worldbank.org/en/publication/worldwide-governance-indicators"
+    indicators_or_files: ["VA.EST", "PV.EST", "GE.EST", "RQ.EST", "RL.EST", "CC.EST"]
+    format: "JSON/XLSX/CSV"
+    est_size: "12 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_governance_conflict_panel"]
+    filter_rule: "None."
+    citation: "World Bank Worldwide Governance Indicators (WGI, CC BY 4.0): six-dimension governance estimate and percentile rank historical panels (1996-present)."
+
+  - source_id: "wb_lpi"
+    group: "governance_law_conflict"
+    name: "World Bank Logistics Performance Index (LPI 2.0)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://datacatalog.worldbank.org/search/dataset/0037852"
+    portal_url: "https://lpi.worldbank.org/"
+    indicators_or_files: ["LPI_2_0_SDMX_CSV", "International_LPI_2007_2023"]
+    format: "CSV/XLSX"
+    est_size: "5 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_governance_conflict_panel"]
+    filter_rule: "None."
+    citation: "World Bank Logistics Performance Index (LPI, CC BY 4.0): national trade infrastructure, customs, and supply-chain logistics baselines."
+
+  - source_id: "ti_cpi"
+    group: "governance_law_conflict"
+    name: "Transparency International Corruption Perceptions Index (Datasets Only)"
+    publisher: "Transparency International"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.transparency.org/en/cpi"
+    indicators_or_files: ["CPI_scores_2012_present.xlsx/.csv"]
+    format: "XLSX/CSV"
+    est_size: "<5 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: ["--ti-cpi"]
+    target_tables: ["countries", "country_governance_conflict_panel"]
+    filter_rule: "Ingest numerical CPI dataset scores ONLY; exclude report prose/PDFs (CC BY-ND 4.0)."
+    citation: "Transparency International Corruption Perceptions Index datasets (CC BY 4.0; normalized for simulation calibration; no endorsement implied)."
+
+  - source_id: "ucdp_conflict"
+    group: "governance_law_conflict"
+    name: "Uppsala Conflict Data Program (UCDP GED & Battle-Related Deaths)"
+    publisher: "Uppsala University"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://ucdp.uu.se/downloads/"
+    api_url: "https://ucdpapi.pcr.uu.se/api/gedevents/26.1"
+    indicators_or_files: ["ged261-csv.zip", "ucdp-brd-conf-*.csv", "ucdp-prio-acd-*.csv", "ucdp-term-*.csv"]
+    format: "ZIP(CSV)/JSON"
+    est_size: "60 MB"
+    cadence: "Annual"
+    auth_required: false
+    auth_note: "Bulk ZIP requires no auth; REST API requires free x-ucdp-access-token."
+    current_ingest_flags: []
+    target_tables: ["country_governance_conflict_panel"]
+    filter_rule: "Cite exact UCDP version and reference papers."
+    citation: "Uppsala Conflict Data Program (UCDP, Uppsala University, CC BY 4.0): Georeferenced Event Dataset (GED), Battle-Related Deaths, and Armed Conflict onset/termination panels."
+
+  - source_id: "cia_factbook"
+    group: "governance_law_conflict"
+    name: "CIA World Factbook"
+    publisher: "U.S. Central Intelligence Agency"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://www.cia.gov/the-world-factbook/"
+    indicators_or_files: ["constitutional_regime", "legal_system", "languages", "religions", "ethnic_groups"]
+    format: "JSON/HTML"
+    est_size: "25 MB"
+    cadence: "Continuous"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_governance_conflict_panel", "country_religions", "country_ethnicities"]
+    filter_rule: "None (Public Domain)."
+    citation: "U.S. Central Intelligence Agency, The World Factbook (Public Domain): constitutional structure, legal systems, official languages, and religious/ethnic census baselines."
+
+  - source_id: "wikidata_constitutional"
+    group: "governance_law_conflict"
+    name: "Wikidata Open Structured Knowledge Graph"
+    publisher: "Wikimedia Foundation"
+    tier: "GREEN"
+    license: "CC0"
+    endpoint_url: "https://query.wikidata.org/sparql"
+    indicators_or_files: ["SPARQL parliamentary/electoral/currency/EN-RU label extracts"]
+    format: "JSON/CSV"
+    est_size: "<10 MB"
+    cadence: "Continuous"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_governance_conflict_panel"]
+    filter_rule: "None (CC0)."
+    citation: "Wikidata structured open data (CC0): national parliamentary structures, electoral cycles, constitutional civic baselines, and multilingual entity metadata."
+
+  - source_id: "us_bjs_fbi"
+    group: "governance_law_conflict"
+    name: "U.S. Bureau of Justice Statistics & FBI Crime Data Explorer"
+    publisher: "U.S. DOJ / FBI"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://cde.ucr.cjis.gov/"
+    secondary_url: "https://bjs.ojp.gov/"
+    indicators_or_files: ["NCVS_victimization", "UCR_NIBRS_clearance", "BJS_recidivism_sentencing"]
+    format: "CSV/JSON"
+    est_size: "40 MB"
+    cadence: "Annual"
+    auth_required: false
+    auth_note: "Optional free api.data.gov key for FBI API."
+    current_ingest_flags: []
+    target_tables: ["countries", "country_governance_conflict_panel"]
+    filter_rule: "None (17 U.S.C. 105 Public Domain)."
+    citation: "U.S. Bureau of Justice Statistics and FBI Crime Data Explorer (Public Domain): victimization, clearance, sentencing, and incarceration calibration priors."
+
+  - source_id: "statutory_sanctions"
+    group: "governance_law_conflict"
+    name: "Official Statutory Sanctions Lists (U.S. OFAC SDN, UNSC Consolidated & EU Financial Sanctions)"
+    publisher: "U.S. Treasury / UNSC / EC DG FISMA"
+    tier: "GREEN-ATTR"
+    license: "Public Domain / CC BY 4.0"
+    endpoint_url: "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"
+    secondary_url: "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+    tertiary_url: "https://data.europa.eu/"
+    indicators_or_files: ["SDN.CSV", "consolidated.xml", "EU_CFSP_Financial_Sanctions"]
+    format: "CSV/XML"
+    est_size: "15 MB"
+    cadence: "Daily/Weekly"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_governance_conflict_panel"]
+    filter_rule: "Compile strictly from official government/intergovernmental statutory lists."
+    citation: "Official statutory sanctions lists (U.S. Treasury OFAC SDN, UN Security Council Consolidated List, and European Commission DG FISMA Financial Sanctions, Public Domain / CC BY 4.0): sovereign sanctions baselines."
+
+  # --- GROUP 5: BILATERAL MIGRATION, REFUGEES & REMITTANCES ---
+  - source_id: "un_desa_migrant_stock"
+    group: "migration_corridors"
+    name: "UN DESA International Migrant Stock"
+    publisher: "UN DESA Population Division"
+    tier: "GREEN-ATTR"
+    license: "CC BY 3.0 IGO"
+    endpoint_url: "https://www.un.org/development/desa/pd/content/international-migrant-stock"
+    indicators_or_files: ["233x233_origin_destination_migrant_stocks_1990_2024"]
+    format: "XLSX/CSV"
+    est_size: "25 MB"
+    cadence: "Multi-year"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["bilateral_corridors_matrix"]
+    filter_rule: "None."
+    citation: "United Nations DESA Population Division, International Migrant Stock (CC BY 3.0 IGO): bilateral origin-destination diaspora stocks and demographic breakdowns."
+
+  - source_id: "unhcr_refugee"
+    group: "migration_corridors"
+    name: "UNHCR Refugee Data Finder"
+    publisher: "UN High Commissioner for Refugees"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://api.unhcr.org/population/v1/population/"
+    secondary_url: "https://api.unhcr.org/population/v1/asylum-decisions/?yearFrom=1990&yearTo=2025&coo_all=true&coa_all=true&download=true"
+    indicators_or_files: ["coo_coa_refugees", "asylum_seekers", "asylum_recognition_rates", "stateless_persons"]
+    format: "JSON/CSV"
+    est_size: "30 MB"
+    cadence: "Biannual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["bilateral_corridors_matrix"]
+    filter_rule: "HARD THIRD-PARTY FILTER: exclude IDMC and UNRWA records; ingest UNHCR-owned series ONLY."
+    citation: "UNHCR Refugee Data Finder (CC BY 4.0; excluding third-party IDMC and UNRWA series): bilateral forced displacement and asylum recognition corridor baselines."
+
+  - source_id: "wb_knomad_remittances"
+    group: "migration_corridors"
+    name: "World Bank / KNOMAD Bilateral Remittances & Migration Database"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://datacatalog.worldbank.org/search/dataset/0037834/the-global-knowledge-partnership-on-migration-and-development-knomad-database"
+    secondary_url: "https://prosperitydata360.worldbank.org/en/dataset/WB+KNOMAD"
+    indicators_or_files: ["bilateral_remittances_usd", "remittances_pct_gdp", "remit_corridor_cost_pct"]
+    format: "XLSX/CSV"
+    est_size: "15 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["bilateral_corridors_matrix"]
+    filter_rule: "None."
+    citation: "World Bank KNOMAD Migration and Remittances Database (CC BY 4.0): bilateral remittance corridor volumes and transfer cost baselines."
+
+  - source_id: "iom_missing_migrants"
+    group: "migration_corridors"
+    name: "IOM Missing Migrants Project"
+    publisher: "International Organization for Migration"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://missingmigrants.iom.int/data"
+    secondary_url: "https://data.humdata.org/dataset/missing-migrants-project-data"
+    indicators_or_files: ["iom-missing-migrants-project-data.csv"]
+    format: "CSV"
+    est_size: "8 MB"
+    cadence: "Weekly"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["bilateral_corridors_matrix"]
+    filter_rule: "None."
+    citation: "International Organization for Migration, Missing Migrants Project (CC BY 4.0): irregular migration corridor mortality risk calibration."
+
+  # --- GROUP 6: GEOGRAPHY, CLIMATE, HAZARDS, INFRASTRUCTURE & WELL-BEING ---
+  - source_id: "geonames"
+    group: "climate_geo_infra_wellbeing"
+    name: "GeoNames Geographical Database"
+    publisher: "GeoNames"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://download.geonames.org/export/dump/cities15000.zip"
+    secondary_url: "https://download.geonames.org/export/dump/alternateNamesV2.zip"
+    indicators_or_files: ["cities15000.txt", "alternateNamesV2.txt"]
+    format: "ZIP(TSV)"
+    est_size: "3 MB (cities15000)"
+    cadence: "Daily"
+    auth_required: false
+    current_ingest_flags: ["--geonames-tsv"]
+    target_tables: ["cities", "city_climate_infra_trajectory"]
+    filter_rule: "None."
+    citation: "GeoNames Geographical Database (CC BY 4.0): cities15000 urban gazetteer, coordinates, populations, and timezone offsets."
+
+  - source_id: "natural_earth"
+    group: "climate_geo_infra_wellbeing"
+    name: "Natural Earth Vector Datasets"
+    publisher: "NACIS / Natural Earth"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip"
+    portal_url: "https://www.naturalearthdata.com/"
+    indicators_or_files: ["ne_110m_admin_0_countries.zip", "ne_50m_admin_0_countries.zip"]
+    format: "ZIP(Shapefile/GeoJSON)"
+    est_size: "5 MB"
+    cadence: "Versioned"
+    auth_required: false
+    current_ingest_flags: ["--world-map-geojson"]
+    target_tables: ["bilateral_corridors_matrix"]
+    filter_rule: "None (Public Domain)."
+    citation: "Natural Earth (Public Domain): global sovereign administrative boundaries, coastlines, and spatial topology."
+
+  - source_id: "geoboundaries_open"
+    group: "climate_geo_infra_wellbeing"
+    name: "geoBoundaries (gbOpen)"
+    publisher: "William & Mary geoLab"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.geoboundaries.org/api/current/gbOpen/ALL/ADM1/"
+    indicators_or_files: ["ADM0-ADM2 gbOpen GeoJSON/TopoJSON polygons"]
+    format: "GeoJSON/TopoJSON"
+    est_size: "80 MB"
+    cadence: "Release-based"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "Use gbOpen endpoint ONLY (strictly CC BY 4.0)."
+    citation: "Runfola et al., geoBoundaries gbOpen (William and Mary geoLab, CC BY 4.0): standardized global subnational administrative polygons."
+
+  - source_id: "copernicus_ghsl"
+    group: "climate_geo_infra_wellbeing"
+    name: "Copernicus Global Human Settlement Layer (GHS-POP / GHS-SMOD)"
+    publisher: "European Commission JRC"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://human-settlement.emergency.copernicus.eu/download.php"
+    indicators_or_files: ["GHS-POP (1km global)", "GHS-SMOD (Degree of Urbanization)"]
+    format: "GeoTIFF/CSV"
+    est_size: "200 MB-2 GB"
+    cadence: "Multi-year"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "Sample offline at 1,116 city coordinates; do not commit raw GeoTIFF rasters."
+    citation: "European Commission Joint Research Centre, Copernicus Global Human Settlement Layer GHSL (CC BY 4.0): urban population density and degree-of-urbanization grids."
+
+  - source_id: "worldpop_age_sex"
+    group: "climate_geo_infra_wellbeing"
+    name: "WorldPop Gridded Age-Sex Population"
+    publisher: "University of Southampton / WorldPop"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://hub.worldpop.org/rest/data/age_structures"
+    portal_url: "https://hub.worldpop.org/"
+    indicators_or_files: ["1km age-sex gridded population counts"]
+    format: "GeoTIFF/JSON"
+    est_size: "500 MB"
+    cadence: "Annual/Release"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "Sample offline at city coordinates; do not commit raw rasters."
+    citation: "WorldPop, University of Southampton (CC BY 4.0): high-resolution subnational age-sex gridded population baselines."
+
+  - source_id: "ourairports"
+    group: "climate_geo_infra_wellbeing"
+    name: "OurAirports Open Airport Database"
+    publisher: "OurAirports"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://ourairports.com/data/airports.csv"
+    indicators_or_files: ["airports.csv"]
+    format: "CSV"
+    est_size: "12 MB"
+    cadence: "Daily"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "None (Public Domain)."
+    citation: "OurAirports Open Data (Public Domain): global airport connectivity and scheduled-service aviation hub baselines."
+
+  - source_id: "mlab_ndt"
+    group: "climate_geo_infra_wellbeing"
+    name: "Measurement Lab (M-Lab) NDT Network Performance"
+    publisher: "Measurement Lab"
+    tier: "GREEN"
+    license: "CC0"
+    endpoint_url: "https://www.measurementlab.net/data/docs/bq/quickstart/"
+    indicators_or_files: ["BigQuery public table: measurement-lab.ndt.unified_downloads"]
+    format: "BigQuery SQL -> CSV/Parquet"
+    est_size: "<20 MB (aggregated)"
+    cadence: "Daily"
+    auth_required: true
+    auth_note: "Free Google Cloud / BigQuery account to query public dataset."
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "None (CC0)."
+    citation: "Measurement Lab (M-Lab) NDT unified_downloads (CC0): city- and country-level broadband throughput and latency baselines."
+
+  - source_id: "copernicus_era5"
+    group: "climate_geo_infra_wellbeing"
+    name: "Copernicus C3S ERA5 Reanalysis"
+    publisher: "ECMWF / Copernicus C3S"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://cds.climate.copernicus.eu/api"
+    indicators_or_files: ["reanalysis-era5-single-levels-monthly-means (2m_temperature, 2m_dewpoint_temperature, total_precipitation, 10m_u/v_wind)"]
+    format: "NetCDF/GRIB"
+    est_size: "200 MB-4 GB"
+    cadence: "Monthly"
+    auth_required: true
+    auth_note: "Free CDS account + ~/.cdsapirc token + Python cdsapi>=0.7.2 + click-accept license."
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "Effective July 2, 2025 under CC BY 4.0; sample offline at 1,116 city points and note modification in attribution."
+    citation: "Copernicus Climate Change Service (C3S) / ECMWF ERA5 Reanalysis (CC BY 4.0; modified/sampled at city coordinates): historical temperature, dewpoint/wet-bulb, and precipitation climatologies."
+
+  - source_id: "nasa_power"
+    group: "climate_geo_infra_wellbeing"
+    name: "NASA POWER Meteorology & Climatology"
+    publisher: "NASA Langley Research Center"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://power.larc.nasa.gov/api/temporal/climatology/point"
+    secondary_url: "https://power.larc.nasa.gov/api/temporal/monthly/point"
+    indicators_or_files: ["T2M", "T2M_MAX", "PRECTOTCORR", "RH2M", "WS10M"]
+    format: "JSON/CSV"
+    est_size: "15 MB (1,116 points)"
+    cadence: "Monthly"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "None."
+    citation: "NASA Langley Research Center POWER Project (CC BY 4.0): city-point meteorological climatology, humidity, and temperature baselines."
+
+  - source_id: "wb_cckp"
+    group: "climate_geo_infra_wellbeing"
+    name: "World Bank Climate Change Knowledge Portal (CCKP CMIP6 Ensembles)"
+    publisher: "World Bank"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://cckpapi.worldbank.org/cckp/v1/"
+    secondary_url: "s3://wbg-cckp"
+    indicators_or_files: ["cmip6-x0.25 ensemble medians (tas, tasmax, pr; ssp126, ssp245, ssp585; 1950-2100)"]
+    format: "JSON/NetCDF"
+    est_size: "30-300 MB"
+    cadence: "Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "Use WB CCKP multi-model ensemble aggregates ONLY; never scrape raw mixed-license ESGF individual CMIP6 models."
+    citation: "World Bank Climate Change Knowledge Portal CCKP (CC BY 4.0): CMIP6 multi-model ensemble temperature and precipitation scenario projections."
+
+  - source_id: "ipcc_ar6_atlas_data"
+    group: "climate_geo_infra_wellbeing"
+    name: "IPCC AR6 WGI Interactive Atlas - Underlying Numerical Datasets"
+    publisher: "IPCC Working Group I"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://github.com/IPCC-WG1/Atlas"
+    portal_url: "https://interactive-atlas.ipcc.ch/"
+    indicators_or_files: ["58 AR6 reference region SSP1-2.6/SSP2-4.5/SSP5-8.5 CSV/NetCDF tables"]
+    format: "CSV/NetCDF"
+    est_size: "25 MB"
+    cadence: "Assessment cycle"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "HARD DATA-ONLY FILTER: ingest raw numerical CSV/NetCDF tables ONLY; never include exported PNG/PDF figures."
+    citation: "IPCC Sixth Assessment Report Working Group I Interactive Atlas underlying numerical datasets (CC BY 4.0; data tables only): regional SSP climate forcing trajectories."
+
+  - source_id: "nasa_ipcc_slr"
+    group: "climate_geo_infra_wellbeing"
+    name: "NASA / IPCC AR6 Sea Level Projection Tool Dataset"
+    publisher: "NASA Sea Level Change Team / IPCC WGI"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://doi.org/10.5281/zenodo.5914709"
+    portal_url: "https://sealevel.nasa.gov/ipcc-ar6-sea-level-projection-tool"
+    indicators_or_files: ["ar6.zip (1-deg & tide-gauge SLR 2020-2150, SSP1-2.6/SSP2-4.5/SSP5-8.5)"]
+    format: "ZIP(NetCDF/CSV)"
+    est_size: "150 MB"
+    cadence: "Assessment cycle"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["city_climate_infra_trajectory"]
+    filter_rule: "None."
+    citation: "Garner et al. (Zenodo 10.5281/zenodo.5914709), NASA Sea Level Change Team, and IPCC AR6 WGI Ch. 9 (CC BY 4.0): coastal sea-level rise projections."
+
+  - source_id: "usgs_noaa"
+    group: "climate_geo_infra_wellbeing"
+    name: "USGS Earthquake Hazards & NOAA IBTrACS / NCEI Tsunami"
+    publisher: "USGS / NOAA NCEI"
+    tier: "GREEN"
+    license: "Public Domain"
+    endpoint_url: "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&minmagnitude=5.5"
+    secondary_url: "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.ALL.list.v04r01.csv"
+    tertiary_url: "https://www.ngdc.noaa.gov/hazard/hazards-data.html"
+    indicators_or_files: ["USGS FDSN M>=5.5 CSV", "ibtracs.ALL.list.v04r01.csv", "NCEI Tsunami run-up TSV/CSV"]
+    format: "CSV/TSV"
+    est_size: "120 MB"
+    cadence: "Continuous"
+    auth_required: false
+    current_ingest_flags: ["--usgs-catalog", "--noaa-ibtracs", "--noaa-tsunami"]
+    target_tables: ["cities", "city_climate_infra_trajectory"]
+    filter_rule: "Use --usgs-catalog (never deprecated --usgs-quakes)."
+    citation: "U.S. Geological Survey Earthquake Hazards Program and NOAA NCEI IBTrACS / Tsunami Databases (Public Domain): global seismic, tropical cyclone, and coastal tsunami hazard catalogs."
+
+  - source_id: "gdacs"
+    group: "climate_geo_infra_wellbeing"
+    name: "Global Disaster Alert and Coordination System (GDACS)"
+    publisher: "EC JRC / UN"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
+    portal_url: "https://www.gdacs.org/"
+    indicators_or_files: ["GeoJSON multi-hazard event archive (EQ, TC, FL, VO, DR, WF; 2004-present)"]
+    format: "GeoJSON/JSON"
+    est_size: "25 MB"
+    cadence: "Continuous"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["cities", "city_climate_infra_trajectory"]
+    filter_rule: "None."
+    citation: "European Commission JRC and UN Global Disaster Alert and Coordination System (GDACS, CC BY 4.0; as-is): global multi-hazard disaster exposure archives."
+
+  - source_id: "wri_aqueduct"
+    group: "climate_geo_infra_wellbeing"
+    name: "World Resources Institute (WRI) Aqueduct Floods & Water Risk Atlas"
+    publisher: "World Resources Institute"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://www.wri.org/aqueduct"
+    secondary_url: "https://www.wri.org/data/aqueduct-floods-hazard-maps"
+    indicators_or_files: ["riverine_coastal_flood_2020_2030_2050_2080", "baseline_water_stress"]
+    format: "GeoTIFF/CSV/GeoPackage"
+    est_size: "100-500 MB"
+    cadence: "Release-based"
+    auth_required: false
+    current_ingest_flags: ["--wri-flood"]
+    target_tables: ["cities", "city_climate_infra_trajectory"]
+    filter_rule: "Sample offline at city coordinates."
+    citation: "World Resources Institute (WRI) Aqueduct Floods and Water Risk Atlas (CC BY 4.0): city-level flood inundation return-period and water-stress hazard layers."
+
+  - source_id: "whr_aggregate"
+    group: "climate_geo_infra_wellbeing"
+    name: "World Happiness Report - Published Aggregate Tables"
+    publisher: "Wellbeing Research Centre, Oxford / SDSN"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://worldhappiness.report/data-sharing/"
+    indicators_or_files: ["Cantril_ladder", "social_support", "freedom", "generosity", "positive_negative_affect"]
+    format: "XLSX/CSV"
+    est_size: "<5 MB"
+    cadence: "Annual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_wellbeing_timeuse"]
+    filter_rule: "Use WHR published aggregate tables ONLY (never raw Gallup microdata)."
+    citation: "Wellbeing Research Centre (University of Oxford) / SDSN, World Happiness Report published aggregate tables (CC BY 4.0): national subjective well-being and social support baselines."
+
+  - source_id: "oecd_bli_timeuse"
+    group: "climate_geo_infra_wellbeing"
+    name: "OECD Better Life Index (BLI) & Time Use Database"
+    publisher: "OECD"
+    tier: "GREEN-ATTR"
+    license: "CC BY 4.0"
+    endpoint_url: "https://sdmx.oecd.org/public/rest/dataflow/OECD.WISE.WDP"
+    portal_url: "https://data-explorer.oecd.org/"
+    indicators_or_files: ["life_satisfaction", "social_support", "paid_unpaid_care_leisure_sleep_minutes"]
+    format: "CSV/SDMX-JSON"
+    est_size: "10 MB"
+    cadence: "Annual/Periodic"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_wellbeing_timeuse"]
+    filter_rule: "None."
+    citation: "OECD Better Life Index, How's Life? Well-Being, and Time Use Databases (CC BY 4.0): subjective well-being, social contact, and gendered daily time-allocation baselines."
+
+  - source_id: "uk_ons_wellbeing"
+    group: "climate_geo_infra_wellbeing"
+    name: "UK ONS Personal Well-Being & Loneliness Estimates"
+    publisher: "UK Office for National Statistics"
+    tier: "GREEN-ATTR"
+    license: "OGL v3.0"
+    endpoint_url: "https://api.beta.ons.gov.uk/v1/datasets"
+    portal_url: "https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing"
+    indicators_or_files: ["life_satisfaction", "worthwhile", "happiness", "anxiety", "chronic_loneliness_by_age_sex"]
+    format: "JSON/CSV"
+    est_size: "<10 MB"
+    cadence: "Quarterly"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["country_wellbeing_timeuse"]
+    filter_rule: "Requires adding 'OGL v3.0': true to packs/packcheck_world_tables.go:approvedCommercialLicenses."
+    citation: "Contains public sector information licensed under the Open Government Licence v3.0 (UK Office for National Statistics): age-sex personal well-being and loneliness calibration benchmarks."
+
+  - source_id: "unicode_cldr"
+    group: "climate_geo_infra_wellbeing"
+    name: "Unicode Common Locale Data Repository (cldr-json)"
+    publisher: "Unicode Consortium"
+    tier: "GREEN"
+    license: "Unicode-3.0"
+    endpoint_url: "https://github.com/unicode-org/cldr-json"
+    indicators_or_files: ["territoryInfo.json", "currencyData.json", "plurals.json"]
+    format: "JSON"
+    est_size: "15 MB"
+    cadence: "Biannual"
+    auth_required: false
+    current_ingest_flags: []
+    target_tables: ["countries", "country_languages"]
+    filter_rule: "Requires adding 'Unicode-3.0': true to packs/packcheck_world_tables.go:approvedCommercialLicenses."
+    citation: "Unicode Consortium CLDR (Unicode-3.0): territory language shares, currency metadata, pluralization rules, and localized EN/RU geographic identifiers."
