@@ -30,6 +30,9 @@ coverage.html
 /tmp/
 *.tmp
 
+# Design pipeline dependencies
+design/node_modules/
+
 # Local AI / graph tooling caches & generated visual captures
 /graphify-out/
 /skills/
