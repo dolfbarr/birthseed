@@ -12,10 +12,16 @@ func TestGenerateTSWireContracts(t *testing.T) {
 	out := generateTS()
 	for _, want := range []string{
 		"export const WIRE_VERSION = 1 as const;",
+		"export type SeedStr = string;",
 		"export interface MoneyDTO {",
+		"export interface NamePoolRequestDTO {",
+		"export interface WildcardRollResponseDTO {",
 		"export interface TickDeltaDTO {",
 		"export interface WorkstationBundle {",
 		"export interface CommandReceiptDTO {",
+		"multiple_birth_group_id?: string;",
+		"held_shares?: string;",
+		"shares: string;",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("expected generated TS to contain %q", want)
@@ -43,6 +49,8 @@ func TestGenerateCommandSchemasZeroDrift(t *testing.T) {
 		"var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{",
 		`"set_focus":`,
 		`"buy_asset":`,
+		`{Name: "term_months", Type: "int", EnumInts: []int{180, 240, 360}}`,
+		`{Name: "milestones", Type: "object", Properties: []wire.CommandFieldSchemaDTO{`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("expected generated command schemas to contain %q", want)

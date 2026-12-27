@@ -1,6 +1,7 @@
 package wire
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -48,6 +49,54 @@ func (s ContractIDStr) ParseContractID() (kernel.ContractID, error) {
 		return 0, fmt.Errorf("invalid contract_id %q: %w", string(s), err)
 	}
 	return kernel.ContractID(v), nil
+}
+
+// SeedStr encodes a uint64 seed as a base-10 JSON string for lossless JS/TS BigInt transport,
+// while accepting both JSON strings and legacy JSON numbers during unmarshaling.
+type SeedStr string
+
+// NewSeedStr formats a uint64 seed as a base-10 string (empty when 0).
+func NewSeedStr(seed uint64) SeedStr {
+	if seed == 0 {
+		return ""
+	}
+	return SeedStr(strconv.FormatUint(seed, 10))
+}
+
+// ParseUint64 parses a decimal SeedStr back into uint64.
+func (s SeedStr) ParseUint64() (uint64, error) {
+	trimmed := strings.TrimSpace(string(s))
+	if trimmed == "" {
+		return 0, nil
+	}
+	v, err := strconv.ParseUint(trimmed, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("invalid seed %q: %w", string(s), err)
+	}
+	return v, nil
+}
+
+// UnmarshalJSON accepts both JS-safe base-10 strings ("216088") and legacy numeric seeds (216088).
+func (s *SeedStr) UnmarshalJSON(data []byte) error {
+	trimmed := strings.TrimSpace(string(data))
+	if trimmed == "" || trimmed == "null" {
+		*s = ""
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var str string
+		if err := json.Unmarshal(data, &str); err != nil {
+			return err
+		}
+		*s = SeedStr(strings.TrimSpace(str))
+		return nil
+	}
+	var num uint64
+	if err := json.Unmarshal(data, &num); err != nil {
+		return err
+	}
+	*s = NewSeedStr(num)
+	return nil
 }
 
 // ParseMoneyMinor parses a MoneyDTO's decimal MinorUnits string into kernel.Amount.

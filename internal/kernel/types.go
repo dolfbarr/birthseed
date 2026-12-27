@@ -191,12 +191,49 @@ func MulDiv(a Amount, num, den int64) (Amount, error) {
 	return -Amount(q), nil // #nosec G115 -- q < maxNeg == MaxInt64+1 so q fits strictly in int64
 }
 
-// FormatMoney renders a fixed-point minor-unit amount as a human-readable string (e.g. "$1,234.50").
+// IsZeroDecimalCurrency reports whether r is a zero-decimal currency (JPY, IDR, KRW, VND)
+// whose standard presentation omits fractional minor-unit decimals.
+func IsZeroDecimalCurrency(r ResourceID) bool {
+	switch strings.ToLower(strings.TrimSpace(string(r))) {
+	case "jpy", "idr", "krw", "vnd":
+		return true
+	default:
+		return false
+	}
+}
+
+func isZeroDecimalSymbol(symbol string) bool {
+	switch strings.TrimSpace(symbol) {
+	case "¥", "₩", "Rp", "₫":
+		return true
+	default:
+		return false
+	}
+}
+
+// FormatMoneyForCurrency renders a fixed-point minor-unit amount honoring zero-decimal currencies (JPY, IDR, KRW, VND).
+func FormatMoneyForCurrency(a Amount, r ResourceID, symbol string) string {
+	return formatMoneyWithPrecision(a, symbol, IsZeroDecimalCurrency(r) || isZeroDecimalSymbol(symbol))
+}
+
+// FormatMoney renders a fixed-point minor-unit amount as a human-readable string (e.g. "$1,234.50" or "¥1,235").
 func FormatMoney(a Amount, symbol string) string {
+	return formatMoneyWithPrecision(a, symbol, isZeroDecimalSymbol(symbol))
+}
+
+func formatMoneyWithPrecision(a Amount, symbol string, zeroDecimal bool) string {
 	neg := a < 0
 	ua := absUint64(int64(a))
-	whole := ua / 100
-	cents := ua % 100
+	var whole, cents uint64
+	if zeroDecimal {
+		whole = (ua + 50) / 100
+		if whole == 0 {
+			neg = false
+		}
+	} else {
+		whole = ua / 100
+		cents = ua % 100
+	}
 
 	s := fmt.Sprintf("%d", whole)
 	n := len(s)
@@ -210,6 +247,9 @@ func FormatMoney(a Amount, symbol string) string {
 	prefix := ""
 	if neg {
 		prefix = "-"
+	}
+	if zeroDecimal {
+		return fmt.Sprintf("%s%s%s", prefix, symbol, string(out))
 	}
 	return fmt.Sprintf("%s%s%s.%02d", prefix, symbol, string(out), cents)
 }

@@ -200,6 +200,18 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 		if isExcl {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Single", PrereqTextRU: "Свободен", Detail: "already_in_exclusive_relationship"}
 		}
+		if p.MinAge < 0 || p.MaxAge < 0 {
+			return ActionPlan{}, fmt.Errorf("%w: dating age bounds cannot be negative", ErrInvalidCommand)
+		}
+		if p.MinAge > 0 && (p.MinAge < 18 || p.MinAge > 120) {
+			return ActionPlan{}, fmt.Errorf("%w: min_age must be in [18, 120]", ErrInvalidCommand)
+		}
+		if p.MaxAge > 0 && (p.MaxAge < 18 || p.MaxAge > 120) {
+			return ActionPlan{}, fmt.Errorf("%w: max_age must be in [18, 120]", ErrInvalidCommand)
+		}
+		if p.MinAge > 0 && p.MaxAge > 0 && p.MinAge > p.MaxAge {
+			return ActionPlan{}, fmt.Errorf("%w: min_age cannot exceed max_age", ErrInvalidCommand)
+		}
 		if p.PlatformStyle != "" {
 			nextCfg.PlatformStyle = p.PlatformStyle
 		}

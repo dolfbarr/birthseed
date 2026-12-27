@@ -661,7 +661,7 @@ func TestV310SYS04FXProgressRingsNPCGenderAndWireDTOs(t *testing.T) {
 		t.Fatalf("PT-64: WorldCountryRowDTO missing Stitch inspector fields: %+v", wcs[0])
 	}
 
-	// PT-59: TraditionalLivelihoods in LaunchCatalog match LookupTraditionalLivelihood; Milan/ITA spawns Italian names (never Gomez).
+	// PT-59 / V2232: TraditionalLivelihoods in LaunchCatalog match LookupTraditionalLivelihood; Milan/ITA spawns Italian names (never Gomez).
 	lc := eng.WireLaunchCatalog("en", "", 5)
 	for _, opt := range lc.TraditionalLivelihoods {
 		if opt.ID == "" {
@@ -669,6 +669,40 @@ func TestV310SYS04FXProgressRingsNPCGenderAndWireDTOs(t *testing.T) {
 		}
 		if _, ok := modern.LookupTraditionalLivelihood(opt.ID); !ok {
 			t.Fatalf("PT-59: LaunchCatalog TraditionalLivelihood %q not recognized by LookupTraditionalLivelihood", opt.ID)
+		}
+	}
+	npITA := eng.WireNamePool(wire.NamePoolRequestDTO{
+		ISO3:          "ITA",
+		CityDefID:     "world:city:ita_milan",
+		BiologicalSex: modern.BioSexMale,
+		BirthEra:      "2026",
+		Seed:          wire.NewSeedStr(31059),
+	})
+	if npITA.PoolID != "italian" || len(npITA.GivenNames) == 0 || len(npITA.Surnames) == 0 {
+		t.Fatalf("V2232: expected Italian name pool for Milan/ITA, got pool=%q given=%d surnames=%d", npITA.PoolID, len(npITA.GivenNames), len(npITA.Surnames))
+	}
+	for _, s := range npITA.Surnames {
+		if strings.EqualFold(s.EN, "Gomez") || strings.EqualFold(s.EN, "Gómez") {
+			t.Fatalf("V2232: Hispanic surname %q leaked into Milan/ITA Italian name pool", s.EN)
+		}
+	}
+	for seed := uint64(310590); seed < 310596; seed++ {
+		itaEng, iErr := sim.NewPlayableModernEngine(seed, kernel.CadenceMonthly, sim.LaunchOptions{
+			Mode: modern.LaunchModeCustomBirth, CountryISO3: "ITA", CityDefID: "world:city:ita_milan", StartingAge: 25,
+		})
+		if iErr != nil {
+			t.Fatalf("V2232 Milan/ITA seed %d: %v", seed, iErr)
+		}
+		aEnt := itaEng.State.Entities.Get(itaEng.State.ActiveActorID)
+		aPC, _, _ := kernel.GetComponent[modern.PersonComponent](aEnt, itaEng.Components, modern.CompPerson)
+		if strings.Contains(strings.ToLower(aPC.FullNameEN), "gomez") || strings.Contains(strings.ToLower(aPC.FullNameEN), "gómez") {
+			t.Fatalf("V2232: Milan/ITA seed %d spawned leaked surname in %q", seed, aPC.FullNameEN)
+		}
+		if aPC.CulturePoolID != "italian" && aPC.CulturePoolID != "" {
+			// Verify Italian heritage defaults resolve to italian pool when not minority heritage.
+			if modern.PrimaryEthnicity(aPC.Heritage) == "italian" {
+				t.Fatalf("V2232: Milan/ITA Italian heritage resolved to pool %q instead of italian", aPC.CulturePoolID)
+			}
 		}
 	}
 }

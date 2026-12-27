@@ -3,7 +3,6 @@ package statsdb
 import (
 	"strings"
 
-	"birthseed/internal/i18n/rumorph"
 	"birthseed/internal/kernel"
 )
 
@@ -298,7 +297,7 @@ func ResolveNationalityForGender(iso3, genderIdentity string) (string, string) {
 }
 
 // PatronymicFromFather derives the authentic Russian patronymic from an East Slavic father's nominative given name.
-// Consolidates irregular YAML overrides with internal/i18n/rumorph (preserving i18n zero-import DAG).
+// Consolidates irregular YAML overrides with pure stdlib Russian suffix rules (preserving statsdb zero-internal DAG).
 func PatronymicFromFather(fatherFirstRU string, female bool) string {
 	name := strings.TrimSpace(fatherFirstRU)
 	if name == "" {
@@ -314,7 +313,7 @@ func PatronymicFromFather(fatherFirstRU string, female bool) string {
 			}
 		}
 	}
-	return rumorph.PatronymicFromFather(name, female)
+	return russianPatronymicFromFather(name, female)
 }
 
 func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {

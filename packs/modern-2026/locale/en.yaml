@@ -7695,7 +7695,7 @@ strings:
   modern.vital.driver.bw_congregation:
     text: "Religious Congregation"
   modern.vital.driver.hp_aging:
-    text: "Biological Aging Wear (45+)"
+    text: "Biological Aging Wear"
   modern.vital.driver.hp_acute:
     text: "Acute Illness & Care Balance"
   modern.vital.driver.hp_chronic_uncontrolled:

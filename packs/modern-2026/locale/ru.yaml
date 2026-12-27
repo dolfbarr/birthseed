@@ -7697,7 +7697,7 @@ strings:
   modern.vital.driver.bw_congregation:
     text: "Религиозная община"
   modern.vital.driver.hp_aging:
-    text: "Возрастной износ (45+)"
+    text: "Возрастной износ"
   modern.vital.driver.hp_acute:
     text: "Острые болезни и лечение"
   modern.vital.driver.hp_chronic_uncontrolled:

@@ -112,6 +112,16 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				fc.PayrollArrears = v
 			}
 		}
+		if fc.OpExArrears > 0 {
+			if v, mErr := kernel.MulDiv(fc.OpExArrears, 1, p.Factor); mErr == nil {
+				fc.OpExArrears = v
+			}
+		}
+		if fc.QuarterNetProfitAcc != 0 {
+			if v, mErr := kernel.MulDiv(fc.QuarterNetProfitAcc, 1, p.Factor); mErr == nil {
+				fc.QuarterNetProfitAcc = v
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
 			return err
 		}
@@ -299,8 +309,24 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			effPricing = 0
 			fc.PricingLever = 0
 		}
+		// QA-27: Gate marketing boost strictly on actually paid upfront marketing spend (zero free-ride when cash-exhausted).
+		effMktLever := kernel.Clamp(fc.MarketingLever, 0.0, 0.30)
+		var mktPaid kernel.Amount
+		mktFrac := 0.0
+		if effMktLever > 0 && cc.HouseholdPoolID != 0 {
+			mktBudget, _ := kernel.MulDiv(operatingPayroll, int64(math.Round(effMktLever*10_000)), 10_000)
+			if mktBudget > 0 {
+				payMkt := minAmount(mktBudget, ws.Ledger.Balance(bid, fc.Currency))
+				if payMkt > 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payMkt, "business:marketing", false); err == nil {
+						mktPaid = payMkt
+						mktFrac = kernel.Clamp(float64(mktPaid)/float64(mktBudget), 0.0, 1.0)
+					}
+				}
+			}
+		}
 		priceMult := (1.0 + effPricing) * (1.0 - 0.85*effPricing) // concave elasticity around 0
-		mktBoost := 1.0 + fc.MarketingLever*1.35
+		mktBoost := 1.0 + effMktLever*mktFrac*1.35
 		warPenalty := 1.0
 		if fc.RivalReaction == RivalPriceWar {
 			warPenalty = 0.88
@@ -466,16 +492,28 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Marketing spend & lobby regulation compliance fee.
-		mktCost, _ := kernel.MulDiv(revenue, int64(math.Round(fc.MarketingLever*10_000)), 10_000)
-		if mktCost > 0 && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= mktCost {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, mktCost, "business:marketing", false)
+		// QA-27: Settle prior OpEx arrears, lobby compliance fee, payroll, and premises rent; unpaid rent/compliance accrue to OpExArrears.
+		if fc.OpExArrears > 0 && cc.HouseholdPoolID != 0 {
+			payArr := minAmount(fc.OpExArrears, ws.Ledger.Balance(bid, fc.Currency))
+			if payArr > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payArr, "business:opex_arrears", false); err == nil {
+					fc.OpExArrears -= payArr
+				}
+			}
 		}
-		var lobbyFee kernel.Amount
+		var lobbyFee, lobbyPaid kernel.Amount
 		if fc.RivalReaction == RivalLobbyRegulation && cc.TreasuryID != 0 {
 			lobbyFee, _ = kernel.MulDiv(revenue, 500, 10_000)
-			if lobbyFee > 0 && ws.Ledger.Balance(bid, fc.Currency) >= lobbyFee {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, lobbyFee, "business:compliance", false)
+			if lobbyFee > 0 {
+				payLob := minAmount(lobbyFee, ws.Ledger.Balance(bid, fc.Currency))
+				if payLob > 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, payLob, "business:compliance", false); err == nil {
+						lobbyPaid = payLob
+					}
+				}
+				if lobbyFee > lobbyPaid {
+					fc.OpExArrears += lobbyFee - lobbyPaid
+				}
 			}
 		}
 
@@ -501,8 +539,17 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			premisesCost, _ = kernel.MulDiv(marketPremises, carryPct, 100)
 			premisesReason = "business:premises_carry"
 		}
-		if premisesCost > 0 && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= premisesCost {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, premisesCost, premisesReason, false)
+		var premisesPaid kernel.Amount
+		if premisesCost > 0 && cc.HouseholdPoolID != 0 {
+			payPrem := minAmount(premisesCost, ws.Ledger.Balance(bid, fc.Currency))
+			if payPrem > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payPrem, premisesReason, false); err == nil {
+					premisesPaid = payPrem
+				}
+			}
+			if premisesCost > premisesPaid {
+				fc.OpExArrears += premisesCost - premisesPaid
+			}
 		}
 
 		// v2.12.0 Hospitality hygiene upkeep, score/reputation drift, and inspection/critic interrupts.
@@ -513,7 +560,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		fc.MonthlyRevenue = totalRevenue
 		fc.MonthlyPayroll = totalPayroll
 		fc.MonthlyPremisesCost = premisesCost
-		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost - hygieneSpent - casinoTaxSpent
+		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktPaid - lobbyFee - premisesCost - hygieneSpent - casinoTaxSpent
 		if len(fc.TrailingEBITDA) < 24 {
 			fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		} else {
@@ -522,8 +569,8 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			fc.TrailingEBITDA = fc.TrailingEBITDA[:24]
 		}
 
-		// Update market share (grows with marketing, competitive pricing, and completed R&D adjacent SKUs; decays under rival pressure).
-		shareDelta := fc.MarketingLever*0.08 - fc.PricingLever*0.04 + 0.002*float64(fc.Headcount)/10.0 + rdShareAdd*0.05 - 0.004
+		// Update market share (grows with paid marketing, competitive pricing, and completed R&D adjacent SKUs; decays under rival pressure).
+		shareDelta := effMktLever*mktFrac*0.08 - fc.PricingLever*0.04 + 0.002*float64(fc.Headcount)/10.0 + rdShareAdd*0.05 - 0.004
 		if fc.RivalReaction != "" {
 			shareDelta -= 0.008
 		}
@@ -717,19 +764,26 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 			totalTaxPaid := prePaidCorpTax + paidRemTax
 			netProfit := taxable - totalTaxPaid
+			fc.QuarterNetProfitAcc += netProfit
 			payoutBps := modern.EffectiveDividendPayoutBps(fc)
 			if fc.PublicMarketID != 0 {
-				// Public firms pay quarterly dividends pro-rata to KindMarket shareholders from retained earnings.
-				if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) && payoutBps > 0 {
-					qtrProfit := fc.Trailing4QtrEBITDA[3]
-					if qtrProfit > 0 {
-						pubDiv, _ := kernel.MulDiv(qtrProfit, payoutBps, 10_000)
-						s.distributePublicCompanyDividend(ctx, ws, bid, &fc, cc, pubDiv)
+				// QA-27: Public firms pay quarterly dividends strictly from post-tax net profit and available cash after arrears.
+				if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
+					qtrNetProfit := fc.QuarterNetProfitAcc
+					fc.QuarterNetProfitAcc = 0
+					if payoutBps > 0 && qtrNetProfit > 0 {
+						pubDiv, _ := kernel.MulDiv(qtrNetProfit, payoutBps, 10_000)
+						availCash := maxAmount(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
+						pubDiv = minAmount(pubDiv, availCash)
+						if pubDiv > 0 {
+							s.distributePublicCompanyDividend(ctx, ws, bid, &fc, cc, pubDiv)
+						}
 					}
 				}
 			} else if netProfit > 0 && payoutBps > 0 && ownerID != 0 {
 				divAmt, _ := kernel.MulDiv(netProfit, payoutBps, 10_000)
-				if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt {
+				availCash := maxAmount(0, ws.Ledger.Balance(bid, fc.Currency)-fc.OpExArrears)
+				if divAmt > 0 && availCash >= divAmt {
 					s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
 				}
 			}
@@ -761,6 +815,10 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				}
 			}
 		} else {
+			fc.QuarterNetProfitAcc += ebitda
+			if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
+				fc.QuarterNetProfitAcc = 0
+			}
 			fc.DistressStreak++
 			fc.PositiveEBITDAStreak = 0
 			if modern.HasBoardSeat(fc) {

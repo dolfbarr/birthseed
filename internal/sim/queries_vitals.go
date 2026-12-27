@@ -1084,7 +1084,7 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 		if pc.AgeYears >= 65 && hcPtr != nil && hcPtr.ElderAutonomy != nil {
 			ageWear *= modern.ElderCareHealthWearMult(hcPtr.ElderAutonomy.ActiveCareQuality, modern.CareNeedTier(hcPtr.ElderAutonomy))
 		}
-		if ageWear > 0 {
+		if ageWear >= modern.AgingHealthWearDisplayMin {
 			addHPStep("hp_aging", "modern.vital.driver.hp_aging", kernel.Clamp(simHP-ageWear, 0, 100))
 		}
 	}

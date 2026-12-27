@@ -210,6 +210,10 @@ func SmoothHealthMortalityMult(hp float64) float64 {
 	return clampApt(1.0+lowBoost-highRelief, 0.85, 3.60)
 }
 
+// AgingHealthWearDisplayMin is the minimum monthly HP wear surfaced in the Vitals Inspector
+// so sub-0.05 HP/mo wear on young adults does not render as "-0.0" (QA-28).
+const AgingHealthWearDisplayMin = 0.05
+
 // SmoothStrehlerMildvanWear computes smooth adult physiological vitality wear (replacing the hard age-45 cliff).
 func SmoothStrehlerMildvanWear(effBioAge float64, innate InnateAttributes, cong []string) float64 {
 	if effBioAge < 25 {

@@ -189,7 +189,7 @@ func TestV2160CustomBirthStudioRoundTripHRTAndNaturalizationAdoptedName(t *testi
 	if np.PreviewSurname1EN != "Kazlauskaitė" || len(np.GivenNames) == 0 || len(np.Surnames) == 0 {
 		t.Fatalf("unexpected LTU WireNamePool preview: %+v", np)
 	}
-	wc := eng.WireWildcardRoll(wire.WildcardRollRequestDTO{Lang: "en", Seed: 216099})
+	wc := eng.WireWildcardRoll(wire.WildcardRollRequestDTO{Lang: "en", Seed: wire.NewSeedStr(216099)})
 	if wc.Launch.CountryISO3 == "" || wc.FullNameEN == "" || wc.PremiseEN == "" {
 		t.Fatalf("unexpected WireWildcardRoll response: %+v", wc)
 	}

@@ -7,7 +7,6 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
-	"birthseed/internal/statsdb"
 )
 
 const (
@@ -483,7 +482,7 @@ func (s *System) spawnDatingAppMatch(
 		candTraits = []string{actorPC.Traits[0], "empathetic"}
 	}
 
-	apt := statsdb.SampleBirthAptitude(rng)
+	apt := modern.SampleBirthAptitude(rng)
 	var candHobbies modern.HobbiesComponent
 	actorHob, hasActorHob, _ := kernel.GetComponent[modern.HobbiesComponent](actor, ctx.Components, modern.CompHobbies)
 	if cfg.FilterSharedHobby && hasActorHob {
@@ -856,7 +855,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	apt := statsdb.SampleBirthAptitude(fRNG)
+	apt := modern.SampleBirthAptitude(fRNG)
 	contactPC := modern.PersonComponent{
 		FullNameEN:            ident.FullNameEN,
 		FullNameRU:            ident.FullNameRU,

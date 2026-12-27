@@ -488,6 +488,12 @@ func (h *updateRoutineHabitsHandler) Plan(state *kernel.WorldState, payload json
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if math.IsNaN(p.SleepQuality) || math.IsInf(p.SleepQuality, 0) || p.SleepQuality < 0 || p.SleepQuality > 100 || (p.SleepQuality > 0 && p.SleepQuality < 20) {
+		return ActionPlan{}, fmt.Errorf("%w: sleep_quality must be finite and in [20, 100] (or 0 for default)", ErrInvalidCommand)
+	}
+	if math.IsNaN(p.DietQuality) || math.IsInf(p.DietQuality, 0) || p.DietQuality < 0 || p.DietQuality > 100 || (p.DietQuality > 0 && p.DietQuality < 20) {
+		return ActionPlan{}, fmt.Errorf("%w: diet_quality must be finite and in [20, 100] (or 0 for default)", ErrInvalidCommand)
+	}
 	sq := kernel.Clamp(p.SleepQuality, 20, 100)
 	dq := kernel.Clamp(p.DietQuality, 20, 100)
 	if p.SleepQuality == 0 {

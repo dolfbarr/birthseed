@@ -55,8 +55,8 @@ func TestV2160CustomBirthStudioRPCsAndPresets(t *testing.T) {
 		t.Fatalf("unexpected ESP query.name_pool response: %+v", np)
 	}
 
-	// 2. query.wildcard_roll
-	wcResp := call("query.wildcard_roll", wire.WildcardRollRequestDTO{Lang: "en", Seed: 216088})
+	// 2. query.wildcard_roll (verify JS-safe string encoding & legacy numeric unmarshal compatibility)
+	wcResp := call("query.wildcard_roll", wire.WildcardRollRequestDTO{Lang: "en", Seed: wire.NewSeedStr(216088)})
 	if wcResp.Error != nil {
 		t.Fatalf("query.wildcard_roll error: %+v", wcResp.Error)
 	}
@@ -65,8 +65,12 @@ func TestV2160CustomBirthStudioRPCsAndPresets(t *testing.T) {
 	if err := json.Unmarshal(rawWC, &wc); err != nil {
 		t.Fatalf("unmarshal WildcardRollResponseDTO: %v", err)
 	}
-	if wc.Launch.CountryISO3 == "" || wc.PremiseEN == "" {
+	if wc.Launch.CountryISO3 == "" || wc.PremiseEN == "" || wc.Seed != "216088" {
 		t.Fatalf("unexpected query.wildcard_roll response: %+v", wc)
+	}
+	wcLegacyResp := call("query.wildcard_roll", map[string]any{"lang": "en", "seed": 216088})
+	if wcLegacyResp.Error != nil {
+		t.Fatalf("query.wildcard_roll legacy numeric seed error: %+v", wcLegacyResp.Error)
 	}
 
 	// 3. presets.save -> presets.list -> presets.delete

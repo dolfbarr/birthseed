@@ -4,6 +4,7 @@
 
 export type EntityIDStr = string;
 export type ContractIDStr = string;
+export type SeedStr = string;
 export type ResourceID = string;
 export type Tick = number;
 
@@ -67,6 +68,13 @@ export interface CharacterBenchmarksDTO {
   rows: CharacterBenchmarkRowDTO[];
 }
 
+export interface CharacterPresetDTO {
+  id: string;
+  name: string;
+  updated_at?: number;
+  launch: LaunchOptionsDTO;
+}
+
 export interface ChronicleEntryWireDTO {
   seq: number;
   tick: Tick;
@@ -110,6 +118,8 @@ export interface CommandFieldSchemaDTO {
   type: string;
   required?: boolean;
   enum?: string[];
+  enum_ints?: number[];
+  properties?: CommandFieldSchemaDTO[];
   default?: string;
   placeholder?: string;
   description?: string;
@@ -224,7 +234,7 @@ export interface HoldingRowDTO {
   market_id: EntityIDStr;
   ticker: string;
   name: string;
-  shares: number;
+  shares: string;
   avg_cost: MoneyDTO;
   market_value: MoneyDTO;
   unrealized_pnl: MoneyDTO;
@@ -388,7 +398,7 @@ export interface MarketRowDTO {
   change_1m_pct: number;
   dividend_yield: number;
   volatility: number;
-  held_shares?: number;
+  held_shares?: string;
 }
 
 export interface MoneyDTO {
@@ -405,6 +415,63 @@ export interface MoodletChipDTO {
   label: string;
   valence: number;
   months_left: number;
+}
+
+export interface NamePoolEntryDTO {
+  id?: string;
+  en: string;
+  ru: string;
+  weight?: number;
+}
+
+export interface NamePoolRequestDTO {
+  lang?: string;
+  iso3: string;
+  city_def_id?: string;
+  ethnicity_id?: string;
+  religion_id?: string;
+  biological_sex?: string;
+  birth_era?: string;
+  query?: string;
+  limit?: number;
+  seed?: SeedStr;
+  preview_given_en?: string;
+  preview_given_ru?: string;
+  preview_patronym_en?: string;
+  preview_patronym_ru?: string;
+  preview_surname1_en?: string;
+  preview_surname1_ru?: string;
+  preview_surname2_en?: string;
+  preview_surname2_ru?: string;
+  preview_father_en?: string;
+  preview_father_ru?: string;
+  married?: boolean;
+}
+
+export interface NamePoolResponseDTO {
+  pool_id: string;
+  declension_class: string;
+  display_order: string;
+  dual_surname?: string;
+  patronymic_style?: string;
+  wife_retains?: boolean;
+  given_names: NamePoolEntryDTO[];
+  surnames: NamePoolEntryDTO[];
+  ethnicities?: NamePoolEntryDTO[];
+  preview_full_name_en?: string;
+  preview_full_name_ru?: string;
+  preview_surname1_en?: string;
+  preview_surname1_ru?: string;
+  preview_patronym_en?: string;
+  preview_patronym_ru?: string;
+  rolled_given_en?: string;
+  rolled_given_ru?: string;
+  rolled_surname1_en?: string;
+  rolled_surname1_ru?: string;
+  rolled_surname2_en?: string;
+  rolled_surname2_ru?: string;
+  rolled_patronym_en?: string;
+  rolled_patronym_ru?: string;
 }
 
 export interface OddsBreakdownDTO {
@@ -509,7 +576,7 @@ export interface OverviewDTO {
   active_war_kind?: string;
   birth_month?: number;
   zygosity?: string;
-  multiple_birth_group_id?: number;
+  multiple_birth_group_id?: string;
   birth_order_in_multiple?: number;
   menarche_occurred?: boolean;
   voice_break_occurred?: boolean;
@@ -544,6 +611,10 @@ export interface PortfolioDTO {
   net_worth_reserve: MoneyDTO;
   holdings?: HoldingRowDTO[];
   wealth_trajectory?: TrajectoryPt[];
+}
+
+export interface PresetsListDTO {
+  presets: CharacterPresetDTO[];
 }
 
 export interface RPCError {
@@ -913,6 +984,20 @@ export interface VitalStatusDTO {
   resilience_score?: number;
   relief_habituation?: VitalContributorDTO[];
   remediations?: VitalRemediationDTO[];
+}
+
+export interface WildcardRollRequestDTO {
+  lang?: string;
+  seed?: SeedStr;
+}
+
+export interface WildcardRollResponseDTO {
+  seed: SeedStr;
+  premise_en: string;
+  premise_ru: string;
+  full_name_en: string;
+  full_name_ru: string;
+  launch: LaunchOptionsDTO;
 }
 
 export interface WorkstationBundle {
