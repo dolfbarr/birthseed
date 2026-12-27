@@ -1220,6 +1220,12 @@ function applyLocalizedChromeLabels() {
     const el = document.querySelector(sel);
     if (el) el.textContent = t(key);
   });
+  document.querySelectorAll('.sub-nav-scroll-left').forEach((btn) => {
+    btn.setAttribute('aria-label', t('ui.scroll_left'));
+  });
+  document.querySelectorAll('.sub-nav-scroll-right').forEach((btn) => {
+    btn.setAttribute('aria-label', t('ui.scroll_right'));
+  });
 
   updateDesktopChromeLang(state.lang);
 }
