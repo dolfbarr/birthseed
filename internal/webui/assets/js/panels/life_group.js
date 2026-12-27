@@ -324,10 +324,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     </div>` : '';
 	const sanctuaryHTML = `
     ${altDwell.length ? `<div class="card" id="sanctuary-housing-card">
-      <div class="${TW.sectionHeaderRow}">
-        <div class="${TW.sectionTitle}">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
-        <input id="alt-dwelling-name-input" class="${TW.textInput}" type="text" maxlength="40" placeholder="${esc(ru ? 'Название (необяз.)…' : 'Custom dwelling name (optional)…')}">
-      </div>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
       <div class="${TW.cardGrid2}">
         ${altDwell.map((ad) => `
           <div class="${cx(TW.subCard, Boolean(ad.current) && TW.selectedCard)}">
@@ -592,11 +589,23 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
 			} else if (act) onApply(act, { property_id: pid });
 		}));
 		el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => {
-			const nameInp = el.querySelector('#alt-dwelling-name-input');
-			const customName = nameInp && nameInp.value.trim() || '';
-			const payload = { mode: btn.dataset.altDwelling };
-			if (customName) payload.name = customName;
-			onApply('switch_alternative_dwelling', payload);
+			const mode = btn.dataset.altDwelling || '';
+			if (!openLabeledFieldsModal({
+				id: 'dlg-alt-dwelling',
+				title: ru ? 'Альтернативное жильё' : 'Switch Alternative Dwelling',
+				bodyHtml: `<label class="${TW.fieldLabel}" for="alt-dwelling-name-input"><span>${esc(ru ? 'Название (необязательно)' : 'Custom Dwelling Name (optional)')}</span>
+          <input id="alt-dwelling-name-input" class="${TW.textInput}" type="text" maxlength="40" placeholder="${esc(ru ? 'Например, Странник…' : 'e.g. Wanderer…')}"></label>`,
+				confirmLabel: ru ? 'Переехать' : 'Switch Dwelling',
+				cmd: 'switch_alternative_dwelling',
+				buildPayload: (body) => {
+					const nameInp = body.querySelector('#alt-dwelling-name-input');
+					const customName = nameInp && nameInp.value.trim() || '';
+					const payload = { mode };
+					if (customName) payload.name = customName;
+					return payload;
+				},
+				onApply
+			})) onApply('switch_alternative_dwelling', { mode });
 		}));
 		el.querySelectorAll('[data-reno-prop]').forEach((btn) => btn.addEventListener('click', () => void onApply('renovate_property_room', {
 			property_id: Number(btn.dataset.renoProp),
