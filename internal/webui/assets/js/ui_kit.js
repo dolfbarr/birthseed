@@ -833,7 +833,9 @@ export function bindInfoPopovers(langProvider = () => 'en') {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && activePop) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
       closePop();
     }
-  });
+  }, true);
 }

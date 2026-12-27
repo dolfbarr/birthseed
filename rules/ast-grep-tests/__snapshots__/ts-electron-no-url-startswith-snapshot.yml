@@ -1,0 +1,20 @@
+id: ts-electron-no-url-startswith
+snapshots:
+  "const ok = targetUrl.startsWith(\"http://\");":
+    labels:
+    - source: targetUrl.startsWith("http://")
+      style: primary
+      start: 11
+      end: 42
+  "const ok = targetUrl.startsWith('file://');":
+    labels:
+    - source: targetUrl.startsWith('file://')
+      style: primary
+      start: 11
+      end: 42
+  "const ok = targetUrl.startsWith('https://');":
+    labels:
+    - source: targetUrl.startsWith('https://')
+      style: primary
+      start: 11
+      end: 43

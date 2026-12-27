@@ -1,0 +1,22 @@
+id: go-no-fmt-print-stdout
+snapshots:
+  "func logErr(err error) {\n  fmt.Printf(\"%v\\n\", err)\n}\n":
+    labels:
+    - source: fmt.Printf("%v\n", err)
+      style: primary
+      start: 27
+      end: 50
+    - source: fmt.Printf
+      style: secondary
+      start: 27
+      end: 37
+  "func logErr(err error) {\n  fmt.Println(err)\n}\n":
+    labels:
+    - source: fmt.Println(err)
+      style: primary
+      start: 27
+      end: 43
+    - source: fmt.Println
+      style: secondary
+      start: 27
+      end: 38

@@ -1,0 +1,20 @@
+id: js-no-eval-or-document-write
+snapshots:
+  const fn = new Function('return 1');:
+    labels:
+    - source: new Function('return 1')
+      style: primary
+      start: 11
+      end: 35
+  document.write('<p>hi</p>');:
+    labels:
+    - source: document.write('<p>hi</p>')
+      style: primary
+      start: 0
+      end: 27
+  eval('1 + 1');:
+    labels:
+    - source: eval('1 + 1')
+      style: primary
+      start: 0
+      end: 13

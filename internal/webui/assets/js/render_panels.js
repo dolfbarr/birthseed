@@ -4,6 +4,7 @@ import { state, $, THEMES, getThemeLabel, isLightTheme, showToast, updateNotific
 import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum, localizeTimelineLabel, localizeCountryISO } from './i18n_ui.js';
 import { resolveText, emptyState } from './ui_kit.js';
+import { getShortcutsHelpRows } from './shortcuts_registry.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 
 function localizeActionProse(txt, ru) {
@@ -313,22 +314,7 @@ export function renderDynamicSettingsOptions() {
 export function renderShortcutsHelpModal() {
   const body = $('shortcuts-body');
   if (!body) return;
-  const ru = state.lang === 'ru';
-  const rows = [
-    ['Space', ru ? 'Старт / Пауза автопрокрутки времени' : 'Toggle Play / Pause'],
-    ['1 – 5', ru ? 'Скорость симуляции (1x, 2x, 4x, 8x, 16x)' : 'Set Playback Speed (1x, 2x, 4x, 8x, 16x)'],
-    ['.', ru ? 'Продвинуть время на 1 месяц' : 'Advance 1 month'],
-    ['Ctrl+K / /', ru ? 'Открыть палитру действий' : 'Open Action Command Palette'],
-    ['W', ru ? 'Открыть инспектор здоровья и стресса' : 'Open Vitals & Wellbeing Inspector'],
-    ['F5 / Ctrl+S', ru ? 'Быстрое сохранение текущей жизни' : 'Quick Save Current Life'],
-    ['F9', ru ? 'Открыть менеджер сохранений и загрузки' : 'Open Save / Load Manager'],
-    ['B', ru ? 'Переключить Книгу жизни и Хронику' : 'Toggle Life Book & Chronicle'],
-    ['F6 / T', ru ? 'Ветки времени и еженедельное испытание' : 'Timeline Branches & Weekly Challenge'],
-    ['F2', ru ? 'Открыть настройки рабочей станции' : 'Open Workstation Settings'],
-    ['1–9', ru ? 'Выбрать вариант в окне события' : 'Choose option in Decision Interrupt'],
-    ['Esc', ru ? 'Закрыть окно / Главное меню' : 'Close Modal / Toggle Main Menu'],
-    ['?', ru ? 'Показать эту справку по клавишам' : 'Show this Keyboard Shortcuts guide'],
-  ];
+  const rows = getShortcutsHelpRows(state.lang);
   body.innerHTML = rows.map(([k, desc]) =>
     `<div class="kv-row"><kbd class="keycap">${esc(k)}</kbd><span class="small-note">${esc(desc)}</span></div>`
   ).join('');

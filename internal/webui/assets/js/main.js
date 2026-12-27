@@ -2,6 +2,7 @@
 
 import { state, $, showToast, setTheme, applyFontScale, updateNotificationBadge } from './state.js';
 import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
+import { isEditableEventTarget, matchShortcutEvent } from './shortcuts_registry.js';
 import { rpc, connectWS, setPushHandler, setReconnectHandler } from './rpc.js';
 import { bindInfoPopovers, submitModalCommand, setModalError } from './ui_kit.js';
 import { renderBook, renderChronicle } from './render_center.js';
@@ -992,10 +993,12 @@ function wireEvents() {
     });
   }
 
-  // Global keyboard shortcuts — Standard PC Strategy Keymap (UP-08, layout-independent via e.code!)
+  // Global keyboard shortcuts — Canonical Typed Registry (ADR-0005 / UP-08, layout-independent via e.code!)
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented) return;
     const intrDlg = $('dlg-interrupt');
     if (intrDlg && intrDlg.open) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       let digit = '';
       if (e.key >= '1' && e.key <= '9') digit = e.key;
       else if (e.code && e.code.startsWith('Digit') && e.code.length === 6) digit = e.code[5];
@@ -1010,23 +1013,24 @@ function wireEvents() {
       return;
     }
     if (tutorialCtrl.active) {
-      if (e.key === 'Escape') { e.preventDefault(); tutorialCtrl.skip(); renderTutorialOverlay(tutorialCtrl, state.lang); return; }
-      if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tutorialCtrl.next(); return; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
+      if (matchShortcutEvent('tutorial_skip', e)) { e.preventDefault(); tutorialCtrl.skip(); renderTutorialOverlay(tutorialCtrl, state.lang); return; }
+      if (matchShortcutEvent('tutorial_next_arrow', e) || matchShortcutEvent('tutorial_next_enter', e)) { e.preventDefault(); tutorialCtrl.next(); return; }
+      if (matchShortcutEvent('tutorial_prev', e)) { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
     const openDlg = document.querySelector('dialog[open]');
     // Number keys 1-5 inside Vitals Inspector switch tabs cleanly (Stitch UP-31)
     if (openDlg && openDlg.id === 'dlg-vitals') {
       const vitTabs = ['overview', 'health', 'stress', 'load', 'resilience'];
-      const digit = (e.key >= '1' && e.key <= '5') ? Number(e.key) : (e.code && e.code.startsWith('Digit') ? Number(e.code.slice(5)) : 0);
-      if (digit >= 1 && digit <= 5) {
-        e.preventDefault();
-        openVitalsModal(vitTabs[digit - 1]);
-        return;
+      for (let i = 0; i < vitTabs.length; i++) {
+        if (matchShortcutEvent(`vitals_tab_${i + 1}`, e)) {
+          e.preventDefault();
+          openVitalsModal(vitTabs[i]);
+          return;
+        }
       }
     }
     // Enter inside Command Palette executes the selected available action (Stitch UP-09)
-    if (openDlg && openDlg.id === 'dlg-actions' && e.key === 'Enter' && (!e.target || !['BUTTON', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))) {
+    if (openDlg && openDlg.id === 'dlg-actions' && matchShortcutEvent('actions_execute', e) && (!e.target || !['BUTTON', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))) {
       const applyBtn = $('btn-cmd-apply');
       if (applyBtn && !applyBtn.disabled) {
         e.preventDefault();
@@ -1034,72 +1038,80 @@ function wireEvents() {
         return;
       }
     }
-    if (!openDlg && state.mainMenuOpen && e.key === 'Escape') {
+    if (!openDlg && state.mainMenuOpen && matchShortcutEvent('workstation_escape', e)) {
       e.preventDefault();
       closeMainMenu();
       return;
     }
-    if ((e.code === 'KeyK' || e.key.toLowerCase() === 'k') && (e.ctrlKey || e.metaKey)) {
+    if (matchShortcutEvent('command_palette_mod', e)) {
       e.preventDefault();
       if (openDlg && openDlg.id === 'dlg-actions') openDlg.close();
       else if (!openDlg && !state.mainMenuOpen) openActionInHub();
       return;
     }
-    if ((e.code === 'KeyS' || e.key.toLowerCase() === 's') && (e.ctrlKey || e.metaKey)) {
+    if (matchShortcutEvent('quick_save_mod', e)) {
+      if (isEditableEventTarget(e.target)) return;
       e.preventDefault();
       saveActiveTimeline();
       return;
     }
     if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(openDlg) || state.mainMenuOpen)) return;
 
-    const isSpace = e.code === 'Space' || e.key === ' ';
-    if (isSpace) {
+    if (matchShortcutEvent('toggle_play', e)) {
       e.preventDefault();
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
         document.activeElement.blur();
       }
       audioEngine.unlockFromGesture();
       toggleAutoPlay();
-    } else if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
+    } else if (matchShortcutEvent('shortcuts_help', e)) {
       e.preventDefault();
       openShortcutsModal();
-    } else if ((e.code === 'Slash' || e.key === '/') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (matchShortcutEvent('command_palette_slash', e) || (e.code === 'Slash' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       // QA-55: Check physical Slash BEFORE e.key === '.' so RU ЙЦУКЕН Slash opens Actions Palette instead of +1m advance.
       e.preventDefault();
       openActionInHub();
-    } else if ((e.code === 'Period' || (e.key === '.' && e.code !== 'Slash')) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (matchShortcutEvent('advance_month', e) || (e.key === '.' && e.code !== 'Slash' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       e.preventDefault();
       audioEngine.unlockFromGesture();
       advanceTicks(1);
-    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' || e.code === 'Digit5')) {
+    } else if (
+      matchShortcutEvent('speed_1', e)
+      || matchShortcutEvent('speed_2', e)
+      || matchShortcutEvent('speed_3', e)
+      || matchShortcutEvent('speed_4', e)
+      || matchShortcutEvent('speed_5', e)
+    ) {
       e.preventDefault();
-      const idx = Number(e.code.slice(5)) - 1;
+      const digit = e.code && e.code.startsWith('Digit') ? Number(e.code.slice(5)) : Number(e.key);
       const speeds = [1, 2, 4, 8, 16];
-      if (speeds[idx]) setPlaySpeed(speeds[idx]);
-    } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
+      if (speeds[digit - 1]) setPlaySpeed(speeds[digit - 1]);
+    } else if (matchShortcutEvent('vitals_inspector', e)) {
       e.preventDefault();
       openVitalsModal('overview');
-    } else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey) {
+    } else if (matchShortcutEvent('toggle_book_chronicle', e)) {
       e.preventDefault();
       switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book');
-    } else if (e.code === 'F6' || e.key === 'F6' || (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey)) {
+    } else if (matchShortcutEvent('timelines_f6', e) || matchShortcutEvent('timelines_t', e)) {
       e.preventDefault();
       openTimelinesModal();
-    } else if (e.code === 'F5' || e.key === 'F5') {
+    } else if (matchShortcutEvent('quick_save_f5', e)) {
       e.preventDefault();
       saveActiveTimeline();
-    } else if (e.code === 'F9' || e.key === 'F9') {
+    } else if (matchShortcutEvent('save_load_manager', e)) {
       e.preventDefault();
       openSaveLoadModal();
-    } else if (e.code === 'F2' || e.key === 'F2') {
+    } else if (matchShortcutEvent('settings_f2', e)) {
       e.preventDefault();
       openSettingsModal();
-    } else if (e.key === 'Escape') {
+    } else if (matchShortcutEvent('workstation_escape', e)) {
       e.preventDefault();
+      const activeInfoPop = document.querySelector('.info-popover');
       const pq = $('planned-queue-popover');
       const ip = $('in-progress-popover');
       const nd = $('notif-drawer');
-      if (pq && !pq.classList.contains('hidden')) pq.classList.add('hidden');
+      if (activeInfoPop) activeInfoPop.remove();
+      else if (pq && !pq.classList.contains('hidden')) pq.classList.add('hidden');
       else if (ip && !ip.classList.contains('hidden')) ip.classList.add('hidden');
       else if (nd && !nd.classList.contains('hidden')) nd.classList.add('hidden');
       else openMainMenu();

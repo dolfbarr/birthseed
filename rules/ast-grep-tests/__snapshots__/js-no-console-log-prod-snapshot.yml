@@ -1,0 +1,14 @@
+id: js-no-console-log-prod
+snapshots:
+  console.debug('trace');:
+    labels:
+    - source: console.debug('trace')
+      style: primary
+      start: 0
+      end: 22
+  "console.log('debug', state);":
+    labels:
+    - source: console.log('debug', state)
+      style: primary
+      start: 0
+      end: 27

@@ -17,7 +17,7 @@ module.exports = {
       comment:
         'WebUI base/primitive modules must remain leaf/foundation layers and never import panels, actions, renderers, or main.js.',
       from: {
-        path: '^internal/webui/assets/js/(state|format|rpc|i18n_ui|ui_kit|audio_engine|tutorial)\\.js$',
+        path: '^internal/webui/assets/js/(state|format|rpc|i18n_ui|ui_kit|audio_engine|tutorial|shortcuts_registry)\\.js$',
       },
       to: {
         path: '^internal/webui/assets/js/(panels/|actions/|actions\\.js$|render_.*\\.js$|main\\.js$)',
@@ -39,9 +39,9 @@ module.exports = {
       name: 'electron-security-leaf',
       severity: 'error',
       comment:
-        'Electron security, i18n, window_bounds, and steam helper modules must never import main.ts or preload.ts.',
+        'Electron security, i18n, window_bounds, steam, error_catalog, shortcuts, and birthseed_errors_gen helper modules must never import main.ts or preload.ts.',
       from: {
-        path: '^desktop/electron/src/(security|i18n|window_bounds|steam)\\.ts$',
+        path: '^desktop/electron/src/(security|i18n|window_bounds|steam|error_catalog|shortcuts|birthseed_errors_gen)\\.ts$',
       },
       to: {
         path: '^desktop/electron/src/(main|preload)\\.ts$',

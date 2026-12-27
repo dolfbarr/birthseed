@@ -1,0 +1,19 @@
+id: ts-electron-no-url-startswith
+language: typescript
+severity: error
+message: "Do not validate URL origins or schemes with .startsWith('http://' | 'https://' | 'file://' | 'ws://' | 'wss://'); use new URL() via security.ts."
+note: "Prefix matching on URLs is vulnerable to origin/authority spoofing (e.g. https://evil.com vs https://expected)."
+files:
+  - "desktop/electron/src/**/*.ts"
+rule:
+  any:
+    - pattern: "$URL.startsWith('http://')"
+    - pattern: "$URL.startsWith('https://')"
+    - pattern: "$URL.startsWith('file://')"
+    - pattern: "$URL.startsWith('ws://')"
+    - pattern: "$URL.startsWith('wss://')"
+    - pattern: '$URL.startsWith("http://")'
+    - pattern: '$URL.startsWith("https://")'
+    - pattern: '$URL.startsWith("file://")'
+    - pattern: '$URL.startsWith("ws://")'
+    - pattern: '$URL.startsWith("wss://")'

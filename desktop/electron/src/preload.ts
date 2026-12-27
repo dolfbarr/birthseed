@@ -15,6 +15,13 @@ export interface BootstrapMeta {
   lang?: DesktopLang;
 }
 
+export interface ResolvedDesktopError {
+  message: string;
+  messageKey: string;
+  recovery: string;
+  severity: 'info' | 'warning' | 'error';
+}
+
 export interface BirthseedDesktopBridge {
   authToken: string;
   platform: string;
@@ -31,6 +38,7 @@ export interface BirthseedDesktopBridge {
   getNativeTheme: () => Promise<'dark' | 'light'>;
   onNativeThemeChanged: (callback: (theme: 'dark' | 'light') => void) => () => void;
   setLang: (lang: DesktopLang) => Promise<DesktopLang>;
+  resolveError: (payload: { code?: number; errorKey?: string }) => Promise<ResolvedDesktopError | null>;
   onSidecarStatus: (callback: (status: SidecarStatusEvent) => void) => () => void;
 }
 
@@ -75,6 +83,8 @@ const bridge: BirthseedDesktopBridge = {
     };
   },
   setLang: (lang: DesktopLang): Promise<DesktopLang> => ipcRenderer.invoke('birthseed:set-lang', lang),
+  resolveError: (payload: { code?: number; errorKey?: string }): Promise<ResolvedDesktopError | null> =>
+    ipcRenderer.invoke('birthseed:resolve-error', payload),
   onSidecarStatus: (callback: (status: SidecarStatusEvent) => void): (() => void) => {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event: Electron.IpcRendererEvent, status: SidecarStatusEvent) => {

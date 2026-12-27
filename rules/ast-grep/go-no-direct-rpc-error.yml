@@ -1,0 +1,13 @@
+id: go-no-direct-rpc-error
+language: go
+severity: error
+message: "Do not construct &wire.RPCError{...} directly outside rpc_error.go; use s.rpcError(...) or s.rpcErrorKey(...)."
+note: "Centralized helpers sanitize developer strings, populate ErrorKey, and localize messages into EN/RU (UP-71 / ADR-0005)."
+files:
+  - "internal/server/**/*.go"
+ignores:
+  - "**/*_test.go"
+  - "internal/server/rpc_error.go"
+  - "internal/server/dispatcher.go"
+rule:
+  pattern: "&wire.RPCError{$$$}"

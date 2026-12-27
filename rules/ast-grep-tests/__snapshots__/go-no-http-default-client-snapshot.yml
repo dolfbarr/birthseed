@@ -1,0 +1,18 @@
+id: go-no-http-default-client
+snapshots:
+  "func fetch() *http.Client {\n  return http.DefaultClient\n}\n":
+    labels:
+    - source: http.DefaultClient
+      style: primary
+      start: 37
+      end: 55
+  "func fetch(url string) (*http.Response, error) {\n  return http.Get(url)\n}\n":
+    labels:
+    - source: http.Get(url)
+      style: primary
+      start: 58
+      end: 71
+    - source: http.Get
+      style: secondary
+      start: 58
+      end: 66

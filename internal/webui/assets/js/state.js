@@ -44,7 +44,6 @@ export const UI_COPY = {
     trajectory: '24-Month Trend',
     markets: 'Markets Snapshot',
     vitals: 'Health & Stress Causes',
-    kinship: 'Close Kin',
     branches: 'Timeline Branches',
     opps: 'Active Opportunities',
     cfCash: 'Liquid Cash',
@@ -54,7 +53,6 @@ export const UI_COPY = {
     cfEq: 'Portfolio',
     cfDebt: 'Total Debt',
     noContacts: 'No close contacts recorded yet.',
-    noOpps: 'No active opportunities right now.',
     noChapters: 'Advance time to begin the first chapter of your Literary Life Book.',
   },
   ru: {
@@ -63,7 +61,6 @@ export const UI_COPY = {
     trajectory: 'Динамика за 24 мес.',
     markets: 'Сводка рынков',
     vitals: 'Состояние и причины',
-    kinship: 'Близкие связи',
     branches: 'Ветки времени',
     opps: 'Возможности',
     cfCash: 'Наличные',
@@ -73,7 +70,6 @@ export const UI_COPY = {
     cfEq: 'Инвестиции',
     cfDebt: 'Общий долг',
     noContacts: 'Близких контактов пока нет.',
-    noOpps: 'Активных возможностей сейчас нет.',
     noChapters: 'Продвиньте время, чтобы начать первую главу Книги жизни.',
   },
 };

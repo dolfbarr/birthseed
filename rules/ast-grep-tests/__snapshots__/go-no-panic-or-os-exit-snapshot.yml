@@ -1,0 +1,18 @@
+id: go-no-panic-or-os-exit
+snapshots:
+  "func load() {\n  os.Exit(1)\n}\n":
+    labels:
+    - source: os.Exit(1)
+      style: primary
+      start: 16
+      end: 26
+    - source: os.Exit
+      style: secondary
+      start: 16
+      end: 23
+  "func load() {\n  panic(\"boom\")\n}\n":
+    labels:
+    - source: panic("boom")
+      style: primary
+      start: 16
+      end: 29

@@ -1,0 +1,20 @@
+id: go-no-http-default-client
+language: go
+severity: error
+message: "Never use http.DefaultClient or package-level http.Get/Post/PostForm/Head helpers (missing timeouts)."
+note: "Construct an explicit &http.Client{Timeout: ...} with bounded timeouts."
+files:
+  - "internal/**/*.go"
+  - "cmd/**/*.go"
+  - "tools/**/*.go"
+  - "packs/**/*.go"
+ignores:
+  - "**/*_test.go"
+rule:
+  any:
+    - kind: call_expression
+      has:
+        field: function
+        regex: "^http\\.(Get|Post|PostForm|Head)$"
+    - kind: selector_expression
+      regex: "^http\\.DefaultClient$"

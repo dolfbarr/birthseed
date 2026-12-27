@@ -646,6 +646,7 @@ export interface PresetsListDTO {
 export interface RPCError {
   code: number;
   message: string;
+  error_key?: string;
   data?: string;
 }
 

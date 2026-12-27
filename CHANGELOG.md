@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-27
+
+### Added
+- **Unified Typed Shortcut Registry (`ADR-0005`, `design/shortcuts.json`, `desktop/electron/src/shortcuts.ts`, `internal/webui/assets/js/shortcuts_registry.js`):**
+  - Consolidated all keyboard shortcuts across `'electron_menu' | 'global' | 'workstation' | 'modal' | 'interrupt' | 'tutorial'` contexts into a single canonical specification mirrored 1:1 in Electron TS and WebUI JS.
+  - Wired Electron `buildMacMenuTemplate` accelerators and `before-input-event` zoom handling (layout-independent physical `input.code` `Equal`/`Minus`/`Digit0` with key fallback), WebUI `main.js` key dispatch, and `#dlg-shortcuts` help modal (displaying platform-native `⌘`/`Ctrl` keycaps, Desktop Zoom, Vitals `1–5`, Actions `Enter`, and Tutorial controls).
+  - Added collision-detection and RU ЙЦУКЕН parity unit suites (`webui-tests/unit/shortcuts_registry.test.mjs`, `desktop/electron/test/shortcuts.test.mjs`).
+- **Cross-Stack i18n Parity & Zero-Orphan Gate (`scripts/check_i18n_parity.mjs`, `make check-i18n`):**
+  - Enforced 100% EN↔RU key and `{placeholder}` parity across `UI_DICT`, `UI_COPY`, `THEME_LABELS`, `ENUM_FALLBACKS`, `ELECTRON_STRINGS`, and all 19 `packs/{core,modern-2026}/locale/*_{en,ru}.yaml` file pairs, plus **0 orphan keys** across WebUI and Electron string catalogs.
+- **End-to-End Exhaustive Go→TS Error Catalog (`tools/wiregen`, `sdk/ts/birthseed-errors.ts`, `desktop/electron/src/error_catalog.ts`):**
+  - Extended `wire.RPCError` with optional `error_key` (`omitempty`) and extended `tools/wiregen` to AST-extract all JSON-RPC codes (`Code*`), Go `ErrCode*` constants, and `modern.err.server.*` keys into generated `sdk/ts/birthseed-errors.ts` and `desktop/electron/src/birthseed_errors_gen.ts` verified by `scripts/check_wiregen_sync.sh` and `tools/wiregen/errors_test.go`.
+  - Implemented compile-time exhaustive `resolveDomainError` / `resolveRPCError` switches with `assertNever` in `desktop/electron/src/error_catalog.ts` (wired via verified `birthseed:resolve-error` IPC) so `tsc --noEmit` blocks any unhandled Go error code.
+- **`ast-grep` Custom Go & JS/TS Rule Engine (`sgconfig.yml`, `rules/ast-grep/`, `rules/ast-grep-tests/`, `.agents/rules/ast-grep-first.md`):**
+  - Added 12 structural YAML rule files (14 rules covering determinism `time.Now`, `panic`/`os.Exit`, `fmt.Print*`, `http.DefaultClient`, direct `&wire.RPCError{}`, `strings.Contains` error L10n, `eval`/`document.write`, blocking browser dialogs, `console.log`, bare literal toast/confirm/Electron dialogs, Electron URL `startsWith`, and explicit TypeScript `any`) with snapshot-verified rule tests wired into `make check-ast-grep` and `.github/workflows/verify.yml`.
+
+### Fixed
+- **Popover Escape Propagation & Shortcut Modifier Hygiene (`ui_kit.js`, `main.js`):** Pressing `Escape` while an `.info-popover` tooltip is active now calls `preventDefault()` + `stopImmediatePropagation()` in capture phase so closing a tooltip no longer opens the Main Menu; added consistent `!e.altKey` / modifier guards across workstation/global shortcuts and editable-input guards on `Ctrl/Cmd+S`.
+- **Server & WebUI Pack-Hash Error Separation (`rpc_error.go`, `format.js`):** Added explicit localized server handling for `CodePackHashMismatch`, `CodeInterruptPending`, and `CodeNotAuthenticated` with `ErrorKey` propagation, and separated WebUI `-32004` (`CodePackHashMismatch`) messaging from `-32002` (`CodeSeqMismatch`).
+- **Orphan Localization Cleanup (`i18n_ui.js`, `state.js`, `desktop/electron/src/i18n.ts`):** Removed all 44 dead keys from `UI_DICT`, 2 dead keys from `UI_COPY`, and 2 dead keys from `ELECTRON_STRINGS`.
+
 ## [4.2.0] - 2026-12-27
 
 ### Added

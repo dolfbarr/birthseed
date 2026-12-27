@@ -1,0 +1,14 @@
+id: js-no-bare-literal-toast-dialog
+snapshots:
+  "showToast(\"Error happened\", true);":
+    labels:
+    - source: showToast("Error happened", true)
+      style: primary
+      start: 0
+      end: 33
+  showToast('Saved successfully');:
+    labels:
+    - source: showToast('Saved successfully')
+      style: primary
+      start: 0
+      end: 31

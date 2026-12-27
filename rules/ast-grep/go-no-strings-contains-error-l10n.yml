@@ -1,0 +1,15 @@
+id: go-no-strings-contains-error-l10n
+language: go
+severity: error
+message: "Do not use strings.Contains(...) for error localization; use typed ErrorCode constants and O(1) maps."
+note: "Substring error matching bypasses LocaleHash and causes fragile localization regressions (ADR-0003 Wave 3a / ADR-0005)."
+files:
+  - "internal/sim/error_*.go"
+  - "internal/server/rpc_error.go"
+ignores:
+  - "**/*_test.go"
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^strings\\.Contains$"

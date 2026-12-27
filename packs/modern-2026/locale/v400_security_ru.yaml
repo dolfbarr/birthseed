@@ -10,3 +10,9 @@ strings:
     text: "Код испытания ссылается на неизвестный сценарий."
   modern.err.server.challenge_pack_hash_mismatch:
     text: "Код испытания создан с другим набором пакетов и не может быть загружен здесь."
+  modern.err.server.pack_hash_mismatch:
+    text: "Версия пакетов данных сохранения или испытания не совпадает с активной."
+  modern.err.server.interrupt_pending:
+    text: "Сначала примите текущее решение, прежде чем продолжать."
+  modern.err.server.not_authenticated:
+    text: "Для доступа к локальному серверу симуляции требуется аутентификация сессии."

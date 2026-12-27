@@ -421,10 +421,15 @@ export function formatRPCError(err, lang = 'en') {
   let raw = typeof err === 'string' ? err : String(err.rawMessage || err.message || '');
   raw = raw.replace(/\s*\(-32\d{3}\)\s*$/g, '').trim();
 
-  if (code === -32002 || code === -32004 || /expected_seq\s+\d+\s*!=\s*head_seq/i.test(raw)) {
+  if (code === -32002 || /expected_seq\s+\d+\s*!=\s*head_seq/i.test(raw)) {
     return ru
       ? 'Состояние синхронизировано с сервером. Повторите действие.'
       : 'Session state synchronized. Please try again.';
+  }
+  if (code === -32004 || /pack.?hash/i.test(raw)) {
+    return ru
+      ? 'Версия пакетов данных не совпадает с активной симуляцией.'
+      : 'Simulation pack version mismatch. Check active packs and reload.';
   }
   if (code === -32005 || /interrupt pending/i.test(raw)) {
     return ru

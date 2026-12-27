@@ -1,0 +1,63 @@
+id: js-no-eval-or-document-write
+valid:
+  - "const parsed = JSON.parse(raw);"
+invalid:
+  - "eval('1 + 1');"
+  - "const fn = new Function('return 1');"
+  - "document.write('<p>hi</p>');"
+---
+id: js-no-blocking-browser-dialogs
+valid:
+  - "const ok = await confirmDialog({ title: ru ? 'Да' : 'Yes', message: ru ? 'Ок' : 'Ok' });"
+invalid:
+  - "alert('boom');"
+  - "confirm('sure?');"
+  - "window.prompt('name');"
+---
+id: js-no-console-log-prod
+valid:
+  - "showToast(formatRPCError(e, state.lang), true);"
+invalid:
+  - "console.log('debug', state);"
+  - "console.debug('trace');"
+---
+id: js-no-bare-literal-toast-dialog
+valid:
+  - "showToast(t('top.saved'));"
+  - "showToast(state.lang === 'ru' ? 'Сохранено' : 'Saved');"
+  - "showToast(formatRPCError(err, state.lang), true);"
+invalid:
+  - "showToast('Saved successfully');"
+  - 'showToast("Error happened", true);'
+---
+id: js-no-bare-literal-confirm-dialog
+valid:
+  - "confirmDialog({ title: ru ? 'Удалить?' : 'Delete?', message: ru ? 'Точно?' : 'Sure?' });"
+  - "confirmDialog({ title: t('confirm.title'), message: t('confirm.body') });"
+invalid:
+  - "confirmDialog({ title: 'Delete item?', message: ru ? 'Да' : 'Yes' });"
+  - 'confirmDialog({ title: ru ? "Да" : "Yes", message: "Are you sure?" });'
+---
+id: ts-electron-no-bare-literal-dialog
+valid:
+  - "dialog.showErrorBox(s.startupErrorTitle, formatString(s.startupErrorDetail, { detail }));"
+  - "dialog.showSaveDialog(win, { title: s.saveExportTitle });"
+invalid:
+  - "dialog.showErrorBox('Startup Error', detail);"
+  - "dialog.showErrorBox(s.startupErrorTitle, 'Something failed');"
+  - "dialog.showSaveDialog(win, { title: 'Save File' });"
+---
+id: ts-electron-no-url-startswith
+valid:
+  - "const parsed = new URL(rawUrl); const ok = parsed.protocol === 'https:';"
+invalid:
+  - "const ok = targetUrl.startsWith('https://');"
+  - 'const ok = targetUrl.startsWith("http://");'
+  - "const ok = targetUrl.startsWith('file://');"
+---
+id: ts-no-explicit-any
+valid:
+  - "export function parse(raw: unknown): string { return String(raw); }"
+invalid:
+  - "export function parse(raw: any): string { return String(raw); }"
+  - "const x = value as any;"

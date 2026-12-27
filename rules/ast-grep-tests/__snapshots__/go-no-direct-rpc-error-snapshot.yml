@@ -1,0 +1,8 @@
+id: go-no-direct-rpc-error
+snapshots:
+  "func handle() *wire.RPCError {\n  return &wire.RPCError{Code: -32602, Message: \"bad input\"}\n}\n":
+    labels:
+    - source: "&wire.RPCError{Code: -32602, Message: \"bad input\"}"
+      style: primary
+      start: 40
+      end: 90

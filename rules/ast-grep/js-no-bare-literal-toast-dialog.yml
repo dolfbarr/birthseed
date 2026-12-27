@@ -1,0 +1,65 @@
+id: js-no-bare-literal-toast-dialog
+language: javascript
+severity: error
+message: "Do not pass a bare single-language string literal to showToast(); use t('...'), formatRPCError(), or a bilingual EN/RU expression."
+note: "Enforces zero untranslated single-language prose in player notifications (ADR-0005 / UP-61)."
+files:
+  - "internal/webui/assets/js/**/*.js"
+rule:
+  any:
+    - pattern: showToast($MSG)
+    - pattern: showToast($MSG, $$$)
+constraints:
+  MSG:
+    kind: string
+---
+id: js-no-bare-literal-confirm-dialog
+language: javascript
+severity: error
+message: "Do not pass bare single-language string literals to confirmDialog({ title, message, confirmLabel, cancelLabel }); localize in EN & RU."
+note: "Enforces bilingual localization across all confirmation modals (ADR-0005 / UP-61)."
+files:
+  - "internal/webui/assets/js/**/*.js"
+rule:
+  kind: pair
+  has:
+    field: key
+    regex: "^(title|message|confirmLabel|cancelLabel)$"
+  all:
+    - has:
+        field: value
+        kind: string
+    - inside:
+        kind: call_expression
+        pattern: confirmDialog($$$)
+        stopBy: end
+---
+id: ts-electron-no-bare-literal-dialog
+language: typescript
+severity: error
+message: "Do not pass bare single-language string literals to Electron dialog.showErrorBox/showMessageBox/showSaveDialog; use getStrings(currentLang)."
+note: "All Electron shell dialogs must resolve through desktop/electron/src/i18n.ts (ADR-0005)."
+files:
+  - "desktop/electron/src/**/*.ts"
+rule:
+  any:
+    - all:
+        - pattern: dialog.showErrorBox($$$)
+        - has:
+            kind: arguments
+            has:
+              kind: string
+    - all:
+        - kind: pair
+        - has:
+            field: key
+            regex: "^(title|message|detail)$"
+        - has:
+            field: value
+            kind: string
+        - inside:
+            kind: call_expression
+            any:
+              - pattern: dialog.showMessageBox($$$)
+              - pattern: dialog.showSaveDialog($$$)
+            stopBy: end

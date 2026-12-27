@@ -1,0 +1,14 @@
+id: ts-no-explicit-any
+snapshots:
+  const x = value as any;:
+    labels:
+    - source: any
+      style: primary
+      start: 19
+      end: 22
+  "export function parse(raw: any): string { return String(raw); }":
+    labels:
+    - source: any
+      style: primary
+      start: 27
+      end: 30

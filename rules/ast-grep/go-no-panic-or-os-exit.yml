@@ -1,0 +1,17 @@
+id: go-no-panic-or-os-exit
+language: go
+severity: error
+message: "Library packages (internal/** and packs/**) must return structured errors instead of calling panic() or os.Exit()."
+note: "Return a wrapped error (fmt.Errorf(\"...: %w\", err)) so callers, RPC handlers, and tests recover deterministically."
+files:
+  - "internal/**/*.go"
+  - "packs/**/*.go"
+ignores:
+  - "**/*_test.go"
+rule:
+  any:
+    - pattern: panic($$$)
+    - kind: call_expression
+      has:
+        field: function
+        regex: "^os\\.Exit$"
