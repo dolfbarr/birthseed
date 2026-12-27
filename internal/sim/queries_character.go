@@ -905,10 +905,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		civicOfficeBlocked := v.CivicRung >= 2
 		gateReason := ""
-		if lang == "ru" {
+		if civicOfficeBlocked {
+			gateReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.cmd.civic_office_prereq", nil))
+		} else if lang == "ru" {
 			switch {
-			case civicOfficeBlocked:
-				gateReason = "Сначала сложите полномочия"
 			case degBlocked:
 				gateReason = "Нет диплома"
 			case majorBlocked:
@@ -920,8 +920,6 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 		} else {
 			switch {
-			case civicOfficeBlocked:
-				gateReason = "Resign public office first"
 			case degBlocked:
 				gateReason = "No degree"
 			case majorBlocked:
