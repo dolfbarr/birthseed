@@ -2,7 +2,6 @@ package sim_test
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"birthseed/internal/domain/modern"
@@ -239,48 +238,22 @@ func TestV2130RegulatedGamblingCasinoAndClassroomSuppression(t *testing.T) {
 	}
 	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
 
-	// 1. Gamble session: verify negative-EV preview, zero positive stress relief, monthly cap 6/mo, SFC zero-leak.
-	stressStart := actor.BaseStats["core:stat:stress"]
+	// 1. ACB Sept 2024 R 18+ / PEGI 18 compliance posture: interactive casino wagering is disabled in Standard mode,
+	// while command schemas and self-exclusion/therapy recovery remain intact.
 	rawGam, _ := sim.MarshalPayload(sim.GambleSessionPayload{StakeUSD: 100_000, GameProfile: sim.GambleProfileTableLowEdge})
 	prevGam := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawGam})
-	if !prevGam.Valid {
-		t.Fatalf("gamble_session preview failed: %+v", prevGam)
+	if prevGam.Valid {
+		t.Fatalf("expected interactive gamble_session disabled under ACB/PEGI compliance posture, got %+v", prevGam)
 	}
-	foundEV := false
-	for _, d := range prevGam.GuaranteedDeltas {
-		if strings.Contains(d.Delta, "house edge") || strings.Contains(d.Before, "-2% EV") {
-			foundEV = true
-		}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawGam}); err == nil {
+		t.Fatal("expected Apply(gamble_session) rejected under ACB/PEGI compliance posture")
 	}
-	if !foundEV {
-		t.Fatalf("expected negative EV disclosure in gamble_session preview, got %+v", prevGam.GuaranteedDeltas)
+	gmStd := eng.QueryGambling("en")
+	if gmStd.Eligible || len(gmStd.Profiles) != 0 {
+		t.Fatalf("expected QueryGambling Eligible=false & 0 interactive profiles under ACB/PEGI compliance, got %+v", gmStd)
 	}
 
-	for i := 0; i < modern.MaxMonthlyGamblingSessions; i++ {
-		prof := sim.GambleProfileTableLowEdge
-		switch i % 3 {
-		case 1:
-			prof = sim.GambleProfileSlotsStandard
-		case 2:
-			prof = sim.GambleProfileHighRoller
-		}
-		rawS, _ := sim.MarshalPayload(sim.GambleSessionPayload{StakeUSD: 100_000, GameProfile: prof})
-		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawS}); err != nil {
-			t.Fatalf("gamble_session %d failed: %v", i, err)
-		}
-	}
-	if actor.BaseStats["core:stat:stress"] < stressStart {
-		t.Fatalf("gambling must NEVER reduce stress: start=%v after=%v", stressStart, actor.BaseStats["core:stat:stress"])
-	}
-	if err := eng.State.Ledger.VerifyConservation(); err != nil {
-		t.Fatalf("conservation error after gambling sessions: %v", err)
-	}
-	// 7th session in same month must be blocked by monthly cap.
-	if prev7 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawGam}); prev7.Valid {
-		t.Fatal("expected 7th gambling session in same month blocked by monthly session cap")
-	}
-
-	// 2. Self-exclusion lock blocks gambling even in next tick.
+	// 2. Self-exclusion & therapy recovery command remains fully operational.
 	rawExcl, _ := sim.MarshalPayload(sim.ToggleGamblingSelfExclusionPayload{Months: 12, StartTherapy: true, MonthlyLossLimitUSD: 200_000})
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleGamblingSelfExclusion, Payload: rawExcl}); err != nil {
 		t.Fatalf("toggle_gambling_self_exclusion: %v", err)
@@ -544,7 +517,7 @@ func TestV2130BranchCoverageAndInterruptPaths(t *testing.T) {
 		t.Fatal("failed to launch casino_venue for branch coverage")
 	}
 
-	// Gamble directly against owned casino_venue pool + escalate compulsion to >= 70 onset.
+	// Interactive wagering against owned casino_venue pool is also blocked under ACB/PEGI compliance.
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, eng.Components, modern.CompHealth)
 	hc.Gambling = &modern.GamblingState{CompulsionRisk: 66.0, MonthlyLossLimitUSD: 10_000_000}
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
@@ -553,15 +526,8 @@ func TestV2130BranchCoverageAndInterruptPaths(t *testing.T) {
 		GameProfile: sim.GambleProfileHighRoller,
 		BusinessID:  casinoID,
 	})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawCasGam}); err != nil {
-		t.Fatalf("gamble at owned casino: %v", err)
-	}
-	// Trigger monthly loss limit guard.
-	hc, _, _ = kernel.GetComponent[modern.HealthComponent](actor, eng.Components, modern.CompHealth)
-	hc.Gambling.MonthlyNetLossUSD = hc.Gambling.MonthlyLossLimitUSD
-	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdGambleSession, Payload: rawCasGam}); prev.Valid {
-		t.Fatal("expected gamble_session blocked once monthly loss limit reached")
+		t.Fatal("expected interactive gamble_session blocked under ACB/PEGI compliance")
 	}
 
 	// Exercise all resolveV2130Interrupt branches cleanly.

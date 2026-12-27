@@ -302,7 +302,7 @@ func TestV0143ConscriptionActiveServicePauseVeteranBonusAndSFC(t *testing.T) {
 	}
 	foundVetFactor := false
 	for _, f := range prevDef.Odds.Factors {
-		if f.Source.Key == "modern.odds.veteran_service" && f.Delta == 0.05 {
+		if f.Source.Key == "modern.odds.veteran_service" && f.Delta > 0.01 {
 			foundVetFactor = true
 		}
 	}

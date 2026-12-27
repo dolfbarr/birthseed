@@ -712,7 +712,7 @@ func (h *takeCivilServiceExamHandler) Plan(state *kernel.WorldState, payload jso
 	if modern.HasDegree(pc.Degrees, modern.DegreeMasters) || modern.HasDegree(pc.Degrees, modern.DegreePhD) {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.phd_bonus", Delta: 0.08})
 	}
-	odds := statsdb.ComputeOdds(exam.BaseOdds, factors)
+	odds := computeLogOddsAdapter(exam.BaseOdds, factors, 0.002, 0.85)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -853,7 +853,7 @@ func (h *applyMilitaryAcademyHandler) Plan(state *kernel.WorldState, payload jso
 	if branch == "aviator" {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.selectivity", Delta: -0.08})
 	}
-	odds := statsdb.ComputeOdds(acad.BaseOdds, factors)
+	odds := computeLogOddsAdapter(acad.BaseOdds, factors, 0.05, 0.95)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{

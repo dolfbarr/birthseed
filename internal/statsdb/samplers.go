@@ -108,6 +108,8 @@ func SampleStartingWealth(rng *kernel.RNG, medianMonthlyWage kernel.Amount, weal
 }
 
 // ComputeOdds computes a deterministic, fully transparent probability breakdown clamped to [0.05, 0.95].
+//
+// Deprecated: Use modern.ComputeLogOdds for pure log-odds probability composition.
 func ComputeOdds(baseRate float64, factors []OddsFactor) OddsResult {
 	sum := baseRate
 	copied := make([]OddsFactor, 0, len(factors))

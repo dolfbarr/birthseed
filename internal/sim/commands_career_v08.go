@@ -585,6 +585,28 @@ func (e *Engine) evaluateItemEligibility(
 	return res
 }
 
+// computeLogOddsAdapter evaluates probability factors in pure log-odds space (modern.ComputeLogOdds)
+// converting linear first-order deltas around p=0.50 via beta = 4*delta so probability bounds are respected smoothly.
+func computeLogOddsAdapter(baseRate float64, factors []statsdb.OddsFactor, minP, maxP float64) statsdb.OddsResult {
+	lf := make([]modern.LogOddsFactor, 0, len(factors))
+	for _, f := range factors {
+		if math.IsNaN(f.Delta) || math.IsInf(f.Delta, 0) {
+			continue
+		}
+		lf = append(lf, modern.LogOddsFactor{LabelKey: f.LabelKey, LogOddsDelta: f.Delta * 4.0})
+	}
+	res := modern.ComputeLogOdds(baseRate, lf, minP, maxP)
+	outFacs := make([]statsdb.OddsFactor, len(res.Factors))
+	for i, c := range res.Factors {
+		outFacs[i] = statsdb.OddsFactor{LabelKey: c.LabelKey, Delta: c.Delta}
+	}
+	return statsdb.OddsResult{
+		BaseRate:  res.BaseRate,
+		Factors:   outFacs,
+		FinalOdds: res.FinalOdds,
+	}
+}
+
 func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, def kernel.ItemDef, elig itemEligibilityResult) statsdb.OddsResult {
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	n := pc.Innate.Normalized()
@@ -607,7 +629,7 @@ func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, a
 	if def.ID == "atpl_pilot_license" && modern.HasMilitaryAviatorATPLCredit(pc.Military) {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: 0.30})
 	}
-	return statsdb.ComputeOdds(def.ExamBaseOdds, factors)
+	return computeLogOddsAdapter(def.ExamBaseOdds, factors, 0.05, 0.95)
 }
 
 func (e *Engine) computeInterviewOdds(in modern.InterviewOddsInput) statsdb.OddsResult {
@@ -1048,6 +1070,8 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		CriminalLogDelta:   crimDelta,
 		LanguageLogDelta:   langDelta,
 		UnionBonus:         unionBonus,
+		UnemployedMonths:   pc.UnemployedMonths,
+		AgeYears:           pc.AgeYears,
 	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {

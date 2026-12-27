@@ -121,6 +121,43 @@ func (s *System) v2230StressBufferExtras(
 	}
 	// Pruned active moodlets stress nudge (positive relief strictly clamped >= MaxMoodletStressRelief).
 	_, moodletStress, _ = modern.PruneAndSumMoodlets(pc.Moodlets, ws.Clock.Tick)
+	// Tier 1: Active unconfronted Fear realization stress penalty.
+	if len(pc.Whims) > 0 {
+		var fearIn modern.FearRealizationInput
+		if car, okC, _ := kernel.BorrowComponent[modern.CareerComponent](ws.Entities.Get(pid), ctx.Components, modern.CompCareer); okC && car.EmployerID != 0 {
+			fearIn.Employed = true
+			fearIn.CareerTenureMonths = car.TenureMonths
+		}
+		fearIn.UnemployedMonths = pc.UnemployedMonths
+		if hc, okHC, _ := kernel.BorrowComponent[modern.HealthComponent](ws.Entities.Get(pid), ctx.Components, modern.CompHealth); okHC {
+			fearIn.SocialIsolationMonths = hc.SocialIsolationMonths
+		}
+		hasContacts, _ := firstLivingContact(ws, pid)
+		fearIn.HasLivingContacts = hasContacts
+		if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](ws.Entities.Get(pid), ctx.Components, modern.CompHobbies); okH {
+			for _, hr := range hob.Hobbies {
+				if hr.Active {
+					fearIn.HasActiveCraftOrHobby = true
+					break
+				}
+			}
+		}
+		if !fearIn.HasActiveCraftOrHobby && len(pc.PassionProjects) > 0 {
+			fearIn.HasActiveCraftOrHobby = true
+		}
+		if pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != 0 && pc.CitizenshipCountryID != pc.ResidenceCountryID {
+			fearIn.AbroadMonths = pc.ResidencyMonths
+		}
+		fearIn.HasHeritageRitual = len(pc.Rituals) > 0
+		fearIn.UpkeepShortfall = pc.UpkeepShortfallStreak > 0
+		fearIn.LiquidRunwayMonths = 6.0
+		if pc.UpkeepShortfallStreak > 0 {
+			fearIn.LiquidRunwayMonths = 0.5
+		}
+		if fearPen := modern.EvaluateFearRealizationStress(pc.Whims, ws.Clock.Tick, fearIn); fearPen > 0 {
+			moodletStress += fearPen
+		}
+	}
 	return housingExtraAtten, ritualAtten, moodletStress
 }
 

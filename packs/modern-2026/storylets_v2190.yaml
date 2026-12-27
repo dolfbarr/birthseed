@@ -23,8 +23,10 @@ storylets:
         reputation_delta: 2
       - id: "wire_urgent_deposit"
         label_key: "modern.story.v2190_scam_consumer_fraud.c_fall"
-        cost_usd: 150000
+        cost_usd: 0
+        cash_delta_wage_mult: -0.45
         stress_delta: 8
+        trait_conflict: ["cautious", "calculating"]
 
   - id: "v2190_scam_mlm_trap"
     title_key: "modern.story.v2190_scam_mlm_trap.title"
@@ -42,14 +44,17 @@ storylets:
         stress_delta: -1
       - id: "buy_starter_inventory"
         label_key: "modern.story.v2190_scam_mlm_trap.c_buy"
-        cost_usd: 180000
+        cost_usd: 0
+        cash_delta_wage_mult: -0.55
         stress_delta: 6
         rel_strength_delta: -6
+        trait_conflict: ["cautious", "calculating"]
       - id: "warn_social_circle"
         label_key: "modern.story.v2190_scam_mlm_trap.c_warn"
         cost_usd: 0
         stress_delta: 2
         reputation_delta: 2
+        trait_conflict: ["introverted"]
 
   - id: "v2190_overseas_labor_trafficking"
     title_key: "modern.story.v2190_overseas_labor_trafficking.title"
@@ -74,9 +79,13 @@ storylets:
         stress_delta: -2
       - id: "accept_unverified_broker"
         label_key: "modern.story.v2190_overseas_labor_trafficking.c_broker"
-        cost_usd: 220000
+        cost_usd: 0
+        cash_delta_wage_mult: -0.75
         stress_delta: 12
         health_delta: -4
+        trait_conflict: ["cautious"]
+        chain_storylet_id: "v2190_guest_worker_reform"
+        chain_delay_ticks: 6
 
   - id: "v2190_neuro_late_diagnosis"
     title_key: "modern.story.v2190_neuro_late_diagnosis.title"

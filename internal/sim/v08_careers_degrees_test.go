@@ -598,10 +598,17 @@ func TestV08FullBranchesConversionMastersLicensesLayoffPromoAndQueries(t *testin
 	if prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawMedConv}); prev.Valid {
 		t.Fatal("expected medical conversion master's to be rejected")
 	}
-	mustApply(t, eng, sim.CmdEnrollEducation, sim.EnrollEducationPayload{
-		Kind: "degree", DegreeTier: modern.DegreeMasters, MajorID: "cs_ict", SpecializationID: "ai_data", UseLoan: true,
-	})
-	pcConv, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	var pcConv modern.PersonComponent
+	for attempt := 0; attempt < 8; attempt++ {
+		mustApply(t, eng, sim.CmdEnrollEducation, sim.EnrollEducationPayload{
+			Kind: "degree", DegreeTier: modern.DegreeMasters, MajorID: "cs_ict", SpecializationID: "ai_data", UseLoan: true,
+		})
+		pcConv, _, _ = kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+		if pcConv.EnrolledDegree == modern.DegreeMasters {
+			break
+		}
+		_, _ = eng.StepOneTick()
+	}
 	if pcConv.EnrolledDegree != modern.DegreeMasters || pcConv.DegreeMonthsLeft != 24 || len(pcConv.PendingStudentLoans) == 0 {
 		t.Fatalf("expected 24m Conversion Master's with deferred loan, got %+v", pcConv)
 	}

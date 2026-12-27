@@ -76,24 +76,65 @@ func MonthlyBusinessFailureHazard(
 	return AnnualToTickHazard(pAnnual, 12)
 }
 
-// ComputeLeaseTurnoverProb computes US Census HVS calibrated lease-expiration turnover hazard
+// MonthlyBusinessFailureHazardWithContext extends MonthlyBusinessFailureHazard with country institutional
+// friction (RuleOfLaw, InformalEmpRate) and serial-founder prior-exit experience (Gompers et al. JFE).
+func MonthlyBusinessFailureHazardWithContext(
+	ageMonths int,
+	sectorID string,
+	gdpGrowth float64,
+	hasGM bool,
+	productivity, ownerEdu float64,
+	inn InnateAttributes,
+	cong []string,
+	distressStreak int,
+	hasCreditShock bool,
+	cashRunwayMonths float64,
+	ruleOfLaw, informalEmpRate float64,
+	priorSuccessfulExits int,
+) float64 {
+	baseTick := MonthlyBusinessFailureHazard(
+		ageMonths, sectorID, gdpGrowth, hasGM, productivity, ownerEdu,
+		inn, cong, distressStreak, hasCreditShock, cashRunwayMonths,
+	)
+	baseAnn := 1.0 - math.Pow(1.0-clampApt(baseTick, 0, 0.99), 12.0)
+	var extra []LogOddsFactor
+	if ruleOfLaw > 0 && ruleOfLaw < 55 {
+		extra = append(extra, LogOddsFactor{LabelKey: "rule_of_law", LogOddsDelta: clampApt((55.0-ruleOfLaw)*0.012, 0, 0.45)})
+	}
+	if informalEmpRate > 0.35 {
+		extra = append(extra, LogOddsFactor{LabelKey: "informality", LogOddsDelta: clampApt((informalEmpRate-0.35)*0.50, 0, 0.30)})
+	}
+	if priorSuccessfulExits > 0 {
+		extra = append(extra, LogOddsFactor{LabelKey: "serial_founder", LogOddsDelta: -clampApt(float64(priorSuccessfulExits)*0.30, 0, 0.65)})
+	}
+	if len(extra) == 0 {
+		return baseTick
+	}
+	return AnnualToTickHazard(ComputeLogOddsProb(baseAnn, extra, 0.01, 0.78), 12)
+}
+
+// ComputeLeaseTurnoverProb computes US Census HVS calibrated lease-expiration turnover hazard in pure log-odds space,
 // targeting ~6.6%-7.6% steady-state rental vacancy under healthy US baseline conditions.
 func ComputeLeaseTurnoverProb(unemp, rentAskMult, condition float64, propClass string, hasHousingBust, hasTradeWar bool) float64 {
-	vacProb := 0.23 + clampApt(unemp, 0, 0.35)*1.20 + math.Max(0, rentAskMult-1.0)*0.80
-	if rentAskMult < 1.0 {
-		vacProb = math.Max(0.10, vacProb-(1.0-rentAskMult)*0.40)
+	factors := []LogOddsFactor{
+		{LabelKey: "unemployment", LogOddsDelta: clampApt((unemp-0.04)*5.5, -0.35, 1.80)},
+	}
+	if rentAskMult > 1.0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "rent_premium", LogOddsDelta: clampApt((rentAskMult-1.0)*3.8, 0, 1.50)})
+	} else if rentAskMult < 1.0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "rent_discount", LogOddsDelta: -clampApt((1.0-rentAskMult)*2.2, 0, 1.00)})
 	}
 	if condition < 50.0 {
-		vacProb *= 1.45
+		factors = append(factors, LogOddsFactor{LabelKey: "condition_low", LogOddsDelta: 0.65})
 	}
 	if propClass == PropClassRetail {
-		vacProb *= 1.25
+		factors = append(factors, LogOddsFactor{LabelKey: "retail_class", LogOddsDelta: 0.38})
 	}
 	if hasHousingBust {
-		vacProb += 0.14
+		factors = append(factors, LogOddsFactor{LabelKey: "housing_bust", LogOddsDelta: 0.65})
 	}
 	if hasTradeWar && propClass == PropClassWarehouse {
-		vacProb += 0.12
+		factors = append(factors, LogOddsFactor{LabelKey: "trade_war", LogOddsDelta: 0.55})
 	}
-	return clampApt(vacProb, 0.08, 0.85)
+	return ComputeLogOddsProb(0.28, factors, 0.08, 0.85)
 }

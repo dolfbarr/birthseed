@@ -130,18 +130,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			changed = true
 		}
 
-		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
-			if changed {
-				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
-					return err
-				}
-			}
-			continue
-		}
-
-		// v2.19.0 I3 / PT-55: Continuous calibrated wrongful conviction hazard across all jurisdictions
-		// (high-RuleOfLaw countries retain a realistic non-zero rare tail rather than a hard cutoff).
-		if pc.AgeYears >= 18 && pc.WrongfulConvictionID == "" && len(ws.PendingInterrupts) == 0 {
+		// Tier 1 Probability Repair (Doc 25): Wrongful conviction is strictly gated on actual arrest/indictment,
+		// eliminating the unconditional monthly false-imprisonment roll on clean law-abiding citizens.
+		if (status == modern.LegalStatusArrested || status == modern.LegalStatusIndicted || pc.PendingCase != nil) &&
+			pc.AgeYears >= 18 && pc.WrongfulConvictionID == "" && len(ws.PendingInterrupts) == 0 {
 			if cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID); hasCC {
 				lowInc := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID) < 2_500_000
 				wcHaz := modern.WrongfulConvictionMonthlyHazard(cc.RuleOfLaw, len(pc.CriminalRecord) > 0, lowInc)
@@ -157,6 +149,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						ConvictedTick:  ws.Clock.Tick,
 						SentenceMonths: 12,
 					})
+					pc.PendingCase = nil
 					pc.LegalStatus = modern.LegalStatusIncarcerated
 					pc.IncarceratedUntilTick = ws.Clock.Tick + 12
 					pc.PrisonState = &modern.PrisonState{
@@ -179,6 +172,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					})
 				}
 			}
+		}
+
+		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
+			if changed {
+				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+					return err
+				}
+			}
+			continue
 		}
 
 		if tickTaxCompliance(ctx, ent, &pc, status) {
@@ -707,7 +709,8 @@ func tickPretrialArrested(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
 		_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
 		hasRetainer := pc.TaxRetainerActive || ent.Tags["retained_counsel"]
-		tOdds := modern.ComputeCriminalTrialOdds(
+		tOdds := modern.ComputeCriminalTrialOddsForISO(
+			pc.PendingCase.CountryISO3,
 			pc.LegalDefenseTier,
 			pc.PendingCase.EvidenceStrength,
 			priorFel,

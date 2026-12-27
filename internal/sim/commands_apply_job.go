@@ -352,6 +352,8 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		LanguageLogDelta:      langDelta,
 		UnionBonus:            unionBonus,
 		CrossBorderNoWorkAuth: crossBorderNoWorkAuth,
+		UnemployedMonths:      pc.UnemployedMonths,
+		AgeYears:              pc.AgeYears,
 	})
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))

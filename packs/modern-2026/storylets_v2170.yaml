@@ -32,11 +32,14 @@ storylets:
         cost_usd: 0
         stress_delta: -2
         reputation_delta: 3
+        trait_conflict: ["cautious"]
       - id: "request_school_transfer"
         label_key: "modern.story.v217_schoolyard_bullying.c_transfer"
         cost_usd: 0
         stress_delta: -6
         education_delta: 1
+        chain_storylet_id: "v217_futoko_school_refusal"
+        chain_delay_ticks: 6
 
   - id: "v217_cyberbullying_groupchat"
     title_key: "modern.story.v217_cyberbullying_groupchat.title"
@@ -116,15 +119,21 @@ storylets:
         cost_usd: 0
         stress_delta: -4
         reputation_delta: 2
+        trait_conflict: ["introverted"]
+        chain_storylet_id: "v217_adolescent_dating"
+        chain_delay_ticks: 3
       - id: "study_library_together"
         label_key: "modern.story.v217_teen_first_crush.c_study"
         cost_usd: 0
         stress_delta: -3
         education_delta: 2
+        chain_storylet_id: "v217_adolescent_dating"
+        chain_delay_ticks: 6
       - id: "keep_it_secret"
         label_key: "modern.story.v217_teen_first_crush.c_secret"
         cost_usd: 0
         stress_delta: 1
+        trait_conflict: ["gregarious"]
 
   - id: "v217_adolescent_dating"
     title_key: "modern.story.v217_adolescent_dating.title"
@@ -168,6 +177,7 @@ storylets:
         cost_usd: 0
         education_delta: 3
         stress_delta: 2
+        trait_conflict: ["relaxed", "empathetic"]
 
   - id: "v217_childhood_learn_bike_swim"
     title_key: "modern.story.v217_childhood_learn_bike_swim.title"
@@ -240,7 +250,8 @@ storylets:
     critical: true
     cooldown_ticks: 60
     min_age: 15
-    max_age: 17
+    max_age: 18
+    required_tags: ["eligible_learners_permit"]
     weight: 0.30
     choices:
       - id: "parking_lot_lessons"

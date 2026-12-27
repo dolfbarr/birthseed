@@ -12,7 +12,7 @@ const (
 	ElectionCycleTicks kernel.Tick = 48
 )
 
-// System simulates IPU Parline / constitutional national election/congress cycles with 2D Downs/Enelow-Hinich
+// System simulates constitutional national election/congress cycles (Wikidata CC0 / CIA World Factbook / World Bank WGI) with 2D Downs/Enelow-Hinich
 // spatial voting, D'Hondt PR & Cube Law seat allocation, Laver-Sergenti MWCC coalition stability,
 // endogenous quarterly RuleOfLaw/CorruptionIndex dynamics, personal civic offices, and post-presidency loops.
 type System struct{}

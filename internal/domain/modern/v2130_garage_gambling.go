@@ -31,12 +31,17 @@ const (
 	StreetRaceMinWagerUSD kernel.Amount = 50_000
 	StreetRaceMaxWagerUSD kernel.Amount = 2_500_000
 
-	// Regulated gambling session profiles (strictly negative EV: -2%, -5%, -8%).
+	// Regulated gambling session profiles (reframed to non-interactive compliance risk exposure under ACB/PEGI).
 	GambleProfileTableLowEdge  = "table_low_edge"
 	GambleProfileSlotsStandard = "slots_standard"
 	GambleProfileHighRoller    = "high_roller"
 
-	// MaxMonthlyGamblingSessions caps abstract gambling sessions per monthly tick.
+	// InteractiveCasinoWageringEnabled enforces ACB Sept 2024 (R 18+) / PEGI 18 compliance by
+	// permanently disabling interactive casino-table and slot-machine wagering mechanics.
+	InteractiveCasinoWageringEnabled = false
+	GamblingCompliancePosture        = "acb_pegi_non_gambling"
+
+	// MaxMonthlyGamblingSessions caps abstract risk-exposure sessions per monthly tick.
 	MaxMonthlyGamblingSessions = 6
 
 	// Casino regulatory compliance constants.
@@ -524,113 +529,77 @@ func ComputeStreetRaceProfile(v VehicleRecord, physique, heat, luck float64) (wi
 	return winOdds, bustRisk, crashRisk
 }
 
-// GamblingProfileSpec describes an abstract regulated gambling session with strictly negative EV.
+// GamblingProfileSpec describes an abstract non-gambling risk/volatility exposure profile
+// with strictly negative expected return (ACB/PEGI non-interactive compliance posture).
 type GamblingProfileSpec struct {
-	ID              string
-	HouseEdgePct    float64 // 2.0, 5.0, 8.0 (strictly negative player EV: -2%, -5%, -8%)
-	ExpectedROI     float64 // -0.02, -0.05, -0.08
-	MinStakeUSD     kernel.Amount
-	MaxStakeUSD     kernel.Amount
-	WinOdds         float64 // probability of positive net payout
-	CompulsionDelta float64 // baseline compulsion risk increase per session
+	ID                     string
+	HouseEdgePct           float64 // 2.0, 5.0, 8.0 (strictly negative expected return: -2%, -5%, -8%)
+	ExpectedROI            float64 // -0.02, -0.05, -0.08
+	MinStakeUSD            kernel.Amount
+	MaxStakeUSD            kernel.Amount
+	WinOdds                float64 // 0.0 under ACB/PEGI non-gambling compliance posture
+	CompulsionDelta        float64 // baseline behavioral compulsion risk delta
+	NonInteractiveRiskOnly bool    // true when interactive casino wagering is disabled
 }
 
-// LookupGamblingProfile returns the canonical strictly negative-EV gambling profile.
+// LookupGamblingProfile returns the compliance-safe negative-EV risk profile descriptor.
 func LookupGamblingProfile(profileID string) (GamblingProfileSpec, bool) {
 	switch profileID {
 	case GambleProfileTableLowEdge:
 		return GamblingProfileSpec{
-			ID:              GambleProfileTableLowEdge,
-			HouseEdgePct:    2.0,
-			ExpectedROI:     -0.02, // 49% win 2.0x gross => E[gross] = 0.98 => EV = -2.0%
-			MinStakeUSD:     2_500, // $25
-			MaxStakeUSD:     500_000,
-			WinOdds:         0.49,
-			CompulsionDelta: 3.5,
+			ID:                     GambleProfileTableLowEdge,
+			HouseEdgePct:           2.0,
+			ExpectedROI:            -0.02,
+			MinStakeUSD:            2_500, // $25
+			MaxStakeUSD:            500_000,
+			WinOdds:                0.0,
+			CompulsionDelta:        3.5,
+			NonInteractiveRiskOnly: !InteractiveCasinoWageringEnabled,
 		}, true
 	case GambleProfileSlotsStandard:
 		return GamblingProfileSpec{
-			ID:              GambleProfileSlotsStandard,
-			HouseEdgePct:    5.0,
-			ExpectedROI:     -0.05, // E[gross] = 0.22*1.2 + 0.08*3.0 + 0.018*10.0 + 0.002*133.0 = 0.95 => EV = -5.0%
-			MinStakeUSD:     1_000, // $10
-			MaxStakeUSD:     250_000,
-			WinOdds:         0.32,
-			CompulsionDelta: 5.5,
+			ID:                     GambleProfileSlotsStandard,
+			HouseEdgePct:           5.0,
+			ExpectedROI:            -0.05,
+			MinStakeUSD:            1_000, // $10
+			MaxStakeUSD:            250_000,
+			WinOdds:                0.0,
+			CompulsionDelta:        5.5,
+			NonInteractiveRiskOnly: !InteractiveCasinoWageringEnabled,
 		}, true
 	case GambleProfileHighRoller:
 		return GamblingProfileSpec{
-			ID:              GambleProfileHighRoller,
-			HouseEdgePct:    8.0,
-			ExpectedROI:     -0.08, // 46% win 2.0x gross => E[gross] = 0.92 => EV = -8.0%
-			MinStakeUSD:     100_000,
-			MaxStakeUSD:     5_000_000,
-			WinOdds:         0.46,
-			CompulsionDelta: 8.0,
+			ID:                     GambleProfileHighRoller,
+			HouseEdgePct:           8.0,
+			ExpectedROI:            -0.08,
+			MinStakeUSD:            100_000,
+			MaxStakeUSD:            5_000_000,
+			WinOdds:                0.0,
+			CompulsionDelta:        8.0,
+			NonInteractiveRiskOnly: !InteractiveCasinoWageringEnabled,
 		}, true
 	default:
 		return GamblingProfileSpec{}, false
 	}
 }
 
-// ResolveGamblingPayout resolves one abstract gambling session deterministically from uniform u in [0, 1).
-// Returns grossReturnMinor (0 on loss; >= stake on win) using exact 128-bit MulDiv.
-// Mathematical expectation E[(grossReturn - stake) / stake] == spec.ExpectedROI strictly < 0.
-func ResolveGamblingPayout(profileID string, stake kernel.Amount, u float64) (grossReturn kernel.Amount, won bool) {
+// ResolveGamblingPayout resolves non-gambling deterministic negative-EV residual return under
+// ACB Sept 2024 / PEGI 18 compliance (zero chance-based casino/slot payout mechanics).
+// Mathematical expectation (grossReturn - stake) / stake == spec.ExpectedROI strictly < 0.
+func ResolveGamblingPayout(profileID string, stake kernel.Amount, _ float64) (grossReturn kernel.Amount, won bool) {
 	if stake <= 0 {
 		return 0, false
 	}
-	u = kernel.Clamp(u, 0, 0.999999999999)
-	switch profileID {
-	case GambleProfileTableLowEdge:
-		// 49% chance to double stake (gross = 2.0x stake) => E[gross] = 0.98 * stake (EV = -2%).
-		if u < 0.49 {
-			g, err := kernel.MulDiv(stake, 2, 1)
-			if err != nil {
-				return stake, true
-			}
-			return g, true
-		}
-		return 0, false
-	case GambleProfileSlotsStandard:
-		// Multi-tier slots return table:
-		//   [0.000, 0.002): 133.0x (0.002 * 133.0 = 0.266)
-		//   [0.002, 0.020):  10.0x (0.018 *  10.0 = 0.180)
-		//   [0.020, 0.100):   3.0x (0.080 *   3.0 = 0.240)
-		//   [0.100, 0.320):   1.2x (0.220 *   1.2 = 0.264)
-		//   [0.320, 1.000):   0.0x
-		// Total E[gross] = 0.266 + 0.180 + 0.240 + 0.264 = 0.950 * stake (EV = -5.0% exact).
-		var num, den int64
-		switch {
-		case u < 0.002:
-			num, den = 133, 1
-		case u < 0.020:
-			num, den = 10, 1
-		case u < 0.100:
-			num, den = 3, 1
-		case u < 0.320:
-			num, den = 12, 10
-		default:
-			return 0, false
-		}
-		g, err := kernel.MulDiv(stake, num, den)
-		if err != nil {
-			return stake, true
-		}
-		return g, g > 0
-	case GambleProfileHighRoller:
-		// 46% chance to double stake (gross = 2.0x stake) => E[gross] = 0.92 * stake (EV = -8%).
-		if u < 0.46 {
-			g, err := kernel.MulDiv(stake, 2, 1)
-			if err != nil {
-				return stake, true
-			}
-			return g, true
-		}
-		return 0, false
-	default:
+	spec, ok := LookupGamblingProfile(profileID)
+	if !ok {
 		return 0, false
 	}
+	retainBps := int64(math.Round((1.0 - spec.HouseEdgePct/100.0) * 10_000))
+	g, err := kernel.MulDiv(stake, retainBps, 10_000)
+	if err != nil {
+		return 0, false
+	}
+	return g, false
 }
 
 // ComputeGamblingCompulsionDelta calculates the monthly behavioral compulsion risk escalation for a session.

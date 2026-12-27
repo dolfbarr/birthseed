@@ -40698,6 +40698,11 @@ attributions:
     license: CC BY 4.0
     url: https://www.geonames.org/
     citation: GeoNames cities15000 geographic gazetteer, coordinates, and timezone offsets.
+  - source_id: ggdc_maddison
+    name: GGDC Maddison Project Database 2023
+    license: CC BY 4.0
+    url: https://www.rug.nl/ggdc/historicaldevelopment/maddison/
+    citation: Bolt & van Zanden (2024), Groningen Growth and Development Centre Maddison Project Database 2023 direct historical GDP series.
   - source_id: ilo_wspr
     name: ILO World Social Protection Report (2024-26)
     license: CC BY 4.0
@@ -40728,11 +40733,6 @@ attributions:
     license: CC BY 4.0
     url: https://www.oecd.org/tax/
     citation: Statutory PIT wedges, capital gains holding exemptions, SOCX, and mandatory pension replacement baselines.
-  - source_id: owid_maddison
-    name: Our World in Data / Maddison Project Database
-    license: CC BY 4.0
-    url: https://ourworldindata.org/
-    citation: Bolt & van Zanden, Maddison Project Database original series via Our World in Data.
   - source_id: ssa_ssptw
     name: U.S. SSA Social Security Programs Throughout the World
     license: Public Domain
@@ -40759,10 +40759,10 @@ attributions:
     url: https://www.cdc.gov/nchs/
     citation: Public-domain chronic morbidity, behavioral risk, and mortality reference curves.
   - source_id: us_fred
-    name: Federal Reserve Economic Data (FRED)
+    name: Federal Reserve Economic Data (U.S. Federal Series Only)
     license: Public Domain
     url: https://fred.stlouisfed.org/
-    citation: Macroeconomic policy rate, inflation, and property price series for baseline calibration.
+    citation: Public-domain U.S. Federal-origin macroeconomic policy rate, inflation, and property price series (copyrighted third-party FRED series excluded).
   - source_id: us_nces
     name: U.S. National Center for Education Statistics (NCES)
     license: Public Domain
@@ -40784,10 +40784,10 @@ attributions:
     url: https://www.worldbank.org/en/publication/globalfindex
     citation: Worldwide Governance Indicators (Rule of Law) and Global Findex financial account ownership.
   - source_id: wid_world
-    name: World Inequality Database (WID.world)
+    name: World Inequality Database (WID.world Raw Open Data CSVs)
     license: CC BY 4.0
-    url: https://wid.world/
-    citation: Top-tail wealth dispersion and Pareto alpha baseline series from WID.world database extracts.
+    url: https://wid.world/data/
+    citation: Top-tail wealth dispersion and Pareto alpha baseline series strictly from open wid.world/data CSV extracts (report PDFs excluded).
   - source_id: worldbank_v2
     name: World Bank Open Data API v2
     license: CC BY 4.0

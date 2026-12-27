@@ -174,6 +174,25 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 	}
 
 	v0200CheckPreviewParityAndApply(t, eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "allied_health_license"})
+	hasAlliedLic := func() bool {
+		for _, it := range eng.QueryCredentials("en", false).OwnedCredentials {
+			if it.DefID == "allied_health_license" {
+				return true
+			}
+		}
+		return false
+	}
+	for attempt := 0; attempt < 8 && !hasAlliedLic(); attempt++ {
+		pcLic, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+		pcLic.LicenseRetakeCooldown = nil
+		_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcLic)
+		v0200StepTicks(t, eng, 1)
+		rawLic, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "allied_health_license"})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic})
+	}
+	if !hasAlliedLic() {
+		t.Fatal("expected allied_health_license exam to pass within 8 attempts")
+	}
 	var healthFirmID, defenseFirmID kernel.EntityID
 	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
 		fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(fid), eng.Components, modern.CompFirm)

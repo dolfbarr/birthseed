@@ -23,10 +23,11 @@ const (
 // preventive screening dampers, therapy, pets, sabbaticals/medical leaves, aging wear,
 // and raw Age 0+ Gompertz-Makeham mortality for both active protagonists and NPCs.
 type System struct {
-	contentFilter string
+	contentFilter       string
+	leaveOutFrightening bool
 }
 
-// SetContentFilter configures non-serialized classroom mode (disables severe MH crisis mortality tail).
+// SetContentFilter configures non-serialized classroom mode (disables severe MH crisis mortality tail and illicit habits).
 func (s *System) SetContentFilter(mode string) {
 	if s != nil {
 		if mode == "classroom" {
@@ -34,6 +35,13 @@ func (s *System) SetContentFilter(mode string) {
 		} else {
 			s.contentFilter = "standard"
 		}
+	}
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of frightening scenes (MH crisis mortality & overdose lethality).
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
 	}
 }
 
@@ -91,7 +99,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if hasGeo && cityPtr != nil {
 		lifeExp = kernel.Clamp(lifeExp+modern.SubnationalStructuralLEDelta(*cityPtr, pc, ccPtr.ISO3), 45.0, 92.0)
 	}
-	prof := modern.HealthProfileForISO(ccPtr.ISO3, ccPtr.Region, ccPtr.GDPPerCapitaUSD, lifeExp)
+	ccEff := *ccPtr
+	ccEff.LifeExpectancy = lifeExp
+	prof := modern.HealthProfileFor(ccEff)
 
 	car, hasCareer, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	var carPtr *modern.CareerComponent
@@ -267,7 +277,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 
 	// 3b. Habits, addictions, withdrawal/H2 relapse UX & youth truancy/bad-company drift.
-	pChgHab, hChgHab, odDied := tickHabitsAndYouth(ctx, ent, &pc, &hc, cityPtr, ccPtr, hasGeo, isActive)
+	pChgHab, hChgHab, odDied := tickHabitsAndYouth(ctx, ent, &pc, &hc, cityPtr, ccPtr, hasGeo, isActive, s.contentFilter == "classroom", s.leaveOutFrightening)
 	if pChgHab {
 		pcChanged = true
 	}

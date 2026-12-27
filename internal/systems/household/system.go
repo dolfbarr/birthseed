@@ -24,10 +24,31 @@ const (
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
 // CPI-scaled lifestyle & item upkeep, playable 3-year bankruptcy, >$2M capital visibility friction, and aging.
 type System struct {
-	careers     []modern.CareerDef
-	faculties   []modern.FacultyDef
-	rituals     []modern.RitualDef
-	ritualsByID map[string]modern.RitualDef
+	careers             []modern.CareerDef
+	faculties           []modern.FacultyDef
+	rituals             []modern.RitualDef
+	ritualsByID         map[string]modern.RitualDef
+	contentFilter       string
+	leaveOutFrightening bool
+}
+
+// SetContentFilter configures non-serialized classroom mode (gates wartime conscription call-ups).
+func (s *System) SetContentFilter(mode string) {
+	if s == nil {
+		return
+	}
+	if mode == "classroom" {
+		s.contentFilter = "classroom"
+	} else {
+		s.contentFilter = "standard"
+	}
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of frightening scenes (gates wartime conscription).
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
+	}
 }
 
 func New() *System { return &System{} }
@@ -392,6 +413,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if hcTmp, hasHCTmp, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHCTmp && hcTmp.YouthConduct.TruancyScore >= 35 {
 				baseEdu *= 0.55
 			}
+			// Tier 1: Clinical school refusal (FutokoActive) sharply drags formal schooling accrual until recovered.
+			if pc.FutokoActive {
+				baseEdu *= 0.25
+			}
 			// v1.4.0 Mid-term school transfer transition drag (-30% for 3m) & bilingual immersion bonus (+0.08/mo).
 			if pc.SchoolTransitionMonths > 0 {
 				baseEdu *= 0.70
@@ -735,7 +760,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// 3. v2.17.0 monthly lifecycle hooks, conscription progression, natural aging, childhood milestones, bucket list, periodic life journal & mortality curve.
 		s.tickV2170Monthly(ctx, ent, &pc, city, country, hasGeo)
-		ProcessConscriptionTick(ctx, ent, &pc, city, country, hasGeo)
+		ProcessConscriptionTickWithSafety(ctx, ent, &pc, city, country, hasGeo, s.contentFilter == "classroom" || s.leaveOutFrightening)
 		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
 		expireTermLifeIfAgedOut(ctx, ent, &pc)
 		if ent.ID == ws.ActiveActorID && ent.Alive {
@@ -1190,10 +1215,14 @@ func (s *System) computeStressContext(
 
 	if pc.AgeYears < 18 {
 		// Reset adult-only pre-accumulators when <18 so BWBreakdown matches `used` 1:1.
+		// QA-29: Separate Age 0-5 infant/toddler baseline (0 BW) from Age 6-17 "Childhood & School Load".
 		bwBrk = BWBreakdown{}
-		youthBase := 10
-		if pc.AgeYears >= 6 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
-			youthBase = 25
+		youthBase := 0
+		if pc.AgeYears >= 6 {
+			youthBase = 10
+			if pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
+				youthBase = 25
+			}
 		}
 		used = youthBase
 		bwBrk.YouthBaseBW = youthBase
@@ -1297,6 +1326,14 @@ func (s *System) computeStressContext(
 		}
 		used += lifeBW
 		bwBrk.LifestyleBW += lifeBW
+		// Tier 1: Sleep & Diet routine bandwidth trade-offs (optimal sleep reserves waking load; strict healthy diet adds meal-prep load).
+		if hcPtr != nil && hcPtr.RoutineHabits != nil {
+			routineBW := modern.SleepRoutineBandwidthTradeoff(hcPtr.RoutineHabits) + modern.DietRoutinePrepBandwidth(hcPtr.RoutineHabits)
+			if routineBW != 0 {
+				used += routineBW
+				bwBrk.LifestyleBW += routineBW
+			}
+		}
 		if pid == ws.ActiveActorID {
 			var focusBW int
 			if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
@@ -1681,6 +1718,11 @@ func (s *System) computeStressContext(
 	healthAmbOffset += ambParts.Rivals
 	ambParts.IdentitySocial = s.v131IdentitySocialStress(ws, ctx, pid, pc, &cc, hasGeo)
 	healthAmbOffset += ambParts.IdentitySocial
+	if hcPtr != nil && hcPtr.RoutineHabits != nil {
+		if rhythmPen := modern.SleepRoutineStrictRhythmStress(hcPtr.RoutineHabits, focus, pc.RoutineAlloc); rhythmPen > 0 {
+			healthAmbOffset += rhythmPen
+		}
+	}
 
 	stressIn = modern.OngoingStressInput{
 		AgeYears:                   pc.AgeYears,
@@ -2123,6 +2165,17 @@ func (s *System) payMonthlyUpkeep(
 		addPct := int64(math.Round((engelMult - 1.0) * 10_000))
 		if add, errAdd := kernel.MulDiv(livingLocal, addPct, 10_000); errAdd == nil && add > 0 {
 			upkeep += add
+		}
+	}
+	// Tier 1: Strict healthy vs fast/basic diet monthly food-basket cost adjustment.
+	if livingLocal > 50 {
+		if hcDiet, okHCDiet, _ := kernel.BorrowComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); okHCDiet && hcDiet.RoutineHabits != nil {
+			if dietDelta := modern.DietRoutineLivingDeltaLocal(livingLocal, hcDiet.RoutineHabits); dietDelta != 0 {
+				upkeep += dietDelta
+				if upkeep < 50 {
+					upkeep = 50
+				}
+			}
 		}
 	}
 	// Daily Commute Mode cost & stress adjustment for employed, non-retired adults only (UP-17).
@@ -3244,7 +3297,7 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 	if age > prevAge && ent.Alive {
 		updateEarnedTraits(ctx, ent, pc)
 		if ent.ID == ws.ActiveActorID {
-			ProcessConscriptionBirthday(ctx, ent, pc, city, cc, hasGeo)
+			ProcessConscriptionBirthdayWithSafety(ctx, ent, pc, city, cc, hasGeo, s.contentFilter == "classroom" || s.leaveOutFrightening)
 			if pc.LegalStatus != modern.LegalStatusIncarcerated {
 				if mAge, okM := modern.NextCrossedBirthdayMilestone(prevAge, age, pc.LastBirthdayMilestoneAge); okM {
 					pc.LastBirthdayMilestoneAge = mAge

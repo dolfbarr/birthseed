@@ -174,30 +174,63 @@ func IsBlockedByUpperWealthGuard(offenseID string, netWorthUSD kernel.Amount) bo
 	}
 }
 
-// WrongfulConvictionMonthlyHazard returns low-probability false-arrest/wrongful-conviction hazard
-// scaled by weak RuleOfLaw and elevated corruption.
-func WrongfulConvictionMonthlyHazard(ruleOfLaw float64, hasPriorRecord, lowIncome bool) float64 {
-	if ruleOfLaw >= 85 {
-		return 0.00015
+// WrongfulConvictionConditionalProb returns the empirical conditional probability P(Wrongful | Arrested/Indicted)
+// calibrated via pure log-odds (~2-4% in high-RoL jurisdictions up to ~12-15% in weak-RoL jurisdictions; Gross et al. PNAS 2014).
+func WrongfulConvictionConditionalProb(ruleOfLaw float64, hasPriorRecord, lowIncome bool) float64 {
+	var factors []LogOddsFactor
+	rolDelta := clampApt((70.0-ruleOfLaw)*0.028, -0.75, 1.35)
+	if rolDelta != 0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.rule_of_law", LogOddsDelta: rolDelta})
 	}
-	base := 0.00025 + 0.000045*clampApt(80.0-ruleOfLaw, 0, 75)
 	if hasPriorRecord {
-		base *= 1.65
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.prior_convictions", LogOddsDelta: 0.45})
 	}
 	if lowIncome {
-		base *= 1.40
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.indigent_defense", LogOddsDelta: 0.35})
 	}
-	return clampApt(base, 0.0001, 0.008)
+	return ComputeLogOddsProb(0.04, factors, 0.015, 0.18)
 }
 
-// ExonerationAppealOdds computes innocence-project appeal success odds.
-func ExonerationAppealOdds(ruleOfLaw float64, hasRetainer bool, monthsServed int) float64 {
-	base := 0.28 + 0.0045*clampApt(ruleOfLaw, 10, 95)
-	if hasRetainer {
-		base += 0.16
+// WrongfulConvictionMonthlyHazard returns the low monthly conditional hazard (strictly gated on active arrest/indictment)
+// scaled by RuleOfLaw, prior record, and indigent defense status.
+func WrongfulConvictionMonthlyHazard(ruleOfLaw float64, hasPriorRecord, lowIncome bool) float64 {
+	cond := WrongfulConvictionConditionalProb(ruleOfLaw, hasPriorRecord, lowIncome)
+	return AnnualToTickHazard(cond, 12)
+}
+
+// OverstayDeportationMonthlyHazard computes empirical destination-stratified overstay removal hazard
+// converted via AnnualToTickHazard (~2.5%/yr settled OECD/US baseline vs ~22%/yr strict GCC/SGP/JPN enforcement; DHS/Eurostat).
+func OverstayDeportationMonthlyHazard(destISO3 string, complianceRisk float64, hasCriminalRecord bool) float64 {
+	iso := strings.ToUpper(strings.TrimSpace(destISO3))
+	baseAnn := 0.025 // US DHS / settled OECD non-criminal annual removal baseline (~1.5%-3.5%/yr)
+	switch iso {
+	case "ARE", "SAU", "QAT", "KWT", "OMN", "BHR", "SGP", "JPN", "KOR", "CHN":
+		baseAnn = 0.22 // strict biometric/exit-control enforcement regimes
+	case "DEU", "FRA", "NLD", "SWE", "GBR", "AUT", "CHE", "AUS", "NZL", "CAN":
+		baseAnn = 0.035
 	}
-	base += 0.003 * float64(min(monthsServed, 48))
-	return clampApt(base, 0.18, 0.88)
+	var factors []LogOddsFactor
+	if complianceRisk > 25 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.compliance_risk", LogOddsDelta: clampApt((complianceRisk-25.0)*0.068, 0, 5.10)})
+	}
+	if hasCriminalRecord {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_record", LogOddsDelta: 1.55})
+	}
+	pAnn := ComputeLogOddsProb(baseAnn, factors, 0.01, 0.85)
+	return AnnualToTickHazard(pAnn, 12)
+}
+
+// ExonerationAppealOdds computes innocence-project appeal success odds in pure log-odds space.
+func ExonerationAppealOdds(ruleOfLaw float64, hasRetainer bool, monthsServed int) float64 {
+	var factors []LogOddsFactor
+	factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.rule_of_law", LogOddsDelta: clampApt((ruleOfLaw-50.0)*0.022, -0.90, 1.00)})
+	if hasRetainer {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.retainer", LogOddsDelta: 0.72})
+	}
+	if monthsServed > 0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.tenure", LogOddsDelta: clampApt(float64(min(monthsServed, 48))*0.014, 0, 0.68)})
+	}
+	return ComputeLogOddsProb(0.45, factors, 0.15, 0.88)
 }
 
 // StatutoryExonerationCompUSD computes statutory wrongful-imprisonment compensation in USD minor units.
@@ -236,13 +269,17 @@ func ShouldTriggerCriminalDeportation(pc PersonComponent, primaryCitISO3, resISO
 	}
 }
 
-// DeportationHardshipAppealOdds returns immigration hardship relief odds against removal.
+// DeportationHardshipAppealOdds returns immigration hardship relief odds against removal in pure log-odds space.
 func DeportationHardshipAppealOdds(stayMonths int, hasCitizenFamily bool, ruleOfLaw float64) float64 {
-	base := 0.12 + 0.002*float64(min(stayMonths, 120)) + 0.0025*clampApt(ruleOfLaw, 10, 95)
-	if hasCitizenFamily {
-		base += 0.22
+	var factors []LogOddsFactor
+	if stayMonths > 0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.residency_tenure", LogOddsDelta: clampApt(float64(min(stayMonths, 120))*0.010, 0, 1.20)})
 	}
-	return clampApt(base, 0.08, 0.72)
+	factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.rule_of_law", LogOddsDelta: clampApt((ruleOfLaw-50.0)*0.015, -0.65, 0.70)})
+	if hasCitizenFamily {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.family_ties", LogOddsDelta: 0.95})
+	}
+	return ComputeLogOddsProb(0.22, factors, 0.06, 0.75)
 }
 
 // WorkplaceHarassmentVariantForSector maps active sector/track to a role-tailored harassment variant key.
@@ -361,7 +398,7 @@ func RegularizationEligibility(stayMonths int, hasCitizenFamily, hasCleanRecord 
 	return false, "insufficient_stay", 0
 }
 
-// PRKDefectionSuccessOdds computes stage-by-stage North Korea (PRK) defection crossing odds.
+// PRKDefectionSuccessOdds computes stage-by-stage North Korea (PRK) defection crossing odds in pure log-odds space.
 func PRKDefectionSuccessOdds(stage int, willpower, physique, luck float64, hasBrokerFunds bool) float64 {
 	var base float64
 	switch stage {
@@ -372,9 +409,13 @@ func PRKDefectionSuccessOdds(stage int, willpower, physique, luck float64, hasBr
 	default: // Consulate / arrival in KOR
 		base = 0.84
 	}
+	var factors []LogOddsFactor
 	if hasBrokerFunds {
-		base += 0.12
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.broker", LogOddsDelta: 0.55})
 	}
-	base += 0.012*(willpower-10) + 0.010*(physique-10) + 0.008*(luck-10)
-	return clampApt(base, 0.20, 0.94)
+	attrDelta := 0.05*(willpower-10) + 0.042*(physique-10) + 0.035*(luck-10)
+	if attrDelta != 0 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.aptitude", LogOddsDelta: attrDelta})
+	}
+	return ComputeLogOddsProb(base, factors, 0.18, 0.94)
 }

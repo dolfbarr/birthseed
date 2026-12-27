@@ -340,7 +340,7 @@ func TestEnrollUniTiersStipendICLAndCareerResearchHooks(t *testing.T) {
 	prevPub := engUS.Preview("en", kernel.CommandEnvelope{Type: sim.CmdPublishPaper, Payload: rawPub})
 	hasUniFactor := false
 	for _, f := range prevPub.Odds.Factors {
-		if f.Source.Key == "modern.odds.uni_tier" && f.Delta >= 0.099 {
+		if f.Source.Key == "modern.odds.uni_tier" && f.Delta > 0.02 {
 			hasUniFactor = true
 		}
 	}

@@ -814,10 +814,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		// 5. External Multifamily Partial-Occupancy vs Residential / Commercial / Agri Leasing Loop.
 		unemp := countryEnt.BaseStats[statUnemployment]
 		rng := kernel.SplitRNG(ws.Seed, "prop_rent", propID, ws.Clock.Tick)
-		var hasBust, hasTW bool
+		var hasBust, hasTW, hasCredit bool
 		if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
 			_, hasBust = modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
 			_, hasTW = modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
+			_, hasCredit = modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
 		}
 
 		// v2.18.0 V2230 §2.6: Couple landlord fill rates & multifamily occupancy to endogenous city.HousingVacancyRate.
@@ -889,9 +890,20 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				}
 			}
 
-			// Non-paying tenant eviction risk on active residential/CRE leases.
+			// Non-paying tenant eviction risk on active residential/CRE leases (coupled to unemployment & macro shocks via log-odds).
 			if !modern.IsLandAgriPropertyClass(prop.PropertyClass) && ownerID == ws.ActiveActorID && ws.Clock.Tick >= prop.EventCooldownUntil && len(ws.PendingInterrupts) == 0 {
-				evictProb := modern.AnnualToTickHazard(0.015, 12)
+				var evFactors []modern.LogOddsFactor
+				if unemp > 0.05 {
+					evFactors = append(evFactors, modern.LogOddsFactor{LabelKey: "modern.odds.macro_unemp", LogOddsDelta: kernel.Clamp((unemp-0.05)*8.0, 0, 1.20)})
+				}
+				if hasCredit {
+					evFactors = append(evFactors, modern.LogOddsFactor{LabelKey: "modern.odds.credit_shock", LogOddsDelta: 0.75})
+				}
+				if hasBust {
+					evFactors = append(evFactors, modern.LogOddsFactor{LabelKey: "modern.odds.housing_bust", LogOddsDelta: 0.55})
+				}
+				evAnn := modern.ComputeLogOddsProb(0.015, evFactors, 0.006, 0.12)
+				evictProb := modern.AnnualToTickHazard(evAnn, 12)
 				if kernel.SplitRNG(ws.Seed, "prop_evict", propID, ws.Clock.Tick).Float64() < evictProb {
 					prop.TenantEvictionActive = true
 					prop.TenantArrearsMonths = 1

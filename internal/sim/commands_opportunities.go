@@ -116,7 +116,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		if lb := modern.LuckOddsBias(pcActor.Innate, pcActor.CongenitalTraits); lb != 0 {
 			facs = append(facs, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
 		}
-		res := statsdb.ComputeOdds(baseRate, facs)
+		res := computeLogOddsAdapter(baseRate, facs, 0.05, 0.95)
 		finalOdds = res.FinalOdds
 		dtoFacs := make([]wire.OddsFactorDTO, 0, len(res.Factors))
 		for _, f := range res.Factors {

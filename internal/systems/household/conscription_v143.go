@@ -21,6 +21,20 @@ func ProcessConscriptionTick(
 	country modern.CountryComponent,
 	hasGeo bool,
 ) {
+	ProcessConscriptionTickWithSafety(ctx, ent, pc, city, country, hasGeo, false)
+}
+
+// ProcessConscriptionTickWithSafety advances conscription state while gating wartime/coercive call-ups
+// and evasion arrests when suppressWartime (classroom or leaveOutFrightening) is active.
+func ProcessConscriptionTickWithSafety(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	country modern.CountryComponent,
+	hasGeo bool,
+	suppressWartime bool,
+) {
 	if ctx == nil || ctx.State == nil || ent == nil || !ent.Alive || pc == nil || ent.ID != ctx.State.ActiveActorID {
 		return
 	}
@@ -125,7 +139,7 @@ func ProcessConscriptionTick(
 			pc.Conscription.DeferredUntilTick = 0
 			return
 		}
-		if pc.LegalStatus != modern.LegalStatusIncarcerated && !hasPendingConscriptionInterrupt(ws) {
+		if !suppressWartime && pc.LegalStatus != modern.LegalStatusIncarcerated && !hasPendingConscriptionInterrupt(ws) {
 			timedOut := pc.Conscription.DeferredUntilTick > 0 && ws.Clock.Tick >= pc.Conscription.DeferredUntilTick
 			studyEnded := pc.Conscription.BuyoutDeferCount == 0 && (pc.EnrolledDegree == "" || pc.DegreeMonthsLeft <= 0)
 			if timedOut || studyEnded {
@@ -137,7 +151,7 @@ func ProcessConscriptionTick(
 	}
 
 	// Domestic draft-evasion apprehension hazard while remaining inside warrant country.
-	if hasGeo && country.ISO3 != "" && pc.LegalStatus != modern.LegalStatusIncarcerated &&
+	if !suppressWartime && hasGeo && country.ISO3 != "" && pc.LegalStatus != modern.LegalStatusIncarcerated &&
 		modern.HasDraftEvasionWarrant(pc.Conscription, country.ISO3, pc.AgeYears) &&
 		!hasPendingConscriptionArrestInterrupt(ws) {
 		rng := kernel.SplitRNG(ws.Seed, "conscription_evade_catch", ent.ID, ws.Clock.Tick)
@@ -160,6 +174,20 @@ func ProcessConscriptionBirthday(
 	city modern.CityComponent,
 	country modern.CountryComponent,
 	hasGeo bool,
+) {
+	ProcessConscriptionBirthdayWithSafety(ctx, ent, pc, city, country, hasGeo, false)
+}
+
+// ProcessConscriptionBirthdayWithSafety runs annual birthday conscription screening while suppressing
+// wartime/active draft call-ups under classroom or leaveOutFrightening safety filters.
+func ProcessConscriptionBirthdayWithSafety(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	country modern.CountryComponent,
+	hasGeo bool,
+	suppressWartime bool,
 ) {
 	if ctx == nil || ctx.State == nil || ent == nil || !ent.Alive || pc == nil || ent.ID != ctx.State.ActiveActorID {
 		return
@@ -221,6 +249,9 @@ func ProcessConscriptionBirthday(
 		return
 	}
 
+	if suppressWartime {
+		return
+	}
 	rng := kernel.SplitRNG(ws.Seed, "conscription_callup", ent.ID, ws.Clock.Tick)
 	if rng.Float64() < policy.CallUpRate {
 		enqueueConscriptionCallupInterrupt(ws, pc, policy, citID, citISO)

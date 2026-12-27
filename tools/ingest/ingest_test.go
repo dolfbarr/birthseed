@@ -57,18 +57,16 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	// Legacy non-commercial override flags require explicit opt-in.
+	// Retired legacy non-commercial flags must be rejected by the CLI flag parser.
 	if blockedCode := run([]string{"--out", dbPath, "--bis-rates", bisCSV}, &buf); blockedCode != 2 {
-		t.Fatalf("expected exit 2 when passing --bis-rates without --non-commercial-research, got %d", blockedCode)
+		t.Fatalf("expected exit 2 for retired --bis-rates flag, got %d", blockedCode)
 	}
 	buf.Reset()
 	code := run([]string{
 		"--out", dbPath,
-		"--non-commercial-research",
 		"--wb-gdp", wbGDP,
 		"--wb-cpi", wbCPI,
 		"--wb-unemp", wbUnemp,
-		"--bis-rates", bisCSV,
 		"--owid-csv", owidCSV,
 		"--geonames-tsv", geoTSV,
 	}, &buf)
@@ -93,12 +91,12 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 	}
 
 	deu, err := store.CountryByISO3(ctx, "DEU")
-	if err != nil || deu.GDPPerCapitaUSD != 56200 || deu.InitPolicyRate < 0.028 || deu.InitPolicyRate > 0.029 {
-		t.Fatalf("expected DEU WB+BIS overrides applied, got %+v err=%v", deu, err)
+	if err != nil || deu.GDPPerCapitaUSD != 56200 {
+		t.Fatalf("expected DEU WB override applied, got %+v err=%v", deu, err)
 	}
 	usa, err := store.CountryByISO3(ctx, "USA")
-	if err != nil || usa.GDPPerCapitaUSD != 85400 || usa.InitPolicyRate != 0.04 {
-		t.Fatalf("expected USA WB+BIS overrides applied, got %+v err=%v", usa, err)
+	if err != nil || usa.GDPPerCapitaUSD != 85400 {
+		t.Fatalf("expected USA WB override applied, got %+v err=%v", usa, err)
 	}
 
 	// Verify all 180 countries satisfy strict statistical bounds.
@@ -173,29 +171,22 @@ func TestV04OpenDataParsersAndCalibrationOverrides(t *testing.T) {
 	tmp := t.TempDir()
 	dbPath := filepath.Join(tmp, "worlddata_v04.sqlite")
 
-	unescoPri := filepath.Join(tmp, "unesco_pri.json")
-	_ = os.WriteFile(unescoPri, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":69.5},{"geoUnit":"DEU","year":2024,"value":99.3}]}`), 0o600)
-	unescoSec := filepath.Join(tmp, "unesco_sec.json")
-	_ = os.WriteFile(unescoSec, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":47.2}]}`), 0o600)
-	unescoTer := filepath.Join(tmp, "unesco_ter.json")
-	_ = os.WriteFile(unescoTer, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":13.0}]}`), 0o600)
-	whoLE := filepath.Join(tmp, "who_le.json")
-	_ = os.WriteFile(whoLE, []byte(`{"value":[{"SpatialDim":"JPN","TimeDim":2023,"NumericValue":84.8}]}`), 0o600)
 	iloChild := filepath.Join(tmp, "ilo_child.csv")
 	_ = os.WriteFile(iloChild, []byte("ref_area,time,obs_value\nNGA,2023,29.5\nTUR,2023,4.2\n"), 0o600)
-	usgsCSV := filepath.Join(tmp, "usgs.csv")
-	_ = os.WriteFile(usgsCSV, []byte("iso3,mag\nJPN,7.2\nJPN,6.8\nJPN,6.5\nTUR,7.0\n"), 0o600)
+	blsFile := filepath.Join(tmp, "bls_oews.csv")
+	blsCSV := "OCC_CODE,OCC_TITLE,A_PCT10,A_MEDIAN,A_PCT90\n15-1252,Software Developers,$79850,$132270,$208620\n41-2031,Retail Salespersons,$25400,$33860,$50120\n"
+	_ = os.WriteFile(blsFile, []byte(blsCSV), 0o600)
 
 	var buf bytes.Buffer
+	// Retired legacy flags (--usgs-quakes, --who-le, --unesco-*) must be rejected.
+	if code := run([]string{"--out", dbPath, "--usgs-quakes", iloChild}, &buf); code != 2 {
+		t.Fatalf("expected exit 2 for retired --usgs-quakes flag, got %d", code)
+	}
+	buf.Reset()
 	code := run([]string{
 		"--out", dbPath,
-		"--non-commercial-research",
-		"--unesco-primary", unescoPri,
-		"--unesco-secondary", unescoSec,
-		"--unesco-tertiary", unescoTer,
-		"--who-le", whoLE,
 		"--ilostat-child-labour", iloChild,
-		"--usgs-quakes", usgsCSV,
+		"--bls-oews", blsFile,
 	}, &buf)
 	if code != 0 {
 		t.Fatalf("v0.4 ingest exited %d:\n%s", code, buf.String())
@@ -209,21 +200,65 @@ func TestV04OpenDataParsersAndCalibrationOverrides(t *testing.T) {
 	defer func() { _ = store.Close() }()
 
 	nga, err := store.CountryByISO3(ctx, "NGA")
-	if err != nil || nga.PrimaryEnrollRate < 0.69 || nga.SecondaryEnrollRate < 0.47 || nga.ChildLabourRate < 0.29 || nga.ChildLabourRate > 0.30 {
+	if err != nil || nga.ChildLabourRate < 0.29 || nga.ChildLabourRate > 0.30 {
 		t.Fatalf("unexpected NGA v0.4 overrides: %+v err=%v", nga, err)
 	}
-	jpn, err := store.CountryByISO3(ctx, "JPN")
-	tur, errTur := store.CountryByISO3(ctx, "TUR")
-	if err != nil || errTur != nil || jpn.LifeExpectancy != 84.8 || jpn.SeismicHazard <= tur.SeismicHazard || jpn.SeismicHazard < 0.40 {
-		t.Fatalf("unexpected JPN/TUR v0.4 overrides: jpn=%+v tur=%+v err=%v/%v", jpn, tur, err, errTur)
-	}
 
-	blsCSV := "OCC_CODE,OCC_TITLE,A_PCT10,A_MEDIAN,A_PCT90\n15-1252,Software Developers,$79850,$132270,$208620\n41-2031,Retail Salespersons,$25400,$33860,$50120\n"
 	bands, err := ParseBLSOEWSCsv(strings.NewReader(blsCSV))
 	if err != nil || len(bands) != 2 {
 		t.Fatalf("ParseBLSOEWSCsv: %+v err=%v", bands, err)
 	}
 	if swe := bands["15-1252"]; swe.P90ToMedian < 1.50 || swe.P90ToMedian > 1.65 {
 		t.Fatalf("unexpected SWE BLS P90/Median ratio: %+v", swe)
+	}
+
+	// Verify all 7 automated commercial open-data filters (v4.0.0 Tier 0.3).
+	if err := FilterWorldBankIndicator("VC.IHR.PSRC.P5", "UNODC"); err == nil {
+		t.Fatal("expected UNODC WB indicator rejected")
+	}
+	if err := FilterWorldBankIndicator("FP.CPI.TOTL", "IMF IFS"); err == nil {
+		t.Fatal("expected IMF WB indicator rejected")
+	}
+	if err := FilterWorldBankIndicator("NY.GDP.PCAP.CD", "World Bank"); err != nil {
+		t.Fatalf("expected clean WB indicator accepted: %v", err)
+	}
+	if err := FilterUNHCRRow("IDMC internally displaced"); err == nil {
+		t.Fatal("expected UNHCR IDMC rejected")
+	}
+	if err := FilterUNHCRRow("UNRWA mandate"); err == nil {
+		t.Fatal("expected UNHCR UNRWA rejected")
+	}
+	if err := FilterUNHCRRow("UNHCR refugees"); err != nil {
+		t.Fatalf("expected clean UNHCR row accepted: %v", err)
+	}
+	if err := FilterFREDSeriesMetadata("CSUSHPINSA", "Copyright, S&P Dow Jones Indices LLC"); err == nil {
+		t.Fatal("expected copyrighted FRED series rejected")
+	}
+	if err := FilterFREDSeriesMetadata("FEDFUNDS", "Board of Governors of the Federal Reserve System (US)"); err != nil {
+		t.Fatalf("expected federal FRED series accepted: %v", err)
+	}
+	if err := FilterHMDHFDPath("/tmp/HMD/InputDB/USA.txt"); err == nil {
+		t.Fatal("expected HMD InputDB rejected")
+	}
+	if err := FilterHMDHFDPath("/tmp/HMD/mltper_1x1.txt"); err != nil {
+		t.Fatalf("expected HMD output table accepted: %v", err)
+	}
+	if err := FilterIPCCClimateAsset("ipcc_ar6_fig3.pdf"); err == nil {
+		t.Fatal("expected IPCC PDF figure rejected")
+	}
+	if err := FilterIPCCClimateAsset("ipcc_ar6_atlas.nc"); err != nil {
+		t.Fatalf("expected IPCC NetCDF dataset accepted: %v", err)
+	}
+	if err := FilterWHOEndpoint("https://www.who.int/publications/i/item/123", "CC BY-NC-SA 3.0 IGO"); err == nil {
+		t.Fatal("expected legacy WHO publication rejected")
+	}
+	if err := FilterWHOEndpoint("https://data.who.int/api/indicators/life_exp", "WHO CC BY 4.0"); err != nil {
+		t.Fatalf("expected data.who.int CC BY 4.0 accepted: %v", err)
+	}
+	if err := FilterTICPIAsset("cpi_2024_report.pdf"); err == nil {
+		t.Fatal("expected TI CPI PDF report rejected")
+	}
+	if err := FilterTICPIAsset("cpi_2024_scores.csv"); err != nil {
+		t.Fatalf("expected TI CPI CSV accepted: %v", err)
 	}
 }

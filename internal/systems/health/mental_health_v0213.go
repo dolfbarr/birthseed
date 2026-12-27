@@ -182,12 +182,43 @@ func (s *System) tickGranularMentalHealthRemissionAndOnset(
 		}
 	}
 
-	// 2. Quarterly onset for chronic_burnout & social-isolation depression on the active adult protagonist.
-	if isActive && pc.AgeYears >= 18 && ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
-		if hc.SocialIsolationMonths >= 6 {
+	// 2. Quarterly onset for youth/adult anxiety, social-isolation depression & chronic_burnout (WHO WMH: 50% onset by age 14, 75% by 24).
+	if isActive && pc.AgeYears >= 10 && ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
+		// Adolescent & young-adult anxiety onset peak (ages 10-24) under sustained high stress.
+		if pc.AgeYears <= 24 && stress >= 68 {
+			if _, exists := modern.HasChronic(hc, modern.MHKindAnxiety); !exists {
+				rngAnx := kernel.SplitRNG(ws.Seed, "mh_youth_anx", pid, ws.Clock.Tick)
+				anxAnn := 0.045
+				if pc.AgeYears >= 12 && pc.AgeYears <= 18 {
+					anxAnn = 0.075
+				}
+				if stress >= 80 {
+					anxAnn *= 1.45
+				}
+				if rngAnx.Float64() < modern.AnnualToTickHazard(anxAnn, 4) {
+					hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
+						Kind:      modern.MHKindAnxiety,
+						Stage:     "undiagnosed",
+						Severity:  0.40,
+						OnsetTick: ws.Clock.Tick,
+					})
+					changed = true
+					ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.mh_condition_onset", map[string]kernel.ParamValue{
+						"Kind": kernel.RefParam(kernel.NewTextRef("modern.health.chronic."+modern.MHKindAnxiety, nil)),
+					}), nil)
+				}
+			}
+		}
+		if pc.AgeYears >= 12 && hc.SocialIsolationMonths >= 6 {
 			if _, exists := modern.HasChronic(hc, modern.MHKindDepression); !exists {
 				rng := kernel.SplitRNG(ws.Seed, "mh_iso_dep", pid, ws.Clock.Tick)
-				if rng.Float64() < 0.08 {
+				depAnn := 0.24
+				if pc.AgeYears < 18 {
+					depAnn = 0.14
+				} else if pc.AgeYears <= 28 {
+					depAnn = 0.28 // WHO WMH bimodal youth/young-adult peak
+				}
+				if rng.Float64() < modern.AnnualToTickHazard(depAnn, 4) {
 					hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
 						Kind:      modern.MHKindDepression,
 						Stage:     "undiagnosed",
@@ -204,7 +235,7 @@ func (s *System) tickGranularMentalHealthRemissionAndOnset(
 		if pc.ChronicBurnout && pc.AgeYears >= 21 && stress >= 60 {
 			if _, exists := modern.HasChronic(hc, modern.MHKindChronicBurnout); !exists {
 				rng := kernel.SplitRNG(ws.Seed, "mh_burnout_chr", pid, ws.Clock.Tick)
-				if rng.Float64() < 0.12 {
+				if rng.Float64() < modern.AnnualToTickHazard(0.36, 4) {
 					hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
 						Kind:      modern.MHKindChronicBurnout,
 						Stage:     "undiagnosed",
@@ -274,10 +305,10 @@ func (s *System) tickSafeMHCrisisGuardrail(
 	}
 
 	// After >= 2 warnings and >= 6 months severe untreated crisis:
-	// - Classroom mode: 100% disabled for mortality -> protective medical-leave hospitalization.
-	// - Standard mode: low involuntary statistical mortality tail phrased neutrally.
+	// - Classroom mode OR LeaveOutFrightening: 100% disabled for mortality -> protective medical-leave hospitalization.
+	// - Standard mode: low involuntary statistical mortality tail phrased neutrally (converted via AnnualToTickHazard).
 	if pc.MHCrisisWarnings >= 2 && pc.UntreatedSevereMHMonths >= 6 {
-		if s.contentFilter == "classroom" {
+		if s.contentFilter == "classroom" || s.leaveOutFrightening {
 			hc.MedicalLeaveUntilTick = ws.Clock.Tick + 3
 			ent.BaseStats[statStress] = kernel.Clamp(stress-30.0, 0, 100)
 			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+10.0, 0, 100)
@@ -288,7 +319,7 @@ func (s *System) tickSafeMHCrisisGuardrail(
 		}
 		if modern.SafeMHCrisisMortalityEligible(s.contentFilter, pc.AgeYears, stress, *hc, *pc) {
 			rng := kernel.SplitRNG(ws.Seed, "mh_crisis_tail", ent.ID, ws.Clock.Tick)
-			if rng.Float64() < 0.03 {
+			if rng.Float64() < modern.AnnualToTickHazard(0.18, 12) {
 				pc.DeathCauseKey = modern.DeathCauseSeverePersonalCrisis
 				return true, hcChanged, true
 			}
