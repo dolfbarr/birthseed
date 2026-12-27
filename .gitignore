@@ -30,8 +30,9 @@ coverage.html
 /tmp/
 *.tmp
 
-# Design pipeline dependencies
+# Design & WebUI pipeline dependencies
 design/node_modules/
+internal/webui/node_modules/
 
 # Local AI / graph tooling caches & generated visual captures
 /graphify-out/

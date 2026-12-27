@@ -38,8 +38,8 @@ func run(args []string, out io.Writer) int {
 	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
-	worldMapGeoJSON := fs.String("world-map-geojson", "", "optional Natural Earth 110m Admin-0 GeoJSON path to regenerate offline WebUI world_geo_data.js")
-	worldMapOut := fs.String("world-map-out", "internal/webui/assets/js/world_geo_data.js", "output JS path for -world-map-geojson")
+	worldMapGeoJSON := fs.String("world-map-geojson", "", "optional Natural Earth 110m Admin-0 GeoJSON path to regenerate offline WebUI world_geo_data.ts")
+	worldMapOut := fs.String("world-map-out", "internal/webui/src/world_geo_data.ts", "output TS path for -world-map-geojson")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
