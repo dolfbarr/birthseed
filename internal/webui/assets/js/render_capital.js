@@ -4,7 +4,7 @@ import { $, state } from './state.js';
 import { esc, formatMoney, renderSkeleton } from './format.js';
 import { icon, humanizeEnum, infoTip, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import { emptyState, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
+import { confirmDialog, emptyState, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
 
 export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApply) {
   let wrap = null;
@@ -159,7 +159,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
       </tr>`).join('');
     wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="kpi-val-text ${conserved ? 'pos' : 'neg'}">${esc(conserved ? (ru ? 'Сбалансировано' : 'Balanced · $0.00') : (ru ? 'Расхождение' : 'Drift Alert'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="kpi-val-text ${conserved ? 'pos' : 'neg'}">${esc(conserved ? (ru ? 'Сбалансировано · 0.00' : 'Balanced · 0.00') : (ru ? 'Расхождение' : 'Drift Alert'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Чистый капитал' : 'Net Worth')}</div><div class="kpi-val pos">${esc(formatMoney(m.net_worth_reserve))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Портфель акций' : 'Equity Portfolio')}</div><div class="kpi-val accent">${esc(formatMoney(m.equity_reserve))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Общий долг' : 'Total Debt')}</div><div class="kpi-val warn">${esc(formatMoney(m.total_debt_reserve))}</div></div>
@@ -237,13 +237,29 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
     });
   });
   wrap.querySelectorAll('[data-remit-cancel]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (onApply) onApply('modern:cmd:set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
+    btn.addEventListener('click', async () => {
+      if (!onApply) return;
+      const ok = await confirmDialog({
+        title: ru ? 'Отменить регулярный перевод?' : 'Cancel Monthly Remittance?',
+        message: ru ? 'Ежемесячные переводы этому получателю будут прекращены, что может ослабить семейную связь.' : 'Monthly transfers to this relative will stop, which may strain family ties.',
+        confirmLabel: ru ? 'Остановить перевод' : 'Cancel Monthly Wire',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: true,
+      });
+      if (ok) onApply('modern:cmd:set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
     });
   });
   wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (onApply) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
+    btn.addEventListener('click', async () => {
+      if (!onApply) return;
+      const ok = await confirmDialog({
+        title: ru ? 'Спонсировать семейную визу?' : 'Sponsor Relative Visa?',
+        message: ru ? 'Вы примете финансовые обязательства по оформлению визы и переезду родственника.' : 'You will commit upfront legal fees and financial sponsorship obligations for this relative.',
+        confirmLabel: ru ? 'Спонсировать визу' : 'Sponsor Visa',
+        cancelLabel: ru ? 'Отмена' : 'Cancel',
+        danger: false,
+      });
+      if (ok) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
     });
   });
   wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {

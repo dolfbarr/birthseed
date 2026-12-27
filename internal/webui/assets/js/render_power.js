@@ -5,6 +5,7 @@ import { esc, formatMoney, formatMonths, renderSkeleton, stripTUIBrackets } from
 import { icon, humanizeEnum, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import {
+  confirmDialog,
   emptyState,
   segmentedControl,
   lockedAction,
@@ -335,7 +336,7 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
             </div>`).join('')}
         </div>` : ''}
         <div class="action-row divider-top">
-          ${gatedActionButton({ cmd: 'legal_defense', label: ru ? 'Нанять адвоката защиты' : 'Retain Defense Counsel', primary: true, availabilityMap: availMap, attrs: 'data-pow-cmd="legal_defense" data-pow-tier="private_counsel"' })}
+          ${gatedActionButton({ cmd: 'legal_defense', label: ru ? 'Нанять элитного адвоката' : 'Retain Elite Defense Counsel', primary: true, availabilityMap: availMap, attrs: 'data-pow-cmd="legal_defense" data-pow-tier="2"' })}
           ${gatedActionButton({ cmd: 'appeal_wrongful_conviction', label: ru ? 'Подать апелляцию' : 'File Appeal', availabilityMap: availMap, attrs: `data-pow-cmd="appeal_wrongful_conviction" data-pow-id="${esc(wrongfulConvId)}"` })}
         </div>
       </div>` : '';
@@ -408,7 +409,27 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
     const canVoteNow = Boolean(m.can_vote && inElectionWindow && parties.filter((p) => p && !p.banned).length > 0);
     const nextElectionText = m.next_election_text
       || (Number(m.next_election_months || 0) > 0 ? formatMonths(m.next_election_months, state.lang) : (ru ? 'По расписанию' : 'Scheduled'));
-    const careerOpen = Boolean(state.politicsCareerOpen || inOffice);
+    const ovCivic = (state.bundle && state.bundle.overview) || {};
+    const crimeMeta = (state.domainViews && state.domainViews.crime && state.domainViews.crime.meta)
+      || (extra.crime && extra.crime.meta)
+      || {};
+    const legalStatusRaw = String(
+      m.legal_status_id
+      || m.legal_status
+      || crimeMeta.legal_status_id
+      || crimeMeta.legal_status
+      || ovCivic.legal_status
+      || '',
+    ).toLowerCase();
+    const isDetainedOrIncarcerated = Boolean(
+      ovCivic.in_prison
+      || m.incarcerated
+      || m.detained
+      || m.pretrial
+      || crimeMeta.incarcerated
+      || /detain|pretrial|pre_trial|incarcerat|prison|custody|арест|сизо|заключ/.test(legalStatusRaw),
+    );
+    const careerOpen = Boolean((state.politicsCareerOpen && !isDetainedOrIncarcerated) || inOffice);
 
     const totalSeats = parties.reduce((acc, p) => acc + Math.max(0, Number(p.seat_share_pct || 0)), 0) || 100;
     const seatColors = ['seg-chart-1', 'seg-chart-2', 'seg-chart-3', 'seg-chart-4', 'seg-chart-5', 'seg-chart-6'];
@@ -439,9 +460,12 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
             <button class="cmd-btn" data-pow-cmd="settle_civil_lawsuit" data-pow-id="${esc(cs.id || cs.case_id)}" type="button">${esc(ru ? 'Урегулировать иск' : 'Settle Lawsuit')}</button>
           </div>`).join('')}</div>` : ''}
         <div class="action-row divider-top">
-          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="contract_dispute" type="button">${esc(ru ? 'Иск по контракту' : 'File Contract Lawsuit')}</button>
-          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="defamation" type="button">${esc(ru ? 'Иск о клевете' : 'File Defamation Suit')}</button>
-          <button class="cmd-btn" data-pow-cmd="legal_defense" data-pow-tier="public_defender" type="button">${esc(ru ? 'Юридическая защита' : 'Legal Defense')}</button>
+          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="wrongful_termination" type="button">${esc(ru ? 'Незаконное увольнение' : 'Wrongful Termination Suit')}</button>
+          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="landlord_tenant_breach" type="button">${esc(ru ? 'Нарушение аренды' : 'Landlord / Tenant Breach')}</button>
+          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="defamation_nda" type="button">${esc(ru ? 'Клевета / NDA' : 'Defamation / NDA Suit')}</button>
+          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="ip_patent_infringement" type="button">${esc(ru ? 'Патент / ИС' : 'IP / Patent Suit')}</button>
+          <button class="cmd-btn" data-pow-cmd="file_civil_lawsuit" data-pow-kind="medical_malpractice" type="button">${esc(ru ? 'Врачебная ошибка' : 'Medical Malpractice')}</button>
+          <button class="cmd-btn" data-pow-cmd="legal_defense" data-pow-tier="1" type="button">${esc(ru ? 'Юридическая защита (ур. 1)' : 'Retain Counsel (Tier 1)')}</button>
         </div>
       </div>` : '';
 
@@ -525,7 +549,7 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
           ${canVoteNow
             ? `<button id="btn-open-election-ballot" class="cmd-btn cmd-primary" data-pow-cmd="cast_election_vote" type="button">${esc(ru ? 'Голосовать на выборах' : 'Cast Citizen Ballot')}</button>`
             : `<span class="pill">${esc(ru ? `Выборы: ${nextElectionText}` : `Next Ballot: ${nextElectionText}`)}</span>`}
-          <button id="btn-toggle-politics-career" class="cmd-btn" type="button">${esc(careerOpen ? (ru ? 'Скрыть политическую карьеру' : 'Hide Political Career') : (ru ? 'Начать политическую карьеру' : 'Enter Political Career'))}</button>
+          <button id="btn-toggle-politics-career" class="cmd-btn" type="button"${isDetainedOrIncarcerated && !inOffice ? ` disabled title="${esc(ru ? 'Недоступно под стражей или в заключении' : 'Unavailable while detained or incarcerated')}"` : ''}>${esc(careerOpen ? (ru ? 'Скрыть политическую карьеру' : 'Hide Political Career') : (ru ? 'Начать политическую карьеру' : 'Enter Political Career'))}</button>
         </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Голосование и политическая карьера доступны с 18 лет.' : 'Voting and public office unlock at age 18.')}</div>`}
       </div>
       ${civilCourtHTML}
@@ -559,6 +583,7 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
     const toggleCareerBtn = wrap.querySelector('#btn-toggle-politics-career');
     if (toggleCareerBtn) {
       toggleCareerBtn.addEventListener('click', () => {
+        if (toggleCareerBtn.disabled || (isDetainedOrIncarcerated && !inOffice)) return;
         state.politicsCareerOpen = !careerOpen;
         renderPowerPanel(wrap, sub, data, onApply, extra);
       });
@@ -706,7 +731,7 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
   }
 
   wrap.querySelectorAll('[data-pow-cmd]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const cmd = btn.dataset.powCmd;
       if (!onApply) return;
       if (cmd === 'negotiate_nda') {
@@ -793,11 +818,19 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
       } else if (cmd === 'demand_blackmail') {
         onApply(cmd, { secret_id: btn.dataset.powId, demand_kind: 'cash' });
       } else if (cmd === 'commit_offense') {
-        onApply(cmd, { offense_id: btn.dataset.powId });
+        const ok = await confirmDialog({
+          title: ru ? 'Совершить правонарушение?' : 'Commit Illicit Offense?',
+          message: ru ? 'Операция несёт риск ареста, судимости, конфискации активов и тюремного срока.' : 'This operation carries arrest risk, criminal record, asset seizure, and possible incarceration.',
+          confirmLabel: ru ? 'Выполнить' : 'Proceed',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply(cmd, { offense_id: btn.dataset.powId });
       } else if (cmd === 'set_prison_routine') {
         onApply(cmd, { routine: btn.dataset.powId });
       } else if (cmd === 'legal_defense') {
-        onApply(cmd, { tier: btn.dataset.powTier || 'private_counsel' });
+        const tierNum = Number(btn.dataset.powTier);
+        onApply(cmd, { tier: tierNum === 2 ? 2 : 1 });
       } else if (cmd === 'appeal_wrongful_conviction') {
         const cid = String(btn.dataset.powId || '').trim();
         onApply(cmd, cid ? { conviction_id: cid } : {});
@@ -832,7 +865,7 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
         const cid = String(btn.dataset.powId || '').trim();
         onApply(cmd, cid ? { conviction_id: cid } : {});
       } else if (cmd === 'file_civil_lawsuit') {
-        onApply(cmd, { kind: btn.dataset.powKind || 'contract_dispute', retain_counsel: true });
+        onApply(cmd, { kind: btn.dataset.powKind || 'wrongful_termination', retain_counsel: true });
       } else if (cmd === 'settle_civil_lawsuit') {
         onApply(cmd, { case_id: btn.dataset.powId || '' });
       } else if (cmd === 'lobby_policy') {
@@ -914,7 +947,14 @@ export function renderPowerPanel(subOrEl, dataOrSub, onApplyOrData, extraOrOnApp
         });
         if (!opened) onApply(cmd, { vehicle_id: vid, wager_usd: 100000 });
       } else if (cmd === 'gamble_session') {
-        onApply(cmd, { game_profile: btn.dataset.powProf, stake_usd: Number(btn.dataset.powStake || 10000) });
+        const ok = await confirmDialog({
+          title: ru ? 'Сыграть на деньги?' : 'Enter Gambling Session?',
+          message: ru ? 'Ставка может быть полностью проиграна, а регулярная игра повышает риск зависимости.' : 'Your stake may be lost completely and repeated gambling increases addiction risk.',
+          confirmLabel: ru ? 'Сделать ставку' : 'Place Wager',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply(cmd, { game_profile: btn.dataset.powProf, stake_usd: Number(btn.dataset.powStake || 10000) });
       } else if (cmd === 'toggle_gambling_self_exclusion') {
         onApply(cmd, { months: 12, start_therapy: true });
       }

@@ -338,6 +338,7 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
   mWrap.querySelector('[data-redeem-cd="601"]').click();
   mWrap.querySelector('[data-invest-angel="0"]').click();
   mWrap.querySelector('[data-commit-lp="1"]').click();
+  await new Promise((r) => setTimeout(r, 0));
   for (const c of ['buy_bond', 'sell_bond', 'open_cd', 'redeem_cd', 'invest_angel', 'commit_lp_fund']) {
     assert.ok(calls.some((x) => x.cmd === c), `Markets must fire ${c}`);
   }
@@ -449,6 +450,7 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
   );
   capWrap.querySelector('[data-remit-monthly="55"]').click();
   capWrap.querySelector('[data-remit-cancel="55"]').click();
+  await new Promise((r) => setTimeout(r, 0));
   assert.ok(calls.some((x) => x.cmd === 'modern:cmd:set_remittance' && x.payload.monthly_amount === 30000));
   assert.ok(calls.some((x) => x.cmd === 'modern:cmd:set_remittance' && x.payload.cancel === true));
 

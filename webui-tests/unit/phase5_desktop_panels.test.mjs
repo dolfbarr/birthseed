@@ -219,10 +219,10 @@ test('Phase 5A: Split Health/Lifestyle, Education Modal + 3-Tab Credentials Gati
   openGoalBtn.click();
   assert.ok(goalBody.innerHTML.includes('modal-goal-title'));
 
-  // Adult Health subtab is distinct from Lifestyle
-  state.bundle = { overview: { age_years: 32, country_iso3: 'USA' }, ui_visibility: { show_homestead: false, show_university: true } };
+  // Adult Health subtab is distinct from Lifestyle (QA-48: eligible screening matches actor age & bio sex)
+  state.bundle = { overview: { age_years: 32, biological_sex: 'female', country_iso3: 'USA' }, ui_visibility: { show_homestead: false, show_university: true } };
   renderLifeGroup('health', {
-    identity: { meta: { health: 88, bio_age_years: 30, mental_health: 80, insurance_plan: 'ppo' }, items: [] },
+    identity: { meta: { health: 88, bio_age_years: 30, bio_sex_id: 'female', mental_health: 80, insurance_plan: 'ppo' }, items: [] },
     subscriptions: { items: [] },
   }, onApply);
   assert.ok(lifeWrap.innerHTML.includes('data-clinic-workup'));

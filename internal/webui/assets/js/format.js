@@ -77,18 +77,33 @@ export function formatMoneyDiff(incomeMoney, expenseMoney, fallbackMoney) {
   return { minor: diff, text: formatBigIntMinor(diff, sample, false) };
 }
 
-export function formatReserveDeltaMinor(deltaMinorUSD, sampleReserveMoney) {
+export function convertReserveDeltaToDisplay(deltaMinorUSD, sampleReserveMoney) {
   const n = Number(deltaMinorUSD || 0);
-  if (!Number.isFinite(n)) return '+$0';
-  // Convert USD reserve delta into display currency when sampleReserveMoney carries an FX ratio.
+  if (!Number.isFinite(n)) {
+    return { minor: 0, symbol: '$', useDisplay: false };
+  }
   const rawBase = Number((sampleReserveMoney && sampleReserveMoney.minor_units) || 0);
   const dispBase = Number((sampleReserveMoney && sampleReserveMoney.display && sampleReserveMoney.display.minor_units) || 0);
   const dispSym = sampleReserveMoney && sampleReserveMoney.display && sampleReserveMoney.display.symbol;
   if (dispSym && rawBase !== 0 && dispBase !== 0 && Math.abs(rawBase) >= 100) {
-    const scaled = Math.round(n * (dispBase / rawBase));
-    return formatBigIntMinor(BigInt(scaled), sampleReserveMoney, true);
+    return {
+      minor: Math.round(n * (dispBase / rawBase)),
+      symbol: sanitizeCurrencyDisplay(dispSym),
+      useDisplay: true,
+    };
   }
-  return formatBigIntMinor(BigInt(Math.round(n)), { symbol: '$' }, false);
+  return {
+    minor: Math.round(n),
+    symbol: '$',
+    useDisplay: false,
+  };
+}
+
+export function formatReserveDeltaMinor(deltaMinorUSD, sampleReserveMoney) {
+  const { minor, useDisplay } = convertReserveDeltaToDisplay(deltaMinorUSD, sampleReserveMoney);
+  return useDisplay
+    ? formatBigIntMinor(BigInt(minor), sampleReserveMoney, true)
+    : formatBigIntMinor(BigInt(minor), { symbol: '$' }, false);
 }
 
 export function formatMoney(money) {
