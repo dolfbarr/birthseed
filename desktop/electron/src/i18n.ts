@@ -101,6 +101,7 @@ export interface ElectronStrings {
   menuHelpSite: string;
 }
 
+/** @testExport */
 export const ELECTRON_STRINGS: Record<SupportedLang, ElectronStrings> = {
   en: {
     saveExportTitle: 'Save Birthseed Export',

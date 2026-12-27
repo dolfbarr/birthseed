@@ -2,7 +2,7 @@ import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MAX_PDF_HTML_BYTES = 8 * 1024 * 1024; // 8 MiB explicit safety cap
-export const MAX_INLINE_DATA_BYTES = 512 * 1024; // 512 KiB for inline SVG/font data URIs
+const MAX_INLINE_DATA_BYTES = 512 * 1024; // 512 KiB for inline SVG/font data URIs
 export const MAX_FILENAME_UTF8_BYTES = 255;
 
 export interface LocalUrlOptions {

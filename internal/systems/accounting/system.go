@@ -103,49 +103,52 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			return err
 		}
 	}
-	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
-		ent := ws.Entities.Get(itemID)
-		if ent == nil || !ent.Alive {
-			continue
-		}
-		dep, has, err := kernel.GetComponent[modern.DepositComponent](ent, ctx.Components, modern.CompDeposit)
-		if err != nil || !has || dep.Currency != p.Currency {
-			continue
-		}
-		if dep.Principal > 0 {
-			if v, mErr := kernel.MulDiv(dep.Principal, 1, p.Factor); mErr == nil {
-				dep.Principal = maxAmount(v, 1)
-			}
-		}
-		if dep.AccruedInterest > 0 {
-			if v, mErr := kernel.MulDiv(dep.AccruedInterest, 1, p.Factor); mErr == nil {
-				dep.AccruedInterest = v
-			}
-		}
-		if err := kernel.SetComponent(ent, ctx.Components, modern.CompDeposit, dep); err != nil {
-			return err
-		}
+	if err := redenominateInterestBearingItems(ctx, modern.CompDeposit, p.Currency, p.Factor,
+		func(d *modern.DepositComponent) (kernel.ResourceID, *kernel.Amount, *kernel.Amount) {
+			return d.Currency, &d.Principal, &d.AccruedInterest
+		},
+	); err != nil {
+		return err
 	}
+	return redenominateInterestBearingItems(ctx, modern.CompSavings, p.Currency, p.Factor,
+		func(sv *modern.SavingsAccountComponent) (kernel.ResourceID, *kernel.Amount, *kernel.Amount) {
+			return sv.Currency, &sv.Balance, &sv.AccruedInterest
+		},
+	)
+}
+
+func redenominateInterestBearingItems[T any](
+	ctx *kernel.TickContext,
+	compID string,
+	currency kernel.ResourceID,
+	factor int64,
+	fields func(*T) (kernel.ResourceID, *kernel.Amount, *kernel.Amount),
+) error {
+	ws := ctx.State
 	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
 		ent := ws.Entities.Get(itemID)
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		sav, has, err := kernel.GetComponent[modern.SavingsAccountComponent](ent, ctx.Components, modern.CompSavings)
-		if err != nil || !has || sav.Currency != p.Currency {
+		comp, has, err := kernel.GetComponent[T](ent, ctx.Components, compID)
+		if err != nil || !has {
 			continue
 		}
-		if sav.Balance > 0 {
-			if v, mErr := kernel.MulDiv(sav.Balance, 1, p.Factor); mErr == nil {
-				sav.Balance = maxAmount(v, 1)
+		ccy, principal, accrued := fields(&comp)
+		if ccy != currency {
+			continue
+		}
+		if *principal > 0 {
+			if v, mErr := kernel.MulDiv(*principal, 1, factor); mErr == nil {
+				*principal = maxAmount(v, 1)
 			}
 		}
-		if sav.AccruedInterest > 0 {
-			if v, mErr := kernel.MulDiv(sav.AccruedInterest, 1, p.Factor); mErr == nil {
-				sav.AccruedInterest = v
+		if *accrued > 0 {
+			if v, mErr := kernel.MulDiv(*accrued, 1, factor); mErr == nil {
+				*accrued = v
 			}
 		}
-		if err := kernel.SetComponent(ent, ctx.Components, modern.CompSavings, sav); err != nil {
+		if err := kernel.SetComponent(ent, ctx.Components, compID, comp); err != nil {
 			return err
 		}
 	}

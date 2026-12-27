@@ -333,12 +333,12 @@ func generateWorldMapGeoJS(geojsonPath, outJSPath string, out io.Writer) error {
 	smallJSON, _ := json.Marshal(smallISOs)
 
 	js := fmt.Sprintf(`// Auto-generated offline Natural Earth 110m Admin-0 Countries vector geometry (Public Domain / CC0).
-// Regenerate via: go run ./tools/ingest -world-map-geojson ne_110m_admin_0_countries.geojson -world-map-out internal/webui/assets/js/world_geo_data.js
+// Regenerate via: go run ./tools/ingest -world-map-geojson ne_110m_admin_0_countries.geojson -world-map-out internal/webui/src/world_geo_data.ts
 // Projection: Natural Earth (Savric et al., 2011), viewBox="0 0 1000 490", lat [-58, +84].
 // Covers all %d Birthseed countries (%d polygons + %d microstate/island markers).
 
-export const WORLD_MAP_WIDTH = 1000;
-export const WORLD_MAP_HEIGHT = 490;
+export const WORLD_MAP_WIDTH: number = 1000;
+export const WORLD_MAP_HEIGHT: number = 490;
 
 const NE_A0 = 0.8707;
 const NE_A1 = -0.131979;
@@ -354,7 +354,7 @@ const NE_X_MAX = %.8f;
 const NE_Y_TOP = %.8f;
 const NE_Y_BOT = %.8f;
 
-export function projectNaturalEarth(lonDeg, latDeg) {
+export function projectNaturalEarth(lonDeg: number, latDeg: number): [number, number] {
   const lon = Math.max(-180, Math.min(180, Number(lonDeg) || 0));
   const lat = Math.max(-58, Math.min(84, Number(latDeg) || 0));
   const lam = (lon * Math.PI) / 180;
@@ -368,11 +368,11 @@ export function projectNaturalEarth(lonDeg, latDeg) {
   return [x, y];
 }
 
-export const WORLD_GLOBE_OUTLINE = %s;
-export const WORLD_GRATICULES = %s;
-export const WORLD_COUNTRY_PATHS = %s;
-export const WORLD_COUNTRY_CENTROIDS = %s;
-export const WORLD_SMALL_ISOS = new Set(%s);
+export const WORLD_GLOBE_OUTLINE: string = %s;
+export const WORLD_GRATICULES: readonly string[] = %s;
+export const WORLD_COUNTRY_PATHS: Readonly<Record<string, string>> = %s;
+export const WORLD_COUNTRY_CENTROIDS: Readonly<Record<string, readonly [number, number]>> = %s;
+export const WORLD_SMALL_ISOS: ReadonlySet<string> = new Set<string>(%s);
 `, len(birthseedISOs), len(mergedPaths), len(smallISOs), neXMax, neYTop, neYBot, globeJSON, gratJSON, pathsJSON, centroidsJSON, smallJSON)
 
 	if err := os.WriteFile(outJSPath, []byte(js), 0o600); err != nil { //nolint:gosec // CLI tool writes generated output path.

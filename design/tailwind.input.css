@@ -5,7 +5,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "../internal/webui/assets/index.html";
-@source "../internal/webui/assets/js";
+@source "../internal/webui/src";
+@source "../storybook/stories";
 @import "./tailwind.theme.css";
 
 *, *::before, *::after { box-sizing: border-box; }

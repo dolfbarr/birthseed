@@ -1,222 +1,185 @@
-/* Money Workspace Renderers: Unified Horizon Controls, Cashflow Sankey, FIRE Calculator Modal, Tax Drawer, Balance & Credit Gating, Retail Banking & Display-First Bonds/CDs */
-
 import { $, state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
-import { t, icon, humanizeEnum, formatCompactMoney, infoTip, localizeCountryISO } from './i18n_ui.js';
+import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, t } from './i18n_ui.js';
 import { rpc } from './rpc.js';
-import {
-  confirmDialog,
-  infoPopover,
-  horizonBar,
-  kpi,
-  emptyState,
-  gatedActionButton,
-  resolveText,
-  ensureModalDialog,
-  submitModalCommand,
-  renderPreviewSummaryHTML,
-  openAmountPickerModal,
-} from './ui_kit.js';
-import {
-  buildCashflowSankeySVG,
-  buildBalanceSheetDonutSVG,
-  buildFullTrajectorySVG,
-  buildFIRECurveSVG,
-} from './render_viz.js';
-
+import { confirmDialog, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
+import { ensureDialogHost } from './panels/profile_shared.js';
+import { buildBalanceSheetDonutSVG, buildCashflowSankeySVG, buildFIRECurveSVG, buildFullTrajectorySVG } from './render_viz.js';
+// internal/webui/src/render_money.ts
+var rState = state;
 function formatKpiMoney(moneyObj) {
-  const full = formatMoney(moneyObj);
-  if (full.length > 11 && moneyObj && typeof moneyObj === 'object') {
-    return { value: formatCompactMoney(moneyObj, state.lang), valueTitle: full };
-  }
-  return { value: full, valueTitle: full };
+	const full = formatMoney(moneyObj);
+	if (full.length > 11 && moneyObj && typeof moneyObj === 'object') return {
+		value: formatCompactMoney(moneyObj, state.lang),
+		valueTitle: full
+	};
+	return {
+		value: full,
+		valueTitle: full
+	};
 }
-
 function normalizeHorizonKey(raw) {
-  const s = String(raw || 'month').toLowerCase();
-  if (s === 'monthly' || s === '1m' || s === 'month') return 'month';
-  if (s === 'annual' || s === '1y' || s === 'year') return 'year';
-  if (s === 'ytd') return 'ytd';
-  if (s === '5y') return '5y';
-  if (s === 'birth' || s === 'life' || s === 'all') return 'birth';
-  if (s === 'inheritance') return 'inheritance';
-  return 'month';
+	const s = String(raw || 'month').toLowerCase();
+	if (s === 'monthly' || s === '1m' || s === 'month') return 'month';
+	if (s === 'annual' || s === '1y' || s === 'year') return 'year';
+	if (s === 'ytd') return 'ytd';
+	if (s === '5y') return '5y';
+	if (s === 'birth' || s === 'life' || s === 'all') return 'birth';
+	if (s === 'inheritance') return 'inheritance';
+	return 'month';
 }
-
 function getAvailabilityMap(extra = {}) {
-  if (extra && extra.actionsAvailability) return extra.actionsAvailability;
-  if (state.actionsAvailability) return state.actionsAvailability;
-  if (state.actionsHubData) return state.actionsHubData;
-  if (state.bundle && state.bundle.actions) return state.bundle.actions;
-  return null;
+	if (extra && extra.actionsAvailability) return extra.actionsAvailability;
+	if (rState.actionsAvailability) return rState.actionsAvailability;
+	if (state.actionsHubData) return state.actionsHubData;
+	const bundleLike = state.bundle;
+	if (bundleLike && bundleLike.actions) return bundleLike.actions;
+	return null;
 }
-
 function canMountInteractiveDialog(id) {
-  if (typeof document === 'undefined') return false;
-  if (document.getElementById(id)) return true;
-  return typeof globalThis.HTMLDialogElement !== 'undefined';
+	if (typeof document === 'undefined') return false;
+	if (document.getElementById(id)) return true;
+	return typeof globalThis.HTMLDialogElement !== 'undefined';
 }
-
-function ensureDialogHost(id, title, sizeClass = 'modal-narrow') {
-  const dlg = ensureModalDialog(id, title, { sizeClass });
-  if (!dlg || typeof dlg.showModal !== 'function') return null;
-  const stem = id.replace(/^dlg-/, '');
-  const body = (dlg.querySelector && (dlg.querySelector(`#${id}-body`) || dlg.querySelector(`#${stem}-modal-body`) || dlg.querySelector('.modal-body')))
-    || document.getElementById(`${id}-body`)
-    || document.getElementById(`${stem}-modal-body`)
-    || dlg;
-  const foot = (dlg.querySelector && (dlg.querySelector(`#${id}-foot`) || dlg.querySelector(`#${stem}-modal-foot`) || dlg.querySelector('.modal-foot')))
-    || document.getElementById(`${id}-foot`)
-    || document.getElementById(`${stem}-modal-foot`)
-    || null;
-  return { dlg, body, foot };
-}
-
-// Display-First Tax & FIRE Calculator Modal (PT-64 / V32-UI-07: single canonical implementation)
 export async function openFIRECalculatorModal(fireData = null) {
-  const ru = state.lang === 'ru';
-  const host = ensureDialogHost(
-    'dlg-fire-calculator',
-    ru ? 'Калькулятор FIRE и налоговых юрисдикций' : 'Tax & FIRE Calculator',
-    '',
-  );
-  if (!host) return;
-  const { dlg, body, foot } = host;
-
-  const renderContent = (data) => {
-    const meta = (data && data.meta) || {};
-    const items = (data && Array.isArray(data.items)) ? data.items : [];
-    const fiPct = meta.fi_progress_pct !== undefined ? `${meta.fi_progress_pct}%` : '0%';
-    const fiTarget = formatMoney(meta.fi_number);
-    const yearsToFi = meta.years_to_fi !== undefined && meta.years_to_fi !== null ? String(meta.years_to_fi) : '--';
-    body.innerHTML = `
+	const ru = state.lang === 'ru';
+	const host = ensureDialogHost('dlg-fire-calculator', ru ? 'Калькулятор FIRE и налоговых юрисдикций' : 'Tax & FIRE Calculator', '');
+	if (!host) return;
+	const { dlg, body, foot } = host;
+	const renderContent = (data) => {
+		const meta = data && data.meta || {};
+		const items = data && Array.isArray(data.items) ? data.items : [];
+		const fiPct = meta.fi_progress_pct !== void 0 ? `${meta.fi_progress_pct}%` : '0%';
+		const fiTarget = formatMoney(meta.fi_number);
+		const yearsToFi = meta.years_to_fi !== void 0 && meta.years_to_fi !== null ? String(meta.years_to_fi) : '--';
+		body.innerHTML = `
       <div class="kpi-strip">
-        ${kpi({ label: ru ? 'Прогресс к FI' : 'FI Progress', value: fiPct, tone: 'pos' })}
-        ${kpi({ label: ru ? 'Цель FI' : 'FI Target', value: fiTarget, tone: 'accent' })}
-        ${kpi({ label: ru ? 'Лет до FI' : 'Years to FI', value: yearsToFi })}
+        ${kpi({
+			label: ru ? 'Прогресс к FI' : 'FI Progress',
+			value: fiPct,
+			tone: 'pos'
+		})}
+        ${kpi({
+			label: ru ? 'Цель FI' : 'FI Target',
+			value: fiTarget,
+			tone: 'accent'
+		})}
+        ${kpi({
+			label: ru ? 'Лет до FI' : 'Years to FI',
+			value: yearsToFi
+		})}
       </div>
       ${renderFIREPlannerEnhanced(meta, items)}
       ${foot ? '' : `<div class="modal-btn-row modal-btn-end divider-top">
         <button class="cmd-btn" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
       </div>`}`;
-    if (foot) {
-      foot.classList.remove('hidden');
-      foot.innerHTML = `<span></span><button class="cmd-btn" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
-      foot.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-    }
-    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-  };
-
-  if (!dlg.open) dlg.showModal();
-  const cached = fireData || (state.domainViews && state.domainViews.planner_fire) || null;
-  if (cached) {
-    renderContent(cached);
-    return;
-  }
-
-  body.innerHTML = renderSkeleton('kpi-table');
-  try {
-    const res = await rpc('query.planner_tax_fire', { lang: state.lang });
-    if (state.domainViews) state.domainViews.planner_fire = res;
-    renderContent(res);
-  } catch {
-    body.innerHTML = emptyState({
-      iconId: 'i-chart',
-      title: ru ? 'Данные калькулятора FIRE недоступны' : 'FIRE Calculator Unavailable',
-      description: ru ? 'Попробуйте открыть калькулятор позже, когда будут собраны данные о доходах.' : 'Try again once income and balance sheet data are available.',
-    });
-  }
+		if (foot) {
+			foot.classList.remove('hidden');
+			foot.innerHTML = `<span></span><button class="cmd-btn" data-close="dlg-fire-calculator" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>`;
+			foot.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+		}
+		body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	};
+	if (!dlg.open) dlg.showModal();
+	const cached = fireData || state.domainViews && state.domainViews.planner_fire || null;
+	if (cached) {
+		renderContent(cached);
+		return;
+	}
+	body.innerHTML = renderSkeleton('kpi-table');
+	try {
+		const res = await rpc('query.planner_tax_fire', { lang: state.lang });
+		if (state.domainViews) state.domainViews.planner_fire = res;
+		renderContent(res);
+	} catch {
+		body.innerHTML = emptyState({
+			iconId: 'i-chart',
+			title: ru ? 'Данные калькулятора FIRE недоступны' : 'FIRE Calculator Unavailable',
+			description: ru ? 'Попробуйте открыть калькулятор позже, когда будут собраны данные о доходах.' : 'Try again once income and balance sheet data are available.'
+		});
+	}
 }
-
 export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra = {}) {
-  if (!wrap) return;
-  const ru = state.lang === 'ru';
-  if (!cfData) {
-    wrap.innerHTML = renderSkeleton('kpi-table');
-    return;
-  }
-  const m = cfData.meta || {};
-  const items = cfData.items || [];
-  const horizons = (m.horizons && typeof m.horizons === 'object') ? m.horizons : null;
-  const isHeir = Boolean(m.is_heir);
-  const rawPeriod = state.cashflowHorizon || state.cashflowPeriodMode || 'month';
-  let hKey = normalizeHorizonKey(rawPeriod);
-  if (hKey === 'inheritance' && !isHeir) hKey = 'birth';
-  const hObj = (horizons && horizons[hKey]) || null;
-
-  const hasDebt = m.has_debt !== undefined
-    ? Boolean(m.has_debt)
-    : (Math.abs(Number(m.total_debt_minor || 0)) > 0 || items.some((i) => i.group === 'debt_service' && Math.abs(Number((i.amount && i.amount.minor_units) || 0)) > 0));
-
-  const runway = Number(m.cash_runway_months ?? m.runway_months ?? -1);
-  const runwayTxt = runway < 0 ? t('money.unlimited') : `${Math.round(runway * 10) / 10} ${t('money.months')}`;
-
-  const dispIncome = hObj
-    ? hObj.total_income
-    : (hKey === 'year' ? (m.annual_income || m.total_income || m.total_inflow) : (hKey === 'ytd' ? (m.ytd_inflow || m.total_income || m.total_inflow) : (m.total_income || m.total_inflow)));
-  const dispOutflow = hObj
-    ? hObj.total_expenses
-    : (hKey === 'year' ? (m.annual_expenses || m.total_expenses || m.total_outflow) : (hKey === 'ytd' ? (m.ytd_outflow || m.total_expenses || m.total_outflow) : (m.total_expenses || m.total_outflow)));
-  const dispNet = hObj
-    ? hObj.net_surplus
-    : (hKey === 'year' ? (m.annual_net || m.net_monthly || m.net_surplus) : (hKey === 'ytd' ? (m.ytd_net || m.net_monthly || m.net_surplus) : (m.net_monthly || m.net_surplus)));
-  const savingsRate = hObj && hObj.savings_rate_pct !== undefined
-    ? Number(hObj.savings_rate_pct)
-    : Number(m.savings_rate_pct || 0);
-
-  const horizonSpecs = [
-    { key: 'month', legacy: 'monthly', label: t('money.period_monthly') },
-    { key: 'ytd', legacy: 'ytd', label: t('money.period_ytd') },
-    { key: 'year', legacy: 'annual', label: t('money.period_annual') },
-    { key: '5y', legacy: '5y', label: t('money.period_5y') },
-    { key: 'birth', legacy: 'birth', label: t('money.period_birth') },
-  ];
-  if (isHeir) {
-    horizonSpecs.push({ key: 'inheritance', legacy: 'inheritance', label: t('money.period_inheritance') });
-  }
-  const activeHorizonSpec = horizonSpecs.find((h) => h.key === hKey) || horizonSpecs[0];
-  const hTag = activeHorizonSpec.label;
-
-  const lblInflow = `${ru ? 'Доходы' : 'Earned'} (${hTag})`;
-  const lblOutflow = `${ru ? 'Расходы' : 'Spent'} (${hTag})`;
-  const lblNet = `${ru ? 'Сбережения' : 'Saved'} (${hTag})`;
-
-  const linesFor = (key, fallbackGroup) => {
-    if (hObj && Array.isArray(hObj[key])) return hObj[key];
-    return items.filter((i) => i.group === fallbackGroup);
-  };
-
-  const groupCard = (rows, title, iconId = '') => {
-    if (!rows || !rows.length) return '';
-    return `
+	if (!wrap) return;
+	const ru = state.lang === 'ru';
+	if (!cfData) {
+		wrap.innerHTML = renderSkeleton('kpi-table');
+		return;
+	}
+	const m = cfData.meta || {};
+	const items = cfData.items || [];
+	const horizons = m.horizons && typeof m.horizons === 'object' ? m.horizons : null;
+	const isHeir = Boolean(m.is_heir);
+	let hKey = normalizeHorizonKey(state.cashflowHorizon || rState.cashflowPeriodMode || 'month');
+	if (hKey === 'inheritance' && !isHeir) hKey = 'birth';
+	const hObj = horizons && horizons[hKey] || null;
+	const hasDebt = m.has_debt !== void 0 ? Boolean(m.has_debt) : Math.abs(Number(m.total_debt_minor || 0)) > 0 || items.some((i) => i.group === 'debt_service' && Math.abs(Number(i.amount && i.amount.minor_units || 0)) > 0);
+	const runway = Number(m.cash_runway_months ?? m.runway_months ?? -1);
+	const runwayTxt = runway < 0 ? t('money.unlimited') : `${Math.round(runway * 10) / 10} ${t('money.months')}`;
+	const dispIncome = hObj ? hObj.total_income : hKey === 'year' ? m.annual_income || m.total_income || m.total_inflow : hKey === 'ytd' ? m.ytd_inflow || m.total_income || m.total_inflow : m.total_income || m.total_inflow;
+	const dispOutflow = hObj ? hObj.total_expenses : hKey === 'year' ? m.annual_expenses || m.total_expenses || m.total_outflow : hKey === 'ytd' ? m.ytd_outflow || m.total_expenses || m.total_outflow : m.total_expenses || m.total_outflow;
+	const dispNet = hObj ? hObj.net_surplus : hKey === 'year' ? m.annual_net || m.net_monthly || m.net_surplus : hKey === 'ytd' ? m.ytd_net || m.net_monthly || m.net_surplus : m.net_monthly || m.net_surplus;
+	const savingsRate = hObj && hObj.savings_rate_pct !== void 0 ? Number(hObj.savings_rate_pct) : Number(m.savings_rate_pct || 0);
+	const horizonSpecs = [
+		{
+			key: 'month',
+			legacy: 'monthly',
+			label: t('money.period_monthly')
+		},
+		{
+			key: 'ytd',
+			legacy: 'ytd',
+			label: t('money.period_ytd')
+		},
+		{
+			key: 'year',
+			legacy: 'annual',
+			label: t('money.period_annual')
+		},
+		{
+			key: '5y',
+			legacy: '5y',
+			label: t('money.period_5y')
+		},
+		{
+			key: 'birth',
+			legacy: 'birth',
+			label: t('money.period_birth')
+		}
+	];
+	if (isHeir) horizonSpecs.push({
+		key: 'inheritance',
+		legacy: 'inheritance',
+		label: t('money.period_inheritance')
+	});
+	const hTag = (horizonSpecs.find((h) => h.key === hKey) || horizonSpecs[0]).label;
+	const lblInflow = `${ru ? 'Доходы' : 'Earned'} (${hTag})`;
+	const lblOutflow = `${ru ? 'Расходы' : 'Spent'} (${hTag})`;
+	const lblNet = `${ru ? 'Сбережения' : 'Saved'} (${hTag})`;
+	const linesFor = (key, fallbackGroup) => {
+		const hVal = hObj ? hObj[key] : void 0;
+		if (Array.isArray(hVal)) return hVal;
+		return items.filter((i) => i.group === fallbackGroup);
+	};
+	const groupCard = (rows, title, iconId = '') => {
+		if (!rows || !rows.length) return '';
+		return `
       <div class="sub-card">
         <div class="section-title">${iconId ? `${icon(iconId, 'ico-xs')} ` : ''}${esc(title)}</div>
         ${rows.map((r) => `<div class="kv-row"><span>${esc(resolveText(r.label, ''))}</span><span class="num bold">${esc(formatMoney(r.amount))}</span></div>`).join('')}
       </div>`;
-  };
-
-  // PT-64 / PT-48: Clean Быт и жильё / Living & Housing category label
-  const livingHousingLabel = resolveText(m.housing_and_living_label, t('money.living_housing'));
-  const housingLines = hObj && Array.isArray(hObj.housing)
-    ? hObj.housing
-    : items.filter((i) => (i.group === 'housing' || (i.group === 'housing_and_living' && /rent|mortg|hous|аренд|ипот|жиль/i.test(String(i.key || i.label || '')))));
-  const livingLines = hObj && Array.isArray(hObj.living)
-    ? hObj.living
-    : items.filter((i) => i.group === 'living' || (i.group === 'housing_and_living' && !housingLines.includes(i)));
-
-  const allMarkets = Array.isArray(state.fullMarkets) && state.fullMarkets.length
-    ? state.fullMarkets
-    : ((state.bundle && state.bundle.markets) || []);
-  const heldMarkets = allMarkets.filter((mk) => Number(mk.held_shares || 0) > 0 && Number(mk.entity_id || 0) > 0);
-  const harvestTarget = heldMarkets.slice().sort((a, b) => Number(a.change_1m_pct || 0) - Number(b.change_1m_pct || 0))[0] || null;
-
-  let taxDrawerBtnHTML = '';
-  let taxDrawerBodyHTML = '';
-  if (taxData) {
-    const tm = taxData.meta || {};
-    const brackets = Array.isArray(taxData.items) ? taxData.items : [];
-    const effPit = Number(tm.effective_pit_pct ?? tm.eff_pit_pct ?? 0).toFixed(1);
-    const bRows = brackets.map((b) => `
+	};
+	const livingHousingLabel = resolveText(m.housing_and_living_label, t('money.living_housing'));
+	const housingLines = hObj && Array.isArray(hObj.housing) ? hObj.housing : items.filter((i) => i.group === 'housing' || i.group === 'housing_and_living' && /rent|mortg|hous|аренд|ипот|жиль/i.test(String(i.key || i.label || '')));
+	const livingLines = hObj && Array.isArray(hObj.living) ? hObj.living : items.filter((i) => i.group === 'living' || i.group === 'housing_and_living' && !housingLines.includes(i));
+	const harvestTarget = (Array.isArray(state.fullMarkets) && state.fullMarkets.length ? state.fullMarkets : state.bundle && state.bundle.markets || []).filter((mk) => Number(mk.held_shares || 0) > 0 && Number(mk.entity_id || 0) > 0).slice().sort((a, b) => Number(a.change_1m_pct || 0) - Number(b.change_1m_pct || 0))[0] || null;
+	let taxDrawerBtnHTML = '';
+	let taxDrawerBodyHTML = '';
+	if (taxData) {
+		const tm = taxData.meta || {};
+		const brackets = Array.isArray(taxData.items) ? taxData.items : [];
+		const effPit = Number(tm.effective_pit_pct ?? tm.eff_pit_pct ?? 0).toFixed(1);
+		const bRows = brackets.map((b) => `
       <tr class="${b.active_slice ? 'selected-row' : ''}">
         <td class="bold">#${esc(String(b.bracket || ''))}</td>
         <td>${b.range ? esc(b.range) : `${esc(formatMoney(b.min_local))} – ${b.open_top ? '∞' : esc(formatMoney(b.max_local))}`}</td>
@@ -224,83 +187,101 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
         <td class="num">${esc(formatMoney(b.taxable))}</td>
         <td class="num warn">${esc(formatMoney(b.tax_due))}</td>
       </tr>`).join('');
-    taxDrawerBtnHTML = `
+		taxDrawerBtnHTML = `
       <button id="btn-tax-drawer-toggle" class="cmd-btn" type="button" aria-expanded="${state.taxDrawerOpen ? 'true' : 'false'}">
         ${icon('receipt', 'ico-xs')}
         <span>${esc(t('money.tax_details_btn'))} (${effPit}%)</span>
         ${icon('chevron-down', 'ico-xs')}
       </button>`;
-    const taxTableHTML = bRows
-      ? `<div class="data-table-wrap">
+		const taxTableHTML = bRows ? `<div class="data-table-wrap">
           <table class="data-table">
             <thead><tr><th>${esc(t('money.bracket'))}</th><th>${esc(t('money.range'))}</th><th class="num">${esc(t('money.rate'))}</th><th class="num">${esc(t('money.taxable'))}</th><th class="num">${esc(t('money.tax_due'))}</th></tr></thead>
             <tbody>${bRows}</tbody>
           </table>
-        </div>`
-      : emptyState({
-        iconId: 'i-receipt',
-        title: ru ? 'Налоговые ступени отсутствуют' : 'No Tax Brackets Applicable',
-        description: ru ? 'В текущей юрисдикции действует нулевая или единая ставка НДФЛ.' : 'Zero or flat personal income tax applies in this jurisdiction.',
-      });
-    taxDrawerBodyHTML = `
+        </div>` : emptyState({
+			iconId: 'i-receipt',
+			title: ru ? 'Налоговые ступени отсутствуют' : 'No Tax Brackets Applicable',
+			description: ru ? 'В текущей юрисдикции действует нулевая или единая ставка НДФЛ.' : 'Zero or flat personal income tax applies in this jurisdiction.'
+		});
+		taxDrawerBodyHTML = `
       <div id="tax-details-drawer" class="tax-drawer-well ${state.taxDrawerOpen ? '' : 'hidden'}">
         <div class="section-header-row">
           <strong class="card-title">${esc(t('money.tax_title'))}${tm.country_name || tm.country_iso3 ? ` · ${esc(resolveText(tm.country_name, '') || localizeCountryISO(tm.country_iso3, '', state.lang))}` : ''}</strong>
           <span class="pill pill-accent">${esc(resolveText(tm.tax_regime_text || humanizeEnum(tm.tax_regime || tm.regime), ''))}</span>
         </div>
         <div class="kpi-strip kpi-strip-4">
-          ${kpi({ label: t('money.eff_pit'), value: `${effPit}%`, tone: 'warn' })}
-          ${kpi({ label: t('money.cap_gains'), value: `${Number(tm.cap_gains_rate_pct ?? tm.cgt_pct ?? 0).toFixed(1)}%` })}
-          ${kpi({ label: t('money.ytd_pnl'), value: formatMoney(tm.ytd_realized_pnl) })}
-          ${kpi({ label: t('money.loss_cf'), value: formatMoney(tm.loss_carryforward), tone: 'accent' })}
+          ${kpi({
+			label: t('money.eff_pit'),
+			value: `${effPit}%`,
+			tone: 'warn'
+		})}
+          ${kpi({
+			label: t('money.cap_gains'),
+			value: `${Number(tm.cap_gains_rate_pct ?? tm.cgt_pct ?? 0).toFixed(1)}%`
+		})}
+          ${kpi({
+			label: t('money.ytd_pnl'),
+			value: formatMoney(tm.ytd_realized_pnl)
+		})}
+          ${kpi({
+			label: t('money.loss_cf'),
+			value: formatMoney(tm.loss_carryforward),
+			tone: 'accent'
+		})}
         </div>
         ${taxTableHTML}
         ${harvestTarget ? `<div class="action-row">
           <button class="cmd-btn" data-money-act="harvest_tax_loss" data-market-id="${esc(String(harvestTarget.entity_id))}" title="${esc(harvestTarget.ticker || harvestTarget.name)}" type="button">${esc(t('money.tax_harvest'))}</button>
         </div>` : ''}
       </div>`;
-  }
-
-  const bankingTier = m.banking_tier || 'formal_bank';
-  const tierLabel = resolveText(
-    m.banking_tier_label,
-    bankingTier === 'unbanked'
-      ? (ru ? 'Без банка' : 'Unbanked')
-      : (bankingTier === 'mobile_money' ? (ru ? 'Мобильный кошелёк' : 'Mobile Money') : (ru ? 'Банковский счёт' : 'Formal Bank')),
-  );
-  const rawRail = String(m.payment_rail_label || m.payment_rail_tag || '').trim();
-  const railLbl = rawRail && rawRail.toLowerCase() !== 'standard' ? rawRail.toUpperCase() : '';
-  const railTag = railLbl ? ` · ${railLbl}` : '';
-  const netMinorNum = Number((dispNet && ((dispNet.display && dispNet.display.minor_units) || dispNet.minor_units)) || 0);
-  const netCls = netMinorNum >= 0 ? 'pos' : 'neg';
-  const bankBadgeCls = bankingTier === 'unbanked' ? 'warn' : 'pos';
-
-  // SYS-01 / PT-20: Unified ui_kit.horizonBar (emits data-cf-period="<key>" buttons)
-  const horizonHTML = horizonBar(hKey, horizonSpecs, {
-    dataAttr: 'data-cf-period',
-    className: 'horizon-seg',
-    ariaLabel: ru ? 'Период отчёта' : 'Reporting Horizon',
-  });
-
-  wrap.innerHTML = `
+	}
+	const bankingTier = m.banking_tier || 'formal_bank';
+	const tierLabel = resolveText(m.banking_tier_label, bankingTier === 'unbanked' ? ru ? 'Без банка' : 'Unbanked' : bankingTier === 'mobile_money' ? ru ? 'Мобильный кошелёк' : 'Mobile Money' : ru ? 'Банковский счёт' : 'Formal Bank');
+	const rawRail = String(m.payment_rail_label || m.payment_rail_tag || '').trim();
+	const railLbl = rawRail && rawRail.toLowerCase() !== 'standard' ? rawRail.toUpperCase() : '';
+	const railTag = railLbl ? ` · ${railLbl}` : '';
+	const netCls = Number(dispNet && (dispNet.display && dispNet.display.minor_units || dispNet.minor_units) || 0) >= 0 ? 'pos' : 'neg';
+	const bankBadgeCls = bankingTier === 'unbanked' ? 'warn' : 'pos';
+	/*! SYS-01 / PT-20: Unified ui_kit.horizonBar (emits data-cf-period="<key>" buttons) */
+	wrap.innerHTML = `
     <div class="section-header-row">
-      ${horizonHTML}
+      ${horizonBar(hKey, horizonSpecs, {
+		dataAttr: 'data-cf-period',
+		className: 'horizon-seg',
+		ariaLabel: ru ? 'Период отчёта' : 'Reporting Horizon'
+	})}
       <div class="footer-btn-group">
         <button id="btn-open-fire-calc" class="cmd-btn" type="button">${icon('chart', 'ico-xs')} ${esc(ru ? 'Калькулятор FIRE' : 'Tax & FIRE')}</button>
         <span class="pill ${bankBadgeCls}" data-testid="banking-tier-badge"><span class="status-dot ${bankBadgeCls}"></span>${esc(tierLabel + railTag)}</span>
       </div>
     </div>
     <div class="kpi-strip kpi-strip-4">
-      ${kpi({ label: lblInflow, ...formatKpiMoney(dispIncome), sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`, subTipHtml: infoTip('tip.fi'), tone: 'pos' })}
       ${kpi({
-        label: lblOutflow,
-        ...formatKpiMoney(dispOutflow),
-        sub: hasDebt ? `${t('money.dti')} ${Number(m.dti_pct || 0).toFixed(1)}%` : livingHousingLabel,
-        subTipHtml: hasDebt ? infoTip('tip.dti') : '',
-        tone: 'neg',
-      })}
-      ${kpi({ label: lblNet, ...formatKpiMoney(dispNet), sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`, tone: netCls })}
-      ${kpi({ label: t('money.runway'), value: runwayTxt, sub: tierLabel, isText: true })}
+		label: lblInflow,
+		...formatKpiMoney(dispIncome),
+		sub: `${t('money.fi_cov')} ${Number(m.passive_coverage_pct || 0).toFixed(1)}%`,
+		subTipHtml: infoTip('tip.fi'),
+		tone: 'pos'
+	})}
+      ${kpi({
+		label: lblOutflow,
+		...formatKpiMoney(dispOutflow),
+		sub: hasDebt ? `${t('money.dti')} ${Number(m.dti_pct || 0).toFixed(1)}%` : livingHousingLabel,
+		subTipHtml: hasDebt ? infoTip('tip.dti') : '',
+		tone: 'neg'
+	})}
+      ${kpi({
+		label: lblNet,
+		...formatKpiMoney(dispNet),
+		sub: `${t('money.savings_rate')} ${savingsRate.toFixed(1)}%`,
+		tone: netCls
+	})}
+      ${kpi({
+		label: t('money.runway'),
+		value: runwayTxt,
+		sub: tierLabel,
+		isText: true
+	})}
     </div>
     <div class="card" id="cashflow-sankey-card">
       <div class="section-header-row">
@@ -317,96 +298,112 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra =
       ${groupCard(linesFor('active_income', 'active_income'), ru ? 'Активные доходы' : 'Active Income')}
       ${groupCard(linesFor('passive_income', 'passive_income'), ru ? 'Пассивные доходы' : 'Passive Income')}
       ${groupCard(linesFor('tax_and_statutory', 'tax_and_statutory'), ru ? 'Налоги и отчисления' : 'Taxes & Statutory')}
-      ${housingLines.length
-        ? groupCard(housingLines, ru ? 'Быт и жильё · аренда и ипотека' : 'Living & Housing · Rent & Mortgage', 'home')
-        : ''}
-      ${livingLines.length
-        ? groupCard(livingLines, livingHousingLabel)
-        : (!housingLines.length ? groupCard(linesFor('housing_and_living', 'housing_and_living'), livingHousingLabel) : '')}
+      ${housingLines.length ? groupCard(housingLines, ru ? 'Быт и жильё · аренда и ипотека' : 'Living & Housing · Rent & Mortgage', 'home') : ''}
+      ${livingLines.length ? groupCard(livingLines, livingHousingLabel) : !housingLines.length ? groupCard(linesFor('housing_and_living', 'housing_and_living'), livingHousingLabel) : ''}
       ${hasDebt ? groupCard(linesFor('debt_service', 'debt_service'), ru ? 'Обслуживание долга' : 'Debt Service') : ''}
     </div>`;
-
-  wrap.querySelectorAll('[data-cf-period]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.cfPeriod || 'month';
-      state.cashflowHorizon = next;
-      state.cashflowPeriodMode = next;
-      renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra);
-    });
-  });
-  const fireBtn = wrap.querySelector('#btn-open-fire-calc');
-  if (fireBtn) {
-    fireBtn.addEventListener('click', () => {
-      if (typeof extra.onOpenFireCalculator === 'function') {
-        extra.onOpenFireCalculator();
-        return;
-      }
-      openFIRECalculatorModal(extra.fireData || null);
-    });
-  }
-  const taxToggle = wrap.querySelector('#btn-tax-drawer-toggle');
-  if (taxToggle) {
-    taxToggle.addEventListener('click', () => {
-      state.taxDrawerOpen = !state.taxDrawerOpen;
-      const dr = wrap.querySelector('#tax-details-drawer');
-      if (dr) dr.classList.toggle('hidden', !state.taxDrawerOpen);
-      taxToggle.setAttribute('aria-expanded', state.taxDrawerOpen ? 'true' : 'false');
-    });
-  }
-  wrap.querySelectorAll('[data-money-act]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.moneyAct === 'harvest_tax_loss' && onApply) {
-        const mid = Number(btn.dataset.marketId || 0);
-        if (mid > 0) onApply('modern:cmd:harvest_tax_loss', { market_id: mid });
-      }
-    });
-  });
+	wrap.querySelectorAll('[data-cf-period]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const next = btn.dataset.cfPeriod || 'month';
+			state.cashflowHorizon = next;
+			rState.cashflowPeriodMode = next;
+			renderCashflowAndTaxView(wrap, cfData, taxData, onApply, extra);
+		});
+	});
+	const fireBtn = wrap.querySelector('#btn-open-fire-calc');
+	if (fireBtn) fireBtn.addEventListener('click', () => {
+		if (typeof extra.onOpenFireCalculator === 'function') {
+			extra.onOpenFireCalculator();
+			return;
+		}
+		openFIRECalculatorModal(extra.fireData || null);
+	});
+	const taxToggle = wrap.querySelector('#btn-tax-drawer-toggle');
+	if (taxToggle) taxToggle.addEventListener('click', () => {
+		state.taxDrawerOpen = !state.taxDrawerOpen;
+		const dr = wrap.querySelector('#tax-details-drawer');
+		if (dr) dr.classList.toggle('hidden', !state.taxDrawerOpen);
+		taxToggle.setAttribute('aria-expanded', state.taxDrawerOpen ? 'true' : 'false');
+	});
+	wrap.querySelectorAll('[data-money-act]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (btn.dataset.moneyAct === 'harvest_tax_loss' && onApply) {
+				const mid = Number(btn.dataset.marketId || 0);
+				if (mid > 0) onApply('modern:cmd:harvest_tax_loss', { market_id: mid });
+			}
+		});
+	});
 }
-
 export function openCreditActionModal(mode, ctx, onApply) {
-  const dlg = $('dlg-credit-action');
-  const body = $('credit-action-modal-body');
-  const foot = $('credit-action-modal-foot');
-  const titleEl = $('dlg-credit-action-title');
-  if (!dlg || !body) return;
-  const ru = state.lang === 'ru';
-  const isRepay = mode === 'repay';
-  if (titleEl) {
-    titleEl.textContent = isRepay
-      ? (ru ? 'Погасить долг или кредитную линию' : 'Repay Debt or Credit Line')
-      : (ru ? 'Взять кредит или открыть линию' : 'Borrow / Draw Credit');
-  }
-  const facilities = [];
-  if (!isRepay) {
-    if (ctx.canDrawCreditLine !== false) {
-      facilities.push({ id: 'draw_credit_line', label: ru ? 'Кредитная линия (без залога)' : 'Personal Credit Line' });
-    }
-    if (ctx.canSbloc) facilities.push({ id: 'draw_sbloc', label: ru ? 'Кредит под портфель' : 'Portfolio Credit Line (SBLOC)' });
-    if (ctx.helocPropId > 0) facilities.push({ id: 'draw_heloc', label: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)' });
-    if (ctx.age >= 65 && ctx.helocPropId > 0) facilities.push({ id: 'reverse_mortgage', label: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)' });
-  } else {
-    const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
-    facilities.push({ id: 'repay_credit_line', label: ru ? 'Погасить кредитную линию' : 'Repay Personal Credit Line' });
-    if (ctx.canSbloc) facilities.push({ id: 'repay_sbloc', label: ru ? 'Погасить кредит под портфель' : 'Repay Portfolio Line (SBLOC)' });
-    if (helocLoan && Number(helocLoan.loan_id) > 0) facilities.push({ id: 'repay_heloc', label: ru ? 'Погасить кредит под залог жилья' : 'Repay Home Equity Line (HELOC)' });
-    (ctx.loans || []).forEach((ln) => {
-      facilities.push({ id: `loan:${ln.loan_id}`, label: `${ru ? 'Досрочно: ' : 'Prepay: '}${resolveText(ln.label || humanizeEnum(ln.loan_kind), '')} (${formatMoney(ln.remaining)})` });
-    });
-  }
-
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-  const localSym = String((ov.cash_local && ov.cash_local.symbol) || '').trim();
-  const fmtPreset = (n) => (localSym ? `${localSym}${n.toLocaleString()}` : `${n.toLocaleString()} ${localCcy}`);
-
-  const defaultAmt = isRepay ? 1000 : 5000;
-  const presets = isRepay ? [500, 1000, 5000, 25000] : [1000, 5000, 15000, 50000];
-  const defaultFac = ctx.defaultFacility || (facilities[0] && facilities[0].id) || '';
-
-  const footBtnsHTML = `
+	const dlg = $('dlg-credit-action');
+	const body = $('credit-action-modal-body');
+	const foot = $('credit-action-modal-foot');
+	const titleEl = $('dlg-credit-action-title');
+	if (!dlg || !body) return;
+	const ru = state.lang === 'ru';
+	const isRepay = mode === 'repay';
+	if (titleEl) titleEl.textContent = isRepay ? ru ? 'Погасить долг или кредитную линию' : 'Repay Debt or Credit Line' : ru ? 'Взять кредит или открыть линию' : 'Borrow / Draw Credit';
+	const facilities = [];
+	if (!isRepay) {
+		if (ctx.canDrawCreditLine !== false) facilities.push({
+			id: 'draw_credit_line',
+			label: ru ? 'Кредитная линия (без залога)' : 'Personal Credit Line'
+		});
+		if (ctx.canSbloc) facilities.push({
+			id: 'draw_sbloc',
+			label: ru ? 'Кредит под портфель' : 'Portfolio Credit Line (SBLOC)'
+		});
+		if (ctx.helocPropId > 0) facilities.push({
+			id: 'draw_heloc',
+			label: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)'
+		});
+		if (ctx.age >= 65 && ctx.helocPropId > 0) facilities.push({
+			id: 'reverse_mortgage',
+			label: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)'
+		});
+	} else {
+		const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
+		facilities.push({
+			id: 'repay_credit_line',
+			label: ru ? 'Погасить кредитную линию' : 'Repay Personal Credit Line'
+		});
+		if (ctx.canSbloc) facilities.push({
+			id: 'repay_sbloc',
+			label: ru ? 'Погасить кредит под портфель' : 'Repay Portfolio Line (SBLOC)'
+		});
+		if (helocLoan && Number(helocLoan.loan_id) > 0) facilities.push({
+			id: 'repay_heloc',
+			label: ru ? 'Погасить кредит под залог жилья' : 'Repay Home Equity Line (HELOC)'
+		});
+		(ctx.loans || []).forEach((ln) => {
+			facilities.push({
+				id: `loan:${ln.loan_id}`,
+				label: `${ru ? 'Досрочно: ' : 'Prepay: '}${resolveText(ln.label || humanizeEnum(ln.loan_kind), '')} (${formatMoney(ln.remaining)})`
+			});
+		});
+	}
+	const ov = state.bundle && state.bundle.overview || {};
+	const cashLocal = ov.cash_local;
+	const localCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	const localSym = String(cashLocal && cashLocal.symbol || '').trim();
+	const fmtPreset = (n) => localSym ? `${localSym}${n.toLocaleString()}` : `${n.toLocaleString()} ${localCcy}`;
+	const defaultAmt = isRepay ? 1e3 : 5e3;
+	const presets = isRepay ? [
+		500,
+		1e3,
+		5e3,
+		25e3
+	] : [
+		1e3,
+		5e3,
+		15e3,
+		5e4
+	];
+	const defaultFac = ctx.defaultFacility || facilities[0] && facilities[0].id || '';
+	const footBtnsHTML = `
       <button class="cmd-btn" data-close="dlg-credit-action" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="btn-credit-modal-submit" class="cmd-btn cmd-primary" type="button">${esc(isRepay ? t('money.repay_debt') : t('money.borrow_draw'))}</button>`;
-  body.innerHTML = `
+	body.innerHTML = `
     <div id="credit-modal-error" class="modal-inline-error hidden" role="alert"></div>
     <label class="field-label" for="credit-modal-facility"><span>${esc(ru ? 'Инструмент' : 'Credit Facility')} · <span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></span>
       <select id="credit-modal-facility" class="select-input">
@@ -430,68 +427,91 @@ export function openCreditActionModal(mode, ctx, onApply) {
       </div>
     </div>
     ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">${footBtnsHTML}</div>`}`;
-  if (foot) {
-    foot.innerHTML = footBtnsHTML;
-  }
-  const footScope = foot || body;
-
-  const buildCommandSpec = () => {
-    const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
-    const amtMajor = Math.max(100, Number((body.querySelector('#credit-modal-amount') || {}).value || defaultAmt));
-    const amtMinor = Math.round(amtMajor * 100);
-    if (fac === 'draw_credit_line') return { cmd: 'draw_credit_line', payload: { amount: amtMinor } };
-    if (fac === 'repay_credit_line') return { cmd: 'repay_credit_line', payload: { amount: amtMinor } };
-    if (fac === 'draw_sbloc') return { cmd: 'draw_sbloc', payload: { amount: amtMinor } };
-    if (fac === 'repay_sbloc') return { cmd: 'repay_sbloc', payload: { amount: amtMinor } };
-    if (fac === 'draw_heloc' && ctx.helocPropId > 0) return { cmd: 'modern:cmd:draw_heloc', payload: { property_id: ctx.helocPropId, amount: amtMinor } };
-    if (fac === 'repay_heloc') {
-      const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
-      const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
-      return helocLoanId > 0 ? { cmd: 'modern:cmd:repay_heloc', payload: { loan_id: helocLoanId, amount: amtMinor } } : null;
-    }
-    if (fac === 'reverse_mortgage') return { cmd: 'open_reverse_mortgage', payload: { property_id: ctx.helocPropId || 0 } };
-    if (fac.startsWith('loan:')) return { cmd: 'prepay_loan', payload: { loan_id: Number(fac.slice(5)), amount: amtMinor } };
-    return null;
-  };
-
-  let previewSeq = 0;
-  const previewBox = body.querySelector('#credit-modal-preview');
-  const errBox = body.querySelector('#credit-modal-error');
-  const submitBtn = footScope.querySelector('#btn-credit-modal-submit');
-  const refreshCreditPreview = async () => {
-    const spec = buildCommandSpec();
-    if (!spec || !previewBox) return;
-    const mySeq = ++previewSeq;
-    try {
-      // V32-UI-02: Send flat { lang, type, payload } matching handleSimPreviewLocked (dispatcher.go:1203)
-      const res = await rpc('sim.preview', { lang: state.lang, type: spec.cmd, payload: spec.payload });
-      if (mySeq !== previewSeq || !res) return;
-      const oddsObj = res.odds || null;
-      const hasOdds = oddsObj && (oddsObj.final_odds !== undefined || oddsObj.deterministic);
-      const oddsPct = hasOdds
-        ? (oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100))
-        : (typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null);
-      const oddsText = oddsPct !== null ? `${oddsPct}%` : resolveText(res.odds_text || (oddsObj && (oddsObj.label || oddsObj.text)), '');
-      const oddsCls = oddsPct === null ? 'pos' : (oddsPct >= 75 ? 'pos' : oddsPct >= 40 ? 'warn' : 'neg');
-      const rawDeltas = Array.isArray(res.guaranteed_deltas)
-        ? res.guaranteed_deltas
-        : (Array.isArray(res.deltas) ? res.deltas : []);
-      const deltaRows = rawDeltas.slice(0, 4).map((d) => {
-        if (typeof d === 'string') return `<div class="small-note">${esc(d)}</div>`;
-        const lbl = resolveText(d.label || d.name || d.metric, '');
-        const val = resolveText(d.delta_text || d.delta || d.after || d.value_text, '');
-        return lbl && val ? `<div class="kv-row"><span class="muted small-note">${esc(lbl)}</span><span class="num small-note bold">${esc(val)}</span></div>` : '';
-      }).join('');
-      const rateRow = res.projected_rate !== undefined && res.projected_rate !== null && res.projected_rate !== ''
-        ? `<div class="kv-row"><span class="muted small-note">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span><span class="num small-note bold">${esc(String(res.projected_rate))}</span></div>`
-        : '';
-      const warnRows = (Array.isArray(res.warnings) ? res.warnings : []).map((w) => (
-        `<div class="small-note warn">${esc(resolveText(w, ''))}</div>`
-      )).join('');
-      const errBlock = res.valid === false && res.error_text
-        ? `<div class="small-note neg">${esc(res.error_text)}</div>`
-        : '';
-      previewBox.innerHTML = `
+	if (foot) foot.innerHTML = footBtnsHTML;
+	const footScope = foot || body;
+	const buildCommandSpec = () => {
+		const facSelEl = body.querySelector('#credit-modal-facility');
+		const amtInpEl = body.querySelector('#credit-modal-amount');
+		const fac = facSelEl && facSelEl.value || defaultFac;
+		const amtMajor = Math.max(100, Number(amtInpEl && amtInpEl.value || defaultAmt));
+		const amtMinor = Math.round(amtMajor * 100);
+		if (fac === 'draw_credit_line') return {
+			cmd: 'draw_credit_line',
+			payload: { amount: amtMinor }
+		};
+		if (fac === 'repay_credit_line') return {
+			cmd: 'repay_credit_line',
+			payload: { amount: amtMinor }
+		};
+		if (fac === 'draw_sbloc') return {
+			cmd: 'draw_sbloc',
+			payload: { amount: amtMinor }
+		};
+		if (fac === 'repay_sbloc') return {
+			cmd: 'repay_sbloc',
+			payload: { amount: amtMinor }
+		};
+		if (fac === 'draw_heloc' && ctx.helocPropId > 0) return {
+			cmd: 'modern:cmd:draw_heloc',
+			payload: {
+				property_id: ctx.helocPropId,
+				amount: amtMinor
+			}
+		};
+		if (fac === 'repay_heloc') {
+			const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
+			const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
+			return helocLoanId > 0 ? {
+				cmd: 'modern:cmd:repay_heloc',
+				payload: {
+					loan_id: helocLoanId,
+					amount: amtMinor
+				}
+			} : null;
+		}
+		if (fac === 'reverse_mortgage') return {
+			cmd: 'open_reverse_mortgage',
+			payload: { property_id: ctx.helocPropId || 0 }
+		};
+		if (fac.startsWith('loan:')) return {
+			cmd: 'prepay_loan',
+			payload: {
+				loan_id: Number(fac.slice(5)),
+				amount: amtMinor
+			}
+		};
+		return null;
+	};
+	let previewSeq = 0;
+	const previewBox = body.querySelector('#credit-modal-preview');
+	const errBox = body.querySelector('#credit-modal-error');
+	const submitBtn = footScope.querySelector('#btn-credit-modal-submit');
+	const refreshCreditPreview = async () => {
+		const spec = buildCommandSpec();
+		if (!spec || !previewBox) return;
+		const mySeq = ++previewSeq;
+		try {
+			const res = await rpc('sim.preview', {
+				lang: state.lang,
+				type: spec.cmd,
+				payload: spec.payload
+			});
+			if (mySeq !== previewSeq || !res) return;
+			const oddsObj = res.odds || null;
+			const oddsPct = Boolean(oddsObj && (oddsObj.final_odds !== void 0 || oddsObj.deterministic)) && oddsObj ? oddsObj.deterministic ? 100 : Math.round(Number(oddsObj.final_odds || 0) * 100) : typeof res.success_prob === 'number' && Number.isFinite(res.success_prob) ? Math.round(res.success_prob * 100) : null;
+			const oddsText = oddsPct !== null ? `${oddsPct}%` : resolveText(res.odds_text || oddsObj && (oddsObj.label || oddsObj.text), '');
+			const oddsCls = oddsPct === null ? 'pos' : oddsPct >= 75 ? 'pos' : oddsPct >= 40 ? 'warn' : 'neg';
+			const deltaRows = (Array.isArray(res.guaranteed_deltas) ? res.guaranteed_deltas : Array.isArray(res.deltas) ? res.deltas : []).slice(0, 4).map((d) => {
+				if (typeof d === 'string') return `<div class="small-note">${esc(d)}</div>`;
+				const rec = d;
+				const lbl = resolveText(rec.label || rec.name || rec.metric, '');
+				const val = resolveText(rec.delta_text || rec.delta || rec.after || rec.value_text, '');
+				return lbl && val ? `<div class="kv-row"><span class="muted small-note">${esc(lbl)}</span><span class="num small-note bold">${esc(val)}</span></div>` : '';
+			}).join('');
+			const rateRow = res.projected_rate !== void 0 && res.projected_rate !== null && res.projected_rate !== '' ? `<div class="kv-row"><span class="muted small-note">${esc(ru ? 'Прогнозная ставка' : 'Projected Rate')}</span><span class="num small-note bold">${esc(String(res.projected_rate))}</span></div>` : '';
+			const warnRows = (Array.isArray(res.warnings) ? res.warnings : []).map((w) => `<div class="small-note warn">${esc(resolveText(w, ''))}</div>`).join('');
+			const errBlock = res.valid === false && res.error_text ? `<div class="small-note neg">${esc(res.error_text)}</div>` : '';
+			previewBox.innerHTML = `
         <div class="kv-row">
           <span class="muted small-note">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
           <span class="num bold" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
@@ -504,181 +524,176 @@ export function openCreditActionModal(mode, ctx, onApply) {
         ${deltaRows}
         ${warnRows}
         ${errBlock}`;
-      if (submitBtn) submitBtn.disabled = res.valid === false;
-    } catch {
-      if (mySeq !== previewSeq) return;
-      previewBox.innerHTML = `
+			if (submitBtn) submitBtn.disabled = res.valid === false;
+		} catch {
+			if (mySeq !== previewSeq) return;
+			previewBox.innerHTML = `
         <div class="kv-row">
           <span class="muted small-note">${esc(ru ? 'Валюта кредита' : 'Loan Currency')}</span>
           <span class="num bold" data-currency="1">${esc(localSym ? `${localCcy} (${localSym})` : localCcy)}</span>
         </div>
         <div class="muted small-note">${esc(ru ? 'Предпросмотр условий временно недоступен — вы всё равно можете отправить заявку.' : 'Live preview currently unavailable — you may still submit this request.')}</div>`;
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  };
-
-  footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-  body.querySelectorAll('[data-credit-preset]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const inp = body.querySelector('#credit-modal-amount');
-      if (inp) inp.value = b.dataset.creditPreset;
-      refreshCreditPreview();
-    });
-  });
-  const facSel = body.querySelector('#credit-modal-facility');
-  const amtInp = body.querySelector('#credit-modal-amount');
-  if (facSel) facSel.addEventListener('change', () => refreshCreditPreview());
-  if (amtInp) amtInp.addEventListener('input', () => refreshCreditPreview());
-  if (submitBtn && onApply) {
-    submitBtn.addEventListener('click', async () => {
-      const fac = (body.querySelector('#credit-modal-facility') || {}).value || defaultFac;
-      const amtMajor = Math.max(100, Number((body.querySelector('#credit-modal-amount') || {}).value || defaultAmt));
-      const amtMinor = Math.round(amtMajor * 100);
-      if (fac === 'reverse_mortgage') {
-        const ok = await confirmDialog({
-          title: ru ? 'Оформить обратную ипотеку?' : 'Open Reverse Mortgage?',
-          message: ru ? 'Долг под залог дома будет накапливаться с процентами и уменьшит наследуемую долю недвижимости.' : 'Equity drawn accrues compound interest against your home and reduces the estate passed to heirs.',
-          confirmLabel: ru ? 'Оформить' : 'Open Reverse Mortgage',
-          cancelLabel: ru ? 'Отмена' : 'Cancel',
-          danger: true,
-        });
-        if (!ok) return;
-      }
-      const run = () => {
-        if (fac === 'draw_credit_line') return onApply('draw_credit_line', { amount: amtMinor });
-        if (fac === 'repay_credit_line') return onApply('repay_credit_line', { amount: amtMinor });
-        if (fac === 'draw_sbloc') return onApply('draw_sbloc', { amount: amtMinor });
-        if (fac === 'repay_sbloc') return onApply('repay_sbloc', { amount: amtMinor });
-        if (fac === 'draw_heloc' && ctx.helocPropId > 0) return onApply('modern:cmd:draw_heloc', { property_id: ctx.helocPropId, amount: amtMinor });
-        if (fac === 'repay_heloc') {
-          const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
-          const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
-          if (helocLoanId > 0) return onApply('modern:cmd:repay_heloc', { loan_id: helocLoanId, amount: amtMinor });
-        }
-        if (fac === 'reverse_mortgage') return onApply('open_reverse_mortgage', { property_id: ctx.helocPropId || 0 });
-        if (fac.startsWith('loan:')) return onApply('prepay_loan', { loan_id: Number(fac.slice(5)), amount: amtMinor });
-        return false;
-      };
-      await submitModalCommand(dlg, run, fac, {}, { errorEl: errBox, submitBtn, closeOnSuccess: true });
-    });
-  }
-  if (!dlg.open) dlg.showModal();
-  refreshCreditPreview();
+			if (submitBtn) submitBtn.disabled = false;
+		}
+	};
+	footScope.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	body.querySelectorAll('[data-credit-preset]').forEach((b) => {
+		b.addEventListener('click', () => {
+			const inp = body.querySelector('#credit-modal-amount');
+			if (inp && b.dataset.creditPreset) inp.value = b.dataset.creditPreset;
+			refreshCreditPreview();
+		});
+	});
+	const facSel = body.querySelector('#credit-modal-facility');
+	const amtInp = body.querySelector('#credit-modal-amount');
+	if (facSel) facSel.addEventListener('change', () => refreshCreditPreview());
+	if (amtInp) amtInp.addEventListener('input', () => refreshCreditPreview());
+	if (submitBtn && onApply) submitBtn.addEventListener('click', async () => {
+		const facSelEl = body.querySelector('#credit-modal-facility');
+		const amtInpEl = body.querySelector('#credit-modal-amount');
+		const fac = facSelEl && facSelEl.value || defaultFac;
+		const amtMajor = Math.max(100, Number(amtInpEl && amtInpEl.value || defaultAmt));
+		const amtMinor = Math.round(amtMajor * 100);
+		if (fac === 'reverse_mortgage') {
+			if (!await confirmDialog({
+				title: ru ? 'Оформить обратную ипотеку?' : 'Open Reverse Mortgage?',
+				message: ru ? 'Долг под залог дома будет накапливаться с процентами и уменьшит наследуемую долю недвижимости.' : 'Equity drawn accrues compound interest against your home and reduces the estate passed to heirs.',
+				confirmLabel: ru ? 'Оформить' : 'Open Reverse Mortgage',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) return;
+		}
+		const run = () => {
+			if (fac === 'draw_credit_line') return onApply('draw_credit_line', { amount: amtMinor });
+			if (fac === 'repay_credit_line') return onApply('repay_credit_line', { amount: amtMinor });
+			if (fac === 'draw_sbloc') return onApply('draw_sbloc', { amount: amtMinor });
+			if (fac === 'repay_sbloc') return onApply('repay_sbloc', { amount: amtMinor });
+			if (fac === 'draw_heloc' && ctx.helocPropId > 0) return onApply('modern:cmd:draw_heloc', {
+				property_id: ctx.helocPropId,
+				amount: amtMinor
+			});
+			if (fac === 'repay_heloc') {
+				const helocLoan = (ctx.loans || []).find((ln) => String(ln.loan_kind || '').toLowerCase() === 'heloc');
+				const helocLoanId = helocLoan ? Number(helocLoan.loan_id) : Number(ctx.helocLoanId || 0);
+				if (helocLoanId > 0) return onApply('modern:cmd:repay_heloc', {
+					loan_id: helocLoanId,
+					amount: amtMinor
+				});
+			}
+			if (fac === 'reverse_mortgage') return onApply('open_reverse_mortgage', { property_id: ctx.helocPropId || 0 });
+			if (fac.startsWith('loan:')) return onApply('prepay_loan', {
+				loan_id: Number(fac.slice(5)),
+				amount: amtMinor
+			});
+			return false;
+		};
+		await submitModalCommand(dlg, run, fac, {}, {
+			errorEl: errBox,
+			submitBtn,
+			closeOnSuccess: true
+		});
+	});
+	if (!dlg.open) dlg.showModal();
+	refreshCreditPreview();
 }
-
 export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onOpenActions) {
-  if (!wrap) return;
-  const ru = state.lang === 'ru';
-  if (!balData && !loansData) {
-    wrap.innerHTML = renderSkeleton('kpi-table');
-    return;
-  }
-  const bm = (balData && balData.meta) || {};
-  const buckets = (balData && balData.items) || [];
-  const loans = (loansData && loansData.items) || [];
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const age = Number(ov.age_years || 0);
-  const isAdult = age >= 18;
-  const vis = (state.bundle && state.bundle.ui_visibility) || {};
-  const availMap = getAvailabilityMap();
-  const debtMinor = Math.abs(Number((bm.total_debt && bm.total_debt.minor_units) || 0));
-  const repayableCount = bm.repayable_debt_count !== undefined
-    ? Number(bm.repayable_debt_count)
-    : loans.filter((l) => Math.abs(Number((l.remaining && l.remaining.minor_units) || 1)) > 0).length;
-  // PT-19 / SYS-03: Strict Wave 1 debt & bankruptcy gating (HIDE Repay & Bankruptcy when 0 debt!)
-  const hasRepayableDebt = bm.can_repay_debt !== undefined
-    ? Boolean(bm.can_repay_debt)
-    : (repayableCount > 0 || debtMinor > 0 || loans.length > 0);
-  const canFileBankruptcy = bm.can_file_bankruptcy !== undefined
-    ? Boolean(bm.can_file_bankruptcy)
-    : hasRepayableDebt;
-  const showTotalDebt = vis.show_total_debt !== undefined
-    ? Boolean(vis.show_total_debt)
-    : (debtMinor > 0 || loans.length > 0 || repayableCount > 0);
-
-  const ownedProps = ((state.domainViews && state.domainViews.housing && state.domainViews.housing.items) || [])
-    .filter((i) => i.kind === 'property' && Number(i.entity_id || 0) > 0);
-  const helocPropId = Number(
-    (ownedProps[0] && ownedProps[0].entity_id)
-    || bm.heloc_property_id
-    || ((loans.find((l) => Number(l.property_id || 0) > 0) || {}).property_id)
-    || 0,
-  );
-  const eqMinor = Number((state.bundle && state.bundle.portfolio && state.bundle.portfolio.total_equity_value && state.bundle.portfolio.total_equity_value.minor_units) || 0);
-  const canSbloc = Boolean(bm.can_sbloc) || eqMinor >= 2500000;
-  const drawCreditEntry = availMap && typeof availMap === 'object'
-    ? (availMap instanceof Map ? availMap.get('draw_credit_line') : (Array.isArray(availMap) ? availMap.find((x) => x && x.cmd_type === 'draw_credit_line') : availMap.draw_credit_line))
-    : null;
-  const canDrawCreditLine = bm.can_draw_credit !== undefined
-    ? Boolean(bm.can_draw_credit)
-    : (drawCreditEntry ? drawCreditEntry.available !== false : true);
-  const drawCreditReason = resolveText(
-    bm.draw_credit_reason || (drawCreditEntry && (drawCreditEntry.lock_reason || drawCreditEntry.reason)),
-    ru ? 'Требуется подтверждённый доход' : 'Verified income required',
-  );
-  const canBorrowAny = canDrawCreditLine || canSbloc || helocPropId > 0;
-  const borrowBtnHtml = canBorrowAny
-    ? `<button class="cmd-btn cmd-primary" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>`
-    : gatedActionButton({
-        cmd: 'draw_credit_line',
-        label: ru ? 'Взять займ' : t('money.borrow_draw'),
-        status: 'locked',
-        reason: drawCreditReason,
-        shortReason: ru ? 'Нужен доход' : 'Income required',
-      });
-  const creditScore = Math.round(Number(bm.credit_score || ov.credit_score || 680));
-  const creditBand = creditScore >= 760
-    ? (ru ? 'Премиальный' : 'Prime')
-    : creditScore >= 680
-      ? (ru ? 'Надёжный' : 'Good')
-      : creditScore >= 580
-        ? (ru ? 'Умеренный' : 'Fair')
-        : (ru ? 'Низкий' : 'Subprime');
-  const creditCls = creditScore >= 720 ? 'pos' : creditScore >= 620 ? 'pill-accent' : 'warn';
-  const ccySym = (ov.cash_local && ov.cash_local.symbol) || (bm.net_worth && bm.net_worth.symbol) || '$';
-  const monthlyDebtService = loans.reduce((acc, l) => acc + Math.abs(Number((l.monthly_payment && l.monthly_payment.minor_units) || 0)), 0);
-  const monthlyServiceText = monthlyDebtService > 0
-    ? formatMoney({ minor_units: String(monthlyDebtService), symbol: ccySym })
-    : `${ccySym}0 / ${ru ? 'мес.' : 'mo'}`;
-
-  // Credit line visibility (limit, APR, utilized)
-  const creditLineLoan = loans.find((l) => /credit_line|revolving|overdraft/i.test(String(l.loan_kind || ''))) || null;
-  const creditLineLimit = creditLineLoan && creditLineLoan.credit_limit
-    ? formatMoney(creditLineLoan.credit_limit)
-    : (bm.credit_limit ? formatMoney(bm.credit_limit) : (ru ? 'По кредитному рейтингу' : 'Score-based'));
-  const creditLineUtilized = creditLineLoan && creditLineLoan.remaining
-    ? formatMoney(creditLineLoan.remaining)
-    : `${ccySym}0`;
-  const creditLineAPR = creditLineLoan && creditLineLoan.annual_rate_pct
-    ? `${Number(creditLineLoan.annual_rate_pct).toFixed(2)}%`
-    : (ru ? '6.5%–14% годовых' : '6.5%–14% APR');
-
-  const trajMeta = (state.domainViews && state.domainViews.trajectory_meta) || {};
-  const isHeir = Boolean(trajMeta.is_heir || (state.domainViews && state.domainViews.cashflow && state.domainViews.cashflow.meta && state.domainViews.cashflow.meta.is_heir));
-  const curTrajH = state.trajHorizon || '5y';
-  const trajOpts = [
-    { key: '1m', label: t('money.period_monthly') },
-    { key: 'ytd', label: t('money.period_ytd') },
-    { key: '1y', label: t('money.period_annual') },
-    { key: '5y', label: t('money.period_5y') },
-    { key: 'birth', label: t('money.period_birth') },
-  ];
-  if (isHeir) trajOpts.push({ key: 'inheritance', label: t('money.period_inheritance') });
-  // SYS-01 / PT-20 / PT-21: Shared ui_kit.horizonBar on Net Worth Trajectory chart!
-  const trajHorizonHTML = horizonBar(curTrajH, trajOpts, {
-    dataAttr: 'data-traj-horizon',
-    ariaLabel: ru ? 'Период динамики капитала' : 'Net worth chart horizon',
-  });
-
-  const bankingTier = (state.domainViews && state.domainViews.cashflow && state.domainViews.cashflow.meta && state.domainViews.cashflow.meta.banking_tier) || 'formal_bank';
-  const bankingTierLabel = resolveText(
-    state.domainViews && state.domainViews.cashflow && state.domainViews.cashflow.meta && state.domainViews.cashflow.meta.banking_tier_label,
-    bankingTier === 'unbanked'
-      ? (ru ? 'Без банка' : 'Unbanked')
-      : (bankingTier === 'mobile_money' ? (ru ? 'Мобильный кошелёк' : 'Mobile Money') : (ru ? 'Банковский счёт' : 'Formal Bank')),
-  );
-
-  const loanRows = loans.map((ln) => `
+	if (!wrap) return;
+	const ru = state.lang === 'ru';
+	if (!balData && !loansData) {
+		wrap.innerHTML = renderSkeleton('kpi-table');
+		return;
+	}
+	const bm = balData && balData.meta || {};
+	const buckets = balData && balData.items || [];
+	const loans = loansData && loansData.items || [];
+	const ov = state.bundle && state.bundle.overview || {};
+	const age = Number(ov.age_years || 0);
+	const isAdult = age >= 18;
+	const vis = state.bundle && state.bundle.ui_visibility || null;
+	const availMap = getAvailabilityMap();
+	const debtMinor = Math.abs(Number(bm.total_debt && bm.total_debt.minor_units || 0));
+	const repayableCount = bm.repayable_debt_count !== void 0 ? Number(bm.repayable_debt_count) : loans.filter((l) => Math.abs(Number(l.remaining && l.remaining.minor_units || 1)) > 0).length;
+	const hasRepayableDebt = bm.can_repay_debt !== void 0 ? Boolean(bm.can_repay_debt) : repayableCount > 0 || debtMinor > 0 || loans.length > 0;
+	const canFileBankruptcy = bm.can_file_bankruptcy !== void 0 ? Boolean(bm.can_file_bankruptcy) : hasRepayableDebt;
+	const showTotalDebt = vis && vis.show_total_debt !== void 0 ? Boolean(vis.show_total_debt) : debtMinor > 0 || loans.length > 0 || repayableCount > 0;
+	const housingView = state.domainViews && state.domainViews.housing;
+	const ownedProps = (housingView && housingView.items || []).filter((i) => i.kind === 'property' && Number(i.entity_id || 0) > 0);
+	const helocPropId = Number(ownedProps[0] && ownedProps[0].entity_id || bm.heloc_property_id || (loans.find((l) => Number(l.property_id || 0) > 0) || {}).property_id || 0);
+	const eqMinor = Number(state.bundle && state.bundle.portfolio && state.bundle.portfolio.total_equity_value && state.bundle.portfolio.total_equity_value.minor_units || 0);
+	const canSbloc = Boolean(bm.can_sbloc) || eqMinor >= 25e5;
+	let drawCreditEntry = null;
+	if (availMap && typeof availMap === 'object') {
+		if (availMap instanceof Map) {
+			const v = availMap.get('draw_credit_line');
+			if (v && typeof v === 'object') drawCreditEntry = v;
+		} else if (Array.isArray(availMap)) {
+			const v = availMap.find((x) => x && x.cmd_type === 'draw_credit_line');
+			if (v) drawCreditEntry = v;
+		} else if ('draw_credit_line' in availMap) {
+			const v = availMap.draw_credit_line;
+			if (v && typeof v === 'object') drawCreditEntry = v;
+		}
+	}
+	const canDrawCreditLine = bm.can_draw_credit !== void 0 ? Boolean(bm.can_draw_credit) : drawCreditEntry ? drawCreditEntry.available !== false : true;
+	const drawCreditReason = resolveText(bm.draw_credit_reason || drawCreditEntry && (drawCreditEntry.lock_reason || drawCreditEntry.reason), ru ? 'Требуется подтверждённый доход' : 'Verified income required');
+	const borrowBtnHtml = canDrawCreditLine || canSbloc || helocPropId > 0 ? `<button class="cmd-btn cmd-primary" data-open-credit="borrow" type="button">${esc(ru ? 'Взять займ' : t('money.borrow_draw'))}</button>` : gatedActionButton({
+		cmd: 'draw_credit_line',
+		label: ru ? 'Взять займ' : t('money.borrow_draw'),
+		status: 'locked',
+		reason: drawCreditReason,
+		shortReason: ru ? 'Нужен доход' : 'Income required'
+	});
+	const creditScore = Math.round(Number(bm.credit_score || ov.credit_score || 680));
+	const creditBand = creditScore >= 760 ? ru ? 'Премиальный' : 'Prime' : creditScore >= 680 ? ru ? 'Надёжный' : 'Good' : creditScore >= 580 ? ru ? 'Умеренный' : 'Fair' : ru ? 'Низкий' : 'Subprime';
+	const creditCls = creditScore >= 720 ? 'pos' : creditScore >= 620 ? 'pill-accent' : 'warn';
+	const ccySym = ov.cash_local && ov.cash_local.symbol || bm.net_worth && bm.net_worth.symbol || '$';
+	const monthlyDebtService = loans.reduce((acc, l) => acc + Math.abs(Number(l.monthly_payment && l.monthly_payment.minor_units || 0)), 0);
+	const monthlyServiceText = monthlyDebtService > 0 ? formatMoney({
+		minor_units: String(monthlyDebtService),
+		symbol: ccySym
+	}) : `${ccySym}0 / ${ru ? 'мес.' : 'mo'}`;
+	const creditLineLoan = loans.find((l) => /credit_line|revolving|overdraft/i.test(String(l.loan_kind || ''))) || null;
+	const creditLineLimit = creditLineLoan && creditLineLoan.credit_limit ? formatMoney(creditLineLoan.credit_limit) : bm.credit_limit ? formatMoney(bm.credit_limit) : ru ? 'По кредитному рейтингу' : 'Score-based';
+	const creditLineUtilized = creditLineLoan && creditLineLoan.remaining ? formatMoney(creditLineLoan.remaining) : `${ccySym}0`;
+	const creditLineAPR = creditLineLoan && creditLineLoan.annual_rate_pct ? `${Number(creditLineLoan.annual_rate_pct).toFixed(2)}%` : ru ? '6.5%–14% годовых' : '6.5%–14% APR';
+	const trajMeta = state.domainViews && state.domainViews.trajectory_meta || {};
+	const cfView = state.domainViews && state.domainViews.cashflow;
+	const cfViewMeta = cfView && cfView.meta;
+	const isHeir = Boolean(trajMeta.is_heir || cfViewMeta && cfViewMeta.is_heir);
+	const curTrajH = state.trajHorizon || '5y';
+	const trajOpts = [
+		{
+			key: '1m',
+			label: t('money.period_monthly')
+		},
+		{
+			key: 'ytd',
+			label: t('money.period_ytd')
+		},
+		{
+			key: '1y',
+			label: t('money.period_annual')
+		},
+		{
+			key: '5y',
+			label: t('money.period_5y')
+		},
+		{
+			key: 'birth',
+			label: t('money.period_birth')
+		}
+	];
+	if (isHeir) trajOpts.push({
+		key: 'inheritance',
+		label: t('money.period_inheritance')
+	});
+	const trajHorizonHTML = horizonBar(curTrajH, trajOpts, {
+		dataAttr: 'data-traj-horizon',
+		ariaLabel: ru ? 'Период динамики капитала' : 'Net worth chart horizon'
+	});
+	const bankingTier = cfViewMeta && cfViewMeta.banking_tier || 'formal_bank';
+	const bankingTierLabel = resolveText(cfViewMeta && cfViewMeta.banking_tier_label, bankingTier === 'unbanked' ? ru ? 'Без банка' : 'Unbanked' : bankingTier === 'mobile_money' ? ru ? 'Мобильный кошелёк' : 'Mobile Money' : ru ? 'Банковский счёт' : 'Formal Bank');
+	const loanRows = loans.map((ln) => `
     <tr>
       <td class="bold">${esc(resolveText(ln.label || humanizeEnum(ln.loan_kind), ''))}</td>
       <td>${esc(resolveText(ln.collateral_name || ln.rate_type_text, '—'))}</td>
@@ -688,90 +703,99 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
       <td class="num">${esc(formatMonths(ln.remaining_months || 0, state.lang))}</td>
       <td>
         <div class="action-row">
-          ${ln.can_refinance
-            ? `<button class="cmd-btn cmd-primary" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>`
-            : ''}
+          ${ln.can_refinance ? `<button class="cmd-btn cmd-primary" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>` : ''}
           ${isAdult ? `<button class="cmd-btn" data-open-credit="repay" data-loan-prepay="${esc(ln.loan_id)}" type="button">${esc(t('money.repay_debt'))}</button>` : ''}
         </div>
       </td>
     </tr>`).join('');
-
-  const eligibleInstruments = [
-    {
-      name: ru ? 'Персональная кредитная линия' : 'Personal Credit Line',
-      desc: ru
-        ? `Лимит: ${creditLineLimit} · Использовано: ${creditLineUtilized}`
-        : `Limit: ${creditLineLimit} · Utilized: ${creditLineUtilized}`,
-      apr: creditLineAPR,
-    },
-  ];
-  if (canSbloc) {
-    eligibleInstruments.push({ name: ru ? 'Кредит под портфель' : 'Securities-Backed Line (SBLOC)', desc: ru ? 'Под залог акций и облигаций' : 'Backed by investment portfolio', apr: ru ? '5.2%–8.5% годовых' : '5.2%–8.5% APR' });
-  }
-  if (helocPropId > 0) {
-    eligibleInstruments.push({ name: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)', desc: ru ? 'Под залог вашей недвижимости' : 'Backed by owned property equity', apr: ru ? '5.8%–9.0% годовых' : '5.8%–9.0% APR' });
-  }
-  if (age >= 65 && helocPropId > 0) {
-    eligibleInstruments.push({ name: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)', desc: ru ? 'Ежемесячные выплаты под залог дома' : 'Monthly equity draw in retirement', apr: ru ? '6.2% годовых' : '6.2% APR' });
-  }
-
-  const bankButtons = [
-    bankingTier === 'unbanked' ? gatedActionButton({
-      cmd: 'open_mobile_wallet',
-      label: ru ? 'Открыть мобильный кошелёк' : 'Open Mobile Wallet',
-      availabilityMap: availMap,
-      attrs: 'data-bank-cmd="open_mobile_wallet"',
-    }) : '',
-    bankingTier !== 'formal_bank' ? gatedActionButton({
-      cmd: 'open_bank_account',
-      label: ru ? 'Открыть банковский счёт' : 'Open Bank Account',
-      availabilityMap: availMap,
-      primary: true,
-      attrs: 'data-bank-cmd="open_bank_account"',
-    }) : '',
-    gatedActionButton({
-      cmd: 'deposit_savings',
-      label: ru ? 'Пополнить сбережения' : 'Deposit Savings',
-      availabilityMap: availMap,
-      attrs: 'data-bank-cmd="deposit_savings"',
-    }),
-    gatedActionButton({
-      cmd: 'withdraw_savings',
-      label: ru ? 'Снять со сбережений' : 'Withdraw Savings',
-      availabilityMap: availMap,
-      attrs: 'data-bank-cmd="withdraw_savings"',
-    }),
-    gatedActionButton({
-      cmd: 'swap_retail_fx',
-      label: ru ? 'Обмен валюты' : 'Swap Retail FX',
-      availabilityMap: availMap,
-      attrs: 'data-bank-cmd="swap_retail_fx"',
-    }),
-    bankingTier === 'unbanked' ? gatedActionButton({
-      cmd: 'borrow_moneylender',
-      label: ru ? 'Микрозайм (высокий %)' : 'Moneylender Loan',
-      availabilityMap: availMap,
-      className: 'cmd-danger',
-      attrs: 'data-bank-cmd="borrow_moneylender"',
-    }) : '',
-  ].filter(Boolean);
-
-  wrap.innerHTML = `
+	const eligibleInstruments = [{
+		name: ru ? 'Персональная кредитная линия' : 'Personal Credit Line',
+		desc: ru ? `Лимит: ${creditLineLimit} · Использовано: ${creditLineUtilized}` : `Limit: ${creditLineLimit} · Utilized: ${creditLineUtilized}`,
+		apr: creditLineAPR
+	}];
+	if (canSbloc) eligibleInstruments.push({
+		name: ru ? 'Кредит под портфель' : 'Securities-Backed Line (SBLOC)',
+		desc: ru ? 'Под залог акций и облигаций' : 'Backed by investment portfolio',
+		apr: ru ? '5.2%–8.5% годовых' : '5.2%–8.5% APR'
+	});
+	if (helocPropId > 0) eligibleInstruments.push({
+		name: ru ? 'Кредит под залог жилья' : 'Home Equity Line (HELOC)',
+		desc: ru ? 'Под залог вашей недвижимости' : 'Backed by owned property equity',
+		apr: ru ? '5.8%–9.0% годовых' : '5.8%–9.0% APR'
+	});
+	if (age >= 65 && helocPropId > 0) eligibleInstruments.push({
+		name: ru ? 'Обратная ипотека (65+)' : 'Reverse Mortgage (65+)',
+		desc: ru ? 'Ежемесячные выплаты под залог дома' : 'Monthly equity draw in retirement',
+		apr: ru ? '6.2% годовых' : '6.2% APR'
+	});
+	const bankButtons = [
+		bankingTier === 'unbanked' ? gatedActionButton({
+			cmd: 'open_mobile_wallet',
+			label: ru ? 'Открыть мобильный кошелёк' : 'Open Mobile Wallet',
+			availabilityMap: availMap,
+			attrs: 'data-bank-cmd="open_mobile_wallet"'
+		}) : '',
+		bankingTier !== 'formal_bank' ? gatedActionButton({
+			cmd: 'open_bank_account',
+			label: ru ? 'Открыть банковский счёт' : 'Open Bank Account',
+			availabilityMap: availMap,
+			primary: true,
+			attrs: 'data-bank-cmd="open_bank_account"'
+		}) : '',
+		gatedActionButton({
+			cmd: 'deposit_savings',
+			label: ru ? 'Пополнить сбережения' : 'Deposit Savings',
+			availabilityMap: availMap,
+			attrs: 'data-bank-cmd="deposit_savings"'
+		}),
+		gatedActionButton({
+			cmd: 'withdraw_savings',
+			label: ru ? 'Снять со сбережений' : 'Withdraw Savings',
+			availabilityMap: availMap,
+			attrs: 'data-bank-cmd="withdraw_savings"'
+		}),
+		gatedActionButton({
+			cmd: 'swap_retail_fx',
+			label: ru ? 'Обмен валюты' : 'Swap Retail FX',
+			availabilityMap: availMap,
+			attrs: 'data-bank-cmd="swap_retail_fx"'
+		}),
+		bankingTier === 'unbanked' ? gatedActionButton({
+			cmd: 'borrow_moneylender',
+			label: ru ? 'Микрозайм (высокий %)' : 'Moneylender Loan',
+			availabilityMap: availMap,
+			className: 'cmd-danger',
+			attrs: 'data-bank-cmd="borrow_moneylender"'
+		}) : ''
+	].filter(Boolean);
+	wrap.innerHTML = `
     <div class="kpi-strip">
-      ${kpi({ label: t('top.networth'), ...formatKpiMoney(bm.net_worth), tone: 'pos' })}
-      ${kpi({ label: t('money.total_assets'), ...formatKpiMoney(bm.total_assets), tone: 'accent' })}
-      ${showTotalDebt ? kpi({ label: t('money.debt'), ...formatKpiMoney(bm.total_debt), tone: 'warn' }) : ''}
       ${kpi({
-        label: ru ? 'Кредитный рейтинг' : 'Credit Score',
-        value: String(creditScore),
-        sub: creditBand,
-        subTipHtml: infoPopover({
-          label: ru ? 'Кредитный рейтинг' : 'Credit Score',
-          what: ru ? 'Оценка платёжеспособности для ставок по ипотеке и кредитам.' : 'Creditworthiness rating governing mortgage & loan approval and APR.',
-          formula: ru ? 'Вовремя оплаченные счета, низкая долговая нагрузка и стаж кредитной истории.' : 'On-time repayments, low utilization/DTI, and credit history length.',
-          improve: ru ? 'Своевременно гасите обязательства и избегайте просрочек.' : 'Avoid missed payments and keep debt utilization low.',
-        }),
-      })}
+		label: t('top.networth'),
+		...formatKpiMoney(bm.net_worth),
+		tone: 'pos'
+	})}
+      ${kpi({
+		label: t('money.total_assets'),
+		...formatKpiMoney(bm.total_assets),
+		tone: 'accent'
+	})}
+      ${showTotalDebt ? kpi({
+		label: t('money.debt'),
+		...formatKpiMoney(bm.total_debt),
+		tone: 'warn'
+	}) : ''}
+      ${kpi({
+		label: ru ? 'Кредитный рейтинг' : 'Credit Score',
+		value: String(creditScore),
+		sub: creditBand,
+		subTipHtml: infoPopover({
+			label: ru ? 'Кредитный рейтинг' : 'Credit Score',
+			what: ru ? 'Оценка платёжеспособности для ставок по ипотеке и кредитам.' : 'Creditworthiness rating governing mortgage & loan approval and APR.',
+			formula: ru ? 'Вовремя оплаченные счета, низкая долговая нагрузка и стаж кредитной истории.' : 'On-time repayments, low utilization/DTI, and credit history length.',
+			improve: ru ? 'Своевременно гасите обязательства и избегайте просрочек.' : 'Avoid missed payments and keep debt utilization low.'
+		})
+	})}
     </div>
 
     <div class="card-grid-2">
@@ -791,8 +815,15 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
           <span class="pill ${creditCls}">${creditScore} · ${esc(creditBand)}</span>
         </div>
         <div class="kpi-strip">
-          ${kpi({ label: ru ? 'Активных кредитов' : 'Active Facilities', value: String(loans.length) })}
-          ${kpi({ label: ru ? 'Платёж / мес.' : 'Monthly Service', value: monthlyServiceText, tone: monthlyDebtService > 0 ? 'warn' : '' })}
+          ${kpi({
+		label: ru ? 'Активных кредитов' : 'Active Facilities',
+		value: String(loans.length)
+	})}
+          ${kpi({
+		label: ru ? 'Платёж / мес.' : 'Monthly Service',
+		value: monthlyServiceText,
+		tone: monthlyDebtService > 0 ? 'warn' : ''
+	})}
         </div>
         <div class="form-stack">
           ${eligibleInstruments.map((inst) => `
@@ -837,54 +868,76 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
         </table>
       </div>
     </div>` : ''}`;
-
-  wrap.querySelectorAll('[data-traj-horizon]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.trajHorizon = btn.dataset.trajHorizon || '5y';
-      renderBalanceAndLoansView(wrap, balData, loansData, onApply, onOpenActions);
-    });
-  });
-  wrap.querySelectorAll('[data-loan-refi]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (onApply) onApply('refinance_loan', { loan_id: Number(btn.dataset.loanRefi), rate_type: 'fixed', term_months: 240 });
-    });
-  });
-  wrap.querySelectorAll('[data-open-credit]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const defaultFacility = btn.dataset.loanPrepay ? `loan:${btn.dataset.loanPrepay}` : '';
-      openCreditActionModal(btn.dataset.openCredit, { age, canDrawCreditLine, canSbloc, helocPropId, loans, defaultFacility }, onApply);
-    });
-  });
-  wrap.querySelectorAll('[data-bank-cmd]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!onApply) return;
-      const cmd = btn.dataset.bankCmd;
-      const ov = (state.bundle && state.bundle.overview) || {};
-      const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-      const previewCmd = (type, payload) => rpc('sim.preview', { lang: state.lang, type, payload });
-      if (cmd === 'open_mobile_wallet') onApply('open_mobile_wallet', {});
-      else if (cmd === 'open_bank_account') onApply('open_bank_account', {});
-      else if (cmd === 'deposit_savings' || cmd === 'withdraw_savings') {
-        const isDeposit = cmd === 'deposit_savings';
-        const opened = canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
-          id: 'dlg-bank-amount',
-          title: isDeposit ? (ru ? 'Пополнить накопительный счёт' : 'Deposit to Savings') : (ru ? 'Снять с накопительного счёта' : 'Withdraw from Savings'),
-          currency: localCcy,
-          defaultMajor: 1000,
-          minMajor: 50,
-          stepMajor: 100,
-          presets: [500, 1000, 5000, 25000],
-          confirmLabel: isDeposit ? (ru ? 'Внести' : 'Deposit') : (ru ? 'Снять' : 'Withdraw'),
-          buildPayload: (_maj, minor) => ({ amount_local: minor }),
-          onPreview: (payload) => previewCmd(cmd, payload),
-          onSubmit: async (payload, ctx) => {
-            await submitModalCommand(ctx.dlg, onApply, cmd, payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
-          },
-          lang: state.lang,
-        });
-        if (!opened) onApply(cmd, { amount_local: 100000 });
-      } else if (cmd === 'swap_retail_fx') {
-        const extraFieldsHtml = `
+	wrap.querySelectorAll('[data-traj-horizon]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			state.trajHorizon = btn.dataset.trajHorizon || '5y';
+			renderBalanceAndLoansView(wrap, balData, loansData, onApply, onOpenActions);
+		});
+	});
+	wrap.querySelectorAll('[data-loan-refi]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('refinance_loan', {
+				loan_id: Number(btn.dataset.loanRefi),
+				rate_type: 'fixed',
+				term_months: 240
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-open-credit]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const defaultFacility = btn.dataset.loanPrepay ? `loan:${btn.dataset.loanPrepay}` : '';
+			openCreditActionModal(btn.dataset.openCredit, {
+				age,
+				canDrawCreditLine,
+				canSbloc,
+				helocPropId,
+				loans,
+				defaultFacility
+			}, onApply);
+		});
+	});
+	wrap.querySelectorAll('[data-bank-cmd]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			const cmd = btn.dataset.bankCmd;
+			const curOv = state.bundle && state.bundle.overview || {};
+			const cashLocal = curOv.cash_local;
+			const localCcy = String(cashLocal && cashLocal.currency || curOv.currency || 'USD').toUpperCase();
+			const previewCmd = (type, payload) => rpc('sim.preview', {
+				lang: state.lang,
+				type,
+				payload
+			});
+			if (cmd === 'open_mobile_wallet') onApply('open_mobile_wallet', {});
+			else if (cmd === 'open_bank_account') onApply('open_bank_account', {});
+			else if (cmd === 'deposit_savings' || cmd === 'withdraw_savings') {
+				const isDeposit = cmd === 'deposit_savings';
+				if (!(canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
+					id: 'dlg-bank-amount',
+					title: isDeposit ? ru ? 'Пополнить накопительный счёт' : 'Deposit to Savings' : ru ? 'Снять с накопительного счёта' : 'Withdraw from Savings',
+					currency: localCcy,
+					defaultMajor: 1e3,
+					minMajor: 50,
+					stepMajor: 100,
+					presets: [
+						500,
+						1e3,
+						5e3,
+						25e3
+					],
+					confirmLabel: isDeposit ? ru ? 'Внести' : 'Deposit' : ru ? 'Снять' : 'Withdraw',
+					buildPayload: (_maj, minor) => ({ amount_local: minor }),
+					onPreview: (payload) => previewCmd(cmd, payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, cmd, payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				}))) onApply(cmd, { amount_local: 1e5 });
+			} else if (cmd === 'swap_retail_fx') {
+				const extraFieldsHtml = `
           <div class="card-grid-2">
             <label class="field-label" for="fx-modal-target"><span>${esc(ru ? 'Целевая валюта' : 'Target Currency')}</span>
               <select id="fx-modal-target" class="select-input">
@@ -902,189 +955,219 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
               </select>
             </label>
           </div>`;
-        const opened = canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
-          id: 'dlg-bank-amount',
-          title: ru ? 'Обмен валюты' : 'Retail Currency Swap',
-          currency: localCcy,
-          defaultMajor: 500,
-          minMajor: 50,
-          stepMajor: 100,
-          presets: [250, 500, 2500, 10000],
-          extraFieldsHtml,
-          confirmLabel: ru ? 'Обменять' : 'Swap FX',
-          buildPayload: (_maj, minor, bodyEl) => ({
-            target_currency: (bodyEl.querySelector('#fx-modal-target') || {}).value || 'USD',
-            direction: (bodyEl.querySelector('#fx-modal-dir') || {}).value || 'buy',
-            amount_local: minor,
-          }),
-          onPreview: (payload) => previewCmd('swap_retail_fx', payload),
-          onSubmit: async (payload, ctx) => {
-            await submitModalCommand(ctx.dlg, onApply, 'swap_retail_fx', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
-          },
-          lang: state.lang,
-        });
-        if (!opened) onApply('swap_retail_fx', { target_currency: 'USD', direction: 'buy', amount_local: 50000 });
-      } else if (cmd === 'borrow_moneylender') {
-        const opened = canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
-          id: 'dlg-bank-amount',
-          title: ru ? 'Микрозайм (6 мес.)' : 'Informal Moneylender Loan (6m)',
-          currency: localCcy,
-          defaultMajor: 1000,
-          minMajor: 100,
-          stepMajor: 100,
-          presets: [500, 1000, 2500, 5000],
-          confirmLabel: ru ? 'Оформить микрозайм' : 'Borrow Loan',
-          buildPayload: (_maj, minor) => ({ amount_local: minor, term_months: 6 }),
-          onPreview: (payload) => previewCmd('borrow_moneylender', payload),
-          onSubmit: async (payload, ctx) => {
-            await submitModalCommand(ctx.dlg, onApply, 'borrow_moneylender', payload, { errorEl: ctx.errorEl, submitBtn: ctx.submitBtn });
-          },
-          lang: state.lang,
-        });
-        if (!opened) onApply('borrow_moneylender', { amount_local: 100000, term_months: 6 });
-      }
-    });
-  });
-  wrap.querySelectorAll('[data-credit-act]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!onApply) return;
-      const act = btn.dataset.creditAct;
-      if (act === 'file_bankruptcy') {
-        const ok = await confirmDialog({
-          title: ru ? 'Подать на банкротство?' : 'File for Bankruptcy?',
-          message: ru ? 'Банкротство спишет часть долгов, но серьёзно снизит кредитный рейтинг и затронет активы.' : 'Filing for bankruptcy restructures debts but severely impacts your credit score and eligible assets.',
-          confirmLabel: ru ? 'Подать на банкротство' : 'File Bankruptcy',
-          cancelLabel: ru ? 'Отмена' : 'Cancel',
-          danger: true,
-        });
-        if (ok) onApply('file_bankruptcy', {});
-      }
-    });
-  });
+				if (!(canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
+					id: 'dlg-bank-amount',
+					title: ru ? 'Обмен валюты' : 'Retail Currency Swap',
+					currency: localCcy,
+					defaultMajor: 500,
+					minMajor: 50,
+					stepMajor: 100,
+					presets: [
+						250,
+						500,
+						2500,
+						1e4
+					],
+					extraFieldsHtml,
+					confirmLabel: ru ? 'Обменять' : 'Swap FX',
+					buildPayload: (_maj, minor, bodyEl) => {
+						const targetSel = bodyEl.querySelector('#fx-modal-target');
+						const dirSel = bodyEl.querySelector('#fx-modal-dir');
+						return {
+							target_currency: targetSel && targetSel.value || 'USD',
+							direction: dirSel && dirSel.value || 'buy',
+							amount_local: minor
+						};
+					},
+					onPreview: (payload) => previewCmd('swap_retail_fx', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'swap_retail_fx', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				}))) onApply('swap_retail_fx', {
+					target_currency: 'USD',
+					direction: 'buy',
+					amount_local: 5e4
+				});
+			} else if (cmd === 'borrow_moneylender') {
+				if (!(canMountInteractiveDialog('dlg-bank-amount') && openAmountPickerModal({
+					id: 'dlg-bank-amount',
+					title: ru ? 'Микрозайм (6 мес.)' : 'Informal Moneylender Loan (6m)',
+					currency: localCcy,
+					defaultMajor: 1e3,
+					minMajor: 100,
+					stepMajor: 100,
+					presets: [
+						500,
+						1e3,
+						2500,
+						5e3
+					],
+					confirmLabel: ru ? 'Оформить микрозайм' : 'Borrow Loan',
+					buildPayload: (_maj, minor) => ({
+						amount_local: minor,
+						term_months: 6
+					}),
+					onPreview: (payload) => previewCmd('borrow_moneylender', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'borrow_moneylender', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				}))) onApply('borrow_moneylender', {
+					amount_local: 1e5,
+					term_months: 6
+				});
+			}
+		});
+	});
+	wrap.querySelectorAll('[data-credit-act]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (!onApply) return;
+			if (btn.dataset.creditAct === 'file_bankruptcy') {
+				if (await confirmDialog({
+					title: ru ? 'Подать на банкротство?' : 'File for Bankruptcy?',
+					message: ru ? 'Банкротство спишет часть долгов, но серьёзно снизит кредитный рейтинг и затронет активы.' : 'Filing for bankruptcy restructures debts but severely impacts your credit score and eligible assets.',
+					confirmLabel: ru ? 'Подать на банкротство' : 'File Bankruptcy',
+					cancelLabel: ru ? 'Отмена' : 'Cancel',
+					danger: true
+				})) onApply('file_bankruptcy', {});
+			}
+		});
+	});
 }
-
-// Display-First Sovereign Bonds & Fixed-Term CD Purchase Modal (SYS-02 / V32-UI-04 / V32-UI-05 / V32-UI-06)
 export function openBondsCDModal(kind, opts = {}, onApply = null) {
-  const ru = state.lang === 'ru';
-  const isBond = kind === 'bond';
-  const host = ensureDialogHost(
-    'dlg-bonds-cd',
-    isBond
-      ? (ru ? 'Купить государственные облигации' : 'Buy Sovereign Bonds')
-      : (ru ? 'Открыть срочный вклад' : 'Open Fixed-Term Deposit'),
-    'modal-narrow',
-  );
-  if (!host) return false;
-  const { dlg, body, foot } = host;
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-  const localSym = String((ov.cash_local && ov.cash_local.symbol) || '').trim();
-  const fmtPreset = (p) => (localSym ? `${localSym}${p.toLocaleString()}` : `${p.toLocaleString()} ${localCcy}`);
-
-  const cid = Number(opts.countryId || 1);
-  const countryName = resolveText(opts.countryName, ru ? 'Государственные облигации' : 'Sovereign Issuer');
-  const tenorOpts = isBond
-    ? `<option value="24">${esc(ru ? '2 года' : '2 Years')}</option><option value="60" selected>${esc(ru ? '5 лет' : '5 Years')}</option><option value="120">${esc(ru ? '10 лет' : '10 Years')}</option>`
-    : `<option value="3">${esc(ru ? '3 месяца' : '3 Months')}</option><option value="12" selected>${esc(ru ? '12 месяцев' : '12 Months')}</option><option value="36">${esc(ru ? '36 месяцев' : '36 Months')}</option>`;
-  const tenorId = isBond ? 'bond-modal-tenor' : 'cd-modal-tenor';
-  const principalId = isBond ? 'bond-modal-principal' : 'cd-modal-principal';
-  const presetAttr = isBond ? 'data-bond-preset' : 'data-cd-preset';
-  const submitId = isBond ? 'btn-bond-modal-submit' : 'btn-cd-modal-submit';
-  const submitLbl = isBond ? (ru ? 'Купить облигации' : 'Buy Bonds') : (ru ? 'Открыть вклад' : 'Open Fixed CD');
-
-  body.innerHTML = `
+	const ru = state.lang === 'ru';
+	const isBond = kind === 'bond';
+	const host = ensureDialogHost('dlg-bonds-cd', isBond ? ru ? 'Купить государственные облигации' : 'Buy Sovereign Bonds' : ru ? 'Открыть срочный вклад' : 'Open Fixed-Term Deposit', 'modal-narrow');
+	if (!host) return false;
+	const { dlg, body, foot } = host;
+	const ov = state.bundle && state.bundle.overview || {};
+	const cashLocal = ov.cash_local;
+	const localCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	const localSym = String(cashLocal && cashLocal.symbol || '').trim();
+	const fmtPreset = (p) => localSym ? `${localSym}${p.toLocaleString()}` : `${p.toLocaleString()} ${localCcy}`;
+	const cid = Number(opts.countryId || 1);
+	const countryName = resolveText(opts.countryName, ru ? 'Государственные облигации' : 'Sovereign Issuer');
+	const tenorOpts = isBond ? `<option value="24">${esc(ru ? '2 года' : '2 Years')}</option><option value="60" selected>${esc(ru ? '5 лет' : '5 Years')}</option><option value="120">${esc(ru ? '10 лет' : '10 Years')}</option>` : `<option value="3">${esc(ru ? '3 месяца' : '3 Months')}</option><option value="12" selected>${esc(ru ? '12 месяцев' : '12 Months')}</option><option value="36">${esc(ru ? '36 месяцев' : '36 Months')}</option>`;
+	const tenorId = isBond ? 'bond-modal-tenor' : 'cd-modal-tenor';
+	const principalId = isBond ? 'bond-modal-principal' : 'cd-modal-principal';
+	const presetAttr = isBond ? 'data-bond-preset' : 'data-cd-preset';
+	const submitId = isBond ? 'btn-bond-modal-submit' : 'btn-cd-modal-submit';
+	const submitLbl = isBond ? ru ? 'Купить облигации' : 'Buy Bonds' : ru ? 'Открыть вклад' : 'Open Fixed CD';
+	body.innerHTML = `
     <div id="bonds-cd-error" class="modal-inline-error hidden" role="alert"></div>
     ${isBond ? `<div class="sub-card">
       <div class="kv-row"><span class="muted">${esc(ru ? 'Эмитент' : 'Issuer')}</span><span class="bold">${esc(countryName)}</span></div>
       <div class="kv-row"><span class="muted">${esc(ru ? 'Валюта расчёта' : 'Settlement Currency')}</span><span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></div>
     </div>` : `<div class="kv-row"><span class="muted">${esc(ru ? 'Валюта вклада' : 'Deposit Currency')}</span><span class="pill pill-subtle" data-currency="1">${esc(localCcy)}</span></div>`}
-    <label class="field-label" for="${tenorId}"><span>${esc(isBond ? (ru ? 'Срок облигации' : 'Bond Tenor') : (ru ? 'Срок вклада' : 'Deposit Tenor'))}</span>
+    <label class="field-label" for="${tenorId}"><span>${esc(isBond ? ru ? 'Срок облигации' : 'Bond Tenor' : ru ? 'Срок вклада' : 'Deposit Tenor')}</span>
       <select id="${tenorId}" class="select-input">${tenorOpts}</select>
     </label>
     <label class="field-label" for="${principalId}"><span>${esc(ru ? `Сумма (${localCcy})` : `Principal Amount (${localCcy})`)}</span>
       <input id="${principalId}" class="text-input num" type="number" min="500" step="500" value="5000">
     </label>
     <div class="action-row">
-      ${[1000, 5000, 15000, 50000].map((p) => `<button class="cmd-btn" ${presetAttr}="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
+      ${[
+		1e3,
+		5e3,
+		15e3,
+		5e4
+	].map((p) => `<button class="cmd-btn" ${presetAttr}="${p}" type="button">${esc(fmtPreset(p))}</button>`).join('')}
     </div>
     <div id="bonds-cd-preview" class="preview-box muted small-note">${esc(ru ? 'Расчёт эффекта…' : 'Calculating preview…')}</div>
     ${foot ? '' : `<div class="modal-btn-row modal-footer-inline divider-top">
       <button class="cmd-btn" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="${submitId}" class="cmd-btn cmd-primary" type="button">${esc(submitLbl)}</button>
     </div>`}`;
-
-  if (foot) {
-    foot.classList.remove('hidden');
-    foot.innerHTML = `
+	if (foot) {
+		foot.classList.remove('hidden');
+		foot.innerHTML = `
       <button class="cmd-btn" data-close="dlg-bonds-cd" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
       <button id="${submitId}" class="cmd-btn cmd-primary" type="button">${esc(submitLbl)}</button>`;
-  }
-
-  const errEl = body.querySelector('#bonds-cd-error');
-  const prevEl = body.querySelector('#bonds-cd-preview');
-  const tenorEl = body.querySelector(`#${tenorId}`);
-  const prinEl = body.querySelector(`#${principalId}`);
-  const subBtn = (foot && foot.querySelector(`#${submitId}`)) || body.querySelector(`#${submitId}`);
-
-  const buildSpec = () => {
-    const tenor_months = Number((tenorEl && tenorEl.value) || (isBond ? 60 : 12));
-    const major = Math.max(500, Number((prinEl && prinEl.value) || 5000));
-    const principal = Math.round(major * 100);
-    return isBond
-      ? { cmd: 'buy_bond', payload: { country_id: cid, tenor_months, principal } }
-      : { cmd: 'open_cd', payload: { principal, tenor_months } };
-  };
-
-  let pSeq = 0;
-  const refreshPreview = async () => {
-    if (!prevEl) return;
-    const mySeq = ++pSeq;
-    const spec = buildSpec();
-    try {
-      const res = await rpc('sim.preview', { lang: state.lang, type: spec.cmd, payload: spec.payload });
-      if (mySeq !== pSeq) return;
-      prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
-    } catch {
-      if (mySeq !== pSeq) return;
-      prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
-    }
-  };
-
-  dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
-  body.querySelectorAll(`[${presetAttr}]`).forEach((b) => {
-    b.addEventListener('click', () => {
-      if (prinEl) prinEl.value = isBond ? b.dataset.bondPreset : b.dataset.cdPreset;
-      refreshPreview();
-    });
-  });
-  if (tenorEl) tenorEl.addEventListener('change', refreshPreview);
-  if (prinEl) prinEl.addEventListener('input', refreshPreview);
-  if (subBtn && onApply) {
-    subBtn.addEventListener('click', async () => {
-      const spec = buildSpec();
-      await submitModalCommand(dlg, onApply, spec.cmd, spec.payload, { errorEl: errEl, submitBtn: subBtn, closeOnSuccess: true });
-    });
-  }
-  if (!dlg.open) dlg.showModal();
-  refreshPreview();
-  return true;
+	}
+	const errEl = body.querySelector('#bonds-cd-error');
+	const prevEl = body.querySelector('#bonds-cd-preview');
+	const tenorEl = body.querySelector(`#${tenorId}`);
+	const prinEl = body.querySelector(`#${principalId}`);
+	const subBtn = foot && foot.querySelector(`#${submitId}`) || body.querySelector(`#${submitId}`);
+	const buildSpec = () => {
+		const tenor_months = Number(tenorEl && tenorEl.value || (isBond ? 60 : 12));
+		const major = Math.max(500, Number(prinEl && prinEl.value || 5e3));
+		const principal = Math.round(major * 100);
+		return isBond ? {
+			cmd: 'buy_bond',
+			payload: {
+				country_id: cid,
+				tenor_months,
+				principal
+			}
+		} : {
+			cmd: 'open_cd',
+			payload: {
+				principal,
+				tenor_months
+			}
+		};
+	};
+	let pSeq = 0;
+	const refreshPreview = async () => {
+		if (!prevEl) return;
+		const mySeq = ++pSeq;
+		const spec = buildSpec();
+		try {
+			const res = await rpc('sim.preview', {
+				lang: state.lang,
+				type: spec.cmd,
+				payload: spec.payload
+			});
+			if (mySeq !== pSeq) return;
+			prevEl.innerHTML = renderPreviewSummaryHTML(res, state.lang);
+		} catch {
+			if (mySeq !== pSeq) return;
+			prevEl.innerHTML = `<span class="muted">${esc(ru ? 'Предпросмотр недоступен.' : 'Preview unavailable.')}</span>`;
+		}
+	};
+	dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+	body.querySelectorAll(`[${presetAttr}]`).forEach((b) => {
+		b.addEventListener('click', () => {
+			const val = isBond ? b.dataset.bondPreset : b.dataset.cdPreset;
+			if (prinEl && val) prinEl.value = val;
+			refreshPreview();
+		});
+	});
+	if (tenorEl) tenorEl.addEventListener('change', refreshPreview);
+	if (prinEl) prinEl.addEventListener('input', refreshPreview);
+	if (subBtn && onApply) subBtn.addEventListener('click', async () => {
+		const spec = buildSpec();
+		await submitModalCommand(dlg, onApply, spec.cmd, spec.payload, {
+			errorEl: errEl,
+			submitBtn: subBtn,
+			closeOnSuccess: true
+		});
+	});
+	if (!dlg.open) dlg.showModal();
+	refreshPreview();
+	return true;
 }
-
 export function renderExtendedMarketsSection(extData, onApply) {
-  if (!extData || !extData.items) return '';
-  const ru = state.lang === 'ru';
-  const items = extData.items || [];
-  const meta = extData.meta || {};
-  const bonds = items.filter((i) => i.group === 'bond').slice(0, 12);
-  const deposits = items.filter((i) => i.group === 'deposit');
-  const angels = meta.angel_accredited !== false ? items.filter((i) => i.group === 'angel_offer') : [];
-  const lps = meta.lp_qualified !== false ? items.filter((i) => i.group === 'lp_offer') : [];
-  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
-  const isAdult = age >= 18;
-
-  const bondRows = bonds.map((b) => {
-    const issuerLabel = resolveText(b.country_name || b.label, '') || localizeCountryISO(b.iso3, '', state.lang);
-    return `
+	if (!extData || !extData.items) return '';
+	const ru = state.lang === 'ru';
+	const items = extData.items || [];
+	const meta = extData.meta || {};
+	const bonds = items.filter((i) => i.group === 'bond').slice(0, 12);
+	const deposits = items.filter((i) => i.group === 'deposit');
+	const angels = meta.angel_accredited !== false ? items.filter((i) => i.group === 'angel_offer') : [];
+	const lps = meta.lp_qualified !== false ? items.filter((i) => i.group === 'lp_offer') : [];
+	const isAdult = Number(state.bundle && state.bundle.overview && state.bundle.overview.age_years || 0) >= 18;
+	const bondRows = bonds.map((b) => {
+		const issuerLabel = resolveText(b.country_name || b.label, '') || localizeCountryISO(b.iso3, '', state.lang);
+		return `
     <tr>
       <td class="bold">${esc(issuerLabel)}</td>
       <td class="num">${Number(b.yield_1y || 0).toFixed(2)}%</td>
@@ -1096,9 +1179,8 @@ export function renderExtendedMarketsSection(extData, onApply) {
         ${b.bond_id ? `<button class="cmd-btn" data-sell-bond="${esc(b.bond_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>` : ''}
       </div>` : `<span class="muted small-note">18+</span>`}</td>
     </tr>`;
-  }).join('');
-
-  const depRows = deposits.map((d) => `
+	}).join('');
+	const depRows = deposits.map((d) => `
     <tr>
       <td class="bold">${esc(resolveText(d.country_name || d.label, '') || localizeCountryISO(d.iso3, '', state.lang))}</td>
       <td class="num">${esc(formatMoney(d.principal))}</td>
@@ -1106,34 +1188,26 @@ export function renderExtendedMarketsSection(extData, onApply) {
       <td class="num">${esc(formatMonths(d.tenor_months, state.lang))}</td>
       <td>${isAdult && (d.deposit_id || d.entity_id) ? `<button class="cmd-btn" data-redeem-cd="${esc(d.deposit_id || d.entity_id)}" type="button">${esc(ru ? 'Закрыть' : 'Redeem')}</button>` : '—'}</td>
     </tr>`).join('');
-
-  const altCards = [
-    ...angels.map((a, idx) => `<div class="sub-card">
+	const altCards = [...angels.map((a, idx) => `<div class="sub-card">
       <div class="bold">${esc(resolveText(a.deal_name, ''))}</div>
       <div class="muted small-note">${esc(ru ? 'Ангел' : 'Angel')} · ${esc(resolveText(a.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(a.min_ticket, ''))} · ${esc(formatMonths(a.maturity_mo, state.lang))}</div>
       ${isAdult ? `<div class="action-row"><button class="cmd-btn" data-invest-angel="${esc(String(a.offer_slot ?? idx))}" type="button">${esc(ru ? 'Инвестировать' : 'Invest Angel')}</button></div>` : ''}
-    </div>`),
-    ...lps.map((l, idx) => `<div class="sub-card">
+    </div>`), ...lps.map((l, idx) => `<div class="sub-card">
       <div class="bold">${esc(resolveText(l.fund_name, ''))}</div>
       <div class="muted small-note">LP · ${esc(resolveText(l.strategy, ''))} · ${esc(resolveText(l.sector, ''))} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(resolveText(l.min_commit, ''))} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div>
       ${isAdult ? `<div class="action-row"><button class="cmd-btn" data-commit-lp="${esc(String(l.offer_slot ?? idx))}" type="button">${esc(ru ? 'Войти в фонд LP' : 'Commit LP Fund')}</button></div>` : ''}
-    </div>`),
-  ].join('');
-
-  const bondsBodyHTML = bonds.length
-    ? `<div class="data-table-wrap">
+    </div>`)].join('');
+	const bondsBodyHTML = bonds.length ? `<div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="num">${ru ? '1 год' : '1Y'}</th><th class="num">${ru ? '5 лет' : '5Y'}</th><th class="num">${ru ? '10 лет' : '10Y'}</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
           <tbody>${bondRows}</tbody>
         </table>
-      </div>`
-    : emptyState({
-      iconId: 'i-coins',
-      title: ru ? 'Рынки облигаций пока не загружены' : 'No Bond Markets Listed',
-      description: ru ? 'Гособлигации и вклады появятся, как только откроются рынки капитала.' : 'Sovereign bond yields and fixed deposits appear once capital markets hydrate.',
-    });
-
-  return `
+      </div>` : emptyState({
+		iconId: 'i-coins',
+		title: ru ? 'Рынки облигаций пока не загружены' : 'No Bond Markets Listed',
+		description: ru ? 'Гособлигации и вклады появятся, как только откроются рынки капитала.' : 'Sovereign bond yields and fixed deposits appear once capital markets hydrate.'
+	});
+	return `
     <div class="card" id="bonds-deposits-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
@@ -1153,93 +1227,88 @@ export function renderExtendedMarketsSection(extData, onApply) {
       ${altCards ? `<div class="section-title divider-top">${esc(ru ? 'Венчурные и частные сделки' : 'Private Angel & VC/PE LP Deal Flow')}</div><div class="card-grid-2">${altCards}</div>` : ''}
     </div>`;
 }
-
 export function bindExtendedMarketsEvents(root, onApply) {
-  if (!root || !onApply) return;
-  const ru = state.lang === 'ru';
-  root.querySelectorAll('[data-buy-bond]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const cid = Number(btn.dataset.buyBond);
-      const countryName = btn.dataset.bondCountry || '';
-      if (canMountInteractiveDialog('dlg-bonds-cd')) {
-        openBondsCDModal('bond', { countryId: cid, countryName }, onApply);
-      } else {
-        onApply('buy_bond', { country_id: cid, tenor_months: 60, principal: 500000 });
-      }
-    });
-  });
-  root.querySelectorAll('[data-sell-bond]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        title: ru ? 'Продать облигацию досрочно?' : 'Sell Sovereign Bond Early?',
-        message: ru ? 'Продажа на вторичном рынке закроет будущие купонные выплаты и может понести дисконт.' : 'Selling on the secondary market forfeits remaining coupons and may incur market price slippage.',
-        confirmLabel: ru ? 'Продать облигацию' : 'Sell Bond',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: true,
-      });
-      if (ok) onApply('sell_bond', { bond_id: Number(btn.dataset.sellBond) });
-    });
-  });
-  const openCdBtn = root.querySelector('#btn-open-cd');
-  if (openCdBtn) {
-    openCdBtn.addEventListener('click', () => {
-      if (canMountInteractiveDialog('dlg-bonds-cd')) {
-        openBondsCDModal('cd', {}, onApply);
-      } else {
-        onApply('open_cd', { principal: 500000, tenor_months: 12 });
-      }
-    });
-  }
-  root.querySelectorAll('[data-redeem-cd]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        title: ru ? 'Закрыть вклад досрочно?' : 'Redeem Certificate of Deposit Early?',
-        message: ru ? 'Досрочное снятие депозита влечёт штраф и потерю начисленных процентов.' : 'Early CD withdrawal incurs an early-redemption penalty and forfeits accrued interest.',
-        confirmLabel: ru ? 'Закрыть вклад' : 'Redeem CD',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: true,
-      });
-      if (ok) onApply('redeem_cd', { deposit_id: Number(btn.dataset.redeemCd) });
-    });
-  });
-  root.querySelectorAll('[data-invest-angel]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        title: ru ? 'Инвестировать в стартап?' : 'Commit Angel Investment?',
-        message: ru ? 'Капитал будет заморожен в неликвидной сделке с высоким риском полной потери средств.' : 'Capital will be locked in an illiquid early-stage startup with high risk of total loss.',
-        confirmLabel: ru ? 'Инвестировать' : 'Commit Capital',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: true,
-      });
-      if (ok) onApply('invest_angel', { offer_slot: Number(btn.dataset.investAngel) });
-    });
-  });
-  root.querySelectorAll('[data-commit-lp]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ok = await confirmDialog({
-        title: ru ? 'Вложить капитал в фонд (LP)?' : 'Commit Capital to Private Fund (LP)?',
-        message: ru ? 'Средства будут зафиксированы на многолетний срок работы фонда без возможности быстрого вывода.' : 'Funds will be locked for a multi-year private fund commitment with illiquid exit timing.',
-        confirmLabel: ru ? 'Подписать обязательство' : 'Commit LP Capital',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: true,
-      });
-      if (ok) onApply('commit_lp_fund', { offer_slot: Number(btn.dataset.commitLp) });
-    });
-  });
+	if (!root || !onApply) return;
+	const ru = state.lang === 'ru';
+	root.querySelectorAll('[data-buy-bond]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const cid = Number(btn.dataset.buyBond);
+			const countryName = btn.dataset.bondCountry || '';
+			if (canMountInteractiveDialog('dlg-bonds-cd')) openBondsCDModal('bond', {
+				countryId: cid,
+				countryName
+			}, onApply);
+			else onApply('buy_bond', {
+				country_id: cid,
+				tenor_months: 60,
+				principal: 5e5
+			});
+		});
+	});
+	root.querySelectorAll('[data-sell-bond]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (await confirmDialog({
+				title: ru ? 'Продать облигацию досрочно?' : 'Sell Sovereign Bond Early?',
+				message: ru ? 'Продажа на вторичном рынке закроет будущие купонные выплаты и может понести дисконт.' : 'Selling on the secondary market forfeits remaining coupons and may incur market price slippage.',
+				confirmLabel: ru ? 'Продать облигацию' : 'Sell Bond',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) onApply('sell_bond', { bond_id: Number(btn.dataset.sellBond) });
+		});
+	});
+	const openCdBtn = root.querySelector('#btn-open-cd');
+	if (openCdBtn) openCdBtn.addEventListener('click', () => {
+		if (canMountInteractiveDialog('dlg-bonds-cd')) openBondsCDModal('cd', {}, onApply);
+		else onApply('open_cd', {
+			principal: 5e5,
+			tenor_months: 12
+		});
+	});
+	root.querySelectorAll('[data-redeem-cd]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (await confirmDialog({
+				title: ru ? 'Закрыть вклад досрочно?' : 'Redeem Certificate of Deposit Early?',
+				message: ru ? 'Досрочное снятие депозита влечёт штраф и потерю начисленных процентов.' : 'Early CD withdrawal incurs an early-redemption penalty and forfeits accrued interest.',
+				confirmLabel: ru ? 'Закрыть вклад' : 'Redeem CD',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) onApply('redeem_cd', { deposit_id: Number(btn.dataset.redeemCd) });
+		});
+	});
+	root.querySelectorAll('[data-invest-angel]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (await confirmDialog({
+				title: ru ? 'Инвестировать в стартап?' : 'Commit Angel Investment?',
+				message: ru ? 'Капитал будет заморожен в неликвидной сделке с высоким риском полной потери средств.' : 'Capital will be locked in an illiquid early-stage startup with high risk of total loss.',
+				confirmLabel: ru ? 'Инвестировать' : 'Commit Capital',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) onApply('invest_angel', { offer_slot: Number(btn.dataset.investAngel) });
+		});
+	});
+	root.querySelectorAll('[data-commit-lp]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (await confirmDialog({
+				title: ru ? 'Вложить капитал в фонд (LP)?' : 'Commit Capital to Private Fund (LP)?',
+				message: ru ? 'Средства будут зафиксированы на многолетний срок работы фонда без возможности быстрого вывода.' : 'Funds will be locked for a multi-year private fund commitment with illiquid exit timing.',
+				confirmLabel: ru ? 'Подписать обязательство' : 'Commit LP Capital',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) onApply('commit_lp_fund', { offer_slot: Number(btn.dataset.commitLp) });
+		});
+	});
 }
-
 export function renderFIREPlannerEnhanced(meta, items) {
-  const ru = state.lang === 'ru';
-  const curve = buildFIRECurveSVG(items, meta.fi_number);
-  const juris = Array.isArray(meta.jurisdictions) ? meta.jurisdictions : [];
-  const jRows = juris.slice(0, 10).map((j) => `
+	const ru = state.lang === 'ru';
+	const curve = buildFIRECurveSVG(items, meta.fi_number);
+	const jRows = (Array.isArray(meta.jurisdictions) ? meta.jurisdictions : []).slice(0, 10).map((j) => `
     <tr>
       <td class="bold">${esc(resolveText(j.CountryName || j.country_name, '') || localizeCountryISO(j.ISO3 || j.iso3, '', state.lang))}</td>
       <td class="num">${Number((j.EffectivePITRate || j.effective_pit_rate || 0) * 100).toFixed(1)}%</td>
       <td class="num">${Number((j.EffectiveCGTRate || j.effective_cgt_rate || 0) * 100).toFixed(1)}%</td>
       <td class="num">${j.ProjectedFIREAge || j.projected_fire_age || '--'}</td>
     </tr>`).join('');
-  return `
+	return `
     ${curve}
     ${jRows ? `
       <div class="card">

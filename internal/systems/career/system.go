@@ -416,113 +416,46 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if modern.IsProAthleteCareer(career.CareerDefID) {
-				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
-				if !hasHob || career.Rung > hob.ProAthletePeakRung {
-					hob.ProAthletePeakRung = career.Rung
-					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
-				}
-				if drag := modern.ProAthleteMonthlyPerfDrag(pc.AgeYears); drag > 0 {
-					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
-				}
-				if career.Rung >= 3 {
-					repGain := 0.60
-					if career.Rung >= 4 {
-						repGain = 1.00
-					}
-					curRep := ent.BaseStats[statReputation]
-					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
-					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
-					ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
-				}
 				var hcPtr *modern.HealthComponent
 				if hasHC {
 					hcPtr = hc
 				}
-				// v2.19.0 I5: Smooth bio-age & performance roster-cut hazard (replacing hard age-37 cliff)
-				// and preserving Para-Sports athletes with mobility impairments!
-				effBio := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr)
-				cutHazard := modern.AthleticRosterCutHazard(false, effBio, career.Performance, 0)
-				cutRNG := kernel.SplitRNG(ws.Seed, "athlete_cut_v2190", pid, ws.Clock.Tick)
-				if pc.AgeYears >= 28 && cutRNG.Float64() < cutHazard {
-					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
-					oldFirmID := career.EmployerID
-					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
-					forfeitEmployerRSUs(ws, pid, oldFirmID)
-					clearCareerFields(&career)
-					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
-						ws.Graph.Remove(edge.ID)
-					}
-					ctx.Bus.Emit(kernel.Event{
-						Type:     modern.EventJobLost,
-						Tick:     ws.Clock.Tick,
-						Seq:      ws.NextEventSeq(),
-						SourceID: pid,
-						Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
-					})
-					if pid == ws.ActiveActorID {
-						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.pro_athlete_aging_cut", nil), nil)
-					}
-					if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
-						return fmt.Errorf("save person career history: %w", err)
-					}
-					if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
-						return fmt.Errorf("save career component: %w", err)
-					}
+				cut, err := tickProCompetitiveCareer(ctx, ent, pid, &pc, &career, hcPtr, proCompetitiveSpec{
+					isEsports:       false,
+					minCutAge:       28,
+					repGainRung3:    0.60,
+					repGainRung4:    1.00,
+					rngTag:          "athlete_cut_v2190",
+					cutChronicleKey: "modern.chron.pro_athlete_aging_cut",
+					monthlyDrag:     modern.ProAthleteMonthlyPerfDrag,
+					peakRungPtr:     func(h *modern.HobbiesComponent) *int { return &h.ProAthletePeakRung },
+				})
+				if err != nil {
+					return err
+				}
+				if cut {
 					continue
 				}
 			}
 			if modern.IsEsportsProCareer(career.CareerDefID) {
-				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
-				if !hasHob || career.Rung > hob.ProEsportsPeakRung {
-					hob.ProEsportsPeakRung = career.Rung
-					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
-				}
-				if drag := modern.EsportsMonthlyPerfDrag(pc.AgeYears); drag > 0 {
-					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
-				}
-				if career.Rung >= 3 {
-					repGain := 0.50
-					if career.Rung >= 4 {
-						repGain = 0.85
-					}
-					curRep := ent.BaseStats[statReputation]
-					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
-					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
-					ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
-				}
-				// v2.19.0 I5: Smooth bio-age & performance esports roster-cut hazard (replacing hard age-29 cliff).
 				var hcPtrE *modern.HealthComponent
 				if hasHC {
 					hcPtrE = hc
 				}
-				effBioE := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtrE)
-				cutHazardE := modern.AthleticRosterCutHazard(true, effBioE, career.Performance, 0)
-				cutRNGE := kernel.SplitRNG(ws.Seed, "esports_cut_v2190", pid, ws.Clock.Tick)
-				if pc.AgeYears >= 23 && cutRNGE.Float64() < cutHazardE {
-					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
-					oldFirmID := career.EmployerID
-					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
-					forfeitEmployerRSUs(ws, pid, oldFirmID)
-					clearCareerFields(&career)
-					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
-						ws.Graph.Remove(edge.ID)
-					}
-					ctx.Bus.Emit(kernel.Event{
-						Type:     modern.EventJobLost,
-						Tick:     ws.Clock.Tick,
-						Seq:      ws.NextEventSeq(),
-						SourceID: pid,
-						Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
-					})
-					if pid == ws.ActiveActorID {
-						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.esports_aging_cut", nil), nil)
-					}
-					if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
-						return fmt.Errorf("save person career history: %w", err)
-					}
-					if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
-						return fmt.Errorf("save career component: %w", err)
-					}
+				cut, err := tickProCompetitiveCareer(ctx, ent, pid, &pc, &career, hcPtrE, proCompetitiveSpec{
+					isEsports:       true,
+					minCutAge:       23,
+					repGainRung3:    0.50,
+					repGainRung4:    0.85,
+					rngTag:          "esports_cut_v2190",
+					cutChronicleKey: "modern.chron.esports_aging_cut",
+					monthlyDrag:     modern.EsportsMonthlyPerfDrag,
+					peakRungPtr:     func(h *modern.HobbiesComponent) *int { return &h.ProEsportsPeakRung },
+				})
+				if err != nil {
+					return err
+				}
+				if cut {
 					continue
 				}
 			}
@@ -1731,4 +1664,77 @@ func maxAmount(a, b kernel.Amount) kernel.Amount {
 		return a
 	}
 	return b
+}
+
+type proCompetitiveSpec struct {
+	isEsports       bool
+	minCutAge       int
+	repGainRung3    float64
+	repGainRung4    float64
+	rngTag          string
+	cutChronicleKey string
+	monthlyDrag     func(int) float64
+	peakRungPtr     func(*modern.HobbiesComponent) *int
+}
+
+func tickProCompetitiveCareer(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pid kernel.EntityID,
+	pc *modern.PersonComponent,
+	career *modern.CareerComponent,
+	hcPtr *modern.HealthComponent,
+	spec proCompetitiveSpec,
+) (bool, error) {
+	ws := ctx.State
+	hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+	peak := spec.peakRungPtr(&hob)
+	if !hasHob || career.Rung > *peak {
+		*peak = career.Rung
+		_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
+	}
+	if drag := spec.monthlyDrag(pc.AgeYears); drag > 0 {
+		career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
+	}
+	if career.Rung >= 3 {
+		repGain := spec.repGainRung3
+		if career.Rung >= 4 {
+			repGain = spec.repGainRung4
+		}
+		curRep := ent.BaseStats[statReputation]
+		socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
+		delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
+		ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
+	}
+	effBio := modern.EffectiveBioAge(pc.AgeYears, *pc, hcPtr)
+	cutHazard := modern.AthleticRosterCutHazard(spec.isEsports, effBio, career.Performance, 0)
+	cutRNG := kernel.SplitRNG(ws.Seed, spec.rngTag, pid, ws.Clock.Tick)
+	if pc.AgeYears >= spec.minCutAge && cutRNG.Float64() < cutHazard {
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ws.Clock.Tick, 0)
+		oldFirmID := career.EmployerID
+		decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
+		forfeitEmployerRSUs(ws, pid, oldFirmID)
+		clearCareerFields(career)
+		for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
+			ws.Graph.Remove(edge.ID)
+		}
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventJobLost,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: pid,
+			Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
+		})
+		if pid == ws.ActiveActorID {
+			ctx.RecordChronicle("career", kernel.NewTextRef(spec.cutChronicleKey, nil), nil)
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, *pc); err != nil {
+			return false, fmt.Errorf("save person career history: %w", err)
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, *career); err != nil {
+			return false, fmt.Errorf("save career component: %w", err)
+		}
+		return true, nil
+	}
+	return false, nil
 }

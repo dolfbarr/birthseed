@@ -1,61 +1,53 @@
-/* Capital & State Panel: Family Office, Geopolitics & Sanctions, Remittances, SFC Audit Ledger (100% EN/RU + Progressive Disclosure) */
-
 import { $, state } from './state.js';
 import { esc, formatMoney, renderSkeleton } from './format.js';
-import { icon, humanizeEnum, infoTip, localizeCountryISO } from './i18n_ui.js';
+import { humanizeEnum, icon, infoTip, localizeCountryISO } from './i18n_ui.js';
 import { rpc } from './rpc.js';
 import { confirmDialog, emptyState, openAmountPickerModal, submitModalCommand } from './ui_kit.js';
-
+// internal/webui/src/render_capital.ts
 export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApply) {
-  let wrap = null;
-  let sub = subOrEl;
-  let data = dataOrSub;
-  let onApply = onApplyOrData;
-  if (subOrEl && typeof subOrEl === 'object') {
-    wrap = subOrEl;
-    sub = dataOrSub;
-    data = onApplyOrData;
-    onApply = maybeOnApply;
-  } else {
-    wrap = $('capital-content');
-  }
-  if (!wrap) return;
-  const ru = state.lang === 'ru';
-  document.querySelectorAll('[data-capital-sub]').forEach((b) => {
-    b.classList.toggle('active-toggle', b.dataset.capitalSub === sub);
-  });
-  if (!data) {
-    wrap.innerHTML = renderSkeleton('kpi-table');
-    return;
-  }
-  const m = data.meta || {};
-  const items = data.items || [];
-  const ov = (state.bundle && state.bundle.overview) || {};
-  const age = Number(ov.age_years || 0);
-  const localCcy = String((ov.cash_local && ov.cash_local.currency) || ov.currency || 'USD').toUpperCase();
-
-  if (sub === 'fo') {
-    const active = Boolean(m.active);
-    const tierLabel = m.tier_label || (active ? (m.tier || (ru ? 'Семейный офис' : 'Single Family Office')) : (ru ? 'Не учреждён' : 'Not Established'));
-    const stratLabel = m.strategy_label || m.strategy || '—';
-    const canUpgrade = Boolean(m.can_upgrade_mfo);
-
-    if (!active) {
-      wrap.innerHTML = emptyState({
-        iconId: 'i-landmark',
-        title: ru ? 'Семейный офис · управление частным капиталом' : 'Family Office · Private Wealth Management',
-        description: ru
-          ? 'Учреждение семейного офиса открывается совершеннолетним инвесторам с крупным ликвидным капиталом. Мультисемейный офис позволяет привлекать внешний капитал по модели 2/20.'
-          : 'Single Family Offices unlock for adult wealth-builders with major liquid capital. Multi-Family Offices unlock external LP mandates under a 2/20 fee structure.',
-        actionHtml: age >= 18
-          ? `<button class="cmd-btn cmd-primary" data-cap-act="establish_fo" type="button">${esc(ru ? 'Учредить семейный офис' : 'Establish Family Office')}</button>`
-          : '',
-        badgeHtml: age < 18
-          ? `<span class="pill">${icon('lock', 'ico-xs')} ${esc(ru ? 'Доступно с 18 лет' : 'Unlocks at 18+')}</span>`
-          : '',
-      });
-    } else {
-      wrap.innerHTML = `
+	let wrap = null;
+	let sub;
+	let data;
+	let onApply;
+	if (subOrEl && typeof subOrEl === 'object') {
+		wrap = subOrEl;
+		sub = typeof dataOrSub === 'string' ? dataOrSub : '';
+		data = onApplyOrData && typeof onApplyOrData === 'object' ? onApplyOrData : null;
+		onApply = maybeOnApply;
+	} else {
+		wrap = $('capital-content');
+		sub = typeof subOrEl === 'string' ? subOrEl : '';
+		data = dataOrSub && typeof dataOrSub === 'object' ? dataOrSub : null;
+		onApply = typeof onApplyOrData === 'function' ? onApplyOrData : void 0;
+	}
+	if (!wrap) return;
+	const ru = state.lang === 'ru';
+	document.querySelectorAll('[data-capital-sub]').forEach((b) => {
+		b.classList.toggle('active-toggle', b.dataset.capitalSub === sub);
+	});
+	if (!data) {
+		wrap.innerHTML = renderSkeleton('kpi-table');
+		return;
+	}
+	const m = data.meta || {};
+	const items = data.items || [];
+	const ov = state.bundle && state.bundle.overview || {};
+	const age = Number(ov.age_years || 0);
+	const cashLocal = ov.cash_local;
+	const localCcy = String(cashLocal && cashLocal.currency || ov.currency || 'USD').toUpperCase();
+	if (sub === 'fo') {
+		const active = Boolean(m.active);
+		const tierLabel = m.tier_label || (active ? m.tier || (ru ? 'Семейный офис' : 'Single Family Office') : ru ? 'Не учреждён' : 'Not Established');
+		const stratLabel = m.strategy_label || m.strategy || '—';
+		const canUpgrade = Boolean(m.can_upgrade_mfo);
+		if (!active) wrap.innerHTML = emptyState({
+			iconId: 'i-landmark',
+			title: ru ? 'Семейный офис · управление частным капиталом' : 'Family Office · Private Wealth Management',
+			description: ru ? 'Учреждение семейного офиса открывается совершеннолетним инвесторам с крупным ликвидным капиталом. Мультисемейный офис позволяет привлекать внешний капитал по модели 2/20.' : 'Single Family Offices unlock for adult wealth-builders with major liquid capital. Multi-Family Offices unlock external LP mandates under a 2/20 fee structure.',
+			actionHtml: age >= 18 ? `<button class="cmd-btn cmd-primary" data-cap-act="establish_fo" type="button">${esc(ru ? 'Учредить семейный офис' : 'Establish Family Office')}</button>` : '',
+			badgeHtml: age < 18 ? `<span class="pill">${icon('lock', 'ico-xs')} ${esc(ru ? 'Доступно с 18 лет' : 'Unlocks at 18+')}</span>` : ''
+		});
+		else wrap.innerHTML = `
         <div class="section-header-row">
           <strong class="card-title">${esc(ru ? 'Семейный офис' : 'Family Office')} · ${esc(tierLabel)}</strong>
           <span class="pill pill-accent">${esc(stratLabel)}</span>
@@ -73,26 +65,25 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
           ${canUpgrade ? `<button class="cmd-btn cmd-primary" data-cap-act="raise_lp" type="button">${esc(ru ? 'Привлечь внешний капитал LP…' : 'Raise External LP Capital…')}</button>` : ''}
           <button class="cmd-btn" data-cap-act="withdraw_fo" type="button">${esc(ru ? 'Вывести капитал…' : 'Withdraw Capital…')}</button>
         </div>`;
-    }
-  } else if (sub === 'geo') {
-    const edges = items.filter((r) => r.kind !== 'frozen_escrow');
-    const escrows = items.filter((r) => r.kind === 'frozen_escrow');
-    const hasFrozen = Boolean(m.has_frozen_assets) || escrows.length > 0;
-    const edgeRows = edges.map((r) => `
+	} else if (sub === 'geo') {
+		const edges = items.filter((r) => r.kind !== 'frozen_escrow');
+		const escrows = items.filter((r) => r.kind === 'frozen_escrow');
+		const hasFrozen = Boolean(m.has_frozen_assets) || escrows.length > 0;
+		const edgeRows = edges.map((r) => `
       <tr>
         <td class="bold">${esc(localizeCountryISO(r.from_iso3, r.from_iso3, state.lang))} ↔ ${esc(localizeCountryISO(r.to_iso3, r.to_iso3, state.lang))}</td>
         <td>${esc(r.kind_label || humanizeEnum(r.kind))}</td>
         <td class="num">${esc(String(r.strength ?? 0))}</td>
       </tr>`).join('');
-    const escrowRows = escrows.map((r) => `
+		const escrowRows = escrows.map((r) => `
       <tr>
         <td class="bold">${esc(r.currency)}</td>
         <td class="num warn">${esc(formatMoney(r.amount))}</td>
       </tr>`).join('');
-    wrap.innerHTML = `
+		wrap.innerHTML = `
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные коридоры' : 'Active Corridors')}</div><div class="kpi-val">${esc(String(m.edges_count ?? edges.length))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личная уязвимость' : 'Personal Exposure')}</div><div class="kpi-val-text ${hasFrozen ? 'neg' : 'pos'}">${esc(hasFrozen ? (ru ? 'Активы затронуты' : 'Assets Affected') : (ru ? 'Без ограничений' : 'Unaffected'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личная уязвимость' : 'Personal Exposure')}</div><div class="kpi-val-text ${hasFrozen ? 'neg' : 'pos'}">${esc(hasFrozen ? ru ? 'Активы затронуты' : 'Assets Affected' : ru ? 'Без ограничений' : 'Unaffected')}</div></div>
         ${hasFrozen ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Офшорный блок' : 'Frozen Offshore')}</div><div class="kpi-val warn">${esc(formatMoney(m.frozen_offshore))}</div></div>` : ''}
         ${hasFrozen ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Эскроу всего' : 'Escrow Total')}</div><div class="kpi-val accent">${esc(formatMoney(m.escrow_total))}</div></div>` : ''}
       </div>
@@ -110,25 +101,22 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
             <tbody>${escrowRows}</tbody>
           </table>
         </div>` : ''}`;
-  } else if (sub === 'remit') {
-    if (!items.length) {
-      wrap.innerHTML = emptyState({
-        iconId: 'i-globe',
-        title: ru ? 'Трансграничные семейные переводы' : 'Cross-Border Family Remittances',
-        description: ru
-          ? 'Все ваши близкие сейчас проживают в одной стране с вами. При переезде за границу здесь появятся коридоры переводов и семейного спонсорства.'
-          : 'All close kin currently live in your host country. Once you or a relative relocate abroad, remittance corridors and family sponsorship appear here.',
-        badgeHtml: `<span class="pill">${esc(ru ? 'Родственников за рубежом: 0' : 'Kin Abroad: 0')}</span>`,
-      });
-    } else {
-      const rows = items.map((r) => `
+	} else if (sub === 'remit') {
+		if (!items.length) wrap.innerHTML = emptyState({
+			iconId: 'i-globe',
+			title: ru ? 'Трансграничные семейные переводы' : 'Cross-Border Family Remittances',
+			description: ru ? 'Все ваши близкие сейчас проживают в одной стране с вами. При переезде за границу здесь появятся коридоры переводов и семейного спонсорства.' : 'All close kin currently live in your host country. Once you or a relative relocate abroad, remittance corridors and family sponsorship appear here.',
+			badgeHtml: `<span class="pill">${esc(ru ? 'Родственников за рубежом: 0' : 'Kin Abroad: 0')}</span>`
+		});
+		else {
+			const rows = items.map((r) => `
         <tr>
           <td class="bold">${esc(r.name)}</td>
           <td>${esc(r.relation_label || humanizeEnum(r.relation))}</td>
           <td>${esc(localizeCountryISO(r.country_iso3, r.country_iso3, state.lang))}</td>
           <td class="num">${esc(String(r.fee_bps ?? 0))} ${esc(ru ? 'б.п.' : 'bps')}</td>
           <td class="num">${esc(formatMoney(r.active_monthly))}</td>
-          <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? (ru ? 'Заблокировано' : 'Blocked') : (r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open')))}</span></td>
+          <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? ru ? 'Заблокировано' : 'Blocked' : r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open'))}</span></td>
           <td>
             ${!r.blocked && age >= 18 ? `<div class="action-row">
               <button class="cmd-btn" data-remit-send="${esc(r.entity_id)}" data-remit-name="${esc(r.name || '')}" type="button">${esc(ru ? 'Перевод…' : 'Wire…')}</button>
@@ -138,7 +126,7 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
             </div>` : '—'}
           </td>
         </tr>`).join('');
-      wrap.innerHTML = `
+			wrap.innerHTML = `
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Близкие за рубежом' : 'Kin Abroad')}</div><div class="kpi-val">${esc(String(m.abroad_count ?? m.recipients_count ?? items.length))}</div></div>
         </div>
@@ -148,18 +136,18 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
             <tbody>${rows}</tbody>
           </table>
         </div>`;
-    }
-  } else if (sub === 'ledger') {
-    const conserved = Boolean(m.conserved);
-    const rows = items.map((r) => `
+		}
+	} else if (sub === 'ledger') {
+		const conserved = Boolean(m.conserved);
+		const rows = items.map((r) => `
       <tr>
         <td class="bold">${esc(r.resource)}</td>
         <td class="num bold">${esc(formatMoney(r.balance))}</td>
         <td class="num muted">${r.fx_rate ? Number(r.fx_rate).toFixed(4) : '1.0000'}</td>
       </tr>`).join('');
-    wrap.innerHTML = `
+		wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="kpi-val-text ${conserved ? 'pos' : 'neg'}">${esc(conserved ? (ru ? 'Сбалансировано · 0.00' : 'Balanced · 0.00') : (ru ? 'Расхождение' : 'Drift Alert'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="kpi-val-text ${conserved ? 'pos' : 'neg'}">${esc(conserved ? ru ? 'Сбалансировано · 0.00' : 'Balanced · 0.00' : ru ? 'Расхождение' : 'Drift Alert')}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Чистый капитал' : 'Net Worth')}</div><div class="kpi-val pos">${esc(formatMoney(m.net_worth_reserve))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Портфель акций' : 'Equity Portfolio')}</div><div class="kpi-val accent">${esc(formatMoney(m.equity_reserve))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Общий долг' : 'Total Debt')}</div><div class="kpi-val warn">${esc(formatMoney(m.total_debt_reserve))}</div></div>
@@ -172,152 +160,179 @@ export function renderCapitalPanel(subOrEl, dataOrSub, onApplyOrData, maybeOnApp
       </div>
       <div class="sfc-audit-bar">
         <span>${esc(ru ? 'Инвариант двойной записи' : 'SFC Double-Entry Invariant')} · ${esc(String(m.resource_count ?? 0))} ${esc(ru ? 'валют' : 'active currencies')}</span>
-        <span class="pill ${conserved ? 'pos' : 'pill-crit'}">${esc(conserved ? (ru ? 'Проверено' : 'Verified OK') : (m.conservation_error || (ru ? 'Ошибка' : 'Error')))}</span>
+        <span class="pill ${conserved ? 'pos' : 'pill-crit'}">${esc(conserved ? ru ? 'Проверено' : 'Verified OK' : m.conservation_error || (ru ? 'Ошибка' : 'Error'))}</span>
       </div>`;
-  }
-
-  const previewCmd = (type, payload) => rpc('sim.preview', { lang: state.lang, type, payload });
-
-  wrap.querySelectorAll('[data-remit-send]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!onApply) return;
-      const recipientId = Number(btn.dataset.remitSend);
-      const rName = btn.dataset.remitName || '';
-      const opened = openAmountPickerModal({
-        id: 'dlg-remit-amount',
-        title: ru ? `Разовый перевод${rName ? ` · ${rName}` : ''}` : `One-Off Wire${rName ? ` · ${rName}` : ''}`,
-        currency: localCcy,
-        defaultMajor: 500,
-        minMajor: 50,
-        stepMajor: 100,
-        presets: [250, 500, 1500, 5000],
-        confirmLabel: ru ? 'Отправить перевод' : 'Send Wire',
-        buildPayload: (_maj, minor) => ({ recipient_id: recipientId, amount: minor }),
-        onPreview: (payload) => previewCmd('modern:cmd:send_remittance_one_off', payload),
-        onSubmit: async (payload, ctx) => {
-          await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:send_remittance_one_off', payload, {
-            errorEl: ctx.errorEl,
-            submitBtn: ctx.submitBtn,
-          });
-        },
-        lang: state.lang,
-      });
-      if (!opened) {
-        onApply('modern:cmd:send_remittance_one_off', { recipient_id: recipientId, amount: 50000 });
-      }
-    });
-  });
-  wrap.querySelectorAll('[data-remit-monthly]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!onApply) return;
-      const recipientId = Number(btn.dataset.remitMonthly);
-      const rName = btn.dataset.remitName || '';
-      const opened = openAmountPickerModal({
-        id: 'dlg-remit-amount',
-        title: ru ? `Регулярный перевод / мес.${rName ? ` · ${rName}` : ''}` : `Monthly Remittance${rName ? ` · ${rName}` : ''}`,
-        currency: localCcy,
-        defaultMajor: 300,
-        minMajor: 50,
-        stepMajor: 50,
-        presets: [150, 300, 750, 2000],
-        confirmLabel: ru ? 'Установить перевод' : 'Set Monthly Wire',
-        buildPayload: (_maj, minor) => ({ recipient_id: recipientId, monthly_amount: minor }),
-        onPreview: (payload) => previewCmd('modern:cmd:set_remittance', payload),
-        onSubmit: async (payload, ctx) => {
-          await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:set_remittance', payload, {
-            errorEl: ctx.errorEl,
-            submitBtn: ctx.submitBtn,
-          });
-        },
-        lang: state.lang,
-      });
-      if (!opened) {
-        onApply('modern:cmd:set_remittance', { recipient_id: recipientId, monthly_amount: 30000 });
-      }
-    });
-  });
-  wrap.querySelectorAll('[data-remit-cancel]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!onApply) return;
-      const ok = await confirmDialog({
-        title: ru ? 'Отменить регулярный перевод?' : 'Cancel Monthly Remittance?',
-        message: ru ? 'Ежемесячные переводы этому получателю будут прекращены, что может ослабить семейную связь.' : 'Monthly transfers to this relative will stop, which may strain family ties.',
-        confirmLabel: ru ? 'Остановить перевод' : 'Cancel Monthly Wire',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: true,
-      });
-      if (ok) onApply('modern:cmd:set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
-    });
-  });
-  wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!onApply) return;
-      const ok = await confirmDialog({
-        title: ru ? 'Спонсировать семейную визу?' : 'Sponsor Relative Visa?',
-        message: ru ? 'Вы примете финансовые обязательства по оформлению визы и переезду родственника.' : 'You will commit upfront legal fees and financial sponsorship obligations for this relative.',
-        confirmLabel: ru ? 'Спонсировать визу' : 'Sponsor Visa',
-        cancelLabel: ru ? 'Отмена' : 'Cancel',
-        danger: false,
-      });
-      if (ok) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
-    });
-  });
-  wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!state.bundle || !state.bundle.overview || !onApply) return;
-      const act = btn.dataset.capAct;
-      if (act === 'establish_fo') {
-        onApply('modern:cmd:establish_family_office', {});
-      } else if (act === 'fund_fo' || act === 'withdraw_fo') {
-        const isWithdraw = act === 'withdraw_fo';
-        const opened = openAmountPickerModal({
-          id: 'dlg-fo-amount',
-          title: isWithdraw
-            ? (ru ? 'Вывод капитала из семейного офиса' : 'Withdraw Family Office Capital')
-            : (ru ? 'Пополнение семейного офиса' : 'Contribute to Family Office'),
-          currency: localCcy,
-          defaultMajor: isWithdraw ? 500000 : 1000000,
-          minMajor: 10000,
-          stepMajor: 50000,
-          presets: [100000, 500000, 1000000, 5000000],
-          confirmLabel: isWithdraw ? (ru ? 'Вывести капитал' : 'Withdraw') : (ru ? 'Пополнить' : 'Contribute'),
-          buildPayload: (_maj, minor) => (isWithdraw ? { amount: minor, withdraw: true } : { amount: minor }),
-          onPreview: (payload) => previewCmd('modern:cmd:fund_family_office', payload),
-          onSubmit: async (payload, ctx) => {
-            await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:fund_family_office', payload, {
-              errorEl: ctx.errorEl,
-              submitBtn: ctx.submitBtn,
-            });
-          },
-          lang: state.lang,
-        });
-        if (!opened) {
-          onApply('modern:cmd:fund_family_office', isWithdraw ? { amount: 50000000, withdraw: true } : { amount: 100000000 });
-        }
-      } else if (act === 'raise_lp') {
-        const opened = openAmountPickerModal({
-          id: 'dlg-fo-amount',
-          title: ru ? 'Привлечь внешний капитал LP' : 'Raise External LP Capital',
-          currency: localCcy,
-          defaultMajor: 5000000,
-          minMajor: 250000,
-          stepMajor: 250000,
-          presets: [1000000, 5000000, 10000000, 25000000],
-          confirmLabel: ru ? 'Запустить сбор LP' : 'Raise LP Capital',
-          buildPayload: (_maj, minor) => ({ target_lp_amount: minor }),
-          onPreview: (payload) => previewCmd('modern:cmd:raise_fo_lp_capital', payload),
-          onSubmit: async (payload, ctx) => {
-            await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:raise_fo_lp_capital', payload, {
-              errorEl: ctx.errorEl,
-              submitBtn: ctx.submitBtn,
-            });
-          },
-          lang: state.lang,
-        });
-        if (!opened) {
-          onApply('modern:cmd:raise_fo_lp_capital', { target_lp_amount: 500000000 });
-        }
-      }
-    });
-  });
+	}
+	const previewCmd = (type, payload) => rpc('sim.preview', {
+		lang: state.lang,
+		type,
+		payload
+	});
+	wrap.querySelectorAll('[data-remit-send]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			const recipientId = Number(btn.dataset.remitSend);
+			const rName = btn.dataset.remitName || '';
+			if (!openAmountPickerModal({
+				id: 'dlg-remit-amount',
+				title: ru ? `Разовый перевод${rName ? ` · ${rName}` : ''}` : `One-Off Wire${rName ? ` · ${rName}` : ''}`,
+				currency: localCcy,
+				defaultMajor: 500,
+				minMajor: 50,
+				stepMajor: 100,
+				presets: [
+					250,
+					500,
+					1500,
+					5e3
+				],
+				confirmLabel: ru ? 'Отправить перевод' : 'Send Wire',
+				buildPayload: (_maj, minor) => ({
+					recipient_id: recipientId,
+					amount: minor
+				}),
+				onPreview: (payload) => previewCmd('modern:cmd:send_remittance_one_off', payload),
+				onSubmit: async (payload, ctx) => {
+					await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:send_remittance_one_off', payload, {
+						errorEl: ctx.errorEl,
+						submitBtn: ctx.submitBtn
+					});
+				},
+				lang: state.lang
+			})) onApply('modern:cmd:send_remittance_one_off', {
+				recipient_id: recipientId,
+				amount: 5e4
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-remit-monthly]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!onApply) return;
+			const recipientId = Number(btn.dataset.remitMonthly);
+			const rName = btn.dataset.remitName || '';
+			if (!openAmountPickerModal({
+				id: 'dlg-remit-amount',
+				title: ru ? `Регулярный перевод / мес.${rName ? ` · ${rName}` : ''}` : `Monthly Remittance${rName ? ` · ${rName}` : ''}`,
+				currency: localCcy,
+				defaultMajor: 300,
+				minMajor: 50,
+				stepMajor: 50,
+				presets: [
+					150,
+					300,
+					750,
+					2e3
+				],
+				confirmLabel: ru ? 'Установить перевод' : 'Set Monthly Wire',
+				buildPayload: (_maj, minor) => ({
+					recipient_id: recipientId,
+					monthly_amount: minor
+				}),
+				onPreview: (payload) => previewCmd('modern:cmd:set_remittance', payload),
+				onSubmit: async (payload, ctx) => {
+					await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:set_remittance', payload, {
+						errorEl: ctx.errorEl,
+						submitBtn: ctx.submitBtn
+					});
+				},
+				lang: state.lang
+			})) onApply('modern:cmd:set_remittance', {
+				recipient_id: recipientId,
+				monthly_amount: 3e4
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-remit-cancel]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (!onApply) return;
+			if (await confirmDialog({
+				title: ru ? 'Отменить регулярный перевод?' : 'Cancel Monthly Remittance?',
+				message: ru ? 'Ежемесячные переводы этому получателю будут прекращены, что может ослабить семейную связь.' : 'Monthly transfers to this relative will stop, which may strain family ties.',
+				confirmLabel: ru ? 'Остановить перевод' : 'Cancel Monthly Wire',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: true
+			})) onApply('modern:cmd:set_remittance', {
+				recipient_id: Number(btn.dataset.remitCancel),
+				monthly_amount: 0,
+				cancel: true
+			});
+		});
+	});
+	wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			if (!onApply) return;
+			if (await confirmDialog({
+				title: ru ? 'Спонсировать семейную визу?' : 'Sponsor Relative Visa?',
+				message: ru ? 'Вы примете финансовые обязательства по оформлению визы и переезду родственника.' : 'You will commit upfront legal fees and financial sponsorship obligations for this relative.',
+				confirmLabel: ru ? 'Спонсировать визу' : 'Sponsor Visa',
+				cancelLabel: ru ? 'Отмена' : 'Cancel',
+				danger: false
+			})) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
+		});
+	});
+	wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (!state.bundle || !state.bundle.overview || !onApply) return;
+			const act = btn.dataset.capAct;
+			if (act === 'establish_fo') onApply('modern:cmd:establish_family_office', {});
+			else if (act === 'fund_fo' || act === 'withdraw_fo') {
+				const isWithdraw = act === 'withdraw_fo';
+				if (!openAmountPickerModal({
+					id: 'dlg-fo-amount',
+					title: isWithdraw ? ru ? 'Вывод капитала из семейного офиса' : 'Withdraw Family Office Capital' : ru ? 'Пополнение семейного офиса' : 'Contribute to Family Office',
+					currency: localCcy,
+					defaultMajor: isWithdraw ? 5e5 : 1e6,
+					minMajor: 1e4,
+					stepMajor: 5e4,
+					presets: [
+						1e5,
+						5e5,
+						1e6,
+						5e6
+					],
+					confirmLabel: isWithdraw ? ru ? 'Вывести капитал' : 'Withdraw' : ru ? 'Пополнить' : 'Contribute',
+					buildPayload: (_maj, minor) => isWithdraw ? {
+						amount: minor,
+						withdraw: true
+					} : { amount: minor },
+					onPreview: (payload) => previewCmd('modern:cmd:fund_family_office', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:fund_family_office', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				})) onApply('modern:cmd:fund_family_office', isWithdraw ? {
+					amount: 5e7,
+					withdraw: true
+				} : { amount: 1e8 });
+			} else if (act === 'raise_lp') {
+				if (!openAmountPickerModal({
+					id: 'dlg-fo-amount',
+					title: ru ? 'Привлечь внешний капитал LP' : 'Raise External LP Capital',
+					currency: localCcy,
+					defaultMajor: 5e6,
+					minMajor: 25e4,
+					stepMajor: 25e4,
+					presets: [
+						1e6,
+						5e6,
+						1e7,
+						25e6
+					],
+					confirmLabel: ru ? 'Запустить сбор LP' : 'Raise LP Capital',
+					buildPayload: (_maj, minor) => ({ target_lp_amount: minor }),
+					onPreview: (payload) => previewCmd('modern:cmd:raise_fo_lp_capital', payload),
+					onSubmit: async (payload, ctx) => {
+						await submitModalCommand(ctx.dlg, onApply, 'modern:cmd:raise_fo_lp_capital', payload, {
+							errorEl: ctx.errorEl,
+							submitBtn: ctx.submitBtn
+						});
+					},
+					lang: state.lang
+				})) onApply('modern:cmd:raise_fo_lp_capital', { target_lp_amount: 5e8 });
+			}
+		});
+	});
 }

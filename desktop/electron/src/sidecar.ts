@@ -14,7 +14,7 @@ export interface ReadyEnvelope {
   wire_version: number;
 }
 
-export interface UnexpectedExitInfo {
+interface UnexpectedExitInfo {
   code: number | null;
   signal: NodeJS.Signals | null;
   attempt: number;
@@ -37,11 +37,12 @@ export interface SidecarOptions {
   onRecoveryFailed?: (err: Error, attempts: number) => void;
 }
 
-export const DEFAULT_MAX_RESTARTS = 3;
-export const DEFAULT_RESTART_BACKOFF_MS = 400;
-export const MAX_RESTART_BACKOFF_MS = 4000;
-export const DEFAULT_HEALTHY_RESET_MS = 30_000;
+const DEFAULT_MAX_RESTARTS = 3;
+const DEFAULT_RESTART_BACKOFF_MS = 400;
+const MAX_RESTART_BACKOFF_MS = 4000;
+const DEFAULT_HEALTHY_RESET_MS = 30_000;
 
+/** @testExport */
 export function parseWorkshopDirsEnv(raw?: string): string[] {
   if (!raw) return [];
   const sep = process.platform === 'win32' ? /[;,]/ : /[:,]/;
@@ -90,6 +91,7 @@ function isLoopbackHostname(host: string): boolean {
   return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
 }
 
+/** @testExport */
 export function parseReadyEnvelopeLine(line: string): ReadyEnvelope | null {
   const trimmed = line.trim();
   if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;

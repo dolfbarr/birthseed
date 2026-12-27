@@ -163,23 +163,16 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 				len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceWorkaholicNeglect] <= ws.Clock.Tick &&
 				ws.StoryletCooldowns["__global_narrative"] <= ws.Clock.Tick {
-				ws.StoryletCooldowns[modern.StoryletRomanceWorkaholicNeglect] = ws.Clock.Tick + 24
-				ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceWorkaholicNeglect, ws.Clock.Tick),
-					StoryletID: modern.StoryletRomanceWorkaholicNeglect,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhasePlayer),
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   other.ID,
-					Title:      kernel.NewTextRef("modern.story.romance_workaholic_neglect.title", nil),
-					Body:       kernel.NewTextRef("modern.story.romance_workaholic_neglect.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-					Choices: []kernel.InterruptChoice{
+				enqueueSocialTargetInterrupt(
+					ws, modern.StoryletRomanceWorkaholicNeglect, 24, sc.NarrativeGapTicks, other.ID,
+					kernel.NewTextRef("modern.story.romance_workaholic_neglect.title", nil),
+					kernel.NewTextRef("modern.story.romance_workaholic_neglect.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
+					[]kernel.InterruptChoice{
 						{ID: "rebalance_hours", Label: kernel.NewTextRef("modern.story.romance_workaholic_neglect.choice_rebalance", nil)},
 						{ID: "compensatory_getaway", Label: kernel.NewTextRef("modern.story.romance_workaholic_neglect.choice_getaway", nil)},
 						{ID: "prioritize_career", Label: kernel.NewTextRef("modern.story.romance_workaholic_neglect.choice_career", nil)},
 					},
-				})
+				)
 			}
 		}
 
@@ -199,23 +192,16 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 				len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceLDRCrossroads] <= ws.Clock.Tick &&
 				ws.StoryletCooldowns["__global_narrative"] <= ws.Clock.Tick {
-				ws.StoryletCooldowns[modern.StoryletRomanceLDRCrossroads] = ws.Clock.Tick + 24
-				ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceLDRCrossroads, ws.Clock.Tick),
-					StoryletID: modern.StoryletRomanceLDRCrossroads,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhasePlayer),
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   other.ID,
-					Title:      kernel.NewTextRef("modern.story.romance_ldr_crossroads.title", nil),
-					Body:       kernel.NewTextRef("modern.story.romance_ldr_crossroads.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-					Choices: []kernel.InterruptChoice{
+				enqueueSocialTargetInterrupt(
+					ws, modern.StoryletRomanceLDRCrossroads, 24, sc.NarrativeGapTicks, other.ID,
+					kernel.NewTextRef("modern.story.romance_ldr_crossroads.title", nil),
+					kernel.NewTextRef("modern.story.romance_ldr_crossroads.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
+					[]kernel.InterruptChoice{
 						{ID: "plan_relocation", Label: kernel.NewTextRef("modern.story.romance_ldr_crossroads.choice_relocate", nil)},
 						{ID: "ldr_travel_visits", Label: kernel.NewTextRef("modern.story.romance_ldr_crossroads.choice_travel", nil)},
 						{ID: "end_amicably", Label: kernel.NewTextRef("modern.story.romance_ldr_crossroads.choice_end", nil)},
 					},
-				})
+				)
 			}
 		} else if modern.HasRelationTag(rel, "ldr") {
 			modern.RemoveRelationTag(rel, "ldr")
@@ -237,23 +223,16 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 			if len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceFinancialStrain] <= ws.Clock.Tick &&
 				ws.StoryletCooldowns["__global_narrative"] <= ws.Clock.Tick {
-				ws.StoryletCooldowns[modern.StoryletRomanceFinancialStrain] = ws.Clock.Tick + 18
-				ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceFinancialStrain, ws.Clock.Tick),
-					StoryletID: modern.StoryletRomanceFinancialStrain,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: int(kernel.PhasePlayer),
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   other.ID,
-					Title:      kernel.NewTextRef("modern.story.romance_financial_strain.title", nil),
-					Body:       kernel.NewTextRef("modern.story.romance_financial_strain.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-					Choices: []kernel.InterruptChoice{
+				enqueueSocialTargetInterrupt(
+					ws, modern.StoryletRomanceFinancialStrain, 18, sc.NarrativeGapTicks, other.ID,
+					kernel.NewTextRef("modern.story.romance_financial_strain.title", nil),
+					kernel.NewTextRef("modern.story.romance_financial_strain.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
+					[]kernel.InterruptChoice{
 						{ID: "frugal_budget_together", Label: kernel.NewTextRef("modern.story.romance_financial_strain.choice_frugal", nil)},
 						{ID: "draw_savings_cushion", Label: kernel.NewTextRef("modern.story.romance_financial_strain.choice_cushion", nil)},
 						{ID: "argue_over_spending", Label: kernel.NewTextRef("modern.story.romance_financial_strain.choice_argue", nil)},
 					},
-				})
+				)
 			}
 		}
 
@@ -348,41 +327,27 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 				if kernel.SplitRNG(ws.Seed, "romance_infidelity", other.ID, ws.Clock.Tick).Float64() < pInf {
 					if kernel.SplitRNG(ws.Seed, "romance_infidelity_dir", actor.ID, ws.Clock.Tick).IntN(2) == 0 &&
 						ws.StoryletCooldowns[modern.StoryletRomanceTemptation] <= ws.Clock.Tick {
-						ws.StoryletCooldowns[modern.StoryletRomanceTemptation] = ws.Clock.Tick + 48
-						ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceTemptation, ws.Clock.Tick),
-							StoryletID: modern.StoryletRomanceTemptation,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   other.ID,
-							Title:      kernel.NewTextRef("modern.story.romance_temptation.title", nil),
-							Body:       kernel.NewTextRef("modern.story.romance_temptation.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-							Choices: []kernel.InterruptChoice{
+						enqueueSocialTargetInterrupt(
+							ws, modern.StoryletRomanceTemptation, 48, sc.NarrativeGapTicks, other.ID,
+							kernel.NewTextRef("modern.story.romance_temptation.title", nil),
+							kernel.NewTextRef("modern.story.romance_temptation.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
+							[]kernel.InterruptChoice{
 								{ID: "stay_faithful", Label: kernel.NewTextRef("modern.story.romance_temptation.choice_faithful", nil)},
 								{ID: "confess_counseling", Label: kernel.NewTextRef("modern.story.romance_temptation.choice_counseling", nil)},
 								{ID: "cross_the_line", Label: kernel.NewTextRef("modern.story.romance_temptation.choice_betray", nil)},
 							},
-						})
+						)
 					} else if ws.StoryletCooldowns[modern.StoryletRomanceBetrayalDiscovered] <= ws.Clock.Tick {
-						ws.StoryletCooldowns[modern.StoryletRomanceBetrayalDiscovered] = ws.Clock.Tick + 48
-						ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceBetrayalDiscovered, ws.Clock.Tick),
-							StoryletID: modern.StoryletRomanceBetrayalDiscovered,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: int(kernel.PhasePlayer),
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   other.ID,
-							Title:      kernel.NewTextRef("modern.story.romance_betrayal_discovered.title", nil),
-							Body:       kernel.NewTextRef("modern.story.romance_betrayal_discovered.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
-							Choices: []kernel.InterruptChoice{
+						enqueueSocialTargetInterrupt(
+							ws, modern.StoryletRomanceBetrayalDiscovered, 48, sc.NarrativeGapTicks, other.ID,
+							kernel.NewTextRef("modern.story.romance_betrayal_discovered.title", nil),
+							kernel.NewTextRef("modern.story.romance_betrayal_discovered.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(other.ID)}),
+							[]kernel.InterruptChoice{
 								{ID: "file_divorce_end", Label: kernel.NewTextRef("modern.story.romance_betrayal_discovered.choice_end", nil)},
 								{ID: "counseling_repair", Label: kernel.NewTextRef("modern.story.romance_betrayal_discovered.choice_repair", nil)},
 								{ID: "stay_for_stability", Label: kernel.NewTextRef("modern.story.romance_betrayal_discovered.choice_stability", nil)},
 							},
-						})
+						)
 					}
 				}
 			}

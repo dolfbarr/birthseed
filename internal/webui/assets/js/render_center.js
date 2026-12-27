@@ -1,41 +1,14 @@
-/* Thin ES Barrel: Center Workspace Renderers & Domain Modals */
-
-export { openFIRECalculatorModal as openFireCalculatorModal } from './render_money.js';
-export { openFamilyPlanningModal } from './render_profile.js';
-export {
-  CAREER_TRACK_LABELS,
-  localizeCareerTrack,
-  CANONICAL_SIDE_HUSTLES,
-  stripTUIBrackets,
-  canonicalLanguagesForCountry,
-} from './panels/center_shared.js';
-export {
-  renderInterrupts,
-  renderBook,
-  renderChronicle,
-  renderStoryGroup,
-} from './panels/story.js';
-export {
-  renderTradeTicket,
-  openAutoInvestModal,
-  renderFullMarkets,
-} from './panels/markets_modals.js';
-export {
-  openEducationEnrollModal,
-  openPropertyBuyModal,
-  openCareerGuideModal,
-} from './panels/life_edu_property_modals.js';
-export { openCareerToolsModal } from './panels/life_career_modals.js';
-export { renderLifeGroup } from './panels/life_group.js';
-export {
-  openHospitalityModal,
-  openRelocateCountryModal,
-  openCityCompareModal,
-  openTripModal,
-  openLanguageCourseModal,
-  openWillModal,
-} from './panels/world_modals.js';
-export { renderMoneyGroup } from './panels/money_group.js';
-export { renderWorldGroup } from './panels/world_group.js';
-export { renderPeopleGroup } from './panels/people_group.js';
-export { renderDeathModal } from './panels/death_modal.js';
+import { openFIRECalculatorModal as openFireCalculatorModal } from './render_money.js';
+import { openFamilyPlanningModal } from './render_profile.js';
+import { CANONICAL_SIDE_HUSTLES, CAREER_TRACK_LABELS, canonicalLanguagesForCountry, localizeCareerTrack, stripTUIBrackets } from './panels/center_shared.js';
+import { renderBook, renderChronicle, renderInterrupts, renderStoryGroup } from './panels/story.js';
+import { openAutoInvestModal, renderFullMarkets, renderTradeTicket } from './panels/markets_modals.js';
+import { openCareerGuideModal, openEducationEnrollModal, openPropertyBuyModal } from './panels/life_edu_property_modals.js';
+import { openCareerToolsModal } from './panels/life_career_modals.js';
+import { renderLifeGroup } from './panels/life_group.js';
+import { openCityCompareModal, openHospitalityModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal, openWillModal } from './panels/world_modals.js';
+import { renderMoneyGroup } from './panels/money_group.js';
+import { renderWorldGroup } from './panels/world_group.js';
+import { renderPeopleGroup } from './panels/people_group.js';
+import { renderDeathModal } from './panels/death_modal.js';
+export { CANONICAL_SIDE_HUSTLES, CAREER_TRACK_LABELS, canonicalLanguagesForCountry, localizeCareerTrack, openAutoInvestModal, openCareerGuideModal, openCareerToolsModal, openCityCompareModal, openEducationEnrollModal, openFamilyPlanningModal, openFireCalculatorModal, openHospitalityModal, openLanguageCourseModal, openPropertyBuyModal, openRelocateCountryModal, openTripModal, openWillModal, renderBook, renderChronicle, renderDeathModal, renderFullMarkets, renderInterrupts, renderLifeGroup, renderMoneyGroup, renderPeopleGroup, renderStoryGroup, renderTradeTicket, renderWorldGroup, stripTUIBrackets };

@@ -7,7 +7,7 @@ import {
 } from './birthseed_errors_gen';
 import { ElectronStrings, getStrings, SupportedLang } from './i18n';
 
-export type ErrorRecoveryAction =
+type ErrorRecoveryAction =
   | 'retry'
   | 'resync'
   | 'resolve_interrupt'
@@ -16,9 +16,9 @@ export type ErrorRecoveryAction =
   | 'restart_sidecar'
   | 'none';
 
-export type ErrorSeverity = 'info' | 'warning' | 'error';
+type ErrorSeverity = 'info' | 'warning' | 'error';
 
-export interface ErrorCatalogEntry {
+interface ErrorCatalogEntry {
   readonly messageKey: keyof ElectronStrings;
   readonly recovery: ErrorRecoveryAction;
   readonly severity: ErrorSeverity;
@@ -34,6 +34,7 @@ export interface ResolvedErrorMessage {
 /**
  * Compile-time exhaustiveness helper. Any unhandled Go DomainErrorCode or RPCErrorCode
  * fails `tsc --noEmit` immediately (ADR-0005 / v4.3.0).
+ * @testExport
  */
 export function assertNever(x: never): never {
   throw new Error(`Unhandled error catalog code: ${String(x)}`);
@@ -42,6 +43,7 @@ export function assertNever(x: never): never {
 /**
  * Exhaustively maps every Go DomainErrorCode to a localized ElectronStrings key,
  * recovery action, and severity with ZERO fallback defaults.
+ * @testExport
  */
 export function resolveDomainError(code: DomainErrorCode): ErrorCatalogEntry {
   switch (code) {
@@ -145,6 +147,7 @@ export function resolveDomainError(code: DomainErrorCode): ErrorCatalogEntry {
 /**
  * Exhaustively maps every Go JSON-RPC wire error code to a localized ElectronStrings key,
  * recovery action, and severity with ZERO fallback defaults.
+ * @testExport
  */
 export function resolveRPCError(code: RPCErrorCode): ErrorCatalogEntry {
   switch (code) {

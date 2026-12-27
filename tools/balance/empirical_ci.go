@@ -141,73 +141,72 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	}
 	eplOrdered := eplRates[0] < eplRates[1] && eplRates[1] < eplRates[2] && eplRates[2] < eplRates[3]
 
-	// 5. NCES/OECD 4-year Bachelor's completion rate (matching household 3 interior annual checkpoints).
-	bsCompCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
-		cnt := 0
-		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_010, "emp_bs_comp", seedEntity(i), 0)
-			inn := modern.InnateAttributes{
-				Intellect: 8 + rng.IntN(5),
-				Willpower: 8 + rng.IntN(5),
-				Charisma:  10,
-				Physique:  10,
-				Luck:      10,
-			}
-			edu := clampFloat(43.0+rng.NormFloat64()*6.0, 30.0, 68.0)
-			stress := clampFloat(42.0+rng.NormFloat64()*14.0, 10.0, 92.0)
-			fullTime := rng.Float64() < 0.25
-			focused := rng.Float64() < 0.35
-			tier := sampleUniTier(rng.Float64(), false)
-			ann := modern.AnnualDegreeDropoutHazard(modern.DegreeBachelors, edu, stress, inn, nil, fullTime, tier, focused)
-			pCheck := clampFloat(1.0-math.Pow(1.0-ann, 4.0/3.0), 0.01, 0.65)
-			grad := true
-			for chk := 0; chk < 3; chk++ {
-				if rng.Float64() < pCheck {
-					grad = false
-					break
+	type degreeCompletionSpec struct {
+		seed         uint64
+		stream       string
+		degree       string
+		innBase      int
+		eduMean      float64
+		eduMin       float64
+		eduMax       float64
+		stressMean   float64
+		stressSD     float64
+		stressMin    float64
+		stressMax    float64
+		fullTimeProb float64
+		focusedProb  float64
+		gradTier     bool
+	}
+	evalDegreeCompletionPct := func(spec degreeCompletionSpec) float64 {
+		compCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
+			cnt := 0
+			for i := lo; i < hi; i++ {
+				rng := kernel.SplitRNG(spec.seed, spec.stream, seedEntity(i), 0)
+				inn := modern.InnateAttributes{
+					Intellect: spec.innBase + rng.IntN(5),
+					Willpower: spec.innBase + rng.IntN(5),
+					Charisma:  10,
+					Physique:  10,
+					Luck:      10,
+				}
+				edu := clampFloat(spec.eduMean+rng.NormFloat64()*6.0, spec.eduMin, spec.eduMax)
+				stress := clampFloat(spec.stressMean+rng.NormFloat64()*spec.stressSD, spec.stressMin, spec.stressMax)
+				fullTime := rng.Float64() < spec.fullTimeProb
+				focused := rng.Float64() < spec.focusedProb
+				tier := sampleUniTier(rng.Float64(), spec.gradTier)
+				ann := modern.AnnualDegreeDropoutHazard(spec.degree, edu, stress, inn, nil, fullTime, tier, focused)
+				pCheck := clampFloat(1.0-math.Pow(1.0-ann, 4.0/3.0), 0.01, 0.65)
+				grad := true
+				for chk := 0; chk < 3; chk++ {
+					if rng.Float64() < pCheck {
+						grad = false
+						break
+					}
+				}
+				if grad {
+					cnt++
 				}
 			}
-			if grad {
-				cnt++
-			}
-		}
-		return cnt
+			return cnt
+		})
+		return 100.0 * float64(compCnt) / float64(n)
+	}
+
+	// 5. NCES/OECD 4-year Bachelor's completion rate (matching household 3 interior annual checkpoints).
+	bsCompPct := evalDegreeCompletionPct(degreeCompletionSpec{
+		seed: 910_010, stream: "emp_bs_comp", degree: modern.DegreeBachelors,
+		innBase: 8, eduMean: 43.0, eduMin: 30.0, eduMax: 68.0,
+		stressMean: 42.0, stressSD: 14.0, stressMin: 10.0, stressMax: 92.0,
+		fullTimeProb: 0.25, focusedProb: 0.35, gradTier: false,
 	})
-	bsCompPct := 100.0 * float64(bsCompCnt) / float64(n)
 
 	// 6. CGS 4-year PhD completion rate.
-	phdCompCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
-		cnt := 0
-		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_011, "emp_phd_comp", seedEntity(i), 0)
-			inn := modern.InnateAttributes{
-				Intellect: 9 + rng.IntN(5),
-				Willpower: 9 + rng.IntN(5),
-				Charisma:  10,
-				Physique:  10,
-				Luck:      10,
-			}
-			edu := clampFloat(64.0+rng.NormFloat64()*6.0, 52.0, 86.0)
-			stress := clampFloat(56.0+rng.NormFloat64()*15.0, 15.0, 95.0)
-			fullTime := rng.Float64() < 0.22
-			focused := rng.Float64() < 0.30
-			tier := sampleUniTier(rng.Float64(), true)
-			ann := modern.AnnualDegreeDropoutHazard(modern.DegreePhD, edu, stress, inn, nil, fullTime, tier, focused)
-			pCheck := clampFloat(1.0-math.Pow(1.0-ann, 4.0/3.0), 0.01, 0.65)
-			grad := true
-			for chk := 0; chk < 3; chk++ {
-				if rng.Float64() < pCheck {
-					grad = false
-					break
-				}
-			}
-			if grad {
-				cnt++
-			}
-		}
-		return cnt
+	phdCompPct := evalDegreeCompletionPct(degreeCompletionSpec{
+		seed: 910_011, stream: "emp_phd_comp", degree: modern.DegreePhD,
+		innBase: 9, eduMean: 64.0, eduMin: 52.0, eduMax: 86.0,
+		stressMean: 56.0, stressSD: 15.0, stressMin: 15.0, stressMax: 95.0,
+		fullTimeProb: 0.22, focusedProb: 0.30, gradTier: true,
 	})
-	phdCompPct := 100.0 * float64(phdCompCnt) / float64(n)
 
 	// 7. BLS / LinkedIn monotonic annual promotion rate decay across Rungs L1 -> L4.
 	promoRates := make([]float64, 4)

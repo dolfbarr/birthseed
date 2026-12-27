@@ -58,8 +58,12 @@ jobs:
         run: python3 scripts/check_tracked_file_sizes.py
       - name: Check formatting & vet
         run: make fmt-check vet
+      - name: Verify zero unreachable Go functions (deadcode native + js/wasm)
+        run: bash scripts/check_go_deadcode.sh
       - name: Verify Go->TS wiregen zero-drift sync
         run: bash scripts/check_wiregen_sync.sh
+      - name: Verify zero raw JS sources & strict TypeScript configs (ADR-0006)
+        run: node scripts/check_no_js_sources.mjs
       - name: Check zero-magic-values CSS & inline styles
         run: node scripts/check_css_magic_values.mjs
       - name: Verify cross-stack i18n parity & zero orphan keys
@@ -395,14 +399,21 @@ jobs:
         run: |
           mkdir -p bin /tmp/pw-data
           CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
+          npm --prefix internal/webui install --no-audit --no-fund
           npm --prefix webui-tests install --no-audit --no-fund
+          node scripts/check_no_js_sources.mjs
+          node scripts/check_webui_build_sync.mjs
+          ./webui-tests/node_modules/.bin/tsc -p internal/webui/tsconfig.json --noEmit
+          ./webui-tests/node_modules/.bin/tsc -p storybook/tsconfig.json --noEmit
+          ./webui-tests/node_modules/.bin/tsc -p sdk/ts/tsconfig.json --noEmit
+          ./webui-tests/node_modules/.bin/knip --config knip.json --no-progress
+          ./webui-tests/node_modules/.bin/jscpd --config .jscpd.json --exit-code 1
           npx --prefix webui-tests ast-grep test --config sgconfig.yml
           npx --prefix webui-tests ast-grep scan --config sgconfig.yml
           npm --prefix webui-tests run test:property
-          npx --prefix webui-tests depcruise internal/webui/assets/js desktop/electron/src --config .dependency-cruiser.cjs
+          (cd webui-tests && ./node_modules/.bin/depcruise --config ../.dependency-cruiser.cjs ../internal/webui/src ../desktop/electron/src)
           npm --prefix design install --no-audit --no-fund
           npm --prefix design run check:css
-          npx --prefix webui-tests tsc -p sdk/ts/tsconfig.json --noEmit
           npx --prefix webui-tests playwright install --with-deps chromium
           npm --prefix webui-tests run test:a11y:storybook
           ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &

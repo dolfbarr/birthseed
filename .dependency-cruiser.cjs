@@ -1,3 +1,5 @@
+const path = require('node:path');
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -5,7 +7,7 @@ module.exports = {
       name: 'no-circular',
       severity: 'error',
       comment:
-        'Zero circular dependencies allowed across WebUI JS modules and Electron TypeScript sources.',
+        'Zero circular dependencies allowed across WebUI TypeScript and Electron TypeScript sources.',
       from: {},
       to: {
         circular: true,
@@ -15,24 +17,24 @@ module.exports = {
       name: 'webui-primitives-no-upward-imports',
       severity: 'error',
       comment:
-        'WebUI base/primitive modules must remain leaf/foundation layers and never import panels, actions, renderers, or main.js.',
+        'WebUI base/primitive modules must remain leaf/foundation layers and never import panels, actions, renderers, or main.ts.',
       from: {
-        path: '^internal/webui/assets/js/(state|format|rpc|i18n_ui|ui_kit|audio_engine|tutorial|shortcuts_registry)\\.js$',
+        path: '(?:^|/)internal/webui/src/(state|format|rpc|i18n_ui|ui_kit|audio_engine|tutorial|shortcuts_registry)\\.ts$',
       },
       to: {
-        path: '^internal/webui/assets/js/(panels/|actions/|actions\\.js$|render_.*\\.js$|main\\.js$)',
+        path: '(?:^|/)internal/webui/src/(panels/|actions/|actions\\.ts$|render_.*\\.ts$|main\\.ts$)',
       },
     },
     {
       name: 'webui-panels-no-actions',
       severity: 'error',
       comment:
-        'WebUI panel and render modules must not import action controllers or main.js.',
+        'WebUI panel and render modules must not import action controllers or main.ts.',
       from: {
-        path: '^internal/webui/assets/js/(panels/.*\\.js|render_.*\\.js)$',
+        path: '(?:^|/)internal/webui/src/(panels/.*\\.ts|render_.*\\.ts)$',
       },
       to: {
-        path: '^internal/webui/assets/js/(actions/|actions\\.js$|main\\.js$)',
+        path: '(?:^|/)internal/webui/src/(actions/|actions\\.ts$|main\\.ts$)',
       },
     },
     {
@@ -41,10 +43,10 @@ module.exports = {
       comment:
         'Electron security, i18n, window_bounds, steam, error_catalog, shortcuts, and birthseed_errors_gen helper modules must never import main.ts or preload.ts.',
       from: {
-        path: '^desktop/electron/src/(security|i18n|window_bounds|steam|error_catalog|shortcuts|birthseed_errors_gen)\\.ts$',
+        path: '(?:^|/)desktop/electron/src/(security|i18n|window_bounds|steam|error_catalog|shortcuts|birthseed_errors_gen)\\.ts$',
       },
       to: {
-        path: '^desktop/electron/src/(main|preload)\\.ts$',
+        path: '(?:^|/)desktop/electron/src/(main|preload)\\.ts$',
       },
     },
     {
@@ -96,7 +98,7 @@ module.exports = {
     },
     tsPreCompilationDeps: true,
     tsConfig: {
-      fileName: 'desktop/electron/tsconfig.json',
+      fileName: path.join(__dirname, 'desktop/electron/tsconfig.json'),
     },
     enhancedResolveOptions: {
       exportsFields: ['exports'],

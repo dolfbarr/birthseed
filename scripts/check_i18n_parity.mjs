@@ -23,7 +23,7 @@ import { UI_COPY, THEME_LABELS, THEMES } from '../internal/webui/assets/js/state
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const WEBUI_ASSETS_DIR = path.join(REPO_ROOT, 'internal', 'webui', 'assets');
-const WEBUI_JS_DIR = path.join(WEBUI_ASSETS_DIR, 'js');
+const WEBUI_SRC_DIR = path.join(REPO_ROOT, 'internal', 'webui', 'src');
 const ELECTRON_SRC_DIR = path.join(REPO_ROOT, 'desktop', 'electron', 'src');
 const PACKS_DIRS = [
   path.join(REPO_ROOT, 'packs', 'core', 'locale'),
@@ -242,17 +242,17 @@ export function runI18nParityAudit() {
     }
   }
 
-  // 4. Zero-orphan audit for UI_DICT
+  // 4. Zero-orphan audit for UI_DICT (scans authoritative TS sources in internal/webui/src/)
   const indexHtml = fs.readFileSync(path.join(WEBUI_ASSETS_DIR, 'index.html'), 'utf8');
-  const webuiJsFiles = walkFiles(WEBUI_JS_DIR, '.js');
+  const webuiSrcFiles = walkFiles(WEBUI_SRC_DIR, '.ts').filter((f) => !f.endsWith('.d.ts'));
   const webuiUsageCorpus = [
     indexHtml,
-    ...webuiJsFiles
-      .filter((f) => path.basename(f) !== 'i18n_ui.js')
+    ...webuiSrcFiles
+      .filter((f) => path.basename(f) !== 'i18n_ui.ts')
       .map((f) => fs.readFileSync(f, 'utf8')),
   ].join('\n');
-  // Include helper functions below ENUM_FALLBACKS in i18n_ui.js (e.g. infoTip references tip.*)
-  const i18nUiSrc = fs.readFileSync(path.join(WEBUI_JS_DIR, 'i18n_ui.js'), 'utf8');
+  // Include helper functions below ENUM_FALLBACKS in i18n_ui.ts (e.g. infoTip references tip.*)
+  const i18nUiSrc = fs.readFileSync(path.join(WEBUI_SRC_DIR, 'i18n_ui.ts'), 'utf8');
   const i18nHelpersIdx = i18nUiSrc.indexOf('export function t(');
   const fullWebuiCorpus = webuiUsageCorpus + '\n' + (i18nHelpersIdx >= 0 ? i18nUiSrc.slice(i18nHelpersIdx) : '');
 
@@ -306,13 +306,13 @@ export function runI18nParityAudit() {
 
   for (const key of Object.keys(UI_DICT.en).sort()) {
     if (!isKeyReferencedInWebUI(key)) {
-      errors.push(`[orphan] UI_DICT key "${key}" has zero references in internal/webui/assets/{index.html,js/**/*.js}`);
+      errors.push(`[orphan] UI_DICT key "${key}" has zero references in internal/webui/{assets/index.html,src/**/*.ts}`);
     }
   }
 
   // 5. Zero-orphan audit for UI_COPY
-  const stateExcludedCorpus = webuiJsFiles
-    .filter((f) => path.basename(f) !== 'state.js')
+  const stateExcludedCorpus = webuiSrcFiles
+    .filter((f) => path.basename(f) !== 'state.ts')
     .map((f) => fs.readFileSync(f, 'utf8'))
     .join('\n');
   for (const key of Object.keys(UI_COPY.en).sort()) {
@@ -321,7 +321,7 @@ export function runI18nParityAudit() {
       stateExcludedCorpus.includes(`'${key}'`) ||
       stateExcludedCorpus.includes(`"${key}"`);
     if (!used) {
-      errors.push(`[orphan] UI_COPY key "${key}" has zero references in internal/webui/assets/js/**/*.js`);
+      errors.push(`[orphan] UI_COPY key "${key}" has zero references in internal/webui/src/**/*.ts`);
     }
   }
 

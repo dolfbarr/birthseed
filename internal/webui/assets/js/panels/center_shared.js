@@ -1,258 +1,405 @@
-/* Center Workspace Shared Constants, Formatters & Helpers */
-
 import { state } from '../state.js';
 import { esc } from '../format.js';
-import { icon, humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
-
+import { humanizeEnum, icon, localizeCountryISO } from '../i18n_ui.js';
+// internal/webui/src/panels/center_shared.ts
 export function buildAvailabilityMap() {
-  const map = new Map();
-  const hub = state && (state.actionsHubData || state.actionsHub);
-  if (hub && Array.isArray(hub.items)) {
-    for (const it of hub.items) {
-      if (it && it.cmd_type) map.set(it.cmd_type, it);
-    }
-  }
-  const cmds = state && state.commands;
-  if (Array.isArray(cmds)) {
-    for (const c of cmds) {
-      if (c && c.type && !map.has(c.type)) map.set(c.type, c);
-    }
-  }
-  return map;
+	const map = /* @__PURE__ */ new Map();
+	const hub = state && (state.actionsHubData || state.actionsHub);
+	if (hub && Array.isArray(hub.items)) for (const raw of hub.items) {
+		const it = raw;
+		if (it && it.cmd_type) map.set(it.cmd_type, it);
+	}
+	const cmds = state && state.commands;
+	if (Array.isArray(cmds)) {
+		for (const c of cmds) if (c && c.type && !map.has(c.type)) map.set(c.type, c);
+	}
+	return map;
 }
-
-export const CAREER_TRACK_LABELS = {
-  tech: { en: 'Tech & Software', ru: 'Технологии и IT' },
-  finance: { en: 'Finance & Banking', ru: 'Финансы и банкинг' },
-  medicine: { en: 'Medicine & Surgery', ru: 'Медицина и хирургия' },
-  allied_health: { en: 'Allied Health', ru: 'Смежная медицина' },
-  law: { en: 'Law & Judiciary', ru: 'Право и юриспруденция' },
-  science: { en: 'Science & Research', ru: 'Наука и исследования' },
-  energy: { en: 'Energy & Utilities', ru: 'Энергетика' },
-  consumer: { en: 'Retail & Consumer', ru: 'Торговля и сервис' },
-  real_estate: { en: 'Real Estate & Development', ru: 'Недвижимость и девелопмент' },
-  defense: { en: 'Defense & Aerospace', ru: 'Оборона и аэрокосмос' },
-  education: { en: 'Education & Academia', ru: 'Образование и академия' },
-  transport: { en: 'Transport & Aviation', ru: 'Транспорт и авиация' },
-  policy: { en: 'Public Policy & Civil Service', ru: 'Госслужба и политика' },
-  sports: { en: 'Pro Sports', ru: 'Про-спорт' },
-  coaching: { en: 'Coaching & Athletics', ru: 'Тренерство и спорт' },
-  creative: { en: 'Creative Arts & Design', ru: 'Творчество и дизайн' },
-  strategy: { en: 'Strategy & Chess', ru: 'Стратегия и шахматы' },
-  hospitality: { en: 'Hospitality & Culinary', ru: 'Гостеприимство и рестораны' },
-  trades: { en: 'Skilled Trades', ru: 'Ремёсла и инженерия' },
-  media: { en: 'Media & Film', ru: 'Медиа и кино' },
-  public_safety: { en: 'Public Safety', ru: 'Безопасность и службы' },
-  military: { en: 'Military Service', ru: 'Военная служба' },
-  agritech: { en: 'AgriTech & Farming', ru: 'Агротех и сельское хозяйство' },
-  esports: { en: 'Esports & Gaming', ru: 'Киберспорт' },
-  mining: { en: 'Mining & Extraction', ru: 'Горное дело и добыча' },
+var CAREER_TRACK_LABELS = {
+	tech: {
+		en: 'Tech & Software',
+		ru: 'Технологии и IT'
+	},
+	finance: {
+		en: 'Finance & Banking',
+		ru: 'Финансы и банкинг'
+	},
+	medicine: {
+		en: 'Medicine & Surgery',
+		ru: 'Медицина и хирургия'
+	},
+	allied_health: {
+		en: 'Allied Health',
+		ru: 'Смежная медицина'
+	},
+	law: {
+		en: 'Law & Judiciary',
+		ru: 'Право и юриспруденция'
+	},
+	science: {
+		en: 'Science & Research',
+		ru: 'Наука и исследования'
+	},
+	energy: {
+		en: 'Energy & Utilities',
+		ru: 'Энергетика'
+	},
+	consumer: {
+		en: 'Retail & Consumer',
+		ru: 'Торговля и сервис'
+	},
+	real_estate: {
+		en: 'Real Estate & Development',
+		ru: 'Недвижимость и девелопмент'
+	},
+	defense: {
+		en: 'Defense & Aerospace',
+		ru: 'Оборона и аэрокосмос'
+	},
+	education: {
+		en: 'Education & Academia',
+		ru: 'Образование и академия'
+	},
+	transport: {
+		en: 'Transport & Aviation',
+		ru: 'Транспорт и авиация'
+	},
+	policy: {
+		en: 'Public Policy & Civil Service',
+		ru: 'Госслужба и политика'
+	},
+	sports: {
+		en: 'Pro Sports',
+		ru: 'Про-спорт'
+	},
+	coaching: {
+		en: 'Coaching & Athletics',
+		ru: 'Тренерство и спорт'
+	},
+	creative: {
+		en: 'Creative Arts & Design',
+		ru: 'Творчество и дизайн'
+	},
+	strategy: {
+		en: 'Strategy & Chess',
+		ru: 'Стратегия и шахматы'
+	},
+	hospitality: {
+		en: 'Hospitality & Culinary',
+		ru: 'Гостеприимство и рестораны'
+	},
+	trades: {
+		en: 'Skilled Trades',
+		ru: 'Ремёсла и инженерия'
+	},
+	media: {
+		en: 'Media & Film',
+		ru: 'Медиа и кино'
+	},
+	public_safety: {
+		en: 'Public Safety',
+		ru: 'Безопасность и службы'
+	},
+	military: {
+		en: 'Military Service',
+		ru: 'Военная служба'
+	},
+	agritech: {
+		en: 'AgriTech & Farming',
+		ru: 'Агротех и сельское хозяйство'
+	},
+	esports: {
+		en: 'Esports & Gaming',
+		ru: 'Киберспорт'
+	},
+	mining: {
+		en: 'Mining & Extraction',
+		ru: 'Горное дело и добыча'
+	}
 };
-
 export function localizeCareerTrack(trackId, lang = state.lang) {
-  const key = String(trackId || '').trim().toLowerCase();
-  if (!key) return '';
-  const entry = CAREER_TRACK_LABELS[key];
-  if (entry) return lang === 'ru' ? entry.ru : entry.en;
-  return humanizeEnum(key);
+	const key = String(trackId || '').trim().toLowerCase();
+	if (!key) return '';
+	const entry = CAREER_TRACK_LABELS[key];
+	if (entry) return lang === 'ru' ? entry.ru : entry.en;
+	return humanizeEnum(key);
 }
-
-export const CANONICAL_SIDE_HUSTLES = [
-  {
-    id: 'teen_part_time',
-    en: 'Teen Part-Time Job',
-    ru: 'Подработка для подростков',
-    descEn: 'Entry part-time shift work for teens (14–17) to build savings and early work habits.',
-    descRu: 'Неполный рабочий день для подростков (14–17 лет): первые деньги и опыт.',
-    bw_cost: 12,
-  },
-  {
-    id: 'academic_tutoring',
-    en: 'Academic Tutoring',
-    ru: 'Репетиторство',
-    descEn: 'Steady hourly tutoring income backed by your education and earned degrees.',
-    descRu: 'Стабильный почасовой доход на базе образования и дипломов.',
-    bw_cost: 14,
-  },
-  {
-    id: 'freelance_consulting',
-    en: 'Freelance Consulting',
-    ru: 'Фриланс и консалтинг',
-    descEn: 'Flexible client project income with strong skill scaling and mental load.',
-    descRu: 'Гибкий доход от проектов клиентов с ростом навыков и нагрузкой.',
-    bw_cost: 16,
-  },
-  {
-    id: 'gig_delivery',
-    en: 'Gig Delivery',
-    ru: 'Курьерская доставка',
-    descEn: 'Fast on-demand delivery earnings with minimal credential barriers.',
-    descRu: 'Быстрый заработок на доставке без строгих требований к диплому.',
-    bw_cost: 14,
-  },
-  {
-    id: 'rideshare_driver',
-    en: 'Rideshare Driver',
-    ru: 'Водитель такси',
-    descEn: 'Driving passengers on flexible hours; stronger net yield with your own car.',
-    descRu: 'Поездки по гибкому графику; выше доход при наличии личного авто.',
-    bw_cost: 15,
-  },
-  {
-    id: 'digital_microshop',
-    en: 'Digital Microshop',
-    ru: 'Интернет-магазин',
-    descEn: 'Run an online niche storefront with scalable recurring sales.',
-    descRu: 'Нишевый онлайн-магазин с потенциалом масштабирования выручки.',
-    bw_cost: 15,
-  },
-  {
-    id: 'skilled_handyman',
-    en: 'Skilled Handyman',
-    ru: 'Мастер на час',
-    descEn: 'Practical repair and trade jobs; boosted by technical skills and certifications.',
-    descRu: 'Ремонтные и бытовые работы; выше доход при наличии ремесленных навыков.',
-    bw_cost: 15,
-  },
-  {
-    id: 'indie_app_sideproject',
-    en: 'Indie App / Side Project',
-    ru: 'Инди-приложение / пет-проект',
-    descEn: 'Build software or digital tools with compounding product revenue potential.',
-    descRu: 'Разработка софта и цифровых продуктов с накопительным доходом.',
-    bw_cost: 18,
-  },
+var CANONICAL_SIDE_HUSTLES = [
+	{
+		id: 'teen_part_time',
+		en: 'Teen Part-Time Job',
+		ru: 'Подработка для подростков',
+		descEn: 'Entry part-time shift work for teens (14–17) to build savings and early work habits.',
+		descRu: 'Неполный рабочий день для подростков (14–17 лет): первые деньги и опыт.',
+		bw_cost: 12
+	},
+	{
+		id: 'academic_tutoring',
+		en: 'Academic Tutoring',
+		ru: 'Репетиторство',
+		descEn: 'Steady hourly tutoring income backed by your education and earned degrees.',
+		descRu: 'Стабильный почасовой доход на базе образования и дипломов.',
+		bw_cost: 14
+	},
+	{
+		id: 'freelance_consulting',
+		en: 'Freelance Consulting',
+		ru: 'Фриланс и консалтинг',
+		descEn: 'Flexible client project income with strong skill scaling and mental load.',
+		descRu: 'Гибкий доход от проектов клиентов с ростом навыков и нагрузкой.',
+		bw_cost: 16
+	},
+	{
+		id: 'gig_delivery',
+		en: 'Gig Delivery',
+		ru: 'Курьерская доставка',
+		descEn: 'Fast on-demand delivery earnings with minimal credential barriers.',
+		descRu: 'Быстрый заработок на доставке без строгих требований к диплому.',
+		bw_cost: 14
+	},
+	{
+		id: 'rideshare_driver',
+		en: 'Rideshare Driver',
+		ru: 'Водитель такси',
+		descEn: 'Driving passengers on flexible hours; stronger net yield with your own car.',
+		descRu: 'Поездки по гибкому графику; выше доход при наличии личного авто.',
+		bw_cost: 15
+	},
+	{
+		id: 'digital_microshop',
+		en: 'Digital Microshop',
+		ru: 'Интернет-магазин',
+		descEn: 'Run an online niche storefront with scalable recurring sales.',
+		descRu: 'Нишевый онлайн-магазин с потенциалом масштабирования выручки.',
+		bw_cost: 15
+	},
+	{
+		id: 'skilled_handyman',
+		en: 'Skilled Handyman',
+		ru: 'Мастер на час',
+		descEn: 'Practical repair and trade jobs; boosted by technical skills and certifications.',
+		descRu: 'Ремонтные и бытовые работы; выше доход при наличии ремесленных навыков.',
+		bw_cost: 15
+	},
+	{
+		id: 'indie_app_sideproject',
+		en: 'Indie App / Side Project',
+		ru: 'Инди-приложение / пет-проект',
+		descEn: 'Build software or digital tools with compounding product revenue potential.',
+		descRu: 'Разработка софта и цифровых продуктов с накопительным доходом.',
+		bw_cost: 18
+	}
 ];
-
 export function localizePropertyClass(raw, ru) {
-  const k = String(raw || '').trim().toLowerCase();
-  const map = {
-    residential: ru ? 'Жилая' : 'Residential',
-    office: ru ? 'Офис' : 'Office',
-    retail: ru ? 'Торговая' : 'Retail',
-    warehouse: ru ? 'Склад' : 'Warehouse',
-    multifamily: ru ? 'Многоквартирная' : 'Multifamily',
-    land: ru ? 'Земля' : 'Land',
-    agricultural: ru ? 'Земля' : 'Land',
-    commercial: ru ? 'Коммерческая' : 'Commercial',
-    industrial: ru ? 'Промышленная' : 'Industrial',
-  };
-  return map[k] || (ru ? 'Недвижимость' : 'Property');
+	const k = String(raw || '').trim().toLowerCase();
+	return {
+		residential: ru ? 'Жилая' : 'Residential',
+		office: ru ? 'Офис' : 'Office',
+		retail: ru ? 'Торговая' : 'Retail',
+		warehouse: ru ? 'Склад' : 'Warehouse',
+		multifamily: ru ? 'Многоквартирная' : 'Multifamily',
+		land: ru ? 'Земля' : 'Land',
+		agricultural: ru ? 'Земля' : 'Land',
+		commercial: ru ? 'Коммерческая' : 'Commercial',
+		industrial: ru ? 'Промышленная' : 'Industrial'
+	}[k] || (ru ? 'Недвижимость' : 'Property');
 }
-
 export function resolveCountryName(iso3, fallback = '') {
-  return localizeCountryISO(iso3, fallback, state.lang);
+	return localizeCountryISO(String(iso3 || ''), fallback, state.lang);
 }
-
 export function stripTUIBrackets(raw) {
-  return String(raw || '')
-    .replace(/\[(?:Разрешено|Недоступно|Allowed|Unavailable|Locked|Eligible)\]/gi, '')
-    .replace(/\[(?:Нужно|Needs?):\s*([^\]]+)\]/gi, '$1')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+	return String(raw || '').replace(/\[(?:Разрешено|Недоступно|Allowed|Unavailable|Locked|Eligible)\]/gi, '').replace(/\[(?:Нужно|Needs?):\s*([^\]]+)\]/gi, '$1').replace(/\s{2,}/g, ' ').trim();
 }
-
-const MACRO_LANG_LABELS = {
-  english: { en: 'English', ru: 'Английский' },
-  spanish: { en: 'Spanish', ru: 'Испанский' },
-  french: { en: 'French', ru: 'Французский' },
-  german: { en: 'German', ru: 'Немецкий' },
-  italian: { en: 'Italian', ru: 'Итальянский' },
-  portuguese: { en: 'Portuguese', ru: 'Португальский' },
-  russian: { en: 'Russian', ru: 'Русский' },
-  mandarin: { en: 'Mandarin Chinese', ru: 'Китайский (мандарин)' },
-  japanese: { en: 'Japanese', ru: 'Японский' },
-  korean: { en: 'Korean', ru: 'Корейский' },
-  arabic: { en: 'Arabic', ru: 'Арабский' },
-  hindi: { en: 'Hindi', ru: 'Хинди' },
-  turkish: { en: 'Turkish', ru: 'Турецкий' },
-  dutch: { en: 'Dutch', ru: 'Нидерландский' },
-  polish: { en: 'Polish', ru: 'Польский' },
-  swedish: { en: 'Swedish', ru: 'Шведский' },
-  vietnamese: { en: 'Vietnamese', ru: 'Вьетнамский' },
-  thai: { en: 'Thai', ru: 'Тайский' },
-  indonesian: { en: 'Indonesian', ru: 'Индонезийский' },
+var MACRO_LANG_LABELS = {
+	english: {
+		en: 'English',
+		ru: 'Английский'
+	},
+	spanish: {
+		en: 'Spanish',
+		ru: 'Испанский'
+	},
+	french: {
+		en: 'French',
+		ru: 'Французский'
+	},
+	german: {
+		en: 'German',
+		ru: 'Немецкий'
+	},
+	italian: {
+		en: 'Italian',
+		ru: 'Итальянский'
+	},
+	portuguese: {
+		en: 'Portuguese',
+		ru: 'Португальский'
+	},
+	russian: {
+		en: 'Russian',
+		ru: 'Русский'
+	},
+	mandarin: {
+		en: 'Mandarin Chinese',
+		ru: 'Китайский (мандарин)'
+	},
+	japanese: {
+		en: 'Japanese',
+		ru: 'Японский'
+	},
+	korean: {
+		en: 'Korean',
+		ru: 'Корейский'
+	},
+	arabic: {
+		en: 'Arabic',
+		ru: 'Арабский'
+	},
+	hindi: {
+		en: 'Hindi',
+		ru: 'Хинди'
+	},
+	turkish: {
+		en: 'Turkish',
+		ru: 'Турецкий'
+	},
+	dutch: {
+		en: 'Dutch',
+		ru: 'Нидерландский'
+	},
+	polish: {
+		en: 'Polish',
+		ru: 'Польский'
+	},
+	swedish: {
+		en: 'Swedish',
+		ru: 'Шведский'
+	},
+	vietnamese: {
+		en: 'Vietnamese',
+		ru: 'Вьетнамский'
+	},
+	thai: {
+		en: 'Thai',
+		ru: 'Тайский'
+	},
+	indonesian: {
+		en: 'Indonesian',
+		ru: 'Индонезийский'
+	}
 };
-
-const COUNTRY_MACRO_LANGS = {
-  USA: ['english'], GBR: ['english'], CAN: ['english', 'french'], AUS: ['english'], NZL: ['english'], IRL: ['english'], SGP: ['english', 'mandarin'],
-  ESP: ['spanish'], MEX: ['spanish'], ARG: ['spanish'], COL: ['spanish'], CHL: ['spanish'], PER: ['spanish'],
-  FRA: ['french'], BEL: ['dutch', 'french'], CHE: ['german', 'french', 'italian'], LUX: ['french', 'german'],
-  DEU: ['german'], AUT: ['german'],
-  ITA: ['italian'],
-  PRT: ['portuguese'], BRA: ['portuguese'],
-  RUS: ['russian'], BLR: ['russian'], KAZ: ['russian'],
-  CHN: ['mandarin'], TWN: ['mandarin'], HKG: ['mandarin', 'english'],
-  JPN: ['japanese'],
-  KOR: ['korean'],
-  SAU: ['arabic'], ARE: ['arabic', 'english'], EGY: ['arabic'], MAR: ['arabic', 'french'], QAT: ['arabic', 'english'], JOR: ['arabic'],
-  IND: ['hindi', 'english'],
-  TUR: ['turkish'], AZE: ['turkish'],
-  NLD: ['dutch'],
-  POL: ['polish'],
-  SWE: ['swedish'],
-  VNM: ['vietnamese'],
-  THA: ['thai'],
-  IDN: ['indonesian'],
+var COUNTRY_MACRO_LANGS = {
+	USA: ['english'],
+	GBR: ['english'],
+	CAN: ['english', 'french'],
+	AUS: ['english'],
+	NZL: ['english'],
+	IRL: ['english'],
+	SGP: ['english', 'mandarin'],
+	ESP: ['spanish'],
+	MEX: ['spanish'],
+	ARG: ['spanish'],
+	COL: ['spanish'],
+	CHL: ['spanish'],
+	PER: ['spanish'],
+	FRA: ['french'],
+	BEL: ['dutch', 'french'],
+	CHE: [
+		'german',
+		'french',
+		'italian'
+	],
+	LUX: ['french', 'german'],
+	DEU: ['german'],
+	AUT: ['german'],
+	ITA: ['italian'],
+	PRT: ['portuguese'],
+	BRA: ['portuguese'],
+	RUS: ['russian'],
+	BLR: ['russian'],
+	KAZ: ['russian'],
+	CHN: ['mandarin'],
+	TWN: ['mandarin'],
+	HKG: ['mandarin', 'english'],
+	JPN: ['japanese'],
+	KOR: ['korean'],
+	SAU: ['arabic'],
+	ARE: ['arabic', 'english'],
+	EGY: ['arabic'],
+	MAR: ['arabic', 'french'],
+	QAT: ['arabic', 'english'],
+	JOR: ['arabic'],
+	IND: ['hindi', 'english'],
+	TUR: ['turkish'],
+	AZE: ['turkish'],
+	NLD: ['dutch'],
+	POL: ['polish'],
+	SWE: ['swedish'],
+	VNM: ['vietnamese'],
+	THA: ['thai'],
+	IDN: ['indonesian']
 };
-
 export function canonicalLanguagesForCountry(iso3, countryName, ru) {
-  const code = String(iso3 || '').toUpperCase().trim();
-  const macro = COUNTRY_MACRO_LANGS[code];
-  if (macro && macro.length) {
-    return macro.map((id) => ({
-      id,
-      label: (MACRO_LANG_LABELS[id] && (ru ? MACRO_LANG_LABELS[id].ru : MACRO_LANG_LABELS[id].en)) || humanizeEnum(id),
-    }));
-  }
-  const out = [];
-  if (/^[A-Z]{3}$/.test(code)) {
-    out.push({
-      id: `local_national:${code}`,
-      label: ru
-        ? `Национальный язык (${countryName || code})`
-        : `National Language (${countryName || code})`,
-    });
-  }
-  out.push({
-    id: 'english',
-    label: ru ? 'Английский (международный)' : 'English (International)',
-  });
-  return out;
+	const code = String(iso3 || '').toUpperCase().trim();
+	const macro = COUNTRY_MACRO_LANGS[code];
+	if (macro && macro.length) return macro.map((id) => ({
+		id,
+		label: MACRO_LANG_LABELS[id] && (ru ? MACRO_LANG_LABELS[id].ru : MACRO_LANG_LABELS[id].en) || humanizeEnum(id)
+	}));
+	const out = [];
+	if (/^[A-Z]{3}$/.test(code)) {
+		const labelName = String(countryName || code);
+		out.push({
+			id: `local_national:${code}`,
+			label: ru ? `Национальный язык (${labelName})` : `National Language (${labelName})`
+		});
+	}
+	out.push({
+		id: 'english',
+		label: ru ? 'Английский (международный)' : 'English (International)'
+	});
+	return out;
 }
-
-const CANONICAL_DOMAINS = new Set(['life', 'career', 'finance', 'health', 'social', 'civic', 'world', 'legal', 'education']);
-
+var CANONICAL_DOMAINS = /* @__PURE__ */ new Set([
+	'life',
+	'career',
+	'finance',
+	'health',
+	'social',
+	'civic',
+	'world',
+	'legal',
+	'education'
+]);
 export function normalizeChronDomain(c) {
-  const raw = String((c && (c.domain || c.category)) || 'life').toLowerCase().trim();
-  if (CANONICAL_DOMAINS.has(raw)) return raw;
-  if (raw === 'event' || raw === 'milestone' || raw === 'story') return 'life';
-  if (raw === 'money' || raw === 'business' || raw === 'market' || raw === 'tax') return 'finance';
-  if (raw === 'work' || raw === 'job') return 'career';
-  if (raw === 'family' || raw === 'kinship' || raw === 'relationship') return 'social';
-  if (raw === 'crime' || raw === 'court' || raw === 'law') return 'legal';
-  if (raw === 'politics' || raw === 'government') return 'civic';
-  if (raw === 'school' || raw === 'university' || raw === 'study') return 'education';
-  if (raw === 'geo' || raw === 'travel' || raw === 'macro') return 'world';
-  return 'life';
+	const rec = c;
+	const raw = String(rec && (rec.domain || rec.category) || 'life').toLowerCase().trim();
+	if (CANONICAL_DOMAINS.has(raw)) return raw;
+	if (raw === 'event' || raw === 'milestone' || raw === 'story') return 'life';
+	if (raw === 'money' || raw === 'business' || raw === 'market' || raw === 'tax') return 'finance';
+	if (raw === 'work' || raw === 'job') return 'career';
+	if (raw === 'family' || raw === 'kinship' || raw === 'relationship') return 'social';
+	if (raw === 'crime' || raw === 'court' || raw === 'law') return 'legal';
+	if (raw === 'politics' || raw === 'government') return 'civic';
+	if (raw === 'school' || raw === 'university' || raw === 'study') return 'education';
+	if (raw === 'geo' || raw === 'travel' || raw === 'macro') return 'world';
+	return 'life';
 }
-
 export function normalizeSentiment(raw) {
-  const s = String(raw || 'neutral').toLowerCase().trim();
-  if (s === 'positive' || s === 'good') return 'positive';
-  if (s === 'negative' || s === 'bad') return 'negative';
-  if (s === 'warning' || s === 'warn' || s === 'caution') return 'warning';
-  return 'neutral';
+	const s = String(raw || 'neutral').toLowerCase().trim();
+	if (s === 'positive' || s === 'good') return 'positive';
+	if (s === 'negative' || s === 'bad') return 'negative';
+	if (s === 'warning' || s === 'warn' || s === 'caution') return 'warning';
+	return 'neutral';
 }
-
 export function normalizeImportance(raw) {
-  const imp = String(raw || 'routine').toLowerCase().trim();
-  if (imp === 'milestone' || imp === 'major') return 'milestone';
-  if (imp === 'notable' || imp === 'medium') return 'notable';
-  return 'routine';
+	const imp = String(raw || 'routine').toLowerCase().trim();
+	if (imp === 'milestone' || imp === 'major') return 'milestone';
+	if (imp === 'notable' || imp === 'medium') return 'notable';
+	return 'routine';
 }
 export function buildCareerRoadmapTriggerHTML(ru) {
-  return `
+	return `
     <div class="card" id="career-roadmap-card">
       <div class="section-header-row">
         <div>
@@ -264,13 +411,14 @@ export function buildCareerRoadmapTriggerHTML(ru) {
     </div>`;
 }
 export function buildProgressRingSVG(pct, unlocked) {
-  const p = Math.max(0, Math.min(100, Number(pct || 0)));
-  const r = 16;
-  const c = 2 * Math.PI * r;
-  const dash = ((p / 100) * c).toFixed(1);
-  return `<svg class="ach-ring-svg" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+	const p = Math.max(0, Math.min(100, Number(pct || 0)));
+	const r = 16;
+	const c = 2 * Math.PI * r;
+	const dash = (p / 100 * c).toFixed(1);
+	return `<svg class="ach-ring-svg" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
     <circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="3.5" />
     <circle cx="20" cy="20" r="${r}" fill="none" stroke="${unlocked ? 'var(--positive)' : 'var(--accent)'}" stroke-width="3.5" stroke-dasharray="${dash} ${c.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 20 20)" />
     <text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${Math.round(p)}%</text>
   </svg>`;
 }
+export { CANONICAL_SIDE_HUSTLES, CAREER_TRACK_LABELS };

@@ -756,26 +756,21 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					}
 					if kernel.SplitRNG(ws.Seed, "prop_str_reg", propID, ws.Clock.Tick).Float64() < strProb {
 						prop.EventCooldownUntil = ws.Clock.Tick + 36
-						ws.EnqueueInterrupt(kernel.PendingInterrupt{
-							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletREVocationSTRReg, propID, ws.Clock.Tick),
-							StoryletID: modern.StoryletREVocationSTRReg,
-							Tick:       ws.Clock.Tick,
-							PhaseOrder: 44,
-							EventSeq:   ws.NextEventSeq(),
-							TargetID:   propID,
-							Title: kernel.NewTextRef("modern.story.re_vacation_str_regulation.title", map[string]kernel.ParamValue{
+						enqueuePropertyStoryInterrupt(
+							ws, propID, modern.StoryletREVocationSTRReg, 44,
+							kernel.NewTextRef("modern.story.re_vacation_str_regulation.title", map[string]kernel.ParamValue{
 								"Property": kernel.EntityParam(propID),
 							}),
-							Body: kernel.NewTextRef("modern.story.re_vacation_str_regulation.body", map[string]kernel.ParamValue{
+							kernel.NewTextRef("modern.story.re_vacation_str_regulation.body", map[string]kernel.ParamValue{
 								"Property": kernel.EntityParam(propID),
 								"City":     kernel.EntityParam(prop.CityID),
 							}),
-							Choices: []kernel.InterruptChoice{
+							[]kernel.InterruptChoice{
 								{ID: "convert_long_term", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_ltr", nil)},
 								{ID: "register_str_license", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_license", nil)},
 								{ID: "private_retreat_only", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_private", nil)},
 							},
-						})
+						)
 					}
 				}
 			}
@@ -949,26 +944,21 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 			if kernel.SplitRNG(ws.Seed, "prop_rezone", propID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(rezoneAnnual, 12) {
 				prop.EventCooldownUntil = ws.Clock.Tick + 60
-				ws.EnqueueInterrupt(kernel.PendingInterrupt{
-					ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletREMunicipalRezoning, propID, ws.Clock.Tick),
-					StoryletID: modern.StoryletREMunicipalRezoning,
-					Tick:       ws.Clock.Tick,
-					PhaseOrder: 45,
-					EventSeq:   ws.NextEventSeq(),
-					TargetID:   propID,
-					Title: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.title", map[string]kernel.ParamValue{
+				enqueuePropertyStoryInterrupt(
+					ws, propID, modern.StoryletREMunicipalRezoning, 45,
+					kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.title", map[string]kernel.ParamValue{
 						"Property": kernel.EntityParam(propID),
 					}),
-					Body: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.body", map[string]kernel.ParamValue{
+					kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.body", map[string]kernel.ParamValue{
 						"Property": kernel.EntityParam(propID),
 						"City":     kernel.EntityParam(prop.CityID),
 					}),
-					Choices: []kernel.InterruptChoice{
+					[]kernel.InterruptChoice{
 						{ID: "attend_public_hearing", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_hearing", nil)},
 						{ID: "hire_zoning_counsel", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_counsel", nil)},
 						{ID: "decline_rezoning", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_decline", nil)},
 					},
-				})
+				)
 			}
 		}
 
@@ -977,6 +967,27 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
+}
+
+func enqueuePropertyStoryInterrupt(
+	ws *kernel.WorldState,
+	propID kernel.EntityID,
+	storyletID string,
+	phaseOrder int,
+	title, body kernel.TextRef,
+	choices []kernel.InterruptChoice,
+) {
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", storyletID, propID, ws.Clock.Tick),
+		StoryletID: storyletID,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: phaseOrder,
+		EventSeq:   ws.NextEventSeq(),
+		TargetID:   propID,
+		Title:      title,
+		Body:       body,
+		Choices:    choices,
+	})
 }
 
 func payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, fallback kernel.ResourceID) (kernel.ResourceID, kernel.Amount) {

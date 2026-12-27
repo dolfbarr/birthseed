@@ -9,6 +9,7 @@ linters:
   enable:
     - bodyclose
     - depguard
+    - dupl
     - errcheck
     - errorlint
     - exhaustive
@@ -21,6 +22,7 @@ linters:
     - sqlclosecheck
     - staticcheck
     - unconvert
+    - unused
   settings:
     depguard:
       rules:
@@ -293,6 +295,8 @@ linters:
               desc: "use injected kernel.RNG (math/rand/v2 PCG) instead of direct math/rand imports"
             - pkg: "math/rand/v2"
               desc: "use injected kernel.RNG instead of direct math/rand/v2 imports outside internal/kernel/rng.go"
+    dupl:
+      threshold: 150
     revive:
       rules:
         - name: exported
@@ -306,3 +310,7 @@ linters:
       - path: "_test\\.go"
         linters:
           - gosec
+          - dupl
+      - path: "command_schema_gen\\.go"
+        linters:
+          - dupl

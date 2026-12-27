@@ -1,0 +1,13 @@
+id: ts-no-ts-ignore
+language: typescript
+severity: error
+message: "TypeScript suppression directives (@ts-ignore, @ts-nocheck) are forbidden; resolve the underlying type contract cleanly."
+note: "Enforces strict compile-time type safety with zero type-checker bypasses across WebUI, Electron, SDK, and Storybook packages (ADR-0006)."
+files:
+  - "internal/webui/src/**/*.ts"
+  - "desktop/electron/src/**/*.ts"
+  - "sdk/ts/**/*.ts"
+  - "storybook/**/*.ts"
+rule:
+  kind: comment
+  regex: "@ts-(?:ignore|nocheck)\\b"

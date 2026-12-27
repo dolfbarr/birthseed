@@ -21,7 +21,7 @@ const TOKENS_PATH = path.join(repoRoot, 'design/tokens.json');
 const STYLES_PATH = path.join(repoRoot, 'internal/webui/assets/styles.css');
 const INDEX_PATH = path.join(repoRoot, 'internal/webui/assets/index.html');
 const ICONS_PATH = path.join(repoRoot, 'internal/webui/assets/icons.svg');
-const JS_DIR = path.join(repoRoot, 'internal/webui/assets/js');
+const SRC_DIR = path.join(repoRoot, 'internal/webui/src');
 
 const REQUIRED_THEMES = [
   'light',
@@ -540,18 +540,22 @@ function extractCssDefinedClasses(stylesSrc) {
   return defined;
 }
 
-function walkJsFiles(dir) {
+function walkSourceFiles(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
   for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const full = path.join(dir, ent.name);
-    if (ent.isDirectory()) out.push(...walkJsFiles(full));
-    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(full);
+    if (ent.isDirectory()) {
+      if (ent.name === 'types' || ent.name === 'node_modules') continue;
+      out.push(...walkSourceFiles(full));
+    } else if (ent.isFile() && ent.name.endsWith('.ts') && !ent.name.endsWith('.d.ts')) {
+      out.push(full);
+    }
   }
   return out;
 }
 
-function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
+function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, srcDir) {
   const stylesSrc = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf8') : '';
   const definedClasses = extractCssDefinedClasses(stylesSrc);
 
@@ -568,7 +572,7 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
 
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  files.push(...walkJsFiles(jsDir));
+  files.push(...walkSourceFiles(srcDir));
 
   const referencedClasses = new Set();
   const classLocations = new Map();
@@ -727,7 +731,7 @@ function scanClassAndIconIntegrity(stylesPath, indexPath, iconsPath, jsDir) {
 
 // --- CI Gate 2 (Static) & CI Gate 7 (ui_kit.js Control Reuse Lint) ---
 
-function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
+function scanDisplayFirstAndUiKitReuse(indexPath, srcDir) {
   const inlineCenterControls = [];
   const uiKitViolations = [];
   const rawTuiBrackets = [];
@@ -759,8 +763,8 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
     }
   }
 
-  // 2. Static CI Gate 7 & Gate 3 (TUI brackets) across JS files (including panels/ and actions/ submodules)
-  for (const absPath of walkJsFiles(jsDir)) {
+  // 2. Static CI Gate 7 & Gate 3 (TUI brackets) across TS source files (including panels/ and actions/ submodules)
+  for (const absPath of walkSourceFiles(srcDir)) {
     const ent = path.basename(absPath);
     const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
     const src = fs.readFileSync(absPath, 'utf8');
@@ -792,8 +796,8 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
           });
         }
 
-        // CI Gate 7c: Ban broken infoPopover({ title: ... }) or infoPopover({ why: ... }) outside ui_kit.js
-        if (ent !== 'ui_kit.js' && /\binfoPopover\s*\(\s*\{[^}]*\b(?:title|why)\s*:/.test(line)) {
+        // CI Gate 7c: Ban broken infoPopover({ title: ... }) or infoPopover({ why: ... }) outside ui_kit.ts
+        if (ent !== 'ui_kit.ts' && ent !== 'ui_kit.js' && /\binfoPopover\s*\(\s*\{[^}]*\b(?:title|why)\s*:/.test(line)) {
           uiKitViolations.push({
             file: rel,
             line: lineNo,
@@ -838,7 +842,7 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
           }
         }
       }
-      if (ent !== 'ui_kit.js') {
+      if (ent !== 'ui_kit.ts' && ent !== 'ui_kit.js') {
         const infoRe = /\binfoPopover\s*\(\s*\{([\s\S]{0,500}?)\}\s*\)/g;
         let im;
         while ((im = infoRe.exec(src)) !== null) {
@@ -860,7 +864,7 @@ function scanDisplayFirstAndUiKitReuse(indexPath, jsDir) {
   return { inlineCenterControls, uiKitViolations, rawTuiBrackets };
 }
 
-function scanJsAndHtml(indexPath, jsDir) {
+function scanJsAndHtml(indexPath, srcDir) {
   const hardcodedHexInJs = [];
   const inlineStylesStatic = [];
   const inlineStylesDynamic = [];
@@ -868,7 +872,7 @@ function scanJsAndHtml(indexPath, jsDir) {
 
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  files.push(...walkJsFiles(jsDir));
+  files.push(...walkSourceFiles(srcDir));
 
   // Banned raw ASCII/Unicode UI dingbats (UP-38 / CI Gate 3).
   // Deliberately excludes Russian guillemets «...», middle dot ·, ellipsis …, and JS syntax like (i) => or arr[i].
@@ -878,7 +882,7 @@ function scanJsAndHtml(indexPath, jsDir) {
 
   for (const absPath of files) {
     const rel = path.relative(repoRoot, absPath).split(path.sep).join('/');
-    const isJs = rel.endsWith('.js');
+    const isJs = rel.endsWith('.ts') || rel.endsWith('.js');
     const lines = fs.readFileSync(absPath, 'utf8').split('\n');
 
     for (let i = 0; i < lines.length; i++) {
@@ -960,9 +964,9 @@ function main() {
 
   const tokenResult = validateTokensFile(TOKENS_PATH);
   const cssFindings = scanStylesCss(STYLES_PATH);
-  const assetFindings = scanJsAndHtml(INDEX_PATH, JS_DIR);
-  const integrityFindings = scanClassAndIconIntegrity(STYLES_PATH, INDEX_PATH, ICONS_PATH, JS_DIR);
-  const gate27Findings = scanDisplayFirstAndUiKitReuse(INDEX_PATH, JS_DIR);
+  const assetFindings = scanJsAndHtml(INDEX_PATH, SRC_DIR);
+  const integrityFindings = scanClassAndIconIntegrity(STYLES_PATH, INDEX_PATH, ICONS_PATH, SRC_DIR);
+  const gate27Findings = scanDisplayFirstAndUiKitReuse(INDEX_PATH, SRC_DIR);
 
   const codebaseViolationsTotal =
     cssFindings.hardcodedHexOutsideTheme.length +
@@ -1059,7 +1063,7 @@ function main() {
       const locs = f.occurrences.map((o) => `${o.selector}@L${o.line}`).join(', ');
       console.log(`       z-index: ${f.zIndex} -> ${locs}`);
     }
-    console.log(`   - Hardcoded hex colors in JS (assets/js/*.js):     ${assetFindings.hardcodedHexInJs.length}`);
+    console.log(`   - Hardcoded hex colors in TS (src/**/*.ts):        ${assetFindings.hardcodedHexInJs.length}`);
     const byFileHex = new Map();
     for (const f of assetFindings.hardcodedHexInJs) {
       byFileHex.set(f.file, (byFileHex.get(f.file) || 0) + 1);
@@ -1067,7 +1071,7 @@ function main() {
     for (const [file, count] of byFileHex.entries()) {
       console.log(`       ${file}: ${count} occurrence(s)`);
     }
-    console.log(`   - Avoidable inline style= (index.html + js/*.js):  ${assetFindings.inlineStylesStatic.length} (plus ${assetFindings.inlineStylesDynamic.length} dynamic runtime bar/chart bindings)`);
+    console.log(`   - Avoidable inline style= (index.html + src/*.ts): ${assetFindings.inlineStylesStatic.length} (plus ${assetFindings.inlineStylesDynamic.length} dynamic runtime bar/chart bindings)`);
     for (const f of assetFindings.inlineStylesStatic.slice(0, 12)) {
       console.log(`       ${f.file}:${f.line} style="${f.value}"`);
     }

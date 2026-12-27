@@ -23,7 +23,7 @@ const THEME_CSS_PATH = path.join(repoRoot, 'design/tailwind.theme.css');
 const INPUT_CSS_PATH = path.join(repoRoot, 'design/tailwind.input.css');
 const COMPILED_CSS_PATH = path.join(repoRoot, 'internal/webui/assets/styles.css');
 const INDEX_HTML_PATH = path.join(repoRoot, 'internal/webui/assets/index.html');
-const JS_DIR = path.join(repoRoot, 'internal/webui/assets/js');
+const SRC_DIR = path.join(repoRoot, 'internal/webui/src');
 const TAILWIND_BIN = path.join(repoRoot, 'design/node_modules/.bin/tailwindcss');
 
 const ALLOWED_LENGTHS = new Set(['0', '0px', '1px', '100vh', '100vw']);
@@ -294,23 +294,27 @@ function checkThemeParity(tokensPath, themeCssPath) {
   return { violations, tokenCount: themeVars.size };
 }
 
-function collectJsFiles(dir, out) {
+function collectSourceFiles(dir, out) {
   if (!fs.existsSync(dir)) return;
   for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const full = path.join(dir, ent.name);
-    if (ent.isDirectory()) collectJsFiles(full, out);
-    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(full);
+    if (ent.isDirectory()) {
+      if (ent.name === 'types' || ent.name === 'node_modules') continue;
+      collectSourceFiles(full, out);
+    } else if (ent.isFile() && ent.name.endsWith('.ts') && !ent.name.endsWith('.d.ts')) {
+      out.push(full);
+    }
   }
 }
 
 /**
- * Scans internal/webui/assets/index.html and js/**\/*.js for inline styles with magic colors/lengths/durations.
+ * Scans internal/webui/assets/index.html and src/**\/*.ts for inline styles with magic colors/lengths/durations.
  */
-function scanHtmlAndJsInlineStyles(indexPath, jsDir) {
+function scanHtmlAndJsInlineStyles(indexPath, srcDir) {
   const violations = [];
   const files = [];
   if (fs.existsSync(indexPath)) files.push(indexPath);
-  collectJsFiles(jsDir, files);
+  collectSourceFiles(srcDir, files);
 
   const pureDynamicStyleRe = /^(?:width|left|margin-left|background)\s*:\s*\$\{[^}]+\}(?:%|px)?(?:\s*;\s*(?:width|left|margin-left|background)\s*:\s*\$\{[^}]+\}(?:%|px)?)*;?$/;
 
@@ -346,8 +350,8 @@ function scanHtmlAndJsInlineStyles(indexPath, jsDir) {
         DURATION_RE.lastIndex = 0;
       }
 
-      // 2. Direct JS .style.<prop> = '...' static literal assignments (ignoring dynamic template strings `${...}`)
-      if (rel.endsWith('.js')) {
+      // 2. Direct TS/JS .style.<prop> = '...' static literal assignments (ignoring dynamic template strings `${...}`)
+      if (rel.endsWith('.ts') || rel.endsWith('.js')) {
         const jsStyleRe = /\.style\.([a-zA-Z]+)\s*=\s*(['"])([^'"]*)\2/g;
         let jm;
         while ((jm = jsStyleRe.exec(line)) !== null) {
@@ -460,7 +464,7 @@ function main() {
   const inputViolations = scanAuthoredCss(INPUT_CSS_PATH, true);
   const themeCssViolations = scanAuthoredCss(THEME_CSS_PATH, true);
   const { violations: parityViolations, tokenCount } = checkThemeParity(TOKENS_PATH, THEME_CSS_PATH);
-  const inlineViolations = scanHtmlAndJsInlineStyles(INDEX_HTML_PATH, JS_DIR);
+  const inlineViolations = scanHtmlAndJsInlineStyles(INDEX_HTML_PATH, SRC_DIR);
   const { violations: driftViolations, driftChecked } = checkCompiledDrift();
 
   const all = [
@@ -476,7 +480,7 @@ function main() {
   console.log(`   - Authored CSS magic values (tailwind.input.css):       ${inputViolations.length}`);
   console.log(`   - Theme CSS rule violations (tailwind.theme.css):       ${themeCssViolations.length}`);
   console.log(`   - Theme parity drift vs tokens.json (8 themes):         ${parityViolations.length}`);
-  console.log(`   - HTML/JS magic inline styles:                          ${inlineViolations.length}`);
+  console.log(`   - HTML/TS magic inline styles:                          ${inlineViolations.length}`);
   console.log(`   - Compiled styles.css drift (${driftChecked ? 'verified via CLI' : 'CLI unavailable'}):       ${driftViolations.length}`);
   console.log('');
 

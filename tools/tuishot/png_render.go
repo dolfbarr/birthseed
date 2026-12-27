@@ -101,17 +101,6 @@ func loadFirstFace(paths []string, size float64) font.Face {
 	return nil
 }
 
-// RenderANSIToPNG rasterizes a true-color ANSI terminal frame directly to PNG bytes in pure Go
-// using DejaVu Sans Mono (full Latin, Cyrillic, box-drawing, currency, and Unicode sparkline glyphs).
-func RenderANSIToPNG(ansiFrame, title string, cols, rows int) ([]byte, error) {
-	return RenderANSIToPNGWithPolarity(ansiFrame, title, cols, rows, false)
-}
-
-// RenderANSIToPNGWithPolarity rasterizes a true-color ANSI terminal frame to PNG with Dark or Light frame polarity.
-func RenderANSIToPNGWithPolarity(ansiFrame, title string, cols, rows int, lightBG bool) ([]byte, error) {
-	return RenderANSIToPNGWithOptions(ansiFrame, title, cols, rows, lightBG, false)
-}
-
 // RenderANSIToPNGWithOptions rasterizes a true-color ANSI terminal frame to PNG with optional polarity and frameless output.
 func RenderANSIToPNGWithOptions(ansiFrame, title string, cols, rows int, lightBG, noChrome bool) ([]byte, error) {
 	fb, err := loadMonoFonts()
