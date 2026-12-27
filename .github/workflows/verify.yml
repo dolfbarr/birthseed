@@ -376,6 +376,12 @@ jobs:
           cache: true
       - name: Run zero-dependency WebUI ES module unit tests (V8 coverage)
         run: NODE_V8_COVERAGE=/tmp/js-cov-unit node --test webui-tests/unit/*.test.mjs
+      - name: Enforce 100% Storybook component coverage & verify static build
+        run: |
+          node scripts/check_storybook_coverage.mjs
+          npm --prefix storybook install --no-audit --no-fund
+          npm --prefix storybook run build-storybook
+          node storybook/tests/verify_storybook_build.mjs
       - name: Build birthseed binary and run Playwright Chromium E2E + axe-core a11y
         env:
           JS_COVERAGE_DIR: /tmp/js-cov-e2e

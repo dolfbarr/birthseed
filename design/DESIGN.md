@@ -201,3 +201,27 @@ To permanently prevent visual drift between Google Stitch mockups and production
 3. **Edit Masters, Never Regenerate Shells:** Always invoke `edit_screens` on registered master screen IDs (or generate only genuinely new flows such as Main Menu `UP-05`, Save/Load Manager `UP-59`, Person Dossier `UP-39`, Vitals Inspector `UP-31`, Controls Sheet `UP-01`) with the **Locked Shell Preamble** pasted verbatim from `docs/design/STITCH_DESIGN_SYSTEM_LOCK.md`.
 4. **Never Copy Raw Stitch Shell CSS:** Extract visual changes into `design/tokens.json` and `ui_kit.js` primitives rather than pasting full Stitch HTML/CSS snapshots into `styles.css`.
 5. **Automated CI Gate:** Every design/UI PR runs `node scripts/check_design_system.mjs` (validating `design/tokens.json` schema, polarity lock, WCAG AA/AAA contrast, zero raw hex leaks, zero z-index collisions, zero inline `style=` drift, and zero ASCII/Unicode dingbats) plus Playwright CLS (`passiveCLS <= 0.01`, anchor delta `<= 1.5px`) and RU overflow assertions.
+
+---
+
+## 8. Storybook Component Catalog & Maintenance Protocol
+
+To make every component's exact visual appearance, props contract, theme behavior, and bilingual EN/RU ergonomics immediately inspectable without booting a full game session, Birthseed maintains a **100% live component catalog** in `storybook/` (`@storybook/html-vite` + `@storybook/addon-docs` + `@storybook/addon-a11y`).
+
+### 8.1 Commands & Toolbar Controls
+- **Interactive Dev Catalog:** `make storybook` (launches `http://localhost:6006`)
+- **Static Production Build:** `make storybook-build` (emits `storybook/storybook-static/`)
+- **100% Coverage Gate:** `make check-storybook` (`node scripts/check_storybook_coverage.mjs`)
+- **Live Toolbar Switchers:** Every story supports instant switching across all **8 WCAG themes** (`obsidian`, `light`, `warm-sepia`, `midnight-slate`, `okabe-ito`, `high_contrast`, `okabe-ito-light`, `high_contrast_light`), **EN / RU locale**, and **90%–130% font scale** alongside the live `axe-core` Accessibility panel.
+
+### 8.2 Catalog Taxonomy (`storybook/stories/`)
+1. **`Foundations/`** — Live `design/tokens.json` palette/spacing/radii/z-index swatches, typography specimens, full searchable `icons.svg` sprite catalog, and the 12-cell Chronicle visual grading matrix.
+2. **`UI Kit/`** — `100%` of exported primitives in `internal/webui/assets/js/ui_kit.js` (`button`, `dangerButton`, `lockedAction`, `gatedActionButton`, `badge`, `kpi`, `card`, `emptyState`, `segmentedControl`, `horizonBar`, `infoPopover`, `meterSegments`, `modalShell`, `ensureModalDialog`, `submitModalCommand`, `renderPreviewSummaryHTML`, `openAmountPickerModal`, `confirmDialog`, `resolveText`, `svgIcon`).
+3. **`Shell & Patterns/`** — Topbar, primary/sub-nav tabs, `.unlock-dot`, bottombar, planned queue, HUD/Dossier, Vitals + 5-tab Inspector, Regime Banner, Notifications Drawer, Active Processes, Timelines, Command Palette, Main Menu, Save/Load Manager, forms, tables, and toasts.
+4. **`Data Visualizations/`** — `100%` of visual builders in `internal/webui/assets/js/render_viz.js` (Sparkline, Trajectory, Cashflow Waterfall/Sankey, Balance Sheet Donut, 186-Country Vector World Map, Family Tree, Timeline DAG, FIRE Curve, Gompertz Survival, Typology Emblem, Village Diorama, Shareable Life Card, Aging Portrait, Printable Life Album).
+5. **`Domain Panels/`** — `100%` of domain views and transactional modal launchers across `Story`, `Life`, `Money`, `World`, `People & Power`, `Capital`, `Launch`, `Packs`, and `Tools`.
+
+### 8.3 Mandatory Usage & Support Rules
+1. **Check Storybook Before Implementing UI:** Before authoring new markup or CSS, inspect the relevant section in `storybook/stories/` to reuse existing `ui_kit.js` and `render_viz.js` primitives.
+2. **Never Ship Uncovered Components:** Adding any exported UI component/renderer/modal to `internal/webui/assets/js/{ui_kit,render_*}.js` without a matching `.stories.js` entry fails `make check-storybook` in CI.
+3. **Keep Stories Synced With Code Changes:** Whenever props, layout classes, icons, or tokens change, update the affected story and verify both `Light` and `Obsidian Dark` themes in EN and RU plus `make storybook-build`.

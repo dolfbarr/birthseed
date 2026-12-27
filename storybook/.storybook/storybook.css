@@ -1,0 +1,110 @@
+/* Storybook stage chrome — preserves Birthseed Editorial-Analytics surface tokens inside Docs and Canvas */
+
+html,
+body,
+.sb-show-main,
+.docs-story {
+  background: var(--canvas) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans);
+}
+
+.sb-birthseed-stage {
+  background: var(--canvas);
+  color: var(--text);
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  min-height: 60px;
+}
+
+.sb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.sb-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.sb-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.sb-swatch {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sb-swatch-chip {
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sb-swatch-meta {
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sb-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.sb-icon-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.sb-section-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.sb-dialog-preview-host dialog.modal-dialog {
+  position: relative;
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.sb-demo-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
