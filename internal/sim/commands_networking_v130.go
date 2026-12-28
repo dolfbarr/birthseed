@@ -1074,6 +1074,16 @@ func (h *enrollApprenticeshipHandler) Plan(state *kernel.WorldState, payload jso
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	if pc.AgeYears < 16 || pc.AgeYears > 20 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusAgeLocked,

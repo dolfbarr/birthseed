@@ -203,6 +203,13 @@ func (h *joinSyndicateHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "crime_requires_min_age_18"}
 	}
@@ -342,6 +349,13 @@ func (h *foundSyndicateCrewHandler) Plan(state *kernel.WorldState, payload json.
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if pc.AgeYears < 23 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "syndicate_found_requires_age_23"}
@@ -629,6 +643,13 @@ func (h *recruitCrewHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	syn := loadSyndicate(actor, h.eng.Components)
 	if syn.Rank < modern.SyndRankCapo {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "syndicate_crew_requires_capo"}
@@ -837,6 +858,13 @@ func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload js
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	syn := loadSyndicate(actor, h.eng.Components)
 	if syn.Rank < maxIntSim(modern.SyndRankSoldier, rDef.MinRank) {
@@ -1202,6 +1230,13 @@ func (h *syndicateBuyoutCleanHandler) Plan(state *kernel.WorldState, payload jso
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	syn := loadSyndicate(actor, h.eng.Components)
 	if syn.Rank < modern.SyndRankCapo {

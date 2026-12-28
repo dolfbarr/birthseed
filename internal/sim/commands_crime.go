@@ -221,6 +221,13 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Detail:       "crime_blocked_in_custody",
 		}
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	// v2.19.0 I3: Upper-wealth realism guard prevents billionaires / UHNW actors from casually executing T1 street crimes.
 	if modern.IsBlockedByUpperWealthGuard(def.ID, modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -684,6 +691,13 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if pc.DirtyProceedsUSD <= 0 {
 		return ActionPlan{}, &ActionBlockedError{

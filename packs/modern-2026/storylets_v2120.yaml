@@ -9,6 +9,7 @@ storylets:
     min_age: 20
     max_age: 75
     require_business_owner: true
+    require_sector_ids: ["consumer"]
     weight: 0.08
     choices:
       - id: "host_stall"

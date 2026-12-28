@@ -314,8 +314,16 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot launch a business while incarcerated",
+		}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
 		}
 	}
 	if pc.AgeYears < 18 {
@@ -1476,6 +1484,13 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 	}
 	if modern.IsInCustody(pc) {
 		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}

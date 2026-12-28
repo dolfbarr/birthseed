@@ -3,7 +3,7 @@
 import { state } from '../state.js';
 import { esc, resolveActiveDisplayCurrency, type DisplayCurrencySpec } from '../format.js';
 import { icon, humanizeEnum, localizeCountryISO } from '../i18n_ui.js';
-import { ensureModalDialog, modalFooter, submitModalCommand } from '../ui_kit.js';
+import { confirmDialog, ensureModalDialog, modalFooter, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx } from '../tw_classes.js';
 import type { AvailabilityEntryObject } from '../types/app.js';
 import type {
@@ -16,11 +16,22 @@ import type {
 
 export function buildAvailabilityMap(): Map<string, AvailabilityEntryObject> {
   const map = new Map<string, AvailabilityEntryObject>();
+  const cmdCounts = new Map<string, number>();
   const hub = state && (state.actionsHubData || state.actionsHub);
   if (hub && Array.isArray(hub.items)) {
     for (const raw of hub.items) {
       const it = raw as AvailabilityEntryObject | null | undefined;
-      if (it && it.cmd_type) map.set(it.cmd_type, it);
+      if (!it) continue;
+      if (it.id) map.set(it.id, it);
+      if (it.cmd_type) cmdCounts.set(it.cmd_type, (cmdCounts.get(it.cmd_type) || 0) + 1);
+    }
+    for (const raw of hub.items) {
+      const it = raw as AvailabilityEntryObject | null | undefined;
+      if (!it || !it.cmd_type) continue;
+      const prev = map.get(it.cmd_type);
+      if ((cmdCounts.get(it.cmd_type) || 0) === 1 || !prev || (!prev.available && it.available)) {
+        map.set(it.cmd_type, it);
+      }
     }
   }
   const cmds = state && state.commands;
@@ -77,7 +88,7 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
     ru: 'Подработка для подростков',
     descEn: 'Entry part-time shift work for teens (14–17) to build savings and early work habits.',
     descRu: 'Неполный рабочий день для подростков (14–17 лет): первые деньги и опыт.',
-    bw_cost: 12,
+    bw_cost: 14,
   },
   {
     id: 'academic_tutoring',
@@ -85,7 +96,7 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
     ru: 'Репетиторство',
     descEn: 'Steady hourly tutoring income backed by your education and earned degrees.',
     descRu: 'Стабильный почасовой доход на базе образования и дипломов.',
-    bw_cost: 14,
+    bw_cost: 12,
   },
   {
     id: 'freelance_consulting',
@@ -93,7 +104,7 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
     ru: 'Фриланс и консалтинг',
     descEn: 'Flexible client project income with strong skill scaling and mental load.',
     descRu: 'Гибкий доход от проектов клиентов с ростом навыков и нагрузкой.',
-    bw_cost: 16,
+    bw_cost: 14,
   },
   {
     id: 'gig_delivery',
@@ -117,7 +128,7 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
     ru: 'Интернет-магазин',
     descEn: 'Run an online niche storefront with scalable recurring sales.',
     descRu: 'Нишевый онлайн-магазин с потенциалом масштабирования выручки.',
-    bw_cost: 15,
+    bw_cost: 14,
   },
   {
     id: 'skilled_handyman',
@@ -133,7 +144,7 @@ export const CANONICAL_SIDE_HUSTLES: readonly CanonicalSideHustle[] = [
     ru: 'Инди-приложение / пет-проект',
     descEn: 'Build software or digital tools with compounding product revenue potential.',
     descRu: 'Разработка софта и цифровых продуктов с накопительным доходом.',
-    bw_cost: 18,
+    bw_cost: 14,
   },
 ];
 
@@ -448,4 +459,16 @@ export function buildProgressRingSVG(pct: number | string | null | undefined, un
     <circle cx="20" cy="20" r="${r}" fill="none" stroke="${unlocked ? 'var(--positive)' : 'var(--accent)'}" stroke-width="3.5" stroke-dasharray="${dash} ${c.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 20 20)" />
     <text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text)">${Math.round(p)}%</text>
   </svg>`;
+}
+
+export async function confirmRetireAction(ru: boolean, onApply: PanelApplyFn): Promise<void> {
+  if (!onApply) return;
+  const ok = await confirmDialog({
+    title: ru ? 'Выйти на пенсию?' : 'Retire from Workforce?',
+    message: ru ? 'Вы завершите активную карьеру и перейдёте на пенсионное обеспечение.' : 'You will leave active employment and transition into retirement.',
+    confirmLabel: ru ? 'Выйти на пенсию' : 'Retire',
+    cancelLabel: ru ? 'Отмена' : 'Cancel',
+    danger: true,
+  });
+  if (ok) void onApply('retire', {});
 }

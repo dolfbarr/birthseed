@@ -348,6 +348,7 @@ func tickHabitsAndYouth(
 		}
 
 		if pc.AgeYears >= 12 &&
+			!pc.HasAnyEnrolledDegree() &&
 			pc.SchoolStatus == modern.SchoolStatusEnrolled &&
 			!hc.YouthConduct.ExpulsionInterruptFired &&
 			(hc.YouthConduct.TruancyScore >= 75 || hc.YouthConduct.DisciplinaryStrikes >= 3) &&

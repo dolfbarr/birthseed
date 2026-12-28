@@ -278,6 +278,7 @@ storylets:
     weight: 0.22
     require_month_in: [1, 2]
     require_iso3s: ["CHN", "TWN", "HKG", "SGP", "KOR", "VNM", "MYS", "IDN", "MNG"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -302,6 +303,7 @@ storylets:
     weight: 0.22
     require_month_in: [10, 11]
     require_iso3s: ["IND", "NPL", "SGP", "MYS", "FJI", "MUS", "LKA", "GBR"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -325,7 +327,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [3, 4]
-    require_religions: ["islam"]
+    require_religions: ["sunni_islam", "shia_islam"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -349,7 +352,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [6, 7]
-    require_religions: ["islam"]
+    require_religions: ["sunni_islam", "shia_islam"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -374,6 +378,7 @@ storylets:
     weight: 0.22
     require_month_in: [3]
     require_iso3s: ["IRN", "AZE", "KAZ", "UZB", "KGZ", "TJK", "TKM", "AFG", "TUR", "GEO"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -398,6 +403,7 @@ storylets:
     weight: 0.22
     require_month_in: [4]
     require_iso3s: ["THA", "LAO", "KHM", "MMR"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -422,6 +428,7 @@ storylets:
     weight: 0.22
     require_month_in: [2, 3]
     require_iso3s: ["RUS", "BLR", "UKR", "KAZ"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -446,6 +453,7 @@ storylets:
     weight: 0.22
     require_month_in: [6]
     require_iso3s: ["SWE", "NOR", "FIN", "DNK", "ISL", "EST", "LVA", "LTU"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -470,6 +478,7 @@ storylets:
     weight: 0.22
     require_month_in: [2, 3]
     require_iso3s: ["BRA", "COL", "ARG", "URY", "TTO", "VEN", "ITA", "ESP", "DEU"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -494,6 +503,7 @@ storylets:
     weight: 0.22
     require_month_in: [11]
     require_iso3s: ["MEX", "GTM", "PER", "BOL", "ECU", "COL"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -518,6 +528,7 @@ storylets:
     weight: 0.22
     require_month_in: [9, 10]
     require_iso3s: ["KOR"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -542,6 +553,7 @@ storylets:
     weight: 0.22
     require_month_in: [4]
     require_iso3s: ["JPN"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -566,6 +578,7 @@ storylets:
     weight: 0.22
     require_month_in: [8]
     require_iso3s: ["JPN"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -589,7 +602,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [9, 10]
-    require_religions: ["judaism"]
+    require_religions: ["jewish"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -613,7 +627,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [12]
-    require_religions: ["judaism"]
+    require_religions: ["jewish"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -637,7 +652,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [12]
-    require_religions: ["christian"]
+    require_religions: ["catholic", "protestant", "orthodox"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -662,6 +678,7 @@ storylets:
     weight: 0.22
     require_month_in: [4, 5]
     require_iso3s: ["RUS", "UKR", "BLR", "GRC", "CYP", "SRB", "ROU", "BGR", "GEO", "ARM", "ETH"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -686,6 +703,7 @@ storylets:
     weight: 0.22
     require_month_in: [3]
     require_iso3s: ["IND", "NPL"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -710,6 +728,7 @@ storylets:
     weight: 0.22
     require_month_in: [1]
     require_iso3s: ["IND", "LKA"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -733,7 +752,8 @@ storylets:
     min_age: 6
     weight: 0.22
     require_month_in: [5]
-    require_religions: ["buddhism"]
+    require_religions: ["buddhist"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -758,6 +778,7 @@ storylets:
     weight: 0.22
     require_month_in: [9, 10]
     require_iso3s: ["CHN", "TWN", "HKG", "SGP", "VNM", "MYS"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -782,6 +803,7 @@ storylets:
     weight: 0.22
     require_month_in: [4]
     require_iso3s: ["CHN", "TWN", "HKG", "SGP", "MYS"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -806,6 +828,7 @@ storylets:
     weight: 0.22
     require_month_in: [11]
     require_iso3s: ["USA", "CAN"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -830,6 +853,7 @@ storylets:
     weight: 0.22
     require_month_in: [7]
     require_iso3s: ["FRA", "BEL", "CHE"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -854,6 +878,7 @@ storylets:
     weight: 0.22
     require_month_in: [9, 10]
     require_iso3s: ["DEU", "AUT", "CHE", "CZE", "POL"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -878,6 +903,7 @@ storylets:
     weight: 0.22
     require_month_in: [6]
     require_iso3s: ["PER", "BOL", "ECU"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -902,6 +928,7 @@ storylets:
     weight: 0.22
     require_month_in: [1]
     require_iso3s: ["ETH"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -926,6 +953,7 @@ storylets:
     weight: 0.22
     require_month_in: [9]
     require_iso3s: ["ETH"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -950,6 +978,7 @@ storylets:
     weight: 0.22
     require_month_in: [6, 7]
     require_iso3s: ["NZL"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -974,6 +1003,7 @@ storylets:
     weight: 0.22
     require_month_in: [11]
     require_iso3s: ["THA"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -998,6 +1028,7 @@ storylets:
     weight: 0.22
     require_month_in: [10]
     require_iso3s: ["IND", "NPL"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -1022,6 +1053,7 @@ storylets:
     weight: 0.22
     require_month_in: [12]
     require_iso3s: ["USA", "CAN", "GBR", "ZAF", "NGA", "GHA", "KEN", "SEN"]
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "celebrate"
@@ -1045,6 +1077,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1065,6 +1098,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1085,6 +1119,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1105,6 +1140,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1125,6 +1161,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1145,6 +1182,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1165,6 +1203,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1185,6 +1224,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 12
     weight: 0.10
+    allow_retired: true
     require_returning_day: true
     choices:
       - id: "savor_moment"
@@ -1351,11 +1391,13 @@ storylets:
     body_key: "modern.story.v215_cult_haenyeo_tide.body"
     category: "social"
     critical: false
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 14
     weight: 0.16
     require_traditional_livelihood: true
     require_iso3s: ["KOR"]
+    required_tags: ["is_coastal_city"]
     choices:
       - id: "engage"
         label_key: "modern.story.v215_cult_haenyeo_tide.c1"
@@ -1501,6 +1543,8 @@ storylets:
     category: "life"
     critical: true
     one_shot: true
+    allow_retired: true
+    require_expat: true
     cooldown_ticks: 120
     min_age: 24
     weight: 0.14

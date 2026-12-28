@@ -7,7 +7,7 @@ import { renderKinshipFamilyView, renderRelationshipsDatingView } from '../rende
 import { renderPowerPanel } from '../render_power.js';
 import { openFIRECalculatorModal } from '../render_money.js';
 import { card, dataTable, emptyState, gatedActionButton, infoPopover, kpi, kpiStrip, kvRow, openAmountPickerModal, segmentedControl, submitModalCommand } from '../ui_kit.js';
-import { buildAvailabilityMap, buildProgressRingSVG, getActiveDisplayCurrency, openLabeledFieldsModal, resolveCountryName } from './center_shared.js';
+import { buildAvailabilityMap, buildProgressRingSVG, confirmRetireAction, getActiveDisplayCurrency, openLabeledFieldsModal, resolveCountryName } from './center_shared.js';
 import { openWillModal } from './world_modals.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/people_group.ts
@@ -615,7 +615,11 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 		} else {
 			const retData = data;
 			const meta = retData.meta || {};
-			const isPayoutPhase = age >= 55 || Boolean(meta.retired);
+			const isRetired = Boolean(meta.retired);
+			const canRetireLegacy = !isRetired && (Boolean(meta.can_retire) || age >= 55 || Boolean(meta.can_early_fire));
+			const retireTip = String(meta.retire_error_text || (ru ? 'Доступно с 55 лет или при достижении FIRE (25× годовых расходов, от $250k)' : 'Available at age 55+ or via Early FIRE (25× annual expenses, min $250k)'));
+			const retireActionHTML = isRetired ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'На пенсии' : 'Retired')}</span>` : canRetireLegacy ? `<button id="btn-retire-legacy" data-retire-legacy="1" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : `<button id="btn-retire-legacy" data-retire-legacy="1" class="${btnClass()}" type="button" disabled title="${esc(retireTip)}">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>`;
+			const isPayoutPhase = age >= 55 || isRetired;
 			const rows = (retData.items || []).map((a) => `<tr><td class="${TW.bold}">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(a.balance))}</td><td class="${TW.num}">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button><button class="${btnClass({ compact: true })}" data-ret-wd-custom="${esc(a.country)}" type="button">${esc(ru ? 'Сумма…' : 'Custom…')}</button></div>` : '—'}</td></tr>`).join('');
 			const multiView = views.multi_country_pensions;
 			const multiRows = (multiView && multiView.items || []).map((mp) => `<tr><td class="${TW.bold}">${esc(resolveCountryName(mp.iso3))}</td><td class="${TW.num}">${esc(mp.months)}/${esc(mp.vest_months)} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="${TW.muted}">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="${TW.num}">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
@@ -631,6 +635,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 			})}
           </div>
           <div class="${TW.actionRow}">
+            ${retireActionHTML}
             <button id="btn-open-fire-calc" class="${btnClass()}" type="button">${icon('trending-up', TW.icoXs)} ${esc(ru ? 'Калькулятор FIRE' : 'FIRE Calculator')}</button>
             <span class="${pillClass({ tone: isPayoutPhase ? 'pos' : 'accent' })}">${esc(isPayoutPhase ? ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+' : ru ? 'Фаза накопления' : 'Accumulation Phase')}</span>
           </div>
@@ -707,6 +712,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply, extraHandlers =
 				else openFIRECalculatorModal(views.planner_fire || null);
 			});
 			if (onApply) {
+				const retBtn = el.querySelector('#btn-retire-legacy');
+				if (retBtn && !retBtn.disabled) retBtn.addEventListener('click', () => void confirmRetireAction(ru, onApply));
 				const fxRet = getActiveDisplayCurrency();
 				const openRetAmt = (id, title, confirmLabel, cmd, presets, buildPayload) => {
 					openAmountPickerModal({

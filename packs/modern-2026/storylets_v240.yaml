@@ -5,6 +5,7 @@ storylets:
     title_key: "modern.story.v24_uhnw_art_auction_gala.title"
     body_key: "modern.story.v24_uhnw_art_auction_gala.body"
     category: "wealth"
+    allow_retired: true
     critical: true
     cooldown_ticks: 48
     min_age: 26
@@ -31,6 +32,7 @@ storylets:
     title_key: "modern.story.v24_fo_sovereign_coinvest.title"
     body_key: "modern.story.v24_fo_sovereign_coinvest.body"
     category: "wealth"
+    allow_retired: true
     critical: true
     cooldown_ticks: 48
     min_age: 28
@@ -56,6 +58,7 @@ storylets:
     title_key: "modern.story.v24_fo_sovereign_dividend.title"
     body_key: "modern.story.v24_fo_sovereign_dividend.body"
     category: "wealth"
+    allow_retired: true
     critical: false
     manual_trigger: true
     cooldown_ticks: 24
@@ -71,6 +74,7 @@ storylets:
     title_key: "modern.story.v24_fo_cio_poaching.title"
     body_key: "modern.story.v24_fo_cio_poaching.body"
     category: "wealth"
+    allow_retired: true
     critical: true
     cooldown_ticks: 48
     min_age: 30
@@ -95,6 +99,7 @@ storylets:
     title_key: "modern.story.v24_fo_annual_summit.title"
     body_key: "modern.story.v24_fo_annual_summit.body"
     category: "wealth"
+    allow_retired: true
     critical: false
     cooldown_ticks: 36
     min_age: 28
@@ -110,6 +115,7 @@ storylets:
     title_key: "modern.story.v24_uhnw_endowment_naming.title"
     body_key: "modern.story.v24_uhnw_endowment_naming.body"
     category: "wealth"
+    allow_retired: true
     critical: true
     cooldown_ticks: 60
     min_age: 35
@@ -135,6 +141,7 @@ storylets:
     title_key: "modern.story.v24_uhnw_private_aviation_audit.title"
     body_key: "modern.story.v24_uhnw_private_aviation_audit.body"
     category: "wealth"
+    allow_retired: true
     critical: true
     cooldown_ticks: 48
     min_age: 30
@@ -159,6 +166,7 @@ storylets:
     title_key: "modern.story.v24_uhnw_tax_treaty_forum.title"
     body_key: "modern.story.v24_uhnw_tax_treaty_forum.body"
     category: "wealth"
+    allow_retired: true
     critical: false
     cooldown_ticks: 48
     min_age: 32
@@ -179,6 +187,7 @@ storylets:
     critical: true
     cooldown_ticks: 48
     min_age: 22
+    allow_retired: true
     min_dynasty_generation: 2
     weight: 0.16
     choices:
@@ -204,6 +213,7 @@ storylets:
     critical: false
     cooldown_ticks: 60
     min_age: 25
+    allow_retired: true
     min_dynasty_generation: 2
     weight: 0.14
     choices:
@@ -219,6 +229,7 @@ storylets:
     critical: true
     cooldown_ticks: 48
     min_age: 24
+    allow_retired: true
     min_dynasty_generation: 2
     weight: 0.13
     choices:
@@ -245,6 +256,7 @@ storylets:
     critical: false
     cooldown_ticks: 72
     min_age: 20
+    allow_retired: true
     min_dynasty_generation: 3
     weight: 0.18
     choices:
@@ -261,6 +273,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 25
+    allow_retired: true
     min_dynasty_generation: 2
     weight: 0.14
     choices:
@@ -276,6 +289,7 @@ storylets:
     critical: false
     cooldown_ticks: 60
     min_age: 28
+    allow_retired: true
     min_dynasty_generation: 2
     weight: 0.12
     choices:
@@ -595,6 +609,7 @@ storylets:
     body_key: "modern.story.v24_child_science_fair.body"
     category: "education"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 36
     min_age: 8
     max_age: 16
@@ -623,6 +638,8 @@ storylets:
     body_key: "modern.story.v24_child_youth_athletics_finals.body"
     category: "health"
     critical: true
+    require_enrolled_school: true
+    blocks_congenital_traits: ["lame"]
     cooldown_ticks: 36
     min_age: 9
     max_age: 17
@@ -649,6 +666,7 @@ storylets:
     body_key: "modern.story.v24_child_school_debate_cup.body"
     category: "education"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 36
     min_age: 11
     max_age: 17
@@ -857,6 +875,7 @@ storylets:
     min_age: 65
     allow_retired: true
     require_has_children: true
+    required_tags: ["has_living_grandchild"]
     weight: 0.18
     choices:
       - id: "share_family_lore"
@@ -902,6 +921,7 @@ storylets:
     body_key: "modern.story.v24_reg_latam_carnival_parade.body"
     category: "life"
     critical: false
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 14
     require_regions: ["latin_america_oceania"]
@@ -917,6 +937,7 @@ storylets:
     body_key: "modern.story.v24_reg_latam_coffee_harvest_coop.body"
     category: "business"
     critical: false
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 20
     require_regions: ["latin_america_oceania"]
@@ -932,9 +953,11 @@ storylets:
     body_key: "modern.story.v24_reg_latam_andean_rail_pass.body"
     category: "life"
     critical: false
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 18
     require_regions: ["latin_america_oceania"]
+    require_iso3s: ["PER", "BOL", "ECU", "CHL", "ARG", "COL"]
     weight: 0.15
     choices:
       - id: "take_mountain_route"
@@ -962,9 +985,12 @@ storylets:
     body_key: "modern.story.v24_reg_oceania_coastal_regatta.body"
     category: "life"
     critical: false
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 18
     require_regions: ["latin_america_oceania"]
+    require_iso3s: ["AUS", "NZL", "FJI", "PNG"]
+    required_tags: ["is_coastal_city"]
     weight: 0.14
     choices:
       - id: "crew_harbor_sail"
@@ -981,6 +1007,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["mena"]
     weight: 0.18
     choices:
@@ -996,6 +1023,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 22
+    allow_retired: true
     require_regions: ["mena"]
     weight: 0.16
     choices:
@@ -1011,6 +1039,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 24
+    allow_retired: true
     require_regions: ["mena"]
     weight: 0.16
     choices:
@@ -1026,6 +1055,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["mena"]
     required_tags: ["climate_arid_belt"]
     weight: 0.15
@@ -1042,6 +1072,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 18
+    allow_retired: true
     require_regions: ["mena"]
     weight: 0.14
     choices:
@@ -1059,6 +1090,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 20
+    allow_retired: true
     require_regions: ["sub_saharan_africa"]
     weight: 0.18
     choices:
@@ -1074,6 +1106,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["sub_saharan_africa"]
     weight: 0.17
     choices:
@@ -1089,6 +1122,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 20
+    allow_retired: true
     require_regions: ["sub_saharan_africa"]
     weight: 0.16
     choices:
@@ -1104,6 +1138,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["sub_saharan_africa"]
     weight: 0.15
     choices:
@@ -1121,6 +1156,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["south_southeast_asia"]
     weight: 0.18
     choices:
@@ -1136,6 +1172,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 18
+    allow_retired: true
     require_regions: ["south_southeast_asia"]
     weight: 0.17
     choices:
@@ -1151,6 +1188,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["south_southeast_asia"]
     weight: 0.17
     choices:
@@ -1166,6 +1204,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 18
+    allow_retired: true
     require_regions: ["south_southeast_asia"]
     weight: 0.15
     choices:
@@ -1183,6 +1222,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["east_asia"]
     weight: 0.18
     choices:
@@ -1198,6 +1238,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 20
+    allow_retired: true
     require_regions: ["east_asia"]
     weight: 0.16
     choices:
@@ -1213,6 +1254,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["east_asia"]
     weight: 0.16
     choices:
@@ -1228,6 +1270,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["east_asia"]
     weight: 0.16
     choices:
@@ -1245,6 +1288,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 18
+    allow_retired: true
     require_regions: ["europe"]
     weight: 0.17
     choices:
@@ -1260,6 +1304,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["europe"]
     weight: 0.16
     choices:
@@ -1275,6 +1320,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["europe"]
     weight: 0.15
     choices:
@@ -1290,6 +1336,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 22
+    allow_retired: true
     require_regions: ["europe"]
     weight: 0.15
     choices:
@@ -1307,6 +1354,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["north_america"]
     weight: 0.17
     choices:
@@ -1322,6 +1370,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 20
+    allow_retired: true
     require_regions: ["north_america"]
     weight: 0.16
     choices:
@@ -1337,6 +1386,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 16
+    allow_retired: true
     require_regions: ["north_america"]
     weight: 0.15
     choices:
@@ -1352,6 +1402,7 @@ storylets:
     critical: false
     cooldown_ticks: 48
     min_age: 14
+    allow_retired: true
     require_regions: ["north_america"]
     weight: 0.16
     choices:

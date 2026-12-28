@@ -751,6 +751,8 @@ var exactErrorCodes = map[string]ErrorCode{
 	"requires skill >= 35":                                            "modern.err.cmd.skill_35_req",
 	"requires skill >= 70 and competition medal":                      "modern.err.cmd.skill_70_medal_req",
 	"pet not found":                                                            "modern.err.cmd.pet_not_found",
+	"pet adoption requires stable housing":                                     "modern.err.cmd.pet_requires_stable_housing",
+	"already enrolled in a university degree":                                  "modern.err.cmd.already_enrolled_degree",
 	"requires owned primary residence":                                         "modern.err.cmd.requires_owned_primary",
 	"reverse mortgage already active on primary home":                          "modern.err.cmd.reverse_mortgage_active",
 	"primary residence ltv must be <= 20% for reverse mortgage":                "modern.err.cmd.reverse_mortgage_ltv",

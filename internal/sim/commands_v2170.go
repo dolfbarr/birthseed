@@ -64,6 +64,13 @@ func (h *enterExamRetakeYearHandler) Plan(state *kernel.WorldState, payload json
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || modern.IsInFullTimeConscription(pc.Conscription) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable during incarceration or conscription"}
 	}
+	if pc.HasAnyEnrolledDegree() || len(pc.EarnedDegrees) > 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.exam_retake_ineligible",
+			Status: wire.ActionStatusCompleted,
+			Detail: "modern.err.exam_retake_ineligible",
+		}
+	}
 	if pc.AgeYears < 17 || pc.AgeYears > 24 || (!pc.SecondaryCompleted && pc.AgeYears < 18) {
 		return ActionPlan{}, &ActionBlockedError{
 			Code:   "modern.err.exam_retake_ineligible",
@@ -171,6 +178,9 @@ func (h *setSchoolOptionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
 	targetEnt := actor
 	targetPC := pc
 	if p.ChildID != 0 && p.ChildID != actor.ID {
@@ -187,6 +197,9 @@ func (h *setSchoolOptionHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 		targetEnt = ce
 		targetPC = cpc
+	}
+	if targetPC.HasAnyEnrolledDegree() {
+		return ActionPlan{}, &ActionBlockedError{Code: "modern.err.cmd.already_enrolled_degree", Status: wire.ActionStatusCompleted, Detail: "already enrolled in a university degree"}
 	}
 
 	action := strings.ToLower(strings.TrimSpace(p.Action))
@@ -205,6 +218,9 @@ func (h *setSchoolOptionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	case "apply_magnet":
 		if targetPC.AgeYears < 12 || targetPC.AgeYears > 15 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 15, Detail: "magnet school applications are open ages 12-15"}
+		}
+		if kind == "" {
+			kind = modern.MagnetGiftedScience
 		}
 		if !modern.IsValidMagnetSchool(kind) {
 			return ActionPlan{}, fmt.Errorf("%w: invalid magnet school %q", ErrInvalidCommand, p.Kind)
@@ -418,6 +434,9 @@ func (h *applySemesterExchangeHandler) Plan(state *kernel.WorldState, payload js
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || modern.IsInFullTimeConscription(pc.Conscription) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated or serving conscription"}
 	}
+	if modern.BlocksPassportAndForeignTravel(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: "modern.err.passport_blocked_unregistered", Status: wire.ActionStatusBlocked, Detail: "modern.err.passport_blocked_unregistered"}
+	}
 	if pc.SemesterExchange != nil && pc.SemesterExchange.MonthsLeft > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "already on an active semester exchange"}
 	}
@@ -530,6 +549,16 @@ func (h *startGapYearHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || modern.IsInFullTimeConscription(pc.Conscription) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable during incarceration or conscription"}
+	}
+	if modern.BlocksPassportAndForeignTravel(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: "modern.err.passport_blocked_unregistered", Status: wire.ActionStatusBlocked, Detail: "modern.err.passport_blocked_unregistered"}
+	}
+	if pc.HasAnyEnrolledDegree() {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.gap_year_ineligible",
+			Status: wire.ActionStatusInProgress,
+			Detail: "modern.err.gap_year_ineligible",
+		}
 	}
 	if pc.AgeYears < 17 || pc.AgeYears > 25 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -671,8 +700,15 @@ func (h *takeCivilServiceExamHandler) Plan(state *kernel.WorldState, payload jso
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	exam := modern.CivilServiceExamForISO(cc.ISO3)
 	if pc.AgeYears < exam.MinAge || pc.AgeYears > exam.MaxAge {

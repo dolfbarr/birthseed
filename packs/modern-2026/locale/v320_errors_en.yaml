@@ -525,6 +525,8 @@ strings:
     text: "Maximum number of active side hustles reached."
   modern.err.cmd.max_pets:
     text: "Maximum number of companion pets reached."
+  modern.err.cmd.pet_requires_stable_housing:
+    text: "Pet adoption requires stable housing."
   modern.err.cmd.max_lang_courses:
     text: "Maximum number of concurrent language courses reached."
   modern.err.cmd.max_extracurriculars:
