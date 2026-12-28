@@ -227,10 +227,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 2b. Reset variable-rate loans (ARMs every 12m capped +/-2% & +6% life cap; credit lines monthly).
+	// 2b. Reset variable-rate loans (ARMs every 12m capped +/-2% & +6% life cap; credit lines monthly) + v5.0.0 FX mortgage revaluation & LBN Lollar freeze.
 	if err := s.processVariableLoanResets(ctx); err != nil {
 		return err
 	}
+	s.processV500FXMortgageAndLollarRegimes(ctx)
 
 	// Map ContractID -> KindLoan entity deterministically via sorted ByKind iteration.
 	loanByContract := make(map[kernel.ContractID]kernel.EntityID)
@@ -270,6 +271,40 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		var lc modern.LoanComponent
 		var hasLC bool
 		dueAmount := c.Amount
+		// v5.0.0: Student loan IDR (10% discretionary income cap) & 10-year PSLF forgiveness.
+		if strings.HasPrefix(c.Kind, "student_loan") {
+			if pEnt := ws.Entities.Get(c.Payer); pEnt != nil && pEnt.Alive {
+				if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
+					plan := ppc.StudentLoanRepaymentPlan
+					if plan == modern.StudentLoanPlanIDR10Pct || plan == modern.StudentLoanPlanPSLF {
+						var grossInc kernel.Amount
+						qualSector := false
+						if pCar, okCar, _ := kernel.BorrowComponent[modern.CareerComponent](pEnt, ctx.Components, modern.CompCareer); okCar && pCar.EmployerID != 0 {
+							grossInc = modern.ConvertCurrencyFX(ws, pCar.MonthlySalary, pCar.Currency, c.Resource)
+							qualSector = modern.IsPSLFQualifyingSector(pCar.SectorID, pCar.TrackID)
+						}
+						idrCap := modern.ComputeIDRMonthlyPayment(grossInc, s.payerScaledWage(ctx, c.Payer))
+						if idrCap < dueAmount {
+							dueAmount = idrCap
+						}
+						if plan == modern.StudentLoanPlanPSLF && qualSector {
+							ppc.PSLFQualifyingMonths++
+							if ppc.PSLFQualifyingMonths >= modern.PSLFMonthsRequired {
+								c.Active = false
+								c.ArrearsAmount = 0
+								needRebuild = true
+								_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompPerson, ppc)
+								if c.Payer == ws.ActiveActorID {
+									ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.pslf_forgiven", nil), nil)
+								}
+								continue
+							}
+							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompPerson, ppc)
+						}
+					}
+				}
+			}
+		}
 		if hasLoan {
 			loanEnt = ws.Entities.Get(loanEntID)
 			if loanEnt != nil && loanEnt.Alive {
@@ -1065,6 +1100,96 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
+}
+
+// processV500FXMortgageAndLollarRegimes revalues foreign-currency-denominated mortgages on FX moves
+// and enforces Lebanon-style sovereign deposit freezes into FrozenDepositLocal (SFC-conserved).
+func (s *System) processV500FXMortgageAndLollarRegimes(ctx *kernel.TickContext) {
+	ws := ctx.State
+	if ws == nil || ws.Ledger == nil {
+		return
+	}
+	// 1. Annual FX mortgage revaluation for CHF/EUR/USD-denominated loans.
+	if ws.Clock.Tick > 0 && ws.Clock.Tick%12 == 0 {
+		for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+			ent := ws.Entities.Get(loanID)
+			if ent == nil || !ent.Alive {
+				continue
+			}
+			lc, has, _ := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan)
+			if !has || lc.LoanKind != modern.LoanKindMortgage || lc.FXDenominatedCurrency == "" || lc.FXOriginationRate <= 0 {
+				continue
+			}
+			localFX := ws.Ledger.FXRates[lc.Currency]
+			fxDenomRate := ws.Ledger.FXRates[lc.FXDenominatedCurrency]
+			if localFX <= 0 || fxDenomRate <= 0 {
+				continue
+			}
+			curCross := localFX / fxDenomRate
+			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && c.Amount > 0 {
+				revalued, ratio := modern.RevalueFXMortgagePayment(c.Amount, lc.FXOriginationRate, curCross)
+				if math.Abs(ratio-1.0) >= 0.03 {
+					c.Amount = revalued
+					lc.FXOriginationRate = curCross
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc)
+					if c.Payer == ws.ActiveActorID {
+						ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.fx_mortgage_revalued", map[string]kernel.ParamValue{
+							"Currency": kernel.StrParam(strings.ToUpper(string(lc.FXDenominatedCurrency))),
+							"Payment":  kernel.MoneyValParam(revalued, lc.Currency),
+						}), nil)
+					}
+				}
+			}
+		}
+	}
+
+	// 2. Lebanon-style sovereign crisis bank deposit freeze (Lollar regime, SFC-conserved via HouseholdPoolID).
+	_, mr, okMR := modern.FindMacroRegime(ws, ctx.Components)
+	if !okMR {
+		return
+	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		if pid != ws.ActiveActorID {
+			continue
+		}
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, okP, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if !okP || pc.ResidenceCountryID == 0 {
+			continue
+		}
+		cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+		if cEnt == nil {
+			continue
+		}
+		cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		if !okC || cc.ISO3 != "LBN" || cc.HouseholdPoolID == 0 || cc.Currency == "" {
+			continue
+		}
+		_, hasHC := modern.HasActiveShock(mr, modern.ShockSovereignHaircut, pc.ResidenceCountryID)
+		_, hasCC := modern.HasActiveShock(mr, modern.ShockCurrencyCrisis, pc.ResidenceCountryID)
+		if !hasHC && !hasCC {
+			continue
+		}
+		bal := ws.Ledger.Balance(pid, cc.Currency)
+		buffer := s.payerScaledWage(ctx, pid) * 3
+		if buffer < 100_000 {
+			buffer = 100_000
+		}
+		if bal > buffer {
+			freezeAmt := (bal - buffer) / 2
+			if freezeAmt > 0 && ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, freezeAmt, "banking:lollar_freeze", false) == nil {
+				pc.FrozenDepositLocal += freezeAmt
+				pc.FrozenDepositCurrency = cc.Currency
+				_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.lollar_deposit_frozen", map[string]kernel.ParamValue{
+					"Amount": kernel.MoneyValParam(freezeAmt, cc.Currency),
+				}), nil)
+			}
+		}
+	}
 }
 
 func (*System) processQuarterlyCreditScore(ctx *kernel.TickContext, onTimeByPayer map[kernel.EntityID]int) {

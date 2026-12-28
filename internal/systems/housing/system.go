@@ -112,11 +112,31 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		needPrivCheck := pid == ws.ActiveActorID && pcPtr.AgeYears >= 18 && !pcPtr.PrivatizationOffered &&
 			pcPtr.HousingMode != modern.HousingOwnedPrimary && ws.Clock.Calendar.StartYear < 2000 && len(ws.PendingInterrupts) == 0
-		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 && !needPrivCheck {
+		needV500HousingTick := pid == ws.ActiveActorID && (pcPtr.PublicHousingQueueScheme != "" || pcPtr.PresaleDeliveryTick > 0 || pcPtr.JeonseDepositLocal > 0)
+		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 && !needPrivCheck && !needV500HousingTick {
 			continue
 		}
 		pc := *pcPtr
 		changed := false
+
+		// v5.0.0: Public housing queue (SGP HDB BTO / EU social housing) & CHN presale escrow progression.
+		if pc.PublicHousingQueueScheme != "" {
+			pc.PublicHousingQueueTicks++
+			changed = true
+			if pc.PublicHousingQueueTicks == 24 && pid == ws.ActiveActorID {
+				ctx.RecordChronicle("housing", kernel.NewTextRef("modern.chron.public_housing_ready", map[string]kernel.ParamValue{
+					"Scheme": kernel.RefParam(kernel.NewTextRef("modern.v500.scheme."+pc.PublicHousingQueueScheme, nil)),
+				}), nil)
+			}
+		}
+		if pc.PresaleDeliveryTick > 0 && ws.Clock.Tick >= pc.PresaleDeliveryTick {
+			pc.PresaleDeliveryTick = 0
+			pc.PresaleEscrowLocal = 0
+			changed = true
+			if pid == ws.ActiveActorID {
+				ctx.RecordChronicle("housing", kernel.NewTextRef("modern.chron.presale_delivered", nil), nil)
+			}
+		}
 
 		// v2.18.0 H4: One-shot 1991-1996 ex-USSR voucher / 1998-2002 China danwei housing privatization interrupt.
 		if needPrivCheck {

@@ -647,7 +647,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !hasTPC || tpc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: target must be at least age 18", ErrInvalidCommand)
 	}
-	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+	if modern.HasForbiddenRomanticEdgeInCountry(state.Graph, actor.ID, target.ID, cc.ISO3) {
 		return ActionPlan{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
 	}
 

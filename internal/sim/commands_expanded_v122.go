@@ -50,7 +50,8 @@ func v0122ValidateAdultRomanticTarget(state *kernel.WorldState, comps *kernel.Co
 			Detail: "target must be an adult age 18+",
 		}
 	}
-	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+	resISO := resolveCountryISO3(state, comps, actorPC.ResidenceCountryID)
+	if modern.HasForbiddenRomanticEdgeInCountry(state.Graph, actor.ID, target.ID, resISO) {
 		return nil, modern.PersonComponent{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
 	}
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &actorPC)

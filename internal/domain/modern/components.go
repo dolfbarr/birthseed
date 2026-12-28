@@ -656,6 +656,8 @@ type ActiveICLLoan struct {
 	HasWriteOff             bool              `json:"has_write_off,omitempty"`
 	MonthsElapsed           int               `json:"months_elapsed,omitempty"`
 	ActivatedTick           kernel.Tick       `json:"activated_tick,omitempty"`
+	RepaymentPlan           string            `json:"repayment_plan,omitempty"`
+	PSLFQualifyingMonths    int               `json:"pslf_qualifying_months,omitempty"`
 }
 
 // InterviewState tracks an active multi-stage job interview loop (screen -> panel -> offer).
@@ -1274,6 +1276,28 @@ type PersonComponent struct {
 	TotalWhimsFulfilled     int                    `json:"total_whims_fulfilled,omitempty"`
 	TotalVowMonthsSustained int                    `json:"total_vow_months_sustained,omitempty"`
 	JournalRitualEntries    int                    `json:"journal_ritual_entries,omitempty"`
+
+	// v5.0.0 Institutional realism, 6-axis bias recourse, work FTE, health/loan plans & national regimes (omitempty for v4.8.0 golden compat).
+	WorkFTEBps                   int               `json:"work_fte_bps,omitempty"`
+	COBRACoverageKind            string            `json:"cobra_coverage_kind,omitempty"`
+	COBRAMonthsLeft              int               `json:"cobra_months_left,omitempty"`
+	FMLAMonthsUsedYTD            int               `json:"fmla_months_used_ytd,omitempty"`
+	FMLAResetYear                int               `json:"fmla_reset_year,omitempty"`
+	StudentLoanRepaymentPlan     string            `json:"student_loan_repayment_plan,omitempty"`
+	PSLFQualifyingMonths         int               `json:"pslf_qualifying_months,omitempty"`
+	FrozenDepositLocal           kernel.Amount     `json:"frozen_deposit_local,omitempty"`
+	FrozenDepositCurrency        kernel.ResourceID `json:"frozen_deposit_currency,omitempty"`
+	PublicHousingQueueScheme     string            `json:"public_housing_queue_scheme,omitempty"`
+	PublicHousingQueueTicks      int               `json:"public_housing_queue_ticks,omitempty"`
+	JeonseDepositLocal           kernel.Amount     `json:"jeonse_deposit_local,omitempty"`
+	PresaleEscrowLocal           kernel.Amount     `json:"presale_escrow_local,omitempty"`
+	PresaleDeliveryTick          kernel.Tick       `json:"presale_delivery_tick,omitempty"`
+	UndergroundStudyCount        int               `json:"underground_study_count,omitempty"`
+	DiscriminationEvidenceStreak int               `json:"discrimination_evidence_streak,omitempty"`
+	HukouPoints                  int               `json:"hukou_points,omitempty"`
+	FertilityCryoAge             int               `json:"fertility_cryo_age,omitempty"`
+	TrailingSpouseEADActive      bool              `json:"trailing_spouse_ead_active,omitempty"`
+	HagueConsentObtained         bool              `json:"hague_consent_obtained,omitempty"`
 }
 
 // SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).
@@ -1443,9 +1467,13 @@ type CivilLawsuit struct {
 	ClaimUSD        kernel.Amount `json:"claim_usd"`
 	SettlementUSD   kernel.Amount `json:"settlement_usd"`
 	RetainedCounsel bool          `json:"retained_counsel,omitempty"`
-	FiledTick       kernel.Tick   `json:"filed_tick"`
-	ResolveTick     kernel.Tick   `json:"resolve_tick"`
-	WinOdds         float64       `json:"win_odds"`
+	FiledTick             kernel.Tick   `json:"filed_tick"`
+	ResolveTick           kernel.Tick   `json:"resolve_tick"`
+	WinOdds               float64       `json:"win_odds"`
+	Axis                  string        `json:"axis,omitempty"`
+	EvidenceStreak        int           `json:"evidence_streak,omitempty"`
+	RetaliationRisk       float64       `json:"retaliation_risk,omitempty"`
+	ReinstatementEligible bool          `json:"reinstatement_eligible,omitempty"`
 }
 
 // CivilLawsuitRecord archives one resolved non-criminal civil dispute outcome (v0.21.3).
@@ -1828,9 +1856,13 @@ type LoanComponent struct {
 	CoBorrowerShareBps  int64             `json:"co_borrower_share_bps,omitempty"`
 	MarginCallCount     int               `json:"margin_call_count,omitempty"`
 	LienRank            int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
-	IsReverseMortgage   bool              `json:"is_reverse_mortgage,omitempty"`
-	ReverseMonthlyDraw  kernel.Amount     `json:"reverse_monthly_draw,omitempty"`
-	ReverseMaxPrincipal kernel.Amount     `json:"reverse_max_principal,omitempty"`
+	IsReverseMortgage     bool              `json:"is_reverse_mortgage,omitempty"`
+	ReverseMonthlyDraw    kernel.Amount     `json:"reverse_monthly_draw,omitempty"`
+	ReverseMaxPrincipal   kernel.Amount     `json:"reverse_max_principal,omitempty"`
+	FXDenominatedCurrency kernel.ResourceID `json:"fx_denominated_currency,omitempty"`
+	FXOriginationRate     float64           `json:"fx_origination_rate,omitempty"`
+	RepaymentPlan         string            `json:"repayment_plan,omitempty"`
+	PSLFQualifyingMonths  int               `json:"pslf_qualifying_months,omitempty"`
 }
 
 // BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).

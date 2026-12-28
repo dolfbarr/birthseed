@@ -469,6 +469,7 @@ func collectLivingEstateFamily(ws *kernel.WorldState, comps *kernel.ComponentReg
 		children = append(children, modern.EstateChildInfo{
 			ID:      cid,
 			IsMinor: cpc.AgeYears < 18,
+			BioSex:  cpc.BiologicalSex,
 		})
 	}
 	slices.SortFunc(children, func(a, b modern.EstateChildInfo) int {

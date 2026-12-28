@@ -93,6 +93,8 @@ type ConscriptionState struct {
 	FitnessGained            int                `json:"fitness_gained,omitempty"`
 	EvaderISO3               []string           `json:"evader_iso3,omitempty"`
 	ExemptionTaxUntil        int                `json:"exemption_tax_until_age,omitempty"`
+	LastReserveICTTick       kernel.Tick        `json:"last_reserve_ict_tick,omitempty"`
+	ReserveICTCount          int                `json:"reserve_ict_count,omitempty"`
 }
 
 var countryConscriptionPolicies = buildCountryConscriptionPolicies()

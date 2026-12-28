@@ -658,6 +658,24 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				out.SelfBuildStage = pc.SelfBuild.Stage
 			}
 			out.FoundationChairRole = pc.FoundationChairRole
+			out.WorkFTEPct = modern.EffectiveWorkFTEBps(pc) / 100
+			out.COBRACoverageKind = pc.COBRACoverageKind
+			out.COBRAMonthsLeft = pc.COBRAMonthsLeft
+			out.StudentLoanPlan = pc.StudentLoanRepaymentPlan
+			out.PSLFMonths = pc.PSLFQualifyingMonths
+			if pc.FrozenDepositLocal > 0 {
+				fCcy := pc.FrozenDepositCurrency
+				if fCcy == "" {
+					fCcy = localCur
+				}
+				m := e.WireMoney(pc.FrozenDepositLocal, fCcy)
+				out.FrozenDepositLocal = &m
+			}
+			out.PublicHousingQueue = pc.PublicHousingQueueScheme
+			out.PublicHousingTicks = pc.PublicHousingQueueTicks
+			out.UndergroundStudyCount = pc.UndergroundStudyCount
+			out.TrailingSpouseEAD = pc.TrailingSpouseEADActive
+			out.HagueConsentObtained = pc.HagueConsentObtained
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -666,6 +684,12 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 						out.Currency = cc.Currency
 						out.ActiveWarKind = cc.ActiveWarKind
 						out.PaymentRailTag = cc.PaymentRailTag
+						gProf := modern.GenderInstitutionProfileForISO3(cc.ISO3, ws.Clock.Year(ws.Clock.Tick))
+						out.WBLScore = gProf.WBLScore
+						out.SIGIScore = gProf.SIGIScore
+						out.FemaleEduBanned = gProf.FemaleEduBanLevel == modern.FemaleEduBanSecondaryPlus && (pc.BiologicalSex == modern.BioSexFemale || pc.GenderIdentity == modern.GenderWoman)
+						out.GuardianshipActive = gProf.MaleGuardianshipRequired && (pc.BiologicalSex == modern.BioSexFemale || pc.GenderIdentity == modern.GenderWoman)
+						out.NationalRegimeFlags = modern.CountryNationalRegimeFlags(cc.ISO3)
 					}
 				}
 			}

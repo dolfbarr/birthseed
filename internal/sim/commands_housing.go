@@ -334,8 +334,21 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 	var newDeposit kernel.Amount
+	var housingBiasFactors []wire.OddsFactorDTO
 	if mode == modern.HousingRent {
-		newDeposit, _ = kernel.MulDiv(newRent, 15, 10)
+		depMult := int64(15)
+		rentBias := modern.EvaluateStructuralBias(modern.BuildBiasContext(state, h.eng.Components, actor, pc, city, cc, "real_estate", 1, false, h.eng.contentFilter, h.eng.leaveOutFrightening))
+		if rentBias.HousingCreditLogOdds < -0.25 {
+			// Higher structural rental/credit barrier manifests as an extra half-month security deposit requirement.
+			depMult = 20
+			for _, bf := range rentBias.Factors {
+				housingBiasFactors = append(housingBiasFactors, wire.OddsFactorDTO{
+					Source: wire.LocalizedText{Key: bf.Key, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(bf.Key, nil))},
+					Delta:  bf.Delta,
+				})
+			}
+		}
+		newDeposit, _ = kernel.MulDiv(newRent, depMult, 10)
 	}
 
 	var oldLeaseID kernel.ContractID
@@ -394,7 +407,7 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 				Delta:  cashDeltaStr,
 			},
 		},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, Factors: housingBiasFactors, FinalOdds: 1.0, Deterministic: true},
 		InternalData: changeHousingPlan{
 			ActorID:             actor.ID,
 			Mode:                mode,

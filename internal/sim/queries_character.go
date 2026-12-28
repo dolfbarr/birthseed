@@ -868,11 +868,21 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	for _, cdef := range careerList {
 		estSal := ""
 		if hasCurGeo && curCity.MedianFormalWage > 0 {
-			scaledWage := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
-			bps := int64(math.Round(cdef.WageMult * 10_000))
-			if sal, err := kernel.MulDiv(scaledWage, bps, 10_000); err == nil {
-				estSal = e.FormatDisplayMoney(sal, curCC.Currency) + perMonth
+			scale := modern.NominalScale(curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
+			secBonus := 0.0
+			if curCity.SectorBonuses != nil {
+				secBonus = curCity.SectorBonuses[cdef.SectorID]
 			}
+			sal := modern.ComputeJobOfferSalary(modern.JobOfferSalaryInput{
+				MedianFormalWage: curCity.MedianFormalWage,
+				GDPPerCapUSD:     curCC.GDPPerCapitaUSD,
+				SectorID:         cdef.SectorID,
+				Rung:             cdef.Rung,
+				WageMult:         cdef.WageMult,
+				SectorBonus:      secBonus,
+				Scale:            scale,
+			})
+			estSal = e.FormatDisplayMoney(sal, curCC.Currency) + perMonth
 		}
 		wlKey := "standard"
 		if cdef.BandwidthCost <= 44 {

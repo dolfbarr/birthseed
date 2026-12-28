@@ -617,6 +617,22 @@ export interface OverviewDTO {
   foundation_chair_role?: boolean;
   moodlets?: MoodletChipDTO[];
   routine_alloc?: string | null;
+  work_fte_pct?: number;
+  wbl_score?: number;
+  sigi_score?: number;
+  female_edu_banned?: boolean;
+  guardianship_active?: boolean;
+  cobra_coverage_kind?: string;
+  cobra_months_left?: number;
+  student_loan_plan?: string;
+  pslf_months?: number;
+  frozen_deposit_local?: MoneyDTO | null;
+  public_housing_queue?: string;
+  public_housing_ticks?: number;
+  underground_study_count?: number;
+  trailing_spouse_ead?: boolean;
+  hague_consent_obtained?: boolean;
+  national_regime_flags?: string[];
 }
 
 export interface PlannedActionDTO {

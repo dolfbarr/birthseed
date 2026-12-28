@@ -461,10 +461,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 3. Output efficiency modifier (burnout / max-stress -25% debuff, T3 onsite -5% fatigue).
+		// 3. Output efficiency modifier (burnout / max-stress -25% debuff, T3 onsite -5% fatigue, v5.0.0 FTE & ZAF Eskom).
 		effMult := ws.Modifiers.EvalValue([]kernel.EntityID{pid}, statEfficiency, 1.0, 0.5, 1.5, true)
 		if !onSabbatical && !onMedicalLeave && !onParentalLeave && pc.PregnancyMonthsLeft >= 1 && pc.PregnancyMonthsLeft <= 3 && career.RemoteTier == modern.RemoteOnsite {
 			effMult *= 0.95
+		}
+		if fteBps := modern.EffectiveWorkFTEBps(pc); fteBps < 10_000 {
+			effMult *= float64(fteBps) / 10_000.0
+		}
+		if empISO := s.countryISO3(ctx, career.EmployerCountryID, pc.ResidenceCountryID); empISO == "ZAF" {
+			effMult *= modern.EskomLoadSheddingEfficiencyMult(empISO, agg.HasGridResilient)
 		}
 		effBps := int64(math.Round(effMult * 10_000))
 		grossSalary, err := kernel.MulDiv(career.MonthlySalary, effBps, 10_000)
@@ -783,6 +789,23 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			hazard = kernel.Clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID)*modern.CrisisHazardMultiplier(pc.CrisisAdaptation), 0, 0.95)
+			// v5.0.0: 6-axis structural bias layoff log-odds (zero-centered, union-damped 35%).
+			if empCC.ISO3 != "" {
+				var empCity modern.CityComponent
+				if ecEnt := ws.Entities.Get(career.EmployerCityID); ecEnt != nil {
+					empCity, _, _ = kernel.GetComponent[modern.CityComponent](ecEnt, ctx.Components, modern.CompCity)
+				}
+				isMNC := false
+				if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {
+					if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF {
+						isMNC = fc.MNCGroupID != ""
+					}
+				}
+				bOut := modern.EvaluateStructuralBias(modern.BuildBiasContext(ws, ctx.Components, ent, pc, empCity, empCC, career.SectorID, career.Rung, isMNC, s.contentFilter, s.leaveOutFrightening))
+				if math.Abs(bOut.LayoffLogOdds) > 1e-4 {
+					hazard = modern.ComputeLogOddsProb(hazard, []modern.LogOddsFactor{{LogOddsDelta: bOut.LayoffLogOdds}}, 0.0005, 0.95)
+				}
+			}
 			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
@@ -790,6 +813,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						pc.LastLayoffTick = ws.Clock.Tick
 						pc.LastLayoffSalaryLocal = career.MonthlySalary
 						pc.LastLayoffInvoluntary = true
+						if empCC.HealthcareRegime == modern.HealthRegimeMEP && pc.COBRAMonthsLeft <= 0 {
+							pc.COBRACoverageKind = modern.HealthCoverageCOBRA
+							pc.COBRAMonthsLeft = modern.COBRAMaxWindowMonth
+						}
 						adaptBump := 0.20
 						if macroShock {
 							adaptBump = 0.35
@@ -980,8 +1007,8 @@ func (s *System) applyPayrollPensionContribution(
 		}
 	}
 
-	empBps := int64(math.Round(taxCC.PensionEmpRate * 10_000))
-	erBps := int64(math.Round(taxCC.PensionErRate * 10_000))
+	empBps := int64(math.Round(taxCC.PensionEmpRate * 10_000 * modern.HukouPensionAccrualMult(taxCC.ISO3, pc.SocialStratum)))
+	erBps := int64(math.Round(taxCC.PensionErRate * 10_000 * modern.HukouPensionAccrualMult(taxCC.ISO3, pc.SocialStratum)))
 	var empAmt, erAmt kernel.Amount
 	if empBps > 0 && netSalary > 0 {
 		if v, err := kernel.MulDiv(contribBase, empBps, 10_000); err == nil && v > 0 {

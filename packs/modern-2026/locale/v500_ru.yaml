@@ -1,0 +1,253 @@
+# Birthseed v5.0.0 — Глобальная калибровка зарплат, 6-осевые барьеры, гендерные институты и национальные режимы (RU)
+strings:
+  # 6-Axis Structural Bias Factor Labels (ADR-0008, zero innate bias)
+  modern.bias.sexism.hiring:
+    text: "Институциональный гендерный барьер найма"
+  modern.bias.sexism.promotion:
+    text: "Гендерный разрыв при повышении"
+  modern.bias.sexism.credit_assets:
+    text: "Правовой барьер доступа к кредитам и активам"
+  modern.bias.sexism.motherhood_care:
+    text: "Карьерный штраф раннего ухода за ребёнком"
+  modern.bias.sexism.gender_orientation_law:
+    text: "Правовое давление по статусу личности"
+  modern.bias.ageism.hiring_45plus:
+    text: "Возрастной барьер при найме (45+)"
+  modern.bias.ageism.layoff_50plus:
+    text: "Повышенный риск сокращения (50+)"
+  modern.bias.ageism.promotion_55plus:
+    text: "Возрастной потолок повышений (55+)"
+  modern.bias.ageism.credit_60plus:
+    text: "Возрастное ограничение кредитования (60+)"
+  modern.bias.ageism.medical_70plus:
+    text: "Нормирование медпомощи в старшем возрасте (70+)"
+  modern.bias.racism_caste.structural:
+    text: "Структурный барьер происхождения и сословия"
+  modern.bias.foreigner.resume_accent:
+    text: "Барьер иностранного резюме и языка"
+  modern.bias.religion.minority:
+    text: "Институциональное трение для конфессионального меньшинства"
+  modern.bias.classism.elite_gate:
+    text: "Социальный фильтр элитных позиций"
+  modern.bias.classism.credit_origin:
+    text: "Кредитная надбавка по социальному происхождению"
+  modern.bias.classism.affluent_network:
+    text: "Преимущество связей обеспеченной среды"
+  modern.bias.ableism.accessibility:
+    text: "Дефицит доступной среды на рабочем месте"
+  modern.bias.classroom_documentary_note:
+    text: "Справочная заметка: институциональные факторы основаны на открытой статистике Всемирного банка, ОЭСР и МОТ."
+
+  # Odds & Civil Kinds
+  modern.odds.union_support:
+    text: "Юридическая поддержка профсоюза"
+  modern.odds.affirmative_action_quota:
+    text: "Государственная квота инклюзивности"
+  modern.civil.kind.discrimination_claim:
+    text: "Иск о дискриминации в трибунал равенства"
+
+  # Preview Delta Labels
+  modern.delta.work_schedule:
+    text: "Рабочая ставка"
+  modern.delta.health_coverage:
+    text: "Медицинское страхование"
+  modern.delta.student_loan_plan:
+    text: "План погашения учебного кредита"
+  modern.delta.hukou:
+    text: "Прописка (хукоу)"
+  modern.delta.public_housing:
+    text: "Очередь на социальное жильё"
+  modern.delta.frozen_deposit:
+    text: "Замороженный вклад"
+  modern.delta.work_authorization:
+    text: "Разрешение на работу супруга"
+  modern.delta.hague_consent:
+    text: "Согласие по Гаагской конвенции"
+
+  # Enum Labels
+  modern.v500.coverage.employer:
+    text: "Корпоративная страховка"
+  modern.v500.coverage.cobra:
+    text: "Льготное продление страховки"
+  modern.v500.coverage.aca_marketplace:
+    text: "Государственная биржа полисов"
+  modern.v500.coverage.uninsured:
+    text: "Без страховки"
+  modern.v500.loan_plan.standard:
+    text: "Стандартный график (10 лет)"
+  modern.v500.loan_plan.idr_10pct:
+    text: "Платёж от дохода (10%)"
+  modern.v500.loan_plan.pslf_public:
+    text: "Списание за госслужбу"
+  modern.v500.scheme.sgp_hdb_bto:
+    text: "Госпрограмма жилья Сингапура"
+  modern.v500.scheme.eu_social_housing:
+    text: "Очередь муниципального жилья"
+  modern.v500.scheme.student_coop:
+    text: "Студенческий жилой кооператив"
+  modern.v500.hukou.rural:
+    text: "Сельская прописка"
+  modern.v500.hukou.urban:
+    text: "Городская прописка"
+
+  # Error Codes
+  modern.err.female_edu_banned:
+    text: "Местные указы запрещают женщинам официальное среднее и высшее образование; доступно подпольное обучение или переезд."
+  modern.err.guardianship_required:
+    text: "Законы об опекунстве ограничивают самостоятельные поездки или работу в этой юрисдикции."
+  modern.err.wartime_exit_ban:
+    text: "Режим военного положения временно ограничивает выезд за рубеж для мужчин призывного возраста."
+  modern.err.hague_consent_required:
+    text: "Переезд за границу с несовершеннолетними детьми требует согласия второго родителя по Гаагской конвенции."
+  modern.err.trailing_spouse_ead_required:
+    text: "Семейная виза в этой стране требует оформления разрешения на работу супруга до трудоустройства."
+  modern.err.sgp_bto_age35_or_married:
+    text: "Для квартиры по госпрограмме Сингапура требуется официальный брак либо возраст от 35 лет."
+  modern.err.public_housing_scheme_unavailable:
+    text: "Эта программа социального жилья недоступна в текущей стране."
+  modern.err.hukou_points_insufficient:
+    text: "Недостаточно муниципальных баллов для смены сельской прописки на городскую."
+  modern.err.v500_civil_docket_full:
+    text: "Достигнут лимит активных гражданских дел; завершите текущее разбирательство."
+  modern.err.v500_invalid_bias_axis:
+    text: "Укажите корректное основание для иска о дискриминации."
+  modern.err.v500_invalid_claim_domain:
+    text: "Выберите сферу иска: занятость, жильё, кредит или образование."
+  modern.err.v500_underground_age:
+    text: "Подпольные учебные кружки доступны с 12 лет."
+  modern.err.v500_underground_not_needed:
+    text: "Официальное образование открыто в вашей стране; подпольное обучение не требуется."
+  modern.err.v500_invalid_study_channel:
+    text: "Выберите домашний кружок, радио/онлайн-занятия или зарубежную переписку."
+  modern.err.v500_invalid_fte:
+    text: "Рабочая ставка должна составлять 50%, 60%, 80% или 100%."
+  modern.err.v500_cobra_mep_only:
+    text: "Льготное продление и биржа полисов действуют только в частных системах с привязкой к работодателю."
+  modern.err.v500_invalid_health_plan:
+    text: "Выберите льготное продление, полис биржи или отказ от страховки."
+  modern.err.v500_cobra_requires_separation:
+    text: "Льготное продление страховки требует недавнего увольнения или активного льготного окна."
+  modern.err.v500_invalid_student_loan_plan:
+    text: "Выберите стандартный график, платёж от дохода (10%) или программу списания за госслужбу."
+  modern.err.v500_no_student_loan:
+    text: "Требуется действующий или отсроченный учебный кредит."
+  modern.err.v500_hukou_not_rural:
+    text: "Конвертация по баллам доступна только владельцам сельской прописки."
+  modern.err.v500_already_in_housing_queue:
+    text: "Вы уже стоите в очереди на социальное жильё."
+  modern.err.v500_student_coop_requires_enrollment:
+    text: "Студенческий жилой кооператив доступен только во время учёбы в вузе."
+  modern.err.v500_no_frozen_deposit:
+    text: "Нет замороженных банковских вкладов для снятия."
+  modern.err.v500_accept_haircut_required:
+    text: "Подтвердите согласие на банковский дисконт для снятия замороженного вклада."
+  modern.err.v500_ead_already_active:
+    text: "Разрешение на работу супруга уже оформлено."
+  modern.err.v500_ead_requires_spouse_visa:
+    text: "Требуется действующая семейная виза супруга в стране пребывания."
+  modern.err.v500_hague_already_obtained:
+    text: "Согласие по Гаагской конвенции на переезд с детьми уже получено."
+  modern.err.v500_hague_no_minor_coparent:
+    text: "Требуется несовершеннолетний ребёнок и живой второй родитель."
+
+  # Chronicle Entries
+  modern.chron.discrimination_claim_filed:
+    text: "Подан иск о дискриминации в трибунал равенства с требованием компенсации {{.Claim}}."
+  modern.chron.discrimination_retaliation:
+    text: "После подачи иска на рабочем месте усилилось напряжение, повысив уровень стресса."
+  modern.chron.underground_study_completed:
+    text: "Завершено неформальное учебное занятие в обход ограничений (занятие №{{.Count}})."
+  modern.chron.underground_study_disrupted:
+    text: "Из-за проверки патруля неформальный учебный кружок пришлось срочно распустить."
+  modern.chron.work_schedule_updated:
+    text: "Рабочий график переведён на ставку {{.FTE}}%."
+  modern.chron.health_coverage_changed:
+    text: "Медицинская страховка изменена на: {{.Plan}}."
+  modern.chron.cobra_lapsed:
+    text: "Льготное продление медстраховки прекращено из-за нехватки средств."
+  modern.chron.student_loan_plan_changed:
+    text: "План погашения учебного кредита переведён на: {{.Plan}}."
+  modern.chron.pslf_forgiven:
+    text: "Выполнено 120 платежей на госслужбе: остаток учебного кредита списан по программе списания."
+  modern.chron.hukou_converted:
+    text: "Сельская прописка переведена в городскую ({{.City}}) по системе муниципальных баллов."
+  modern.chron.public_housing_queued:
+    text: "Подана заявка в очередь программы: {{.Scheme}}."
+  modern.chron.public_housing_ready:
+    text: "Подошла приоритетная очередь по программе: {{.Scheme}}."
+  modern.chron.presale_delivered:
+    text: "Эскроу-сделка по строящемуся жилью завершена передачей ключей."
+  modern.chron.lollar_deposit_frozen:
+    text: "Банковские ограничения заморозили {{.Amount}} на счёте с лимитом снятия."
+  modern.chron.lollar_deposit_withdrawn:
+    text: "Замороженный вклад обналичен с кризисным дисконтом: получено {{.Payout}}."
+  modern.chron.fx_mortgage_revalued:
+    text: "Изменение валютного курса пересчитало ипотеку в {{.Currency}} до {{.Payment}}/мес."
+  modern.chron.spouse_ead_granted:
+    text: "Получено разрешение на работу супруга, открывающее доступ к местному рынку труда."
+  modern.chron.hague_consent_granted:
+    text: "Второй родитель подписал согласие по Гаагской конвенции на переезд с детьми."
+  modern.chron.hague_consent_denied:
+    text: "Второй родитель отказался подписать согласие на выезд детей за границу."
+  modern.chron.conscription_reserve_ict:
+    text: "Пройдены обязательные сборы резервистов ({{.Country}}, цикл №{{.Count}})."
+
+  # Command Catalog Titles & Subtitles
+  modern.cmd.file_discrimination_claim:
+    text: "Подать иск о дискриминации"
+  ui.cmd.file_discrimination_claim_sub:
+    text: "Обратиться в трибунал равенства по факту структурного барьера."
+  modern.cmd.underground_study:
+    text: "Подпольное обучение"
+  ui.cmd.underground_study_sub:
+    text: "Заниматься в неформальном учебном кружке или по переписке."
+  modern.cmd.set_work_schedule:
+    text: "Настроить рабочую ставку"
+  ui.cmd.set_work_schedule_sub:
+    text: "Изменить долю занятости по контракту от 50% до 100%."
+  modern.cmd.manage_health_coverage:
+    text: "Управление медстраховкой"
+  ui.cmd.manage_health_coverage_sub:
+    text: "Выбрать льготное продление, полис биржи или отказ от страховки."
+  modern.cmd.set_student_loan_plan:
+    text: "План учебного кредита"
+  ui.cmd.set_student_loan_plan_sub:
+    text: "Переключить учебный кредит на стандартный, доходный или госпрограмму."
+  modern.cmd.apply_hukou_points:
+    text: "Баллы для городской прописки"
+  ui.cmd.apply_hukou_points_sub:
+    text: "Перевести сельскую прописку в городскую по муниципальным баллам."
+  modern.cmd.apply_public_housing_queue:
+    text: "Очередь на соцжильё"
+  ui.cmd.apply_public_housing_queue_sub:
+    text: "Встать в государственную очередь на субсидированное жильё."
+  modern.cmd.withdraw_frozen_deposit:
+    text: "Снять замороженный вклад"
+  ui.cmd.withdraw_frozen_deposit_sub:
+    text: "Обналичить заблокированный банковский вклад с кризисным дисконтом."
+  modern.cmd.request_spouse_ead:
+    text: "Разрешение на работу супруга"
+  ui.cmd.request_spouse_ead_sub:
+    text: "Запросить разрешение на местное трудоустройство по семейной визе."
+  modern.cmd.request_hague_consent:
+    text: "Согласие на выезд детей"
+  ui.cmd.request_hague_consent_sub:
+    text: "Запросить согласие второго родителя по Гаагской конвенции на переезд."
+
+  # Command Field Labels
+  ui.cmd_field.axis:
+    text: "Основание иска"
+  ui.cmd_field.target_domain:
+    text: "Сфера нарушения"
+  ui.cmd_field.channel:
+    text: "Канал обучения"
+  ui.cmd_field.fte_pct:
+    text: "Рабочая ставка (%)"
+  ui.cmd_field.plan_kind:
+    text: "План страхования"
+  ui.cmd_field.scheme:
+    text: "Жилищная программа"
+  ui.cmd_field.accept_haircut:
+    text: "Принять условия дисконта"
+  ui.cmd_field.fx_currency:
+    text: "Валюта ипотеки"

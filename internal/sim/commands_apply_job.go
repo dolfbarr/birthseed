@@ -224,34 +224,32 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	// Locate the healthiest alive firm in (targetCityID, cdef.SectorID), preferring a sponsoring employer when eligible.
-	var firmID kernel.EntityID
-	var firmSponsorTier int
-	bestDistress := 1 << 30
-	for _, fid := range state.Entities.ByKind(kernel.KindFirm) {
-		fEnt := state.Entities.Get(fid)
-		if fEnt == nil || !fEnt.Alive {
-			continue
-		}
-		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
-		if hasF && fc.CityID == targetCityID && fc.SectorID == cdef.SectorID {
-			if firmID == 0 || fc.DistressStreak < bestDistress || (fc.DistressStreak == bestDistress && fc.VisaSponsorshipTier > firmSponsorTier) {
-				firmID = fid
-				firmSponsorTier = fc.VisaSponsorshipTier
-				bestDistress = fc.DistressStreak
-				if bestDistress == 0 && firmSponsorTier >= 1 {
-					break
-				}
-			}
-		}
-	}
+	firmID, firmSponsorTier, firmIsMNC := h.eng.findBestHiringFirm(state, targetCityID, cdef.SectorID)
 	if firmID == 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("no hiring firm in sector %q for city %d", cdef.SectorID, targetCityID)}
+	}
+	// v5.0.0: 6-axis structural bias & gender institutional gates (ADR-0008).
+	biasIn := modern.BuildBiasContext(state, h.eng.Components, actor, pc, tCity, tCC, cdef.SectorID, cdef.Rung, firmIsMNC, h.eng.contentFilter, h.eng.leaveOutFrightening)
+	biasOut := modern.EvaluateStructuralBias(biasIn)
+	if biasOut.BlockedReasonCode != "" && (remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic) &&
+		(cdef.RequiredDegree != "" || cdef.Rung >= 2 || cdef.SectorID == "public" || cdef.SectorID == "education" || cdef.SectorID == "legal") {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrorCode(biasOut.BlockedReasonCode),
+			Status: wire.ActionStatusPrereq,
+			Detail: biasOut.BlockedReasonCode,
+		}
 	}
 	salaryMult := 1.0
 	if remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic {
 		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
 		if okW, wErr := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: wErr}
+		}
+		// v5.0.0: Trailing-spouse dependent visa EAD check (e.g. USA H-4 requires EAD before local employment).
+		if av := modern.FindActiveVisa(pc.ActiveVisas, tCC.ISO3, state.Clock.Tick); av != nil && av.Kind == modern.VisaSpouseFamily && tCC.ISO3 == "USA" {
+			if okEAD, eadErr := modern.CanTrailingSpouseWork(tCC.ISO3, modern.VisaSkilledWork, pc.TrailingSpouseEADActive); !okEAD {
+				return ActionPlan{}, &ActionBlockedError{Code: ErrorCode(eadErr), Status: wire.ActionStatusPrereq, Detail: eadErr}
+			}
 		}
 		if okRes, sMult, _, rErr := modern.CheckVisaJobRestrictions(pc, citISO, tCC.ISO3, cdef.SectorID, cdef.TrackID, cdef.Rung, firmID, state.Clock.Tick); !okRes {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: rErr}
@@ -260,7 +258,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 
-	// Compute effective salary (scaled by CPI/Redenom and cross-border remote geographic localization, v2.2.0 B4).
+	// Compute unified v5.0.0 calibrated salary (TradableWageDispersion + SectorBonuses + MNC premium + RemoteGeoLocalizationMultV5 + bias WageMult).
 	scale := modern.NominalScale(tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
 	crossBorderNoWorkAuth := false
@@ -278,16 +276,39 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 				resWageUSD = float64(modern.ConvertCurrencyFX(state, rCity.MedianFormalWage, resCcy, kernel.ReserveCurrency)) / 100.0
 			}
 		}
-		colaMult = modern.RemoteGeoLocalizationMult(remoteTier, resWageUSD, empWageUSD)
+		colaMult = modern.RemoteGeoLocalizationMultV5(resWageUSD, empWageUSD, firmIsMNC && remoteTier == modern.RemoteGlobal)
 		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
 		if okW, _ := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
 			crossBorderNoWorkAuth = true
 		}
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
-	salary := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * cdef.WageMult * colaMult * scale * tierMult * salaryMult))
-	if salary < 100 {
-		salary = 100
+	secBonus := 0.0
+	if tCity.SectorBonuses != nil {
+		secBonus = tCity.SectorBonuses[cdef.SectorID]
+	}
+	nashMult := 1.0
+	if tCC.LaborMarketTightness > 0 {
+		nashMult = modern.ComputeDMPLaborMetrics(tCC.NaturalUnemp, tCC.NaturalUnemp, 0.02, tCC.LaborMarketTightness).NashWageMult
+	}
+	mincerMult := modern.MincerEarningsMultiplier(float64(modern.TotalCareerMonths(effHist))/12.0, 0)
+	salary := modern.ComputeJobOfferSalary(modern.JobOfferSalaryInput{
+		MedianFormalWage: tCity.MedianFormalWage,
+		GDPPerCapUSD:     tCC.GDPPerCapitaUSD,
+		SectorID:         cdef.SectorID,
+		Rung:             cdef.Rung,
+		WageMult:         cdef.WageMult,
+		SectorBonus:      secBonus,
+		IsMNC:            firmIsMNC,
+		COLAMult:         colaMult,
+		Scale:            scale,
+		TierMult:         tierMult,
+		NashMult:         nashMult,
+		MincerMult:       mincerMult,
+		StudentCapMult:   salaryMult,
+	})
+	if biasOut.WageMult > 0 && math.Abs(biasOut.WageMult-1.0) > 0.001 {
+		salary = max(100, kernel.Amount(math.Round(float64(salary)*biasOut.WageMult)))
 	}
 
 	// Compute transparent odds breakdown via unified v0.8.2 evaluator (pure read-only, zero RNG).
@@ -330,7 +351,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, tCC.ISO3, cdef.SectorID)
 	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
 
-	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
+	odds := h.eng.computeInterviewOddsForTarget(modern.InterviewOddsInput{
 		Edu:                   edu,
 		Rep:                   rep,
 		Unemp:                 unemp,
@@ -354,7 +375,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		CrossBorderNoWorkAuth: crossBorderNoWorkAuth,
 		UnemployedMonths:      pc.UnemployedMonths,
 		AgeYears:              pc.AgeYears,
-	})
+	}, targetCityID, firmID)
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {

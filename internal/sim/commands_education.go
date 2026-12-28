@@ -368,6 +368,15 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if pc.AgeYears < 12 || pc.AgeYears >= 18 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 17, Detail: fmt.Sprintf("secondary track selection is for ages 12-17 (current age %d)", pc.AgeYears)}
 		}
+		// v5.0.0: Statutory female secondary/higher education ban (e.g., AFG post-2021).
+		if prof := modern.GenderInstitutionProfileForISO3(cc.ISO3, state.Clock.Year(state.Clock.Tick)); prof.FemaleEduBanLevel == modern.FemaleEduBanSecondaryPlus &&
+			(pc.BiologicalSex == modern.BioSexFemale || pc.GenderIdentity == modern.GenderWoman) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   ErrorCode(modern.ErrCodeFemaleEduBanned),
+				Status: wire.ActionStatusPrereq,
+				Detail: modern.ErrCodeFemaleEduBanned,
+			}
+		}
 		if !modern.IsValidSecondaryTrack(p.Track) {
 			return ActionPlan{}, fmt.Errorf("%w: unknown secondary track %q", ErrInvalidCommand, p.Track)
 		}
@@ -766,6 +775,21 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			HasLocalLangB2:            hasLocalLangB2,
 		})
 		applyCivicEduFundingMult(&quote, studyCC, uniOpt.Seat)
+		// v5.0.0: Statutory female higher-education ban (AFG) & China hukou_rural non-local metro tuition surcharge.
+		if !isAbroad {
+			if prof := modern.GenderInstitutionProfileForISO3(studyCC.ISO3, state.Clock.Year(state.Clock.Tick)); prof.FemaleEduBanLevel == modern.FemaleEduBanSecondaryPlus &&
+				(pc.BiologicalSex == modern.BioSexFemale || pc.GenderIdentity == modern.GenderWoman) {
+				return ActionPlan{}, &ActionBlockedError{
+					Code:   ErrorCode(modern.ErrCodeFemaleEduBanned),
+					Status: wire.ActionStatusPrereq,
+					Detail: modern.ErrCodeFemaleEduBanned,
+				}
+			}
+			if hukouMult := modern.HukouNonLocalSchoolSurchargeMult(studyCC.ISO3, pc.SocialStratum, city.SettlementTier); hukouMult > 1.0 && quote.TotalLocal > 0 {
+				quote.TuitionTotalLocal = kernel.Amount(math.Round(float64(quote.TuitionTotalLocal) * hukouMult))
+				quote.TotalLocal = kernel.Amount(math.Round(float64(quote.TotalLocal) * hukouMult))
+			}
+		}
 
 		var visaFeeLocal, subsistenceLocal kernel.Amount
 		if isAbroad && needsStudentVisa {
@@ -1008,6 +1032,15 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				expBonus := 0.02 * math.Min(float64(totalMo)/12.0, 5.0)
 				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: expBonus})
 			}
+		}
+		// v5.0.0: Affirmative action public university quota (IND/BRA) & 6-axis structural bias admissions factor.
+		if aaBonus := modern.AffirmativeActionQuotaLogBonus(studyCC.ISO3, pc.SocialStratum, "public_uni"); aaBonus > 0 &&
+			(uniOpt.Seat == modern.SeatPublicFree || uniOpt.Seat == modern.SeatPublicBudget || uniOpt.Seat == modern.SeatPublicStandard) {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.affirmative_action_quota", Delta: aaBonus * 0.25})
+		}
+		eduBias := modern.EvaluateStructuralBias(modern.BuildBiasContext(state, h.eng.Components, actor, pc, studyCity, studyCC, "education", 1, false, h.eng.contentFilter, h.eng.leaveOutFrightening))
+		if math.Abs(eduBias.HiringLogOdds) >= 0.05 {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.bias.sexism.hiring", Delta: eduBias.HiringLogOdds * 0.12})
 		}
 		odds := computeLogOddsAdapter(baseRate, factors, 0.05, 0.95)
 		if isAbroad && needsStudentVisa {

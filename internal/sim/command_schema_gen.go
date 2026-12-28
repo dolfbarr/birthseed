@@ -63,6 +63,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_role", Type: "string"},
 		{Name: "portfolio", Type: "string"},
 	},
+	"apply_hukou_points": {
+		{Name: "target_city_id", Type: "entity_id"},
+	},
 	"apply_job": {
 		{Name: "career_def_id", Type: "string", Required: true},
 		{Name: "target_city_id", Type: "entity_id", Required: true},
@@ -76,6 +79,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "adopt_local_given_name", Type: "bool"},
 		{Name: "adopted_given_en", Type: "string"},
 		{Name: "adopted_given_ru", Type: "string"},
+	},
+	"apply_public_housing_queue": {
+		{Name: "scheme", Type: "string", Required: true, Enum: []string{"sgp_hdb_bto", "eu_social_housing", "student_coop"}},
 	},
 	"apply_semester_exchange": {
 		{Name: "target_iso3", Type: "string", Required: true},
@@ -363,6 +369,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "kind", Type: "string", Required: true},
 		{Name: "retain_counsel", Type: "bool"},
 	},
+	"file_discrimination_claim": {
+		{Name: "axis", Type: "string", Enum: []string{"sexism", "ageism", "racism_caste_foreigner", "classism", "ableism", "religion"}},
+		{Name: "target_domain", Type: "string", Enum: []string{"employment", "housing", "credit", "education"}},
+		{Name: "retain_counsel", Type: "bool"},
+	},
 	"file_patent": {
 		{Name: "sector_id", Type: "string"},
 	},
@@ -450,6 +461,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "filter_shared_hobby", Type: "bool"},
 		{Name: "filter_education", Type: "bool"},
 		{Name: "filter_family_plans", Type: "bool"},
+	},
+	"manage_health_coverage": {
+		{Name: "plan_kind", Type: "string", Required: true, Enum: []string{"cobra", "aca_marketplace", "uninsured"}},
 	},
 	"manage_special_needs_care": {
 		{Name: "child_id", Type: "int"},
@@ -733,6 +747,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"request_accommodation": {
 		{Name: "mode", Type: "string", Enum: []string{"workplace_iep", "late_diagnosis"}},
 	},
+	"request_hague_consent": {
+		{Name: "target_iso3", Type: "string"},
+	},
 	"request_ict": {
 		{Name: "target_city_id", Type: "entity_id"},
 		{Name: "global_city_id", Type: "string"},
@@ -924,6 +941,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "circle", Type: "string", Required: true},
 		{Name: "priority", Type: "string", Required: true},
 	},
+	"set_student_loan_plan": {
+		{Name: "plan", Type: "string", Required: true, Enum: []string{"standard", "idr_10pct", "pslf_public"}},
+	},
 	"set_tax_retainer": {
 		{Name: "enable", Type: "bool", Required: true},
 	},
@@ -933,6 +953,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "guardian_id", Type: "entity_id"},
 		{Name: "civil_will_opt_out", Type: "bool"},
 		{Name: "charity_share_bps", Type: "int"},
+	},
+	"set_work_schedule": {
+		{Name: "fte_pct", Type: "int", Required: true},
 	},
 	"settle_civil_lawsuit": {
 		{Name: "case_id", Type: "string"},
@@ -1020,6 +1043,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "cash_purchase", Type: "bool"},
 		{Name: "joint_with_spouse", Type: "bool"},
 		{Name: "distressed", Type: "bool"},
+		{Name: "fx_currency", Type: "string"},
 	},
 	"toggle_autopilot": {
 		{Name: "enabled", Type: "bool"},
@@ -1088,6 +1112,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"tune_vehicle": {
 		{Name: "vehicle_id", Type: "string", Required: true},
 	},
+	"underground_study": {
+		{Name: "channel", Type: "string", Enum: []string{"home_circle", "radio_online", "foreign_correspondence"}},
+	},
 	"update_routine_habits": {
 		{Name: "sleep_quality", Type: "float", Required: true},
 		{Name: "diet_quality", Type: "float", Required: true},
@@ -1100,6 +1127,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"visit_clinic_workup": {
 		{Name: "mode", Type: "string", Enum: []string{"symptom_workup", "dental_checkup", "glasses", "lasik"}},
+	},
+	"withdraw_frozen_deposit": {
+		{Name: "amount_local", Type: "money_minor", Required: true},
+		{Name: "accept_haircut", Type: "bool", Required: true},
 	},
 	"withdraw_retirement": {
 		{Name: "country_iso3", Type: "string"},

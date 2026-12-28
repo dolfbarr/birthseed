@@ -378,6 +378,31 @@ func (s *System) applyMobilityPromoOdds(ctx *kernel.TickContext, pc modern.Perso
 	if slices.Contains(pc.EarnedTraits, "global_operator") && (career.Branch == "mgmt" || career.Rung >= 3) {
 		delta += 0.08
 	}
+	// v5.0.0: Part-time FTE promotion drag + 6-axis structural bias promotion log-odds.
+	if fteBps := modern.EffectiveWorkFTEBps(pc); fteBps < 10_000 {
+		delta += modern.WorkFTEPromotionLogDelta(fteBps)
+	}
+	if ctx != nil && ctx.State != nil {
+		var city modern.CityComponent
+		var cc modern.CountryComponent
+		if cEnt := ctx.State.Entities.Get(career.EmployerCityID); cEnt != nil {
+			city, _, _ = kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity)
+		}
+		if ctEnt := ctx.State.Entities.Get(career.EmployerCountryID); ctEnt != nil {
+			cc, _, _ = kernel.GetComponent[modern.CountryComponent](ctEnt, ctx.Components, modern.CompCountry)
+		}
+		isMNC := false
+		if fEnt := ctx.State.Entities.Get(career.EmployerID); fEnt != nil {
+			if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF {
+				isMNC = fc.MNCGroupID != ""
+			}
+		}
+		if cc.ISO3 != "" {
+			bIn := modern.BuildBiasContext(ctx.State, ctx.Components, ctx.State.Entities.Get(ctx.State.ActiveActorID), pc, city, cc, career.SectorID, career.Rung, isMNC, s.contentFilter, s.leaveOutFrightening)
+			bOut := modern.EvaluateStructuralBias(bIn)
+			delta += bOut.PromotionLogOdds
+		}
+	}
 	if delta == 0 {
 		return prob
 	}
@@ -432,14 +457,38 @@ func (s *System) computePromotedSalary(ctx *kernel.TickContext, career modern.Ca
 	newSal, _ := kernel.MulDiv(career.MonthlySalary, 112, 100)
 	if empCityEnt := ws.Entities.Get(career.EmployerCityID); empCityEnt != nil {
 		if empCity, okCi, _ := kernel.GetComponent[modern.CityComponent](empCityEnt, ctx.Components, modern.CompCity); okCi {
+			var empCC modern.CountryComponent
 			cpi := 1.0
 			if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
-				if empCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, ctx.Components, modern.CompCountry); okCC && empCC.CPIIndex > 0 {
-					cpi = empCC.CPIIndex
+				if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, ctx.Components, modern.CompCountry); okCC {
+					empCC = cc
+					if cc.CPIIndex > 0 {
+						cpi = cc.CPIIndex
+					}
 				}
 			}
-			scaledMed := modern.ScaledNominalAmount(empCity.MedianFormalWage, cpi, ws.RedenomFactor[career.Currency])
-			if targetSal, sErr := kernel.MulDiv(scaledMed, int64(math.Round(nextWageMult*10_000)), 10_000); sErr == nil && targetSal > newSal {
+			isMNC := false
+			if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {
+				if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF {
+					isMNC = fc.MNCGroupID != ""
+				}
+			}
+			scale := modern.NominalScale(cpi, ws.RedenomFactor[career.Currency])
+			secBonus := 0.0
+			if empCity.SectorBonuses != nil {
+				secBonus = empCity.SectorBonuses[career.SectorID]
+			}
+			targetSal := modern.ComputeJobOfferSalary(modern.JobOfferSalaryInput{
+				MedianFormalWage: empCity.MedianFormalWage,
+				GDPPerCapUSD:     empCC.GDPPerCapitaUSD,
+				SectorID:         career.SectorID,
+				Rung:             career.Rung + 1,
+				WageMult:         nextWageMult,
+				SectorBonus:      secBonus,
+				IsMNC:            isMNC,
+				Scale:            scale,
+			})
+			if targetSal > newSal {
 				newSal = targetSal
 			}
 		}
@@ -597,7 +646,13 @@ func (s *System) tickJobSearchAndInterviews(
 	}
 
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
-	estSalary := s.estimateOfferSalary(ws, ctx.Components, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier, cand.Rung, modern.TotalCareerMonths(effHist))
+	isMNC := false
+	if fEnt := ws.Entities.Get(firmID); fEnt != nil {
+		if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF {
+			isMNC = fc.MNCGroupID != ""
+		}
+	}
+	estSalary := s.estimateOfferSalaryV5(ws, ctx.Components, ent, *pc, tCC, tCity, targetCountryID, cand.SectorID, cand.WageMult, remTier, cand.Rung, modern.TotalCareerMonths(effHist), isMNC)
 	iv := modern.InterviewState{
 		Stage:           "screen",
 		CareerDefID:     cand.ID,
@@ -855,6 +910,24 @@ func (s *System) estimateOfferSalary(
 	rung int,
 	trackMonths int,
 ) kernel.Amount {
+	return s.estimateOfferSalaryV5(ws, comps, nil, pc, tCC, tCity, targetCountryID, "", wageMult, remTier, rung, trackMonths, false)
+}
+
+func (s *System) estimateOfferSalaryV5(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	tCC modern.CountryComponent,
+	tCity modern.CityComponent,
+	targetCountryID kernel.EntityID,
+	sectorID string,
+	wageMult float64,
+	remTier string,
+	rung int,
+	trackMonths int,
+	isMNC bool,
+) kernel.Amount {
 	scale := modern.NominalScale(tCC.CPIIndex, ws.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
 	if (remTier == modern.RemoteRegional || remTier == modern.RemoteGlobal) && targetCountryID != pc.ResidenceCountryID {
@@ -873,7 +946,7 @@ func (s *System) estimateOfferSalary(
 				}
 			}
 		}
-		colaMult = modern.RemoteGeoLocalizationMult(remTier, resWageUSD, empWageUSD)
+		colaMult = modern.RemoteGeoLocalizationMultV5(resWageUSD, empWageUSD, isMNC && remTier == modern.RemoteGlobal)
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, rung, trackMonths)
 	nashMult := 1.0
@@ -897,9 +970,30 @@ func (s *System) estimateOfferSalary(
 		break
 	}
 	mincerMult := modern.MincerEarningsMultiplier(float64(trackMonths)/12.0, techObs)
-	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult * nashMult * mincerMult))
-	if sal < 100 {
-		sal = 100
+	secBonus := 0.0
+	if tCity.SectorBonuses != nil && sectorID != "" {
+		secBonus = tCity.SectorBonuses[sectorID]
+	}
+	sal := modern.ComputeJobOfferSalary(modern.JobOfferSalaryInput{
+		MedianFormalWage: tCity.MedianFormalWage,
+		GDPPerCapUSD:     tCC.GDPPerCapitaUSD,
+		SectorID:         sectorID,
+		Rung:             rung,
+		WageMult:         wageMult,
+		SectorBonus:      secBonus,
+		IsMNC:            isMNC,
+		COLAMult:         colaMult,
+		Scale:            scale,
+		TierMult:         tierMult,
+		NashMult:         nashMult,
+		MincerMult:       mincerMult,
+	})
+	if actor != nil && tCC.ISO3 != "" {
+		bIn := modern.BuildBiasContext(ws, comps, actor, pc, tCity, tCC, sectorID, rung, isMNC, s.contentFilter, s.leaveOutFrightening)
+		bOut := modern.EvaluateStructuralBias(bIn)
+		if bOut.WageMult > 0 && math.Abs(bOut.WageMult-1.0) > 0.001 {
+			sal = max(100, kernel.Amount(math.Round(float64(sal)*bOut.WageMult)))
+		}
 	}
 	return sal
 }

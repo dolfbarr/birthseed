@@ -73,6 +73,12 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 					}
 					ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+3.0, -100, 100)
 					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-4.0, 0, 100)
+					if c.Kind == modern.CivilKindDiscrimination {
+						pc.DiscriminationEvidenceStreak = 0
+						if c.ReinstatementEligible {
+							ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+3.0, -100, 100)
+						}
+					}
 				} else {
 					costUSD := modern.CivilLawsuitCourtCostUSD(c.ClaimUSD)
 					if hasCC && cc.HouseholdPoolID != 0 && cc.Currency != "" {

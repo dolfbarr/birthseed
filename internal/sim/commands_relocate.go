@@ -107,6 +107,41 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		partnerPlan = "move_together"
 	}
 	isDomestic := tCity.CountryID == pc.ResidenceCountryID
+	// v5.0.0: International relocation institutional gates (wartime male exit ban, guardianship travel gate, Hague child consent).
+	if !isDomestic {
+		minorResChildren := 0
+		hasNonAccompCoParent := false
+		for _, ce := range state.Graph.Outgoing(actor.ID, kernel.RelChild) {
+			if ch := state.Entities.Get(ce.To); ch != nil && ch.Alive {
+				if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](ch, h.eng.Components, modern.CompPerson); okC && cpc.AgeYears < 18 {
+					minorResChildren++
+					if cpID := kernel.EntityID(ce.Meta["coparent_id"]); cpID != 0 && cpID != actor.ID {
+						if cpEnt := state.Entities.Get(cpID); cpEnt != nil && cpEnt.Alive && !accompanyFamily {
+							hasNonAccompCoParent = true
+						}
+					}
+				}
+			}
+		}
+		if blocked, errCode := modern.IsBlockedByWartimeExitBan(fromCC.ISO3, state.Clock.Year(state.Clock.Tick), pc, minorResChildren); blocked {
+			return ActionPlan{}, &ActionBlockedError{Code: ErrorCode(errCode), Status: wire.ActionStatusBlocked, Detail: errCode}
+		}
+		if gProf := modern.GenderInstitutionProfileForISO3(fromCC.ISO3, state.Clock.Year(state.Clock.Tick)); gProf.MaleGuardianshipRequired && gProf.WBLMobility < 50.0 &&
+			(pc.BiologicalSex == modern.BioSexFemale || pc.GenderIdentity == modern.GenderWoman) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   ErrorCode(modern.ErrCodeGuardianshipRequired),
+				Status: wire.ActionStatusPrereq,
+				Detail: modern.ErrCodeGuardianshipRequired,
+			}
+		}
+		if modern.RequiresHagueChildConsent(fromCC.ISO3, tCC.ISO3, minorResChildren > 0 && accompanyFamily, hasNonAccompCoParent, pc.HagueConsentObtained) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   "modern.err.hague_consent_required",
+				Status: wire.ActionStatusPrereq,
+				Detail: "modern.err.hague_consent_required",
+			}
+		}
+	}
 	// v1.4.0 Distance- and household-scaled relocation cost for BOTH domestic & international moves.
 	var fromCity modern.CityComponent
 	if fCityEnt := state.Entities.Get(pc.ResidenceCityID); fCityEnt != nil {

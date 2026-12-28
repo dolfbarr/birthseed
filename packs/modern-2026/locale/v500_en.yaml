@@ -1,0 +1,253 @@
+# Birthseed v5.0.0 — Global Salary Calibration, 6-Axis Structural Bias, Gender Institutions & National Regimes (EN)
+strings:
+  # 6-Axis Structural Bias Factor Labels (ADR-0008, zero innate bias)
+  modern.bias.sexism.hiring:
+    text: "Institutional Gender Hiring Friction"
+  modern.bias.sexism.promotion:
+    text: "Senior Gender Promotion Gap"
+  modern.bias.sexism.credit_assets:
+    text: "Statutory Credit & Asset Access Gap"
+  modern.bias.sexism.motherhood_care:
+    text: "Early Childcare Career Penalty"
+  modern.bias.sexism.gender_orientation_law:
+    text: "Jurisdiction Identity Law Exposure"
+  modern.bias.ageism.hiring_45plus:
+    text: "Mid/Late-Career Hiring Age Friction (45+)"
+  modern.bias.ageism.layoff_50plus:
+    text: "Senior Layoff Vulnerability (50+)"
+  modern.bias.ageism.promotion_55plus:
+    text: "Late-Career Promotion Ceiling (55+)"
+  modern.bias.ageism.credit_60plus:
+    text: "Long-Term Credit Age Limit (60+)"
+  modern.bias.ageism.medical_70plus:
+    text: "Geriatric Medical Rationing Pressure (70+)"
+  modern.bias.racism_caste.structural:
+    text: "Structural Heritage / Stratum Barrier"
+  modern.bias.foreigner.resume_accent:
+    text: "Foreign Credential & Language Friction"
+  modern.bias.religion.minority:
+    text: "Religious Minority Institutional Friction"
+  modern.bias.classism.elite_gate:
+    text: "Elite Socioeconomic Origin Gate"
+  modern.bias.classism.credit_origin:
+    text: "Household Background Credit Spread"
+  modern.bias.classism.affluent_network:
+    text: "Affluent Institutional Network Edge"
+  modern.bias.ableism.accessibility:
+    text: "Workplace Accessibility & Accommodation Gap"
+  modern.bias.classroom_documentary_note:
+    text: "Documentary Note: Institutional factors reflect empirical WB WBL / OECD SIGI / ILOSTAT data."
+
+  # Odds & Civil Kinds
+  modern.odds.union_support:
+    text: "Trade Union Legal Representation"
+  modern.odds.affirmative_action_quota:
+    text: "Statutory Inclusion & Reservation Quota"
+  modern.civil.kind.discrimination_claim:
+    text: "Discrimination & Equality Tribunal Claim"
+
+  # Preview Delta Labels
+  modern.delta.work_schedule:
+    text: "Work Schedule (FTE)"
+  modern.delta.health_coverage:
+    text: "Health Insurance Coverage"
+  modern.delta.student_loan_plan:
+    text: "Student Loan Repayment Plan"
+  modern.delta.hukou:
+    text: "Household Registration (Hukou)"
+  modern.delta.public_housing:
+    text: "Public Housing Queue"
+  modern.delta.frozen_deposit:
+    text: "Frozen Bank Deposit"
+  modern.delta.work_authorization:
+    text: "Spouse Work Authorization (EAD)"
+  modern.delta.hague_consent:
+    text: "Hague Relocation Consent"
+
+  # Enum Labels
+  modern.v500.coverage.employer:
+    text: "Employer Health Plan"
+  modern.v500.coverage.cobra:
+    text: "COBRA Continuation"
+  modern.v500.coverage.aca_marketplace:
+    text: "ACA Marketplace Plan"
+  modern.v500.coverage.uninsured:
+    text: "Uninsured"
+  modern.v500.loan_plan.standard:
+    text: "Standard 10-Year Amortization"
+  modern.v500.loan_plan.idr_10pct:
+    text: "Income-Driven Repayment (10%)"
+  modern.v500.loan_plan.pslf_public:
+    text: "Public Service Loan Forgiveness (PSLF)"
+  modern.v500.scheme.sgp_hdb_bto:
+    text: "Singapore HDB BTO Flat Queue"
+  modern.v500.scheme.eu_social_housing:
+    text: "Municipal Social Housing Queue"
+  modern.v500.scheme.student_coop:
+    text: "Student Housing Co-op"
+  modern.v500.hukou.rural:
+    text: "Rural Registration"
+  modern.v500.hukou.urban:
+    text: "Urban Registration"
+
+  # Error Codes
+  modern.err.female_edu_banned:
+    text: "Local decrees currently bar women from formal secondary and higher education; consider underground study or relocation."
+  modern.err.guardianship_required:
+    text: "Local guardianship law restricts independent mobility or employment in this jurisdiction."
+  modern.err.wartime_exit_ban:
+    text: "Martial-law exit restrictions currently block outbound emigration for conscription-age men."
+  modern.err.hague_consent_required:
+    text: "Cross-border relocation with minor children requires Hague Convention co-parent consent first."
+  modern.err.trailing_spouse_ead_required:
+    text: "Dependent spouse visas in this jurisdiction require an Employment Authorization Document (EAD) before local work."
+  modern.err.sgp_bto_age35_or_married:
+    text: "Singapore HDB BTO flats require being legally married or an unmarried citizen aged 35 or older."
+  modern.err.public_housing_scheme_unavailable:
+    text: "This public housing scheme is not available in your current country."
+  modern.err.hukou_points_insufficient:
+    text: "Insufficient municipal points to convert rural registration to urban status."
+  modern.err.v500_civil_docket_full:
+    text: "Active civil court docket is full; resolve an existing case first."
+  modern.err.v500_invalid_bias_axis:
+    text: "Select a valid institutional discrimination ground for your tribunal claim."
+  modern.err.v500_invalid_claim_domain:
+    text: "Select employment, housing, credit, or education as the claim domain."
+  modern.err.v500_underground_age:
+    text: "Underground study circles are available from age 12."
+  modern.err.v500_underground_not_needed:
+    text: "Formal schooling is open in your current country; underground study is not required."
+  modern.err.v500_invalid_study_channel:
+    text: "Select home circle, radio/online, or foreign correspondence study."
+  modern.err.v500_invalid_fte:
+    text: "Work schedule must be 50%, 60%, 80%, or 100% FTE."
+  modern.err.v500_cobra_mep_only:
+    text: "COBRA and marketplace health plans apply only in employer-linked private healthcare regimes."
+  modern.err.v500_invalid_health_plan:
+    text: "Select COBRA, ACA Marketplace, or Uninsured coverage."
+  modern.err.v500_cobra_requires_separation:
+    text: "COBRA continuation requires a recent job separation or an active COBRA eligibility window."
+  modern.err.v500_invalid_student_loan_plan:
+    text: "Select Standard, Income-Driven (10%), or Public Service Loan Forgiveness."
+  modern.err.v500_no_student_loan:
+    text: "Requires an active or deferred student loan."
+  modern.err.v500_hukou_not_rural:
+    text: "Points-based urban conversion applies only to rural household registration holders."
+  modern.err.v500_already_in_housing_queue:
+    text: "You are already enrolled in an active public housing queue."
+  modern.err.v500_student_coop_requires_enrollment:
+    text: "Student housing co-ops require active university enrollment."
+  modern.err.v500_no_frozen_deposit:
+    text: "You have no frozen bank deposits to withdraw."
+  modern.err.v500_accept_haircut_required:
+    text: "Confirm acceptance of the bank haircut terms to cash out frozen deposits."
+  modern.err.v500_ead_already_active:
+    text: "Spousal work authorization (EAD) is already active."
+  modern.err.v500_ead_requires_spouse_visa:
+    text: "Requires an active spousal or dependent family visa in your host country."
+  modern.err.v500_hague_already_obtained:
+    text: "Hague Convention child relocation consent is already on file."
+  modern.err.v500_hague_no_minor_coparent:
+    text: "Requires a living minor child with a living co-parent."
+
+  # Chronicle Entries
+  modern.chron.discrimination_claim_filed:
+    text: "Filed a discrimination claim before the equality tribunal seeking {{.Claim}} in damages."
+  modern.chron.discrimination_retaliation:
+    text: "Workplace tension escalated following your discrimination filing, adding stress."
+  modern.chron.underground_study_completed:
+    text: "Completed an informal study session outside formal decrees (session #{{.Count}})."
+  modern.chron.underground_study_disrupted:
+    text: "Local patrol scrutiny forced your informal study circle to disperse early."
+  modern.chron.work_schedule_updated:
+    text: "Adjusted employment contract schedule to {{.FTE}}% FTE."
+  modern.chron.health_coverage_changed:
+    text: "Switched personal health insurance coverage to {{.Plan}}."
+  modern.chron.cobra_lapsed:
+    text: "Health continuation coverage lapsed due to insufficient funds."
+  modern.chron.student_loan_plan_changed:
+    text: "Switched student loan repayment terms to {{.Plan}}."
+  modern.chron.pslf_forgiven:
+    text: "Completed 120 qualifying public-service payments; remaining student loan balance was forgiven under PSLF."
+  modern.chron.hukou_converted:
+    text: "Converted rural household registration to urban status in {{.City}} via municipal points."
+  modern.chron.public_housing_queued:
+    text: "Entered the {{.Scheme}} allocation queue."
+  modern.chron.public_housing_ready:
+    text: "Reached priority allocation in {{.Scheme}}."
+  modern.chron.presale_delivered:
+    text: "Your off-plan residential presale escrow completed handover."
+  modern.chron.lollar_deposit_frozen:
+    text: "Banking restrictions froze {{.Amount}} into restricted local deposit accounts."
+  modern.chron.lollar_deposit_withdrawn:
+    text: "Cashed out frozen bank deposits at the crisis haircut, realizing {{.Payout}}."
+  modern.chron.fx_mortgage_revalued:
+    text: "Exchange-rate movement revalued your {{.Currency}}-indexed mortgage payment to {{.Payment}}/month."
+  modern.chron.spouse_ead_granted:
+    text: "Received Employment Authorization Document (EAD), unlocking local work rights."
+  modern.chron.hague_consent_granted:
+    text: "Co-parent signed Hague Convention consent for international relocation with minor children."
+  modern.chron.hague_consent_denied:
+    text: "Co-parent declined cross-border relocation consent for minor children."
+  modern.chron.conscription_reserve_ict:
+    text: "Completed mandatory reservist In-Camp Training recall in {{.Country}} (cycle #{{.Count}})."
+
+  # Command Catalog Titles & Subtitles
+  modern.cmd.file_discrimination_claim:
+    text: "File Discrimination Claim"
+  ui.cmd.file_discrimination_claim_sub:
+    text: "File an equality tribunal lawsuit challenging structural bias."
+  modern.cmd.underground_study:
+    text: "Underground Study"
+  ui.cmd.underground_study_sub:
+    text: "Join an informal learning circle or correspondence course."
+  modern.cmd.set_work_schedule:
+    text: "Set Work Schedule"
+  ui.cmd.set_work_schedule_sub:
+    text: "Adjust contracted work hours between 50% and 100% FTE."
+  modern.cmd.manage_health_coverage:
+    text: "Manage Health Coverage"
+  ui.cmd.manage_health_coverage_sub:
+    text: "Select COBRA continuation, marketplace insurance, or uninsured status."
+  modern.cmd.set_student_loan_plan:
+    text: "Set Student Loan Plan"
+  ui.cmd.set_student_loan_plan_sub:
+    text: "Switch student loans between Standard, IDR (10%), and PSLF."
+  modern.cmd.apply_hukou_points:
+    text: "Apply for Urban Registration"
+  ui.cmd.apply_hukou_points_sub:
+    text: "Convert rural household registration to urban status via municipal points."
+  modern.cmd.apply_public_housing_queue:
+    text: "Apply for Public Housing Queue"
+  ui.cmd.apply_public_housing_queue_sub:
+    text: "Enter a subsidized public housing allocation queue."
+  modern.cmd.withdraw_frozen_deposit:
+    text: "Withdraw Frozen Deposit"
+  ui.cmd.withdraw_frozen_deposit_sub:
+    text: "Cash out restricted crisis bank deposits at the published haircut."
+  modern.cmd.request_spouse_ead:
+    text: "Request Spouse Work Authorization"
+  ui.cmd.request_spouse_ead_sub:
+    text: "Apply for dependent spousal work authorization (EAD)."
+  modern.cmd.request_hague_consent:
+    text: "Request Hague Relocation Consent"
+  ui.cmd.request_hague_consent_sub:
+    text: "Seek co-parent Hague Convention consent to relocate abroad with minor children."
+
+  # Command Field Labels
+  ui.cmd_field.axis:
+    text: "Discrimination Ground"
+  ui.cmd_field.target_domain:
+    text: "Claim Domain"
+  ui.cmd_field.channel:
+    text: "Study Channel"
+  ui.cmd_field.fte_pct:
+    text: "Work Schedule (%)"
+  ui.cmd_field.plan_kind:
+    text: "Coverage Plan"
+  ui.cmd_field.scheme:
+    text: "Housing Scheme"
+  ui.cmd_field.accept_haircut:
+    text: "Accept Haircut Terms"
+  ui.cmd_field.fx_currency:
+    text: "Mortgage FX Currency"

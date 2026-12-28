@@ -512,8 +512,8 @@ func (h *swapRetailFXHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	targetCcy := kernel.ResourceID(strings.ToLower(strings.TrimSpace(p.TargetCurrency)))
-	if targetCcy != "usd" && targetCcy != "eur" {
-		return ActionPlan{}, fmt.Errorf("%w: retail FX supports only usd or eur", ErrInvalidCommand)
+	if !modern.IsSupportedRetailFXCurrency(targetCcy) {
+		return ActionPlan{}, fmt.Errorf("%w: retail FX supports usd, eur, chf, gbp, jpy, sgd, or cny", ErrInvalidCommand)
 	}
 	dir := strings.ToLower(strings.TrimSpace(p.Direction))
 	if dir != "buy" && dir != "sell" {

@@ -1181,6 +1181,7 @@ func (s *System) computeStressContext(
 			if jobBW <= 0 {
 				jobBW = 45
 			}
+			jobBW = int(math.Round(float64(jobBW) * modern.WorkFTEBandwidthMult(modern.EffectiveWorkFTEBps(*pc))))
 			used += jobBW
 			bwBrk.JobBW += jobBW
 		}
@@ -3291,6 +3292,11 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 				"City": kernel.EntityParam(pc.ResidenceCityID),
 			}), nil)
 		}
+	}
+
+	// v5.0.0: Tick-1 conscription screening for Quick-Start / Custom-Birth actors spawned inside [MinAge, MaxAge].
+	if ws.Clock.Tick == 1 && ent.Alive && ent.ID == ws.ActiveActorID && age >= 18 && pc.Conscription.Status == modern.ConscriptionStatusNone {
+		ProcessConscriptionBirthdayWithSafety(ctx, ent, pc, city, cc, hasGeo, s.contentFilter == "classroom" || s.leaveOutFrightening)
 	}
 
 	// Annual deterministic recomputation of dynamic earned personal traits and conscription screening on birthday ticks.

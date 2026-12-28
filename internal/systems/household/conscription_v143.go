@@ -222,6 +222,21 @@ func ProcessConscriptionBirthdayWithSafety(
 	}
 
 	if pc.Conscription.Status != modern.ConscriptionStatusNone || !modern.IsConscriptionEligibleGender(policy, pc.BiologicalSex) {
+		// v5.0.0: Annual post-service Reservist In-Camp Training (ICT) recall (SGP/ISR/CHE/KOR/FIN).
+		if !suppressWartime && pc.Conscription.Status == modern.ConscriptionStatusCompleted &&
+			pc.LegalStatus != modern.LegalStatusIncarcerated && !hasPendingConscriptionInterrupt(ws) {
+			if hasICT, maxResAge, cadenceMo := modern.HasReserveICTRecallPolicy(citISO); hasICT && pc.AgeYears <= maxResAge {
+				if pc.Conscription.LastReserveICTTick == 0 || ws.Clock.Tick >= pc.Conscription.LastReserveICTTick+kernel.Tick(cadenceMo) {
+					pc.Conscription.LastReserveICTTick = ws.Clock.Tick
+					pc.Conscription.ReserveICTCount++
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+3.0, 0, 100)
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.conscription_reserve_ict", map[string]kernel.ParamValue{
+						"Country": kernel.EntityParam(citID),
+						"Count":   kernel.IntParam(int64(pc.Conscription.ReserveICTCount)),
+					}), nil)
+				}
+			}
+		}
 		return
 	}
 	if pc.AgeYears > policy.MaxAge {

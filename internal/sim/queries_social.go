@@ -300,7 +300,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			CompatTier:            compatTier,
 			CompatTierText:        compatTierText,
 			CompatFactors:         factorViews,
-			IsRomanticEligible:    ent.Alive && pc.AgeYears >= 18 && !modern.HasForbiddenRomanticEdge(ws.Graph, ws.ActiveActorID, otherID) && compatEligible,
+			IsRomanticEligible:    ent.Alive && pc.AgeYears >= 18 && !modern.HasForbiddenRomanticEdgeInCountry(ws.Graph, ws.ActiveActorID, otherID, resolveCountryISO3(ws, e.Components, actorPC.ResidenceCountryID)) && compatEligible,
 			IsSameCity:            isSameCity,
 			IsLDR:                 isLDR,
 			VerifiedVideo:         modern.HasRelationTag(rel, "verified_video"),

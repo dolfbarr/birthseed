@@ -257,6 +257,7 @@ type EstateChildInfo struct {
 	ID          kernel.EntityID
 	IsMinor     bool
 	IsDependent bool
+	BioSex      string // optional "male"|"female"; used for statutory 2:1 Fara'id split when populated
 }
 
 // EstateDistInput parameterizes deterministic forced-heirship and testamentary estate allocation.
@@ -360,6 +361,52 @@ func ComputeEstateDistribution(in EstateDistInput) []EstateShare {
 		}
 	}
 
+	distributeChildrenPool := func(childPool kernel.Amount, role string) {
+		if childPool <= 0 || nChildren == 0 {
+			return
+		}
+		if tradition == HeirshipIslamicFaraid {
+			maleCount, femaleCount := 0, 0
+			for _, c := range children {
+				switch strings.ToLower(strings.TrimSpace(c.BioSex)) {
+				case BioSexMale:
+					maleCount++
+				case BioSexFemale:
+					femaleCount++
+				}
+			}
+			if maleCount > 0 && femaleCount > 0 {
+				maleFrac, femaleFrac := FaraidFamilyPoolShares(maleCount, femaleCount)
+				var allocated kernel.Amount
+				for _, c := range children {
+					frac := femaleFrac
+					if strings.EqualFold(strings.TrimSpace(c.BioSex), BioSexMale) {
+						frac = maleFrac
+					}
+					amt := kernel.Amount(float64(childPool) * frac)
+					if amt < 0 {
+						amt = 0
+					}
+					add(c.ID, amt, role)
+					allocated += amt
+				}
+				if rem := childPool - allocated; rem > 0 {
+					add(children[0].ID, rem, role)
+				}
+				return
+			}
+		}
+		each := childPool / kernel.Amount(nChildren)
+		rem := childPool - each*kernel.Amount(nChildren)
+		for i, c := range children {
+			amt := each
+			if i == 0 {
+				amt += rem
+			}
+			add(c.ID, amt, role)
+		}
+	}
+
 	distributeFamilyPool := func(pool kernel.Amount, spouseBpsIfChildren int64, roleOverride string) {
 		if pool <= 0 {
 			return
@@ -372,19 +419,11 @@ func ComputeEstateDistribution(in EstateDistInput) []EstateShare {
 			}
 			add(in.SpouseID, pool, r)
 		case !hasSpouse && nChildren > 0:
-			each := pool / kernel.Amount(nChildren)
-			rem := pool - each*kernel.Amount(nChildren)
-			for i, c := range children {
-				amt := each
-				if i == 0 {
-					amt += rem
-				}
-				r := "child"
-				if roleOverride != "" {
-					r = roleOverride
-				}
-				add(c.ID, amt, r)
+			r := "child"
+			if roleOverride != "" {
+				r = roleOverride
 			}
+			distributeChildrenPool(pool, r)
 		case hasSpouse && nChildren > 0:
 			spAmt, err := kernel.MulDiv(pool, spouseBpsIfChildren, 10_000)
 			if err != nil {
@@ -398,15 +437,7 @@ func ComputeEstateDistribution(in EstateDistInput) []EstateShare {
 				cr = roleOverride
 			}
 			add(in.SpouseID, spAmt, sr)
-			each := childPool / kernel.Amount(nChildren)
-			rem := childPool - each*kernel.Amount(nChildren)
-			for i, c := range children {
-				amt := each
-				if i == 0 {
-					amt += rem
-				}
-				add(c.ID, amt, cr)
-			}
+			distributeChildrenPool(childPool, cr)
 		}
 	}
 

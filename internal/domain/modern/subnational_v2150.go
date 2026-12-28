@@ -219,6 +219,15 @@ func SampleSocialStratum(iso3, adminRegion string, rng *kernel.RNG) string {
 		} else {
 			dist = []weightedStratum{{StratumBRAParda, 0.453}, {StratumBRABranca, 0.435}, {StratumBRAPreta, 0.102}, {StratumBRAIndigena, 0.006}, {StratumBRAQuilombola, 0.004}}
 		}
+	case "CHN":
+		// China NBS 2020 Hukou registration split (rural vs urban household registration).
+		if strings.Contains(reg, "shanghai") || strings.Contains(reg, "beijing") {
+			dist = []weightedStratum{{StratumCHNHukouUrban, 0.72}, {StratumCHNHukouRural, 0.28}}
+		} else if strings.Contains(reg, "tibet") || strings.Contains(reg, "qinghai") || strings.Contains(reg, "rural") {
+			dist = []weightedStratum{{StratumCHNHukouRural, 0.72}, {StratumCHNHukouUrban, 0.28}}
+		} else {
+			dist = []weightedStratum{{StratumCHNHukouRural, 0.52}, {StratumCHNHukouUrban, 0.48}}
+		}
 	default:
 		return ""
 	}

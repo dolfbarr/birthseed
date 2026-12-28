@@ -268,6 +268,22 @@ type OverviewDTO struct {
 	FoundationChairRole        bool              `json:"foundation_chair_role,omitempty"`
 	Moodlets                   []MoodletChipDTO  `json:"moodlets,omitempty"`
 	RoutineAlloc               *[6]uint8         `json:"routine_alloc,omitempty"`
+	WorkFTEPct                 int               `json:"work_fte_pct,omitempty"`
+	WBLScore                   float64           `json:"wbl_score,omitempty"`
+	SIGIScore                  float64           `json:"sigi_score,omitempty"`
+	FemaleEduBanned            bool              `json:"female_edu_banned,omitempty"`
+	GuardianshipActive         bool              `json:"guardianship_active,omitempty"`
+	COBRACoverageKind          string            `json:"cobra_coverage_kind,omitempty"`
+	COBRAMonthsLeft            int               `json:"cobra_months_left,omitempty"`
+	StudentLoanPlan            string            `json:"student_loan_plan,omitempty"`
+	PSLFMonths                 int               `json:"pslf_months,omitempty"`
+	FrozenDepositLocal         *MoneyDTO         `json:"frozen_deposit_local,omitempty"`
+	PublicHousingQueue         string            `json:"public_housing_queue,omitempty"`
+	PublicHousingTicks         int               `json:"public_housing_ticks,omitempty"`
+	UndergroundStudyCount      int               `json:"underground_study_count,omitempty"`
+	TrailingSpouseEAD          bool              `json:"trailing_spouse_ead,omitempty"`
+	HagueConsentObtained       bool              `json:"hague_consent_obtained,omitempty"`
+	NationalRegimeFlags        []string          `json:"national_regime_flags,omitempty"`
 }
 
 // MoodletChipDTO is a compact transport-safe situational emotional weather chip (v2.23.0 O2).

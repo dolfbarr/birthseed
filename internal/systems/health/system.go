@@ -166,6 +166,39 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 
 	// 2. Recurring Therapy & Psychiatric Medication SFC debits, social isolation, and clinical mental-health remission.
+	if hasGeo && ccPtr.HealthcareRegime == modern.HealthRegimeMEP && (pc.COBRACoverageKind == modern.HealthCoverageCOBRA || pc.COBRACoverageKind == modern.HealthCoverageACAMarketplace) && ccPtr.HouseholdPoolID != 0 {
+		scaledW := modern.ScaledNominalAmount(cityPtr.MedianFormalWage, ccPtr.CPIIndex, ws.RedenomFactor[ccPtr.Currency])
+		var prem kernel.Amount
+		if pc.COBRACoverageKind == modern.HealthCoverageCOBRA {
+			prem = modern.COBRAMonthlyPremiumLocal(scaledW)
+			if pc.COBRAMonthsLeft > 0 {
+				pc.COBRAMonthsLeft--
+				pcChanged = true
+			}
+		} else {
+			var incLocal kernel.Amount
+			if carH, okCarH, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCarH && carH.EmployerID != 0 {
+				incLocal = carH.MonthlySalary
+			}
+			prem = modern.ACAMarketplaceMonthlyLocal(scaledW, incLocal)
+		}
+		if prem > 0 {
+			if ws.Ledger.Balance(pid, ccPtr.Currency) >= prem {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, ccPtr.HouseholdPoolID, ccPtr.Currency, prem, "health:coverage_premium", false)
+			} else {
+				pc.COBRACoverageKind = modern.HealthCoverageUninsured
+				pc.COBRAMonthsLeft = 0
+				pcChanged = true
+				if isActive {
+					ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.cobra_lapsed", nil), nil)
+				}
+			}
+		}
+		if pc.COBRACoverageKind == modern.HealthCoverageCOBRA && pc.COBRAMonthsLeft <= 0 {
+			pc.COBRACoverageKind = modern.HealthCoverageUninsured
+			pcChanged = true
+		}
+	}
 	if s.tickPsychMedAndMentalHealth(ctx, ent, &pc, &hc, cityPtr, ccPtr, oopFrac, hasGeo, isActive) {
 		hcChanged = true
 	}
@@ -769,8 +802,27 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		lambda, alpha = modern.SolveGompertzParams(le, in.Profile.IllnessRiskMult)
 	}
 	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, modern.HabitMortalityExtRiskMult(hc), 12.0)
+	if in.Country != nil && pc.BiologicalSex != "" {
+		qMort = kernel.Clamp(qMort*modern.SexSplitMortalityMultiplier(in.Country.ISO3, pc.BiologicalSex, pc.AgeYears), 0, 1)
+	}
 	if pc.AgeYears >= 65 && hc.ElderAutonomy != nil {
 		qMort = kernel.Clamp(qMort*modern.ElderCareMortalityMult(hc.ElderAutonomy.ActiveCareQuality, modern.CareNeedTier(hc.ElderAutonomy)), 0, 1)
+	}
+	// v5.0.0: Age 70+ / ableism medical rationing subtle impact when acute condition is untreated.
+	if in.Country != nil && hc.Acute != nil && hc.Acute.TreatedTier == "none" && (pc.AgeYears >= 70 || pc.Disability != nil) {
+		bOut := modern.EvaluateStructuralBias(modern.BiasContextInput{
+			ISO3:                in.Country.ISO3,
+			RuleOfLaw:           in.Country.RuleOfLaw,
+			AgeYears:            pc.AgeYears,
+			BiologicalSex:       pc.BiologicalSex,
+			GenderIdentity:      pc.GenderIdentity,
+			IsEthnicMajority:    !modern.IsMarginalizedStratum(pc.SocialStratum),
+			SocialStratum:       pc.SocialStratum,
+			ReligionMatchesMajority: true,
+		})
+		if bOut.MedicalRationingLogOdds > 0 {
+			qMort = kernel.Clamp(qMort*(1.0+bOut.MedicalRationingLogOdds*0.18), 0, 1)
+		}
 	}
 	if hp < 0.5 || rng.Float64() < qMort {
 		if pc.DeathCauseKey == "" {

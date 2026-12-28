@@ -537,9 +537,18 @@ func (s *System) deliverNewbornV122(
 	complication := kernel.SplitRNG(ws.Seed, "delivery_complication_v132", gEnt.ID, ws.Clock.Tick).Float64() <
 		modern.DeliveryComplicationProb(gPC.AgeYears, count >= 2, prepTier)
 	if complication {
-		gEnt.BaseStats["core:stat:health"] = kernel.Clamp(gEnt.BaseStats["core:stat:health"]-8, 0, 100)
+		mmrHazard := modern.EvaluateMaternalMortalityTickHazard(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, city.SettlementTier, prepTier)
+		hpDrop := 8.0
+		if mmrHazard >= 0.002 {
+			hpDrop = 14.0
+		}
+		gEnt.BaseStats["core:stat:health"] = kernel.Clamp(gEnt.BaseStats["core:stat:health"]-hpDrop, 0, 100)
 		gEnt.BaseStats[statStress] = kernel.Clamp(gEnt.BaseStats[statStress]+10, 0, 100)
 		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.delivery_complication", nil), nil)
+		// v5.0.0: WHO/WDI Maternal Mortality Ratio (MMR) severe obstetric hazard in high-MMR / rural unscreened deliveries.
+		if gEnt.ID != actor.ID && kernel.SplitRNG(ws.Seed, "delivery_mmr_v500", gEnt.ID, ws.Clock.Tick).Float64() < mmrHazard {
+			gEnt.BaseStats["core:stat:health"] = kernel.Clamp(gEnt.BaseStats["core:stat:health"]-25, 0, 100)
+		}
 	}
 
 	gPC.PregnancyMonthsLeft = 0

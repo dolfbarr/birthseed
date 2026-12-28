@@ -27,6 +27,7 @@ type TakeMortgagePayload struct {
 	CashPurchase    bool            `json:"cash_purchase,omitempty"`     // 100% cash (zero LoanEntity)
 	JointWithSpouse bool            `json:"joint_with_spouse,omitempty"` // 50/50 spousal co-ownership & joint DTI
 	Distressed      bool            `json:"distressed,omitempty"`        // -25% distressed fixer-upper
+	FXCurrency      string          `json:"fx_currency,omitempty"`       // optional v5.0.0 FX-denominated mortgage trap ("chf"|"eur"|"usd")
 }
 
 type takeMortgagePlan struct {
@@ -72,6 +73,8 @@ type takeMortgagePlan struct {
 	OldLeaseCcy      kernel.ResourceID
 	OldLeaseHHPoolID kernel.EntityID
 	ApprovalOdds     float64 // 1.0 for cash/prime; HMDA logistic odds for borderline credit/DTI/crisis
+	FXDenomCurrency  kernel.ResourceID
+	FXOrigRate       float64
 }
 
 type takeMortgageHandler struct{ eng *Engine }
@@ -421,7 +424,13 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		if monthlyIncomeLocal > 0 {
 			dtiRatio = float64(monthlyPayment+existingDebtLocal) / float64(monthlyIncomeLocal)
 		}
-		if cs < 700 || dtiRatio > 0.36 || creditCrisis {
+		// v5.0.0: 6-axis structural housing/credit bias (ageism 60+, sexism WBLAssets, racism/caste, classism, ableism).
+		var resCityBias modern.CityComponent
+		if rcEnt := state.Entities.Get(pc.ResidenceCityID); rcEnt != nil {
+			resCityBias, _, _ = kernel.GetComponent[modern.CityComponent](rcEnt, h.eng.Components, modern.CompCity)
+		}
+		creditBias := modern.EvaluateStructuralBias(modern.BuildBiasContext(state, h.eng.Components, actor, pc, resCityBias, resCC, "real_estate", 2, false, h.eng.contentFilter, h.eng.leaveOutFrightening))
+		if cs < 700 || dtiRatio > 0.36 || creditCrisis || creditBias.HousingCreditLogOdds < -0.15 {
 			uw := modern.ComputeMortgageUnderwritingOdds(cs, dtiRatio, ltv, creditCrisis)
 			approvalOdds = uw.FinalOdds
 			for _, f := range uw.Factors {
@@ -429,6 +438,34 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 					Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
 					Delta:  f.Delta,
 				})
+			}
+			if math.Abs(creditBias.HousingCreditLogOdds) > 1e-4 {
+				approvalOdds = modern.ComputeLogOddsProb(approvalOdds, []modern.LogOddsFactor{{LogOddsDelta: creditBias.HousingCreditLogOdds}}, 0.10, 0.99)
+				for _, bf := range creditBias.Factors {
+					underwritingFactors = append(underwritingFactors, wire.OddsFactorDTO{
+						Source: wire.LocalizedText{Key: bf.Key, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(bf.Key, nil))},
+						Delta:  bf.Delta,
+					})
+				}
+			}
+		}
+	}
+
+	var fxDenomCcy kernel.ResourceID
+	var fxOrigRate float64
+	if !p.CashPurchase && strings.TrimSpace(p.FXCurrency) != "" {
+		candFX := kernel.ResourceID(strings.ToLower(strings.TrimSpace(p.FXCurrency)))
+		if !modern.IsSupportedRetailFXCurrency(candFX) {
+			return ActionPlan{}, fmt.Errorf("%w: unsupported fx_currency %q", ErrInvalidCommand, p.FXCurrency)
+		}
+		if candFX != tgtCtx.Currency {
+			fxDenomCcy = candFX
+			lFX := state.Ledger.FXRates[tgtCtx.Currency]
+			dFX := state.Ledger.FXRates[candFX]
+			if lFX > 0 && dFX > 0 {
+				fxOrigRate = lFX / dFX
+			} else {
+				fxOrigRate = 1.0
 			}
 		}
 	}
@@ -558,6 +595,8 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			OldLeaseCcy:      oldLeaseCcy,
 			OldLeaseHHPoolID: oldLeaseHHPoolID,
 			ApprovalOdds:     approvalOdds,
+			FXDenomCurrency:  fxDenomCcy,
+			FXOrigRate:       fxOrigRate,
 		},
 	}, nil
 }
@@ -746,8 +785,10 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			ResetCadenceTicks:  resetCadence,
 			NextResetTick:      nextReset,
 			PMISpread:          p.PMISpread,
-			CoBorrowerID:       coBorrowID,
-			CoBorrowerShareBps: coBorrowBps,
+			CoBorrowerID:          coBorrowID,
+			CoBorrowerShareBps:    coBorrowBps,
+			FXDenominatedCurrency: p.FXDenomCurrency,
+			FXOriginationRate:     p.FXOrigRate,
 		})
 		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
 		propComp.LoanEntityID = loanEnt.ID

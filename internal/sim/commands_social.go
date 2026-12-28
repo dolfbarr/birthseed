@@ -400,7 +400,7 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if !hasTPC || tpc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
 	}
-	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+	if modern.HasForbiddenRomanticEdgeInCountry(state.Graph, actor.ID, target.ID, cc.ISO3) {
 		return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
 	}
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)

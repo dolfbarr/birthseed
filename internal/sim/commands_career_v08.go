@@ -632,16 +632,92 @@ func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, a
 	return computeLogOddsAdapter(def.ExamBaseOdds, factors, 0.05, 0.95)
 }
 
+func (e *Engine) findBestHiringFirm(state *kernel.WorldState, targetCityID kernel.EntityID, sectorID string) (firmID kernel.EntityID, sponsorTier int, isMNC bool) {
+	if state == nil || targetCityID == 0 {
+		return 0, 0, false
+	}
+	bestDistress := 1 << 30
+	for _, fid := range state.Entities.ByKind(kernel.KindFirm) {
+		fEnt := state.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm)
+		if hasF && fc.CityID == targetCityID && fc.SectorID == sectorID {
+			if firmID == 0 || fc.DistressStreak < bestDistress || (fc.DistressStreak == bestDistress && fc.VisaSponsorshipTier > sponsorTier) {
+				firmID = fid
+				sponsorTier = fc.VisaSponsorshipTier
+				isMNC = fc.MNCGroupID != ""
+				bestDistress = fc.DistressStreak
+				if bestDistress == 0 && sponsorTier >= 1 {
+					break
+				}
+			}
+		}
+	}
+	return firmID, sponsorTier, isMNC
+}
+
 func (e *Engine) computeInterviewOdds(in modern.InterviewOddsInput) statsdb.OddsResult {
+	return e.computeInterviewOddsForTarget(in, 0, 0)
+}
+
+func (e *Engine) computeInterviewOddsForTarget(in modern.InterviewOddsInput, targetCityID, firmID kernel.EntityID) statsdb.OddsResult {
 	res := modern.ComputeInterviewOdds(in)
-	factors := make([]statsdb.OddsFactor, 0, len(res.Factors))
+	factors := make([]statsdb.OddsFactor, 0, len(res.Factors)+8)
 	for _, f := range res.Factors {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: f.LabelKey, Delta: f.Delta})
+	}
+	finalOdds := res.FinalOdds
+	if e != nil && e.State != nil {
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				cityID := targetCityID
+				if cityID == 0 {
+					cityID = pc.ResidenceCityID
+				}
+				if cityEnt := e.State.Entities.Get(cityID); cityEnt != nil {
+					if tCity, okC, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); okC {
+						if ctyEnt := e.State.Entities.Get(tCity.CountryID); ctyEnt != nil {
+							if tCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctyEnt, e.Components, modern.CompCountry); okCC {
+								firmIsMNC := false
+								if firmID != 0 {
+									if fEnt := e.State.Entities.Get(firmID); fEnt != nil && fEnt.Alive {
+										if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm); okF {
+											firmIsMNC = fc.MNCGroupID != ""
+										}
+									}
+								} else {
+									_, _, firmIsMNC = e.findBestHiringFirm(e.State, cityID, in.Career.SectorID)
+								}
+								biasIn := modern.BuildBiasContext(e.State, e.Components, actor, pc, tCity, tCC, in.Career.SectorID, in.Career.Rung, firmIsMNC, e.contentFilter, e.leaveOutFrightening)
+								biasOut := modern.EvaluateStructuralBias(biasIn)
+								if math.Abs(biasOut.HiringLogOdds) > 1e-4 {
+									finalOdds = modern.ComputeLogOddsProb(finalOdds, []modern.LogOddsFactor{{LogOddsDelta: biasOut.HiringLogOdds}}, 0.05, 0.95)
+								}
+								for _, bf := range biasOut.Factors {
+									factors = append(factors, statsdb.OddsFactor{LabelKey: bf.Key, Delta: bf.Delta})
+								}
+								if in.Career.TrackID == "policy" {
+									if aaBonus := modern.AffirmativeActionQuotaLogBonus(tCC.ISO3, pc.SocialStratum, "civil_service"); aaBonus > 0 {
+										finalOdds = modern.ComputeLogOddsProb(finalOdds, []modern.LogOddsFactor{{LogOddsDelta: aaBonus}}, 0.05, 0.95)
+										factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.affirmative_action_quota", Delta: aaBonus})
+									}
+								}
+								if biasOut.DocumentaryFramingNote != "" {
+									factors = append(factors, statsdb.OddsFactor{LabelKey: biasOut.DocumentaryFramingNote, Delta: 0})
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 	return statsdb.OddsResult{
 		BaseRate:  res.BaseRate,
 		Factors:   factors,
-		FinalOdds: res.FinalOdds,
+		FinalOdds: finalOdds,
 	}
 }
 
@@ -1049,7 +1125,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	_, crimDelta := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, cdef.SectorID, cdef.TrackID, cdef.Rung, prisonEdu)
 	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, workISO3, cdef.SectorID)
 	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
-	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
+	odds := e.computeInterviewOddsForTarget(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
 		Unemp:              unemp,
@@ -1072,7 +1148,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		UnionBonus:         unionBonus,
 		UnemployedMonths:   pc.UnemployedMonths,
 		AgeYears:           pc.AgeYears,
-	})
+	}, iv.TargetCityID, iv.FirmID)
 
 	if ws.RNG.Float64() >= odds.FinalOdds {
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+1, 0, 100)

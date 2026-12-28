@@ -81,6 +81,24 @@ func HasForbiddenRomanticEdge(g *kernel.RelationGraph, a, b kernel.EntityID) boo
 	return false
 }
 
+// HasForbiddenRomanticEdgeInCountry evaluates kinship romance/marriage legality under iso3 family law.
+// First-cousin (RelCousin) unions are allowed only in jurisdictions where IsFirstCousinMarriageLegal(iso3) is true.
+func HasForbiddenRomanticEdgeInCountry(g *kernel.RelationGraph, a, b kernel.EntityID, iso3 string) bool {
+	if g == nil || a == 0 || b == 0 || a == b {
+		return true
+	}
+	cousinAllowed := IsFirstCousinMarriageLegal(iso3)
+	for _, k := range AllKinRelKinds() {
+		if k == kernel.RelCousin && cousinAllowed {
+			continue
+		}
+		if len(g.FindBetween(a, b, k)) > 0 || len(g.FindBetween(b, a, k)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func addDirectedKinIfMissing(ws *kernel.WorldState, from, to kernel.EntityID, kind string, strength float64, tags []string) {
 	if ws == nil || ws.Graph == nil || from == 0 || to == 0 || from == to {
 		return

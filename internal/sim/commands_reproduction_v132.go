@@ -335,11 +335,13 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "modern.err.fertility_not_eligible"}
 		}
 		rawFee, _ := kernel.MulDiv(scaledWage, 120, 100)
-		cost := max(50_00, kernel.Amount(math.Round(float64(rawFee)*oop)))
+		ageClinicMult := modern.FertilityPreservationCostMult(pc.AgeYears, cc.ISO3)
+		cost := max(50_00, kernel.Amount(math.Round(float64(rawFee)*oop*ageClinicMult)))
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, cost) {
 			return ActionPlan{}, h.eng.reproductionNeedCashErr(cost, cc.Currency, fmt.Sprintf("insufficient cash for fertility preservation (%s)", h.eng.FormatDisplayMoney(cost, cc.Currency)))
 		}
 		internal.Cost = cost
+		internal.EggAgeYears = pc.AgeYears
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{
@@ -389,10 +391,7 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			}
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: errKey}
 		}
-		eggAge := gestPC.AgeYears
-		if p.UseDonorEgg {
-			eggAge = 25
-		}
+		eggAge := modern.EffectiveEggAgeForIVF(gestPC, p.UseDonorEgg)
 		rawFee, _ := kernel.MulDiv(scaledWage, 35_000, 10_000) // 3.5x
 		cost := kernel.Amount(math.Round(float64(rawFee) * modern.IVFSubsidyOOPMult(cc.ISO3)))
 		if p.UseDonorEgg {
@@ -608,6 +607,11 @@ func (h *familyPlanHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			}
 		}
 		pc.FertilityPreserved = true
+		if p.EggAgeYears > 0 {
+			pc.FertilityCryoAge = p.EggAgeYears
+		} else {
+			pc.FertilityCryoAge = pc.AgeYears
+		}
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
