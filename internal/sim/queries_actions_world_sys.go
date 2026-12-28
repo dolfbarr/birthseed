@@ -138,6 +138,45 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Keywords: "deportation hardship appeal removal immigration",
 		Command:  hubCmd(CmdAppealDeportation, AppealDeportationPayload{}),
 	})
+	hagueTarget := ""
+	if targetCity != nil {
+		hagueTarget = targetCity.CountryISO3
+	}
+	specs = append(specs,
+		ActionSpec{
+			ID:       "world:apply_hukou_points",
+			Category: ActionCatWorldCivic,
+			Order:    240,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_hukou_points", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.apply_hukou_points_sub", nil)),
+			Keywords: "hukou urban registration points china rural прописка хукоу баллы",
+			MinAge:   18,
+			Command:  hubCmd(CmdApplyHukouPoints, ApplyHukouPointsPayload{}),
+		},
+		ActionSpec{
+			ID:       "world:request_spouse_ead",
+			Category: ActionCatWorldCivic,
+			Order:    241,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.request_spouse_ead", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.request_spouse_ead_sub", nil)),
+			Keywords: "spouse ead work authorization dependent visa супруг разрешение работа виза",
+			MinAge:   18,
+			Command:  hubCmd(CmdRequestSpouseEAD, RequestSpouseEADPayload{}),
+		},
+		ActionSpec{
+			ID:       "world:request_hague_consent",
+			Category: ActionCatWorldCivic,
+			Order:    242,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.request_hague_consent", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.request_hague_consent_sub", nil)),
+			Keywords: "hague convention child relocation coparent consent гаагская конвенция переезд ребёнок согласие",
+			MinAge:   18,
+			Command:  hubCmd(CmdRequestHagueConsent, RequestHagueConsentPayload{TargetISO3: hagueTarget}),
+		},
+	)
 	if e.ContentFilter() != "classroom" && !e.LeaveOutFrightening() {
 		specs = append(specs, ActionSpec{
 			ID:       "world:attempt_defection",

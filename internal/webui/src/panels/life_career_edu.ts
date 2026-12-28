@@ -34,6 +34,11 @@ import {
   openEducationOptionPickerModal,
   openEduDestinationPickerModal,
 } from './life_career_modals.js';
+import {
+  openDiscriminationClaimModal,
+  openUndergroundStudyModal,
+  openStudentLoanPlanModal,
+} from './v500_modals.js';
 import type { MoneyLike } from '../types/app.js';
 import type { DomainViewsMap, PanelApplyFn, PanelRecord, PanelViewData, ProfileExtraOptions } from '../types/panels.js';
 
@@ -270,6 +275,13 @@ export function renderLifeCareerSection({
     { key: 'paused', label: ru ? 'Пауза' : 'Paused', attrs: jsActive ? 'id="btn-toggle-job-search" data-next-active="0"' : '' },
     { key: 'not_looking', label: ru ? 'Не ищу' : 'Not Looking' },
   ], jsState, 'data-job-search-mode', { className: 'h-(--size-btn-h) py-0', ariaLabel: ru ? 'Статус поиска работы' : 'Job Search Mode' });
+  const curFtePct = Number(ov.work_fte_pct || 100);
+  const fteSegHTML = meta.employed ? segmentedControl([
+    { key: '50', label: '50%' },
+    { key: '60', label: '60%' },
+    { key: '80', label: '80%' },
+    { key: '100', label: '100%' },
+  ], String(curFtePct), 'data-work-fte', { className: 'h-(--size-btn-h) py-0', ariaLabel: ru ? 'Занятость (FTE)' : 'Work Schedule (FTE)' }) : '';
 
   el.innerHTML = `
     ${conscriptionCard}
@@ -291,8 +303,13 @@ export function renderLifeCareerSection({
           ${gatedActionButton({ cmd: 'negotiate_cola_raise', label: ru ? 'Попросить повышение' : 'Negotiate Raise', availabilityMap: availMap, attrs: 'data-career-act="negotiate_cola_raise"' })}
           <button class="${btnClass()}" data-career-act="manage_union" data-union-member="${meta.in_union || meta.union_member ? '1' : '0'}" type="button">${esc(meta.in_union || meta.union_member ? (ru ? 'Выйти из профсоюза' : 'Leave Union') : (ru ? 'Вступить в профсоюз' : 'Join Union'))}</button>
           <button class="${btnClass({ variant: 'danger' })}" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
+        ${age >= 18 ? `<button id="btn-file-disc-claim" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Иск о дискриминации…' : 'Discrimination Claim…')}</button>` : ''}
         ${canRetire ? `<button class="${btnClass()}" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
       </div>
+      ${meta.employed ? `<div class="${cx(TW.kvRow, TW.dividerTop)}" id="work-schedule-fte-row">
+        <span class="${TW.smallNote}">${esc(ru ? 'График работы (FTE)' : 'Work Schedule (FTE)')}: <strong class="${TW.num}">${curFtePct}%</strong></span>
+        ${fteSegHTML}
+      </div>` : ''}
       <div class="${cx(TW.kvRow, TW.dividerTop)}">
         <span class="${TW.smallNote}">${esc(ru ? 'Подработка / фриланс' : 'Side Hustle')}: <strong>${esc(activeHustle ? (hustleLabels[activeHustle] || humanizeEnum(activeHustle)) : (ru ? 'Не активна' : 'None'))}</strong></span>
         <div class="${TW.actionRow}">
@@ -343,6 +360,13 @@ export function renderLifeCareerSection({
     const jsPrefsBtn = el.querySelector('#btn-job-search-prefs');
     if (jsPrefsBtn) {
       jsPrefsBtn.addEventListener('click', () => openJobSearchPrefsModal(ru, onApply));
+    }
+    el.querySelectorAll<HTMLElement>('[data-work-fte]').forEach((btn) => btn.addEventListener('click', () => {
+      void onApply('set_work_schedule', { fte_pct: Number(btn.dataset.workFte || 100) });
+    }));
+    const discClaimBtn = el.querySelector('#btn-file-disc-claim');
+    if (discClaimBtn) {
+      discClaimBtn.addEventListener('click', () => openDiscriminationClaimModal(ru, onApply));
     }
     const emptySearchBtn = el.querySelector('#btn-empty-start-search');
     if (emptySearchBtn) {
@@ -498,6 +522,14 @@ export function renderLifeEducationSection({
   if (Number(eduMeta.h_index || 0) > 0) eduBadges.push(`<span class="${pillClass()}">h-index: ${Number(eduMeta.h_index)}</span>`);
   if (Number(eduMeta.military_service_months || 0) > 0) eduBadges.push(`<span class="${pillClass({ tone: eduMeta.military_pension_vested ? 'pos' : '' })}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(Number(eduMeta.military_service_months), state.lang))}${Number(eduMeta.military_officer_grade || 0) > 0 ? ` · ${ru ? 'Оф.-' : 'O-'}${Number(eduMeta.military_officer_grade)}` : ''}${eduMeta.military_pension_vested ? (ru ? ' · Воен. пенсия (20 л.)' : ' · 20y DB') : ''}</span>`);
   if (eduMeta.military_academy_label) eduBadges.push(`<span class="${pillClass({ tone: 'accent' })}">${esc(eduMeta.military_academy_label)}</span>`);
+  if (ov.student_loan_plan || Number(ov.pslf_months || 0) > 0) {
+    eduBadges.push(`<span class="${pillClass({ tone: 'accent' })}" data-v500-badge="student_loan_plan">${esc(ru ? 'Займ' : 'Loan Plan')}: ${esc(humanizeEnum(ov.student_loan_plan || 'standard'))} · PSLF ${Number(ov.pslf_months || 0)}/120</span>`);
+  }
+  const undergroundStudyHTML = ov.female_edu_banned && age >= 12 ? `
+    <div class="${cx(TW.kvRow, TW.dividerTop)}" id="v500-underground-study-row">
+      <span class="${TW.smallNote}">${esc(ru ? 'Подпольное / заочное обучение (сессий)' : 'Underground / Informal Study')}: <strong class="${TW.num}">${Number(ov.underground_study_count || 0)}</strong></span>
+      <button id="btn-underground-study" class="${btnClass({ variant: 'primary', card: true })}" type="button">${esc(ru ? 'Заняться учёбой…' : 'Underground Study…')}</button>
+    </div>` : '';
 
   // School-only view for ages 5-13 (PT-04: no adult university tuition copy, diplomas, or career wall!)
   if (age < 14) {
@@ -510,9 +542,12 @@ export function renderLifeEducationSection({
         <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru
           ? 'Персонаж учится в школе. Выбор профильного класса, экзамены, университет и профессиональные лицензии откроются в подростковом возрасте (14–16+).'
           : 'Currently attending school. Secondary tracks, national exams, university enrollment, and licenses unlock in adolescence (14–16+).')}</div>
+        ${undergroundStudyHTML}
         ${schoolOptionButtonsHTML}`,
     });
     bindSchoolOptions();
+    const ugBtnMinor = el.querySelector('#btn-underground-study');
+    if (ugBtnMinor && onApply) ugBtnMinor.addEventListener('click', () => openUndergroundStudyModal(ov, ru, onApply));
     return;
   }
 
@@ -594,6 +629,7 @@ export function renderLifeEducationSection({
       gatedActionButton({ cmd: 'take_civil_service_exam', label: ru ? 'Экзамен госслужбы' : 'Civil-Service Exam', availabilityMap: availMap, attrs: 'data-v217-cmd="take_civil_service_exam"' }),
       gatedActionButton({ cmd: 'apply_military_academy', label: ru ? 'Военная академия' : 'Military Academy', availabilityMap: availMap, attrs: 'data-v217-cmd="apply_military_academy"' }),
       `<button class="${btnClass({ compact: true })}" data-edu-pick="apply_military_academy" type="button">${esc(ru ? 'Род войск…' : 'Branch…')}</button>`,
+      ...(age >= 18 ? [`<button id="btn-student-loan-plan" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'План студ. займа…' : 'Student Loan Plan…')}</button>`] : []),
     ] : []),
   ].filter(Boolean).join('');
 
@@ -622,6 +658,7 @@ export function renderLifeEducationSection({
           description: ru ? 'Завершённые программы высшего и профессионального образования появятся здесь.' : 'Completed higher and professional education programs will appear here.',
         })}
       </div>
+      ${undergroundStudyHTML}
       ${schoolOptionButtonsHTML}
       ${extraEduActions ? `<div class="${cx(TW.actionRow, TW.dividerTop)}">${extraEduActions}</div>` : ''}`,
     })}
@@ -642,6 +679,10 @@ export function renderLifeEducationSection({
   }));
   bindSchoolOptions();
   if (onApply) {
+    const ugBtn = el.querySelector('#btn-underground-study');
+    if (ugBtn) ugBtn.addEventListener('click', () => openUndergroundStudyModal(ov, ru, onApply));
+    const loanPlanBtn = el.querySelector('#btn-student-loan-plan');
+    if (loanPlanBtn) loanPlanBtn.addEventListener('click', () => openStudentLoanPlanModal(ov, ru, onApply));
     el.querySelectorAll<HTMLElement>('[data-buy-cred]').forEach((btn) => btn.addEventListener('click', () => void onApply('buy_item', { item_def_id: btn.dataset.buyCred })));
     el.querySelectorAll<HTMLElement>('[data-edu-pick]').forEach((btn) => btn.addEventListener('click', () => {
       openEducationOptionPickerModal(btn.dataset.eduPick || '', ru, onApply);

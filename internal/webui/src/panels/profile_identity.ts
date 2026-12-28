@@ -8,6 +8,11 @@ import { TW, cx, btnClass, pillClass, barFillClass, type PillTone } from '../tw_
 import { buildTypologyEmblemSVG } from '../render_viz.js';
 import { openLabeledFieldsModal } from './center_shared.js';
 import {
+  isHukouPointsEligibleContext,
+  renderHukouActionButtonHTML,
+  renderInstitutionBadgesHTML,
+} from './v500_modals.js';
+import {
   CANONICAL_RELIGIONS,
   getAvailabilityMap,
   ensureDialogHost,
@@ -206,6 +211,7 @@ export function renderProfileIdentityView(
     return;
   }
   const m = (idData.meta || {}) as PanelRecord;
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
   const typ = (extra.typology || null) as TypologyData | null;
   const aspPairsWrap = extra.aspiration_pairs as { pairs?: AspirationPair[] } | null | undefined;
   const aspPairs = (aspPairsWrap && aspPairsWrap.pairs) || [];
@@ -288,6 +294,7 @@ export function renderProfileIdentityView(
             .join(' ');
           return `<div class="${cx(legalLead, legalUtils)}">${esc(t('prof.legal'))}: ${esc(resolveText(law.summary_chip, ''))}</div>`;
         })()}
+        ${renderInstitutionBadgesHTML(ov, ru)}
         ${kvRow({ label: t('prof.heritage'), value: resolveText(m.heritage_inline || m.nationality, '—'), labelMuted: true, className: TW.dividerTop })}
         <div class="${TW.kvRow}" id="profile-belief-row">
           <span class="${TW.muted}">${esc(t('prof.belief'))}</span>
@@ -315,6 +322,7 @@ export function renderProfileIdentityView(
         actionsHtml: `
           <div class="${TW.actionRow}">
             ${regBirthBtnHTML}
+            ${age >= 18 && isHukouPointsEligibleContext(ov) ? renderHukouActionButtonHTML(ru) : ''}
             ${age >= 6 ? `<button class="${btnClass({ card: true })}" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>` : ''}
           </div>`,
         bodyHtml: `
@@ -468,6 +476,11 @@ export function renderProfileIdentityView(
       if (btn.dataset.profAct === 'opt_out_church_tax' && onApply) {
         void onApply('church_tax_opt_out', {});
       }
+    });
+  });
+  wrap.querySelectorAll<HTMLElement>('[data-apply-hukou]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) void onApply('apply_hukou_points', {});
     });
   });
   wrap.querySelectorAll<HTMLElement>('[data-child-act]').forEach((btn) => {

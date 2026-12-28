@@ -6,6 +6,7 @@ import { renderCapitalPanel } from '../render_capital.js';
 import { dataTable, emptyState, kvRow, segmentedControl } from '../ui_kit.js';
 import { normalizeImportance, normalizeSentiment, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
 import { openCityCompareModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal } from './world_modals.js';
+import { isHukouPointsEligibleContext, renderHukouActionButtonHTML, renderInstitutionBadgesHTML } from './v500_modals.js';
 import { TW, btnClass, chronRowClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/world_group.ts
 export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions) {
@@ -129,6 +130,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
           <span>${esc(ru ? 'Санкции / риски' : 'Sanctions / Alerts')}:</span>
           <strong class="${hasFrozen ? TW.warn : TW.pos}">${hasFrozen ? esc(formatMoney(geoMeta.escrow_total)) : esc(activeAlertsCount > 0 ? ru ? `${activeAlertsCount} кор. · активы не затронуты` : `${activeAlertsCount} corridors · 0 assets affected` : ru ? '0 затрагивают ваши активы' : '0 affecting your assets')}</strong>
         </span>
+        ${age >= 18 && isHukouPointsEligibleContext(ovData) ? `<span class="${TW.worldPassportItem}">${renderHukouActionButtonHTML(ru)}</span>` : ''}
       </div>`;
 		const fmtGDPPerCap = (c) => {
 			const v = Number(c && c.gdp_per_capita_usd || 0);
@@ -299,6 +301,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			tone: selSafety >= 75 ? 'pos' : ''
 		})}
             </div>
+            ${isOwnCountry ? renderInstitutionBadgesHTML(ovData, ru) : ''}
             <div class="${cx(TW.formStack, TW.dividerTop)}">
               ${age >= 12 ? `<button class="${btnClass({ variant: 'primary' })}" data-atlas-lang="${esc(sel.iso3)}" type="button">${esc(ru ? 'Изучать язык' : 'Study Language')}</button>` : ''}
               ${age >= 16 && !isOwnCountry ? `<button class="${btnClass()}" data-atlas-study-abroad="${esc(sel.iso3)}" type="button">${icon('graduation', TW.icoXs)} ${esc(ru ? 'Поступить в вуз страны' : 'Study Abroad Here')}</button>` : ''}
@@ -342,6 +345,9 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
 			state.mapSelectedIso = row.dataset.pickCountry || '';
 			state.worldSub = 'map';
 			renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
+		}));
+		el.querySelectorAll('[data-apply-hukou]').forEach((btn) => btn.addEventListener('click', () => {
+			if (onApply) onApply('apply_hukou_points', {});
 		}));
 		el.querySelectorAll('[data-atlas-lang]').forEach((btn) => btn.addEventListener('click', () => {
 			const target = list.find((c) => c.iso3 === btn.dataset.atlasLang) || sel;

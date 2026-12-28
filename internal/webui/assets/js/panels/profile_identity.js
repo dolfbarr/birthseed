@@ -5,6 +5,7 @@ import { card, confirmDialog, gatedActionButton, infoPopover, kvRow, modalFooter
 import { TW, barFillClass, btnClass, cx, pillClass } from '../tw_classes.js';
 import { buildTypologyEmblemSVG } from '../render_viz.js';
 import { openLabeledFieldsModal } from './center_shared.js';
+import { isHukouPointsEligibleContext, renderHukouActionButtonHTML, renderInstitutionBadgesHTML } from './v500_modals.js';
 import { CANONICAL_RELIGIONS, ensureDialogHost, getAvailabilityMap, hobbyTipHtml, traitTipHtml } from './profile_shared.js';
 // internal/webui/src/panels/profile_identity.ts
 export function openBeliefModal(idMeta, onApply, lang = state.lang) {
@@ -126,6 +127,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 		return;
 	}
 	const m = idData.meta || {};
+	const ov = state.bundle && state.bundle.overview || {};
 	const typ = extra.typology || null;
 	const aspPairsWrap = extra.aspiration_pairs;
 	const aspPairs = aspPairsWrap && aspPairsWrap.pairs || [];
@@ -211,6 +213,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 			}).split(/\s+/).filter((tok) => tok && tok !== 'pill' && tok !== 'pill-wrap' && tok !== 'pill-crit' && tok !== 'pos' && tok !== 'legal-pill').join(' ');
 			return `<div class="${cx(legalLead, legalUtils)}">${esc(t('prof.legal'))}: ${esc(resolveText(law.summary_chip, ''))}</div>`;
 		})()}
+        ${renderInstitutionBadgesHTML(ov, ru)}
         ${kvRow({
 			label: t('prof.heritage'),
 			value: resolveText(m.heritage_inline || m.nationality, '—'),
@@ -241,6 +244,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 		actionsHtml: `
           <div class="${TW.actionRow}">
             ${regBirthBtnHTML}
+            ${age >= 18 && isHukouPointsEligibleContext(ov) ? renderHukouActionButtonHTML(ru) : ''}
             ${age >= 6 ? `<button class="${btnClass({ card: true })}" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>` : ''}
           </div>`,
 		bodyHtml: `
@@ -405,6 +409,11 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
 	wrap.querySelectorAll('[data-prof-act]').forEach((btn) => {
 		btn.addEventListener('click', () => {
 			if (btn.dataset.profAct === 'opt_out_church_tax' && onApply) onApply('church_tax_opt_out', {});
+		});
+	});
+	wrap.querySelectorAll('[data-apply-hukou]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			if (onApply) onApply('apply_hukou_points', {});
 		});
 	});
 	wrap.querySelectorAll('[data-child-act]').forEach((btn) => {

@@ -21,6 +21,7 @@ import {
   stripTUIBrackets,
   canonicalLanguagesForCountry,
 } from './center_shared.js';
+import { renderMigrationV500HTML, bindMigrationV500Actions } from './v500_modals.js';
 import { TW, btnClass, pillClass, cx } from '../tw_classes.js';
 import type { ActionPreviewLike, MoneyLike } from '../types/app.js';
 import type { PanelApplyFn, PanelRecord, PanelViewData, WorldCountryRowDTO } from '../types/panels.js';
@@ -190,6 +191,7 @@ export function openRelocateCountryModal(
   const lockedPathways = pathways.filter((p) => p && !p.already_held && (!p.eligible || Boolean(p.is_closed)));
   const hasNaturalization = eligiblePathways.some((p) => String(p.command_type || '') === 'apply_naturalization' && !p.already_held);
   const availMap = buildAvailabilityMap();
+  const ov = ((state.bundle && state.bundle.overview) || {}) as unknown as PanelRecord;
   const ictEntry = availMap.get('request_ict');
   const canRequestICT = Boolean(mobMeta.can_request_ict)
     || Boolean(ictEntry && (ictEntry.available === true || ictEntry.status === 'available' || ictEntry.status === 'ready'));
@@ -314,6 +316,7 @@ export function openRelocateCountryModal(
         </div>
       </details>` : ''}
     </div>
+    ${renderMigrationV500HTML(ov, availMap, ru)}
     ${crisisButtons.length ? `
     <details id="rel-crisis-migration" class="${TW.studioAdvDetails}">
       <summary class="${TW.studioAdvSummary}">${esc(ru ? 'Кризисная и нерегулярная миграция' : 'Crisis & Irregular Migration')}</summary>
@@ -408,6 +411,7 @@ export function openRelocateCountryModal(
     }
   }));
 
+  bindMigrationV500Actions(body, dlg, String(c.iso3 || ''), onApply, relErrBox);
   if (!dlg.open) {
     try { dlg.showModal(); } catch { /* ignore */ }
   }

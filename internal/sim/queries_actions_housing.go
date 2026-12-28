@@ -367,6 +367,31 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 			MinAge:   18,
 			Command:  hubCmd(CmdSetCommuteMode, SetCommuteModePayload{Mode: modern.CommuteTransit, Zone: modern.ZoneDowntown}),
 		},
+		func() ActionSpec {
+			scheme := modern.PublicHousingStudentCo
+			if _, pc, _, cc, errAct := e.activeActorContext(e.State); errAct == nil {
+				switch {
+				case cc.ISO3 == "SGP":
+					scheme = modern.PublicHousingSGPBTO
+				case modern.CountryEducationRegion(cc.ISO3) == modern.EduRegionBolognaEU:
+					scheme = modern.PublicHousingEUSocial
+				case len(pc.EffectiveEnrolledDegrees()) > 0:
+					scheme = modern.PublicHousingStudentCo
+				}
+			}
+			schemeLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.v500.scheme."+scheme, nil))
+			return ActionSpec{
+				ID:       "housing:apply_public_housing_queue",
+				Category: ActionCatHousingCredit,
+				Order:    88,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_public_housing_queue", nil)) + ": " + schemeLbl,
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.apply_public_housing_queue_sub", nil)),
+				Keywords: "public housing queue hdb bto social housing student coop социальное жильё очередь",
+				MinAge:   18,
+				Command:  hubCmd(CmdApplyPublicHousingQueue, ApplyPublicHousingQueuePayload{Scheme: scheme}),
+			}
+		}(),
 	)
 
 	return specs

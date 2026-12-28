@@ -1,9 +1,10 @@
 import { $, state } from '../state.js';
 import { esc, formatMoney, renderSkeleton, resolveActiveDisplayCurrency } from '../format.js';
-import { icon, t } from '../i18n_ui.js';
+import { humanizeEnum, icon, t } from '../i18n_ui.js';
 import { card, emptyState, gatedActionButton, infoPopover, kpi, kpiStrip, lockedAction, modalFooter, resolveText, submitModalCommand } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 import { openLabeledFieldsModal, resolveCountryName } from './center_shared.js';
+import { openHealthCoverageModal } from './v500_modals.js';
 import { GOAL_METRIC_SPECS, bindSubscriptionActions, ensureDialogHost, getAvailabilityMap, isExplicitlyAvailable, isMedicalSubscription, normalizeRoutineScore, renderActiveSubscriptionRows, resolveProfilePanelBase, routineTierLabels } from './profile_shared.js';
 // internal/webui/src/panels/profile_health.ts
 export function openCustomGoalModal(onApply, lang = state.lang) {
@@ -297,6 +298,16 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 			attrs: 'data-health-cmd="distance_peer"'
 		})
 	].filter(Boolean);
+	const cobraKind = String(ov.cobra_coverage_kind || '');
+	const cobraMonths = Number(ov.cobra_months_left || 0);
+	const cobraRowHTML = age >= 18 ? `
+    <div class="${cx(TW.kvRow, TW.dividerTop)}" id="v500-health-coverage-row">
+      <div class="${TW.chipRow}">
+        <span class="${pillClass({ tone: cobraKind === 'uninsured' ? 'warn' : cobraKind ? 'pos' : 'subtle' })}" data-v500-badge="cobra_coverage">${esc(ru ? 'Покрытие' : 'Coverage')}: ${esc(cobraKind ? humanizeEnum(cobraKind) : ru ? 'По умолчанию' : 'Default')}</span>
+        ${cobraMonths > 0 ? `<span class="${pillClass({ tone: 'warn' })}">COBRA: ${cobraMonths}${esc(ru ? 'м' : 'm')}</span>` : ''}
+      </div>
+      <button id="btn-manage-health-coverage" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'COBRA / Биржа…' : 'Manage Coverage…')}</button>
+    </div>` : '';
 	const insuranceBodyHTML = age < 18 ? `<p class="${cx(TW.muted, TW.smallNote)}" id="health-insurance-minor-note">${esc(ru ? 'Покрывается семейной / государственной медициной до 18 лет.' : 'Covered under family or public healthcare until age 18.')}</p>` : `
       ${renderActiveSubscriptionRows(activeMedicalPlans, ru) || emptyState({
 		iconId: 'i-stethoscope',
@@ -316,7 +327,8 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 		card: true
 	})}" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>`}
           </span>
-        </div>`).join('')}`;
+        </div>`).join('')}
+      ${cobraRowHTML}`;
 	const mentalAndHabitsHTML = mentalButtons.length || habits.length ? `
     <div class="${mentalButtons.length && habits.length ? TW.cardGrid2 : 'form-stack'}">
       ${mentalButtons.length ? `
@@ -582,6 +594,8 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
 	});
 	const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
 	if (openRoutineBtn) openRoutineBtn.addEventListener('click', () => openRoutineHabitsModal(idMeta, onApply, langStr));
+	const openHealthCovBtn = wrap.querySelector('#btn-manage-health-coverage');
+	if (openHealthCovBtn && onApply) openHealthCovBtn.addEventListener('click', () => openHealthCoverageModal(ov, ru, onApply));
 	wrap.querySelectorAll('[data-quit-habit]').forEach((btn) => {
 		btn.addEventListener('click', () => {
 			if (onApply) onApply('quit_habit', {

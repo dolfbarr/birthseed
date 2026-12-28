@@ -4,6 +4,7 @@ import { formatCompactMoney, humanizeEnum, icon, infoTip, localizeCountryISO, t 
 import { rpc } from './rpc.js';
 import { card, confirmDialog, dataTable, emptyState, gatedActionButton, horizonBar, infoPopover, kpi, kpiStrip, kvRow, modalFooter, openAmountPickerModal, renderPreviewSummaryHTML, resolveText, submitModalCommand } from './ui_kit.js';
 import { ensureDialogHost } from './panels/profile_shared.js';
+import { RETAIL_FX_CURRENCIES, frozenDepositMinor, openWithdrawFrozenDepositModal } from './panels/v500_modals.js';
 import { TW, btnClass, cx, pillClass } from './tw_classes.js';
 import { buildBalanceSheetDonutSVG, buildCashflowSankeySVG, buildFIRECurveSVG, buildFullTrajectorySVG } from './render_viz.js';
 // internal/webui/src/render_money.ts
@@ -996,6 +997,12 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 			availabilityMap: availMap,
 			attrs: 'data-bank-cmd="swap_retail_fx"'
 		}),
+		frozenDepositMinor(ov) > 0 ? gatedActionButton({
+			cmd: 'withdraw_frozen_deposit',
+			label: `${ru ? 'Снять замороженный депозит' : 'Withdraw Frozen Deposit'} (${formatMoney(ov.frozen_deposit_local)})`,
+			availabilityMap: availMap,
+			attrs: 'data-bank-cmd="withdraw_frozen_deposit"'
+		}) : '',
 		bankingTier === 'unbanked' ? gatedActionButton({
 			cmd: 'borrow_moneylender',
 			label: ru ? 'Микрозайм (высокий %)' : 'Moneylender Loan',
@@ -1177,16 +1184,13 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
 					...makeAmountModalHandlers(onApply, cmd),
 					lang: state.lang
 				}))) onApply(cmd, { amount_local: displayMajorToNativeMinor(1e3, bankCcy.displayPerLocalFx) });
-			} else if (cmd === 'swap_retail_fx') {
+			} else if (cmd === 'withdraw_frozen_deposit') openWithdrawFrozenDepositModal(ov, ru, onApply);
+			else if (cmd === 'swap_retail_fx') {
 				const extraFieldsHtml = `
           <div class="${TW.cardGrid2}">
             <label class="${TW.fieldLabel}" for="fx-modal-target"><span>${esc(ru ? 'Целевая валюта' : 'Target Currency')}</span>
               <select id="fx-modal-target" class="${TW.selectInput}">
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
-                <option value="CHF">CHF</option>
-                <option value="JPY">JPY</option>
+                ${RETAIL_FX_CURRENCIES.map((code) => `<option value="${code}">${code}</option>`).join('')}
               </select>
             </label>
             <label class="${TW.fieldLabel}" for="fx-modal-dir"><span>${esc(ru ? 'Операция' : 'Direction')}</span>

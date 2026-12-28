@@ -402,8 +402,9 @@ export function openJobSearchPrefsModal(ru: boolean, onApply: PanelApplyFn): voi
         <select id="js-remote-pref" class="${TW.selectInput}">
           <option value="">${esc(ru ? 'Любой' : 'Any')}</option>
           <option value="onsite">${esc(ru ? 'В офисе' : 'On-Site')}</option>
-          <option value="hybrid">${esc(ru ? 'Гибрид' : 'Hybrid')}</option>
-          <option value="remote_only">${esc(ru ? 'Только удалённо' : 'Remote Only')}</option>
+          <option value="domestic">${esc(ru ? 'Удалённо (внутри страны)' : 'Domestic Remote')}</option>
+          <option value="regional">${esc(ru ? 'Удалённо (в регионе)' : 'Regional Remote')}</option>
+          <option value="global">${esc(ru ? 'Удалённо (глобально)' : 'Global Remote')}</option>
         </select>
       </label>
       <label class="${TW.fieldLabel}" for="js-target-branch"><span>${esc(ru ? 'Ветка карьеры' : 'Career Branch')}</span>

@@ -5,10 +5,11 @@ import { renderBook, renderChronicle, renderInterrupts, renderStoryGroup } from 
 import { openAutoInvestModal, renderFullMarkets, renderTradeTicket } from './panels/markets_modals.js';
 import { openCareerGuideModal, openEducationEnrollModal, openPropertyBuyModal } from './panels/life_edu_property_modals.js';
 import { openCareerToolsModal } from './panels/life_career_modals.js';
+import { openDiscriminationClaimModal, openHealthCoverageModal, openPublicHousingQueueModal, openStudentLoanPlanModal, openUndergroundStudyModal, openWithdrawFrozenDepositModal } from './panels/v500_modals.js';
 import { renderLifeGroup } from './panels/life_group.js';
 import { openCityCompareModal, openHospitalityModal, openLanguageCourseModal, openRelocateCountryModal, openTripModal, openWillModal } from './panels/world_modals.js';
 import { renderMoneyGroup } from './panels/money_group.js';
 import { renderWorldGroup } from './panels/world_group.js';
 import { renderPeopleGroup } from './panels/people_group.js';
 import { renderDeathModal } from './panels/death_modal.js';
-export { CANONICAL_SIDE_HUSTLES, CAREER_TRACK_LABELS, canonicalLanguagesForCountry, localizeCareerTrack, openAutoInvestModal, openCareerGuideModal, openCareerToolsModal, openCityCompareModal, openEducationEnrollModal, openFamilyPlanningModal, openFireCalculatorModal, openHospitalityModal, openLanguageCourseModal, openPropertyBuyModal, openRelocateCountryModal, openTripModal, openWillModal, renderBook, renderChronicle, renderDeathModal, renderFullMarkets, renderInterrupts, renderLifeGroup, renderMoneyGroup, renderPeopleGroup, renderStoryGroup, renderTradeTicket, renderWorldGroup, stripTUIBrackets };
+export { CANONICAL_SIDE_HUSTLES, CAREER_TRACK_LABELS, canonicalLanguagesForCountry, localizeCareerTrack, openAutoInvestModal, openCareerGuideModal, openCareerToolsModal, openCityCompareModal, openDiscriminationClaimModal, openEducationEnrollModal, openFamilyPlanningModal, openFireCalculatorModal, openHealthCoverageModal, openHospitalityModal, openLanguageCourseModal, openPropertyBuyModal, openPublicHousingQueueModal, openRelocateCountryModal, openStudentLoanPlanModal, openTripModal, openUndergroundStudyModal, openWillModal, openWithdrawFrozenDepositModal, renderBook, renderChronicle, renderDeathModal, renderFullMarkets, renderInterrupts, renderLifeGroup, renderMoneyGroup, renderPeopleGroup, renderStoryGroup, renderTradeTicket, renderWorldGroup, stripTUIBrackets };

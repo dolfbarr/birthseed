@@ -255,6 +255,45 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdManageUnion, ManageUnionPayload{Join: !ch.UnionActive}),
 	})
 
+	// 5d. v5.0.0 Work Schedule FTE cycle (100% -> 80% -> 60% -> 50% -> 100%).
+	curFTE := 100
+	if actor, pc, _, _, errAct := e.activeActorContext(e.State); errAct == nil && actor != nil {
+		curFTE = modern.EffectiveWorkFTEBps(pc) / 100
+	}
+	nextFTE := 80
+	switch curFTE {
+	case 80:
+		nextFTE = 60
+	case 60:
+		nextFTE = 50
+	case 50:
+		nextFTE = 100
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:set_work_schedule",
+		Category: ActionCatCareer,
+		Order:    58,
+		Kind:     ActionKindCommand,
+		Title:    fmt.Sprintf("%s (%d%% -> %d%%)", e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.set_work_schedule", nil)), curFTE, nextFTE),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.set_work_schedule_sub", nil)),
+		Keywords: "work schedule fte part time hours 50 60 80 100 график ставка занятость часы",
+		MinAge:   18,
+		Command:  hubCmd(CmdSetWorkSchedule, SetWorkSchedulePayload{FTEPct: nextFTE}),
+	})
+
+	// 5e. v5.0.0 Discrimination Claim (EEOC / Equality Tribunal).
+	specs = append(specs, ActionSpec{
+		ID:       "career:file_discrimination_claim",
+		Category: ActionCatCareer,
+		Order:    59,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.file_discrimination_claim", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.file_discrimination_claim_sub", nil)),
+		Keywords: "discrimination claim equality tribunal eeoc sexism ageism racism bias lawsuit дискриминация иск суд права",
+		MinAge:   18,
+		Command:  hubCmd(CmdFileDiscriminationClaim, FileDiscriminationClaimPayload{Axis: modern.BiasAxisSexism, TargetDomain: "employment"}),
+	})
+
 	// 6. Voluntary Retirement (55+).
 	specs = append(specs, ActionSpec{
 		ID:       "career:retire",
@@ -453,6 +492,44 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		}
 		specs = append(specs, appSpec)
 	}
+
+	// 8. v5.0.0 Underground Study & Student Loan Repayment Plan (Standard / IDR 10% / PSLF).
+	curLoanPlan := modern.StudentLoanPlanStandard
+	if actor, pc, _, _, errAct := e.activeActorContext(e.State); errAct == nil && actor != nil && pc.StudentLoanRepaymentPlan != "" {
+		curLoanPlan = pc.StudentLoanRepaymentPlan
+	}
+	nextLoanPlan := modern.StudentLoanPlanIDR10Pct
+	switch curLoanPlan {
+	case modern.StudentLoanPlanIDR10Pct:
+		nextLoanPlan = modern.StudentLoanPlanPSLF
+	case modern.StudentLoanPlanPSLF:
+		nextLoanPlan = modern.StudentLoanPlanStandard
+	}
+	nextLoanLabel := e.RenderTextRef(lang, kernel.NewTextRef("modern.v500.loan_plan."+nextLoanPlan, nil))
+	specs = append(specs,
+		ActionSpec{
+			ID:       "education:underground_study",
+			Category: ActionCatEducation,
+			Order:    75,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.underground_study", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.underground_study_sub", nil)),
+			Keywords: "underground study home circle radio correspondence ban education подпольное обучение кружок заочное",
+			MinAge:   12,
+			Command:  hubCmd(CmdUndergroundStudy, UndergroundStudyPayload{Channel: modern.UndergroundChannelHomeCircle}),
+		},
+		ActionSpec{
+			ID:       "education:set_student_loan_plan",
+			Category: ActionCatEducation,
+			Order:    76,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.set_student_loan_plan", nil)) + ": " + nextLoanLabel,
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.set_student_loan_plan_sub", nil)),
+			Keywords: "student loan plan idr pslf repayment standard forgiveness студенческий займ кредит план погашения",
+			MinAge:   18,
+			Command:  hubCmd(CmdSetStudentLoanPlan, SetStudentLoanPlanPayload{Plan: nextLoanPlan}),
+		},
+	)
 
 	return specs
 }

@@ -19,6 +19,7 @@ import {
   propertyUseModesForClass,
   isIncomeOnlyPropertyClass,
 } from './center_shared.js';
+import { RETAIL_FX_CURRENCIES } from './v500_modals.js';
 import type { EduDraft, PropQuoteDraft } from '../types/app.js';
 import type { PanelApplyFn, PanelRecord, PanelViewData } from '../types/panels.js';
 
@@ -271,6 +272,7 @@ export function openPropertyBuyModal(
     : (useSpec.options.some(([id]) => id === rawUse) ? rawUse : useSpec.defaultMode);
   const jointSpouseChecked = Boolean(pqDraft.jointSpouse) && Boolean(pqMeta.spouse_eligible);
   const distressedChecked = Boolean(pqDraft.distressed) && Boolean(pqMeta.distressed_allowed);
+  const curFxCcy = String(pqDraft.fxCurrency || '').toLowerCase();
   const fullCashPreset = pqPresets.find((p) => Number(p.down_pct || 0) >= 100) || null;
   const cashAffordable = pqMeta.can_cash_purchase !== undefined
     ? Boolean(pqMeta.can_cash_purchase)
@@ -339,7 +341,16 @@ export function openPropertyBuyModal(
             <option value="360" ${Number(pqDraft.termMonths || 360) === 360 ? 'selected' : ''}>30 ${esc(ru ? 'лет' : 'Years')}</option>
           </select>
         </label>
+        <label class="${TW.fieldLabel}" for="pq-fx-select"><span>${esc(ru ? 'Валюта ипотеки' : 'Mortgage Currency')}</span>
+          <select id="pq-fx-select" class="${TW.selectInput}">
+            <option value="" ${!curFxCcy ? 'selected' : ''}>${esc(ru ? 'Местная (по умолчанию)' : 'Local Currency (Default)')}</option>
+            ${RETAIL_FX_CURRENCIES.map((code) => `<option value="${code.toLowerCase()}" ${curFxCcy === code.toLowerCase() ? 'selected' : ''}>${code}</option>`).join('')}
+          </select>
+        </label>
       </div>
+      <div id="pq-fx-warn" class="${cx(TW.smallNote, TW.warn, !curFxCcy && 'hidden')}">${esc(ru
+        ? 'Риск валютной переоценки: при девальвации местной валюты основной долг и платёж по валютной ипотеке вырастут.'
+        : 'FX Revaluation Risk: foreign-currency mortgages revalue principal and payments upward if local currency depreciates.')}</div>
       ${(pqMeta.spouse_eligible || pqMeta.distressed_allowed) ? `
       <div class="${TW.actionRow}">
         ${pqMeta.spouse_eligible ? `<label class="${TW.schemaFieldInline}"><input id="pq-joint-chk" type="checkbox" ${jointSpouseChecked ? 'checked' : ''}> <span>${esc(ru ? 'Совместно с супругом(ой)' : 'Joint Mortgage with Spouse')}</span></label>` : ''}
@@ -386,6 +397,8 @@ export function openPropertyBuyModal(
   const pqUseSel = body.querySelector<HTMLSelectElement>('#pq-use-select');
   const pqRateSel = body.querySelector<HTMLSelectElement>('#pq-rate-select');
   const pqTermSel = body.querySelector<HTMLSelectElement>('#pq-term-select');
+  const pqFxSel = body.querySelector<HTMLSelectElement>('#pq-fx-select');
+  const pqFxWarn = body.querySelector<HTMLElement>('#pq-fx-warn');
   const pqJointChk = body.querySelector<HTMLInputElement>('#pq-joint-chk');
   const pqDistChk = body.querySelector<HTMLInputElement>('#pq-distressed-chk');
 
@@ -412,6 +425,7 @@ export function openPropertyBuyModal(
       termMonths: Number((pqTermSel && pqTermSel.value) || 360),
       jointSpouse: Boolean(pqJointChk && pqJointChk.checked),
       distressed: Boolean(pqDistChk && pqDistChk.checked),
+      fxCurrency: (pqFxSel && pqFxSel.value) || '',
     };
     state.propQuoteDraft = { ...(state.propQuoteDraft || {}), ...patch } as PropQuoteDraft;
     if (onRefreshPropertyQuote) {
@@ -420,6 +434,13 @@ export function openPropertyBuyModal(
     openPropertyBuyModal(housingMeta, (state.propQuoteData as PanelViewData | null) || pqData, onApply, onRefreshPropertyQuote);
   };
   if (pqClassSel) pqClassSel.addEventListener('change', () => void triggerPQ(true));
+  if (pqFxSel) {
+    pqFxSel.addEventListener('change', () => {
+      const fxVal = pqFxSel.value || '';
+      state.propQuoteDraft = { ...(state.propQuoteDraft || {}), fxCurrency: fxVal } as PropQuoteDraft;
+      if (pqFxWarn) pqFxWarn.classList.toggle('hidden', !fxVal);
+    });
+  }
   [pqCitySel, pqTierSel, pqUseSel, pqRateSel, pqTermSel, pqJointChk, pqDistChk].forEach((el) => {
     if (el) el.addEventListener('change', () => void triggerPQ(false));
   });
@@ -449,6 +470,8 @@ export function openPropertyBuyModal(
     } else {
       payload.rate_type = (pqRateSel && pqRateSel.value) || 'fixed';
       payload.term_months = Number((pqTermSel && pqTermSel.value) || 360);
+      const fxVal = ((pqFxSel && pqFxSel.value) || '').trim().toLowerCase();
+      if (fxVal) payload.fx_currency = fxVal;
     }
     return payload;
   };

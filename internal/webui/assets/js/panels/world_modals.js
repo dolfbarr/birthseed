@@ -4,6 +4,7 @@ import { rpc } from '../rpc.js';
 import { humanizeEnum, icon } from '../i18n_ui.js';
 import { dataTable, emptyState, gatedActionButton, kvRow, lockedAction, modalFooter, renderPreviewSummaryHTML, setModalError, submitModalCommand } from '../ui_kit.js';
 import { buildAvailabilityMap, canonicalLanguagesForCountry, resolveCountryName, stripTUIBrackets as stripTUIBrackets$1 } from './center_shared.js';
+import { bindMigrationV500Actions, renderMigrationV500HTML } from './v500_modals.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/world_modals.ts
 export function openHospitalityModal(biz, onApply) {
@@ -159,6 +160,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 	const lockedPathways = pathways.filter((p) => p && !p.already_held && (!p.eligible || Boolean(p.is_closed)));
 	const hasNaturalization = eligiblePathways.some((p) => String(p.command_type || '') === 'apply_naturalization' && !p.already_held);
 	const availMap = buildAvailabilityMap();
+	const ov = state.bundle && state.bundle.overview || {};
 	const ictEntry = availMap.get('request_ict');
 	const canRequestICT = Boolean(mobMeta.can_request_ict) || Boolean(ictEntry && (ictEntry.available === true || ictEntry.status === 'available' || ictEntry.status === 'ready'));
 	const firstCity = mergedCities[0] || null;
@@ -308,6 +310,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
         </div>
       </details>` : ''}
     </div>
+    ${renderMigrationV500HTML(ov, availMap, ru)}
     ${crisisButtons.length ? `
     <details id="rel-crisis-migration" class="${TW.studioAdvDetails}">
       <summary class="${TW.studioAdvSummary}">${esc(ru ? 'Кризисная и нерегулярная миграция' : 'Crisis & Irregular Migration')}</summary>
@@ -408,6 +411,7 @@ export function openRelocateCountryModal(country, mobData, onApply) {
 			});
 		}
 	}));
+	bindMigrationV500Actions(body, dlg, String(c.iso3 || ''), onApply, relErrBox);
 	if (!dlg.open) try {
 		dlg.showModal();
 	} catch {}

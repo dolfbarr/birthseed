@@ -17,6 +17,8 @@ import {
 } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
 import { openLabeledFieldsModal, resolveCountryName } from './center_shared.js';
+import { openHealthCoverageModal } from './v500_modals.js';
+import { humanizeEnum } from '../i18n_ui.js';
 import {
   GOAL_METRIC_SPECS,
   isMedicalSubscription,
@@ -402,6 +404,17 @@ export function renderHealthView(
     }),
   ].filter(Boolean);
 
+  const cobraKind = String(ov.cobra_coverage_kind || '');
+  const cobraMonths = Number(ov.cobra_months_left || 0);
+  const cobraRowHTML = age >= 18 ? `
+    <div class="${cx(TW.kvRow, TW.dividerTop)}" id="v500-health-coverage-row">
+      <div class="${TW.chipRow}">
+        <span class="${pillClass({ tone: cobraKind === 'uninsured' ? 'warn' : cobraKind ? 'pos' : 'subtle' })}" data-v500-badge="cobra_coverage">${esc(ru ? 'Покрытие' : 'Coverage')}: ${esc(cobraKind ? humanizeEnum(cobraKind) : (ru ? 'По умолчанию' : 'Default'))}</span>
+        ${cobraMonths > 0 ? `<span class="${pillClass({ tone: 'warn' })}">COBRA: ${cobraMonths}${esc(ru ? 'м' : 'm')}</span>` : ''}
+      </div>
+      <button id="btn-manage-health-coverage" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'COBRA / Биржа…' : 'Manage Coverage…')}</button>
+    </div>` : '';
+
   const insuranceBodyHTML = age < 18
     ? `<p class="${cx(TW.muted, TW.smallNote)}" id="health-insurance-minor-note">${esc(ru
         ? 'Покрывается семейной / государственной медициной до 18 лет.'
@@ -417,7 +430,8 @@ export function renderHealthView(
               ? lockedAction({ label: ru ? 'Недоступно' : 'Unavailable', reason: resolveText(p.reason, '') })
               : `<button class="${btnClass({ variant: 'primary', card: true })}" data-buy-sub="${esc(p.def_id)}" type="button">${esc(ru ? 'Оформить' : 'Enroll')}</button>`}
           </span>
-        </div>`).join('')}`;
+        </div>`).join('')}
+      ${cobraRowHTML}`;
 
   const mentalAndHabitsHTML = (mentalButtons.length || habits.length) ? `
     <div class="${mentalButtons.length && habits.length ? TW.cardGrid2 : 'form-stack'}">
@@ -652,6 +666,10 @@ export function renderHealthView(
   const openRoutineBtn = wrap.querySelector('#btn-open-routine-habits');
   if (openRoutineBtn) {
     openRoutineBtn.addEventListener('click', () => openRoutineHabitsModal(idMeta, onApply, langStr));
+  }
+  const openHealthCovBtn = wrap.querySelector('#btn-manage-health-coverage');
+  if (openHealthCovBtn && onApply) {
+    openHealthCovBtn.addEventListener('click', () => openHealthCoverageModal(ov, ru, onApply));
   }
   wrap.querySelectorAll<HTMLElement>('[data-quit-habit]').forEach((btn) => {
     btn.addEventListener('click', () => {

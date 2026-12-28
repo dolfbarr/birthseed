@@ -121,6 +121,30 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Keywords: "hospice palliative dnr advance directive",
 			Command:  hubCmd(CmdElectPalliativeCare, ElectPalliativeCarePayload{ElectHospice: true, AdvanceDirectiveDNR: true}),
 		},
+		func() ActionSpec {
+			nextPlan := modern.HealthCoverageACAMarketplace
+			if actor, pc, _, _, errAct := e.activeActorContext(e.State); errAct == nil && actor != nil {
+				recentLayoff := pc.LastLayoffTick > 0 && e.State.Clock.Tick >= pc.LastLayoffTick && e.State.Clock.Tick-pc.LastLayoffTick <= 6
+				switch {
+				case pc.COBRACoverageKind != modern.HealthCoverageCOBRA && (pc.COBRAMonthsLeft > 0 || recentLayoff):
+					nextPlan = modern.HealthCoverageCOBRA
+				case pc.COBRACoverageKind == modern.HealthCoverageACAMarketplace:
+					nextPlan = modern.HealthCoverageUninsured
+				}
+			}
+			planLabel := e.RenderTextRef(lang, kernel.NewTextRef("modern.v500.coverage."+nextPlan, nil))
+			return ActionSpec{
+				ID:       "wellness:manage_health_coverage",
+				Category: ActionCatWellness,
+				Order:    38,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.manage_health_coverage", nil)) + ": " + planLabel,
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.manage_health_coverage_sub", nil)),
+				Keywords: "cobra aca marketplace health coverage insurance uninsured страховка медицина покрытие",
+				MinAge:   18,
+				Command:  hubCmd(CmdManageHealthCoverage, ManageHealthCoveragePayload{PlanKind: nextPlan}),
+			}
+		}(),
 		{
 			ID:       "wellness:open_plans",
 			Category: ActionCatWellness,

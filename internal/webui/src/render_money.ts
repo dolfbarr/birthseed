@@ -33,6 +33,11 @@ import {
   openAmountPickerModal,
 } from './ui_kit.js';
 import { ensureDialogHost } from './panels/profile_shared.js';
+import {
+  RETAIL_FX_CURRENCIES,
+  frozenDepositMinor,
+  openWithdrawFrozenDepositModal,
+} from './panels/v500_modals.js';
 import { TW, btnClass, pillClass, cx, type PillTone } from './tw_classes.js';
 import {
   buildCashflowSankeySVG,
@@ -1076,6 +1081,12 @@ export function renderBalanceAndLoansView(
       availabilityMap: availMap,
       attrs: 'data-bank-cmd="swap_retail_fx"',
     }),
+    frozenDepositMinor(ov as Record<string, unknown>) > 0 ? gatedActionButton({
+      cmd: 'withdraw_frozen_deposit',
+      label: `${ru ? 'Снять замороженный депозит' : 'Withdraw Frozen Deposit'} (${formatMoney(ov.frozen_deposit_local as RendererMoneyLike | null | undefined)})`,
+      availabilityMap: availMap,
+      attrs: 'data-bank-cmd="withdraw_frozen_deposit"',
+    }) : '',
     bankingTier === 'unbanked' ? gatedActionButton({
       cmd: 'borrow_moneylender',
       label: ru ? 'Микрозайм (высокий %)' : 'Moneylender Loan',
@@ -1218,16 +1229,14 @@ export function renderBalanceAndLoansView(
           lang: state.lang,
         });
         if (!opened) onApply(cmd, { amount_local: displayMajorToNativeMinor(1000, bankCcy.displayPerLocalFx) });
+      } else if (cmd === 'withdraw_frozen_deposit') {
+        openWithdrawFrozenDepositModal(ov as Record<string, unknown>, ru, onApply);
       } else if (cmd === 'swap_retail_fx') {
         const extraFieldsHtml = `
           <div class="${TW.cardGrid2}">
             <label class="${TW.fieldLabel}" for="fx-modal-target"><span>${esc(ru ? 'Целевая валюта' : 'Target Currency')}</span>
               <select id="fx-modal-target" class="${TW.selectInput}">
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
-                <option value="CHF">CHF</option>
-                <option value="JPY">JPY</option>
+                ${RETAIL_FX_CURRENCIES.map((code) => `<option value="${code}">${code}</option>`).join('')}
               </select>
             </label>
             <label class="${TW.fieldLabel}" for="fx-modal-dir"><span>${esc(ru ? 'Операция' : 'Direction')}</span>

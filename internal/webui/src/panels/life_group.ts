@@ -31,6 +31,7 @@ import {
 import { openPropertyBuyModal } from './life_edu_property_modals.js';
 import { openCareerToolsModal } from './life_career_modals.js';
 import { renderLifeCareerSection, renderLifeEducationSection } from './life_career_edu.js';
+import { hasNationalRegimeFlag, openPublicHousingQueueModal } from './v500_modals.js';
 import type { MoneyLike } from '../types/app.js';
 import type { DomainViewsMap, PanelApplyFn, PanelRecord, PanelViewData, ProfileExtraOptions } from '../types/panels.js';
 
@@ -252,6 +253,20 @@ export function renderLifeGroup(
     leaseBadges.push(`<span class="${pillClass({ tone: 'crit' })}" id="housing-overcrowded-pill">${esc(ru ? `Перенаселение: +${overcrowdedSlots} чел.` : `Overcrowded: +${overcrowdedSlots} slots`)}</span>`);
   }
   const canShelter = meta.mode_id === 'emergency' || meta.mode_id === 'homeless' || Boolean(meta.can_enter_shelter);
+  const pubQueueScheme = String(ov.public_housing_queue || '');
+  const pubQueueTicks = Number(ov.public_housing_ticks || 0);
+  const showPubHousing = age >= 18 && (
+    Boolean(pubQueueScheme)
+    || hasNationalRegimeFlag(ov, 'sgp_hdb_bto', 'eu_social_housing', 'student_coop')
+    || String(ov.country_iso3 || '').toUpperCase() === 'SGP'
+    || Boolean(ov.enrolled_study_mode)
+    || Boolean(availMapH.get('apply_public_housing_queue'))
+  );
+  const pubHousingRowHTML = showPubHousing ? `
+      <div class="${cx(TW.kvRow, TW.dividerTop)}" id="v500-public-housing-row">
+        <span class="${TW.smallNote}">${esc(ru ? 'Очередь на госжильё' : 'Public Housing Queue')}: <strong>${esc(pubQueueScheme ? `${humanizeEnum(pubQueueScheme)} (${pubQueueTicks}${ru ? 'м' : 'm'})` : (ru ? 'Не в очереди' : 'Not Queued'))}</strong></span>
+        <button id="btn-public-housing-queue" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Очередь жилья…' : 'Housing Queue…')}</button>
+      </div>` : '';
   const leaseSwitcherHTML = age >= 18 ? card({
     id: 'housing-lease-switcher',
     title: esc(ru ? 'Аренда, транспорт и социальная поддержка' : 'Lease, Commute & Safety Net'),
@@ -272,6 +287,7 @@ export function renderLifeGroup(
         <span class="${TW.smallNote}">${esc(ru ? 'Способ дороги на работу' : 'Commute Mode')}: <strong>${esc(commuteLabels[curCommute] || humanizeEnum(curCommute))}</strong></span>
         <button id="btn-open-commute-modal" class="${btnClass({ card: true })}" type="button">${esc(ru ? 'Изменить дорогу' : 'Change Commute')}</button>
       </div>
+      ${pubHousingRowHTML}
       ${rentOpts.length ? `
       <div class="${cx(TW.cardGrid3, TW.dividerTop)}">
         ${rentOpts.map((ro) => {
@@ -380,6 +396,10 @@ export function renderLifeGroup(
   const openCommuteBtn = el.querySelector('#btn-open-commute-modal');
   if (openCommuteBtn) {
     openCommuteBtn.addEventListener('click', () => openCareerToolsModal('commute', { commuteMode: curCommute }, onApply));
+  }
+  const openPubHousingBtn = el.querySelector('#btn-public-housing-queue');
+  if (openPubHousingBtn && onApply) {
+    openPubHousingBtn.addEventListener('click', () => openPublicHousingQueueModal(ov, ru, onApply));
   }
   if (onApply) {
     el.querySelectorAll<HTMLElement>('[data-lease-mode]').forEach((btn) => btn.addEventListener('click', () => {

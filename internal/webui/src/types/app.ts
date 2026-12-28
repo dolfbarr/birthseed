@@ -157,6 +157,7 @@ export interface PropQuoteDraft {
   useMode: string;
   jointSpouse: boolean;
   distressed: boolean;
+  fxCurrency?: string;
 }
 
 interface DirtyTabsState {

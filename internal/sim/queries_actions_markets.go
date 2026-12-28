@@ -361,6 +361,17 @@ func provideMarketsMoneyActions(
 			MinAge:   18,
 			Command:  hubCmd(CmdDirectFoundationGrant, DirectFoundationGrantPayload{Kind: modern.FoundationGrantScholarship}),
 		},
+		ActionSpec{
+			ID:       "money:withdraw_frozen_deposit",
+			Category: ActionCatBusinessMoney,
+			Order:    161,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.withdraw_frozen_deposit", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.withdraw_frozen_deposit_sub", nil)),
+			Keywords: "frozen deposit lollar haircut bank cashout crisis замороженный депозит дисконт банк",
+			MinAge:   18,
+			Command:  hubCmd(CmdWithdrawFrozenDeposit, WithdrawFrozenDepositPayload{AcceptHaircut: true}),
+		},
 	)
 	if len(estWealth.ChildTrusts) > 0 {
 		ch0 := estWealth.ChildTrusts[0]

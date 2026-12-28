@@ -26,6 +26,14 @@ export {
   openCareerGuideModal,
 } from './panels/life_edu_property_modals.js';
 export { openCareerToolsModal } from './panels/life_career_modals.js';
+export {
+  openDiscriminationClaimModal,
+  openUndergroundStudyModal,
+  openStudentLoanPlanModal,
+  openHealthCoverageModal,
+  openPublicHousingQueueModal,
+  openWithdrawFrozenDepositModal,
+} from './panels/v500_modals.js';
 export { renderLifeGroup } from './panels/life_group.js';
 export {
   openHospitalityModal,

@@ -263,7 +263,10 @@ func LookupCommandTitle(lang, cmdType string) string {
 	}
 	key := "ui.cmd." + short
 	if !cmdTitleBundle.Catalog.HasKey(lang, key) {
-		return ""
+		key = "modern.cmd." + short
+		if !cmdTitleBundle.Catalog.HasKey(lang, key) {
+			return ""
+		}
 	}
 	return cmdTitleBundle.Catalog.Render(lang, key, nil, nil)
 }

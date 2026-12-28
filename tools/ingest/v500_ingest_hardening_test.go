@@ -479,3 +479,143 @@ func TestV500OfflineCalibrationEmpiricalBayesAndMortalityScalar(t *testing.T) {
 		t.Fatalf("zero scalar with zero acute should yield huge LE, got %v", le)
 	}
 }
+
+func TestV500IngestMutantKillCalibrateAndCommercialPolicy(t *testing.T) {
+	t.Parallel()
+
+	// Kill calibrate_offline.go surviving mutants:
+	// 1. EmpiricalBayesShrinkage(obs, prior, 0, 0) must return priorMean (kills <= -> < on sampleN <= 0).
+	if got := EmpiricalBayesShrinkage(10.0, 5.0, 0.0, 0.0); got != 5.0 {
+		t.Fatalf("sampleN=0,priorStrength=0: got %v, want 5.0", got)
+	}
+	if got := EmpiricalBayesShrinkage(10.0, math.Inf(1), 5.0, 5.0); got != 0 {
+		t.Fatalf("Inf priorMean: got %v, want 0", got)
+	}
+	if got := EmpiricalBayesShrinkage(math.Inf(-1), 6.0, 5.0, 5.0); got != 6.0 {
+		t.Fatalf("-Inf obs: got %v, want 6.0", got)
+	}
+
+	stdQX := [19]float64{
+		0.0042, 0.0009, 0.0005, 0.0006, 0.0018, 0.0029, 0.0033, 0.0040, 0.0052, 0.0074,
+		0.0112, 0.0176, 0.0278, 0.0435, 0.0685, 0.1090, 0.1740, 0.2780, 0.4850,
+	}
+	baseLE := ExpectedLifespanFromQX(stdQX, 1.0, 0.0)
+
+	// 2. Individual NaN/Inf/negative sanitization on ExpectedLifespanFromQX (kills || -> && on lines 58, 61).
+	for _, sc := range []float64{math.NaN(), math.Inf(1), math.Inf(-1), -0.5} {
+		if le := ExpectedLifespanFromQX(stdQX, sc, 0.0); math.Abs(le-baseLE) > 0.01 {
+			t.Fatalf("scalar=%v should sanitize to 1.0 (baseLE=%.4f), got %v", sc, baseLE, le)
+		}
+	}
+	for _, ac := range []float64{math.NaN(), math.Inf(1), math.Inf(-1), -0.05} {
+		if le := ExpectedLifespanFromQX(stdQX, 1.0, ac); math.Abs(le-baseLE) > 0.01 {
+			t.Fatalf("acute=%v should sanitize to 0.0 (baseLE=%.4f), got %v", ac, baseLE, le)
+		}
+	}
+
+	// 3. Open-tail survival with non-zero acuteAnnualMort (kills + -> - on line 90).
+	lowTailQX := [19]float64{0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.010}
+	leTailAcute := ExpectedLifespanFromQX(lowTailQX, 1.0, 0.005)
+	if leTailAcute < 120.0 || leTailAcute > 220.0 {
+		t.Fatalf("expected open-tail LE with acute=0.005 in [120,220], got %.2f", leTailAcute)
+	}
+
+	// 4. SolvePerSexMortalityScalar NaN/Inf/negative acute sanitization + NaN/Inf qx filtering (kills lines 102, 107).
+	for _, ac := range []float64{math.NaN(), math.Inf(1), -0.02} {
+		if s := SolvePerSexMortalityScalar(stdQX, baseLE, ac); math.Abs(s-1.0) > 1e-4 {
+			t.Fatalf("SolvePerSexMortalityScalar(acute=%v) = %v, want ~1.0", ac, s)
+		}
+	}
+	var nanQX, infQX [19]float64
+	nanQX[0] = math.NaN()
+	infQX[0] = math.Inf(1)
+	if s := SolvePerSexMortalityScalar(nanQX, 80.0, 0.0); s != 1.0 {
+		t.Fatalf("NaN-only qx should return 1.0, got %v", s)
+	}
+	if s := SolvePerSexMortalityScalar(infQX, 80.0, 0.0); s != 1.0 {
+		t.Fatalf("Inf-only qx should return 1.0, got %v", s)
+	}
+	if s := SolvePerSexMortalityScalar(stdQX, math.Inf(1), 0.0); s != 1.0 {
+		t.Fatalf("Inf targetLE should return 1.0, got %v", s)
+	}
+
+	// 5. verifyCountryMortalityCalibration direct coverage (empty, "[]", bad JSON, short array, valid 19-bin).
+	calCases := []storage.WorldCountryRecord{
+		{ISO3: "AAA", LifeExpectancy: 75, LifeTableQXJSON: ""},
+		{ISO3: "BBB", LifeExpectancy: 75, LifeTableQXJSON: "[]"},
+		{ISO3: "CCC", LifeExpectancy: 75, LifeTableQXJSON: "{bad"},
+		{ISO3: "DDD", LifeExpectancy: 75, LifeTableQXJSON: "[0.01,0.02]"},
+		{ISO3: "EEE", LifeExpectancy: 80.4, LifeTableQXJSON: `[0.0042,0.0009,0.0005,0.0006,0.0018,0.0029,0.0033,0.0040,0.0052,0.0074,0.0112,0.0176,0.0278,0.0435,0.0685,0.1090,0.1740,0.2780,0.4850]`},
+	}
+	if err := verifyCountryMortalityCalibration(calCases); err != nil {
+		t.Fatalf("verifyCountryMortalityCalibration: %v", err)
+	}
+
+	// 6. Kill main.go mutants in buildOccupationWageRowsFromBLS, findIngestBannedREDToken,
+	//    verifyWorldDataCommercialPolicy, and checkVerifiedCitiesAuthentic.
+	weirdBands := map[string]BLSOccupationBand{
+		"15-1252": {Code: "15-1252", P10Annual: 90_000, Median: 80_000, P90Annual: 60_000, P90ToMedian: 0.75},
+	}
+	lowCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 50_000}}   // $6k/yr -> below 20k floor -> fallback 60k
+	highCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 3_000_000}} // $360k/yr -> above 250k cap -> fallback 60k
+	midCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 600_000}}  // $72k/yr -> in [20k,250k]
+	rLow := buildOccupationWageRowsFromBLS(weirdBands, lowCities)
+	rHigh := buildOccupationWageRowsFromBLS(weirdBands, highCities)
+	rMid := buildOccupationWageRowsFromBLS(weirdBands, midCities)
+	if rLow[0].P50WageMult != rHigh[0].P50WageMult || rMid[0].P50WageMult >= rLow[0].P50WageMult {
+		t.Fatalf("unexpected BLS reference wage clamping: low=%+v mid=%+v high=%+v", rLow[0], rMid[0], rHigh[0])
+	}
+	if rLow[0].P10WageMult != rLow[0].P50WageMult || rLow[0].P90WageMult != rLow[0].P50WageMult {
+		t.Fatalf("expected P10/P90 clamped to P50 for inverted band: %+v", rLow[0])
+	}
+
+	if tok := findIngestBannedREDToken("   "); tok != "" {
+		t.Fatalf("empty text should return no banned token, got %q", tok)
+	}
+	for _, word := range []string{"nc", "ipu", "imf", "gbd", "dhs", "jst"} {
+		if tok := findIngestBannedREDToken("source " + word + " dataset"); tok != word {
+			t.Fatalf("expected whole-word RED token %q, got %q", word, tok)
+		}
+	}
+	if tok := findIngestBannedREDToken("World Bank Open Data CC BY 4.0"); tok != "" {
+		t.Fatalf("clean attribution flagged: %q", tok)
+	}
+
+	// Extra commercial policy & city authenticity branches.
+	bundle := sim.BuildFullWorldDataBundleV3()
+	shardDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(shardDir, "notes.txt"), bytes.Repeat([]byte("z"), maxEmittedYAMLShardBytes+5000), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyWorldDataCommercialPolicy(bundle.Countries, bundle.Cities, bundle.Attributions, shardDir); err != nil {
+		t.Fatalf("non-yaml file should be ignored by shard size guard: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(shardDir, "too_big.yml"), bytes.Repeat([]byte("z"), maxEmittedYAMLShardBytes+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyWorldDataCommercialPolicy(bundle.Countries, bundle.Cities, bundle.Attributions, shardDir); err == nil {
+		t.Fatal("expected oversized .yml shard rejected")
+	}
+	_ = os.Remove(filepath.Join(shardDir, "too_big.yml"))
+	if err := os.WriteFile(filepath.Join(shardDir, "world_earth.yaml"), bytes.Repeat([]byte("e"), grandfatheredWorldEarthMaxCap+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyWorldDataCommercialPolicy(bundle.Countries, bundle.Cities, bundle.Attributions, shardDir); err == nil {
+		t.Fatal("expected world_earth.yaml > 1536 KiB rejected")
+	}
+
+	// City authenticity error paths.
+	authCountries := []storage.WorldCountryRecord{{ISO3: "USA", NameEN: "United States", NameRU: "США"}}
+	badCities := [][]storage.WorldCityRecord{
+		{{ID: "world:city:ok", CountryISO3: "USA", NameEN: "", NameRU: "Нью-Йорк"}},
+		{{ID: "world:city:ok", CountryISO3: "USA", NameEN: "New York", NameRU: ""}},
+		{{ID: "world:city:usa_42", CountryISO3: "USA", NameEN: "New York", NameRU: "Нью-Йорк"}},
+		{{ID: "world:city:port", CountryISO3: "USA", NameEN: "New York", NameRU: "США Порт"}},
+		{{ID: "world:city:metro", CountryISO3: "USA", NameEN: "New York", NameRU: "США Метро 1"}},
+	}
+	for i, bc := range badCities {
+		if err := checkVerifiedCitiesAuthentic(authCountries, bc); err == nil {
+			t.Fatalf("case %d: expected checkVerifiedCitiesAuthentic failure", i)
+		}
+	}
+}
