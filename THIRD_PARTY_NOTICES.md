@@ -52,10 +52,9 @@ respective upstream licenses and attribution notices below.
 | `modernc.org/mathutil` | `v1.7.1` | BSD-3-Clause | The mathutil Authors & The mersenne Authors (2014) | `cmd/birthseed` |
 | `modernc.org/memory` | `v1.12.1` | BSD-3-Clause | The Memory Authors, The Go Authors & Evan Shaw | `cmd/birthseed` |
 
-> **Uncompiled `go.sum` Exclusion Note (`github.com/hashicorp/golang-lru/v2 v2.0.7`, MPL-2.0):**
-> Appears in `go.sum` exclusively via `modernc.org/libc` test/tool tooling and is NOT
-> imported or compiled into `./cmd/birthseed` or any release binary (verified via
-> `go mod why -m github.com/hashicorp/golang-lru/v2` and `modernc.org/sqlite/LICENSE-3RD-PARTY.md`).
+> **Uncompiled `go.sum` / Test-Only Exclusion Notes (MPL-2.0):**
+> - `github.com/hashicorp/golang-lru/v2 v2.0.7` (MPL-2.0): Appears in `go.sum` exclusively via `modernc.org/libc` test/tool tooling and is NOT imported or compiled into `./cmd/birthseed` or any release binary (verified via `go mod why -m github.com/hashicorp/golang-lru/v2` and `modernc.org/sqlite/LICENSE-3RD-PARTY.md`).
+> - `pgregory.net/rapid v1.3.0` (MPL-2.0): Property-based testing harness imported exclusively from `*_test.go` files and is NOT imported or compiled into `./cmd/birthseed`, `./cmd/birthseed-wasm`, or any release binary (verified via `go mod why -m pgregory.net/rapid` and `go list -deps ./cmd/birthseed`).
 
 ### 1.3 Inherited Notices (`modernc.org/sqlite`, `modernc.org/libc`, `modernc.org/memory`, `gopkg.in/yaml.v3`)
 

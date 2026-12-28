@@ -8,10 +8,11 @@ from pathlib import Path
 
 FORBIDDEN_RE = re.compile(r"\b(A?L?GPL|MPL)\b", re.IGNORECASE)
 
-# Modules present only in go.sum via upstream test/tooling dependencies and verified NOT compiled
-# into cmd/birthseed (see THIRD_PARTY_NOTICES.md §1.2 and `go mod why -m`).
+# Modules present only in go.sum / *_test.go via test/tooling dependencies and verified NOT compiled
+# into cmd/birthseed or cmd/birthseed-wasm (see THIRD_PARTY_NOTICES.md §1.2 and `go mod why -m`).
 UNCOMPILED_GO_SUM_ONLY = {
     "github.com/hashicorp/golang-lru/v2",
+    "pgregory.net/rapid",
 }
 
 
