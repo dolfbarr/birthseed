@@ -2542,6 +2542,9 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	}
 
 	// 0. Emergency Housing, Welfare & Survival Cash Recovery (runs even while bankrupt).
+	// Skip means-tested basic aid & day labor when the actor holds substantial investment wealth
+	// (>= 12 months outflow and >= $250K NW) so wealthy equity holders liquidate shares instead.
+	wealthyInvestor := prof.NetWorthUSD >= maxAmount(prof.MonthlyOutflowUSD*12, 25_000_000) && (prof.EquityShare > 0.10 || prof.BondShare > 0.10)
 	if *executed < maxCmds && prof.AgeYears >= 18 {
 		syncAutopilotPerson := func() {
 			if aNow := ws.Entities.Get(actor.ID); aNow != nil {
@@ -2571,7 +2574,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				return
 			}
 		}
-		if pc.HousingMode == modern.HousingEmergency || (!prof.Employed && prof.RunwayMonths < 1.5 && prof.LiquidCashUSD < prof.MedianWageUSD) {
+		if !wealthyInvestor && (pc.HousingMode == modern.HousingEmergency || (!prof.Employed && prof.RunwayMonths < 1.5 && prof.LiquidCashUSD < prof.MedianWageUSD)) {
 			if trySurvival("welfare:basic_aid", CmdApplyWelfare, ApplyWelfarePayload{Program: modern.WelfareProgramBasicAid},
 				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.25, StressDelta: -2}, true) {
 				return
@@ -2582,9 +2585,11 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				modern.OutcomeVector{HealthDelta: 5, StressDelta: -6, SocialDelta: 2}, true) {
 				return
 			}
-			if trySurvival("survival:day_labor", CmdDayLabor, DayLaborPayload{},
-				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.22, StressDelta: 3, HealthDelta: -2}, true) {
-				return
+			if !wealthyInvestor {
+				if trySurvival("survival:day_labor", CmdDayLabor, DayLaborPayload{},
+					modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.22, StressDelta: 3, HealthDelta: -2}, true) {
+					return
+				}
 			}
 			// Exit emergency housing into roommates as soon as 1.5x roommate rent cash buffer is saved (even during bankruptcy).
 			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
@@ -2599,7 +2604,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 					}
 				}
 			}
-		} else if !prof.Employed && prof.RunwayMonths < 1.0 && prof.Health >= 35 {
+		} else if !wealthyInvestor && !prof.Employed && prof.RunwayMonths < 1.0 && prof.Health >= 35 {
 			if trySurvival("survival:day_labor", CmdDayLabor, DayLaborPayload{},
 				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.22, StressDelta: 3, HealthDelta: -2}, true) {
 				return
@@ -2674,7 +2679,8 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 		}
-		if pc.IllicitHeat < 55 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 1.5 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%2 == 0 {
+		recentlyLiquidated := pc.Autopilot.LastAssetSellTick > 0 && ws.Clock.Tick-pc.Autopilot.LastAssetSellTick < 12
+		if !recentlyLiquidated && pc.IllicitHeat < 55 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 1.5 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%2 == 0 {
 			var bestSc modern.ScoredCandidate
 			var bestEnv kernel.CommandEnvelope
 			var bestOK bool
@@ -2710,8 +2716,8 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 
-	// 2. Distress Subscription Shedding + Liquidity Rescue (Sell bond or 1 share lot) ONLY when Runway < 0.75m && Arrears > 0.
-	if (prof.RunwayMonths < 0.90 || prof.ArrearsUSD > 0) && *executed < maxCmds {
+	// 2. Distress Subscription Shedding when Runway < 0.90m or Arrears > 0 (skip for wealthy equity holders who replenish cash first).
+	if !wealthyInvestor && (prof.RunwayMonths < 0.90 || prof.ArrearsUSD > 0) && *executed < maxCmds {
 		subs := e.QuerySubscriptions("en")
 		cancelOrder := []string{
 			"private_security_detail", "private_chef_housekeeper", "private_wealth_manager",
@@ -2736,82 +2742,58 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			}
 		}
 	}
-	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
-		mkts := e.QueryMarkets("en", 0, 0)
-		tryLiquidate := func(env kernel.CommandEnvelope, candID string, deltaUSD float64) bool {
-			if !e.Preview("en", env).Valid {
-				return false
-			}
-			ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
-			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
-				ID: candID, IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: deltaUSD},
-			})
-			if !applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-				return false
-			}
-			if aNow := ws.Entities.Get(actor.ID); aNow != nil {
-				if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
-					pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
-					_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
-					*pc = pNow
-				}
-			}
-			*executed++
-			return true
+
+	// 2a. Downgrade rent to roommates FIRST for non-wealthy actors when Runway < 2.0m so they cut burn rate before selling investments.
+	tryDowngradeRoommates := func() bool {
+		if pc.HousingMode != modern.HousingRent || prof.RunwayMonths >= 2.0 || ws.Clock.Tick < pc.LeaseLockUntilTick {
+			return false
 		}
-		for _, dep := range mkts.Deposits {
-			if dep.Principal > 0 {
-				raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}, "redeem_cd", 80_000) {
-					return
-				}
+		raw, _ := MarshalPayload(ChangeHousingPayload{Mode: modern.HousingRoommates})
+		env := kernel.CommandEnvelope{Type: CmdChangeHousing, Payload: raw}
+		if !e.Preview("en", env).Valid {
+			return false
+		}
+		ref := kernel.NewTextRef("modern.autopilot.action.housing", nil)
+		sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID:          "housing:roommates",
+			IsEssential: true,
+			Label:       ref,
+			Outcome:     modern.OutcomeVector{NetWorthDeltaUSD: 50_000},
+		})
+		if !applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+			return false
+		}
+		if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+			if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+				*pc = pNow
 			}
 		}
-		for _, b := range mkts.Bonds {
-			if b.OwnedPrincipal > 0 {
-				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}, "sell_bond", 100_000) {
-					return
-				}
-			}
+		*executed++
+		return true
+	}
+	if !wealthyInvestor && *executed < maxCmds && prof.AgeYears >= 18 && !prof.Bankrupt && !prof.OwnsPrimaryHome {
+		if tryDowngradeRoommates() {
+			return
 		}
-		for _, eq := range mkts.Equities {
-			if eq.OwnedMillis >= 1000 {
-				raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Qty: 1})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}, "sell_eq", 100_000) {
-					return
-				}
-			}
-		}
+	}
+
+	// 2b. Proactive Liquidity Replenishment (HYSA & fractional Equities when runway < 1m, arrears > 0,
+	// or runway < 2m while cashflow-negative; Bonds/CDs when urgent).
+	if e.runProactiveLiquidityReplenishment(prof, actor, pc, executed, maxCmds, chronCount) {
+		return
 	}
 
 	overcrowded := modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, prof.MinorChildrenCount)
 
-	// 2b. Proactive Housing Management via CmdChangeHousing when overcrowded, in roommates/parents, or upgrading/downgrading.
+	// 2c. Proactive Housing Management via CmdChangeHousing when overcrowded, in roommates/parents, or upgrading/downgrading.
 	if *executed < maxCmds && prof.AgeYears >= 18 && !prof.Bankrupt && !prof.OwnsPrimaryHome &&
 		(overcrowded > 0 || pc.HousingMode == modern.HousingRoommates || ws.Clock.Tick%3 == 0) {
-		if pc.HousingMode == modern.HousingRent && prof.RunwayMonths < 2.0 && ws.Clock.Tick >= pc.LeaseLockUntilTick {
-			raw, _ := MarshalPayload(ChangeHousingPayload{Mode: modern.HousingRoommates})
-			env := kernel.CommandEnvelope{Type: CmdChangeHousing, Payload: raw}
-			if e.Preview("en", env).Valid {
-				ref := kernel.NewTextRef("modern.autopilot.action.housing", nil)
-				sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
-					ID:          "housing:roommates",
-					IsEssential: true,
-					Label:       ref,
-					Outcome:     modern.OutcomeVector{NetWorthDeltaUSD: 50_000},
-				})
-				if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-					if aNow := ws.Entities.Get(actor.ID); aNow != nil {
-						if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
-							*pc = pNow
-						}
-					}
-					*executed++
-					return
-				}
-			}
-		} else if pc.PrimaryLeaseContractID == 0 || ws.Clock.Tick >= pc.LeaseLockUntilTick || overcrowded > 0 {
+		if tryDowngradeRoommates() {
+			return
+		}
+		if !(pc.HousingMode == modern.HousingRent && prof.RunwayMonths < 2.0) &&
+			(pc.Autopilot.LastAssetSellTick == 0 || ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 12) &&
+			(pc.PrimaryLeaseContractID == 0 || ws.Clock.Tick >= pc.LeaseLockUntilTick || overcrowded > 0) {
 			var candidateTiers []string
 			if prof.ExcessLiquidityUSD >= 40_000_000 && prof.Stress >= 40 {
 				if prof.MinorChildrenCount > 0 {
@@ -2979,8 +2961,10 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	}
 
 	// 4. Surplus Investing strictly above ReserveTargetUSD + $1,000 minimum order floor (quarterly cadence).
+	// Avoid buying new investments within 6 months of a liquidity asset sale to prevent buy/sell tax churn.
 	const minInvestOrderUSD kernel.Amount = 100_000 // $1,000
-	if *executed < maxCmds && ws.Clock.Tick%3 == 0 && prof.ExcessLiquidityUSD >= minInvestOrderUSD {
+	recentlySoldForCash := pc.Autopilot.LastAssetSellTick > 0 && ws.Clock.Tick-pc.Autopilot.LastAssetSellTick < 6
+	if *executed < maxCmds && ws.Clock.Tick%3 == 0 && !recentlySoldForCash && prof.ExcessLiquidityUSD >= minInvestOrderUSD {
 		investBudgetUSD := (prof.ExcessLiquidityUSD * 60) / 100
 		if investBudgetUSD < minInvestOrderUSD {
 			investBudgetUSD = minInvestOrderUSD
@@ -3916,4 +3900,196 @@ func pruneSortedTickMap(m *map[string]kernel.Tick, limit int) {
 
 func pruneSortedUintTickMap(m *map[uint64]kernel.Tick, limit int) {
 	pruneSortedTickMapOrdered(m, limit)
+}
+
+func (e *Engine) runProactiveLiquidityReplenishment(
+	prof modern.CharacterProfile,
+	actor *kernel.Entity,
+	pc *modern.PersonComponent,
+	executed *int,
+	maxCmds int,
+	chronCount *int,
+) bool {
+	ws := e.State
+	if prof.AgeYears < 18 || *executed >= maxCmds {
+		return false
+	}
+	// Keep trigger strictly below preset ReserveBufferMonths and avoid panic-selling when cashflow is positive
+	// and runway is still >= 1.0 month (prevents unnecessary capital-gains tax & buy/sell churn).
+	triggerRunway := min(2.0, max(1.0, prof.ReserveBufferMonths*0.75))
+	cashDraining := !prof.Employed || prof.MonthlySalaryUSD < prof.MonthlyOutflowUSD
+	needsReplenish := prof.ArrearsUSD > 0 || prof.RunwayMonths < 1.0 || (prof.RunwayMonths < triggerRunway && cashDraining)
+	if !needsReplenish {
+		return false
+	}
+	urgentLiquidity := prof.ArrearsUSD > 0 || prof.RunwayMonths < 0.75
+	if !urgentLiquidity && pc.Autopilot.LastAssetSellTick > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick < 2) {
+		return false
+	}
+	targetMonths := min(4.0, max(2.0, prof.ReserveBufferMonths*0.95))
+	targetCashUSD := float64(prof.MonthlyOutflowUSD)*targetMonths + float64(prof.ArrearsUSD)
+	if minTarget := float64(prof.MedianWageUSD) * 2.0; minTarget > targetCashUSD {
+		maxNoChurn := float64(prof.ReserveTargetUSD) + float64(prof.ArrearsUSD)
+		if maxNoChurn > targetCashUSD {
+			targetCashUSD = min(minTarget, maxNoChurn)
+		}
+	}
+	needUSD := targetCashUSD - float64(prof.LiquidCashUSD)
+	if needUSD <= 0 {
+		return false
+	}
+
+	liquidatedAny := false
+	tryLiquidate := func(env kernel.CommandEnvelope, candID string, deltaUSD float64) bool {
+		if *executed >= maxCmds || !e.Preview("en", env).Valid {
+			return false
+		}
+		ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+		sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: candID, IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: deltaUSD},
+		})
+		if !applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+			return false
+		}
+		if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+			if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+				pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
+				_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+				*pc = pNow
+			}
+		}
+		*executed++
+		liquidatedAny = true
+		cashAfter := modern.ComputeLiquidUSD(ws, actor.ID)
+		needUSD = max(0.0, targetCashUSD-float64(cashAfter))
+		return true
+	}
+
+	// 1. HYSA / Savings withdrawal first (zero tax, zero early-break penalty).
+	type savCand struct {
+		entityID kernel.EntityID
+		currency kernel.ResourceID
+		balance  kernel.Amount
+		valUSD   kernel.Amount
+	}
+	var savs []savCand
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		it := ws.Entities.Get(edge.To)
+		if it == nil || !it.Alive || it.Kind != kernel.KindItem {
+			continue
+		}
+		if sav, okS, _ := kernel.GetComponent[modern.SavingsAccountComponent](it, e.Components, modern.CompSavings); okS && sav.Balance > 0 && sav.FrozenByCountryID == 0 {
+			savs = append(savs, savCand{
+				entityID: it.ID,
+				currency: sav.Currency,
+				balance:  sav.Balance,
+				valUSD:   modern.ConvertCurrencyFX(ws, sav.Balance, sav.Currency, kernel.ReserveCurrency),
+			})
+		}
+	}
+	slices.SortFunc(savs, func(a, b savCand) int {
+		if c := cmp.Compare(b.valUSD, a.valUSD); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.entityID, b.entityID)
+	})
+	for _, sv := range savs {
+		if needUSD <= 0 || *executed >= maxCmds {
+			break
+		}
+		needLocal := modern.ConvertCurrencyFX(ws, kernel.Amount(math.Ceil(needUSD)), kernel.ReserveCurrency, sv.currency)
+		drawLocal := min(sv.balance, max(needLocal, 1))
+		raw, _ := MarshalPayload(WithdrawSavingsPayload{SavingsEntityID: sv.entityID, AmountLocal: drawLocal})
+		tryLiquidate(kernel.CommandEnvelope{Type: CmdWithdrawSavings, Payload: raw}, "withdraw_hysa", max(needUSD, 50_000))
+	}
+	if needUSD <= 0 || *executed >= maxCmds {
+		return liquidatedAny
+	}
+
+	mkts := e.QueryMarkets("en", 0, 0)
+
+	// 2. Equities: sort liquid holdings by USD market value descending, sell exact fractional Millis needed.
+	type eqCand struct {
+		row      EquityRow
+		valueUSD kernel.Amount
+	}
+	var eqs []eqCand
+	for _, eq := range mkts.Equities {
+		if eq.OwnedMillis < 100 || eq.Price <= 0 || eq.FrozenByCountryID != 0 || eq.FounderLockupLeft > 0 {
+			continue
+		}
+		valLocal, errVal := kernel.MulDiv(eq.Price, eq.OwnedMillis, 1000)
+		if errVal != nil || valLocal <= 0 {
+			continue
+		}
+		valUSD := modern.ConvertCurrencyFX(ws, valLocal, eq.Currency, kernel.ReserveCurrency)
+		eqs = append(eqs, eqCand{row: eq, valueUSD: valUSD})
+	}
+	slices.SortFunc(eqs, func(a, b eqCand) int {
+		if c := cmp.Compare(b.valueUSD, a.valueUSD); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.row.MarketID, b.row.MarketID)
+	})
+	for _, ec := range eqs {
+		if needUSD <= 0 || *executed >= maxCmds {
+			break
+		}
+		eq := ec.row
+		maxSellable, _, _ := ComputeMaxSellableAssetMillis(ws, e.Components, actor.ID, eq.MarketID)
+		if maxSellable > eq.OwnedMillis {
+			maxSellable = eq.OwnedMillis
+		}
+		if maxSellable < 100 {
+			continue
+		}
+		// Gross-up slightly only when unrealized capital gains exist to avoid overshooting reserve into ExcessLiquidityUSD.
+		grossUp := 1.03
+		if eq.UnrealizedPnLLocal > 0 {
+			grossUp = 1.12
+		}
+		grossNeedUSD := kernel.Amount(math.Ceil(needUSD * grossUp))
+		needLocal := modern.ConvertCurrencyFX(ws, grossNeedUSD, kernel.ReserveCurrency, eq.Currency)
+		if needLocal <= 0 {
+			needLocal = 1
+		}
+		needMillisF := math.Ceil(float64(needLocal) * 1000.0 / float64(eq.Price))
+		var sellMillis int64
+		if needMillisF >= float64(maxSellable) {
+			sellMillis = maxSellable
+		} else {
+			sellMillis = max(int64(needMillisF), 100)
+		}
+		raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Millis: sellMillis})
+		tryLiquidate(kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}, "sell_eq", max(needUSD, 100_000))
+	}
+	if needUSD <= 0 || *executed >= maxCmds || !urgentLiquidity {
+		return liquidatedAny
+	}
+
+	// 3. Sovereign Bonds if HYSA/Equities couldn't cover urgent shortfall (Runway < 0.75m or Arrears > 0).
+	for _, b := range mkts.Bonds {
+		if needUSD <= 0 || *executed >= maxCmds {
+			break
+		}
+		if b.OwnedPrincipal > 0 {
+			raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
+			tryLiquidate(kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}, "sell_bond", max(needUSD, 100_000))
+		}
+	}
+	if needUSD <= 0 || *executed >= maxCmds {
+		return liquidatedAny
+	}
+
+	// 4. Certificates of Deposit as final liquid fallback (carries early-break penalty).
+	for _, dep := range mkts.Deposits {
+		if needUSD <= 0 || *executed >= maxCmds {
+			break
+		}
+		if dep.Principal > 0 {
+			raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
+			tryLiquidate(kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}, "redeem_cd", max(needUSD, 80_000))
+		}
+	}
+	return liquidatedAny
 }

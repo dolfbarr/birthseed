@@ -138,12 +138,14 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "market_id", Type: "entity_id", Required: true},
 		{Name: "qty", Type: "int", Required: true},
 		{Name: "millis", Type: "int"},
+		{Name: "auto_invest_fee_bps", Type: "int"},
 	},
 	"buy_bond": {
 		{Name: "country_id", Type: "entity_id", Required: true},
 		{Name: "principal", Type: "money_minor", Required: true},
 		{Name: "tenor_months", Type: "int"},
 		{Name: "inflation_linked", Type: "bool"},
+		{Name: "auto_invest_fee_bps", Type: "int"},
 	},
 	"buy_item": {
 		{Name: "item_def_id", Type: "string", Required: true},
@@ -609,6 +611,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"modern:sell_all_assets": {
 		{Name: "sector_id", Type: "string"},
+		{Name: "percent", Type: "int"},
 	},
 	"negotiate_amendment": {
 		{Name: "tactic", Type: "string", Required: true, Enum: []string{"fiscal_concession", "union_backing", "party_whip", "bipartisan_compromise", "call_floor_vote"}},
@@ -814,6 +817,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "market_id", Type: "entity_id", Required: true},
 		{Name: "qty", Type: "int", Required: true},
 		{Name: "millis", Type: "int"},
+		{Name: "auto_invest_fee_bps", Type: "int"},
 	},
 	"sell_bond": {
 		{Name: "bond_id", Type: "entity_id", Required: true},

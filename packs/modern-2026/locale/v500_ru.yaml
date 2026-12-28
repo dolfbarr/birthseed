@@ -251,3 +251,7 @@ strings:
     text: "Принять условия дисконта"
   ui.cmd_field.fx_currency:
     text: "Валюта ипотеки"
+  ui.cmd_field.percent:
+    text: "Процент (%)"
+  ui.cmd_field.auto_invest_fee_bps:
+    text: "Комиссия автоинвеста (б.п.)"

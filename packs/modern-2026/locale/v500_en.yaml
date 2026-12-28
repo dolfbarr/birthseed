@@ -251,3 +251,7 @@ strings:
     text: "Accept Haircut Terms"
   ui.cmd_field.fx_currency:
     text: "Mortgage FX Currency"
+  ui.cmd_field.percent:
+    text: "Percentage (%)"
+  ui.cmd_field.auto_invest_fee_bps:
+    text: "Auto-Invest Fee (bps)"

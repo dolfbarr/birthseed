@@ -12,10 +12,11 @@ import (
 // --- 3. BuyBond / SellBond (Sovereign Bonds yielding local policy_rate) ---
 
 type BuyBondPayload struct {
-	CountryID       kernel.EntityID `json:"country_id"`
-	Principal       kernel.Amount   `json:"principal"`
-	TenorMonths     int             `json:"tenor_months,omitempty"`     // 24, 60 (default), or 120
-	InflationLinked bool            `json:"inflation_linked,omitempty"` // v2.18.0 H2: TIPS / Linker principal CPI indexing
+	CountryID        kernel.EntityID `json:"country_id"`
+	Principal        kernel.Amount   `json:"principal"`
+	TenorMonths      int             `json:"tenor_months,omitempty"`        // 24, 60 (default), or 120
+	InflationLinked  bool            `json:"inflation_linked,omitempty"`    // v2.18.0 H2: TIPS / Linker principal CPI indexing
+	AutoInvestFeeBps int             `json:"auto_invest_fee_bps,omitempty"` // optional robo-advisor execution fee in bps (0..500)
 }
 
 type buyBondPlan struct {
@@ -25,6 +26,7 @@ type buyBondPlan struct {
 	Currency        kernel.ResourceID
 	ResCcy          kernel.ResourceID
 	Principal       kernel.Amount
+	RoboFee         kernel.Amount
 	TenorMonths     int
 	YieldRate       float64
 	DepthUSD        kernel.Amount
@@ -41,6 +43,9 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	if p.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: bond principal must be > 0", ErrInvalidCommand)
+	}
+	if p.AutoInvestFeeBps < 0 || p.AutoInvestFeeBps > 500 {
+		return ActionPlan{}, fmt.Errorf("%w: auto_invest_fee_bps must be between 0 and 500", ErrInvalidCommand)
 	}
 	actor, pc, city, resCC, err := h.eng.requireAdultFreeActor(state)
 	if err != nil {
@@ -66,10 +71,17 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if !ok || cc.TreasuryID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: country lacks treasury", ErrInvalidCommand)
 	}
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.Principal) {
+	var roboFee kernel.Amount
+	if p.AutoInvestFeeBps > 0 {
+		if feeAmt, fErr := kernel.MulDiv(p.Principal, int64(p.AutoInvestFeeBps), 10_000); fErr == nil {
+			roboFee = max(feeAmt, 1)
+		}
+	}
+	totalDebit := p.Principal + roboFee
+	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, totalDebit) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: p.Principal,
+			RequiredMinor: totalDebit,
 			RequiredCcy:   cc.Currency,
 			Detail:        "insufficient funds for sovereign bond",
 		}
@@ -104,6 +116,7 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Currency:        cc.Currency,
 			ResCcy:          resCC.Currency,
 			Principal:       p.Principal,
+			RoboFee:         roboFee,
 			TenorMonths:     tenor,
 			YieldRate:       couponRate,
 			DepthUSD:        city.MonthlyDepthUSD,
@@ -125,6 +138,11 @@ func (h *buyBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.Principal, depth, "bond:buy"); err != nil {
 		return err
+	}
+	if p.RoboFee > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, h.eng.CapPoolID, p.Currency, p.ResCcy, p.RoboFee, depth, "bond:auto_invest_fee"); err != nil {
+			return err
+		}
 	}
 	tenor := modern.NormalizeBondTenor(p.TenorMonths)
 	defID := "modern:bond:sovereign"

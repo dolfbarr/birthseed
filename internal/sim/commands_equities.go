@@ -126,9 +126,10 @@ func syncPublicFirmCapTableOnShareTrade(
 // --- 1. BuyAsset (supports whole Qty or fractional Millis where 1000 == 1.000 share) ---
 
 type BuyAssetPayload struct {
-	MarketID kernel.EntityID `json:"market_id"`
-	Qty      int64           `json:"qty"`
-	Millis   int64           `json:"millis,omitempty"` // optional fractional share units (1000 = 1 share)
+	MarketID         kernel.EntityID `json:"market_id"`
+	Qty              int64           `json:"qty"`
+	Millis           int64           `json:"millis,omitempty"`              // optional fractional share units (1000 = 1 share)
+	AutoInvestFeeBps int             `json:"auto_invest_fee_bps,omitempty"` // optional robo-advisor execution fee in bps (0..500)
 }
 
 type buyAssetPlan struct {
@@ -136,6 +137,7 @@ type buyAssetPlan struct {
 	MarketID kernel.EntityID
 	Millis   int64
 	Cost     kernel.Amount
+	RoboFee  kernel.Amount
 	Currency kernel.ResourceID
 	ResCcy   kernel.ResourceID
 	DepthUSD kernel.Amount
@@ -167,6 +169,9 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if millis <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: share quantity must be > 0", ErrInvalidCommand)
 	}
+	if p.AutoInvestFeeBps < 0 || p.AutoInvestFeeBps > 500 {
+		return ActionPlan{}, fmt.Errorf("%w: auto_invest_fee_bps must be between 0 and 500", ErrInvalidCommand)
+	}
 	mEnt := state.Entities.Get(p.MarketID)
 	if mEnt == nil || !mEnt.Alive || mEnt.Kind != kernel.KindMarket {
 		return ActionPlan{}, fmt.Errorf("%w: unknown market %d", ErrInvalidCommand, p.MarketID)
@@ -194,10 +199,17 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if !canAffordWithAutoFX(state, actor.ID, mc.Currency, cc.Currency, totalCost) {
+	var roboFee kernel.Amount
+	if p.AutoInvestFeeBps > 0 {
+		if feeAmt, fErr := kernel.MulDiv(totalCost, int64(p.AutoInvestFeeBps), 10_000); fErr == nil {
+			roboFee = max(feeAmt, 1)
+		}
+	}
+	totalDebit := totalCost + roboFee
+	if !canAffordWithAutoFX(state, actor.ID, mc.Currency, cc.Currency, totalDebit) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: totalCost,
+			RequiredMinor: totalDebit,
 			RequiredCcy:   mc.Currency,
 			Detail:        "insufficient funds for equity purchase",
 		}
@@ -210,8 +222,8 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(mc.Currency))}),
 				Before: h.eng.FormatDisplayMoney(balBefore, mc.Currency),
-				After:  h.eng.FormatDisplayMoney(balBefore-totalCost, mc.Currency),
-				Delta:  "-" + h.eng.FormatDisplayMoney(totalCost, mc.Currency),
+				After:  h.eng.FormatDisplayMoney(balBefore-totalDebit, mc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(totalDebit, mc.Currency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.shares", nil),
@@ -226,6 +238,7 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			MarketID: mEnt.ID,
 			Millis:   millis,
 			Cost:     totalCost,
+			RoboFee:  roboFee,
 			Currency: mc.Currency,
 			ResCcy:   cc.Currency,
 			DepthUSD: city.MonthlyDepthUSD,
@@ -246,6 +259,11 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, h.eng.CapPoolID, p.Currency, p.ResCcy, p.Cost, depth, "market:buy"); err != nil {
 		return err
+	}
+	if p.RoboFee > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, h.eng.CapPoolID, p.Currency, p.ResCcy, p.RoboFee, depth, "market:auto_invest_fee"); err != nil {
+			return err
+		}
 	}
 	mEnt := ws.Entities.Get(p.MarketID)
 	mc, _, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket)
@@ -317,9 +335,10 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 // --- 2. SellAsset (with Capital Gains Tax withholding to tax-residency Treasury) ---
 
 type SellAssetPayload struct {
-	MarketID kernel.EntityID `json:"market_id"`
-	Qty      int64           `json:"qty"`
-	Millis   int64           `json:"millis,omitempty"`
+	MarketID         kernel.EntityID `json:"market_id"`
+	Qty              int64           `json:"qty"`
+	Millis           int64           `json:"millis,omitempty"`
+	AutoInvestFeeBps int             `json:"auto_invest_fee_bps,omitempty"` // optional robo-advisor execution fee in bps (0..500)
 }
 
 type sellAssetPlan struct {
@@ -334,6 +353,7 @@ type sellAssetPlan struct {
 	CapGainsTax        kernel.Amount
 	HostCapGainsTax    kernel.Amount
 	USCapGainsResidual kernel.Amount
+	RoboFee            kernel.Amount
 	Currency           kernel.ResourceID
 	TreasuryID         kernel.EntityID
 	USTreasuryID       kernel.EntityID
@@ -359,6 +379,9 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 	if millis <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: sell quantity must be > 0", ErrInvalidCommand)
+	}
+	if p.AutoInvestFeeBps < 0 || p.AutoInvestFeeBps > 500 {
+		return ActionPlan{}, fmt.Errorf("%w: auto_invest_fee_bps must be between 0 and 500", ErrInvalidCommand)
 	}
 	rels := state.Graph.FindBetween(actor.ID, p.MarketID, kernel.RelOwns)
 	if len(rels) == 0 {
@@ -419,7 +442,13 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		state, h.eng.Components, pc, pc.TaxLedger, mc, rel, gross, costBasisPortion,
 	)
 
-	net := gross - capTax
+	var roboFee kernel.Amount
+	if p.AutoInvestFeeBps > 0 && gross > capTax {
+		if feeAmt, fErr := kernel.MulDiv(gross, int64(p.AutoInvestFeeBps), 10_000); fErr == nil {
+			roboFee = min(max(feeAmt, 1), gross-capTax)
+		}
+	}
+	net := gross - capTax - roboFee
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellAsset,
@@ -442,6 +471,7 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			CapGainsTax:        capTax,
 			HostCapGainsTax:    hostCapTax,
 			USCapGainsResidual: usResidual,
+			RoboFee:            roboFee,
 			Currency:           mc.Currency,
 			TreasuryID:         treasuryID,
 			USTreasuryID:       usTreasuryID,
@@ -465,6 +495,11 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	}
 	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
+			return err
+		}
+	}
+	if p.RoboFee > 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, h.eng.CapPoolID, p.Currency, p.RoboFee, "market:auto_invest_fee", false); err != nil {
 			return err
 		}
 	}
@@ -593,9 +628,10 @@ func ComputeMaxSellableAssetMillis(
 	return maxMillis, lockReason, 0
 }
 
-// SellAllAssetsPayload liquidates all unlocked equity holdings (optionally restricted to SectorID) above SBLOC floors.
+// SellAllAssetsPayload liquidates all unlocked equity holdings (optionally restricted to SectorID and Percent) above SBLOC floors.
 type SellAllAssetsPayload struct {
 	SectorID string `json:"sector_id,omitempty"`
+	Percent  int    `json:"percent,omitempty"` // 0 or 100 => 100% (sell all); 1..99 => proportional share of each eligible holding
 }
 
 type sellAllAssetLeg struct {
@@ -626,6 +662,13 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		if err := json.Unmarshal(payload, &p); err != nil {
 			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
+	}
+	if p.Percent < 0 || p.Percent > 100 {
+		return ActionPlan{}, fmt.Errorf("%w: percent must be between 0 and 100", ErrInvalidCommand)
+	}
+	pct := p.Percent
+	if pct == 0 {
+		pct = 100
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -704,6 +747,15 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 
 		sellMillis := ownedMillis
+		if pct < 100 {
+			sellMillis = (ownedMillis * int64(pct)) / 100
+			if sellMillis < 1 {
+				sellMillis = 1
+			}
+			if sellMillis > ownedMillis {
+				sellMillis = ownedMillis
+			}
+		}
 		for _, sb := range sblocs {
 			if sb.remExcess <= 0 {
 				sellMillis = 0
@@ -746,7 +798,15 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 
 		var hostCapTax, usResidual kernel.Amount
 		var treasuryID, usTreasuryID kernel.EntityID
-		costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(sellMillis) / float64(ownedMillis))))
+		prevCostBasis := kernel.Amount(math.Round(rel.Meta["cost_basis"]))
+		var costBasisPortion kernel.Amount
+		if prevCostBasis > 0 {
+			if cbp, cbErr := kernel.MulDiv(prevCostBasis, sellMillis, ownedMillis); cbErr == nil {
+				costBasisPortion = cbp
+			} else {
+				costBasisPortion = kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(sellMillis) / float64(ownedMillis))))
+			}
+		}
 		legs = append(legs, sellAllAssetLeg{
 			MarketID:           mid,
 			RelID:              rels[0],
@@ -933,10 +993,9 @@ func (h *sellAllAssetsHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		if rem <= 0 {
 			ws.Graph.Remove(leg.RelID)
 		} else if rel := ws.Graph.Get(leg.RelID); rel != nil {
-			ratio := float64(rem) / float64(leg.PrevMillis)
 			rel.Meta["qty_millis"] = float64(rem)
 			rel.Meta["qty"] = math.Floor(float64(rem) / 1000.0)
-			rel.Meta["cost_basis"] *= ratio
+			rel.Meta["cost_basis"] = math.Max(0, rel.Meta["cost_basis"]-float64(leg.CostBasisPortion))
 		}
 		if mEnt := ws.Entities.Get(leg.MarketID); mEnt != nil {
 			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {

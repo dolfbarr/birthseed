@@ -152,15 +152,18 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 		fmt.Sprintf("%s: %s · %s: %s",
 			kit.PickLang(ru, "Reserve Floor", "Порог резерва"), reserveTxt,
 			kit.PickLang(ru, "Est. Next Order", "Следующий ордер"), estTxt),
+		kit.PickLang(ru,
+			"Fee: 0.75%/order · Auto-sells equities if cash < 75% reserve.",
+			"Комиссия: 0.75%/ордер · Автопродажа акций при кэше < 75% резерва."),
 	)
 	if m.AutoInvestBasis != config.AutoInvestBasisCashSurplus && netCF <= 0 {
 		cardLines = append(cardLines, kit.PickLang(ru,
-			"Paused until monthly income exceeds expenses (savings protected).",
-			"На паузе, пока доходы не превышают расходы (резерв защищён)."))
+			"Buys paused until net income > 0 (auto-sells equities if cash drops below 75% reserve).",
+			"Покупки на паузе при минусовом потоке (акции продаются при кэше < 75% резерва)."))
 	} else if hud.CashLocal <= reserveAmt {
 		cardLines = append(cardLines, kit.PickLang(ru,
-			"Paused until liquid cash exceeds your reserve floor.",
-			"На паузе, пока наличные не превысят ваш резерв."))
+			"Buys paused below reserve; equities auto-sell below 75% reserve to refill cash.",
+			"Покупки ниже резерва на паузе; ниже 75% резерва акции продаются для пополнения кэша."))
 	}
 	lines = append(lines, RenderRailCard(
 		kit.PickLang(ru, "Live Rule Preview", "Предпросмотр правила"),

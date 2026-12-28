@@ -1,8 +1,10 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -1113,6 +1115,10 @@ func (m *Model) easyInvestCommand(idx int, mkts sim.MarketsView) (kernel.Command
 }
 
 func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budgetLocal kernel.Amount) (kernel.CommandEnvelope, bool) {
+	return m.easyInvestCommandWithBudgetAndFee(idx, mkts, budgetLocal, 0)
+}
+
+func (m *Model) easyInvestCommandWithBudgetAndFee(idx int, mkts sim.MarketsView, budgetLocal kernel.Amount, autoInvestFeeBps int) (kernel.CommandEnvelope, bool) {
 	hud := m.cachedHUD()
 	fxMap := m.fxRatesMap()
 	localFX := 1.0
@@ -1190,7 +1196,18 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 		if principal <= 0 {
 			return kernel.CommandEnvelope{}, false
 		}
-		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: b.CountryID, Principal: principal, TenorMonths: m.selectedBondTenor()})
+		if autoInvestFeeBps > 0 {
+			principal = (principal * 10_000) / kernel.Amount(10_000+autoInvestFeeBps)
+			if principal <= 0 {
+				return kernel.CommandEnvelope{}, false
+			}
+		}
+		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{
+			CountryID:        b.CountryID,
+			Principal:        principal,
+			TenorMonths:      m.selectedBondTenor(),
+			AutoInvestFeeBps: autoInvestFeeBps,
+		})
 		return kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}, true
 	case 1, 2: // Index / Tech Growth Funds with currency & price fallback
 		cands := orderedEquities(idx == 2)
@@ -1200,17 +1217,25 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 		if budgetLocal > 0 {
 			for _, eq := range cands {
 				budgetAsset := convertLocalMinorAmount(budgetLocal, hud.CashCurrency, eq.Currency, fxMap)
-				// Leave ~2% headroom for slippage so automated orders clear reliably.
+				// Leave ~2% headroom for slippage + robo fee so automated orders clear reliably.
 				effBudget := budgetAsset * 98 / 100
+				if autoInvestFeeBps > 0 {
+					effBudget = (effBudget * 10_000) / kernel.Amount(10_000+autoInvestFeeBps)
+				}
 				millis := (effBudget * 1000) / eq.Price
 				if millis >= 10 {
-					raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: int64(millis / 1000), Millis: int64(millis)})
+					raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{
+						MarketID:         eq.MarketID,
+						Qty:              int64(millis / 1000),
+						Millis:           int64(millis),
+						AutoInvestFeeBps: autoInvestFeeBps,
+					})
 					return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
 				}
 			}
 			return kernel.CommandEnvelope{}, false
 		}
-		raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: cands[0].MarketID, Qty: 1})
+		raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: cands[0].MarketID, Qty: 1, AutoInvestFeeBps: autoInvestFeeBps})
 		return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
 	}
 	return kernel.CommandEnvelope{}, false
@@ -1277,27 +1302,43 @@ func (m *Model) runMonthlyAutoInvest() {
 	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
 		localFX = fxMap[hud.CashCurrency]
 	}
-	_, budgetLocal, _ := m.computeAutoInvestOrderBudget(hud)
+	reserve, budgetLocal, _ := m.computeAutoInvestOrderBudget(hud)
 	minOrder := kernel.Amount(math.Round(1_000 * localFX))
 	if minOrder < 1 {
 		minOrder = 1
 	}
+	mkts := m.cachedMarkets()
+	var arrearsLocal kernel.Amount
+	for _, d := range mkts.Debts {
+		if d.Arrears > 0 {
+			arrearsLocal += convertLocalMinorAmount(d.Arrears, d.Currency, hud.CashCurrency, fxMap)
+		}
+	}
+	if hud.CashLocal < reserve || arrearsLocal > 0 {
+		if hud.CashLocal < (reserve*3)/4 || arrearsLocal > 0 {
+			targetCash := reserve + arrearsLocal
+			shortfall := targetCash - hud.CashLocal
+			if shortfall >= minOrder {
+				m.runTUIAutoInvestReverseSell(hud, mkts, fxMap, targetCash, minOrder)
+			}
+		}
+		return
+	}
 	if budgetLocal < minOrder {
 		return
 	}
-	mkts := m.cachedMarkets()
 	if m.AutoInvestMode == 4 { // Balanced 50/50: 50% Safe Bonds + 50% Index Fund
 		bondBudget := budgetLocal / 2
 		idxBudget := budgetLocal - bondBudget
 		if bondBudget >= minOrder {
-			if env, ok := m.easyInvestCommandWithBudget(0, mkts, bondBudget); ok {
+			if env, ok := m.easyInvestCommandWithBudgetAndFee(0, mkts, bondBudget, sim.AutoInvestRoboFeeBps); ok {
 				if _, err := m.client().Apply(env); err != nil {
 					m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 				}
 			}
 		}
 		if idxBudget >= minOrder {
-			if env, ok := m.easyInvestCommandWithBudget(1, mkts, idxBudget); ok {
+			if env, ok := m.easyInvestCommandWithBudgetAndFee(1, mkts, idxBudget, sim.AutoInvestRoboFeeBps); ok {
 				if _, err := m.client().Apply(env); err != nil {
 					m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 				}
@@ -1305,11 +1346,72 @@ func (m *Model) runMonthlyAutoInvest() {
 		}
 		return
 	}
-	env, ok := m.easyInvestCommandWithBudget(m.AutoInvestMode-1, mkts, budgetLocal)
+	env, ok := m.easyInvestCommandWithBudgetAndFee(m.AutoInvestMode-1, mkts, budgetLocal, sim.AutoInvestRoboFeeBps)
 	if !ok {
 		return
 	}
 	if _, err := m.client().Apply(env); err != nil {
 		m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
+	}
+}
+
+func (m *Model) runTUIAutoInvestReverseSell(
+	hud sim.HUDView,
+	mkts sim.MarketsView,
+	fxMap map[kernel.ResourceID]float64,
+	targetCash, minOrder kernel.Amount,
+) {
+	type eqCand struct {
+		row      sim.EquityRow
+		valLocal kernel.Amount
+	}
+	var cands []eqCand
+	for _, eq := range mkts.Equities {
+		if eq.OwnedMillis < 100 || eq.Price <= 0 || eq.FrozenByCountryID != 0 || eq.FounderLockupLeft > 0 {
+			continue
+		}
+		valAsset, errVal := kernel.MulDiv(eq.Price, eq.OwnedMillis, 1000)
+		if errVal != nil || valAsset <= 0 {
+			continue
+		}
+		cands = append(cands, eqCand{
+			row:      eq,
+			valLocal: convertLocalMinorAmount(valAsset, eq.Currency, hud.CashCurrency, fxMap),
+		})
+	}
+	slices.SortFunc(cands, func(a, b eqCand) int {
+		if c := cmp.Compare(b.valLocal, a.valLocal); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.row.MarketID, b.row.MarketID)
+	})
+	shortfall := targetCash - hud.CashLocal
+	for _, ec := range cands {
+		if shortfall < minOrder {
+			break
+		}
+		eq := ec.row
+		grossNeedLocal := kernel.Amount(math.Ceil(float64(shortfall) * 1.12))
+		needMktCcy := convertLocalMinorAmount(grossNeedLocal, hud.CashCurrency, eq.Currency, fxMap)
+		if needMktCcy <= 0 {
+			needMktCcy = 1
+		}
+		needMillisF := math.Ceil(float64(needMktCcy) * 1000.0 / float64(eq.Price))
+		var sellMillis int64
+		if needMillisF >= float64(eq.OwnedMillis) {
+			sellMillis = eq.OwnedMillis
+		} else {
+			sellMillis = max(int64(needMillisF), 10)
+		}
+		raw, _ := sim.MarshalPayload(sim.SellAssetPayload{
+			MarketID:         eq.MarketID,
+			Millis:           sellMillis,
+			AutoInvestFeeBps: sim.AutoInvestRoboFeeBps,
+		})
+		if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw}); err != nil {
+			continue
+		}
+		hudAfter := m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
+		shortfall = targetCash - hudAfter.CashLocal
 	}
 }

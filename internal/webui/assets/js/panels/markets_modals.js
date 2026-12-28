@@ -7,6 +7,130 @@ import { card, confirmDialog, dataTable, emptyState, infoPopover, kpi, modalFoot
 import { resolveCountryName } from './center_shared.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
 // internal/webui/src/panels/markets_modals.ts
+function formatDisplayMinor(minorUnits, sym, ru) {
+	return `${sym}${(minorUnits / 100).toLocaleString(ru ? 'ru-RU' : 'en-US', {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	})}`;
+}
+function marketUnitMinor(m) {
+	const mPrice = m.price;
+	const mDisplay = mPrice && mPrice.display;
+	const priceObj = mDisplay && mDisplay.minor_units ? mDisplay : mPrice || {};
+	return {
+		minor: Number(priceObj.minor_units ?? priceObj.minor ?? 0),
+		sym: String(priceObj.symbol || '')
+	};
+}
+function openSellPctModal(allMkts, curSector, sectorLabel, onApply) {
+	const dlg = $('dlg-trade-ticket');
+	const modalBody = $('trade-ticket-modal-body');
+	const modalFoot = $('trade-ticket-modal-foot');
+	const titleEl = $('dlg-trade-ticket-title');
+	const inlineBox = $('trade-ticket');
+	const useModal = Boolean(dlg && modalBody);
+	const targetBox = useModal ? modalBody : inlineBox;
+	if (!targetBox) return;
+	state.tradeMarket = null;
+	state.tradeLiq = null;
+	const ru = state.lang === 'ru';
+	const ov = state.bundle && state.bundle.overview || {};
+	const ccy = resolveActiveDisplayCurrency(ov, state.displayCurrency);
+	const scopedMkts = curSector === 'all' ? allMkts : allMkts.filter((m) => m.sector_id === curSector);
+	let totalGrossMinor = 0;
+	let heldCount = 0;
+	let priceSym = ccy.symbol || '$';
+	for (const m of scopedMkts) {
+		const held = Number(m.held_shares || 0);
+		if (held <= 0) continue;
+		heldCount += 1;
+		const u = marketUnitMinor(m);
+		if (u.sym) priceSym = u.sym;
+		totalGrossMinor += u.minor * held;
+	}
+	const scopeText = curSector === 'all' ? ru ? `Все позиции портфеля (${heldCount})` : `All held equities (${heldCount})` : `${sectorLabel} (${heldCount})`;
+	if (useModal && titleEl) titleEl.textContent = ru ? 'Продать часть акций (%)' : 'Sell Equity Share (%)';
+	if (!useModal && inlineBox) inlineBox.classList.remove('hidden');
+	const quickPcts = [
+		10,
+		25,
+		50,
+		75
+	];
+	const initPct = 25;
+	const footHTML = `
+    <button id="btn-sell-pct-cancel" class="${btnClass()}" type="button">${esc(ru ? 'Отмена' : 'Cancel')}</button>
+    <button id="btn-sell-pct-confirm" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Продать долю' : 'Sell Share')}</button>`;
+	targetBox.innerHTML = `
+    <div id="sell-pct-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
+    <div class="${cx(TW.subCard, TW.formStack)}">
+      <div class="${TW.kvRow}">
+        <strong>${esc(scopeText)}</strong>
+        <span class="${pillClass({ tone: 'subtle' })}" data-currency="1">${esc(ccy.code)}</span>
+      </div>
+      <div class="${TW.actionRow}">
+        ${quickPcts.map((p) => `<button class="${btnClass({
+		variant: p === initPct ? 'primary' : 'secondary',
+		compact: true
+	})}" data-sell-pct-preset="${p}" type="button">${p}%</button>`).join('')}
+      </div>
+      <label class="${TW.fieldLabel}" for="sell-pct-input"><span>${esc(ru ? 'Процент продажи (1–100%)' : 'Percentage to Sell (1–100%)')}</span>
+        <input id="sell-pct-input" class="${cx(TW.textInput, TW.num)}" type="number" min="1" max="100" step="1" value="${initPct}">
+      </label>
+      <div class="${cx(TW.kvRow, TW.smallNote)}">
+        <span class="${TW.muted}">${esc(ru ? 'Ориентировочная выручка (брутто)' : 'Estimated Gross Proceeds')}</span>
+        <strong id="sell-pct-est-proceeds" class="${TW.num}">${esc(formatDisplayMinor(totalGrossMinor * initPct / 100, priceSym, ru))}</strong>
+      </div>
+      <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Учитываются налог на прирост капитала, локапы IPO и залог SBLOC.' : 'Capital gains tax, IPO lockups, and SBLOC collateral limits apply automatically.')}</div>
+      ${useModal && modalFoot ? '' : modalFooter(footHTML, '')}
+    </div>`;
+	if (useModal && modalFoot) {
+		modalFoot.classList.remove('hidden');
+		modalFoot.innerHTML = footHTML;
+	}
+	const errEl = targetBox.querySelector('#sell-pct-error');
+	const pctInput = targetBox.querySelector('#sell-pct-input');
+	const estEl = targetBox.querySelector('#sell-pct-est-proceeds');
+	const clampPct = () => {
+		const raw = Number(pctInput && pctInput.value || initPct);
+		if (!Number.isFinite(raw)) return initPct;
+		return Math.min(100, Math.max(1, Math.round(raw)));
+	};
+	const syncEstimate = () => {
+		const pct = clampPct();
+		if (estEl) estEl.textContent = formatDisplayMinor(totalGrossMinor * pct / 100, priceSym, ru);
+	};
+	if (pctInput) pctInput.addEventListener('input', syncEstimate);
+	targetBox.querySelectorAll('[data-sell-pct-preset]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const val = Number(btn.dataset.sellPctPreset || initPct);
+			if (pctInput) pctInput.value = String(val);
+			syncEstimate();
+		});
+	});
+	const closeModal = () => {
+		if (useModal && dlg && dlg.open) dlg.close();
+		if (inlineBox) inlineBox.classList.add('hidden');
+	};
+	const rootBtns = useModal && modalFoot ? modalFoot : targetBox;
+	const cancelBtn = rootBtns.querySelector('#btn-sell-pct-cancel');
+	if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+	const confirmBtn = rootBtns.querySelector('#btn-sell-pct-confirm');
+	if (confirmBtn && onApply) confirmBtn.addEventListener('click', async () => {
+		const percent = clampPct();
+		if (await submitModalCommand(useModal ? dlg : null, onApply, 'modern:sell_all_assets', curSector !== 'all' ? {
+			percent,
+			sector_id: curSector
+		} : { percent }, {
+			errorEl: errEl,
+			submitBtn: confirmBtn,
+			closeOnSuccess: false
+		})) closeModal();
+	});
+	if (useModal && dlg && !dlg.open) try {
+		dlg.showModal();
+	} catch {}
+}
 export function renderTradeTicket(onApply) {
 	const inlineBox = $('trade-ticket');
 	const m = state.tradeMarket;
@@ -43,22 +167,36 @@ export function renderTradeTicket(onApply) {
 	const pf = state.bundle && state.bundle.portfolio || {};
 	const ov = state.bundle && state.bundle.overview || {};
 	const ccy = resolveActiveDisplayCurrency(ov, state.displayCurrency);
-	const mPrice = m.price;
-	const mDisplay = mPrice && mPrice.display;
-	const priceObj = mDisplay && mDisplay.minor_units ? mDisplay : mPrice || {};
-	const priceSym = String(priceObj.symbol || ccy.symbol || '$');
-	const unitPriceMinor = Number(priceObj.minor_units ?? priceObj.minor ?? 0);
+	const unitInfo = marketUnitMinor(m);
+	const priceSym = unitInfo.sym || ccy.symbol || '$';
+	const unitPriceMinor = unitInfo.minor;
 	const fmtEstCost = (sharesCount) => {
 		if (unitPriceMinor <= 0) return formatMoney(m.price);
-		const totalMajor = unitPriceMinor * sharesCount / 100;
-		return `${priceSym}${totalMajor.toLocaleString(ru ? 'ru-RU' : 'en-US', {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2
-		})}`;
+		return formatDisplayMinor(unitPriceMinor * sharesCount, priceSym, ru);
 	};
 	const liq = state.tradeLiq;
 	const liqItems = liq && Array.isArray(liq.items) ? liq.items : [];
-	const sellBtns = liqItems.length ? liqItems.map((p) => `<button class="${btnClass()}" data-sell-millis="${esc(String(p.qty_millis))}" type="button">${esc(ru ? 'Продать' : 'Sell')} ${esc(p.label)} · ${esc(p.gross_text || '')}</button>`).join('') : `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет акций для продажи.' : 'No sellable shares held.')}</span>`;
+	const liqMeta = liq && liq.meta ? liq.meta : {};
+	const heldMillisFromRow = Math.round(Number(m.held_shares || 0) * 1e3);
+	const maxItemMillis = liqItems.reduce((mx, p) => Math.max(mx, Number(p.qty_millis || 0)), 0);
+	const sellableMillis = liqMeta.sellable_millis !== void 0 ? Number(liqMeta.sellable_millis) : maxItemMillis > 0 ? maxItemMillis : heldMillisFromRow;
+	const sellBtns = sellableMillis > 0 ? [
+		10,
+		25,
+		50,
+		100
+	].map((pct) => {
+		const millis = pct === 100 ? sellableMillis : Math.max(1, Math.floor(sellableMillis * pct / 100));
+		return `<button class="${btnClass()}" data-sell-pct="${pct}" data-sell-millis="${millis}" type="button">${esc(ru ? 'Продать' : 'Sell')} ${pct}% · ${esc(fmtEstCost(millis / 1e3))}</button>`;
+	}).join('') : `<span class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нет акций для продажи.' : 'No sellable shares held.')}</span>`;
+	const maxSellShares = Math.round(sellableMillis / 1e3 * 1e3) / 1e3;
+	const customSellRow = sellableMillis > 0 ? `
+      <div class="${TW.formRow}">
+        <label class="${TW.fieldLabel}" for="trade-sell-qty"><span>${esc(ru ? 'Продать шт. (дробные)' : 'Custom Shares to Sell')}</span>
+          <input id="trade-sell-qty" class="${cx(TW.textInput, TW.num)}" type="number" min="0.01" max="${maxSellShares}" step="0.25" value="${Math.min(1, maxSellShares)}">
+        </label>
+        <button id="btn-trade-sell-custom" class="${btnClass({ variant: 'secondary' })}" type="button">${esc(ru ? 'Продать шт.' : 'Sell Shares')}</button>
+      </div>` : '';
 	const footerHTML = `
     <button id="btn-close-ticket" class="${btnClass()}" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
     <button id="btn-trade-buy" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Купить акции' : 'Buy Shares')}</button>`;
@@ -92,6 +230,7 @@ export function renderTradeTicket(onApply) {
     <div class="${cx(TW.subCard, TW.formStack)}">
       <div class="${TW.sectionTitle}">${esc(ru ? 'Продажа позиции' : 'Sell Position')}</div>
       <div class="${TW.actionRow}">${sellBtns}</div>
+      ${customSellRow}
     </div>`;
 	if (useModal && modalFoot) {
 		modalFoot.classList.remove('hidden');
@@ -163,6 +302,20 @@ export function renderTradeTicket(onApply) {
 			})) closeTicket();
 		});
 	});
+	const customSellBtn = targetBox.querySelector('#btn-trade-sell-custom');
+	const sellQtyEl = targetBox.querySelector('#trade-sell-qty');
+	if (customSellBtn && sellQtyEl && onApply) customSellBtn.addEventListener('click', async () => {
+		const raw = Number(sellQtyEl.value || '0');
+		const millis = Math.min(sellableMillis, Math.max(10, Math.round((Number.isFinite(raw) ? raw : 0) * 1e3)));
+		if (await submitModalCommand(useModal ? dlg : null, onApply, 'sell_asset', {
+			market_id: Number(m.entity_id),
+			millis
+		}, {
+			errorEl: errEl,
+			submitBtn: customSellBtn,
+			closeOnSuccess: false
+		})) closeTicket();
+	});
 	if (useModal && dlg && !dlg.open) try {
 		dlg.showModal();
 	} catch {}
@@ -184,7 +337,7 @@ export function openAutoInvestModal(onApply) {
         <button id="btn-ai-save" class="${btnClass({ variant: 'primary' })}" type="button">${icon('check', TW.icoXs)} ${esc(ru ? 'Сохранить правило' : 'Save Rule')}</button>`;
 	body.innerHTML = `
     <div id="ai-modal-error" class="${cx(TW.modalInlineError, 'hidden')}" role="alert"></div>
-    <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Настройте автоматическое ежемесячное пополнение инвестиционного портфеля с сохранением подушки безопасности.' : 'Configure automated monthly market contributions while preserving your emergency cash reserve.')}</div>
+    <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? 'Настройте автоматическое ежемесячное инвестирование и пополнение кэш-резерва. Комиссия робо-советника — 0.75% за каждый авто-ордер; если кэш падает ниже 75% подушки (или появляются просрочки), акции автоматически продаются для пополнения кэша.' : 'Configure automated monthly investing and cash-reserve protection. Robo-advisor fee is 0.75% per automated order; if liquid cash drops below 75% of your reserve floor (or arrears occur), equities are automatically sold to refill cash.')}</div>
     <div class="${TW.formStack}">
       <label class="${TW.fieldLabel}" for="ai-mode-sel"><span>${esc(ru ? 'Портфель' : 'Target Strategy')}</span>
         <select id="ai-mode-sel" class="${TW.selectInput}">
@@ -320,7 +473,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
         </div>
         <button id="btn-open-auto-invest" class="${btnClass({ variant: aiMode === 'off' ? 'secondary' : 'primary' })}" type="button">${esc(ru ? 'Настроить' : 'Configure')}</button>
       </div>
-      ${aiMode !== 'off' ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? `Подушка безопасности: ${aiRes} мес. расходов` : `Emergency Reserve: ${aiRes}m expenses`)}</div>` : ''}
+      ${aiMode !== 'off' ? `<div class="${cx(TW.muted, TW.smallNote)}">${esc(ru ? `Подушка безопасности: ${aiRes} мес. расходов · Комиссия робо-советника 0.75% · Автопродажа акций при кэше < 75% резерва` : `Emergency Reserve: ${aiRes}m expenses · 0.75% robo-advisor fee · Auto-sells equities if cash < 75% reserve`)}</div>` : ''}
     </div>` : '';
 	if (tbl) {
 		const allMkts = Array.isArray(markets) ? markets : [];
@@ -398,7 +551,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
               <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
               <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
             </select>
-            ${age >= 18 && hasAnyHeld ? `<button id="btn-sell-all-assets" class="${btnClass({ variant: 'danger' })}" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
+            ${age >= 18 && hasAnyHeld ? `<button id="btn-sell-pct-assets" class="${btnClass({ variant: 'secondary' })}" type="button">${esc(ru ? 'Продать %…' : 'Sell %…')}</button><button id="btn-sell-all-assets" class="${btnClass({ variant: 'danger' })}" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
           </div>`,
 			bodyHtml: dataTable({
 				columns: [
@@ -438,6 +591,10 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
 		if (sortSel) sortSel.addEventListener('change', () => {
 			state.marketsSortBy = sortSel.value || 'ticker';
 			renderFullMarkets(pf, markets, extData, onSelectTrade, onApply);
+		});
+		const sellPctBtn = tbl.querySelector('#btn-sell-pct-assets');
+		if (sellPctBtn && onApply) sellPctBtn.addEventListener('click', () => {
+			openSellPctModal(allMkts, curSector, curSector === 'all' ? '' : locSector(curSector), onApply);
 		});
 		const sellAllBtn = tbl.querySelector('#btn-sell-all-assets');
 		if (sellAllBtn && onApply) sellAllBtn.addEventListener('click', async () => {
