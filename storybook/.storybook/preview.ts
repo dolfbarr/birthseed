@@ -111,6 +111,7 @@ const preview: Preview = {
       },
     },
     a11y: {
+      manual: true,
       config: {
         rules: [
           { id: 'color-contrast', enabled: true },

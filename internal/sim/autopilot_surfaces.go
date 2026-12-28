@@ -2657,7 +2657,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 		}
-		if pc.DirtyProceedsUSD >= 2_500_000 || (pc.DirtyProceedsUSD >= 250_000 && (prof.RunwayMonths < 2.0 || prof.ArrearsUSD > 0)) {
+		if pc.DirtyProceedsUSD >= 1_000_000 || (pc.DirtyProceedsUSD >= 100_000 && (prof.RunwayMonths < 3.0 || prof.ArrearsUSD > 0)) {
 			for _, mode := range []string{LaunderModeBusinessFront, LaunderModeOffshore} {
 				rawL, _ := MarshalPayload(LaunderProceedsPayload{Mode: mode})
 				envL := kernel.CommandEnvelope{Type: CmdLaunderProceeds, Payload: rawL}
@@ -2674,7 +2674,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 		}
-		if pc.IllicitHeat < 55 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 1.5 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%2 == 0 {
+		if pc.IllicitHeat < 40 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 4.0 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%3 == 0 {
 			var bestSc modern.ScoredCandidate
 			var bestEnv kernel.CommandEnvelope
 			var bestOK bool
@@ -2736,7 +2736,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			}
 		}
 	}
-	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
+	if (prof.RunwayMonths < 2.0 || prof.ArrearsUSD > 0) && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 2 || prof.ArrearsUSD > 0 || prof.RunwayMonths < 0.75) && *executed < maxCmds {
 		mkts := e.QueryMarkets("en", 0, 0)
 		tryLiquidate := func(env kernel.CommandEnvelope, candID string, deltaUSD float64) bool {
 			if !e.Preview("en", env).Valid {
@@ -2759,27 +2759,44 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			*executed++
 			return true
 		}
-		for _, dep := range mkts.Deposits {
-			if dep.Principal > 0 {
-				raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}, "redeem_cd", 80_000) {
-					return
+		targetCashUSD := max(float64(prof.MonthlyOutflowUSD)*4.0+float64(prof.ArrearsUSD), float64(prof.MedianWageUSD)*2.0)
+		needUSD := max(0.0, targetCashUSD-float64(prof.LiquidCashUSD))
+		if needUSD > 0 {
+			for _, dep := range mkts.Deposits {
+				if dep.Principal > 0 {
+					raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
+					if tryLiquidate(kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}, "redeem_cd", 80_000) {
+						return
+					}
 				}
 			}
-		}
-		for _, b := range mkts.Bonds {
-			if b.OwnedPrincipal > 0 {
-				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}, "sell_bond", 100_000) {
-					return
+			for _, b := range mkts.Bonds {
+				if b.OwnedPrincipal > 0 {
+					raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
+					if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}, "sell_bond", 100_000) {
+						return
+					}
 				}
 			}
-		}
-		for _, eq := range mkts.Equities {
-			if eq.OwnedMillis >= 1000 {
-				raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Qty: 1})
-				if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}, "sell_eq", 100_000) {
-					return
+			for _, eq := range mkts.Equities {
+				if eq.OwnedMillis >= 100 && eq.Price > 0 {
+					needMkt := modern.ConvertCurrencyFX(ws, kernel.Amount(math.Ceil(needUSD*1.12)), ws.ReserveCurrency(), eq.Currency)
+					sellMillis := int64(1000)
+					if needMkt > 0 {
+						if m, mErr := kernel.MulDiv(needMkt, 1000, int64(eq.Price)); mErr == nil && m > 0 {
+							sellMillis = int64(m) + 1
+						}
+					}
+					if sellMillis < 100 {
+						sellMillis = 100
+					}
+					if sellMillis > eq.OwnedMillis {
+						sellMillis = eq.OwnedMillis
+					}
+					raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Millis: sellMillis})
+					if tryLiquidate(kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}, "sell_eq", max(100_000, needUSD)) {
+						return
+					}
 				}
 			}
 		}
