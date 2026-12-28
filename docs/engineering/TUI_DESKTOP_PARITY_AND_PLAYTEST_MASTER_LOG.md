@@ -1,5 +1,7 @@
 # TUI ↔ Desktop Feature Parity Audit & Playtest Master Log (`v2.23.1` → `v2.23.2`)
 
+> **Status (`2026-12-28` — Superseded / Historical):** Playtest defects logged here were remediated across `v2.23.2`–`v4.8.0`. The legacy strict 1:1 TUI ↔ Desktop parity policy is **superseded** by accepted [`ADR-0010: Focused Companion TUI & Explicit Desktop-Only Command Allowlist Policy`](../architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md).
+
 - **Date:** 2026-12-22
 - **Scope:** Complete consolidated record of every defect, UX complaint, simulation bug, and feature-parity gap identified from Playtest #1 through Playtest #4, plus the full file-by-file TUI (`internal/tui/`) vs Desktop/WebUI (`internal/webui/`, `internal/server/`, `desktop/electron/`) parity audit.
 - **Target Remediation:** Items 1–15 shipped/verified in `v2.23.1` (`feat/js-80-and-big-electron-e2e`); full bidirectional TUI ↔ Desktop synchronization, Actions Hub preview/JSON cleanup, and machine-enforced CI parity tests queued as **`v2.23.2`** immediately before Wave O (`v2.24.0`).

@@ -1,28 +1,35 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 75 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all technical specifications, design documents, UI guidelines, and audits stored under `docs/design/` (checked by `scripts/check_docs_sync.mjs` for zero unindexed files). For live milestone release status and architectural governance, see [`docs/INDEX.md`](../INDEX.md), [`ROADMAP.md`](../architecture/ROADMAP.md), and ADRs [`ADR-0001`](../architecture/ADR-0001-universal-kernel.md)–[`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md), [`ADR-0005`](../architecture/ADR-0005-ux-contracts-and-ast-grep.md), [`ADR-0006`](../architecture/ADR-0006-typescript-migration-vite-deadcode-duplication.md), [`ADR-0007`](../architecture/ADR-0007-utility-first-tailwind-migration.md), [`ADR-0008`](../architecture/ADR-0008-structural-discrimination-and-legal-recourse.md), [`ADR-0009`](../architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md), and [`ADR-0010`](../architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.27.0`)
+## Active Upcoming `v5.x` Roadmap Specifications
 
-| Document | Scope / Target Release | Document Status Header |
+| Document | Scope / Target Release | Status |
 | :--- | :--- | :--- |
-| [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `v2.14.0` (Audio) & `v2.27.0` (Global Locales `11–15` Freeze) | Approved (`2026-12-22`) |
-| [V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md](./V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md) | `v2.26.0` Birthseed Almanac — Interactive Open-Data Atlas, 28 Engine Formulas & Live Preview | Approved (`2026-12-22`) |
-| [V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md](./V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md) | `v2.25.0` 12 Commercial-Safe Open Columns, Parametric Diversity, 5-Sector SFC & 18-Bin Leslie Aging | Approved (`2026-12-22`) |
-| [V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md) | `v2.24.0` Custom Social Clubs, Hosting, Named Neighbors, Found Family, Passion Ventures & Moonshots | Approved (`2026-12-21`) |
-| [V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md](./V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md) | `v2.23.0` Whims/Fears/Goals, Life-Rhythm Sliders, Moodlets/Weather, Rituals, Home Rooms, Collections & Homesteading | Approved (`2026-12-21`) |
-| [V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) | `v2.22.0` 4-Axis Behavioral Typology (Player & NPCs), Generative Flower, "My Grain", Diorama & PDF Album | Approved (`2026-12-21`) |
-| [V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md) | `v2.21.0` Lifelong Hobbies (`30+`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go | Approved (`2026-12-21`) |
-| [V2190_POLITICAL_OVERHAUL_SPEC.md](./V2190_POLITICAL_OVERHAUL_SPEC.md) | `v2.20.0` Grand Political & Statecraft Overhaul (Parties, Coalitions, Budgets, Impeachment & Post-Presidency) | Approved (`2026-12-21`) |
-| [V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md) | `v2.19.0` Clinical Medicine, Consolidated Disability/Neurodivergence, Justice/Secrets Integrity & Irregular Migration | Approved (`2026-12-21`) |
-| [V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md) | `v2.18.0` Financial Inclusion, Expanded Markets & Integrity, Self-Build, Home Emergencies, Commute & Benefits | Approved (`2026-12-21`) |
-| [V2160_EDUCATION_CAREERS_MILITARY_SPEC.md](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md) | `v2.17.0` School Tracking, Teen Romance/Bullying/Rites, Lifelong Higher-Ed, National Exams & Military Academies | Approved (`2026-12-21`) |
-| [V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md) | `v2.16.0` Next-Gen Global Onomastics Engine, Biological Milestones, Multiples & Custom Birth Studio | Approved (`2026-12-21`) |
-| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.14.0`–`v2.15.0` Memory UX, Death Epilogue, `1x–16x` Speeds, Quick-Wins, Bilateral History, 57-Country Caste/Culture & Family Law | Approved (`2026-12-21`) |
-| [V2100_V2120_VERTICAL_DEPTH_SPEC.md](./V2100_V2120_VERTICAL_DEPTH_SPEC.md) | `v2.10.0` (Shipped) & `v2.12.0`–`v2.13.0` Restaurant/Retail/Inventor/Sports, Garage & Casino | `v2.10.0` Shipped; `v2.12`–`v2.13` Approved |
-| [V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md) | `v2.11.0` (Foundation Upfront) + `v2.17`/`v2.18`/`v2.19` Plumbing & Integrity: Bugfixes, 20 Soft-Caps, Live NPC Careers & Mod Readiness | Approved (`2026-12-22`) |
+| [V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md) | `v5.5.0` Custom Social Clubs, Hosting, Named Neighbors, Found Family, Passion Ventures & Moonshots | Active Spec (`v5.5.0`) |
+| [V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md](./V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md) | `v5.6.0` 100-Year Living-World Dynamical Math, `ADR-0009` Schema v4 & `65`-Dataset Global Diversity | Active Spec (`v5.6.0`) |
+| [V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md](./V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md) | `v5.7.0` Birthseed Almanac — Interactive Open-Data Atlas, 28 Engine Formulas & Live Preview (TS + Tailwind v4) | Active Spec (`v5.7.0`) |
+| [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `UP-02` (WebAudio) & `v5.8.0`–`v5.8.1` (`8 + 7` Staged Global Locales) | Active Spec (`UP-02` / `v5.8.x`) |
+
+---
+
+## Shipped Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.23.0`)
+
+| Document | Scope / Shipped Release | Status |
+| :--- | :--- | :--- |
+| [V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md](./V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md) | `v2.23.0` Whims/Fears/Goals, Life-Rhythm Sliders, Moodlets/Weather, Rituals, Home Rooms, Collections & Homesteading | Shipped (`v2.23.0`) |
+| [V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) | `v2.22.0` 4-Axis Behavioral Typology (Player & NPCs), Generative Flower, "My Grain", Diorama & PDF Album | Shipped (`v2.22.0`) |
+| [V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md) | `v2.21.0` Lifelong Hobbies (`30+`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go | Shipped (`v2.21.0`) |
+| [V2190_POLITICAL_OVERHAUL_SPEC.md](./V2190_POLITICAL_OVERHAUL_SPEC.md) | `v2.20.0` Grand Political & Statecraft Overhaul (Parties, Coalitions, Budgets, Impeachment & Post-Presidency) | Shipped (`v2.20.0`) |
+| [V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md) | `v2.19.0` Clinical Medicine, Consolidated Disability/Neurodivergence, Justice/Secrets Integrity & Irregular Migration | Shipped (`v2.19.0`) |
+| [V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md) | `v2.18.0` Financial Inclusion, Expanded Markets & Integrity, Self-Build, Home Emergencies, Commute & Benefits | Shipped (`v2.18.0`) |
+| [V2160_EDUCATION_CAREERS_MILITARY_SPEC.md](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md) | `v2.17.0` School Tracking, Teen Romance/Bullying/Rites, Lifelong Higher-Ed, National Exams & Military Academies | Shipped (`v2.17.0`) |
+| [V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md) | `v2.16.0` Next-Gen Global Onomastics Engine, Biological Milestones, Multiples & Custom Birth Studio | Shipped (`v2.16.0`) |
+| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.14.0`–`v2.15.0` Memory UX, Death Epilogue, `1x–16x` Speeds, Quick-Wins, Bilateral History, 57-Country Caste/Culture & Family Law | Shipped (`v2.14.0`–`v2.15.0`) |
+| [V2100_V2120_VERTICAL_DEPTH_SPEC.md](./V2100_V2120_VERTICAL_DEPTH_SPEC.md) | `v2.10.0` & `v2.12.0`–`v2.13.0` Restaurant/Retail/Inventor/Sports, Garage & Casino | Shipped (`v2.10.0`–`v2.13.0`) |
+| [V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md) | `v2.11.0` + `v2.17`–`v2.19` Plumbing & Integrity: Bugfixes, 20 Soft-Caps, Live NPC Careers & Mod Readiness | Shipped (`v2.11.0`–`v2.19.0`) |
 | [V260_V270_WEBUI_ELECTRON_SPEC.md](./V260_V270_WEBUI_ELECTRON_SPEC.md) | `v2.6.0`–`v2.8.0` WebUI Parity, Fluid SVG UX & Electron Desktop Packaging | Shipped (`v2.6.0`–`v2.8.0`) |
 | [V211_TO_V250_ROADMAP_ADR.md](./V211_TO_V250_ROADMAP_ADR.md) | `v2.1.1`–`v2.5.0` Post-v2.1.0 hardening, realism, WebUI/era parity & WASM demo | Shipped (`v2.1.1`–`v2.5.0`) |
 | [GOLDEN_SAVE_MIGRATION_SPEC.md](./GOLDEN_SAVE_MIGRATION_SPEC.md) | `v1.0.1` Golden save migration | Shipped (`v1.0.1`) |
@@ -93,7 +100,8 @@ This index catalogs all 75 technical specifications, design documents, UI guidel
 | [STRESS_RELIEF_AND_JOY_SPEC.md](./STRESS_RELIEF_AND_JOY_SPEC.md) | Positive life events & resilience buffers | Active reference |
 | [VISUAL_GUIDELINES.md](./VISUAL_GUIDELINES.md) | TUI palette, tokens & Nerd Fonts | Active reference |
 | [TUI_CRAFT_AND_READABILITY_SPEC.md](./TUI_CRAFT_AND_READABILITY_SPEC.md) | `v0.10.4` Multi-line wrapping & readability | Active reference (`v0.10.4`) |
-| [GOOGLE_STITCH_TUI_DESIGN_PROMPT.md](./GOOGLE_STITCH_TUI_DESIGN_PROMPT.md) | Stitch design system rules & prompts | Active reference |
+| [GOOGLE_STITCH_TUI_DESIGN_PROMPT.md](./GOOGLE_STITCH_TUI_DESIGN_PROMPT.md) | Stitch design system rules & prompts | Superseded / Historical |
+| [STITCH_DESIGN_SYSTEM_LOCK.md](./STITCH_DESIGN_SYSTEM_LOCK.md) | Pre-`ADR-0006`/`ADR-0007` Stitch CSS/JS lock | Superseded (by `ADR-0006` & `ADR-0007`) |
 | [STITCH_FINAL_PROMPT.md](./STITCH_FINAL_PROMPT.md) | Frozen Stitch reference prompt snapshot | Frozen snapshot (read-only) |
 | [PRE_ENGINEERING_AND_ALIGNMENT_AUDIT.md](./PRE_ENGINEERING_AND_ALIGNMENT_AUDIT.md) | `v0.10.2`–`v0.19.2` Cross-spec readiness audit | Historical audit |
 | [PRE_ENGINEERING_AUDITS_V011_V018.md](./PRE_ENGINEERING_AUDITS_V011_V018.md) | `v0.11.0`–`v0.18.1` Pre-engineering audits | Historical audit |

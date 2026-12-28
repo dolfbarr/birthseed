@@ -1,5 +1,7 @@
 # Birthseed Desktop / WebUI UI/UX Research Audit (`v3.2.0` / `HEAD 60f678f2`)
 
+> **Status (`2026-12-28` — Historical / Substantially Remediated):** Point-in-time `v3.2.0`–`v3.2.1` Desktop UI/UX audit. Remediated across `v3.2.2` and `v4.6.0`–`v4.8.0` (Tailwind CSS v4 `ADR-0007`, strict TypeScript `ADR-0006`, `ui_kit.ts` consolidation, and Stitch Business Command Center); residual items are tracked in [`ROADMAP.md` §1e](../architecture/ROADMAP.md#1e-engineering-qa-uiux--code-audits-reconciliation-docsengineering).
+
 - **Date:** 2026-12-27
 - **Audited Commits:** Live Chromium & Electron Desktop captures at `b7f9751c` (`v3.2.0`); all code citations and status re-verified against live `main` `HEAD` (`60f678f2`, `v3.2.1` playtest polish).
 - **Scope:** `design/tokens.json`, `design/DESIGN.md`, `internal/webui/assets/styles.css`, `internal/webui/assets/index.html`, `internal/webui/assets/icons.svg`, all WebUI JS modules (`ui_kit.js`, `render_*.js`, `i18n_ui.js`, `format.js`, `tutorial.js`, `state.js`, `main.js`, `actions.js`, `desktop_chrome.js`, `boot_prepaint.js`), and 36 live Chromium + Electron PNG captures across EN/RU, Light/Obsidian Dark, and `1280x800` / `1024x768` / `960x700` / `900x650`.

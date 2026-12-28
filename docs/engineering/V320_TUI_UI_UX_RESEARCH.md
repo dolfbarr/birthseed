@@ -1,5 +1,7 @@
 # Birthseed TUI UI/UX Research Audit (`internal/tui/`, `v3.2.0` / `HEAD 60f678f2`)
 
+> **Status (`2026-12-28` — Historical / Substantially Remediated):** Point-in-time `v3.2.0`–`v3.2.1` TUI audit. P0 issues were fixed in `v3.2.2`, kit consolidation progressed in `v4.7.0`, and `v5.x` TUI scope/parity is now governed by [`ADR-0010`](../architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md); remaining `UP-UX` cleanup items are tracked in [`ROADMAP.md` §1e](../architecture/ROADMAP.md#1e-engineering-qa-uiux--code-audits-reconciliation-docsengineering).
+
 - **Date:** 2026-12-27
 - **Scope:** `internal/tui/kit/*`, core chrome & views (`hud.go`, `desk.go`, `views.go`, `views_v01b.go`, `cashflow_view.go`, `items_view.go`, `drawer.go`, `model_launch.go`, `modals.go`, `endscreen.go`, `help.go`, `actions_hub.go`, `global_search.go`, `diff.go`, `journal_graph.go`, `memoir.go`, `keymap.go`, `mouse.go`), all ~40 `*_modal.go` overlays, and 375 real PNG captures rendered via `tools/tuishot` across `en`/`ru`, `120x36`/`100x30`/`80x24`, Dark/Light/Okabe-Ito/High-Contrast.
 

@@ -1,5 +1,7 @@
 # Birthseed v3.2.0 Adversarial QA Master Audit (Engine, Economy, Logic, Security, Parity, Desktop/Electron, TUI & CLI)
 
+> **Status (`2026-12-28` — Historical / Substantially Remediated):** Point-in-time `v3.2.0`–`v3.2.1` adversarial audit. P0/P1 findings were remediated across `v3.2.2`–`v4.8.0` (with TUI/Desktop parity policy superseded by [`ADR-0010`](../architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md)); any residual tracked items are reconciled in [`ROADMAP.md` §1e](../architecture/ROADMAP.md#1e-engineering-qa-uiux--code-audits-reconciliation-docsengineering).
+
 - **Date:** 2026-12-27
 - **Audited Revisions:** Live binary/Chromium/Electron/TUI testing started on `b7f9751c` (`v3.2.0`); static, gameplay-logic, security, and UI/UX findings re-verified against `main` `HEAD` (`60f678f2`, `v3.2.1` playtest polish).
 - **Companion Reports Saved in Repo:**
