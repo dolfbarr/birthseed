@@ -140,7 +140,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 				Kind:     ActionKindCommand,
 				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.manage_health_coverage", nil)) + ": " + planLabel,
 				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.manage_health_coverage_sub", nil)),
-				Keywords: "cobra aca marketplace health coverage insurance uninsured страховка медицина покрытие",
+				Keywords: "cobra aca marketplace health coverage insurance uninsured",
 				MinAge:   18,
 				Command:  hubCmd(CmdManageHealthCoverage, ManageHealthCoveragePayload{PlanKind: nextPlan}),
 			}

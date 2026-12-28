@@ -124,10 +124,19 @@ func TestV500SexSplitMortalityAndMMR(t *testing.T) {
 		iso, reg string
 		gdp      float64
 	}{
-		{"GBR", "western_europe", 48_000}, {"USA", "north_america", 80_000}, {"RUS", "eastern_europe", 15_000},
-		{"BRA", "latin_america", 10_000}, {"IND", "south_southeast_asia", 2_700}, {"PAK", "south_southeast_asia", 1_600},
-		{"AFG", "south_southeast_asia", 400}, {"XXX", "sub_saharan_africa", 1_200}, {"XXX", "south_southeast_asia", 3_000},
-		{"XXX", "latin_america", 9_000}, {"XXX", "mena_central_asia", 7_000}, {"XXX", "other", 2_000}, {"XXX", "other", 40_000},
+		{"GBR", "western_europe", 48_000},
+		{"USA", "north_america", 80_000},
+		{"RUS", "eastern_europe", 15_000},
+		{"BRA", "latin_america", 10_000},
+		{"IND", "south_southeast_asia", 2_700},
+		{"PAK", "south_southeast_asia", 1_600},
+		{"AFG", "south_southeast_asia", 400},
+		{"XXX", "sub_saharan_africa", 1_200},
+		{"XXX", "south_southeast_asia", 3_000},
+		{"XXX", "latin_america", 9_000},
+		{"XXX", "mena_central_asia", 7_000},
+		{"XXX", "other", 2_000},
+		{"XXX", "other", 40_000},
 	} {
 		h := modern.EvaluateMaternalMortalityTickHazard(tc.iso, tc.reg, tc.gdp, modern.SettlementUrban, modern.PrenatalPrepStandard)
 		if h <= 0 || h > 0.025 {

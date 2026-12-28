@@ -393,6 +393,8 @@ strings:
     text: "Ставка авто-инвестиций"
   ui.settings.autoinvest_reserve:
     text: "Резервная подушка"
+  ui.settings.autoinvest_fee_note:
+    text: "Комиссия: 0.75%/ордер · Автопродажа акций при кэше < 75% резерва."
   ui.settings.log:
     text: "Журнал отладки"
   ui.settings.autopilot_default:

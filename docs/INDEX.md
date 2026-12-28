@@ -1,7 +1,7 @@
 # Birthseed Documentation Hub
 
 - **Status:** Canonical Entry Point
-- **Baseline:** `v4.8.1` (`SimVersion = "4.8.1"`)
+- **Baseline:** `v5.0.0` (`SimVersion = "5.0.0"`)
 - **Automated Guard:** `node scripts/check_docs_sync.mjs`
 
 Single entry point for Birthseed's architecture, engineering guides, active `v5.x` design specifications, modding SDK, playthrough telemetry, and empirical research archive. Active canonical documents are separated from historical and superseded snapshots.
@@ -13,10 +13,10 @@ Single entry point for Birthseed's architecture, engineering guides, active `v5.
 | Document | Purpose |
 | :--- | :--- |
 | [README.md](../README.md) | Project overview, quick-start launch modes, capabilities, developer commands, and license summary |
-| [CHANGELOG.md](../CHANGELOG.md) | Versioned release history (`[Unreleased]` through `v4.8.1`) |
+| [CHANGELOG.md](../CHANGELOG.md) | Versioned release history (`[Unreleased]` through `v5.0.0`) |
 | [AGENTS.md](../AGENTS.md) | Repository engineering rules: 13-layer package DAG, determinism, coverage, `ADR-0010` TUI policy, Stitch/Storybook & testing integrity |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution paths (community packs vs. core PRs) and PR checklist |
-| [SECURITY.md](../SECURITY.md) | Supported versions (`v4.8.x` forward-only), vulnerability disclosure, and runtime/supply-chain security boundaries |
+| [SECURITY.md](../SECURITY.md) | Supported versions (`v5.0.x` forward-only), vulnerability disclosure, and runtime/supply-chain security boundaries |
 | [PRIVACY.md](../PRIVACY.md) | Zero-telemetry offline contract, XDG `0600`/`0750` paths, loopback binding, and Btrfs `FS_NOCOW_FL` |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | Third-party Go dependencies and clean-room open-data attributions |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community Contributor Covenant |
@@ -29,7 +29,7 @@ Single entry point for Birthseed's architecture, engineering guides, active `v5.
 
 | Document | Status | Scope |
 | :--- | :--- | :--- |
-| [ROADMAP.md](./architecture/ROADMAP.md) | Active Master Plan | `v0.4.0`–`v4.8.1` shipped history and `v5.0.0`–`v5.9.0+` expansion program |
+| [ROADMAP.md](./architecture/ROADMAP.md) | Active Master Plan | `v0.4.0`–`v5.0.0` shipped history and `v5.0.1`–`v5.9.0+` expansion program |
 | [ADR-0001-universal-kernel.md](./architecture/ADR-0001-universal-kernel.md) | Accepted (Immutable) | Universal kernel, 128-bit SFC ledger, deterministic PRNG, two-phase commands |
 | [ADR-0002-storage-i18n-wire.md](./architecture/ADR-0002-storage-i18n-wire.md) | Accepted (Immutable) | Pure-Go SQLite WAL storage, language-agnostic `TextRef`, wire DTO invariants |
 | [ADR-0003-architecture-hardening-waves.md](./architecture/ADR-0003-architecture-hardening-waves.md) | Implemented | `v1.0.7`–`v1.0.9` hardening (`depguard`, `SimClient`, YAML SSOT, l10n ratchet) |

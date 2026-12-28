@@ -26,7 +26,7 @@ kind: mod                         # mod | locale | scenario
 name: "My Custom Mod"
 author: "Your Name"
 license: "MIT"
-engine_compat: ">=2.0.0 <5.0.0"   # Optional engine SemVer constraint (accepts v2.x–v4.x)
+engine_compat: ">=2.0.0 <6.0.0"   # Optional engine SemVer constraint (accepts v2.x–v5.x)
 depends_on:
   - id: modern-2026
     version: ">=1.0.0"

@@ -389,6 +389,8 @@ strings:
     text: "Auto-Invest Rate"
   ui.settings.autoinvest_reserve:
     text: "Cash Reserve Floor"
+  ui.settings.autoinvest_fee_note:
+    text: "Fee: 0.75%/order · Auto-sells equities if cash < 75% reserve."
   ui.settings.log:
     text: "Debug Run Log"
   ui.settings.autopilot_default:

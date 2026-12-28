@@ -46,28 +46,28 @@ type OddsFactor struct {
 // for evaluating 6-axis structural friction (ADR-0008 §4.1).
 type BiasContextInput struct {
 	ISO3                    string  `json:"iso3"`
-	CityCosmopolitanism     float64 `json:"city_cosmopolitanism"`      // [0.0, 1.0]
-	EraYear                 int     `json:"era_year"`                  // 1960..2026+
-	RuleOfLaw               float64 `json:"rule_of_law"`               // [0.0, 100.0] (<=0 defaults to 55)
-	IncomeGini              float64 `json:"income_gini"`               // [0.20, 0.70] (<=0 defaults to 0.36)
+	CityCosmopolitanism     float64 `json:"city_cosmopolitanism"` // [0.0, 1.0]
+	EraYear                 int     `json:"era_year"`             // 1960..2026+
+	RuleOfLaw               float64 `json:"rule_of_law"`          // [0.0, 100.0] (<=0 defaults to 55)
+	IncomeGini              float64 `json:"income_gini"`          // [0.20, 0.70] (<=0 defaults to 0.36)
 	SectorID                string  `json:"sector_id"`
 	CareerRung              int     `json:"career_rung"` // 1..6
 	FirmIsMNC               bool    `json:"firm_is_mnc"`
 	AgeYears                int     `json:"age_years"`
-	BiologicalSex           string  `json:"biological_sex"`            // BioSexMale | BioSexFemale
-	GenderIdentity          string  `json:"gender_identity"`           // GenderMan | GenderWoman | GenderNonBinary
-	RomanticOrientation     string  `json:"romantic_orientation"`      // OrientHetero | OrientHomo | OrientBi | OrientAro
+	BiologicalSex           string  `json:"biological_sex"`       // BioSexMale | BioSexFemale
+	GenderIdentity          string  `json:"gender_identity"`      // GenderMan | GenderWoman | GenderNonBinary
+	RomanticOrientation     string  `json:"romantic_orientation"` // OrientHetero | OrientHomo | OrientBi | OrientAro
 	IsEthnicMajority        bool    `json:"is_ethnic_majority"`
-	SocialStratum           string  `json:"social_stratum"`            // canonical stratum constant
+	SocialStratum           string  `json:"social_stratum"` // canonical stratum constant
 	IsForeignCitizen        bool    `json:"is_foreign_citizen"`
-	LanguageFluencyCEFR     string  `json:"language_fluency_cefr"`     // "", "A1", "A2", "B1", "B2", "C1", "C2"
+	LanguageFluencyCEFR     string  `json:"language_fluency_cefr"` // "", "A1", "A2", "B1", "B2", "C1", "C2"
 	ReligionMatchesMajority bool    `json:"religion_matches_majority"`
-	ParentWealthTier        string  `json:"parent_wealth_tier"`        // FamilyClass* constant
-	DisabilitySeverity      float64 `json:"disability_severity"`       // [0.0, 1.0]
+	ParentWealthTier        string  `json:"parent_wealth_tier"`  // FamilyClass* constant
+	DisabilitySeverity      float64 `json:"disability_severity"` // [0.0, 1.0]
 	HasAccommodation        bool    `json:"has_accommodation"`
 	InUnion                 bool    `json:"in_union"`
 	HasChildUnder6          bool    `json:"has_child_under_6"`
-	ContentFilter           string  `json:"content_filter"`            // "" | "standard" | "classroom"
+	ContentFilter           string  `json:"content_filter"` // "" | "standard" | "classroom"
 	LeaveOutFrightening     bool    `json:"leave_out_frightening"`
 }
 

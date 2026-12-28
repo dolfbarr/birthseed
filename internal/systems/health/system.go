@@ -811,13 +811,13 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	// v5.0.0: Age 70+ / ableism medical rationing subtle impact when acute condition is untreated.
 	if in.Country != nil && hc.Acute != nil && hc.Acute.TreatedTier == "none" && (pc.AgeYears >= 70 || pc.Disability != nil) {
 		bOut := modern.EvaluateStructuralBias(modern.BiasContextInput{
-			ISO3:                in.Country.ISO3,
-			RuleOfLaw:           in.Country.RuleOfLaw,
-			AgeYears:            pc.AgeYears,
-			BiologicalSex:       pc.BiologicalSex,
-			GenderIdentity:      pc.GenderIdentity,
-			IsEthnicMajority:    !modern.IsMarginalizedStratum(pc.SocialStratum),
-			SocialStratum:       pc.SocialStratum,
+			ISO3:                    in.Country.ISO3,
+			RuleOfLaw:               in.Country.RuleOfLaw,
+			AgeYears:                pc.AgeYears,
+			BiologicalSex:           pc.BiologicalSex,
+			GenderIdentity:          pc.GenderIdentity,
+			IsEthnicMajority:        !modern.IsMarginalizedStratum(pc.SocialStratum),
+			SocialStratum:           pc.SocialStratum,
 			ReligionMatchesMajority: true,
 		})
 		if bOut.MedicalRationingLogOdds > 0 {

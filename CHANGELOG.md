@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-28
+
+### Added
+- **`worlddata.sqlite` Schema v4 Foundation & 4-Trap Ingest Hardening (`ADR-0009`, `internal/statsdb/`, `tools/worlddata-ingest/`):**
+  - Migrated the embedded clean-room database to Schema v4 with `country_gender_institutions`, `country_discrimination_baseline`, `country_mortality_sex_split`, and `country_housing_banking_regimes` tables across all 186 countries, backed by `v4.8.0` 8-point golden save backward-compatibility locks (`TestGoldenV480CompatibilityGate8Points`).
+  - Hardened the ETL pipeline against currency scale drift, missing sex-split rows, banned RED datasets, and non-deterministic ordering with fail-fast schema verification.
+- **Global Salary & PPP Calibration (`internal/domain/modern/`, `internal/systems/economy/`, `tools/balance/`):**
+  - Unified cross-country wage synthesis across World Bank GDP/capita, PPP conversion ratios, city COL multipliers, occupational premiums, and tenure progressions so every country's career earnings stay anchored to verified macro envelopes across all 15 `calibrate-ci` checks.
+- **6-Axis Structural Bias & Legal Recourse (`ADR-0008`, `internal/domain/modern/`, `internal/sim/commands_v500*.go`):**
+  - Modeled 6 empirical bias axes (gender, ethnicity/origin, age, disability, family/parental status, and socioeconomic/accent background) affecting hiring, promotions, credit pricing, and rental screening, paired with `file_discrimination_claim`, tribunal/court adjudication, back-pay & punitive awards, and retaliation risk.
+- **Gender Institutions, Sex-Split Mortality, *Fara'id* Inheritance & Conscription-ICT (`internal/domain/modern/`, `internal/systems/`):**
+  - Added country- and era-indexed gender institution profiles (`wbl_index`, statutory female education bans, guardian travel/employment rules, formal part-time FTE schedules `50%`/`60%`/`80%`/`100%` via `set_work_schedule`), sex-split Gompertz-Makeham mortality curves, Islamic *Fara'id* fixed-share estate distribution, and military conscription ICT/deferment rules.
+- **7 National Housing/Banking Regimes & Multi-Currency FX Mortgages (`internal/domain/modern/`, `internal/systems/housing/`, `internal/sim/`):**
+  - Implemented 7 distinct national housing and credit regimes: Singapore HDB BTO (`apply_public_housing`), South Korea *Jeonse* lump-sum lease deposits (`sign_jeonse_lease`), China presale escrow deliveries, Swiss/Nordic amortizing/interest-only covenants, Islamic *Murabaha* zero-interest cost-plus financing (`apply_murabaha_finance`), Japan 35-year low-rate mortgages, and multi-currency FX mortgages (`apply_fx_mortgage`) with exchange-rate shock exposure and local refinancing.
+- **Auto-Invest (DCA) Reverse-Liquidation, `0.75%` Robo Fee & Partial `%` Equity Selling (`internal/sim/`, `internal/systems/markets/`, `internal/webui/src/panels/markets_modals.ts`, `internal/tui/`):**
+  - Extended Auto-Invest (DCA) with proactive cash-buffer replenishment (reverse-selling fractional equities automatically when liquid cash drops below the configured reserve threshold), a realistic `0.75%` annual robo-advisor management fee (`6.25 bps/mo`), and proactive autopilot liquidity replenishment (`runProactiveLiquidityReplenishment`) plus underworld liquidity/heat throttling (`IllicitHeat < 40`, `RunwayMonths >= 4.0`, `Tick % 3 == 0`).
+  - Added direct partial `%` equity liquidation (`SellAssetPayload.Percent`, `#btn-sell-pct-assets`, and TUI partial-sell flow) alongside exact-share selling.
+- **Desktop Workstation & Tier-A TUI (`ADR-0010`) `v5.0.0` Controls (`internal/webui/src/panels/v500_modals.ts`, `internal/wire/`, `internal/tui/`):**
+  - Surfaced 10 new `v5.0.0` commands and 16 new `OverviewDTO` telemetry fields across the Desktop Workstation (`v500_modals.ts`, Career FTE selector, discrimination claim modal, national housing/FX/Murabaha modals, Auto-Invest & partial `%` equity sell UI) and Tier-A TUI action panels while keeping every WebUI panel bundle under `800 LOC` and maintaining `100.0%` Storybook coverage (`141/141`).
+
 ## [4.8.1] - 2026-12-28
 
 ### Fixed

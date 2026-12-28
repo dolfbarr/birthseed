@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Security fixes are released forward-only on the latest `v4.8.x` minor/patch version on `main` (no backports to superseded tags).
+Security fixes are released forward-only on the latest `v5.0.x` minor/patch version on `main` (no backports to superseded tags).
 
 | Version | Supported |
 | :--- | :---: |
-| `v4.8.x` (latest) | Yes |
-| `< v4.8.0` | No (upgrade to latest release) |
+| `v5.0.x` (latest) | Yes |
+| `< v5.0.0` | No (upgrade to latest release) |
 
 ## Reporting a Vulnerability
 

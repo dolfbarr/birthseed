@@ -1460,13 +1460,13 @@ type BucketGoalRecord struct {
 
 // CivilLawsuit tracks an active non-criminal civil docket proceeding independent of criminal LegalStatus (v0.21.3).
 type CivilLawsuit struct {
-	CaseID          string        `json:"case_id"`
-	Kind            string        `json:"kind"`
-	Role            string        `json:"role"` // plaintiff | defendant
-	CountryISO3     string        `json:"country_iso3"`
-	ClaimUSD        kernel.Amount `json:"claim_usd"`
-	SettlementUSD   kernel.Amount `json:"settlement_usd"`
-	RetainedCounsel bool          `json:"retained_counsel,omitempty"`
+	CaseID                string        `json:"case_id"`
+	Kind                  string        `json:"kind"`
+	Role                  string        `json:"role"` // plaintiff | defendant
+	CountryISO3           string        `json:"country_iso3"`
+	ClaimUSD              kernel.Amount `json:"claim_usd"`
+	SettlementUSD         kernel.Amount `json:"settlement_usd"`
+	RetainedCounsel       bool          `json:"retained_counsel,omitempty"`
 	FiledTick             kernel.Tick   `json:"filed_tick"`
 	ResolveTick           kernel.Tick   `json:"resolve_tick"`
 	WinOdds               float64       `json:"win_odds"`
@@ -1833,29 +1833,29 @@ type PropertyComponent struct {
 
 // LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0 / v0.20.4).
 type LoanComponent struct {
-	LoanKind            string            `json:"loan_kind"` // mortgage, auto, credit_line
-	RateType            string            `json:"rate_type"` // fixed, variable
-	CountryID           kernel.EntityID   `json:"country_id"`
-	Currency            kernel.ResourceID `json:"currency"`
-	LenderID            kernel.EntityID   `json:"lender_id"`
-	CollateralEntityID  kernel.EntityID   `json:"collateral_entity_id,omitempty"`
-	ContractID          kernel.ContractID `json:"contract_id"`
-	OriginalPrincipal   kernel.Amount     `json:"original_principal"`
-	RemainingPrincipal  kernel.Amount     `json:"remaining_principal"`
-	CreditLimit         kernel.Amount     `json:"credit_limit,omitempty"`
-	AnnualRate          float64           `json:"annual_rate"`
-	BaseSpread          float64           `json:"base_spread"`
-	InitialRate         float64           `json:"initial_rate"`
-	TermMonths          int               `json:"term_months"`
-	RemainingMonths     int               `json:"remaining_months"`
-	ResetCadenceTicks   int               `json:"reset_cadence_ticks,omitempty"`
-	NextResetTick       kernel.Tick       `json:"next_reset_tick,omitempty"`
-	LastRefiTick        kernel.Tick       `json:"last_refi_tick,omitempty"`
-	PMISpread           float64           `json:"pmi_spread,omitempty"`
-	CoBorrowerID        kernel.EntityID   `json:"co_borrower_id,omitempty"`
-	CoBorrowerShareBps  int64             `json:"co_borrower_share_bps,omitempty"`
-	MarginCallCount     int               `json:"margin_call_count,omitempty"`
-	LienRank            int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
+	LoanKind              string            `json:"loan_kind"` // mortgage, auto, credit_line
+	RateType              string            `json:"rate_type"` // fixed, variable
+	CountryID             kernel.EntityID   `json:"country_id"`
+	Currency              kernel.ResourceID `json:"currency"`
+	LenderID              kernel.EntityID   `json:"lender_id"`
+	CollateralEntityID    kernel.EntityID   `json:"collateral_entity_id,omitempty"`
+	ContractID            kernel.ContractID `json:"contract_id"`
+	OriginalPrincipal     kernel.Amount     `json:"original_principal"`
+	RemainingPrincipal    kernel.Amount     `json:"remaining_principal"`
+	CreditLimit           kernel.Amount     `json:"credit_limit,omitempty"`
+	AnnualRate            float64           `json:"annual_rate"`
+	BaseSpread            float64           `json:"base_spread"`
+	InitialRate           float64           `json:"initial_rate"`
+	TermMonths            int               `json:"term_months"`
+	RemainingMonths       int               `json:"remaining_months"`
+	ResetCadenceTicks     int               `json:"reset_cadence_ticks,omitempty"`
+	NextResetTick         kernel.Tick       `json:"next_reset_tick,omitempty"`
+	LastRefiTick          kernel.Tick       `json:"last_refi_tick,omitempty"`
+	PMISpread             float64           `json:"pmi_spread,omitempty"`
+	CoBorrowerID          kernel.EntityID   `json:"co_borrower_id,omitempty"`
+	CoBorrowerShareBps    int64             `json:"co_borrower_share_bps,omitempty"`
+	MarginCallCount       int               `json:"margin_call_count,omitempty"`
+	LienRank              int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
 	IsReverseMortgage     bool              `json:"is_reverse_mortgage,omitempty"`
 	ReverseMonthlyDraw    kernel.Amount     `json:"reverse_monthly_draw,omitempty"`
 	ReverseMaxPrincipal   kernel.Amount     `json:"reverse_max_principal,omitempty"`

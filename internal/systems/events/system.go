@@ -418,21 +418,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if !isCrisisOrHealthStorylet(st) {
 				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + sc.NarrativeGapTicks
 			}
-			// Ensure Choices[0] is always a free/safe option (CostUSD <= 0) when one exists so
+			// Ensure Choices[0] is always a free/safe option (CostUSD <= 0, CashDeltaUSD >= 0, CashDeltaWageMult >= 0) when one exists so
 			// broke characters and deterministic bots never softlock on paid first choices (AUD-13).
-			orderedChoices := st.Choices
-			if len(orderedChoices) > 1 && orderedChoices[0].CostUSD > 0 {
-				for idx := 1; idx < len(orderedChoices); idx++ {
-					if orderedChoices[idx].CostUSD <= 0 {
-						reordered := make([]modern.StoryletChoiceDef, 0, len(orderedChoices))
-						reordered = append(reordered, orderedChoices[idx])
-						reordered = append(reordered, orderedChoices[:idx]...)
-						reordered = append(reordered, orderedChoices[idx+1:]...)
-						orderedChoices = reordered
-						break
-					}
-				}
-			}
+			orderedChoices := orderFreeStoryletChoiceFirst(st.Choices)
 			choices := make([]kernel.InterruptChoice, 0, len(orderedChoices))
 			for _, ch := range orderedChoices {
 				choices = append(choices, kernel.InterruptChoice{
@@ -1670,9 +1658,29 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, pc
 	}
 }
 
+func orderFreeStoryletChoiceFirst(src []modern.StoryletChoiceDef) []modern.StoryletChoiceDef {
+	isFree := func(c modern.StoryletChoiceDef) bool {
+		return c.CostUSD <= 0 && c.CashDeltaUSD >= 0 && c.CashDeltaWageMult >= 0
+	}
+	if len(src) <= 1 || isFree(src[0]) {
+		return src
+	}
+	for idx := 1; idx < len(src); idx++ {
+		if isFree(src[idx]) {
+			reordered := make([]modern.StoryletChoiceDef, 0, len(src))
+			reordered = append(reordered, src[idx])
+			reordered = append(reordered, src[:idx]...)
+			reordered = append(reordered, src[idx+1:]...)
+			return reordered
+		}
+	}
+	return src
+}
+
 func enqueueStoryletDefInterrupt(ws *kernel.WorldState, st modern.StoryletDef) {
-	choices := make([]kernel.InterruptChoice, 0, len(st.Choices))
-	for _, opt := range st.Choices {
+	ordered := orderFreeStoryletChoiceFirst(st.Choices)
+	choices := make([]kernel.InterruptChoice, 0, len(ordered))
+	for _, opt := range ordered {
 		choices = append(choices, kernel.InterruptChoice{
 			ID:    opt.ID,
 			Label: kernel.NewTextRef(opt.LabelKey, nil),

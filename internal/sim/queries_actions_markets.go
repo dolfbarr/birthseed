@@ -368,7 +368,7 @@ func provideMarketsMoneyActions(
 			Kind:     ActionKindCommand,
 			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.withdraw_frozen_deposit", nil)),
 			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.withdraw_frozen_deposit_sub", nil)),
-			Keywords: "frozen deposit lollar haircut bank cashout crisis замороженный депозит дисконт банк",
+			Keywords: "frozen deposit lollar haircut bank cashout crisis",
 			MinAge:   18,
 			Command:  hubCmd(CmdWithdrawFrozenDeposit, WithdrawFrozenDepositPayload{AcceptHaircut: true}),
 		},

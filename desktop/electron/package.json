@@ -1,6 +1,6 @@
 {
   "name": "birthseed-desktop",
-  "version": "4.8.1",
+  "version": "5.0.0",
   "description": "Birthseed Desktop — Native Electron workstation wrapping the deterministic pure-Go Birthseed simulation sidecar.",
   "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,

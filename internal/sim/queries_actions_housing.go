@@ -387,7 +387,7 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 				Kind:     ActionKindCommand,
 				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_public_housing_queue", nil)) + ": " + schemeLbl,
 				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.apply_public_housing_queue_sub", nil)),
-				Keywords: "public housing queue hdb bto social housing student coop социальное жильё очередь",
+				Keywords: "public housing queue hdb bto social housing student coop",
 				MinAge:   18,
 				Command:  hubCmd(CmdApplyPublicHousingQueue, ApplyPublicHousingQueuePayload{Scheme: scheme}),
 			}

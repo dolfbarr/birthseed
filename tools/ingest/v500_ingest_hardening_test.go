@@ -556,9 +556,9 @@ func TestV500IngestMutantKillCalibrateAndCommercialPolicy(t *testing.T) {
 	weirdBands := map[string]BLSOccupationBand{
 		"15-1252": {Code: "15-1252", P10Annual: 90_000, Median: 80_000, P90Annual: 60_000, P90ToMedian: 0.75},
 	}
-	lowCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 50_000}}   // $6k/yr -> below 20k floor -> fallback 60k
+	lowCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 50_000}}     // $6k/yr -> below 20k floor -> fallback 60k
 	highCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 3_000_000}} // $360k/yr -> above 250k cap -> fallback 60k
-	midCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 600_000}}  // $72k/yr -> in [20k,250k]
+	midCities := []storage.WorldCityRecord{{CountryISO3: "USA", MedianFormalWage: 600_000}}    // $72k/yr -> in [20k,250k]
 	rLow := buildOccupationWageRowsFromBLS(weirdBands, lowCities)
 	rHigh := buildOccupationWageRowsFromBLS(weirdBands, highCities)
 	rMid := buildOccupationWageRowsFromBLS(weirdBands, midCities)

@@ -152,9 +152,7 @@ func (m *Model) RenderAutoInvestModal(width, height int) string {
 		fmt.Sprintf("%s: %s · %s: %s",
 			kit.PickLang(ru, "Reserve Floor", "Порог резерва"), reserveTxt,
 			kit.PickLang(ru, "Est. Next Order", "Следующий ордер"), estTxt),
-		kit.PickLang(ru,
-			"Fee: 0.75%/order · Auto-sells equities if cash < 75% reserve.",
-			"Комиссия: 0.75%/ордер · Автопродажа акций при кэше < 75% резерва."),
+		m.tr("ui.settings.autoinvest_fee_note"),
 	)
 	if m.AutoInvestBasis != config.AutoInvestBasisCashSurplus && netCF <= 0 {
 		cardLines = append(cardLines, kit.PickLang(ru,
