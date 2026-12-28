@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Cross-Platform Electron Desktop Packaging & Release Gates (`scripts/verify_desktop_package.mjs`, `desktop/electron/src/sidecar.ts`, `desktop/electron/test/*.test.mjs`):**
   - Enabled the extracted-AppImage smoke fallback for any non-zero FUSE mount exit (`libfuse.so.2` missing on `ubuntu-24.04` runners exits with code `1` as well as `127`).
   - Converted dynamic `import()` paths in all Electron unit tests to `pathToFileURL(...).href`, invoked `typescript/bin/tsc` directly via `process.execPath`, added Windows `.mjs` test-sidecar spawning without `shell: true` in `SidecarSupervisor`, and normalized OS path separators so the Windows Electron installer release pipeline passes `test:unit` cleanly.
+- **Desktop/Electron Drag-Selection Layout Guard, Family Tree Zoom/Pan & World Atlas Fixes (`design/tailwind.input.css`, `internal/webui/src/main.ts`, `internal/webui/src/render_viz.ts`, `internal/webui/src/panels/world_group.ts`):**
+  - Enforced `overflow: clip` and `user-select: none` on Electron chrome (`body`/`.topbar`/`.pane`) with `user-select: text` opt-in on inputs, code, `.book-article`, and `.chron-card-body` plus a global `dragstart` guard so drag-selecting across panes can never scroll hidden containers or corrupt the layout.
+  - Replaced CSS `origin-top` `transform: scale(...)` on the Family Tree SVG with layout-accurate `width`/`height` attribute scaling, focal-point scroll preservation, `Ctrl/Meta+Wheel` zoom, click-and-drag panning, and a live zoom `%` badge.
+  - Fixed World Atlas visa-access choropleth and table filters so EU/EEA Free Movement (`Безвиз / Союз` / `Free Move`) and Domestic (`Внутри страны` / `Domestic`) render in visa-free blue (`var(--map-ramp-1)`) and active RU visas (`Виза активна`) render in held-visa cyan (`var(--map-ramp-2)`).
+  - Persisted World Atlas map zoom/pan (`state.mapViewBox`) across country selection clicks, overlay switches, and simulation ticks, resetting cleanly only on `Reset`.
 
 ## [4.8.0] - 2026-12-27
 
