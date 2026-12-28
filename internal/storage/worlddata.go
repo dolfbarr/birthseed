@@ -390,7 +390,7 @@ func OpenWorldDataStoreVerified(ctx context.Context, dbPath, expectedSHA256 stri
 		_ = db.Close()
 		return nil, fmt.Errorf("%w: %w", ErrWorldDataSchema, err)
 	}
-	if ver != worldDataSchemaVersion {
+	if ver != worldDataSchemaVersion && ver != WorldDataSchemaVersionV4 {
 		_ = db.Close()
 		return nil, fmt.Errorf("%w: unsupported version %d", ErrWorldDataSchema, ver)
 	}
