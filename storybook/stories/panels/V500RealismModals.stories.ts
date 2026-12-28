@@ -27,7 +27,7 @@ export default meta;
 
 export const V500ModalsGallery: StoryObj = {
   render: (_args, ctx) => {
-    const locale = storyLocale(ctx);
+    const locale = storyLocale(ctx.globals);
     const ru = locale === 'ru';
     const noopApply = () => Promise.resolve({ applied: true });
     const mockOv = {
@@ -39,10 +39,10 @@ export const V500ModalsGallery: StoryObj = {
       cobra_months_left: 14,
       public_housing_queue: 'sgp_hdb_bto',
       public_housing_ticks: 9,
-      frozen_deposit_local: money(5_000_000, '$50,000', 'usd'),
+      frozen_deposit_local: money(50000, '$', 'USD'),
       national_regime_flags: ['sgp_hdb_bto'],
     };
-    return mountDOMStory((root) => {
+    return mountDOMStory('', (root) => {
       hydrateMockState(locale);
       const wrap = document.createElement('div');
       wrap.className = TW.actionRow;
