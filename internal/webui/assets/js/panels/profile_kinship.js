@@ -3,7 +3,7 @@ import { esc, formatAge, renderSkeleton } from '../format.js';
 import { humanizeEnum, icon, localizeCountryISO } from '../i18n_ui.js';
 import { card, confirmDialog, dataTable, emptyState, kpi, kpiStrip, resolveText, segmentedControl } from '../ui_kit.js';
 import { TW, btnClass, cx, pillClass } from '../tw_classes.js';
-import { buildFamilyTreeHTML } from '../render_viz.js';
+import { bindFamilyTreeInteractions, buildFamilyTreeHTML } from '../render_viz.js';
 import { canMountInteractiveDialog, getAvailabilityMap, isExplicitlyAvailable, openSingleSelectModal } from './profile_shared.js';
 import { openChildMilestoneModal, openFamilyPlanningModal, openSpecialNeedsCareModal, openSwitchActorModal } from './profile_lifestyle_modals.js';
 // internal/webui/src/panels/profile_kinship.ts
@@ -317,21 +317,12 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
 			renderKinshipFamilyView(wrap, treeData, contacts, parentingData, elderData, familyPlanData, onApply, extra);
 		});
 	});
-	const treeSvg = wrap.querySelector('#family-tree-svg');
-	if (treeSvg) {
-		let curScale = 1;
-		wrap.querySelectorAll('[data-ftree-zoom]').forEach((btn) => {
-			btn.addEventListener('click', () => {
-				const act = btn.dataset.ftreeZoom;
-				if (act === 'in') curScale = Math.min(2, curScale + .2);
-				else if (act === 'out') curScale = Math.max(.65, curScale - .2);
-				else curScale = 1;
-				treeSvg.style.transform = `scale(${curScale.toFixed(2)})`;
-			});
-		});
-	}
+	const isPanClickSuppressed = bindFamilyTreeInteractions(wrap, () => state.familyTreeZoom, (z) => {
+		state.familyTreeZoom = z;
+	});
 	wrap.querySelectorAll('[data-person-id]').forEach((node) => {
 		const open = () => {
+			if (isPanClickSuppressed()) return;
 			const pid = Number(node.dataset.personId || 0);
 			if (pid > 0 && typeof extra.onOpenPersonDossier === 'function') extra.onOpenPersonDossier(pid);
 		};

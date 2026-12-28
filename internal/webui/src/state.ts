@@ -202,6 +202,8 @@ export const state: WebUIState = {
   socialSort: 'closeness',
   socialSearch: '',
   familyTreeTab: 'tree',
+  familyTreeZoom: 1,
+  mapViewBox: null,
   activeDossierId: 0,
   activeDossierData: null,
   activeCreditModal: null,

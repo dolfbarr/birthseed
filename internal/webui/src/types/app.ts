@@ -264,6 +264,8 @@ export interface WebUIState {
   socialSort: string;
   socialSearch: string;
   familyTreeTab: string;
+  familyTreeZoom: number;
+  mapViewBox: [number, number, number, number] | null;
   activeDossierId: number;
   activeDossierData: Record<string, unknown> | null;
   activeCreditModal: Record<string, unknown> | null;

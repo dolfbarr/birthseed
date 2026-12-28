@@ -295,6 +295,12 @@ function wireEvents(): void {
   wireBackdropClose();
   wireChronicleInfiniteScroll();
 
+  // Prevent accidental native HTML5 drag-drop of UI chrome / selected labels in Electron
+  document.addEventListener('dragstart', (e: DragEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (!t || !['INPUT', 'TEXTAREA'].includes(t.tagName)) e.preventDefault();
+  });
+
   // Topbar Transport & CTA controls
   $('btn-main-menu')?.addEventListener('click', () => openMainMenu());
   $('btn-play')?.addEventListener('click', () => { audioEngine.unlockFromGesture(); toggleAutoPlay(); });

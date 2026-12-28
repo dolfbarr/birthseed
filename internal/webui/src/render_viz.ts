@@ -596,10 +596,29 @@ function choroplethColorFor(c: WorldMapCountry | undefined, overlay: string): st
   // Token-driven choropleth ramp (automatically respects all 6 themes including okabe-ito & high_contrast)
   if (overlay === 'visa') {
     const vs = String(c.visa_status || '').toLowerCase();
-    if (vs.includes('citizen') || vs.includes('home') || vs.includes('граждан') || vs.includes('дом') || vs.includes('без виз') || vs.includes('visa-free') || vs.includes('visa_free') || vs.includes('eu')) {
+    if (
+      vs.includes('citizen') ||
+      vs.includes('home') ||
+      vs.includes('domestic') ||
+      vs.includes('free move') ||
+      vs.includes('free_move') ||
+      vs.includes('free movement') ||
+      vs.includes('граждан') ||
+      vs.includes('дом') ||
+      vs.includes('внутри') ||
+      vs.includes('безвиз') ||
+      vs.includes('без виз') ||
+      vs.includes('союз') ||
+      vs.includes('свобод') ||
+      vs.includes('visa-free') ||
+      vs.includes('visa_free') ||
+      vs.includes('schengen') ||
+      vs.includes('шенген') ||
+      /\b(eu|ес)\b/.test(vs)
+    ) {
       return 'var(--map-ramp-1)';
     }
-    if (vs.includes('active') || vs.includes('held') || vs.includes('permit') || vs.includes('оформ') || vs.includes('внж') || vs.includes('пмж')) {
+    if (vs.includes('active') || vs.includes('активн') || vs.includes('held') || vs.includes('permit') || vs.includes('оформ') || vs.includes('внж') || vs.includes('пмж')) {
       return 'var(--map-ramp-2)';
     }
     if (vs.includes('e-visa') || vs.includes('eta') || vs.includes('arrival') || vs.includes('электр')) {
@@ -745,7 +764,8 @@ export function buildWorldMapSVG(
   const birthISO = migMeta.birth_iso3 || '';
   const currentISO = migMeta.current_iso3 || '';
   const activeRegion = state.mapRegion || 'world';
-  const vb = MAP_REGION_VIEWS[activeRegion] || MAP_REGION_VIEWS.world;
+  const savedVB = Array.isArray(state.mapViewBox) && state.mapViewBox.length === 4 ? state.mapViewBox : null;
+  const vb = savedVB ? savedVB.map((v) => Number(v.toFixed(1))) : (MAP_REGION_VIEWS[activeRegion] || MAP_REGION_VIEWS.world);
 
   const graticuleSVG = WORLD_GRATICULES.map((d, idx) => (
     `<path d="${d}" fill="none" stroke="var(--border)" stroke-width="${idx === 1 ? '0.8' : '0.45'}" stroke-dasharray="${idx === 1 ? '4,4' : '2,4'}" opacity="${idx === 1 ? '0.65' : '0.35'}" />`
@@ -888,12 +908,13 @@ export function bindWorldMapInteractions(
   });
 
   let vb: number[] = (svg.getAttribute('viewBox') || `0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}`).split(' ').map(Number);
-  const applyVB = (): void => {
+  const applyVB = (persist = true): void => {
     vb[2] = Math.max(WORLD_MAP_WIDTH / 6, Math.min(WORLD_MAP_WIDTH, vb[2]));
     vb[3] = vb[2] * (WORLD_MAP_HEIGHT / WORLD_MAP_WIDTH);
     vb[0] = Math.max(-40, Math.min(WORLD_MAP_WIDTH - vb[2] + 40, vb[0]));
     vb[1] = Math.max(-25, Math.min(WORLD_MAP_HEIGHT - vb[3] + 25, vb[1]));
     svg.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
+    state.mapViewBox = persist ? [vb[0], vb[1], vb[2], vb[3]] : null;
   };
 
   const zoomBy = (factor: number, anchorX: number = vb[0] + vb[2] / 2, anchorY: number = vb[1] + vb[3] / 2): void => {
@@ -924,7 +945,7 @@ export function bindWorldMapInteractions(
       else {
         state.mapRegion = 'world';
         vb = [...MAP_REGION_VIEWS.world];
-        applyVB();
+        applyVB(false);
         container.querySelectorAll<HTMLElement>('[data-map-region]').forEach((b) => {
           b.className = btnClass({ variant: b.dataset.mapRegion === 'world' ? 'primary' : 'secondary', extra: TW.mapRegBtn });
         });
@@ -1616,19 +1637,124 @@ export function buildFamilyTreeHTML(treeData: FamilyTreeData | null | undefined)
       <div class="${TW.ftreeToolbar}">
         <span class="${twCx(TW.muted, TW.smallNote)}">${esc(ru ? 'Нажмите на любого родственника, чтобы открыть подробное досье.' : 'Click any family member to open their full Person Dossier.')}</span>
         <div class="${TW.btnSeg}">
-          <button class="${TW.segBtn}" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
           <button class="${TW.segBtn}" data-ftree-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить' : 'Zoom Out')}">−</button>
+          <span id="ftree-zoom-pct" class="${twCx(TW.muted, TW.smallNote, TW.num)}">100%</span>
+          <button class="${TW.segBtn}" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
           <button class="${TW.segBtn}" data-ftree-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
         </div>
       </div>
       <div class="${TW.ftreeViewport}">
-        <svg viewBox="0 0 ${svgW} ${svgH}" class="${TW.ftreeSvg}" id="family-tree-svg" role="group" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" data-base-w="${svgW}" data-base-h="${svgH}" class="${TW.ftreeSvg}" id="family-tree-svg" role="group" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
           <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
           <g class="ftree-edges">${edgesSVG.join('')}</g>
           <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
         </svg>
       </div>
     </div>`;
+}
+
+/**
+ * Binds layout-accurate SVG width/height zoom (no CSS transform clipping),
+ * cursor-anchored Ctrl/Meta+Wheel zoom, and click-drag panning to #family-tree-svg.
+ * Returns a predicate reporting whether the most recent pointer gesture was a pan drag.
+ */
+export function bindFamilyTreeInteractions(
+  container: HTMLElement,
+  getZoom: () => number,
+  setZoom: (z: number) => void,
+): () => boolean {
+  const treeSvg = container.querySelector<HTMLElement | SVGElement>('#family-tree-svg');
+  let suppressClick = false;
+  if (!treeSvg) return () => false;
+
+  const viewport = container.querySelector<HTMLElement>('.ftree-viewport');
+  const zoomPctEl = container.querySelector<HTMLElement>('#ftree-zoom-pct');
+  const baseW = Math.max(100, Number(treeSvg.getAttribute('data-base-w') || 800));
+  const baseH = Math.max(100, Number(treeSvg.getAttribute('data-base-h') || 400));
+  const initZ = getZoom();
+  let curScale = Number.isFinite(initZ) && initZ >= 0.5 && initZ <= 2.25 ? initZ : 1;
+
+  const applyTreeZoom = (nextScale: number, anchorX?: number, anchorY?: number): void => {
+    const clamped = Math.round(Math.min(2.25, Math.max(0.5, nextScale)) * 100) / 100;
+    const prevW = Math.max(1, Math.round(baseW * curScale));
+    const prevH = Math.max(1, Math.round(baseH * curScale));
+    const nextW = Math.max(1, Math.round(baseW * clamped));
+    const nextH = Math.max(1, Math.round(baseH * clamped));
+    const fx = viewport ? (anchorX !== undefined ? anchorX : viewport.clientWidth / 2) : 0;
+    const fy = viewport ? (anchorY !== undefined ? anchorY : viewport.clientHeight / 2) : 0;
+    const ratioX = viewport ? (viewport.scrollLeft + fx) / prevW : 0.5;
+    const ratioY = viewport ? (viewport.scrollTop + fy) / prevH : 0.5;
+    curScale = clamped;
+    setZoom(clamped);
+    treeSvg.setAttribute('width', String(nextW));
+    treeSvg.setAttribute('height', String(nextH));
+    if (zoomPctEl) zoomPctEl.textContent = `${Math.round(clamped * 100)}%`;
+    if (viewport) {
+      viewport.scrollLeft = Math.max(0, Math.round(ratioX * nextW - fx));
+      viewport.scrollTop = Math.max(0, Math.round(ratioY * nextH - fy));
+    }
+  };
+
+  applyTreeZoom(curScale);
+
+  container.querySelectorAll<HTMLElement>('[data-ftree-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.ftreeZoom;
+      if (act === 'in') applyTreeZoom(curScale + 0.2);
+      else if (act === 'out') applyTreeZoom(curScale - 0.2);
+      else {
+        const fit = viewport && viewport.clientWidth > 64 && baseW > viewport.clientWidth - 24
+          ? Math.max(0.5, Math.min(1, (viewport.clientWidth - 24) / baseW))
+          : 1;
+        applyTreeZoom(fit);
+        if (viewport) {
+          viewport.scrollLeft = 0;
+          viewport.scrollTop = 0;
+        }
+      }
+    });
+  });
+
+  if (viewport && typeof viewport.addEventListener === 'function') {
+    viewport.addEventListener('wheel', (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      applyTreeZoom(curScale + (e.deltaY < 0 ? 0.15 : -0.15), e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    let pan: { x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    viewport.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      pan = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, moved: false };
+    });
+    viewport.addEventListener('pointermove', (e: PointerEvent) => {
+      if (!pan) return;
+      const dx = e.clientX - pan.x;
+      const dy = e.clientY - pan.y;
+      if (!pan.moved && Math.hypot(dx, dy) > 4) {
+        pan.moved = true;
+        viewport.classList.add('is-panning');
+      }
+      if (pan.moved) {
+        viewport.scrollLeft = pan.left - dx;
+        viewport.scrollTop = pan.top - dy;
+      }
+    });
+    const finishPan = (): void => {
+      if (!pan) return;
+      if (pan.moved) {
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+      }
+      pan = null;
+      viewport.classList.remove('is-panning');
+    };
+    viewport.addEventListener('pointerup', finishPan);
+    viewport.addEventListener('pointercancel', finishPan);
+    viewport.addEventListener('pointerleave', finishPan);
+  }
+  return () => suppressClick;
 }
 
 // Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.

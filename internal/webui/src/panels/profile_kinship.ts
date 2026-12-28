@@ -14,7 +14,7 @@ import {
   resolveText,
 } from '../ui_kit.js';
 import { TW, cx, btnClass, pillClass } from '../tw_classes.js';
-import { buildFamilyTreeHTML } from '../render_viz.js';
+import { buildFamilyTreeHTML, bindFamilyTreeInteractions } from '../render_viz.js';
 import {
   getAvailabilityMap,
   isExplicitlyAvailable,
@@ -314,22 +314,15 @@ export function renderKinshipFamilyView(
     });
   });
 
-  const treeSvg = wrap.querySelector<HTMLElement | SVGElement>('#family-tree-svg');
-  if (treeSvg) {
-    let curScale = 1;
-    wrap.querySelectorAll<HTMLElement>('[data-ftree-zoom]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const act = btn.dataset.ftreeZoom;
-        if (act === 'in') curScale = Math.min(2.0, curScale + 0.2);
-        else if (act === 'out') curScale = Math.max(0.65, curScale - 0.2);
-        else curScale = 1;
-        treeSvg.style.transform = `scale(${curScale.toFixed(2)})`;
-      });
-    });
-  }
+  const isPanClickSuppressed = bindFamilyTreeInteractions(
+    wrap,
+    () => state.familyTreeZoom,
+    (z) => { state.familyTreeZoom = z; },
+  );
 
   wrap.querySelectorAll<HTMLElement>('[data-person-id]').forEach((node) => {
     const open = (): void => {
+      if (isPanClickSuppressed()) return;
       const pid = Number(node.dataset.personId || 0);
       if (pid > 0 && typeof extra.onOpenPersonDossier === 'function') {
         (extra.onOpenPersonDossier as (id: number) => void)(pid);

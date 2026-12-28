@@ -219,6 +219,10 @@ function wireChronicleInfiniteScroll() {
 function wireEvents() {
 	wireBackdropClose();
 	wireChronicleInfiniteScroll();
+	document.addEventListener('dragstart', (e) => {
+		const t = e.target;
+		if (!t || !['INPUT', 'TEXTAREA'].includes(t.tagName)) e.preventDefault();
+	});
 	$('btn-main-menu')?.addEventListener('click', () => openMainMenu());
 	$('btn-play')?.addEventListener('click', () => {
 		audioEngine.unlockFromGesture();

@@ -91,7 +91,7 @@ export function renderWorldGroup(
       el.innerHTML = renderSkeleton('map');
       return;
     }
-    const isVisaFreeStatus = (vs: unknown): boolean => /без виз|visa-free|visa_free|citizen|граждан|home|дом|eu|оформ|held|active/i.test(String(vs || ''));
+    const isVisaFreeStatus = (vs: unknown): boolean => /без\s*виз|союз|внутри|domestic|free[\s_-]*move|свобод|visa[-_]free|citizen|граждан|home|дом|schengen|шенген|\b(eu|ес)\b|оформ|held|active|активн/i.test(String(vs || ''));
     const filteredList = list.filter((c) => {
       const nameStr = String(c.country_name || c.name || '').toLowerCase();
       const matchQ = !q || nameStr.includes(q) || String(c.iso3 || '').toLowerCase().includes(q) || String(c.region || '').toLowerCase().includes(q);
@@ -218,7 +218,7 @@ export function renderWorldGroup(
     };
     const visaToneClass = (vs: unknown): PillTone => {
       const s = String(vs || '').toLowerCase();
-      if (/без виз|visa-free|visa_free|citizen|граждан|home|дом|eu|оформ|held|active/.test(s)) return 'pos';
+      if (/без\s*виз|союз|внутри|domestic|free[\s_-]*move|свобод|visa[-_]free|citizen|граждан|home|дом|schengen|шенген|\b(eu|ес)\b|оформ|held|active|активн/.test(s)) return 'pos';
       if (/closed|ban|restrict|закр|огран/.test(s)) return 'neg';
       return 'warn';
     };
