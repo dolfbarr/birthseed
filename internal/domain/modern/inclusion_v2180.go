@@ -178,7 +178,10 @@ func SeedInitialBankingTier(
 		formalProb = math.Min(0.995, formalProb+0.20)
 	case "upper_middle":
 		formalProb = math.Min(0.98, formalProb+0.10)
-	case "poor", "working_poor", "destitute", "scheduled_marginalized":
+	case "poor", "working_poor", "destitute", "scheduled_marginalized",
+		StratumINDSC, StratumINDST, StratumNPLDalit,
+		StratumBRAPreta, StratumBRAIndigena, StratumBRAQuilombola,
+		StratumZAFBlackAfrican, "muslim_minority", "indigenous", DiasporaRoma:
 		formalProb *= 0.70
 	}
 	if !birthRegistered {
