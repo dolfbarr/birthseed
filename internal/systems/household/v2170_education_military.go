@@ -32,7 +32,7 @@ func (s *System) tickV2170Monthly(
 	}
 
 	// 2. G1: Magnet high-school monthly aptitude & hobby XP velocity uplift (ages 12-17).
-	if pc.AgeYears >= 12 && pc.AgeYears < 18 && pc.MagnetSchool != "" && pc.SchoolStatus == modern.SchoolStatusEnrolled {
+	if pc.AgeYears >= 12 && pc.AgeYears < 18 && pc.MagnetSchool != "" && pc.SchoolStatus == modern.SchoolStatusEnrolled && !pc.HasAnyEnrolledDegree() {
 		eduMult, hobbyMult, _ := modern.MagnetMonthlyBonuses(pc.MagnetSchool)
 		if eduMult > 1.0 {
 			bonusEdu := (eduMult - 1.0) * 0.28
@@ -56,7 +56,7 @@ func (s *System) tickV2170Monthly(
 
 	// 3. G1: Clinical school refusal (futoko) monthly check for stressed youth ages 10-17.
 	if ent.ID == ws.ActiveActorID && pc.AgeYears >= 10 && pc.AgeYears < 18 &&
-		pc.SchoolStatus == modern.SchoolStatusEnrolled && !pc.HomeschoolActive && !pc.FutokoActive {
+		pc.SchoolStatus == modern.SchoolStatusEnrolled && !pc.HasAnyEnrolledDegree() && !pc.HomeschoolActive && !pc.FutokoActive {
 		hasAnxDep := false
 		if hc, okHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); okHC {
 			if _, okA := modern.HasChronic(&hc, modern.MHKindAnxiety); okA {

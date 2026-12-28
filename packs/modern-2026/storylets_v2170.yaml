@@ -46,6 +46,7 @@ storylets:
     body_key: "modern.story.v217_cyberbullying_groupchat.body"
     category: "life"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 36
     min_age: 11
     max_age: 17
@@ -140,6 +141,7 @@ storylets:
     body_key: "modern.story.v217_adolescent_dating.body"
     category: "social"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 48
     min_age: 14
     max_age: 17
@@ -188,6 +190,7 @@ storylets:
     min_age: 5
     max_age: 10
     require_living_parents: true
+    blocks_congenital_traits: ["lame"]
     weight: 0.30
     choices:
       - id: "keep_pedaling_and_kicking"
@@ -252,6 +255,8 @@ storylets:
     min_age: 15
     max_age: 18
     required_tags: ["eligible_learners_permit"]
+    forbidden_tags: ["drivers_license"]
+    blocks_congenital_traits: ["blind", "lame"]
     weight: 0.30
     choices:
       - id: "parking_lot_lessons"

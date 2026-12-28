@@ -115,8 +115,15 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if pc.AgeYears < 6 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 6, Detail: "hobbies available from age 6"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	hob := h.eng.actorHobbies(state, actor)
 	if until := pc.CommandCooldowns["hobby:cmd"]; until > state.Clock.Tick {
@@ -240,6 +247,16 @@ func (h *upgradeHobbyTierHandler) Plan(state *kernel.WorldState, payload json.Ra
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	var p UpgradeHobbyTierPayload
 	if len(payload) > 0 {
@@ -443,8 +460,15 @@ func (h *publishWorkHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if pc.AgeYears < 16 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "publishing requires age 16+"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	var p PublishWorkPayload
 	if len(payload) > 0 {
@@ -659,8 +683,15 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if pc.AgeYears < 10 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 10, Detail: "competitions require age 10+"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	var p EnterCompetitionPayload
 	if len(payload) > 0 {

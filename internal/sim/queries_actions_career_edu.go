@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -141,7 +142,13 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 
 	// 5b. Side Hustle toggle/cycle (v0.10.2, expanded v0.20.1).
 	nextHustle := modern.SideHustleGigDelivery
-	if ch.AgeYears < 18 {
+	adultHustleUnlocked := ch.AgeYears >= 18
+	if !adultHustleUnlocked && ch.AgeYears >= 17 {
+		if _, pcAct, _, _, errAct := e.activeActorContext(e.State); errAct == nil && (pcAct.HasAnyEnrolledDegree() || pcAct.SecondaryCompleted) {
+			adultHustleUnlocked = true
+		}
+	}
+	if !adultHustleUnlocked {
 		nextHustle = modern.SideHustleTeenPartTime
 		if ch.ActiveSideHustle == modern.SideHustleTeenPartTime {
 			nextHustle = ""
@@ -372,6 +379,18 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 	})
 
 	// 6b. v2.17.0 G1-G4 Education, Gap Year, Civil Service & Military Academy commands.
+	homeISO3 := ""
+	if _, _, _, ccAct, errAct := e.activeActorContext(e.State); errAct == nil {
+		homeISO3 = ccAct.ISO3
+	}
+	exchangePartnerISO := "FRA"
+	if strings.EqualFold(homeISO3, "FRA") {
+		exchangePartnerISO = "DEU"
+	}
+	gapYearPartnerISO := "AUS"
+	if strings.EqualFold(homeISO3, "AUS") {
+		gapYearPartnerISO = "CAN"
+	}
 	specs = append(specs,
 		ActionSpec{
 			ID:       "education:exam_retake_year",
@@ -390,8 +409,8 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 			Kind:     ActionKindCommand,
 			Title:    LookupCommandTitle(lang, CmdApplySemesterExchange),
 			Keywords: "erasmus exchange semester study abroad bilateral",
-			Command:  hubCmd(CmdApplySemesterExchange, ApplySemesterExchangePayload{TargetISO3: "FRA", Months: 6}),
-			MinAge:   18,
+			Command:  hubCmd(CmdApplySemesterExchange, ApplySemesterExchangePayload{TargetISO3: exchangePartnerISO, Months: 6}),
+			MinAge:   17,
 		},
 		ActionSpec{
 			ID:       "education:start_gap_year",
@@ -400,7 +419,7 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 			Kind:     ActionKindCommand,
 			Title:    LookupCommandTitle(lang, CmdStartGapYear),
 			Keywords: "gap year working holiday travel youth",
-			Command:  hubCmd(CmdStartGapYear, StartGapYearPayload{TargetISO3: "AUS"}),
+			Command:  hubCmd(CmdStartGapYear, StartGapYearPayload{TargetISO3: gapYearPartnerISO}),
 			MinAge:   17,
 		},
 		ActionSpec{

@@ -5,6 +5,8 @@ storylets:
     body_key: "modern.story.v29_long_arc_mentor_reunion.body"
     category: "social"
     critical: false
+    allow_retired: true
+    require_anchor_kind: "mentor"
     cooldown_ticks: 96
     min_age: 40
     max_age: 72
@@ -35,6 +37,7 @@ storylets:
     body_key: "modern.story.v29_long_arc_hometown_return.body"
     category: "life"
     critical: false
+    allow_retired: true
     cooldown_ticks: 120
     min_age: 42
     max_age: 78

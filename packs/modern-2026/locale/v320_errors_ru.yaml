@@ -525,6 +525,8 @@ strings:
     text: "Достигнут лимит активных подработок."
   modern.err.cmd.max_pets:
     text: "Достигнут лимит домашних питомцев."
+  modern.err.cmd.pet_requires_stable_housing:
+    text: "Для содержания питомца требуется постоянное жильё."
   modern.err.cmd.max_lang_courses:
     text: "Достигнут лимит одновременных языковых курсов."
   modern.err.cmd.max_extracurriculars:

@@ -21,6 +21,7 @@ import {
   localizeCareerTrack,
   resolveCountryName,
   buildCareerRoadmapTriggerHTML,
+  confirmRetireAction,
 } from './center_shared.js';
 import { openEducationEnrollModal, openCareerGuideModal } from './life_edu_property_modals.js';
 import {
@@ -250,7 +251,7 @@ export function renderLifeCareerSection({
   const jsActive = Boolean(meta.job_search_active);
   const jsNotSeeking = Boolean(meta.not_seeking_job);
   const jsState = jsActive ? 'active' : (jsNotSeeking ? 'not_looking' : 'paused');
-  const activeHustle = String(meta.side_hustle_id || '');
+  const activeHustle = String(meta.active_side_hustle || meta.side_hustle || meta.side_hustle_id || '');
   const hustleLabels: Record<string, string> = {
     teen_part_time: ru ? 'Подработка для подростков' : 'Teen Part-Time Job',
     academic_tutoring: ru ? 'Репетиторство' : 'Academic Tutoring',
@@ -264,7 +265,7 @@ export function renderLifeCareerSection({
     licensed_advisory: ru ? 'Лицензированная практика' : 'Licensed Advisory',
   };
   const availMap = buildAvailabilityMap();
-  const canRetire = age >= 55 || Boolean(meta.can_early_fire);
+  const canRetire = !meta.retired && (Boolean(meta.can_retire) || age >= 55 || Boolean(meta.can_early_fire));
   const jsSegHTML = segmentedControl([
     { key: 'active', label: ru ? 'Активен' : 'Active', attrs: !jsActive ? 'id="btn-toggle-job-search" data-next-active="1"' : '' },
     { key: 'paused', label: ru ? 'Пауза' : 'Paused', attrs: jsActive ? 'id="btn-toggle-job-search" data-next-active="0"' : '' },
@@ -279,11 +280,13 @@ export function renderLifeCareerSection({
       kpi({ label: ru ? 'Образование' : 'Education', value: `${Math.round(Number(meta.education || 0))}/100` }),
       kpi({ label: ru ? 'Кредитный рейтинг' : 'Credit Score', value: String(Math.round(Number(meta.credit_score || 0))), tone: TW.accent }),
     ], { cols: 4 })}
-    ${age >= 16 ? card({
-      title: esc(ru ? 'Управление карьерой и поиском работы' : 'Career & Job Search Controls'),
-      badgeHtml: `<span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : jsNotSeeking ? esc(ru ? 'Не ищу работу' : 'Not Looking') : esc(ru ? 'Поиск на паузе' : 'Paused')}</span>`,
+    ${age >= 14 ? card({
+      title: esc(age >= 18
+        ? (ru ? 'Управление карьерой и поиском работы' : 'Career & Job Search Controls')
+        : (ru ? 'Подработка и ранний опыт' : 'Side Hustle & Early Work')),
+      badgeHtml: age >= 18 ? `<span class="${pillClass({ tone: jsActive ? 'pos' : '' })}">${jsActive ? esc(ru ? 'Поиск работы активен' : 'Job Search Active') : jsNotSeeking ? esc(ru ? 'Не ищу работу' : 'Not Looking') : esc(ru ? 'Поиск на паузе' : 'Paused')}</span>` : `<span class="${pillClass()}">14+</span>`,
       bodyHtml: `
-      <div class="${TW.actionRow}">
+      ${age >= 18 ? `<div class="${TW.actionRow}">
         ${jsSegHTML}
         <button id="btn-job-search-prefs" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Предпочтения…' : 'Search Prefs…')}</button>
         ${gatedActionButton({ cmd: 'run_campaign', label: ru ? 'Кампания поиска работы' : 'Run Job Hunt Campaign', availabilityMap: availMap, attrs: 'data-career-act="run_job_hunt"' })}
@@ -292,8 +295,8 @@ export function renderLifeCareerSection({
           <button class="${btnClass()}" data-career-act="manage_union" data-union-member="${meta.in_union || meta.union_member ? '1' : '0'}" type="button">${esc(meta.in_union || meta.union_member ? (ru ? 'Выйти из профсоюза' : 'Leave Union') : (ru ? 'Вступить в профсоюз' : 'Join Union'))}</button>
           <button class="${btnClass({ variant: 'danger' })}" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
         ${canRetire ? `<button class="${btnClass()}" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
-      </div>
-      <div class="${cx(TW.kvRow, TW.dividerTop)}">
+      </div>` : ''}
+      <div class="${age >= 18 ? cx(TW.kvRow, TW.dividerTop) : TW.kvRow}">
         <span class="${TW.smallNote}">${esc(ru ? 'Подработка / фриланс' : 'Side Hustle')}: <strong>${esc(activeHustle ? (hustleLabels[activeHustle] || humanizeEnum(activeHustle)) : (ru ? 'Не активна' : 'None'))}</strong></span>
         <div class="${TW.actionRow}">
           <button id="btn-open-hustle-modal" class="${btnClass({ card: true })}" type="button">${esc(activeHustle ? (ru ? 'Изменить подработку' : 'Manage Hustle') : (ru ? 'Начать подработку' : 'Start Side Hustle'))}</button>
@@ -324,7 +327,7 @@ export function renderLifeCareerSection({
           description: jsActive
             ? (ru ? 'Поиск работы активен — свежие предложения появятся в начале следующего месяца.' : 'Job search is active — fresh openings refresh at the start of next month.')
             : (ru ? 'Включите активный поиск работы, чтобы рынок подобрал подходящие вакансии.' : 'Start an active job search to receive fresh local and sector openings.'),
-          actionHtml: !jsActive && age >= 16 ? `<button class="${btnClass({ variant: 'primary' })}" id="btn-empty-start-search" type="button">${esc(ru ? 'Включить поиск работы' : 'Start Job Search')}</button>` : '',
+          actionHtml: !jsActive && age >= 18 ? `<button class="${btnClass({ variant: 'primary' })}" id="btn-empty-start-search" type="button">${esc(ru ? 'Включить поиск работы' : 'Start Job Search')}</button>` : '',
         }),
       })}`,
     }) : ''}
@@ -394,14 +397,7 @@ export function renderLifeCareerSection({
         });
         if (ok) void onApply('resign_job', {});
       } else if (act === 'retire') {
-        const ok = await confirmDialog({
-          title: ru ? 'Выйти на пенсию?' : 'Retire from Workforce?',
-          message: ru ? 'Вы завершите активную карьеру и перейдёте на пенсионное обеспечение.' : 'You will leave active employment and transition into retirement.',
-          confirmLabel: ru ? 'Выйти на пенсию' : 'Retire',
-          cancelLabel: ru ? 'Отмена' : 'Cancel',
-          danger: true,
-        });
-        if (ok) void onApply('retire', {});
+        await confirmRetireAction(ru, onApply);
       } else if (act) {
         void onApply(act, {});
       }
@@ -472,7 +468,11 @@ export function renderLifeEducationSection({
     });
     return;
   }
-  const schoolOptionButtonsHTML = (age >= 5 && age <= 18) ? `
+  const eduMeta = (data.meta || {}) as PanelRecord;
+  const enrolledDegs = (Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : []) as PanelRecord[];
+  const earnedDegs = (Array.isArray(eduMeta.earned_degrees) ? eduMeta.earned_degrees : []) as PanelRecord[];
+  const isEnrolled = enrolledDegs.length > 0;
+  const schoolOptionButtonsHTML = (age >= 5 && age < 18 && !isEnrolled) ? `
     <div class="${cx(TW.actionRow, TW.dividerTop)}" id="school-options-bar">
       ${([
         ['apply_magnet', ru ? 'Спецшкола' : 'Apply Magnet School'],
@@ -489,7 +489,6 @@ export function renderLifeEducationSection({
     }));
   };
   const degrees = items.filter((i) => i.kind === 'degree');
-  const eduMeta = (data.meta || {}) as PanelRecord;
   const eduBadges: string[] = [];
   if (eduMeta.secondary_track_label) eduBadges.push(`<span class="${pillClass()}">${esc(eduMeta.secondary_track_label)}</span>`);
   if (eduMeta.magnet_school_label) eduBadges.push(`<span class="${pillClass({ tone: 'accent' })}">${esc(eduMeta.magnet_school_label)}</span>`);
@@ -516,10 +515,7 @@ export function renderLifeEducationSection({
     return;
   }
 
-  const enrolledDegs = (Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : []) as PanelRecord[];
-  const earnedDegs = (Array.isArray(eduMeta.earned_degrees) ? eduMeta.earned_degrees : []) as PanelRecord[];
   const canUni = vis.show_university !== false && age >= 16;
-  const isEnrolled = enrolledDegs.length > 0;
   const availMap = buildAvailabilityMap();
 
   // PT-28: Deduplicate credentials by def_id, auto-select Earned when Eligible is 0, hide empty tables!
@@ -577,11 +573,11 @@ export function renderLifeEducationSection({
     }),
   }) : '';
 
-  const inSecondarySchool = age >= 14 && age <= 18 && !isEnrolled && !earnedDegs.length;
+  const inSecondarySchool = age >= 14 && age < 18 && !isEnrolled && !earnedDegs.length;
   const extraEduActions = [
     ...(inSecondarySchool ? [`<button class="${btnClass()}" data-edu-act="secondary_track" type="button">${esc(ru ? 'Выбрать профиль школы' : 'Choose School Track')}</button>`] : []),
     ...(age >= 16 ? [
-      gatedActionButton({ cmd: 'enroll_education', label: ru ? 'Вечерняя школа' : 'Enroll Night School', availabilityMap: availMap, attrs: 'data-edu-act="night_school"' }),
+      gatedActionButton({ cmd: 'education:night_school', label: ru ? 'Вечерняя школа' : 'Enroll Night School', availabilityMap: availMap, attrs: 'data-edu-act="night_school"' }),
       gatedActionButton({ cmd: 'enroll_apprenticeship', label: ru ? 'Стажировка (ЧПУ / IT)' : 'Trade Apprenticeship', availabilityMap: availMap, attrs: 'data-edu-act="apprenticeship"' }),
       `<button class="${btnClass({ compact: true })}" data-edu-pick="apprenticeship" type="button">${esc(ru ? 'Специальность…' : 'Trade…')}</button>`,
       gatedActionButton({ cmd: 'publish_paper', label: ru ? 'Опубликовать статью' : 'Publish Paper', availabilityMap: availMap, attrs: 'data-edu-act="publish_paper"' }),

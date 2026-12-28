@@ -343,6 +343,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if pc.SchoolStatus == modern.SchoolStatusEnrolled {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "already attending formal school"}
 		}
+		if pc.HasAnyEnrolledDegree() || len(pc.EarnedDegrees) > 0 {
+			return ActionPlan{}, &ActionBlockedError{Code: "modern.err.cmd.already_enrolled_degree", Status: wire.ActionStatusCompleted, Detail: "already enrolled in a university degree"}
+		}
 		beforeRef := kernel.NewTextRef("modern.school."+defaultSchoolKey(pc.SchoolStatus), nil)
 		afterRef := kernel.NewTextRef("modern.school.night_school", nil)
 		return ActionPlan{
@@ -367,6 +370,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	case "secondary_track":
 		if pc.AgeYears < 12 || pc.AgeYears >= 18 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 17, Detail: fmt.Sprintf("secondary track selection is for ages 12-17 (current age %d)", pc.AgeYears)}
+		}
+		if pc.HasAnyEnrolledDegree() {
+			return ActionPlan{}, &ActionBlockedError{Code: "modern.err.cmd.already_enrolled_degree", Status: wire.ActionStatusCompleted, Detail: "already enrolled in a university degree"}
 		}
 		if !modern.IsValidSecondaryTrack(p.Track) {
 			return ActionPlan{}, fmt.Errorf("%w: unknown secondary track %q", ErrInvalidCommand, p.Track)
@@ -1439,6 +1445,9 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			ThesisTopic:      p.ThesisTopic,
 		})
 		pc.SyncEnrolledDegrees(curDegs)
+		pc.SchoolStatus = modern.SchoolStatusCompleted
+		pc.SecondaryCompleted = true
+		pc.SecondaryEnrolled = false
 		if p.UsedCreditFaculty != "" && pc.CompletedCreditsByFaculty != nil {
 			delete(pc.CompletedCreditsByFaculty, p.UsedCreditFaculty)
 		}
@@ -1663,10 +1672,17 @@ func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: campaigns require age 18+", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "campaigns require age 18+"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot run campaigns while incarcerated", ErrInvalidCommand)
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot run campaigns while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if pc.Retired {
 		return ActionPlan{}, fmt.Errorf("%w: retired character cannot launch career or venture campaigns", ErrInvalidCommand)
@@ -2053,10 +2069,17 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: job search requires age 18+", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "job search requires age 18+"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot search for jobs while incarcerated", ErrInvalidCommand)
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot search for jobs while incarcerated"}
+	}
+	if p.Active && modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if p.Active && pc.Retired {
 		return ActionPlan{}, &ActionBlockedError{

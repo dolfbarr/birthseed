@@ -2642,6 +2642,16 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 	case "query.retirement":
 		rt := e.QueryRetirement(lang)
 		out.Meta["retired"] = rt.Retired
+		var retActorAge int
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pcR, okR, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okR {
+				retActorAge = pcR.AgeYears
+			}
+		}
+		prevRetR := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdRetire}, true)
+		out.Meta["can_retire"] = prevRetR.Valid
+		out.Meta["can_early_fire"] = prevRetR.Valid && retActorAge > 0 && retActorAge < 55
+		out.Meta["retire_error_text"] = prevRetR.ErrorText
 		out.Meta["stat_retire_age"] = rt.StatRetireAge
 		out.Meta["contrib_months"] = rt.TotalizedMonths
 		out.Meta["projected_pension"] = e.WireMoney(rt.CurrentProjLocal, rt.Currency)
@@ -2841,7 +2851,12 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["active_side_hustle"] = ch.ActiveSideHustle
 		out.Meta["active_side_hustle_text"] = ch.ActiveSideHustleText
 		out.Meta["side_hustle"] = ch.ActiveSideHustle
+		out.Meta["side_hustle_id"] = ch.ActiveSideHustle
 		out.Meta["retired"] = hasPCSH && pcSH.Retired
+		prevRetC := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdRetire}, true)
+		out.Meta["can_retire"] = prevRetC.Valid
+		out.Meta["can_early_fire"] = prevRetC.Valid && hasPCSH && pcSH.AgeYears < 55
+		out.Meta["retire_error_text"] = prevRetC.ErrorText
 		allHustleIDs := modern.AllSideHustleIDs()
 		sideHustles := make([]map[string]any, 0, len(allHustleIDs))
 		for _, hid := range allHustleIDs {
@@ -2851,7 +2866,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 			}
 			active := hasPCSH && pcSH.HasActiveSideHustle(hid)
 			rawSH, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: hid})
-			prevSH := e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH})
+			prevSH := e.previewInternal(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH}, true)
 			sideHustles = append(sideHustles, map[string]any{
 				"id":         spec.ID,
 				"name":       e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+spec.ID, nil)),

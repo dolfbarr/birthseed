@@ -6,6 +6,8 @@ storylets:
     body_key: "modern.story.v2180_moneylender_debt_trap.body"
     category: "finance"
     critical: true
+    allow_retired: true
+    required_tags: ["has_moneylender_debt"]
     cooldown_ticks: 36
     min_age: 18
     max_age: 80

@@ -148,6 +148,16 @@ func (h *contestPrimaryHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	prof := modern.EffectiveCountryCivic(cc)
 	parties := cc.Parties
 	if len(parties) == 0 {
@@ -319,6 +329,16 @@ func (h *foundPoliticalPartyHandler) Plan(state *kernel.WorldState, payload json
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	prof := modern.EffectiveCountryCivic(cc)
 	if prof.CivicTrack == modern.CivicTrackOPB || (prof.CivicTrack == modern.CivicTrackMJA && !prof.SemiConstMonarchy) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_party_founding_banned_in_regime"}
@@ -479,6 +499,9 @@ func (h *setPartyPlatformHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
 	var target *modern.PartyState
 	for i := range cc.Parties {
 		pt := &cc.Parties[i]
@@ -564,6 +587,9 @@ func (h *recruitPartyCandidateHandler) Plan(state *kernel.WorldState, payload js
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	var target *modern.PartyState
 	for i := range cc.Parties {
@@ -708,6 +734,9 @@ func (h *draftLegislationHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
 	co := pc.CivicOffice
 	if co == nil || co.Rung < 3 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.civic_rung_3", PrereqTextEN: "Rung 3+", Detail: "civic_legislation_requires_rung_3"}
@@ -816,6 +845,9 @@ func (h *negotiateAmendmentHandler) Plan(state *kernel.WorldState, payload json.
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	co := pc.CivicOffice
 	if co == nil || co.Rung < 3 {
@@ -968,6 +1000,9 @@ func (h *vetoLegislationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	co := pc.CivicOffice
 	bill := cc.ActiveBill
@@ -1124,6 +1159,9 @@ func (h *setNationalBudgetHandler) Plan(state *kernel.WorldState, payload json.R
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	co := pc.CivicOffice
 	prof := modern.EffectiveCountryCivic(cc)
@@ -1535,6 +1573,9 @@ func (h *establishPresidentialFoundationHandler) Plan(state *kernel.WorldState, 
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
 	co := pc.CivicOffice
 	if co == nil || co.PostOffice == nil || !co.PostOffice.Eligible {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_post_office_not_unlocked"}
@@ -1672,6 +1713,16 @@ func (h *acceptEnvoyMissionHandler) Plan(state *kernel.WorldState, payload json.
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	co := pc.CivicOffice
 	if co == nil || co.PostOffice == nil || !co.PostOffice.Eligible {

@@ -106,6 +106,7 @@ type storyletEvalCtx struct {
 	enrolledDegree           bool
 	retired                  bool
 	incarcerated             bool
+	conscripted              bool
 	married                  bool
 	firedOneShots            []string
 	ownedItems               map[string]bool
@@ -215,27 +216,37 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	// 1b. Process due delayed storylet chains scheduled by ChainStoryletID (v2.4.0 F5).
 	if len(pc.PendingStoryletChains) > 0 && len(ws.PendingInterrupts) == 0 {
-		dueIdx := -1
+		chainEvalCtx := buildEvalCtx(ctx, actor, pc, stress, health, nwUSD)
+		chainEvalCtx.contentFilter = s.contentFilter
+		remaining := make([]modern.ScheduledStoryletChain, 0, len(pc.PendingStoryletChains))
 		var dueSt modern.StoryletDef
-		for i, ch := range pc.PendingStoryletChains {
+		firedDue := false
+		changedChains := false
+		for _, ch := range pc.PendingStoryletChains {
 			if ch.TriggerTick <= ws.Clock.Tick {
-				if nextSt, ok := s.byID[ch.StoryletID]; ok {
-					dueIdx = i
+				nextSt, ok := s.byID[ch.StoryletID]
+				if !ok || !matchesStoryletForChain(nextSt, chainEvalCtx) {
+					changedChains = true
+					continue
+				}
+				if !firedDue {
 					dueSt = nextSt
-					break
+					firedDue = true
+					changedChains = true
+					continue
 				}
 			}
+			remaining = append(remaining, ch)
 		}
-		if dueIdx >= 0 {
-			remaining := make([]modern.ScheduledStoryletChain, 0, len(pc.PendingStoryletChains)-1)
-			remaining = append(remaining, pc.PendingStoryletChains[:dueIdx]...)
-			remaining = append(remaining, pc.PendingStoryletChains[dueIdx+1:]...)
+		if changedChains {
 			pc.PendingStoryletChains = remaining
-			if dueSt.Critical {
-				enqueueStoryletDefInterrupt(ws, dueSt)
-			} else if len(dueSt.Choices) > 0 {
-				applyAmbientChoice(ctx, actor, &pc, dueSt.Choices[0], s.byID)
-				ctx.RecordChronicle(dueSt.Category, kernel.NewTextRef(dueSt.BodyKey, nil), nil)
+			if firedDue {
+				if dueSt.Critical {
+					enqueueStoryletDefInterrupt(ws, dueSt)
+				} else if len(dueSt.Choices) > 0 {
+					applyAmbientChoice(ctx, actor, &pc, dueSt.Choices[0], s.byID)
+					ctx.RecordChronicle(dueSt.Category, kernel.NewTextRef(dueSt.BodyKey, nil), nil)
+				}
 			}
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 			if len(ws.PendingInterrupts) > 0 {
@@ -549,6 +560,8 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	}
 	hasChildren := false
 	hasMinorChild := false
+	hasDisabledMinorChild := false
+	hasEnrolledMinorChild := false
 	var childAges []int
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
 		if cEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); cEnt != nil && cEnt.Alive {
@@ -557,16 +570,32 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 				childAges = append(childAges, cpc.AgeYears)
 				if cpc.AgeYears < 18 {
 					hasMinorChild = true
+					if (cpc.Disability != nil && cpc.Disability.HasAnyCondition()) || len(cpc.CongenitalTraits) > 0 {
+						hasDisabledMinorChild = true
+					}
+					if cpc.AgeYears >= 6 && (cpc.SchoolStatus == modern.SchoolStatusEnrolled || cpc.PrimaryEnrolled || cpc.SecondaryEnrolled) {
+						hasEnrolledMinorChild = true
+					}
 				}
 			}
 		}
 	}
-	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
+	enrolledDegree := pc.HasAnyEnrolledDegree()
+	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 && !enrolledDegree &&
 		(pc.SchoolStatus == modern.SchoolStatusEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool)
-	enrolledDegree := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+	enrolledCampusDegree := false
+	if enrolledDegree {
+		for _, d := range pc.EffectiveEnrolledDegrees() {
+			if d.MonthsLeft > 0 && d.StudyMode != modern.StudyModeOpenUniversity {
+				enrolledCampusDegree = true
+				break
+			}
+		}
+	}
 	var iso3, region string
 	var inflation, gdpGrowth float64
 	var cityPtr *modern.CityComponent
+	var cityDefID string
 	var ccPtr *modern.CountryComponent
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 		inflation = cEnt.BaseStats["modern:stat:inflation"]
@@ -578,6 +607,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		}
 	}
 	if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+		cityDefID = cityEnt.DefID
 		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
 			cityPtr = &ci
 		}
@@ -691,6 +721,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		}
 	}
 	// AUD-13: Geographic climate & career/activity precondition tags for contextual storylets.
+	curMonth := ws.Clock.SubUnit(ws.Clock.Tick)
 	if cityPtr != nil {
 		absLat := math.Abs(cityPtr.Latitude)
 		if absLat >= 30.0 {
@@ -699,26 +730,69 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		if absLat < 34.0 {
 			evalTags["climate_arid_belt"] = true
 		}
+		if modern.IsCoastalCity(cityDefID, "", iso3, cityPtr.CoastalTsunamiRisk) {
+			evalTags["is_coastal_city"] = true
+		}
+		if (cityPtr.Latitude >= 28.0 && (curMonth >= 10 || curMonth <= 2)) ||
+			(cityPtr.Latitude <= -28.0 && curMonth >= 4 && curMonth <= 8) {
+			evalTags["season_autumn_frost"] = true
+		}
 	}
-	if pc.IdolCareer != nil || actor.BaseStats[statReputation] >= 60.0 {
+	if pc.HousingMode == modern.HousingEmergency {
+		evalTags["housing_emergency"] = true
+	}
+	if enrolledCampusDegree {
+		evalTags["enrolled_campus_degree"] = true
+	}
+	if hasDisabledMinorChild {
+		evalTags["has_disabled_minor_child"] = true
+	}
+	if hasEnrolledMinorChild {
+		evalTags["has_enrolled_minor_child"] = true
+	}
+	for _, c := range ws.Contracts.OutflowsForPayer(actor.ID) {
+		if c.Active && c.Kind == "moneylender" {
+			evalTags["has_moneylender_debt"] = true
+			break
+		}
+	}
+	if (pc.IdolCareer != nil && pc.IdolCareer.Active) || modern.IsIdolCareer(careerDefID) {
+		evalTags["has_idol_career"] = true
+		evalTags["has_idol_or_celeb"] = true
+	} else if actor.BaseStats[statReputation] >= 60.0 {
 		evalTags["has_idol_or_celeb"] = true
 	}
-	if pc.Symphony != nil || activeHobbies["music"] >= 35.0 || trackID == "music" || trackID == "performing_arts" {
+	if pc.Symphony != nil || activeHobbies[modern.HobbyMusic] >= 35.0 || trackID == "creative" || trackID == "media" {
 		evalTags["has_music_or_symphony"] = true
 	}
 	if modern.IsProAthleteCareer(careerDefID) {
 		evalTags["has_pro_sports"] = true
 		evalTags["has_sports_interest"] = true
 	}
-	if activeHobbies["fitness"] >= 40.0 || activeHobbies["martial_arts"] >= 40.0 {
+	if activeHobbies[modern.HobbyBasketball] >= 40.0 ||
+		activeHobbies[modern.HobbyFootball] >= 40.0 ||
+		activeHobbies[modern.HobbyTennis] >= 40.0 ||
+		activeHobbies[modern.HobbySwimming] >= 40.0 ||
+		activeHobbies[modern.HobbyMartialArts] >= 40.0 ||
+		activeHobbies[modern.HobbyParaAthletics] >= 40.0 ||
+		activeHobbies[modern.HobbyWheelchairBasketball] >= 40.0 ||
+		activeHobbies[modern.HobbyParaSwimming] >= 40.0 {
 		evalTags["has_sports_interest"] = true
 	}
 	// QA-23: Domain precondition tags for family, housing, political, neurodivergence & creative storylets.
+	hasLivingMultipleSibling := false
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelSibling) {
 		if sib := ws.Entities.Get(edge.OtherEnd(actor.ID)); sib != nil && sib.Alive {
 			evalTags["has_living_sibling"] = true
-			break
+			if pc.MultipleBirthGroupID != 0 {
+				if spc, okS, _ := kernel.GetComponent[modern.PersonComponent](sib, ctx.Components, modern.CompPerson); okS && spc.MultipleBirthGroupID == pc.MultipleBirthGroupID {
+					hasLivingMultipleSibling = true
+				}
+			}
 		}
+	}
+	if hasLivingMultipleSibling {
+		evalTags["has_living_multiple_sibling"] = true
 	}
 	hasLivingGrandchild := false
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelGrandchild) {
@@ -779,10 +853,15 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		evalTags["has_creative_studio"] = true
 	}
 	switch trackID {
-	case "media", "arts", "music", "performing_arts", "film", "design", "writing", "creative":
+	case "media", "creative":
 		evalTags["has_creative_studio"] = true
 	}
-	if activeHobbies["writing"] >= 35.0 || activeHobbies["photography"] >= 35.0 || activeHobbies["painting"] >= 35.0 || activeHobbies["film"] >= 35.0 {
+	if activeHobbies[modern.HobbyWriting] >= 35.0 ||
+		activeHobbies[modern.HobbyPhotography] >= 35.0 ||
+		activeHobbies[modern.HobbyDesign] >= 35.0 ||
+		activeHobbies[modern.HobbyFilmmaking] >= 35.0 ||
+		activeHobbies[modern.HobbyCalligraphy] >= 35.0 ||
+		activeHobbies[modern.HobbyMangaComics] >= 35.0 {
 		evalTags["has_creative_studio"] = true
 	}
 
@@ -805,6 +884,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		isStudent:                enrolledSchool || enrolledDegree,
 		retired:                  pc.Retired,
 		incarcerated:             modern.IsInCustody(pc),
+		conscripted:              modern.IsInFullTimeConscription(pc.Conscription),
 		married:                  married,
 		firedOneShots:            pc.FiredOneShotStorylets,
 		ownedItems:               ownedItems,
@@ -860,7 +940,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		contentFilter:            "",
 		hasTraditionalLivelihood: pc.TraditionalLivelihoodID != "",
 		hasBilateralFriction:     pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != 0 && modern.LookupRuntimeHistoricalScar(ws, pc.CitizenshipCountryID, pc.ResidenceCountryID) <= -0.30,
-		isMultipleBirth:          pc.MultipleBirthGroupID != 0,
+		isMultipleBirth:          hasLivingMultipleSibling,
 	}
 }
 
@@ -1010,6 +1090,10 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if st.ManualTrigger {
 		return false
 	}
+	return matchesStoryletForChain(st, c)
+}
+
+func matchesStoryletForChain(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if st.OneShot && slices.Contains(c.firedOneShots, st.ID) {
 		return false
 	}
@@ -1021,6 +1105,13 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 			return false
 		}
 	} else if !st.AllowIncarcerated && c.incarcerated {
+		return false
+	}
+	if st.RequireConscripted {
+		if !c.conscripted {
+			return false
+		}
+	} else if !st.AllowConscripted && c.conscripted {
 		return false
 	}
 	if st.RequireRetired {
@@ -1311,7 +1402,7 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if len(st.RequireReligions) > 0 {
 		matchedRel := false
 		for _, r := range st.RequireReligions {
-			if strings.EqualFold(r, c.religionID) || (r != "" && strings.HasPrefix(strings.ToLower(c.religionID), strings.ToLower(r))) {
+			if matchesReligionReq(r, c.religionID) {
 				matchedRel = true
 				break
 			}
@@ -1354,6 +1445,30 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	return true
+}
+
+func matchesReligionReq(req, actorReligion string) bool {
+	r := strings.ToLower(strings.TrimSpace(req))
+	a := strings.ToLower(strings.TrimSpace(actorReligion))
+	if r == "" || a == "" {
+		return false
+	}
+	if r == a || strings.HasPrefix(a, r) {
+		return true
+	}
+	switch r {
+	case "islam":
+		return a == string(modern.ReligionSunniIslam) || a == string(modern.ReligionShiaIslam) || strings.Contains(a, "islam")
+	case "christian", "christianity":
+		return a == string(modern.ReligionCatholic) || a == string(modern.ReligionProtestant) || a == string(modern.ReligionOrthodox)
+	case "judaism":
+		return a == string(modern.ReligionJewish)
+	case "buddhism":
+		return a == string(modern.ReligionBuddhist)
+	case "hinduism":
+		return a == string(modern.ReligionHindu)
+	}
+	return false
 }
 
 func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, ch modern.StoryletChoiceDef, byID map[string]modern.StoryletDef) {

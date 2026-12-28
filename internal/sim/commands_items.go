@@ -62,6 +62,13 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrCodeIncarcerated,
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable while incarcerated",
+		}
+	}
 	elig := h.eng.evaluateItemEligibility(state, actor, pc, cc, def)
 	if !elig.Eligible {
 		switch {

@@ -3202,7 +3202,7 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 		}
 	}
 	if prevAge < 18 && age >= 18 {
-		if pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool {
+		if !pc.HasAnyEnrolledDegree() && (pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool) {
 			completed := true
 			if hasGeo && cc.UpperSecCompletionRate > 0 && pc.SchoolStatus != modern.SchoolStatusNightSchool {
 				compChance := modern.SecondaryCompletionChance(

@@ -5,6 +5,7 @@ storylets:
     body_key: "modern.story.v216_twin_classroom_mixup.body"
     category: "family"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 48
     min_age: 7
     max_age: 13
@@ -95,6 +96,7 @@ storylets:
     body_key: "modern.story.v216_twin_midlife_mirror.body"
     category: "family"
     critical: true
+    allow_retired: true
     cooldown_ticks: 96
     min_age: 35
     max_age: 65

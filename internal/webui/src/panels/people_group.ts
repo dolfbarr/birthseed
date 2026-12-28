@@ -38,6 +38,7 @@ import {
 } from '../ui_kit.js';
 import {
   buildAvailabilityMap,
+  confirmRetireAction,
   resolveCountryName,
   buildProgressRingSVG,
   getActiveDisplayCurrency,
@@ -536,7 +537,17 @@ export function renderPeopleGroup(
       // 5C.3 Stage-Aware Pension & Retirement + FIRE Calculator CTA (PT-64 / UP-51)
       const retData = data as PanelViewData;
       const meta = (retData.meta || {}) as PanelRecord;
-      const isPayoutPhase = age >= 55 || Boolean(meta.retired);
+      const isRetired = Boolean(meta.retired);
+      const canRetireLegacy = !isRetired && (Boolean(meta.can_retire) || age >= 55 || Boolean(meta.can_early_fire));
+      const retireTip = String(meta.retire_error_text || (ru
+        ? 'Доступно с 55 лет или при достижении FIRE (25× годовых расходов, от $250k)'
+        : 'Available at age 55+ or via Early FIRE (25× annual expenses, min $250k)'));
+      const retireActionHTML = isRetired
+        ? `<span class="${pillClass({ tone: 'pos' })}">${esc(ru ? 'На пенсии' : 'Retired')}</span>`
+        : (canRetireLegacy
+          ? `<button id="btn-retire-legacy" data-retire-legacy="1" class="${btnClass({ variant: 'primary' })}" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>`
+          : `<button id="btn-retire-legacy" data-retire-legacy="1" class="${btnClass()}" type="button" disabled title="${esc(retireTip)}">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>`);
+      const isPayoutPhase = age >= 55 || isRetired;
       const rows = ((retData.items || []) as PanelRecord[]).map((a) => `<tr><td class="${TW.bold}">${esc(a.label)}</td><td>${esc(resolveCountryName(a.country))}</td><td class="${cx(TW.num, TW.pos)}">${esc(formatMoney(a.balance as MoneyLike | null | undefined))}</td><td class="${TW.num}">${esc(a.ytd_text || '')}</td><td>${Number(a.withdraw_25_amount || 0) > 0 && age >= 18 ? `<div class="${TW.actionRow}"><button class="${btnClass()}" data-ret-wd-iso="${esc(a.country)}" data-ret-wd-amt="${esc(String(a.withdraw_25_amount))}" type="button">${esc(ru ? 'Снять 25%' : 'Withdraw 25%')} · ${esc(a.withdraw_25_text || '')}</button><button class="${btnClass({ compact: true })}" data-ret-wd-custom="${esc(a.country)}" type="button">${esc(ru ? 'Сумма…' : 'Custom…')}</button></div>` : '—'}</td></tr>`).join('');
       const multiView = views.multi_country_pensions as PanelViewData | null | undefined;
       const multiP = ((multiView && multiView.items) || []) as PanelRecord[];
@@ -553,6 +564,7 @@ export function renderPeopleGroup(
             })}
           </div>
           <div class="${TW.actionRow}">
+            ${retireActionHTML}
             <button id="btn-open-fire-calc" class="${btnClass()}" type="button">${icon('trending-up', TW.icoXs)} ${esc(ru ? 'Калькулятор FIRE' : 'FIRE Calculator')}</button>
             <span class="${pillClass({ tone: isPayoutPhase ? 'pos' : 'accent' })}">${esc(isPayoutPhase ? (ru ? 'Фаза выплат · 55+' : 'Payout Phase · 55+') : (ru ? 'Фаза накопления' : 'Accumulation Phase'))}</span>
           </div>
@@ -611,6 +623,10 @@ export function renderPeopleGroup(
         });
       }
       if (onApply) {
+        const retBtn = el.querySelector<HTMLButtonElement>('#btn-retire-legacy');
+        if (retBtn && !retBtn.disabled) {
+          retBtn.addEventListener('click', () => void confirmRetireAction(ru, onApply));
+        }
         const fxRet = getActiveDisplayCurrency();
         const openRetAmt = (id: string, title: string, confirmLabel: string, cmd: string, presets: number[], buildPayload: (major: number) => PanelRecord): void => {
           openAmountPickerModal({
