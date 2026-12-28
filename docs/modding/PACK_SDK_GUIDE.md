@@ -1,6 +1,6 @@
-# Birthseed Mod Pack SDK Guide (`v2.0.0+`)
+# Birthseed Mod Pack SDK Guide (`v2.0.0` – `v4.8.x`)
 
-Birthseed loads gameplay content, world geographies, calendars, and localizations from layered YAML packs. Starting in `v2.0.0`, community mods, third-party translations, and full-conversion scenarios (historical or sci-fi) load directly from disk via `--pack-dir` and validate offline via `birthseed packcheck`.
+Birthseed loads gameplay content, world geographies, calendars, and localizations from layered YAML packs. Starting in `v2.0.0` (and expanded in `v2.4.0`), community mods, third-party translations, and full-conversion scenarios (historical or sci-fi) load directly from disk via `--pack-dir`, scaffold via `birthseed pack init`, manage at launch via the `[P]` Pack Manager modal, and validate offline via `birthseed packcheck`.
 
 ---
 
@@ -26,7 +26,7 @@ kind: mod                         # mod | locale | scenario
 name: "My Custom Mod"
 author: "Your Name"
 license: "MIT"
-engine_compat: ">=2.0.0 <3.0.0"   # Optional engine SemVer constraint
+engine_compat: ">=2.0.0 <5.0.0"   # Optional engine SemVer constraint (accepts v2.x–v4.x)
 depends_on:
   - id: modern-2026
     version: ">=1.0.0"
@@ -45,9 +45,17 @@ tombstones:
 
 ---
 
-## 3. Running and Validating Packs
+## 3. Scaffolding, Running & Validating Packs (`v2.4+`)
 
-Validate a pack directory before launching:
+Scaffold a new pack directly via CLI (`packs.ScaffoldPack`):
+
+```bash
+birthseed pack init --kind mod ./my-mod
+birthseed pack init --kind locale ./my-locale-de
+birthseed pack init --kind scenario ./my-era-1920
+```
+
+Validate a pack directory before launching (checks schema, localization parity, soft-locks, zero-delay storylet DFS cycles, and commercial-safe license allowlists):
 
 ```bash
 birthseed packcheck ./examples/packs/mod-starter
@@ -55,13 +63,19 @@ birthseed packcheck ./examples/packs/locale-de-starter --json
 birthseed packcheck ./examples/packs/scifi-sol-starter --base core
 ```
 
-Launch Birthseed with one or more disk pack directories:
+Launch Birthseed with one or more disk pack directories (or configure persistent `pack_dirs` / `enabled_pack_ids` via the `[P]` Launch Screen Pack Manager):
 
 ```bash
 birthseed --pack-dir ./examples/packs/mod-starter
 birthseed --pack-dir ./examples/packs/locale-de-starter
 birthseed --pack-dir ./examples/packs/scifi-sol-starter --packs core,scifi-sol-starter
 ```
+
+### Mod SDK `v2.4` Expressiveness Features
+
+- **Declarative YAML Storylet Verbs & Gates:** Storylets support `add_tags`, `remove_tags`, `chain_storylet_id`, `chain_delay_ticks`, and `cash_delta_wage_mult` alongside `forbidden_tags`, `min_dynasty_generation`, and `require_family_office` gates (`packcheck` rejects zero-delay cycles and soft-locks).
+- **Custom `worlddata.sqlite_path` Hashing:** External SQLite world databases declared in `pack.yaml` are resolved within the pack's `os.OpenRoot` jail and SHA-256 hashed directly into `SimPackHash` and snapshot metadata.
+- **Upcoming Mod SDK v3 (`v5.3.0`):** Historical era packs (`EraTables` / Schema v4 `country_historical_panel` per [`ADR-0009`](../architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md)) and staged community locale overrides (`v5.8.0`) are tracked in [`ROADMAP.md`](../architecture/ROADMAP.md).
 
 ---
 

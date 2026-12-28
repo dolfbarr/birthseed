@@ -1,15 +1,15 @@
-# Birthseed `v2.25.0` Specification: Deep Computational Engine Closure & Commercial-Safe Open-Data Global Diversity
+# Birthseed `v5.6.0` Specification: Deep Computational Engine Closure & Commercial-Safe Open-Data Global Diversity
 
-**Status:** Approved Roadmap Specification (`2026-12-22`; Wave P = `v2.25.0`)  
-**Target Release:** `v2.25.0` (Wave P)  
-**Predecessor:** [`V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md`](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md)  
-**Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), strict commercial-safe open-data license allowlist (`Public Domain` / `CC0` / `CC BY 3.0 IGO` / `CC BY 4.0` — zero WHO GHO / UNESCO UIS / UNODC / IMF WEO), total added tick budget `< 0.60 ms/tick` (`O(N)`, zero hot-loop heap allocs), `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, and full TUI + WebUI/Electron parity.
+**Status:** Approved Active Roadmap Specification (re-targeted to `v5.6.0` per [`ROADMAP.md`](../architecture/ROADMAP.md) & [`ADR-0009`](../architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md))  
+**Target Release:** `v5.6.0` (formerly Wave P `v2.25.0`)  
+**Predecessor:** [`V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md`](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md) & [`ADR-0009`](../architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md)  
+**Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), strict commercial-safe open-data license allowlist (`Public Domain` / `CC0` / `CC BY 3.0 IGO` / `CC BY 4.0` across all `65` verified datasets in [`datasets_manifest.yaml`](../research/global_life_simulation/datasets_manifest.yaml) — zero banned RED sources), sharded Schema v4 YAML packs (`<= 512 KiB` per file per `ADR-0009`), total added tick budget `< 0.60 ms/tick` (`O(N)`, zero hot-loop heap allocs), `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`/`v4.8.0`, uniform `>= 90.0%` Go & `>= 90%` WebUI/Electron coverage, and [`ADR-0010`](../architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md) Focused Companion TUI + `DesktopOnlyCommands` policy.
 
 ---
 
-## 1. 12 Commercial-Safe Open-Data Columns (`tools/ingest` -> `world_earth.yaml`, `P1`)
+## 1. Commercial-Safe Schema v4 Open-Data Completion (`tools/ingest` -> Sharded Schema v4 YAML & `worlddata.sqlite`, `P1`)
 
-Extends `tools/ingest/` (`parsers.go`, `parsers_v3.go`, `empirical_v220.go`, `yaml_emit.go`) under the `V105` automated license allowlist gate (`packs/packcheck`):
+Completes the remaining Schema v4 multidimensional tables (`#5` `country_sector_structure`, `#9` full governance/sanctions/LPI, `#11` full `2026–2100` SSP/ERA5/SLR/GHSL/M-Lab/OurAirports) per [`ADR-0009`](../architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md) and [`datasets_manifest.yaml`](../research/global_life_simulation/datasets_manifest.yaml) (`65` verified datasets) under the `packcheck` commercial-license allowlist and 7 automated ingest filters (sharded YAML `<= 512 KiB`, never bloating monolithic `world_earth.yaml`):
 1. `koppen_zone` (city — Beck et al. 2023 1 km Köppen-Geiger, *Scientific Data*, CC BY 4.0): seasonal heating/AC bills, monsoon/freeze slowdowns, homestead yields, climate moodlets.
 2. `elevation_m` (city — GeoNames `cities15000` col 16, CC BY 4.0): highland vs lowland flood attenuation, heating, logistics friction.
 3. `airport_hub_tier`, `seaport_tier` (city — OurAirports + NGA World Port Index Pub 150, Public Domain): direct vs 2-hop flight/LDR costs, maritime/logistics jobs, port-strike exposure.
@@ -47,7 +47,7 @@ Closes remaining long-horizon stylized approximations into principled academic m
 
 ---
 
-## 4. Verification & Acceptance Gate (`v2.25.0`)
-1. `packs/packcheck` commercial-license allowlist check (`100%` PD/CC0/CC BY 3.0 IGO/CC BY 4.0) + `tools/ingest --verify --strict-sync` across all 186 countries / 1,116 cities.
-2. `BenchmarkScale100RegionsWithSQLite < 10 ms/op` (confirming `< 0.60 ms/tick` added cost and zero hot-loop heap allocs), `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat.
-3. 100-year multi-seed stability soak (`tools/balance -mc -seeds 200 -strict`, `ArchOptimizerBot`, `Ledger.VerifyConservation() == 0`, zero NaN/overflow across 2026–2126) + `make check` + Playwright E2E + `axe-core`.
+## 4. Verification & Acceptance Gate (`v5.6.0`)
+1. `packs/packcheck` commercial-license allowlist check (`100%` PD/CC0/CC BY 3.0 IGO/CC BY 4.0 across all `65` verified datasets) + `tools/ingest --verify --strict-sync` + `<= 512 KiB` shard size check across all 186 countries / 1,116 cities.
+2. `BenchmarkScale100RegionsWithSQLite < 10 ms/op` (confirming `< 0.60 ms/tick` added cost and zero hot-loop heap allocs), `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0`/`v4.8.0` golden save compat.
+3. 100-year multi-seed stability soak (`tools/balance -mc -seeds 200 -strict`, `ArchOptimizerBot`, `Ledger.VerifyConservation() == 0`, zero NaN/overflow across 2026–2126) + `make verify` (uniform `>= 90.0%` Go & `>= 90%` WebUI/Electron V8 coverage) + Playwright E2E + `axe-core`.

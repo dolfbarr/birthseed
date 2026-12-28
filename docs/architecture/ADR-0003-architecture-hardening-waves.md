@@ -1,6 +1,6 @@
 # ADR-0003: Three-Wave Architecture Hardening Program (`v1.0.7`, `v1.0.8` & Pre-`v2.0.0`)
 
-- **Status**: Accepted
+- **Status**: Implemented (shipped across `v1.0.7`–`v1.0.9`; extended by `ADR-0005`–`ADR-0007` — historical checklist preserved below)
 - **Date**: 2026-12-20
 - **Scope**: `Makefile`, `.github/workflows/`, `.golangci.yml`, `internal/kernel`, `internal/sim`, `internal/sim/wire`, `internal/tui`, `internal/systems/*`, `packs`, `tools/tuishot`, `tools/ingest`, `docs/`
 

@@ -6,7 +6,7 @@
 [![Go](https://img.shields.io/badge/Go-1.27%2B%20%7C%20CGO__ENABLED%3D0-00ADD8)](go.mod)
 [![License](https://img.shields.io/badge/license-Source--Available%20%2B%20MIT%20SDK-slate)](EULA.txt)
 
-A deterministic, offline, pure-Go economic and life simulation platform (`v4.0.0`) spanning **186 countries**, **1,116 cities**, **175+ careers**, double-entry **Stock-Flow-Consistent (SFC)** monthly accounting, Age-0-to-Dynasty succession, curated scenarios, decision planners, and branching SQLite timelines — playable via a native **Electron Desktop Workstation**, an embedded **Desktop Companion GUI** (`--web`), and a bilingual (`en`/`ru`) **Bubble Tea TUI**, plus a headless **JSON-RPC 2.0 / WebSocket / Stdio** server (`--serve`) and **Mod Pack SDK** (`--pack-dir`).
+A deterministic, offline, pure-Go economic and life simulation platform (`v4.8.1`) spanning **186 countries**, **1,116 cities**, **240+ careers**, double-entry **Stock-Flow-Consistent (SFC)** monthly accounting, Age-0-to-Dynasty succession, curated scenarios, decision planners, and branching SQLite timelines — playable via a native **Electron Desktop Workstation**, an embedded **Desktop Companion GUI** (`--web`), and a bilingual (`en`/`ru`) **Bubble Tea TUI**, plus a headless **JSON-RPC 2.0 / WebSocket / Stdio** server (`--serve`) and **Mod Pack SDK** (`--pack-dir`).
 
 <p align="center">
   <img src="site/assets/shots/desktop_obsidian_en.png" alt="Birthseed Desktop Companion GUI (1440x900 Obsidian Dark)" width="49%">
@@ -51,7 +51,7 @@ Birthseed supports sandboxed (`os.OpenRoot`) external data, translation, and mul
 
 - **Guide:** [Mod Pack SDK Guide](docs/modding/PACK_SDK_GUIDE.md)
 - **Starter Packs:** [`examples/packs/mod-starter`](examples/packs/mod-starter), [`examples/packs/locale-de-starter`](examples/packs/locale-de-starter), [`examples/packs/scifi-sol-starter`](examples/packs/scifi-sol-starter)
-- **TypeScript Wire Definitions (MIT):** [`sdk/ts/birthseed-wire.d.ts`](sdk/ts/birthseed-wire.d.ts)
+- **TypeScript Wire & Error Definitions (MIT):** [`sdk/ts/birthseed-wire.d.ts`](sdk/ts/birthseed-wire.d.ts) · [`sdk/ts/birthseed-errors.ts`](sdk/ts/birthseed-errors.ts)
 
 ```bash
 ./birthseed packcheck --json examples/packs/mod-starter
@@ -64,8 +64,8 @@ Birthseed supports sandboxed (`os.OpenRoot`) external data, translation, and mul
 
 - **Global 186-Country / 1,116-City Simulation:** Macro shocks, FX/redenomination conservation, inflation, sovereign bonds, 4 business archetypes + M&A/IPO + 2/20 Family Office, real estate/HELOC/SBLOC, regulated Medicine/Surgery/Law, organized crime/syndicates, civic elections, secrets/espionage, and 6-channel natural disasters.
 - **Full Lifecycle & Dynasty Saga:** Latent predispositions, schooling & 19 university faculties, romance/family/fertility/custody/parenting, aging-parent care, wills & 186-country forced heirship, 4-axis behavioral typology & botanical emblems, multi-generation succession, and bilingual EN/RU morphologically inflected Literary Life Books.
-- **Editorial-Analytics Desktop Workstation & Terminal TUI (`v4.0.0`):** Single unified 48px Topbar, Editorial Main Menu & Save/Load Manager (`F9`), `Ctrl+K` typed schema-driven Action Command Palette, 5-tab Vitals Inspector (`W`), fixed `780×620` Settings (`F2`), SVG Cashflow Sankey, Natural Earth 110m 186-country Unified World Atlas, Interactive SVG Family Tree & Person Dossier, Graded Chronicle, modular ES WebUI panels (`internal/webui/assets/js/panels/*.js` + `actions/*.js`, each `<800 LOC` behind thin barrels) paired with split Go query/action handlers (`internal/server/queries_actions*.go`), and full Bubble Tea TUI parity.
-- **Security, Determinism & Verification (`v4.0.0` Hardening):** Bit-exact PCG determinism (`-count=5`), 10 closed P0 economy exploits, sandboxed `os.OpenRoot` packs, strict WebSocket origin/CSP validation, Electron loopback-only CSP + ephemeral 256-bit bearer auth + `onSidecarStatus`/`onMaximizedChange` shell wiring + canceled-export toast guards, 6 WCAG AA/AAA themes (`check_design_system.mjs` zero-violation gate), 100% Storybook component coverage gate (`check_storybook_coverage.mjs`, 120/120 components), 5-gate EN/RU localization ratchet, and independent `>=80%` WebUI + Electron V8 coverage with live Chromium & Electron Playwright E2E suites.
+- **Editorial-Analytics Desktop Workstation & Focused Companion TUI (`v4.8.1`):** Single unified 48px Topbar, Editorial Main Menu & Save/Load Manager (`F9`), `Ctrl+K` typed schema-driven Action Command Palette, 5-tab Vitals Inspector (`W`), fixed Settings (`F2`), Stitch Business Command Center, SVG Cashflow Sankey, Natural Earth 110m 186-country Unified World Atlas, Interactive SVG Family Tree & Person Dossier, Graded Chronicle, 100% strict TypeScript WebUI (`internal/webui/src/**/*.ts`, dual-pass Vite 8 -> `internal/webui/assets/js/`, `ADR-0006`) styled with utility-first Tailwind CSS v4 (`design/tailwind.input.css`, `ADR-0007`), paired with split Go query/action handlers (`internal/server/queries_actions*.go`) and a Focused Companion Bubble Tea TUI governed by [`ADR-0010`](docs/architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md).
+- **Security, Determinism & Verification (`v4.8.1` Hardening):** Bit-exact PCG determinism (`-count=5`), closed P0 economy exploits, sandboxed `os.OpenRoot` packs, strict WebSocket origin/CSP validation, Electron loopback-only CSP + ephemeral 256-bit bearer auth + `onSidecarStatus`/`onMaximizedChange` shell wiring + canceled-export toast guards, WCAG AA/AAA themes (`check_design_system.mjs` + `check_css_magic_values.mjs` zero-violation gates), 100% Storybook component coverage gate (`check_storybook_coverage.mjs`), 5-gate EN/RU localization ratchet, uniform `>= 90.0%` per-package Go statement coverage, and independent `>= 90%` WebUI + Electron V8 line coverage with live Chromium & Electron Playwright E2E suites.
 
 ---
 
@@ -74,9 +74,13 @@ Birthseed supports sandboxed (`os.OpenRoot`) external data, translation, and mul
 ```bash
 make build          # compile native CGO_ENABLED=0 binary to bin/birthseed
 make build-all      # cross-compile all 6 release targets to dist/
+make build-webui    # compile strict TypeScript WebUI sources (internal/webui/src/) via Vite 8
+make build-css      # compile Tailwind CSS v4 stylesheets for WebUI & promo site
 make run            # launch interactive bilingual TUI
 make test-fast      # fast short race test loop (<30s)
-make check          # fmt, vet, golangci-lint (incl. DAG depguard), race tests & coverage gates
+make check          # fmt, vet, golangci-lint (incl. DAG depguard), determinism & >=90% Go coverage
+make verify         # full quality gate (check + TS/deadcode/dupl/deps/wiregen/i18n/ast-grep/CSS/site/Storybook)
+make storybook      # launch Storybook 11 component catalog dev server (:6006)
 make vulncheck      # scan dependencies with govulncheck
 make soak           # 100-year multi-seed economic & active-bot soak tests
 make bench          # SimLOD & 100-region SQLite scale benchmarks
@@ -92,13 +96,13 @@ Run `./bin/birthseed --licenses` anytime to display the bundled EULA, repository
 
 ## Documentation Index
 
-- [Multi-Version Roadmap (`v0.4.0` – `v5.0.0+`)](docs/architecture/ROADMAP.md) · [Post-`v2.1.0` ADR & Wave Plan](docs/design/V211_TO_V250_ROADMAP_ADR.md)
-- [Global Life-Simulation Research Archive (15 docs, 286 scenarios & commercial open-data catalog)](docs/research/global_life_simulation/README.md)
-- [Design Specifications & Audit Index (59 docs)](docs/design/INDEX.md) · [Changelog](CHANGELOG.md)
-- [Platform Wire, Mod SDK & Multi-Era Spec (`v2.0.0`)](docs/design/V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md) · [Desktop Architecture Research (`v2.1.0`)](docs/design/V210_DESKTOP_ARCHITECTURE_RESEARCH.md)
-- [ADRs](docs/architecture/ADR-0001-universal-kernel.md): [ADR-0001 Kernel](docs/architecture/ADR-0001-universal-kernel.md) · [ADR-0002 Storage/i18n/Wire](docs/architecture/ADR-0002-storage-i18n-wire.md) · [ADR-0003 Hardening Waves](docs/architecture/ADR-0003-architecture-hardening-waves.md)
-- [Engineering Guides](docs/engineering/TECH_STACK.md): [Tech Stack](docs/engineering/TECH_STACK.md) · [Git & GitHub Workflow](docs/engineering/GIT_AND_GH_WORKFLOW.md) · [CI/CD & Quality Gates](docs/engineering/CICD_AND_QUALITY_GATES.md) · [Empirical Calibration](docs/engineering/PROBABILITY_CALIBRATION.md) · [Data Sources](docs/engineering/DATA_SOURCES.md)
-- [Playthrough Reports](docs/playthroughs/README.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md)
+- **[Master Documentation Hub (`docs/INDEX.md`)](docs/INDEX.md)** — unified index separating active canonical docs from historical snapshots
+- [Multi-Version Roadmap (`v0.4.0` – `v5.9.0+`)](docs/architecture/ROADMAP.md) · [Changelog](CHANGELOG.md)
+- [Global Life-Simulation Research Archive (`00`–`28` + `65`-dataset commercial manifest)](docs/research/global_life_simulation/README.md)
+- [Design Specifications & Audit Index](docs/design/INDEX.md) · [Design System (`design/DESIGN.md`)](design/DESIGN.md)
+- [ADRs](docs/INDEX.md#2-architecture--decisions-docsarchitecture): [ADR-0001 Kernel](docs/architecture/ADR-0001-universal-kernel.md) · [ADR-0002 Storage/i18n/Wire](docs/architecture/ADR-0002-storage-i18n-wire.md) · [ADR-0003 Hardening](docs/architecture/ADR-0003-architecture-hardening-waves.md) · [ADR-0005 UX/ast-grep](docs/architecture/ADR-0005-ux-contracts-and-ast-grep.md) · [ADR-0006 Strict TS/Vite 8](docs/architecture/ADR-0006-typescript-migration-vite-deadcode-duplication.md) · [ADR-0007 Tailwind v4](docs/architecture/ADR-0007-utility-first-tailwind-migration.md) · [ADR-0008 Structural Bias](docs/architecture/ADR-0008-structural-discrimination-and-legal-recourse.md) · [ADR-0009 Schema v4 & Ingest](docs/architecture/ADR-0009-incremental-worlddata-v4-and-ingest-hardening.md) · [ADR-0010 Companion TUI Policy](docs/architecture/ADR-0010-v5x-tui-parity-and-desktop-allowlist-policy.md)
+- [Engineering Guides](docs/INDEX.md#3-engineering-guides--operations-docsengineering--design): [Local Setup](docs/engineering/LOCAL_SETUP.md) · [Release & Playtest Runbook](docs/engineering/RELEASE_AND_PLAYTEST_RUNBOOK.md) · [Tech Stack](docs/engineering/TECH_STACK.md) · [Git & GitHub Workflow](docs/engineering/GIT_AND_GH_WORKFLOW.md) · [CI/CD & Quality Gates](docs/engineering/CICD_AND_QUALITY_GATES.md) · [Empirical Calibration](docs/engineering/PROBABILITY_CALIBRATION.md) · [Data Sources](docs/engineering/DATA_SOURCES.md) · [Mutation Baseline](docs/engineering/MUTATION_TESTING_BASELINE.md)
+- [Playthrough Reports](docs/playthroughs/README.md) · [Mod Pack SDK Guide](docs/modding/PACK_SDK_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md)
 
 ---
 
