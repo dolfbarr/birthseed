@@ -15,7 +15,8 @@ import (
 )
 
 // ParseWorldBankJSON parses World Bank Open Data API v2 paginated JSON ([meta, rows])
-// returning the latest non-null numeric value per ISO3 country code.
+// returning the latest non-null numeric value per ISO3 country code, while enforcing
+// FilterWorldBankIndicator against IMF/UNODC pass-through rows whenever metadata is present.
 func ParseWorldBankJSON(r io.Reader) (map[string]float64, error) {
 	var raw []json.RawMessage
 	if err := json.NewDecoder(r).Decode(&raw); err != nil {
@@ -24,10 +25,31 @@ func ParseWorldBankJSON(r io.Reader) (map[string]float64, error) {
 	if len(raw) < 2 {
 		return nil, fmt.Errorf("worldbank payload missing data array")
 	}
+	type wbMeta struct {
+		SourceOrganization string `json:"sourceOrganization"`
+		Source             string `json:"source"`
+	}
+	var meta wbMeta
+	_ = json.Unmarshal(raw[0], &meta)
+	metaSource := strings.TrimSpace(meta.SourceOrganization)
+	if metaSource == "" {
+		metaSource = strings.TrimSpace(meta.Source)
+	}
+	if metaSource != "" {
+		if err := FilterWorldBankIndicator("", metaSource); err != nil {
+			return nil, err
+		}
+	}
+	type wbIndicator struct {
+		ID    string `json:"id"`
+		Value string `json:"value"`
+	}
 	type wbRow struct {
-		ISO3  string   `json:"countryiso3code"`
-		Date  string   `json:"date"`
-		Value *float64 `json:"value"`
+		Indicator          *wbIndicator `json:"indicator"`
+		SourceOrganization string       `json:"sourceOrganization"`
+		ISO3               string       `json:"countryiso3code"`
+		Date               string       `json:"date"`
+		Value              *float64     `json:"value"`
 	}
 	var rows []wbRow
 	if err := json.Unmarshal(raw[1], &rows); err != nil {
@@ -36,6 +58,19 @@ func ParseWorldBankJSON(r io.Reader) (map[string]float64, error) {
 	latestYear := make(map[string]int, len(rows))
 	out := make(map[string]float64, len(rows))
 	for _, row := range rows {
+		indID := ""
+		if row.Indicator != nil {
+			indID = strings.TrimSpace(row.Indicator.ID)
+		}
+		srcOrg := strings.TrimSpace(row.SourceOrganization)
+		if srcOrg == "" {
+			srcOrg = metaSource
+		}
+		if indID != "" || srcOrg != "" {
+			if err := FilterWorldBankIndicator(indID, srcOrg); err != nil {
+				return nil, err
+			}
+		}
 		iso := strings.ToUpper(strings.TrimSpace(row.ISO3))
 		if len(iso) != 3 || row.Value == nil || math.IsNaN(*row.Value) || math.IsInf(*row.Value, 0) {
 			continue

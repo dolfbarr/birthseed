@@ -5,13 +5,21 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"birthseed/internal/sim"
 	"birthseed/internal/storage"
 	"birthseed/packs"
+)
+
+const (
+	maxEmittedYAMLShardBytes      = 512 * 1024
+	grandfatheredWorldEarthMaxCap = 1_536 * 1024
 )
 
 func run(args []string, out io.Writer) int {
@@ -22,7 +30,8 @@ func run(args []string, out io.Writer) int {
 	wbGDPPath := fs.String("wb-gdp", "", "optional World Bank API v2 JSON file for GDP per capita")
 	wbCPIPath := fs.String("wb-cpi", "", "optional World Bank API v2 JSON file for CPI inflation")
 	wbUnempPath := fs.String("wb-unemp", "", "optional World Bank API v2 JSON file for unemployment")
-	owidPath := fs.String("owid-csv", "", "optional direct GGDC Maddison historical series CSV file")
+	owidPath := fs.String("owid-csv", "", "optional legacy alias for direct GGDC Maddison historical series CSV file")
+	ggdcMaddisonPath := fs.String("ggdc-maddison-csv", "", "optional direct GGDC Maddison historical series CSV file (CC BY 4.0)")
 	geoNamesPath := fs.String("geonames-tsv", "", "optional GeoNames cities15000 TSV file")
 	iloChildPath := fs.String("ilostat-child-labour", "", "optional ILOSTAT CSV file for child labour prevalence")
 	blsOEWSPath := fs.String("bls-oews", "", "optional U.S. BLS OEWS occupation wage CSV file (Public Domain)")
@@ -35,9 +44,10 @@ func run(args []string, out io.Writer) int {
 	unWPPQXPath := fs.String("un-wpp-qx", "", "optional UN WPP 2024 abridged life-table q_x CSV file")
 	unWPPASFRPath := fs.String("un-wpp-asfr", "", "optional UN WPP 2024 7-bin ASFR CSV file")
 	applyEmpiricalV220 := fs.Bool("apply-v220-empirical", false, "apply v2.2.0 empirical city/demographic/historical/estate refinements")
+	schemaV4 := fs.Bool("schema-v4", false, "write worlddata.sqlite using Schema v4 (12 additive tables)")
 	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
-	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
+	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3/v4 invariants")
 	worldMapGeoJSON := fs.String("world-map-geojson", "", "optional Natural Earth 110m Admin-0 GeoJSON path to regenerate offline WebUI world_geo_data.ts")
 	worldMapOut := fs.String("world-map-out", "internal/webui/src/world_geo_data.ts", "output TS path for -world-map-geojson")
 	if err := fs.Parse(args); err != nil {
@@ -65,11 +75,20 @@ func run(args []string, out io.Writer) int {
 	cities := bundle.Cities
 	hist := bundle.Historical
 
+	// Trap 1 fix (ADR-0009): run baseline v2.2.0 empirical refinements BEFORE applying any explicit
+	// empirical CLI overrides so explicit CSV/JSON inputs are never silently overwritten.
+	if *applyEmpiricalV220 {
+		ApplyEmpiricalV220Refinements(countries, cities, hist)
+	}
+
 	hasOverrides := *wbGDPPath != "" || *wbCPIPath != "" || *wbUnempPath != "" ||
-		*owidPath != "" || *geoNamesPath != "" || *iloChildPath != "" || *blsOEWSPath != "" ||
-		*usgsCatalogPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
+		*owidPath != "" || *ggdcMaddisonPath != "" || *geoNamesPath != "" || *iloChildPath != "" ||
+		*blsOEWSPath != "" || *usgsCatalogPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
 		*noaaCyclonePath != "" || *noaaTsunamiPath != "" || *tiCPIPath != "" ||
 		*unWPPQXPath != "" || *unWPPASFRPath != "" || *applyEmpiricalV220
+
+	var v4Tables storage.WorldDataV4Tables
+	writeV4 := *schemaV4
 
 	var wbGDP, wbCPI, wbUnemp map[string]float64
 	var err error
@@ -102,13 +121,17 @@ func run(args []string, out io.Writer) int {
 	}
 	merged += MergeV04Overrides(countries, nil, nil, nil, nil, iloChild, nil)
 
+	// Trap 4 fix (ADR-0009): persist parsed BLS OEWS occupation bands into Schema v4 Table #6.
 	if *blsOEWSPath != "" {
 		bands, bErr := parseFile(*blsOEWSPath, ParseBLSOEWSCsv)
 		if bErr != nil {
 			_, _ = fmt.Fprintf(out, "bls-oews error: %v\n", bErr)
 			return 1
 		}
-		merged += len(bands)
+		occRows := buildOccupationWageRowsFromBLS(bands, cities)
+		v4Tables.OccupationWages = append(v4Tables.OccupationWages, occRows...)
+		writeV4 = true
+		merged += len(occRows)
 	}
 
 	// Reconcile GeoNames coordinates/populations/capitals BEFORE spatial hazard matching (v2.2.0 D1).
@@ -204,12 +227,14 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 
+	histPaths := make([]string, 0, 2)
 	if *owidPath != "" {
-		extraHist, err := parseFile(*owidPath, ParseOWIDHistoricalCSV)
-		if err != nil {
-			_, _ = fmt.Fprintf(out, "owid-csv error: %v\n", err)
-			return 1
-		}
+		histPaths = append(histPaths, *owidPath)
+	}
+	if *ggdcMaddisonPath != "" {
+		histPaths = append(histPaths, *ggdcMaddisonPath)
+	}
+	if len(histPaths) > 0 {
 		knownC := make(map[string]bool, len(countries))
 		for _, c := range countries {
 			knownC[c.ISO3] = true
@@ -218,23 +243,26 @@ func run(args []string, out io.Writer) int {
 		for i, h := range hist {
 			histIdx[fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)] = i
 		}
-		for _, h := range extraHist {
-			if !knownC[h.CountryISO3] {
-				continue
+		for _, hp := range histPaths {
+			extraHist, hErr := parseFile(hp, ParseOWIDHistoricalCSV)
+			if hErr != nil {
+				_, _ = fmt.Fprintf(out, "historical-csv error: %v\n", hErr)
+				return 1
 			}
-			k := fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)
-			if pos, exists := histIdx[k]; exists {
-				hist[pos] = h
-			} else {
-				histIdx[k] = len(hist)
-				hist = append(hist, h)
+			for _, h := range extraHist {
+				if !knownC[h.CountryISO3] {
+					continue
+				}
+				k := fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)
+				if pos, exists := histIdx[k]; exists {
+					hist[pos] = h
+				} else {
+					histIdx[k] = len(hist)
+					hist = append(hist, h)
+				}
+				merged++
 			}
-			merged++
 		}
-	}
-
-	if *applyEmpiricalV220 {
-		ApplyEmpiricalV220Refinements(countries, cities, hist)
 	}
 
 	bundle.Countries = countries
@@ -247,6 +275,10 @@ func run(args []string, out io.Writer) int {
 			_, _ = fmt.Fprintf(out, "emit-yaml error: %v\n", err)
 			return 1
 		}
+		if err := verifyWorldDataCommercialPolicy(bundle.Countries, bundle.Cities, bundle.Attributions, *emitYAMLDir); err != nil {
+			_, _ = fmt.Fprintf(out, "commercial policy verify failed: %v\n", err)
+			return 1
+		}
 		_, _ = fmt.Fprintf(out, "canonical world YAML emitted to %s (countries=%d cities=%d historical=%d)\n",
 			*emitYAMLDir, len(bundle.Countries), len(bundle.Cities), len(hist))
 		if *outPath == "" {
@@ -254,10 +286,23 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 
-	ctx := context.Background()
-	if err := storage.WriteWorldDataSQLiteV3(ctx, *outPath, bundle); err != nil {
-		_, _ = fmt.Fprintf(out, "write worlddata v3 error: %v\n", err)
+	// Trap 2 fix (ADR-0009): ALWAYS enforce commercial-policy & bounds verification even when hasOverrides == true.
+	if err := verifyWorldDataCommercialPolicy(bundle.Countries, bundle.Cities, bundle.Attributions, ""); err != nil {
+		_, _ = fmt.Fprintf(out, "commercial policy verify failed: %v\n", err)
 		return 1
+	}
+
+	ctx := context.Background()
+	if writeV4 {
+		if err := storage.WriteWorldDataSQLiteV4(ctx, *outPath, bundle, v4Tables); err != nil {
+			_, _ = fmt.Fprintf(out, "write worlddata v4 error: %v\n", err)
+			return 1
+		}
+	} else {
+		if err := storage.WriteWorldDataSQLiteV3(ctx, *outPath, bundle); err != nil {
+			_, _ = fmt.Fprintf(out, "write worlddata v3 error: %v\n", err)
+			return 1
+		}
 	}
 
 	if *verify {
@@ -265,10 +310,229 @@ func run(args []string, out io.Writer) int {
 			_, _ = fmt.Fprintf(out, "verify failed: %v\n", err)
 			return 1
 		}
-		_, _ = fmt.Fprintf(out, "worlddata v3 built: %s (countries=%d cities=%d historical=%d merged_overrides=%d digest=%s)\n",
-			*outPath, len(bundle.Countries), len(bundle.Cities), len(hist), merged, bundle.SchemaDigest[:16])
+		_, _ = fmt.Fprintf(out, "worlddata v3 built: %s (countries=%d cities=%d historical=%d merged_overrides=%d digest=%s schema_v4=%v v4_occ_wages=%d)\n",
+			*outPath, len(bundle.Countries), len(bundle.Cities), len(hist), merged, bundle.SchemaDigest[:16], writeV4, len(v4Tables.OccupationWages))
 	}
 	return 0
+}
+
+func mapBLSSOCMajorGroupToSector(socCode string) string {
+	prefix := socCode
+	if idx := strings.IndexByte(socCode, '-'); idx > 0 {
+		prefix = socCode[:idx]
+	}
+	switch prefix {
+	case "15", "17":
+		return "tech"
+	case "13", "11":
+		return "finance"
+	case "29", "31":
+		return "healthcare"
+	case "23":
+		return "legal"
+	case "47", "49", "51":
+		return "energy"
+	case "33", "55":
+		return "defense"
+	case "41", "35", "39", "43", "53":
+		return "consumer"
+	default:
+		return "general"
+	}
+}
+
+func buildOccupationWageRowsFromBLS(bands map[string]BLSOccupationBand, cities []storage.WorldCityRecord) []storage.CountryOccupationWageRow {
+	if len(bands) == 0 {
+		return nil
+	}
+	// Reference U.S. median annual wage in USD (derived from USA formal median wage or 60,000 USD fallback).
+	refAnnualUSD := 60_000.0
+	var usaSum int64
+	var usaCount int64
+	for _, ci := range cities {
+		if ci.CountryISO3 == "USA" && ci.MedianFormalWage > 0 {
+			usaSum += ci.MedianFormalWage
+			usaCount++
+		}
+	}
+	if usaCount > 0 {
+		// MedianFormalWage is monthly minor units (cents).
+		derived := (float64(usaSum) / float64(usaCount)) * 12.0 / 100.0
+		if derived >= 20_000 && derived <= 250_000 {
+			refAnnualUSD = derived
+		}
+	}
+
+	codes := make([]string, 0, len(bands))
+	ratioSum := 0.0
+	for code, b := range bands {
+		codes = append(codes, code)
+		ratioSum += b.P90ToMedian
+	}
+	slices.Sort(codes)
+	priorP90Ratio := ratioSum / float64(len(bands))
+
+	rows := make([]storage.CountryOccupationWageRow, 0, len(codes))
+	for _, code := range codes {
+		b := bands[code]
+		p50Mult := round4(b.Median / refAnnualUSD)
+		p10Ratio := b.P10Annual / b.Median
+		p90Ratio := EmpiricalBayesShrinkage(b.P90ToMedian, priorP90Ratio, 100.0, 2.0)
+		p10Mult := round4(p50Mult * p10Ratio)
+		p90Mult := round4(p50Mult * p90Ratio)
+		if p10Mult > p50Mult {
+			p10Mult = p50Mult
+		}
+		if p90Mult < p50Mult {
+			p90Mult = p50Mult
+		}
+		rows = append(rows, storage.CountryOccupationWageRow{
+			CountryISO3:     "USA",
+			SectorID:        mapBLSSOCMajorGroupToSector(code),
+			SkillTier:       code,
+			P10WageMult:     p10Mult,
+			P50WageMult:     p50Mult,
+			P90WageMult:     p90Mult,
+			WeeklyHoursMean: 40.0,
+		})
+	}
+	return rows
+}
+
+func findIngestBannedREDToken(text string) string {
+	low := strings.ToLower(strings.TrimSpace(text))
+	if low == "" {
+		return ""
+	}
+	for _, bad := range []string{
+		"non-commercial", "noncommercial", "by-nc", "by-sa", "by-nd",
+		"-nc-", "_nc_", "emdat", "em-dat", "swiss",
+		"ilga", "equaldex", "wvs", "pew", "williams",
+		"who_gisah", "who_gho", "unesco_uis", "unodc", "bis_opendata",
+		"v_dem", "v-dem", "ef_epi", "world_prison", "world_policy",
+		"ethnologue", "human dignity",
+		"parline", "ihme", "mics", "acled", "gsdb",
+		"wiid", "faolex", "bankofengland", "hmd_input", "hfd_input",
+	} {
+		if strings.Contains(low, bad) {
+			return bad
+		}
+	}
+	for _, tok := range splitAlphaNumTokens(low) {
+		switch tok {
+		case "nc", "ipu", "imf", "gbd", "dhs", "jst":
+			return tok
+		}
+	}
+	return ""
+}
+
+func isFinite(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
+// verifyWorldDataCommercialPolicy enforces always-on commercial licensing, RED-token banning,
+// finite numeric bounds, and <=512 KiB emitted YAML shard size limits regardless of hasOverrides.
+func verifyWorldDataCommercialPolicy(
+	countries []storage.WorldCountryRecord,
+	cities []storage.WorldCityRecord,
+	attrs []storage.DataAttribution,
+	emitYAMLDir string,
+) error {
+	if len(attrs) < 15 {
+		return fmt.Errorf("commercial policy: expected >= 15 attributions, got %d", len(attrs))
+	}
+	for _, a := range attrs {
+		if !packs.IsApprovedCommercialLicense(a.License) {
+			return fmt.Errorf("commercial policy: attribution %q has unapproved license %q", a.SourceID, a.License)
+		}
+		meta := a.SourceID + " " + a.Name + " " + a.License + " " + a.URL + " " + a.Citation
+		if tok := findIngestBannedREDToken(meta); tok != "" {
+			return fmt.Errorf("commercial policy: attribution %q contains banned RED token %q", a.SourceID, tok)
+		}
+	}
+	for _, c := range countries {
+		for _, v := range []float64{
+			c.BaseFX, c.GDPPerCapitaUSD, c.LifeExpectancy, c.IncomeGini, c.WealthGini,
+			c.InitInflation, c.InitUnemployment, c.InformalEmpRate, c.HomicideRatePer100K,
+			c.CorruptionIndex, c.TFR, c.SeismicHazard,
+		} {
+			if !isFinite(v) {
+				return fmt.Errorf("commercial policy: country %s has non-finite numeric field", c.ISO3)
+			}
+		}
+		if c.SeismicHazard != 0.0 {
+			return fmt.Errorf("commercial policy: country %s deprecated seismic_hazard=%v must be 0.0", c.ISO3, c.SeismicHazard)
+		}
+		if c.GDPPerCapitaUSD <= 0 {
+			return fmt.Errorf("commercial policy: country %s gdp_per_capita_usd=%v must be > 0", c.ISO3, c.GDPPerCapitaUSD)
+		}
+		if c.LifeExpectancy < 40 || c.LifeExpectancy > 100 {
+			return fmt.Errorf("commercial policy: country %s life_expectancy=%v out of [40, 100]", c.ISO3, c.LifeExpectancy)
+		}
+		if c.IncomeGini < 0.15 || c.IncomeGini > 0.75 {
+			return fmt.Errorf("commercial policy: country %s income_gini=%v out of [0.15, 0.75]", c.ISO3, c.IncomeGini)
+		}
+		if c.InformalEmpRate < 0.02 || c.InformalEmpRate > 0.98 {
+			return fmt.Errorf("commercial policy: country %s informal_emp_rate=%v out of [0.02, 0.98]", c.ISO3, c.InformalEmpRate)
+		}
+		if c.HomicideRatePer100K <= 0 || c.HomicideRatePer100K > 80 {
+			return fmt.Errorf("commercial policy: country %s homicide_rate_per_100k=%v out of (0, 80]", c.ISO3, c.HomicideRatePer100K)
+		}
+		if c.CorruptionIndex < 0 || c.CorruptionIndex > 100 {
+			return fmt.Errorf("commercial policy: country %s corruption_index=%v out of [0, 100]", c.ISO3, c.CorruptionIndex)
+		}
+	}
+	for _, ci := range cities {
+		for _, v := range []float64{
+			ci.Latitude, ci.Longitude, ci.CostOfLivingMult,
+			ci.SeismicAnnualProb, ci.CycloneAnnualProb, ci.FloodAnnualProb, ci.DroughtHeatAnnualProb,
+			ci.BuildingCodeResilience,
+		} {
+			if !isFinite(v) {
+				return fmt.Errorf("commercial policy: city %s has non-finite numeric field", ci.ID)
+			}
+		}
+		if ci.Latitude < -90 || ci.Latitude > 90 || ci.Longitude < -180 || ci.Longitude > 180 {
+			return fmt.Errorf("commercial policy: city %s coords (%v,%v) out of range", ci.ID, ci.Latitude, ci.Longitude)
+		}
+		if ci.CostOfLivingMult <= 0 {
+			return fmt.Errorf("commercial policy: city %s cost_of_living_mult=%v must be > 0", ci.ID, ci.CostOfLivingMult)
+		}
+		for _, p := range []float64{ci.SeismicAnnualProb, ci.CycloneAnnualProb, ci.FloodAnnualProb, ci.DroughtHeatAnnualProb} {
+			if p < 0 || p > 1 {
+				return fmt.Errorf("commercial policy: city %s hazard prob %v out of [0, 1]", ci.ID, p)
+			}
+		}
+		if ci.BuildingCodeResilience < 0.25 || ci.BuildingCodeResilience > 0.95 {
+			return fmt.Errorf("commercial policy: city %s building_code_resilience=%v out of [0.25, 0.95]", ci.ID, ci.BuildingCodeResilience)
+		}
+	}
+	if emitYAMLDir != "" {
+		if err := filepath.WalkDir(emitYAMLDir, func(path string, d fs.DirEntry, wErr error) error {
+			if wErr != nil || d.IsDir() {
+				return wErr
+			}
+			if !strings.HasSuffix(path, ".yaml") && !strings.HasSuffix(path, ".yml") {
+				return nil
+			}
+			info, iErr := d.Info()
+			if iErr != nil {
+				return iErr
+			}
+			limit := int64(maxEmittedYAMLShardBytes)
+			if filepath.Base(path) == "world_earth.yaml" {
+				limit = grandfatheredWorldEarthMaxCap
+			}
+			if info.Size() > limit {
+				return fmt.Errorf("commercial policy: emitted YAML shard %s is %d bytes (limit %d bytes)", filepath.Base(path), info.Size(), limit)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, checkPackSync bool) error {
@@ -335,6 +599,33 @@ func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, check
 
 	if err := checkVerifiedCitiesAuthentic(readCountries, readCities); err != nil {
 		return err
+	}
+	if err := verifyWorldDataCommercialPolicy(readCountries, readCities, readAttrs, ""); err != nil {
+		return err
+	}
+	if err := verifyCountryMortalityCalibration(readCountries); err != nil {
+		return err
+	}
+
+	if store.HasSchemaV4Tables(ctx) {
+		v4Digest, dErr := store.SchemaV4Digest(ctx)
+		if dErr != nil {
+			return fmt.Errorf("v4_digest read error: %w", dErr)
+		}
+		v4Read, rErr := store.ReadV4Tables(ctx)
+		if rErr != nil {
+			return fmt.Errorf("v4 tables read error: %w", rErr)
+		}
+		recomputedV4 := storage.ComputeWorldDataV4Digest(v4Read)
+		if v4Digest == "" || recomputedV4 != v4Digest {
+			return fmt.Errorf("v4_digest mismatch: meta=%q vs recomputed=%q", v4Digest, recomputedV4)
+		}
+		for _, occ := range v4Read.OccupationWages {
+			if !isFinite(occ.P10WageMult) || !isFinite(occ.P50WageMult) || !isFinite(occ.P90WageMult) ||
+				occ.P10WageMult <= 0 || occ.P50WageMult < occ.P10WageMult || occ.P90WageMult < occ.P50WageMult {
+				return fmt.Errorf("v4 occupation wage bounds violated for %s/%s/%s", occ.CountryISO3, occ.SectorID, occ.SkillTier)
+			}
+		}
 	}
 
 	if checkPackSync {
