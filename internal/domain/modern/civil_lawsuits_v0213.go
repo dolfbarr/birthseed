@@ -27,6 +27,7 @@ const (
 	CivilKindLandlordTenant = "landlord_tenant_breach"
 	CivilKindIPPatent       = "ip_patent_infringement"
 	CivilKindDefamationNDA  = "defamation_nda"
+	CivilKindDiscrimination = "discrimination_claim"
 
 	MaxActiveCivilCases    = 8
 	CivilCaseDurationTicks = 3
@@ -40,14 +41,28 @@ var allCivilLawsuitKinds = []string{
 	CivilKindDefamationNDA,
 }
 
-// AllCivilLawsuitKinds returns the 5 canonical non-criminal civil dispute kinds in deterministic order.
+var allCivilLawsuitKindsV5 = []string{
+	CivilKindWrongfulTerm,
+	CivilKindMalpractice,
+	CivilKindLandlordTenant,
+	CivilKindIPPatent,
+	CivilKindDefamationNDA,
+	CivilKindDiscrimination,
+}
+
+// AllCivilLawsuitKinds returns the 5 legacy canonical non-criminal civil dispute kinds in deterministic order.
 func AllCivilLawsuitKinds() []string {
 	return slices.Clone(allCivilLawsuitKinds)
 }
 
+// AllCivilLawsuitKindsV5 returns all 6 canonical non-criminal civil dispute kinds (including v5.0.0 CivilKindDiscrimination).
+func AllCivilLawsuitKindsV5() []string {
+	return slices.Clone(allCivilLawsuitKindsV5)
+}
+
 // IsValidCivilLawsuitKind reports whether kind is a canonical civil lawsuit category.
 func IsValidCivilLawsuitKind(kind string) bool {
-	return slices.Contains(allCivilLawsuitKinds, kind)
+	return slices.Contains(allCivilLawsuitKindsV5, kind)
 }
 
 // CivilLawsuitBaseClaimUSD computes GDP-scaled real-2026 USD claim exposure/damages so civil suits
@@ -65,6 +80,8 @@ func CivilLawsuitBaseClaimUSD(kind string, gdpPerCapUSD float64, refMonthlyIncom
 		baseUSD = 3_500_000 // $35,000
 	case CivilKindDefamationNDA:
 		baseUSD = 2_200_000 // $22,000
+	case CivilKindDiscrimination:
+		baseUSD = 2_800_000 // $28,000
 	default:
 		baseUSD = 1_500_000
 	}
@@ -158,6 +175,12 @@ func ComputeCivilWinOdds(
 		base = 0.45
 	case CivilKindDefamationNDA:
 		base = 0.44
+	case CivilKindDiscrimination:
+		if role == CivilRolePlaintiff {
+			base = 0.40 + clampApt(eplMult-0.5, 0.0, 1.5)*0.16
+		} else {
+			base = 0.48
+		}
 	}
 
 	if retainedCounsel {
@@ -174,4 +197,27 @@ func ComputeCivilWinOdds(
 	}
 	base += clampApt(rep/500.0, -0.06, 0.08)
 	return clampApt(base, 0.20, 0.88)
+}
+
+// ComputeDiscriminationClaimWinOdds computes equality-tribunal / civil discrimination claim win odds
+// grounded in ADR-0008 §4.3: scales with RuleOfLaw [0..100], WBL workplace/pay score [0..100],
+// documented evidence streak, trade union legal representation, and retained counsel.
+func ComputeDiscriminationClaimWinOdds(
+	ruleOfLaw, wblWorkplaceScore float64,
+	evidenceStreak int,
+	inUnion, retainedCounsel bool,
+) float64 {
+	rol := clampApt(ruleOfLaw, 0, 100) / 100.0
+	wbl := clampApt(wblWorkplaceScore, 0, 100) / 100.0
+	base := 0.18 + rol*0.26 + wbl*0.18
+	if evidenceStreak > 0 {
+		base += clampApt(float64(evidenceStreak)*0.045, 0, 0.18)
+	}
+	if inUnion {
+		base += 0.09
+	}
+	if retainedCounsel {
+		base += 0.10
+	}
+	return clampApt(base, 0.15, 0.90)
 }
