@@ -55,8 +55,14 @@ func TestV482Age17UniStudentLifecycleAndCourierSideHustle(t *testing.T) {
 	// 2. High-school commands MUST be blocked with typed *ActionBlockedError while enrolled in university.
 	blockedSchoolCmds := []kernel.CommandEnvelope{
 		{Type: sim.CmdEnrollEducation, Payload: func() []byte { b, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"}); return b }()},
-		{Type: sim.CmdEnrollEducation, Payload: func() []byte { b, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "secondary_track", Track: modern.TrackSTEM}); return b }()},
-		{Type: sim.CmdSetSchoolOption, Payload: func() []byte { b, _ := sim.MarshalPayload(sim.SetSchoolOptionPayload{Action: "club_tournament"}); return b }()},
+		{Type: sim.CmdEnrollEducation, Payload: func() []byte {
+			b, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "secondary_track", Track: modern.TrackSTEM})
+			return b
+		}()},
+		{Type: sim.CmdSetSchoolOption, Payload: func() []byte {
+			b, _ := sim.MarshalPayload(sim.SetSchoolOptionPayload{Action: "club_tournament"})
+			return b
+		}()},
 		{Type: sim.CmdEnterExamRetakeYear, Payload: []byte(`{}`)},
 		{Type: sim.CmdStartGapYear, Payload: []byte(`{"target_iso3":"AUS"}`)},
 	}
@@ -290,8 +296,12 @@ func TestV482AllStoryletPacksHaveZeroDeadEnumsAndValidArchetypes(t *testing.T) {
 			t.Errorf("storylet %q failed audit invariant: %s", id, desc)
 		}
 	}
-	mustCheck("v215_fest_eid_fitr", func(s modern.StoryletDef) bool { return s.AllowRetired && slices.Contains(s.RequireReligions, "sunni_islam") }, "allow_retired + canonical sunni_islam")
-	mustCheck("v215_fest_christmas", func(s modern.StoryletDef) bool { return s.AllowRetired && slices.Contains(s.RequireReligions, "catholic") }, "allow_retired + canonical catholic")
+	mustCheck("v215_fest_eid_fitr", func(s modern.StoryletDef) bool {
+		return s.AllowRetired && slices.Contains(s.RequireReligions, "sunni_islam")
+	}, "allow_retired + canonical sunni_islam")
+	mustCheck("v215_fest_christmas", func(s modern.StoryletDef) bool {
+		return s.AllowRetired && slices.Contains(s.RequireReligions, "catholic")
+	}, "allow_retired + canonical catholic")
 	mustCheck("v215_homeland_pilgrimage", func(s modern.StoryletDef) bool { return s.RequireExpat && s.AllowRetired }, "require_expat + allow_retired")
 	mustCheck("v217_cyberbullying_groupchat", func(s modern.StoryletDef) bool { return s.RequireEnrolledSchool }, "require_enrolled_school")
 	mustCheck("v217_adolescent_dating", func(s modern.StoryletDef) bool { return s.RequireEnrolledSchool }, "require_enrolled_school")
@@ -305,9 +315,13 @@ func TestV482AllStoryletPacksHaveZeroDeadEnumsAndValidArchetypes(t *testing.T) {
 	mustCheck("personal_relationship_spark", func(s modern.StoryletDef) bool { return s.RequireNoPartner }, "require_no_partner")
 	mustCheck("desire_adopt_pet", func(s modern.StoryletDef) bool { return slices.Contains(s.ForbiddenTags, "housing_emergency") }, "forbids housing_emergency")
 	mustCheck("v2210_idol_public_scrutiny", func(s modern.StoryletDef) bool { return slices.Contains(s.RequiredTags, "has_idol_career") }, "has_idol_career")
-	mustCheck("v2230_first_frost_morning", func(s modern.StoryletDef) bool { return s.AllowRetired && slices.Contains(s.RequiredTags, "season_autumn_frost") }, "allow_retired + season_autumn_frost")
+	mustCheck("v2230_first_frost_morning", func(s modern.StoryletDef) bool {
+		return s.AllowRetired && slices.Contains(s.RequiredTags, "season_autumn_frost")
+	}, "allow_retired + season_autumn_frost")
 	mustCheck("v212_neighborhood_food_festival", func(s modern.StoryletDef) bool { return slices.Contains(s.RequireSectorIDs, "consumer") }, "consumer sector")
-	mustCheck("v213_track_day_charity", func(s modern.StoryletDef) bool { return len(s.Choices) > 0 && s.Choices[0].CostUSD == 45000 && slices.Contains(s.RequiredTags, "drivers_license") }, "$450 minor units + drivers_license")
+	mustCheck("v213_track_day_charity", func(s modern.StoryletDef) bool {
+		return len(s.Choices) > 0 && s.Choices[0].CostUSD == 45000 && slices.Contains(s.RequiredTags, "drivers_license")
+	}, "$450 minor units + drivers_license")
 
 	// Smoke-tick events.New(all) against an age-17 uni student across 24 ticks -> zero school storylets may fire!
 	eng, err := sim.NewPlayableModernEngine(48277, kernel.CadenceMonthly, sim.LaunchOptions{StartingAge: 17, StartingCashUSD: 100_000_00})
