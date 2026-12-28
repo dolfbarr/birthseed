@@ -120,7 +120,9 @@ storylets:
     category: "family"
     one_shot: true
     critical: true
+    allow_retired: true
     require_minor_child: true
+    required_tags: ["has_disabled_minor_child"]
     cooldown_ticks: 120
     min_age: 20
     max_age: 60

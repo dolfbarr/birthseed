@@ -5,16 +5,17 @@ storylets:
     body_key: "modern.story.v213_track_day_charity.body"
     category: "hobby"
     critical: true
+    allow_retired: true
     cooldown_ticks: 36
     min_age: 18
     max_age: 75
-    required_tags: ["vehicle"]
+    required_tags: ["vehicle", "drivers_license"]
     weight: 0.08
     choices:
       - id: "book_clinic"
         label_key: "modern.story.v213_track_day_charity.c1"
-        cost_usd: 450
-        cash_delta_usd: -450
+        cost_usd: 45000
+        cash_delta_usd: -45000
         reputation_delta: 2
         stress_delta: -2
       - id: "watch_briefing"
@@ -27,6 +28,7 @@ storylets:
     body_key: "modern.story.v213_collector_concours.body"
     category: "hobby"
     critical: true
+    allow_retired: true
     cooldown_ticks: 48
     min_age: 22
     max_age: 85

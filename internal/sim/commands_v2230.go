@@ -1554,6 +1554,16 @@ func (h *tendHomesteadHandler) Plan(state *kernel.WorldState, _ json.RawMessage)
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
 	if pc.Homestead == nil {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "no active homestead"}
 	}

@@ -2662,7 +2662,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 		}
-		if pc.DirtyProceedsUSD >= 2_500_000 || (pc.DirtyProceedsUSD >= 250_000 && (prof.RunwayMonths < 2.0 || prof.ArrearsUSD > 0)) {
+		if pc.DirtyProceedsUSD >= 1_000_000 || (pc.DirtyProceedsUSD >= 100_000 && (prof.RunwayMonths < 3.0 || prof.ArrearsUSD > 0)) {
 			for _, mode := range []string{LaunderModeBusinessFront, LaunderModeOffshore} {
 				rawL, _ := MarshalPayload(LaunderProceedsPayload{Mode: mode})
 				envL := kernel.CommandEnvelope{Type: CmdLaunderProceeds, Payload: rawL}
@@ -2680,7 +2680,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			}
 		}
 		recentlyLiquidated := pc.Autopilot.LastAssetSellTick > 0 && ws.Clock.Tick-pc.Autopilot.LastAssetSellTick < 12
-		if !recentlyLiquidated && pc.IllicitHeat < 55 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 1.5 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%2 == 0 {
+		if !recentlyLiquidated && pc.IllicitHeat < 40 && prof.ArrearsUSD == 0 && ws.Clock.Tick >= pc.BankruptUntilTick && prof.RunwayMonths >= 4.0 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%3 == 0 {
 			var bestSc modern.ScoredCandidate
 			var bestEnv kernel.CommandEnvelope
 			var bestOK bool

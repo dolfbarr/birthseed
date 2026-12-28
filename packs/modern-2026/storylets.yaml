@@ -996,6 +996,7 @@ storylets:
     min_net_worth_usd: 0
     require_bankrupt: false
     allow_retired: true
+    require_no_partner: true
     require_marital_status: "single"
     weight: 0.08
     choices:
@@ -1304,6 +1305,7 @@ storylets:
     body_key: "modern.story.youth_peer_smoke_drink.body"
     category: "social"
     critical: true
+    require_enrolled_school: true
     cooldown_ticks: 30
     min_age: 14
     max_age: 17
@@ -2492,11 +2494,13 @@ storylets:
     category: "life"
     critical: true
     one_shot: true
+    allow_retired: true
     cooldown_ticks: 96
     min_age: 18
     max_age: 65
     require_no_pets: true
     require_not_bankrupt: true
+    forbidden_tags: ["housing_emergency"]
     weight: 0.10
     choices:
       - id: "pass_pet"
@@ -4410,6 +4414,7 @@ storylets:
     allow_retired: true
     require_active_hobby: "martial_arts"
     min_hobby_skill: 30
+    blocks_congenital_traits: ["lame"]
     weight: 0.08
     choices:
       - id: "free_kata_test"
@@ -4440,6 +4445,7 @@ storylets:
     allow_retired: true
     require_active_hobby: "martial_arts"
     min_hobby_skill: 15
+    blocks_congenital_traits: ["lame"]
     weight: 0.26
     choices:
       - id: "practice"
@@ -4456,6 +4462,7 @@ storylets:
     allow_retired: true
     require_active_hobby: "sailing"
     min_hobby_skill: 35
+    required_tags: ["is_coastal_city"]
     weight: 0.08
     choices:
       - id: "club_crew_slot"
@@ -4640,6 +4647,7 @@ storylets:
     allow_retired: true
     require_active_hobby: "hiking_outdoors"
     min_hobby_skill: 30
+    blocks_congenital_traits: ["lame"]
     weight: 0.08
     choices:
       - id: "day_trail_loop"
@@ -4671,6 +4679,7 @@ storylets:
     allow_retired: true
     require_active_hobby: "hiking_outdoors"
     min_hobby_skill: 15
+    blocks_congenital_traits: ["lame"]
     weight: 0.26
     choices:
       - id: "hike"
@@ -5503,6 +5512,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 18
     require_enrolled_degree: true
+    required_tags: ["enrolled_campus_degree"]
     weight: 0.08
     choices:
       - id: "study_on_transit"
@@ -5545,6 +5555,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 17
     require_enrolled_degree: true
+    required_tags: ["enrolled_campus_degree"]
     weight: 0.18
     choices:
       - id: "join_table"
@@ -5575,6 +5586,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 17
     require_enrolled_degree: true
+    required_tags: ["enrolled_campus_degree"]
     weight: 0.16
     choices:
       - id: "publish_essay"
@@ -5590,6 +5602,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 18
     require_enrolled_degree: true
+    required_tags: ["enrolled_campus_degree"]
     weight: 0.16
     choices:
       - id: "draft_allocation"
@@ -5605,6 +5618,7 @@ storylets:
     cooldown_ticks: 36
     min_age: 18
     require_enrolled_degree: true
+    required_tags: ["enrolled_campus_degree"]
     weight: 0.16
     choices:
       - id: "observe_rounds"
@@ -5649,6 +5663,7 @@ storylets:
     critical: true
     cooldown_ticks: 36
     min_age: 22
+    require_employed: true
     require_minor_child: true
     min_child_age: 6
     max_child_age: 15
@@ -6145,6 +6160,7 @@ storylets:
     min_age: 65
     require_no_partner: true
     allow_retired: true
+    blocks_congenital_traits: ["lame"]
     weight: 0.16
     choices:
       - id: "join_waltz"

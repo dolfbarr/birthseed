@@ -100,6 +100,9 @@ const preview: Preview = {
     theme: 'obsidian',
     locale: 'en',
     fontScale: '100',
+    a11y: {
+      manual: true,
+    },
   },
   parameters: {
     layout: 'padded',

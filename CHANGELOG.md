@@ -17,6 +17,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Replaced CSS `origin-top` `transform: scale(...)` on the Family Tree SVG with layout-accurate `width`/`height` attribute scaling, focal-point scroll preservation, `Ctrl/Meta+Wheel` zoom, click-and-drag panning, and a live zoom `%` badge.
   - Fixed World Atlas visa-access choropleth and table filters so EU/EEA Free Movement (`Безвиз / Союз` / `Free Move`) and Domestic (`Внутри страны` / `Domestic`) render in visa-free blue (`var(--map-ramp-1)`) and active RU visas (`Виза активна`) render in held-visa cyan (`var(--map-ramp-2)`).
   - Persisted World Atlas map zoom/pan (`state.mapViewBox`) across country selection clicks, overlay switches, and simulation ticks, resetting cleanly only on `Reset`.
+- **Storylets/Events Eligibility, Side Hustle & Retirement Fixes (`internal/systems/events/`, `internal/sim/`, `packs/modern-2026/storylets*.yaml`, `internal/webui/src/panels/`):**
+  - Enforced strict mutual exclusion between secondary school and university enrollment (closing `SchoolStatusCompleted` / `SecondaryCompleted` on degree enrollment and excluding `enrolledDegree` from school exams, futoko, expulsion, and age-18 graduation checks).
+  - Unlocked adult side hustles (`gig_delivery` courier, etc.) for age-17 university students, fixed the Career panel `active_side_hustle` / `side_hustle_id` wire mismatch, and removed spurious pending-interrupt preview blocking on `query.career`.
+  - Emitted `can_retire`, `can_early_fire`, and `retire_error_text` on `query.career` and `query.retirement`, gated Career's Retire button on `!meta.retired`, and added a dedicated `#btn-retire-legacy` CTA (with localized eligibility tooltip) on Legacy → Retirement.
+  - Hardened storylet & command availability across all 15 storylet packs and 300+ commands: repaired 6 unreachable religious festival storylets, added `AllowConscripted` / conscription and custody guards, re-validated delayed `PendingStoryletChains`, enabled `allow_retired` on ~95+ lifelong/senior storylets, fixed `buildAvailabilityMap()` `cmd_type` collisions (`night_school` vs `secondary_track`), and added systemic invariant tests.
+- **Documentation Refresh & Drift Guard (`docs/INDEX.md`, `docs/engineering/LOCAL_SETUP.md`, `docs/engineering/RELEASE_AND_PLAYTEST_RUNBOOK.md`, `scripts/check_docs_sync.mjs`):**
+  - Audited and refreshed core docs (`README.md`, `SECURITY.md`, `AGENTS.md`, `PACK_SDK_GUIDE.md`, `CICD_AND_QUALITY_GATES.md`, `TECH_STACK.md`, `ROADMAP.md`, `docs/playthroughs/latest.md`) to the `v4.8.1` baseline with automated `check_docs_sync.mjs` enforcement.
 
 ## [4.8.0] - 2026-12-27
 

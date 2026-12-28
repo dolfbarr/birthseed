@@ -881,9 +881,12 @@ func (h *takeMedicalLeaveHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &p)
 	}
-	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 	if !hasCar || car.EmployerID == 0 {
@@ -993,8 +996,22 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.AgeYears < 16 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "pet adoption available from age 16"}
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
+	}
+	if pc.HousingMode == modern.HousingEmergency {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.pet_requires_stable_housing",
+			Status: wire.ActionStatusBlocked,
+			Detail: "pet adoption requires stable housing",
+		}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
 	if len(hc.Pets) >= modern.MaxCompanionPets {

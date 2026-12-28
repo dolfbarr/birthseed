@@ -32,7 +32,7 @@ storylets:
     body_key: "modern.story.v2210_idol_public_scrutiny.body"
     category: "career"
     critical: true
-    required_tags: ["has_idol_or_celeb"]
+    required_tags: ["has_idol_career"]
     cooldown_ticks: 48
     min_age: 16
     max_age: 35

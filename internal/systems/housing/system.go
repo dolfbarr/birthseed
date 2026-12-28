@@ -111,7 +111,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 		needPrivCheck := pid == ws.ActiveActorID && pcPtr.AgeYears >= 18 && !pcPtr.PrivatizationOffered &&
-			pcPtr.HousingMode != modern.HousingOwnedPrimary && ws.Clock.Calendar.StartYear < 2000 && len(ws.PendingInterrupts) == 0
+			!modern.IsInCustody(*pcPtr) && !modern.IsInFullTimeConscription(pcPtr.Conscription) &&
+			pcPtr.HousingMode != modern.HousingOwnedPrimary && pcPtr.HousingMode != modern.HousingEmergency &&
+			ws.Clock.Calendar.StartYear < 2000 && len(ws.PendingInterrupts) == 0
 		needV500HousingTick := pid == ws.ActiveActorID && (pcPtr.PublicHousingQueueScheme != "" || pcPtr.PresaleDeliveryTick > 0 || pcPtr.JeonseDepositLocal > 0)
 		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 && !needPrivCheck && !needV500HousingTick {
 			continue

@@ -72,6 +72,9 @@ func (h *openMobileWalletHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
 	if pc.AgeYears < 16 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "age 16+ required to open mobile wallet"}
 	}
@@ -239,6 +242,9 @@ func (h *depositSavingsHandler) Plan(state *kernel.WorldState, payload json.RawM
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
 	}
 	if pc.AgeYears < 16 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "age 16+ required for savings account"}

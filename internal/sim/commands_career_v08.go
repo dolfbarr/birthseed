@@ -1764,9 +1764,6 @@ type toggleSideHustlePlan struct {
 type toggleSideHustleHandler struct{ eng *Engine }
 
 func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
-	if len(state.PendingInterrupts) > 0 {
-		return ActionPlan{}, ErrPendingInterrupt
-	}
 	var p ToggleSideHustlePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
@@ -1775,8 +1772,15 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot manage side hustle while incarcerated", ErrInvalidCommand)
+	if modern.IsInCustody(pc) {
+		return ActionPlan{}, &ActionBlockedError{Code: ErrCodeIncarcerated, Status: wire.ActionStatusBlocked, Detail: "cannot manage side hustle while incarcerated"}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.cmd.unavailable_custody_conscription",
+			Status: wire.ActionStatusBlocked,
+			Detail: "unavailable during incarceration or conscription",
+		}
 	}
 	if p.HustleID != "" && pc.Retired {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1839,7 +1843,11 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 				}
 			}
 		} else {
-			if pc.AgeYears < spec.MinAge || pc.AgeYears > spec.MaxAge {
+			effectiveMinAge := spec.MinAge
+			if spec.MinAge == 18 && pc.AgeYears >= 17 && (pc.HasAnyEnrolledDegree() || pc.SecondaryCompleted) {
+				effectiveMinAge = 17
+			}
+			if pc.AgeYears < effectiveMinAge || pc.AgeYears > spec.MaxAge {
 				return ActionPlan{}, &ActionBlockedError{
 					Status: wire.ActionStatusAgeLocked,
 					MinAge: spec.MinAge,

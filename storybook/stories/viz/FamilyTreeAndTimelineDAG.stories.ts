@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import {
+  bindFamilyTreeInteractions,
   buildFamilyTreeHTML,
   buildTimelineDAGHTML,
   resolveTimelineRoot,
@@ -25,7 +26,12 @@ export const NuclearCoupleFamilyTree: StoryObj = {
   render: (_args, { globals }) => {
     const locale = storyLocale(globals);
     hydrateMockState(locale);
-    return `<div class="sb-demo-box">${buildFamilyTreeHTML(createMockFamilyTree(locale))}</div>`;
+    const box = document.createElement('div');
+    box.className = 'sb-demo-box';
+    box.innerHTML = buildFamilyTreeHTML(createMockFamilyTree(locale));
+    let zoom = 1;
+    bindFamilyTreeInteractions(box, () => zoom, (z) => { zoom = z; });
+    return box;
   },
 };
 

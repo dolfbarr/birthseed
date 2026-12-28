@@ -42,6 +42,11 @@ func CheckPovertyWorkPressure(
 	if pc.AgeYears < 12 || pc.AgeYears > 17 || pc.ActiveSideHustle == modern.SideHustleTeenPartTime || pc.PovertyWorkPressureCount >= 2 {
 		return false
 	}
+	if modern.IsInCustody(*pc) || pc.HasAnyEnrolledDegree() ||
+		pc.SchoolStatus == modern.SchoolStatusNotEnrolled || pc.SchoolStatus == modern.SchoolStatusCompleted ||
+		len(livingParentsSorted(ws, ent.ID)) == 0 {
+		return false
+	}
 	if ws.StoryletCooldowns != nil && ws.StoryletCooldowns[modern.StoryletFamilyPovertyWorkPressure] > ws.Clock.Tick {
 		return false
 	}
