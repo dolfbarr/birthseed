@@ -149,7 +149,7 @@ function runPackagedSmokeLaunch({ executable, args = [], expectedVersion, timeou
 
     if (
       allowFuseFallback &&
-      res.status === 127 &&
+      res.status !== 0 &&
       /fuse|Cannot mount AppImage|libfuse/i.test(`${stderr}\n${stdout}`)
     ) {
       return { fuseUnavailable: true };

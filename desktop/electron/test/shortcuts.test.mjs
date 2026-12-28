@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = join(__dirname, '..', 'dist');
@@ -13,7 +13,7 @@ test('shortcuts.ts has zero collisions across all contexts and overlapping conte
     SHORTCUT_REGISTRY,
     ELECTRON_MENU_ACCELERATORS,
     detectShortcutCollisions,
-  } = await import(join(distDir, 'shortcuts.js'));
+  } = await import(pathToFileURL(join(distDir, 'shortcuts.js')).href);
 
   assert.deepEqual(detectShortcutCollisions(SHORTCUT_REGISTRY), []);
   assert.equal(ELECTRON_MENU_ACCELERATORS.zoom_in, 'CmdOrCtrl+=');
@@ -29,9 +29,9 @@ test('shortcuts.ts has zero collisions across all contexts and overlapping conte
 });
 
 test('shortcuts.ts maintains 100% parity with design/shortcuts.json and WebUI shortcuts_registry.js', async () => {
-  const { SHORTCUT_REGISTRY: electronRegistry } = await import(join(distDir, 'shortcuts.js'));
+  const { SHORTCUT_REGISTRY: electronRegistry } = await import(pathToFileURL(join(distDir, 'shortcuts.js')).href);
   const { SHORTCUT_REGISTRY: webuiRegistry } = await import(
-    join(repoRoot, 'internal', 'webui', 'assets', 'js', 'shortcuts_registry.js')
+    pathToFileURL(join(repoRoot, 'internal', 'webui', 'assets', 'js', 'shortcuts_registry.js')).href
   );
   const canonical = JSON.parse(
     fs.readFileSync(join(repoRoot, 'design', 'shortcuts.json'), 'utf8'),
@@ -42,7 +42,7 @@ test('shortcuts.ts maintains 100% parity with design/shortcuts.json and WebUI sh
 });
 
 test('matchElectronZoomInput handles physical input.code (RU ЙЦУКЕН parity), key fallback, and platform modifiers', async () => {
-  const { matchElectronZoomInput } = await import(join(distDir, 'shortcuts.js'));
+  const { matchElectronZoomInput } = await import(pathToFileURL(join(distDir, 'shortcuts.js')).href);
 
   // Physical code on Linux/Windows (layout-independent even if key is Cyrillic)
   assert.equal(

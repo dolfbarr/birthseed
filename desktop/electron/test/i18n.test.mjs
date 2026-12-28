@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -13,7 +13,7 @@ function extractPlaceholders(str) {
 }
 
 test('i18n.ts has 100% EN/RU key parity, placeholder parity, and Cyrillic RU localization', async () => {
-  const { ELECTRON_STRINGS, getStrings, normalizeLang, formatString } = await import(join(distDir, 'i18n.js'));
+  const { ELECTRON_STRINGS, getStrings, normalizeLang, formatString } = await import(pathToFileURL(join(distDir, 'i18n.js')).href);
 
   const enKeys = Object.keys(ELECTRON_STRINGS.en).sort();
   const ruKeys = Object.keys(ELECTRON_STRINGS.ru).sort();
@@ -54,7 +54,7 @@ test('i18n.ts has 100% EN/RU key parity, placeholder parity, and Cyrillic RU loc
 });
 
 test('i18n.ts loadSavedLang & saveLangPref persist with 0600 file and 0750 directory permissions', async () => {
-  const { loadSavedLang, saveLangPref } = await import(join(distDir, 'i18n.js'));
+  const { loadSavedLang, saveLangPref } = await import(pathToFileURL(join(distDir, 'i18n.js')).href);
   const tmp = mkdtempSync(join(tmpdir(), 'bs-i18n-test-'));
   try {
     const cfgDir = join(tmp, 'prefs');

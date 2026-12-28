@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -15,7 +15,7 @@ test('clampBoundsToDisplays keeps valid bounds, clamps partial edges, and recove
     DEFAULT_WINDOW_HEIGHT,
     MIN_WINDOW_WIDTH,
     MIN_WINDOW_HEIGHT,
-  } = await import(join(distDir, 'window_bounds.js'));
+  } = await import(pathToFileURL(join(distDir, 'window_bounds.js')).href);
 
   const primary = { x: 0, y: 0, width: 1920, height: 1040 };
   const secondaryRight = { x: 1920, y: 0, width: 2560, height: 1400 };
@@ -90,7 +90,7 @@ test('clampBoundsToDisplays keeps valid bounds, clamps partial edges, and recove
 
 test('loadWindowBounds & saveWindowBounds persist JSON with 0600/0750 permissions and recover from corrupt JSON', async () => {
   const { loadWindowBounds, saveWindowBounds, DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT } = await import(
-    join(distDir, 'window_bounds.js')
+    pathToFileURL(join(distDir, 'window_bounds.js')).href
   );
   const tmp = mkdtempSync(join(tmpdir(), 'bs-bounds-test-'));
   const displays = [{ x: 0, y: 0, width: 1920, height: 1080 }];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -9,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = join(__dirname, '..', 'dist');
 
 test('resolveSidecarBinaryPath strictly ignores BIRTHSEED_SIDECAR_BIN and devRepoRoot when isPackaged=true', async () => {
-  const { resolveSidecarBinaryPath } = await import(join(distDir, 'sidecar.js'));
+  const { resolveSidecarBinaryPath } = await import(pathToFileURL(join(distDir, 'sidecar.js')).href);
   const tmp = mkdtempSync(join(tmpdir(), 'bs-sidecar-pkg-'));
   const prevEnv = process.env.BIRTHSEED_SIDECAR_BIN;
   const exe = process.platform === 'win32' ? 'birthseed.exe' : 'birthseed';
@@ -51,7 +51,7 @@ test('resolveSidecarBinaryPath strictly ignores BIRTHSEED_SIDECAR_BIN and devRep
 });
 
 test('SidecarSupervisor recovers automatically on unexpected exit and enforces bounded retries on exhaustion', async () => {
-  const { SidecarSupervisor } = await import(join(distDir, 'sidecar.js'));
+  const { SidecarSupervisor } = await import(pathToFileURL(join(distDir, 'sidecar.js')).href);
   const tmp = mkdtempSync(join(tmpdir(), 'bs-sidecar-recover-'));
 
   try {

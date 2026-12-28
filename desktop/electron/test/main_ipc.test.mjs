@@ -381,7 +381,7 @@ test('main.ts helpers: zoom clamping, icon resolution, macOS EN/RU menu, session
 
     // 2. Icon resolution
     const iconPath = resolveAppIconPath(join(rootDir, 'dist'));
-    assert.ok(iconPath && iconPath.endsWith('build/icon.png'));
+    assert.ok(iconPath && iconPath.endsWith(join('build', 'icon.png')));
     assert.equal(resolveAppIconPath(join(tmp, 'missing')), undefined);
 
     // 3. Private directory permissions (0750)
@@ -762,20 +762,24 @@ test('handleFatalBootError always exits non-zero and releases single-instance lo
 
 test('boot smoke exit mode verifies #hud-identity, prints smoke JSON, and quits cleanly without showing window', async () => {
   const tmp = mkdtempSync(join(tmpdir(), 'birthseed-smoke-boot-'));
-  const fakeScript = join(tmp, process.platform === 'win32' ? 'fake.cmd' : 'fake.sh');
-  if (process.platform === 'win32') {
-    writeFileSync(
-      fakeScript,
-      '@echo off\r\necho {"ready":true,"mode":"web","addr":"127.0.0.1:45124","http_url":"http://127.0.0.1:45124/","ws_url":"ws://127.0.0.1:45124/ws","sim_version":"3.2.0","wire_version":1}\r\nping -n 30 127.0.0.1 >NUL\r\n',
-      'utf8',
-    );
-  } else {
-    writeFileSync(
-      fakeScript,
-      '#!/usr/bin/env sh\nprintf \'{"ready":true,"mode":"web","addr":"127.0.0.1:45124","http_url":"http://127.0.0.1:45124/","ws_url":"ws://127.0.0.1:45124/ws","sim_version":"3.2.0","wire_version":1}\\n\'\nexec sleep 30\n',
-      { mode: 0o755 },
-    );
-  }
+  const fakeScript = join(tmp, 'fake.mjs');
+  writeFileSync(
+    fakeScript,
+    `#!${process.execPath}
+console.log(JSON.stringify({
+  ready: true,
+  mode: 'web',
+  addr: '127.0.0.1:45124',
+  http_url: 'http://127.0.0.1:45124/',
+  ws_url: 'ws://127.0.0.1:45124/ws',
+  sim_version: '3.2.0',
+  wire_version: 1,
+}));
+process.on('SIGTERM', () => process.exit(0));
+setTimeout(() => {}, 30000);
+`,
+    { mode: 0o755 },
+  );
 
   const prevBin = process.env.BIRTHSEED_SIDECAR_BIN;
   const prevDataDir = process.env.BIRTHSEED_DATA_DIR;

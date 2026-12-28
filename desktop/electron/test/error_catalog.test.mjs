@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = join(__dirname, '..', 'dist');
@@ -29,14 +29,14 @@ test('error_catalog.ts exhaustively resolves every Go DomainErrorCode and RPCErr
     RPC_ERROR_CODES,
     isDomainErrorCode,
     isRPCErrorCode,
-  } = await import(join(distDir, 'birthseed_errors_gen.js'));
+  } = await import(pathToFileURL(join(distDir, 'birthseed_errors_gen.js')).href);
   const {
     assertNever,
     resolveDomainError,
     resolveRPCError,
     formatCatalogError,
-  } = await import(join(distDir, 'error_catalog.js'));
-  const { ELECTRON_STRINGS } = await import(join(distDir, 'i18n.js'));
+  } = await import(pathToFileURL(join(distDir, 'error_catalog.js')).href);
+  const { ELECTRON_STRINGS } = await import(pathToFileURL(join(distDir, 'i18n.js')).href);
 
   assert.ok(ALL_RPC_ERROR_CODES.length >= 15, `expected >= 15 RPC error codes, got ${ALL_RPC_ERROR_CODES.length}`);
   assert.ok(ALL_DOMAIN_ERROR_CODES.length >= 40, `expected >= 40 domain error codes, got ${ALL_DOMAIN_ERROR_CODES.length}`);
@@ -93,11 +93,16 @@ test('error_catalog.ts exhaustively resolves every Go DomainErrorCode and RPCErr
 });
 
 test('error_catalog.ts compile-time gate: tsc --noEmit fails if a DomainErrorCode case is omitted', () => {
-  const tscCandidates = [
+  const tscJsCandidates = [
+    join(electronRoot, 'node_modules', 'typescript', 'bin', 'tsc'),
+    join(repoRoot, 'webui-tests', 'node_modules', 'typescript', 'bin', 'tsc'),
+  ];
+  const tscJs = tscJsCandidates.find((p) => existsSync(p));
+  const tscBinCandidates = [
     join(electronRoot, 'node_modules', '.bin', 'tsc'),
     join(repoRoot, 'webui-tests', 'node_modules', '.bin', 'tsc'),
   ];
-  const tscBin = tscCandidates.find((p) => existsSync(p));
+  const tscBin = tscJs || tscBinCandidates.find((p) => existsSync(p));
   assert.ok(tscBin, 'expected local tsc binary to verify exhaustiveness gate');
 
   const tmp = mkdtempSync(join(tmpdir(), 'bs-err-exhaust-'));
@@ -121,7 +126,11 @@ test('error_catalog.ts compile-time gate: tsc --noEmit fails if a DomainErrorCod
     let failed = false;
     let stderr = '';
     try {
-      execFileSync(tscBin, ['--noEmit', '--strict', '--target', 'ES2022', '--module', 'CommonJS', badFile], {
+      const execCmd = tscJs ? process.execPath : tscBin;
+      const execArgs = tscJs
+        ? [tscJs, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'CommonJS', badFile]
+        : ['--noEmit', '--strict', '--target', 'ES2022', '--module', 'CommonJS', badFile];
+      execFileSync(execCmd, execArgs, {
         encoding: 'utf8',
         stdio: 'pipe',
       });

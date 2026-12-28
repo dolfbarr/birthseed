@@ -1,4 +1,4 @@
-/* Birthseed v4.8.0 js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
+/* Birthseed v4.8.1 js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
 
 const statusEl = document.getElementById('wasm-status-text');
 const overlayEl = document.getElementById('wasm-loading');
@@ -51,7 +51,7 @@ async function bootWasmDemo() {
   }
 
   const go = new Go();
-  setStatus('Fetching and compiling birthseed.wasm v4.8.0…');
+  setStatus('Fetching and compiling birthseed.wasm v4.8.1…');
   try {
     let inst;
     if (typeof WebAssembly.instantiateStreaming === 'function') {
@@ -89,7 +89,7 @@ async function bootWasmDemo() {
       throw new Error('WASM runtime timed out before exposing birthseedWasmRPC');
     }
 
-    setStatus('Launching Birthseed v4.8.0 Workstation…');
+    setStatus('Launching Birthseed v4.8.1 Workstation…');
     await import('./js/main.js');
     if (overlayEl) overlayEl.classList.add('hidden');
   } catch (err) {

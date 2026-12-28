@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.8.1] - 2026-12-28
+
+### Fixed
+- **Cross-Platform Electron Desktop Packaging & Release Gates (`scripts/verify_desktop_package.mjs`, `desktop/electron/src/sidecar.ts`, `desktop/electron/test/*.test.mjs`):**
+  - Enabled the extracted-AppImage smoke fallback for any non-zero FUSE mount exit (`libfuse.so.2` missing on `ubuntu-24.04` runners exits with code `1` as well as `127`).
+  - Converted dynamic `import()` paths in all Electron unit tests to `pathToFileURL(...).href`, invoked `typescript/bin/tsc` directly via `process.execPath`, added Windows `.mjs` test-sidecar spawning without `shell: true` in `SidecarSupervisor`, and normalized OS path separators so the Windows Electron installer release pipeline passes `test:unit` cleanly.
+
 ## [4.8.0] - 2026-12-27
 
 ### Added

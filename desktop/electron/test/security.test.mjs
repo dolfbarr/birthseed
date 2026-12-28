@@ -7,7 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const distDir = join(__dirname, '..', 'dist');
 
 test('isAllowedLocalUrl enforces exact origin, blocks @attacker, port prefixes, file://, and external hosts', async () => {
-  const { isAllowedLocalUrl, MAX_PDF_HTML_BYTES } = await import(join(distDir, 'security.js'));
+  const { isAllowedLocalUrl, MAX_PDF_HTML_BYTES } = await import(pathToFileURL(join(distDir, 'security.js')).href);
 
   const origin = 'http://127.0.0.1:1234';
   const wsUrl = 'ws://127.0.0.1:1234/ws';
@@ -81,7 +81,7 @@ test('isAllowedLocalUrl enforces exact origin, blocks @attacker, port prefixes, 
 });
 
 test('isTrustedSender & assertTrustedSender validate event.senderFrame.url strictly against expectedOrigin', async () => {
-  const { isTrustedSender, assertTrustedSender } = await import(join(distDir, 'security.js'));
+  const { isTrustedSender, assertTrustedSender } = await import(pathToFileURL(join(distDir, 'security.js')).href);
   const origin = 'http://127.0.0.1:4567';
 
   assert.equal(isTrustedSender({ senderFrame: { url: 'http://127.0.0.1:4567/' } }, origin), true);
@@ -108,7 +108,7 @@ test('isTrustedSender & assertTrustedSender validate event.senderFrame.url stric
 });
 
 test('isAllowedExternalUrl, validatePdfHtmlPayload, and clampFilenameUtf8 enforce strict bounds', async () => {
-  const { isAllowedExternalUrl, validatePdfHtmlPayload, clampFilenameUtf8 } = await import(join(distDir, 'security.js'));
+  const { isAllowedExternalUrl, validatePdfHtmlPayload, clampFilenameUtf8 } = await import(pathToFileURL(join(distDir, 'security.js')).href);
 
   assert.equal(isAllowedExternalUrl('https://github.com/dolfbarr/birthseed'), true);
   assert.equal(isAllowedExternalUrl('https://github.com/dolfbarr/birthseed/releases'), true);

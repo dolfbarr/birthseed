@@ -23,8 +23,8 @@ test('v450 sidecar: covers spawn error, startup timeout, concurrent start guard,
     await assert.rejects(() => badSup.start(), /ENOENT/);
 
     // 2. Startup timeout + concurrent start guard
-    const hangScript = path.join(tmpDir, 'hang.sh');
-    fs.writeFileSync(hangScript, `#!/bin/sh\necho "booting..." >&2\nexec "${process.execPath}" -e "setTimeout(() => {}, 10000)"\n`, { mode: 0o755 });
+    const hangScript = path.join(tmpDir, 'hang.mjs');
+    fs.writeFileSync(hangScript, `#!${process.execPath}\nprocess.stderr.write("booting...\\n");\nsetTimeout(() => {}, 10000);\n`, { mode: 0o755 });
     const slowSup = new SidecarSupervisor({
       binaryPath: hangScript,
       dataDir: tmpDir,
@@ -37,10 +37,10 @@ test('v450 sidecar: covers spawn error, startup timeout, concurrent start guard,
     await assert.rejects(() => p1, /timed out/);
 
     // 3. Ready process: second start() returns cached readyInfo; stop() falls back to SIGKILL when SIGTERM trapped
-    const stubbornScript = path.join(tmpDir, 'stubborn.sh');
+    const stubbornScript = path.join(tmpDir, 'stubborn.mjs');
     fs.writeFileSync(
       stubbornScript,
-      `#!/bin/sh\nexec "${process.execPath}" -e 'process.on("SIGTERM", () => {}); console.log(JSON.stringify({ready:true,addr:"127.0.0.1:49999",http_url:"http://127.0.0.1:49999/",ws_url:"ws://127.0.0.1:49999/ws",sim_version:"4.5.0",wire_version:1})); setTimeout(() => {}, 10000);'\n`,
+      `#!${process.execPath}\nprocess.on("SIGTERM", () => {});\nconsole.log(JSON.stringify({ready:true,addr:"127.0.0.1:49999",http_url:"http://127.0.0.1:49999/",ws_url:"ws://127.0.0.1:49999/ws",sim_version:"4.5.0",wire_version:1}));\nsetTimeout(() => {}, 10000);\n`,
       { mode: 0o755 },
     );
     const stubSup = new SidecarSupervisor({

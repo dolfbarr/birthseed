@@ -277,7 +277,11 @@ export class SidecarSupervisor {
       BIRTHSEED_AUTH_TOKEN: this.authToken,
     };
 
-    const child = spawn(this.opts.binaryPath, args, {
+    const isWinNodeScript =
+      process.platform === 'win32' && /\.(mjs|cjs|js)$/i.test(this.opts.binaryPath);
+    const spawnBin = isWinNodeScript ? process.execPath : this.opts.binaryPath;
+    const spawnArgs = isWinNodeScript ? [this.opts.binaryPath, ...args] : args;
+    const child = spawn(spawnBin, spawnArgs, {
       env,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,

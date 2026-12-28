@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -14,12 +14,13 @@ test('sidecar.js helpers: parseWorkshopDirsEnv, resolveSidecarBinaryPath, parseR
     resolveSidecarBinaryPath,
     parseReadyEnvelopeLine,
     SidecarSupervisor,
-  } = await import(join(distDir, 'sidecar.js'));
+  } = await import(pathToFileURL(join(distDir, 'sidecar.js')).href);
 
   // 1. parseWorkshopDirsEnv deduplication and empty handling
+  const sep = process.platform === 'win32' ? ';' : ':';
   assert.deepEqual(parseWorkshopDirsEnv(''), []);
   assert.deepEqual(parseWorkshopDirsEnv(undefined), []);
-  assert.deepEqual(parseWorkshopDirsEnv('/a:/b,/a: /c '), ['/a', '/b', '/c']);
+  assert.deepEqual(parseWorkshopDirsEnv(`/a${sep}/b,/a${sep} /c `), ['/a', '/b', '/c']);
 
   // 2. resolveSidecarBinaryPath finds env override, resourcesPath, devRoot, and throws cleanly when missing
   const tmp = mkdtempSync(join(tmpdir(), 'bs-sidecar-unit-'));
@@ -51,11 +52,12 @@ test('sidecar.js helpers: parseWorkshopDirsEnv, resolveSidecarBinaryPath, parseR
 
   // 4. SidecarSupervisor buildLaunchArgs, getters, start failure on non-existent binary & exit-before-ready, idempotent stop
   const prevWork = process.env.BIRTHSEED_WORKSHOP_DIRS;
-  process.env.BIRTHSEED_WORKSHOP_DIRS = '/mod2:/mod1';
+  process.env.BIRTHSEED_WORKSHOP_DIRS = `/mod2${sep}/mod1`;
+  const tmpTimeout = mkdtempSync(join(tmpdir(), 'bs-sidecar-timeout-'));
   try {
     const sup = new SidecarSupervisor({
-      binaryPath: '/bin/false',
-      dataDir: '/tmp/bs-test-data',
+      binaryPath: join(tmpTimeout, 'nonexistent-sidecar-bin'),
+      dataDir: tmpTimeout,
       lang: 'ru',
       workshopDirs: ['/mod1'],
       extraArgs: ['--no-config'],
@@ -71,11 +73,12 @@ test('sidecar.js helpers: parseWorkshopDirsEnv, resolveSidecarBinaryPath, parseR
     await sup.stop(); // idempotent when not started
     await assert.rejects(() => sup.start(), /exited before ready|ENOENT/i);
 
-    // Timeout path with /bin/sleep
+    // Timeout path with cross-platform sleeping script
+    const sleepScript = join(tmpTimeout, 'sleep.mjs');
+    writeFileSync(sleepScript, `#!${process.execPath}\nsetTimeout(() => {}, 5000);\n`, { mode: 0o755 });
     const supTimeout = new SidecarSupervisor({
-      binaryPath: '/bin/sleep',
-      dataDir: '/tmp/bs-test-data',
-      extraArgs: ['5'],
+      binaryPath: sleepScript,
+      dataDir: tmpTimeout,
       startupTimeoutMs: 120,
       shutdownTimeoutMs: 200,
     });
@@ -83,11 +86,12 @@ test('sidecar.js helpers: parseWorkshopDirsEnv, resolveSidecarBinaryPath, parseR
   } finally {
     if (prevWork !== undefined) process.env.BIRTHSEED_WORKSHOP_DIRS = prevWork;
     else delete process.env.BIRTHSEED_WORKSHOP_DIRS;
+    rmSync(tmpTimeout, { recursive: true, force: true });
   }
 });
 
 test('steam.js initOptionalSteamBridge returns NoopSteamBridge by default and falls back gracefully with --steam', async () => {
-  const { initOptionalSteamBridge } = await import(join(distDir, 'steam.js'));
+  const { initOptionalSteamBridge } = await import(pathToFileURL(join(distDir, 'steam.js')).href);
   const prev = process.env.BIRTHSEED_STEAM;
   delete process.env.BIRTHSEED_STEAM;
   try {
