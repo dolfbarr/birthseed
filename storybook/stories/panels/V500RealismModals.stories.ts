@@ -50,7 +50,7 @@ export const V500ModalsGallery: StoryObj = {
         [ru ? 'Иск о дискриминации' : 'Discrimination Claim', () => openDiscriminationClaimModal(ru, noopApply)],
         [ru ? 'Подпольное обучение' : 'Underground Study', () => openUndergroundStudyModal(mockOv, ru, noopApply)],
         [ru ? 'План студ. займа' : 'Student Loan Plan', () => openStudentLoanPlanModal(mockOv, ru, noopApply)],
-        [ru ? 'COBRA / Биржа' : 'Health Coverage', () => openHealthCoverageModal(mockOv, ru, noopApply)],
+        [ru ? 'Медстраховка' : 'Health Coverage', () => openHealthCoverageModal(mockOv, ru, noopApply)],
         [ru ? 'Очередь госжилья' : 'Public Housing Queue', () => openPublicHousingQueueModal(mockOv, ru, noopApply)],
         [ru ? 'Замороженный депозит' : 'Frozen Deposit Cash-Out', () => openWithdrawFrozenDepositModal(mockOv, ru, noopApply)],
       ];

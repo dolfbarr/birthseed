@@ -280,7 +280,7 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
 		}
 	], String(curFtePct), 'data-work-fte', {
 		className: 'h-(--size-btn-h) py-0',
-		ariaLabel: ru ? 'Занятость (FTE)' : 'Work Schedule (FTE)'
+		ariaLabel: ru ? 'Доля занятости' : 'Work Schedule (FTE)'
 	}) : '';
 	el.innerHTML = `
     ${conscriptionCard}
@@ -331,7 +331,7 @@ export function renderLifeCareerSection({ el, ru, ov, age, data, items, loadWord
         ${canRetire ? `<button class="${btnClass()}" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
       </div>
       ${meta.employed ? `<div class="${cx(TW.kvRow, TW.dividerTop)}" id="work-schedule-fte-row">
-        <span class="${TW.smallNote}">${esc(ru ? 'График работы (FTE)' : 'Work Schedule (FTE)')}: <strong class="${TW.num}">${curFtePct}%</strong></span>
+        <span class="${TW.smallNote}">${esc(ru ? 'График работы' : 'Work Schedule (FTE)')}: <strong class="${TW.num}">${curFtePct}%</strong></span>
         ${fteSegHTML}
       </div>` : ''}` : ''}
       <div class="${age >= 18 ? cx(TW.kvRow, TW.dividerTop) : TW.kvRow}">

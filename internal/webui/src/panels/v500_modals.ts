@@ -36,11 +36,11 @@ export function renderInstitutionBadgesHTML(ov: PanelRecord, ru: boolean): strin
   const sigi = Number(ov.sigi_score || 0);
   if (wbl > 0) {
     const tone = wbl >= 80 ? 'pos' : wbl < 55 ? 'warn' : 'subtle';
-    badges.push(`<span class="${pillClass({ tone })}" data-v500-badge="wbl">${esc(ru ? 'Индекс WBL' : 'WBL')}: ${wbl.toFixed(0)}/100</span>`);
+    badges.push(`<span class="${pillClass({ tone })}" data-v500-badge="wbl">${esc(ru ? 'Правовой индекс' : 'WBL')}: ${wbl.toFixed(0)}/100</span>`);
   }
   if (sigi > 0) {
     const tone = sigi <= 20 ? 'pos' : sigi >= 40 ? 'warn' : 'subtle';
-    badges.push(`<span class="${pillClass({ tone })}" data-v500-badge="sigi">${esc(ru ? 'SIGI' : 'SIGI')}: ${sigi.toFixed(0)}</span>`);
+    badges.push(`<span class="${pillClass({ tone })}" data-v500-badge="sigi">${esc(ru ? 'Гендерные нормы' : 'SIGI')}: ${sigi.toFixed(0)}</span>`);
   }
   if (ov.guardianship_active) {
     badges.push(`<span class="${pillClass({ tone: 'crit' })}" data-v500-badge="guardianship">${esc(ru ? 'Режим опеки активен' : 'Guardianship Active')}</span>`);
@@ -68,7 +68,7 @@ export function openDiscriminationClaimModal(ru: boolean, onApply: PanelApplyFn)
     title: ru ? 'Иск в комиссию по равенству / суд' : 'File Equality Tribunal / Discrimination Claim',
     bodyHtml: `
       <div class="${cx(TW.muted, TW.smallNote)}">${esc(ru
-        ? 'Документальная правовая процедура оспаривания институциональной дискриминации. Шансы зависят от верховенства права, индекса WBL и поддержки профсоюза или адвоката.'
+        ? 'Документальная правовая процедура оспаривания институциональной дискриминации. Шансы зависят от верховенства права, правовых гарантий и поддержки профсоюза или адвоката.'
         : 'Formal legal recourse challenging documented institutional barriers. Outcome scales with rule of law, workplace legal protections, union backing, and legal counsel.')}</div>
       <label class="${TW.fieldLabel}" for="v500-disc-axis"><span>${esc(ru ? 'Основание иска' : 'Discrimination Ground')}</span>
         <select id="v500-disc-axis" class="${TW.selectInput}">
@@ -135,8 +135,8 @@ export function openStudentLoanPlanModal(ov: PanelRecord, ru: boolean, onApply: 
   const pslf = Number(ov.pslf_months || 0);
   const plans: readonly [string, string][] = [
     ['standard', ru ? 'Стандартный (10 лет)' : 'Standard (10-Year Fixed)'],
-    ['idr_10pct', ru ? 'IDR — 10% от дохода' : 'Income-Driven (IDR 10%)'],
-    ['pslf_public', ru ? 'PSLF — Госслужба (120 мес.)' : 'Public Service Forgiveness (PSLF 120m)'],
+    ['idr_10pct', ru ? 'Доходный план — 10% от дохода' : 'Income-Driven (IDR 10%)'],
+    ['pslf_public', ru ? 'Списание за госслужбу (120 мес.)' : 'Public Service Forgiveness (PSLF 120m)'],
   ];
   const opened = openLabeledFieldsModal({
     id: 'dlg-v500-student-loan-plan',
@@ -144,7 +144,7 @@ export function openStudentLoanPlanModal(ov: PanelRecord, ru: boolean, onApply: 
     bodyHtml: `
       <div class="${TW.chipRow}">
         <span class="${pillClass()}">${esc(ru ? 'Текущий план' : 'Current Plan')}: ${esc(humanizeEnum(curPlan))}</span>
-        <span class="${pillClass({ tone: pslf >= 120 ? 'pos' : 'accent' })}">PSLF: ${pslf}/120</span>
+        <span class="${pillClass({ tone: pslf >= 120 ? 'pos' : 'accent' })}">${esc(ru ? 'Госслужба' : 'PSLF')}: ${pslf}/120</span>
       </div>
       <label class="${TW.fieldLabel}" for="v500-loan-plan"><span>${esc(ru ? 'Выберите план' : 'Repayment Plan')}</span>
         <select id="v500-loan-plan" class="${TW.selectInput}">
@@ -167,17 +167,17 @@ export function openHealthCoverageModal(ov: PanelRecord, ru: boolean, onApply: P
   const curKind = String(ov.cobra_coverage_kind || 'uninsured');
   const monthsLeft = Number(ov.cobra_months_left || 0);
   const plans: readonly [string, string][] = [
-    ['cobra', ru ? 'COBRA (продление полиса, до 18 мес.)' : 'COBRA Continuation (up to 18m)'],
-    ['aca_marketplace', ru ? 'Биржа страховки (ACA Marketplace)' : 'ACA Marketplace Plan'],
-    ['uninsured', ru ? 'Без страховки (Uninsured)' : 'Uninsured'],
+    ['cobra', ru ? 'Продление полиса (до 18 мес.)' : 'COBRA Continuation (up to 18m)'],
+    ['aca_marketplace', ru ? 'Биржа медстрахования' : 'ACA Marketplace Plan'],
+    ['uninsured', ru ? 'Без страховки' : 'Uninsured'],
   ];
   const opened = openLabeledFieldsModal({
     id: 'dlg-v500-health-coverage',
-    title: ru ? 'Управление медстраховкой (COBRA / ACA)' : 'Manage Health Coverage (COBRA / ACA)',
+    title: ru ? 'Управление медстраховкой' : 'Manage Health Coverage (COBRA / ACA)',
     bodyHtml: `
       <div class="${TW.chipRow}">
         <span class="${pillClass()}">${esc(ru ? 'Покрытие' : 'Coverage')}: ${esc(humanizeEnum(curKind))}</span>
-        ${monthsLeft > 0 ? `<span class="${pillClass({ tone: 'warn' })}">COBRA: ${monthsLeft} ${esc(ru ? 'мес.' : 'm left')}</span>` : ''}
+        ${monthsLeft > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? 'Продление' : 'COBRA')}: ${monthsLeft} ${esc(ru ? 'мес.' : 'm left')}</span>` : ''}
       </div>
       <label class="${TW.fieldLabel}" for="v500-health-plan-kind"><span>${esc(ru ? 'План покрытия' : 'Coverage Plan')}</span>
         <select id="v500-health-plan-kind" class="${TW.selectInput}">
@@ -203,7 +203,7 @@ export function openPublicHousingQueueModal(ov: PanelRecord, ru: boolean, onAppl
     ? 'sgp_hdb_bto'
     : (ov.enrolled_study_mode ? 'student_coop' : 'eu_social_housing');
   const schemes: readonly [string, string][] = [
-    ['sgp_hdb_bto', ru ? 'Сингапур HDB BTO (субсидированная квартира)' : 'Singapore HDB BTO Queue'],
+    ['sgp_hdb_bto', ru ? 'Сингапур: субсидированное госжильё' : 'Singapore HDB BTO Queue'],
     ['eu_social_housing', ru ? 'Европейское социальное жильё' : 'EU Social Housing Queue'],
     ['student_coop', ru ? 'Студенческий кооператив' : 'Student Housing Co-op'],
   ];
@@ -273,15 +273,15 @@ export function renderMigrationV500HTML(
   const hagueOK = Boolean(ov.hague_consent_obtained);
   return `
     <div id="rel-v500-family-permits" class="${cx(TW.subCard, TW.formStack)}">
-      <div class="${TW.sectionTitle}">${esc(ru ? 'Разрешения семьи: EAD супруга и согласие по Гаагской конвенции' : 'Family Permits: Trailing-Spouse EAD & Hague Child Consent')}</div>
+      <div class="${TW.sectionTitle}">${esc(ru ? 'Разрешения семьи: право на работу супруга и согласие по Гаагской конвенции' : 'Family Permits: Trailing-Spouse EAD & Hague Child Consent')}</div>
       <div class="${TW.chipRow}">
-        <span class="${pillClass({ tone: eadActive ? 'pos' : 'subtle' })}" data-v500-badge="spouse_ead">${esc(ru ? 'EAD супруга' : 'Spouse EAD')}: ${esc(eadActive ? (ru ? 'Активно' : 'Active') : (ru ? 'Нет' : 'Not Active'))}</span>
+        <span class="${pillClass({ tone: eadActive ? 'pos' : 'subtle' })}" data-v500-badge="spouse_ead">${esc(ru ? 'Право на работу супруга' : 'Spouse EAD')}: ${esc(eadActive ? (ru ? 'Активно' : 'Active') : (ru ? 'Нет' : 'Not Active'))}</span>
         <span class="${pillClass({ tone: hagueOK ? 'pos' : 'subtle' })}" data-v500-badge="hague_consent">${esc(ru ? 'Гаагское согласие' : 'Hague Consent')}: ${esc(hagueOK ? (ru ? 'Получено' : 'Obtained') : (ru ? 'Не получено' : 'Not Obtained'))}</span>
       </div>
       <div class="${TW.actionRow}">
         ${eadActive
           ? ''
-          : gatedActionButton({ cmd: 'request_spouse_ead', label: ru ? 'Запросить EAD супруга' : 'Request Spouse EAD', availabilityMap: availMap, compact: true, attrs: 'data-rel-v500="request_spouse_ead"' })}
+          : gatedActionButton({ cmd: 'request_spouse_ead', label: ru ? 'Запросить право на работу супруга' : 'Request Spouse EAD', availabilityMap: availMap, compact: true, attrs: 'data-rel-v500="request_spouse_ead"' })}
         ${hagueOK
           ? ''
           : gatedActionButton({ cmd: 'request_hague_consent', label: ru ? 'Запросить Гаагское согласие' : 'Request Hague Consent', availabilityMap: availMap, compact: true, attrs: 'data-rel-v500="request_hague_consent"' })}

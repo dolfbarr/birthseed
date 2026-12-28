@@ -304,9 +304,9 @@ export function renderHealthView(wrap, idData, subsData, onApply, extra = {}) {
     <div class="${cx(TW.kvRow, TW.dividerTop)}" id="v500-health-coverage-row">
       <div class="${TW.chipRow}">
         <span class="${pillClass({ tone: cobraKind === 'uninsured' ? 'warn' : cobraKind ? 'pos' : 'subtle' })}" data-v500-badge="cobra_coverage">${esc(ru ? 'Покрытие' : 'Coverage')}: ${esc(cobraKind ? humanizeEnum(cobraKind) : ru ? 'По умолчанию' : 'Default')}</span>
-        ${cobraMonths > 0 ? `<span class="${pillClass({ tone: 'warn' })}">COBRA: ${cobraMonths}${esc(ru ? 'м' : 'm')}</span>` : ''}
+        ${cobraMonths > 0 ? `<span class="${pillClass({ tone: 'warn' })}">${esc(ru ? 'Продление' : 'COBRA')}: ${cobraMonths}${esc(ru ? 'м' : 'm')}</span>` : ''}
       </div>
-      <button id="btn-manage-health-coverage" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'COBRA / Биржа…' : 'Manage Coverage…')}</button>
+      <button id="btn-manage-health-coverage" class="${btnClass({ compact: true })}" type="button">${esc(ru ? 'Медстраховка…' : 'Manage Coverage…')}</button>
     </div>` : '';
 	const insuranceBodyHTML = age < 18 ? `<p class="${cx(TW.muted, TW.smallNote)}" id="health-insurance-minor-note">${esc(ru ? 'Покрывается семейной / государственной медициной до 18 лет.' : 'Covered under family or public healthcare until age 18.')}</p>` : `
       ${renderActiveSubscriptionRows(activeMedicalPlans, ru) || emptyState({
